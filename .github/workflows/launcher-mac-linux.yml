@@ -1,14 +1,17 @@
-# Baut den Launcher für macOS (Apple Silicon + Intel) und Linux (AppImage + .deb).
+# Baut den Launcher für macOS (Apple Silicon + Intel) und Linux (AppImage + .deb) – und auf Wunsch
+# (Eingabe `windows`) auch den Windows-Installer.
 #
-# Windows baut weiter `launcher/scripts/release.mjs` lokal. Das Skript startet diesen Workflow
-# für den Release-Commit, wartet auf ihn, lädt die Pakete herunter, signiert die Update-Dateien
-# lokal (der Updater-Schlüssel bleibt auf dem Rechner) und veröffentlicht alles in einem Release.
+# `launcher/scripts/release.mjs` startet diesen Workflow für den Release-Commit, wartet auf ihn, lädt
+# die Pakete herunter, signiert die Update-Dateien dort, wo es läuft (der Updater-Schlüssel kommt nie zu
+# GitHub), und veröffentlicht alles in einem Release. Auf dem Windows-PC baut das Skript Windows selbst;
+# auf dem Server (Linux) oder mit --windows-from-ci baut Windows dieser Workflow mit.
 #
 # Hier wird nichts veröffentlicht und nichts signiert – die Pakete liegen nur als Artefakte am Lauf.
 # Secret (optional): SALAMI_CURSEFORGE_API_KEY – ohne ihn ist CurseForge in diesen Builds aus.
-name: Launcher macOS + Linux
+# Der Dateiname bleibt aus alter Zeit „mac-linux“: release.mjs findet frühere Läufe darüber.
+name: Launcher-Builds
 
-run-name: ${{ inputs.label || format('Launcher macOS + Linux ({0})', github.ref_name) }}
+run-name: ${{ inputs.label || format('Launcher-Builds ({0})', github.ref_name) }}
 
 on:
   workflow_dispatch:
@@ -21,6 +24,16 @@ on:
         description: "Name des Laufs (release.mjs findet ihn darüber wieder)"
         required: false
         default: ""
+      mac_linux:
+        description: "macOS und Linux bauen"
+        type: boolean
+        required: false
+        default: true
+      windows:
+        description: "Windows-Installer bauen"
+        type: boolean
+        required: false
+        default: false
   pull_request:
     paths:
       - ".github/workflows/launcher-mac-linux.yml"
@@ -31,6 +44,7 @@ permissions:
 jobs:
   build:
     name: ${{ matrix.suffix }}
+    if: github.event_name != 'workflow_dispatch' || inputs.mac_linux
     strategy:
       fail-fast: false
       matrix:
@@ -167,5 +181,87 @@ jobs:
         with:
           name: launcher-${{ matrix.suffix }}
           path: ${{ env.OUT_DIR }}/*
+          if-no-files-found: error
+          retention-days: 7
+
+  # Windows-Installer (NSIS) wie auf dem PC: release-local.json + release-windows.json, mit Clip-Aufnahme
+  # (salami-capture), FFmpeg-DLLs und Grafik-Hook. Nur auf Anfrage (release.mjs auf dem Server).
+  windows:
+    name: Windows
+    if: github.event_name == 'pull_request' || inputs.windows
+    runs-on: windows-latest
+    timeout-minutes: 120
+    defaults:
+      run:
+        shell: bash
+        working-directory: launcher
+    env:
+      # relativ zu launcher/ – Windows-Pfade aus github.workspace vertragen sich schlecht mit bash
+      OUT_DIR: release-out
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ inputs.commit || github.sha }}
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
+        with:
+          distribution: temurin
+          java-version: 25
+          cache: gradle
+          cache-dependency-path: |
+            mod/*.gradle*
+            mod/gradle/wrapper/gradle-wrapper.properties
+
+      # Fest auf 1.99.1, Begründung siehe Job oben
+      - uses: dtolnay/rust-toolchain@263313d2989f864a2b8613f97277288638e7d8f8 # 1.99.1
+
+      - uses: swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: "launcher/src-tauri -> target"
+          key: x86_64-pc-windows-msvc
+
+      - name: Frontend-Abhängigkeiten
+        run: |
+          npm install -g yarn@1.22.22
+          yarn install --frozen-lockfile
+
+      - name: Version
+        run: echo "VERSION=$(node -p "require('./src-tauri/tauri.conf.json').version")" >> "$GITHUB_ENV"
+
+      # FFmpeg-DLLs und Grafik-Hook für die Clip-Aufnahme (SHA256-geprüft). Auf dem PC liegen sie schon,
+      # release-local.json ruft das deshalb nicht selbst auf.
+      - name: Clip-Abhängigkeiten
+        run: node scripts/setup-native-deps.mjs
+
+      # beforeBuildCommand baut salami-core für alle Minecraft-Versionen und die Clip-Aufnahme
+      - name: Launcher bauen
+        env:
+          CURSEFORGE_KEY: ${{ secrets.SALAMI_CURSEFORGE_API_KEY }}
+          # libclang für die Clip-Aufnahme – LLVM ist auf den Windows-Runnern vorinstalliert
+          LIBCLANG_PATH: C:\Program Files\LLVM\bin
+        run: |
+          key="$(printf '%s' "$CURSEFORGE_KEY" | tr -d '[:space:]')"
+          if [ -n "$key" ]; then
+            export SALAMI_CURSEFORGE_API_KEY="$key"
+          else
+            echo "::warning::Secret SALAMI_CURSEFORGE_API_KEY fehlt – CurseForge ist in diesem Build aus."
+          fi
+          yarn tauri build --config src-tauri/tauri.release-local.json --config src-tauri/tauri.release-windows.json
+
+      - name: Windows-Installer einsammeln
+        run: |
+          mkdir -p "$OUT_DIR"
+          cp "src-tauri/target/release/bundle/nsis/Salami Client_${VERSION}_x64-setup.exe" \
+            "$OUT_DIR/Salami-Client_${VERSION}_x64-setup.exe"
+          ls -la "$OUT_DIR"
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: launcher-Windows
+          path: launcher/${{ env.OUT_DIR }}/*
           if-no-files-found: error
           retention-days: 7

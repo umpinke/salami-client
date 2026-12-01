@@ -123,10 +123,18 @@ und installiert neuere Versionen selbst – samt mitgelieferter `salami-core`-Mo
    `v<version>` mit allen Installern an. Der Release-Commit muss dafür committet und gepusht sein.
    Mit `--windows-only` geht es wie früher nur um Windows.
 
+   Auf einem Rechner ohne Windows (dem Linux-Server) baut GitHub Actions den Windows-Installer mit
+   (Workflow-Eingabe `windows`), das Skript signiert danach alles dort, wo es läuft. Auf dem PC geht
+   das mit `--windows-from-ci` genauso. Dafür braucht es nur Node, yarn (`yarn install` in `launcher/`),
+   `gh` mit Schreibrechten auf das Repo und `~/.salami-client/updater.key` – kein Rust und keinen
+   CurseForge-Key, die Builds auf GitHub nehmen das Secret. `--dry-run` baut und signiert zur Probe,
+   ohne etwas zu veröffentlichen, und bricht dabei auch nicht ab, wenn die Version schon erschienen ist.
+
    Einmalig vorher: den CurseForge-Key als GitHub-Secret hinterlegen (`node scripts/release.mjs --setup-ci`).
 
-Der Signaturschlüssel liegt in `%USERPROFILE%\.salami-client\updater.key` (nicht im Repo, auch
-nicht bei GitHub – die Mac- und Linux-Pakete signiert `release.mjs` lokal).
+Der Signaturschlüssel liegt in `%USERPROFILE%\.salami-client\updater.key` auf dem PC und in
+`~/.salami-client/updater.key` auf dem Server (nicht im Repo, auch nicht bei GitHub – alle
+Update-Dateien signiert `release.mjs` auf dem Rechner, auf dem es läuft).
 **Sichern!** Ohne ihn können installierte Launcher keine Updates mehr annehmen. Der passende
 öffentliche Schlüssel steht in `tauri.conf.json` unter `plugins.updater.pubkey`. Er sollte ein
 Passwort haben; `release.mjs` fragt beim Signieren danach (ohne Passwort fragt es nicht).

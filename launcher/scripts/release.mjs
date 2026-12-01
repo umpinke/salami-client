@@ -5,6 +5,7 @@
 //   node scripts/release.mjs --notes-file notes.md            (Notizen aus Datei)
 //   node scripts/release.mjs --notes "..." --skip-build       (vorhandenen Windows-Build hochladen)
 //   node scripts/release.mjs --notes "..." --windows-only     (nur Windows, ohne macOS/Linux)
+//   node scripts/release.mjs --notes "..." --windows-from-ci  (Windows auch auf GitHub bauen, nicht lokal)
 //   node scripts/release.mjs --dry-run                        (nur bauen + latest.json schreiben)
 //   node scripts/release.mjs --beta --notes "..."             (Beta, Version z. B. 1.1.0-beta.1)
 //   node scripts/release.mjs --setup-ci                       (CurseForge-Key einmalig als GitHub-Secret)
@@ -14,12 +15,13 @@
 // Versionsnummer: immer letzte veröffentlichte Version + 0.0.1 (1.8.1 → 1.8.2, Betas 1.8.2-beta.N).
 // Das Skript bricht sonst ab; größere Sprünge (1.9.0, 2.0.0) nur, wenn der Nutzer es so sagt.
 //
-// Windows baut das Skript lokal. macOS und Linux baut GitHub Actions
+// Auf Windows baut das Skript den Windows-Installer lokal. macOS und Linux baut GitHub Actions
 // (.github/workflows/launcher-mac-linux.yml) parallel dazu aus dem Release-Commit – der muss
-// deshalb committet und gepusht sein. Danach lädt das Skript die Pakete herunter und signiert
-// die Update-Dateien lokal: Der Updater-Schlüssel verlässt den Rechner nie. Ein Lauf für
-// denselben Commit wird wiederverwendet, ein erneuter Aufruf nach einem Fehler baut also nicht
-// alles neu.
+// deshalb committet und gepusht sein. Läuft das Skript nicht auf Windows (der Linux-Server) oder
+// mit --windows-from-ci, baut derselbe Workflow auch Windows; --skip-build ist dann bedeutungslos.
+// Danach lädt das Skript die Pakete herunter und signiert die Update-Dateien dort, wo es läuft:
+// Der Updater-Schlüssel kommt nie zu GitHub. Ein Lauf für denselben Commit wird wiederverwendet,
+// ein erneuter Aufruf nach einem Fehler baut also nicht alles neu.
 //
 // Kanäle: Normale Releases sind „latest“ → .../releases/latest/download/latest.json.
 // Betas sind Vorab-Versionen; ihre Updatedatei liegt zusätzlich im festen Release `beta`
@@ -27,9 +29,10 @@
 // Release aktualisiert die Beta-Updatedatei mit, sobald es neuer ist als die letzte Beta.
 //
 // Voraussetzungen: Version in src-tauri/tauri.conf.json erhöht, `gh auth login` erledigt,
-// Signaturschlüssel in %USERPROFILE%\.salami-client\updater.key (oder TAURI_SIGNING_PRIVATE_KEY),
-// CurseForge-API-Key in %USERPROFILE%\.salami-client\curseforge.key (oder SALAMI_CURSEFORGE_API_KEY)
-// und für macOS/Linux als GitHub-Secret SALAMI_CURSEFORGE_API_KEY (--setup-ci).
+// Signaturschlüssel in ~/.salami-client/updater.key (Windows: %USERPROFILE%\.salami-client\updater.key,
+// oder TAURI_SIGNING_PRIVATE_KEY), für einen lokalen Windows-Build der CurseForge-API-Key in
+// ~/.salami-client/curseforge.key (oder SALAMI_CURSEFORGE_API_KEY) und für die Builds auf GitHub das
+// Secret SALAMI_CURSEFORGE_API_KEY (--setup-ci).
 // Der Launcher liest .../releases/latest/download/latest.json (branding.rs: UPDATE_BASE_URL).
 //
 // Signieren ist ein eigener Schritt am Ende (release-signing.mjs): Der Build läuft ohne den
@@ -119,7 +122,11 @@ const tauriConf = JSON.parse(readFileSync(join(tauriDir, "tauri.conf.json"), "ut
 const version = tauriConf.version;
 const tag = `v${version}`;
 const beta = flag("--beta");
+const dryRun = flag("--dry-run");
 const crossPlatform = !flag("--windows-only");
+// Windows lokal bauen geht nur auf Windows – sonst (der Linux-Server) baut GitHub Actions es mit
+const windowsFromCi = flag("--windows-from-ci") || process.platform !== "win32";
+const useCi = crossPlatform || windowsFromCi;
 const BETA_CHANNEL_TAG = "beta";
 if (beta !== version.includes("-")) {
   console.error(
@@ -165,6 +172,12 @@ const ciAssets = [
   { name: `Salami-Client_${version}_Linux.deb`, platform: "linux-x86_64-deb" },
 ];
 
+/** Name des Workflow-Laufs – darüber findet ein erneuter Aufruf ihn wieder. */
+function ciLabel(commit) {
+  if (!windowsFromCi) return `Release-Build ${commit}`;
+  return `Release-Build ${commit} (${crossPlatform ? "macOS/Linux + Windows" : "nur Windows"})`;
+}
+
 function ciRuns() {
   const json = capture(
     `gh run list --workflow ${CI_WORKFLOW} --event workflow_dispatch --limit 30 --json databaseId,displayTitle,status,conclusion,createdAt,url`,
@@ -172,9 +185,9 @@ function ciRuns() {
   return json ? JSON.parse(json) : [];
 }
 
-/** Startet den macOS/Linux-Build für `commit` – oder nimmt einen laufenden/fertigen dafür. */
+/** Startet den Build auf GitHub für `commit` – oder nimmt einen laufenden/fertigen dafür. */
 async function startCiRun(repo, commit) {
-  const label = `Release-Build ${commit}`;
+  const label = ciLabel(commit);
   const reusable = ciRuns().find(
     (r) =>
       r.displayTitle === label &&
@@ -182,16 +195,21 @@ async function startCiRun(repo, commit) {
       Date.now() - Date.parse(r.createdAt) < CI_RUN_MAX_AGE_MS,
   );
   if (reusable) {
-    console.log(`macOS/Linux: vorhandener Build für ${commit.slice(0, 7)} – ${reusable.url}`);
+    console.log(`GitHub-Build: vorhandener Lauf für ${commit.slice(0, 7)} – ${reusable.url}`);
     return reusable.databaseId;
   }
   const branch = capture("gh repo view --json defaultBranchRef --jq .defaultBranchRef.name") || "main";
-  run("gh", ["workflow", "run", CI_WORKFLOW, "--repo", repo, "--ref", branch, "-f", `commit=${commit}`, "-f", `label=${label}`]);
+  // Die Eingaben nur setzen, wenn sie vom Standard abweichen (mac_linux an, windows aus)
+  const inputs = [
+    ...(windowsFromCi ? ["-f", "windows=true"] : []),
+    ...(crossPlatform ? [] : ["-f", "mac_linux=false"]),
+  ];
+  run("gh", ["workflow", "run", CI_WORKFLOW, "--repo", repo, "--ref", branch, "-f", `commit=${commit}`, "-f", `label=${label}`, ...inputs]);
   for (let i = 0; i < 30; i++) {
     await sleep(3000);
     const started = ciRuns().find((r) => r.displayTitle === label && r.status !== "completed");
     if (started) {
-      console.log(`macOS/Linux: Build gestartet – ${started.url}`);
+      console.log(`GitHub-Build gestartet – ${started.url}`);
       return started.databaseId;
     }
   }
@@ -207,20 +225,23 @@ async function waitForCiRun(runId) {
       const info = JSON.parse(json);
       const jobs = info.jobs.map((j) => `${j.name}: ${j.conclusion || j.status}`).join(", ");
       if (jobs !== last) {
-        console.log(`macOS/Linux: ${jobs}`);
+        console.log(`GitHub-Build: ${jobs}`);
         last = jobs;
       }
       if (info.status === "completed") {
         if (info.conclusion !== "success") {
           fail(
-            `macOS/Linux-Build fehlgeschlagen (${info.conclusion}): ${info.url}\n` +
-              "Nach dem Beheben erneut starten – mit --skip-build bleibt der Windows-Build erhalten.",
+            `GitHub-Build fehlgeschlagen (${info.conclusion}): ${info.url}\n` +
+              (windowsFromCi
+                ? "Hängt nur ein Job (z. B. macOS „not acquired by Runner“): gh run rerun " +
+                  `${runId} --failed, danach dieses Skript erneut starten – es nimmt den Lauf wieder.`
+                : "Nach dem Beheben erneut starten – mit --skip-build bleibt der Windows-Build erhalten."),
           );
         }
         return;
       }
     }
-    if (Date.now() - started > CI_TIMEOUT_MS) fail(`macOS/Linux-Build dauert zu lange: gh run view ${runId}`);
+    if (Date.now() - started > CI_TIMEOUT_MS) fail(`GitHub-Build dauert zu lange: gh run view ${runId}`);
     await sleep(30000);
   }
 }
@@ -229,16 +250,25 @@ const notesFileArg = option("--notes-file");
 const notes = notesFileArg
   ? readFileSync(notesFileArg, "utf8").trim()
   : option("--notes") ?? `Salami Client ${version}`;
-console.log(`Salami Client ${version}${crossPlatform ? "" : " (nur Windows)"}`);
+console.log(
+  `Salami Client ${version}${crossPlatform ? "" : " (nur Windows)"}` +
+    `${windowsFromCi ? " – Windows baut GitHub Actions" : ""}${dryRun ? " – Dry Run, nichts wird veröffentlicht" : ""}`,
+);
+
+// Im Dry Run sind die Versions-Sperren nur Hinweise: Er veröffentlicht nichts und soll sich auch mit
+// der Version des letzten Releases (also ohne Versionssprung) zur Probe starten lassen.
+const guard = (message) => {
+  if (!dryRun) fail(message);
+  console.warn(`Hinweis (Dry Run, kein Abbruch): ${message}`);
+};
 
 const repo = capture("gh repo view --json nameWithOwner --jq .nameWithOwner");
-if (!repo && !flag("--dry-run")) {
+if (!repo && !dryRun) {
   console.error("Kein GitHub-Repo gefunden – `gh auth login` und `git remote add origin …` erledigt?");
   process.exit(1);
 }
 if (repo && capture(`gh release view ${tag} --json tagName`)) {
-  console.error(`Release ${tag} gibt es schon – Version in src-tauri/tauri.conf.json erhöhen.`);
-  process.exit(1);
+  guard(`Release ${tag} gibt es schon – Version in src-tauri/tauri.conf.json erhöhen.`);
 }
 
 // Versionen gehen immer nur einen Mini-Schritt weiter: letzte veröffentlichte Version + 0.0.1
@@ -256,7 +286,7 @@ if (repo) {
     const expected = `${major}.${minor}.${patch + 1}`;
     const core = version.split("-")[0];
     if (core !== expected && !flag("--allow-version-jump")) {
-      fail(
+      guard(
         `Version ${version} passt nicht: Releases gehen immer nur +0.0.1 über die letzte veröffentlichte Version ` +
           `(${stable}), also ${expected}${beta ? ` bzw. ${expected}-beta.N` : ""}.\n` +
           "Einen größeren Sprung nur, wenn der Nutzer das ausdrücklich will – dann mit --allow-version-jump.",
@@ -265,24 +295,34 @@ if (repo) {
   }
 }
 
-// macOS/Linux zuerst anstoßen: GitHub baut, während hier Windows baut
+// GitHub zuerst anstoßen: Dort wird gebaut, während hier (auf Windows) Windows baut
 let ciRunId = null;
-if (crossPlatform) {
-  if (!repo) fail("macOS/Linux baut GitHub – dafür braucht es das GitHub-Repo (oder --windows-only).");
+// Der gepushte Release-Commit – das Tag kommt genau darauf, auch wenn main inzwischen weiter ist
+let releaseCommit = null;
+if (useCi) {
+  const ciWhat = windowsFromCi ? "Windows" : "macOS/Linux";
+  if (!repo) fail(`${ciWhat} baut GitHub – dafür braucht es das GitHub-Repo.`);
   if (capture("git status --porcelain --untracked-files=no -- . ../mod ../packs")) {
     fail(
-      "Nicht committete Änderungen in launcher/, mod/ oder packs/. GitHub baut macOS/Linux aus dem\n" +
-        "Commit, Windows enthielte sie aber – erst committen und pushen (oder --windows-only).",
+      windowsFromCi
+        ? "Nicht committete Änderungen in launcher/, mod/ oder packs/. GitHub baut aus dem Commit –\n" +
+            "die Änderungen wären nicht im Release. Erst committen und pushen."
+        : "Nicht committete Änderungen in launcher/, mod/ oder packs/. GitHub baut macOS/Linux aus dem\n" +
+            "Commit, Windows enthielte sie aber – erst committen und pushen (oder --windows-only).",
     );
   }
   const commit = capture("git rev-parse HEAD");
   if (!commit || !capture(`gh api repos/${repo}/commits/${commit} --jq .sha`)) {
-    fail(`Commit ${commit?.slice(0, 7)} ist nicht auf GitHub – erst pushen (oder --windows-only).`);
+    fail(`Commit ${commit?.slice(0, 7)} ist nicht auf GitHub – erst pushen${windowsFromCi ? "" : " (oder --windows-only)"}.`);
   }
+  releaseCommit = commit;
   const secrets = capture("gh secret list --json name --jq .[].name");
-  if (secrets === null || !secrets.split(/\r?\n/).includes(CI_SECRET)) {
+  if (secrets === null) {
+    // Nur Admins dürfen Secrets auflisten – der Workflow warnt selbst, falls der Key fehlt
+    console.warn(`Hinweis: GitHub-Secrets ließen sich nicht abfragen – ${CI_SECRET} wird nicht vorab geprüft.`);
+  } else if (!secrets.split(/\r?\n/).includes(CI_SECRET)) {
     fail(
-      `GitHub-Secret ${CI_SECRET} fehlt – macOS/Linux hätten kein CurseForge.\n` +
+      `GitHub-Secret ${CI_SECRET} fehlt – die Builds auf GitHub hätten kein CurseForge.\n` +
         "Einmalig setzen: node scripts/release.mjs --setup-ci",
     );
   }
@@ -297,50 +337,58 @@ if (!signingFromShell.TAURI_SIGNING_PRIVATE_KEY && !existsSync(updaterKeyFile)) 
 }
 const tauriCli = join(root, "node_modules", "@tauri-apps", "cli", "tauri.js");
 
-if (!flag("--skip-build")) {
-  // build.rs baut den CurseForge-Key ein – ohne ihn wäre CurseForge im Release aus
-  if (!process.env.SALAMI_CURSEFORGE_API_KEY && !readSecret(curseforgeKeyFile)) {
-    console.error(`CurseForge-API-Key fehlt: ${curseforgeKeyFile} (oder SALAMI_CURSEFORGE_API_KEY)`);
-    process.exit(1);
-  }
-  // Ohne Updater-Schlüssel bauen (release-local.json: createUpdaterArtifacts aus, wie die macOS/Linux-Builds);
-  // signiert wird unten in einem eigenen Schritt
-  run("npx", [
-    "yarn@1.22.22", "tauri", "build",
-    "--config", "src-tauri/tauri.release-local.json",
-    "--config", "src-tauri/tauri.release-windows.json",
-  ]);
-}
-
-const bundleDir = join(tauriDir, "target", "release", "bundle", "nsis");
-const built = join(bundleDir, `Salami Client_${version}_x64-setup.exe`);
-if (!existsSync(built)) {
-  console.error(`Nicht gefunden: ${built}`);
-  process.exit(1);
-}
-
 // GitHub ersetzt Leerzeichen in Dateinamen – daher ohne Leerzeichen hochladen
 const outDir = join(tauriDir, "target", "release", "github-release");
 mkdirSync(outDir, { recursive: true });
 const assetName = `Salami-Client_${version}_x64-setup.exe`;
-const asset = join(outDir, assetName);
-copyFileSync(built, asset);
 const releaseUrl = (name) => `https://github.com/${repo ?? "OWNER/salami-client"}/releases/download/${tag}/${name}`;
 
-// Update-Dateien je Eintrag in latest.json: [hochgeladene Datei, signierte Datei]. Windows signiert die
-// Datei im Bundle-Ordner (wie früher tauri build, gleicher Name im Signatur-Kommentar).
-const toSign = { "windows-x86_64": [asset, built] };
-const assets = [asset];
+// Update-Dateien je Eintrag in latest.json: [hochgeladene Datei, signierte Datei]
+const toSign = {};
+const assets = [];
+
+if (!windowsFromCi) {
+  if (!flag("--skip-build")) {
+    // build.rs baut den CurseForge-Key ein – ohne ihn wäre CurseForge im Release aus
+    if (!process.env.SALAMI_CURSEFORGE_API_KEY && !readSecret(curseforgeKeyFile)) {
+      console.error(`CurseForge-API-Key fehlt: ${curseforgeKeyFile} (oder SALAMI_CURSEFORGE_API_KEY)`);
+      process.exit(1);
+    }
+    // Ohne Updater-Schlüssel bauen (release-local.json: createUpdaterArtifacts aus, wie die macOS/Linux-Builds);
+    // signiert wird unten in einem eigenen Schritt
+    run("npx", [
+      "yarn@1.22.22", "tauri", "build",
+      "--config", "src-tauri/tauri.release-local.json",
+      "--config", "src-tauri/tauri.release-windows.json",
+    ]);
+  }
+
+  const bundleDir = join(tauriDir, "target", "release", "bundle", "nsis");
+  const built = join(bundleDir, `Salami Client_${version}_x64-setup.exe`);
+  if (!existsSync(built)) {
+    console.error(`Nicht gefunden: ${built}`);
+    process.exit(1);
+  }
+  const asset = join(outDir, assetName);
+  copyFileSync(built, asset);
+  // Windows signiert die Datei im Bundle-Ordner (wie früher tauri build, gleicher Name im Signatur-Kommentar)
+  toSign["windows-x86_64"] = [asset, built];
+  assets.push(asset);
+}
 
 if (ciRunId) {
   await waitForCiRun(ciRunId);
   const ciDir = join(outDir, "ci");
   rmSync(ciDir, { recursive: true, force: true });
   run("gh", ["run", "download", String(ciRunId), "--repo", repo, "--dir", ciDir]);
-  for (const { name, platform } of ciAssets) {
+  const fromCi = [
+    ...(windowsFromCi ? [{ name: assetName, platform: "windows-x86_64", artifact: "launcher-Windows" }] : []),
+    ...(crossPlatform ? ciAssets : []),
+  ];
+  for (const { name, platform, artifact } of fromCi) {
     const suffix = name.slice(`Salami-Client_${version}_`.length).split(".")[0];
-    const file = join(ciDir, `launcher-${suffix}`, name);
-    if (!existsSync(file)) fail(`Nicht im macOS/Linux-Build: ${name} (stimmt die Version im gepushten Commit?)`);
+    const file = join(ciDir, artifact ?? `launcher-${suffix}`, name);
+    if (!existsSync(file)) fail(`Nicht im GitHub-Build: ${name} (stimmt die Version im gepushten Commit?)`);
     if (platform) toSign[platform] = [file, file];
     assets.push(file);
   }
@@ -387,7 +435,7 @@ const manifestFile = join(outDir, "latest.json");
 writeFileSync(manifestFile, JSON.stringify(manifest, null, 2) + "\n");
 console.log(`latest.json geschrieben: ${manifestFile}`);
 
-if (flag("--dry-run")) {
+if (dryRun) {
   console.log("Dry run – nichts hochgeladen.");
   process.exit(0);
 }
@@ -397,6 +445,9 @@ const notesFile = join(outDir, "notes.md");
 writeFileSync(notesFile, `${notes}\n`);
 run("gh", [
   "release", "create", tag, ...assets, manifestFile,
+  // Neues Tag genau auf den gebauten Commit, nicht auf das, was main gerade ist (PC und Server pushen
+  // beide); gibt es das Tag schon, lässt GitHub es, wo es ist
+  ...(releaseCommit ? ["--target", releaseCommit] : []),
   "--title", beta ? `Salami Client ${version} (Beta)` : `Salami Client ${version}`,
   "--notes-file", notesFile,
   beta ? "--prerelease" : "--latest",
