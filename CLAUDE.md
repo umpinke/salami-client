@@ -56,3 +56,11 @@ ausdrückliche Ansage benutzen.
 
 Die Version steht an drei Stellen: `launcher/src-tauri/tauri.conf.json`, `Cargo.toml` (Zeile nach
 `name = "salami-client-launcher"`, nicht die gleich lautende Version von log4rs) und `Cargo.lock`.
+
+## Wer released
+
+Releases laufen über `launcher/scripts/release.mjs`, entweder vom Windows-PC oder vom Linux-Server der
+„salami“-Session (dort baut GitHub Actions auch Windows, siehe README). Ein Release nur, wenn der Nutzer
+es ausdrücklich will. Vorher `gh release list` und laufende Workflow-Läufe prüfen, damit nicht PC und Server
+dieselbe Version veröffentlichen. `release.mjs` hat kein `--help`: Jeder Aufruf außer `--dry-run`,
+`--check-signing` und `--setup-ci` startet ein echtes Release.
