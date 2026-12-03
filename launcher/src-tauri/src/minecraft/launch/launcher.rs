@@ -376,6 +376,11 @@ impl MinecraftLauncher {
             "-Dsalami.capes.dir={}",
             crate::integrations::salami_capes::capes_dir().display()
         ));
+        // Salami-Profile: Einstellungs-Profile der Mod, die in jeder Version und jedem Launcher-Profil gelten
+        command.arg(format!(
+            "-Dsalami.profiles.dir={}",
+            LAUNCHER_DIRECTORY.root_dir().join("salami_profiles").display()
+        ));
         // Salami Capes für alle: Cape-Server, über den salami-core Capes teilt und lädt
         if let Some(url) = crate::integrations::salami_capes::server_url() {
             command.arg(format!("-Dsalami.capes.url={}", url));

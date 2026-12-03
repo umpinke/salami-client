@@ -40,6 +40,7 @@ import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.concurrent.CompletableFuture;
+import java.util.List;
 
 /**
  * End-to-End-Test für salami-core: echte Tasten- und Mausereignisse, echte Welt.
@@ -161,6 +162,7 @@ public final class SalamiClientGameTest implements FabricClientGameTest {
 
 			try {
 				testConfigs(context, modules);
+				testProfiles(context, modules);
 			} catch (IOException e) {
 				throw new UncheckedIOException(e);
 			}
@@ -397,6 +399,90 @@ public final class SalamiClientGameTest implements FabricClientGameTest {
 		context.runOnClient(c -> SalamiClient.get().resetConfig());
 		check(delay.get().equals(delay.defaultValue()), "Configs: reset did not restore the default");
 		context.runOnClient(c -> Files.deleteIfExists(file));
+	}
+
+	/**
+	 * Einstellungs-Profile: speichern, laden, „überall“ zurückschreiben – und was eine andere Version gespeichert
+	 * hat (unbekannte Module/Einstellungen), bleibt beim Überschreiben erhalten.
+	 */
+	private static void testProfiles(ClientGameTestContext context, ModuleManager modules) throws IOException {
+		Path dir = FabricLoader.getInstance().getConfigDir().resolve("salami-gametest-profiles");
+		context.runOnClient(c -> {
+			deleteTree(dir);
+			System.setProperty(dev.salamiclient.config.SettingsProfiles.DIR_PROPERTY, dir.toString());
+		});
+		try {
+			Module reconnect = modules.get(AutoReconnectModule.class);
+			NumberSetting delay = (NumberSetting) setting(reconnect, "delay");
+			context.runOnClient(c -> c.setScreen(new dev.salamiclient.gui.ProfilesScreen(null)));
+			context.waitTicks(2);
+			context.takeScreenshot("salami-05c-profiles-empty");
+			context.runOnClient(c -> {
+				delay.set(12.0);
+				((dev.salamiclient.gui.ProfilesScreen) c.screen).saveForTest("PvP");
+				delay.set(20.0);
+				((dev.salamiclient.gui.ProfilesScreen) c.screen).saveForTest("Bauen & Redstone");
+			});
+			context.waitTicks(2);
+			context.takeScreenshot("salami-05d-profiles");
+			List<dev.salamiclient.config.SettingsProfiles.Profile> list = context.computeOnClient(c -> dev.salamiclient.config.SettingsProfiles.list());
+			check(list.size() == 2, "Profiles: expected 2 profiles, got " + list.size());
+			String pvp = list.stream().filter(p -> p.name().equals("PvP")).findFirst().orElseThrow().id();
+
+			// eine „neuere Version“ hat ein Modul und eine Einstellung gespeichert, die es hier nicht gibt
+			Path pvpFile = dir.resolve(pvp + ".json");
+			context.runOnClient(c -> {
+				com.google.gson.JsonObject root = com.google.gson.JsonParser.parseString(Files.readString(pvpFile)).getAsJsonObject();
+				com.google.gson.JsonObject mods = root.getAsJsonObject("modules");
+				com.google.gson.JsonObject future = new com.google.gson.JsonObject();
+				future.addProperty("enabled", true);
+				mods.add("zukunft_modul", future);
+				mods.getAsJsonObject(reconnect.id()).getAsJsonObject("settings").addProperty("zukunft_wert", 7);
+				Files.writeString(pvpFile, root.toString());
+			});
+
+			context.runOnClient(c -> dev.salamiclient.config.SettingsProfiles.load(SalamiClient.get().config(), pvp));
+			check(delay.get() == 12.0, "Profiles: loading did not restore the value (" + delay.get() + ")");
+
+			// überall nutzen: jedes Speichern landet im Profil, Fremdes bleibt
+			context.runOnClient(c -> {
+				dev.salamiclient.config.SettingsProfiles.setActive(pvp);
+				SalamiClient.get().config().setAfterSave(null);
+				dev.salamiclient.config.SettingsProfiles.startSync(SalamiClient.get().config());
+				delay.set(15.0);
+				SalamiClient.get().config().saveNow();
+			});
+			String saved = context.computeOnClient(c -> Files.readString(pvpFile));
+			com.google.gson.JsonObject root = com.google.gson.JsonParser.parseString(saved).getAsJsonObject();
+			com.google.gson.JsonObject reconnectState = root.getAsJsonObject("modules").getAsJsonObject(reconnect.id()).getAsJsonObject("settings");
+			check(reconnectState.get("delay").getAsDouble() == 15.0, "Profiles: change was not written back to the active profile");
+			check(root.getAsJsonObject("modules").has("zukunft_modul"), "Profiles: module of another version was dropped");
+			check(reconnectState.has("zukunft_wert"), "Profiles: setting of another version was dropped");
+			check(context.computeOnClient(c -> pvp.equals(dev.salamiclient.config.SettingsProfiles.activeId())), "Profiles: active profile not stored");
+			context.runOnClient(c -> c.setScreen(new dev.salamiclient.gui.ProfilesScreen(null)));
+			context.waitTicks(2);
+			context.takeScreenshot("salami-05e-profiles-active");
+			context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+			context.waitTick();
+		} finally {
+			context.runOnClient(c -> {
+				dev.salamiclient.config.SettingsProfiles.setActive(null);
+				System.clearProperty(dev.salamiclient.config.SettingsProfiles.DIR_PROPERTY);
+				deleteTree(dir);
+				SalamiClient.get().resetConfig();
+			});
+		}
+	}
+
+	private static void deleteTree(Path dir) throws IOException {
+		if (!Files.exists(dir)) {
+			return;
+		}
+		try (var walk = Files.walk(dir)) {
+			for (Path p : walk.sorted(java.util.Comparator.reverseOrder()).toList()) {
+				Files.delete(p);
+			}
+		}
 	}
 
 	private static Setting<?> setting(Module module, String id) {

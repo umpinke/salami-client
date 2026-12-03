@@ -52,6 +52,7 @@ public final class ConfigsScreen extends Screen {
 
 	/** Die Aktionen in Anzeige-Reihenfolge. */
 	private enum Action {
+		PROFILES("salami.profiles.title", "salami.profiles.desc"),
 		DESIGN("salami.lookchoice.change", "salami.lookchoice.change.description"),
 		EXPORT("salami.configs.export", "salami.configs.export.desc"),
 		IMPORT("salami.configs.import", "salami.configs.import.desc"),
@@ -190,6 +191,7 @@ public final class ConfigsScreen extends Screen {
 
 	private void run(Action action) {
 		switch (action) {
+			case PROFILES -> minecraft.setScreen(new ProfilesScreen(this));
 			case DESIGN -> minecraft.setScreen(new LookChoiceScreen(this, SalamiMenuScreen.previewModel()));
 			case EXPORT -> exportConfig();
 			case IMPORT -> importConfig();

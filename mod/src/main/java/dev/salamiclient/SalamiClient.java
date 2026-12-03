@@ -190,6 +190,8 @@ public final class SalamiClient implements ClientModInitializer {
 
 		config = new ConfigManager(FabricLoader.getInstance().getConfigDir().resolve(MOD_ID), modules);
 		config.load();
+		// Einstellungs-Profil, das in allen Versionen und Launcher-Profilen gilt (vor dem Theme aus dem Launcher)
+		dev.salamiclient.config.SettingsProfiles.startSync(config);
 		applyLauncherTheme();
 		// im Spiel gewähltes Design der Menüs gilt vor dem Look aus dem Launcher
 		dev.salamiclient.gui.LookChoice.applySaved(config);
@@ -401,6 +403,7 @@ public final class SalamiClient implements ClientModInitializer {
 			|| (screen instanceof ModSettingsScreen settings && settings.wasCapturingKey())
 			|| (screen instanceof FriendsScreen friends && friends.isTyping())
 			|| (screen instanceof CosmeticsScreen cosmetics && cosmetics.isTyping())
+			|| (screen instanceof dev.salamiclient.gui.ProfilesScreen profiles && profiles.isTyping())
 			// Minispiele: während eines Spiels gehören alle Tasten dem Spiel
 			|| (screen instanceof MinigamesScreen games && games.isPlaying());
 	}

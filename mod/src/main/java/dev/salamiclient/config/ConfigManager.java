@@ -49,6 +49,8 @@ public final class ConfigManager {
 	/** Frei verwendbarer Bereich für GUI-Zustand (Panel-Positionen …). */
 	private JsonObject gui = new JsonObject();
 	private long dirtySince = -1;
+	/** Läuft nach jedem erfolgreichen Speichern (Abgleich mit dem Einstellungs-Profil, siehe SettingsProfiles). */
+	private Runnable afterSave = () -> {};
 
 	public ConfigManager(Path directory, ModuleManager modules) {
 		this.file = directory.resolve("config.json");
@@ -111,6 +113,31 @@ public final class ConfigManager {
 	/** Schreibt die aktuelle Config als Kopie nach {@code target}. */
 	public void exportTo(Path target) throws IOException {
 		Files.writeString(target, GSON.toJson(toJson()), StandardCharsets.UTF_8);
+	}
+
+	/** Nach jedem Speichern zusätzlich ausführen (ersetzt den bisherigen Rückruf). */
+	public void setAfterSave(Runnable afterSave) {
+		this.afterSave = afterSave == null ? () -> {} : afterSave;
+	}
+
+	/** Modulzustände und Einstellungen als JSON ({@code {id: {enabled, settings}}}) – für Einstellungs-Profile. */
+	public JsonObject modulesJson() {
+		return toJson().getAsJsonObject("modules");
+	}
+
+	/**
+	 * Übernimmt Modulzustände aus einem Einstellungs-Profil wie {@link #importFrom}: erst Standard, dann die Werte;
+	 * AutoText bleibt. Module und Einstellungen, die diese Version nicht kennt, werden übergangen.
+	 */
+	public void applyModulesJson(JsonObject moduleStates) {
+		for (Module module : modules.all()) {
+			if (!NOT_IMPORTED.contains(module.id())) {
+				module.settings().forEach(Setting::resetAll);
+			}
+		}
+		JsonObject root = new JsonObject();
+		root.add("modules", moduleStates);
+		applyModules(root, NOT_IMPORTED);
 	}
 
 	/**
@@ -232,6 +259,12 @@ public final class ConfigManager {
 			dirtySince = -1;
 		} catch (IOException e) {
 			SalamiClient.LOG.error("Could not save config {}", shown(file), e);
+			return;
+		}
+		try {
+			afterSave.run();
+		} catch (RuntimeException e) {
+			SalamiClient.LOG.warn("Settings profile sync failed", e);
 		}
 	}
 
