@@ -1,0 +1,63 @@
+import i18n from "../../../i18n/i18n";
+
+/** Texte des Looks „Panorama“ (andere Sprachen fallen auf Englisch zurück). */
+const STRINGS: Record<string, Record<string, string>> = {
+  de: {
+    "pano.play.pick": "Profil wählen",
+    "pano.play.welcome": "Willkommen, {{name}}",
+    "pano.play.welcome_anon": "Willkommen",
+    "pano.play.recent": "Zuletzt gespielt",
+    "pano.play.news": "Neuigkeiten",
+    "pano.play.all_profiles": "Alle Profile",
+    "pano.play.never": "Noch nie gespielt",
+    "pano.news.version": "Salami Client {{version}}",
+    "pano.news.up_to_date": "Du bist auf dem neuesten Stand. Neue Versionen lädt der Launcher von selbst.",
+    "pano.news.update": "Update {{version}} ist da",
+    "pano.news.update_hint": "Jetzt installieren – der Launcher startet danach neu.",
+    "pano.news.update_now": "Jetzt installieren",
+    "pano.news.mods": "Mods entdecken",
+    "pano.news.mods_hint": "Tausende Mods, Shader und Ressourcenpakete – mit einem Klick im Profil.",
+    "pano.news.skins": "Skins und Capes",
+    "pano.news.skins_hint": "Wechsle deinen Skin oder such dir ein Cape aus.",
+    "pano.profile.last_played": "Zuletzt gespielt",
+    "pano.profile.playtime": "Spielzeit",
+    "pano.profile.size": "Größe",
+    "pano.profile.settings": "Profileinstellungen",
+    "pano.profile.folder": "Ordner öffnen",
+    "pano.profile.export": "Exportieren",
+    "pano.profile.duplicate": "Duplizieren",
+    "pano.item.enable": "Einschalten",
+    "pano.item.disable": "Ausschalten",
+  },
+  en: {
+    "pano.play.pick": "Choose profile",
+    "pano.play.welcome": "Welcome, {{name}}",
+    "pano.play.welcome_anon": "Welcome",
+    "pano.play.recent": "Recently played",
+    "pano.play.news": "News",
+    "pano.play.all_profiles": "All profiles",
+    "pano.play.never": "Never played",
+    "pano.news.version": "Salami Client {{version}}",
+    "pano.news.up_to_date": "You're up to date. The launcher fetches new versions on its own.",
+    "pano.news.update": "Update {{version}} is out",
+    "pano.news.update_hint": "Install it now – the launcher restarts afterwards.",
+    "pano.news.update_now": "Install now",
+    "pano.news.mods": "Discover mods",
+    "pano.news.mods_hint": "Thousands of mods, shaders and resource packs – one click into your profile.",
+    "pano.news.skins": "Skins and capes",
+    "pano.news.skins_hint": "Change your skin or pick a cape.",
+    "pano.profile.last_played": "Last played",
+    "pano.profile.playtime": "Playtime",
+    "pano.profile.size": "Size",
+    "pano.profile.settings": "Profile settings",
+    "pano.profile.folder": "Open folder",
+    "pano.profile.export": "Export",
+    "pano.profile.duplicate": "Duplicate",
+    "pano.item.enable": "Enable",
+    "pano.item.disable": "Disable",
+  },
+};
+
+for (const [language, strings] of Object.entries(STRINGS)) {
+  i18n.addResourceBundle(language, "translation", strings, true, false);
+}

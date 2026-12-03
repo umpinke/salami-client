@@ -1,0 +1,563 @@
+/*
+ * Look „panorama“ – Innenseiten (Profil-Seite, Inhalt als Tabelle, Mod-Browser, Einstellungen, Freunde).
+ * Siehe ../CONTRACT.md
+ */
+
+/* Seiteninhalt bekommt Luft zur Leiste */
+:root[data-look="panorama"] .look-content > * {
+  --pano-page-pad: 24px;
+}
+
+/* Profilbilder: gerundet statt eckig */
+:root[data-look="panorama"] .look-profile-icon {
+  border-width: 1px !important;
+  border-color: var(--pano-line-2) !important;
+  border-radius: 14px !important;
+  overflow: hidden;
+}
+
+/* Profilübersicht */
+:root[data-look="panorama"] .look-profile-card {
+  border-radius: 10px !important;
+  border-color: transparent !important;
+  background-color: var(--pano-panel) !important;
+  box-shadow: rgba(0, 0, 0, 0.25) 0 2px 4px 0 !important;
+}
+
+:root[data-look="panorama"] .look-profile-card:hover {
+  border-color: transparent !important;
+  filter: brightness(1.08);
+}
+
+/* Inhaltsliste und Mod-Browser */
+:root[data-look="panorama"] .look-content-toolbar,
+:root[data-look="panorama"] .look-search-bar {
+  border-color: var(--pano-line) !important;
+}
+
+:root[data-look="panorama"] .filters-sidebar {
+  border-color: var(--pano-line) !important;
+}
+
+/* Mod-Detailseite */
+:root[data-look="panorama"] :is(.look-mod-header, .look-mod-section) {
+  border-radius: 10px !important;
+  border-color: transparent !important;
+  background-color: var(--pano-panel) !important;
+  box-shadow: none !important;
+}
+
+:root[data-look="panorama"] .look-mod-shot {
+  border-radius: 10px !important;
+  overflow: hidden;
+}
+
+:root[data-look="panorama"] .look-version-row {
+  border-radius: 10px !important;
+}
+
+/* Clips */
+:root[data-look="panorama"] .look-clip-card {
+  border-radius: 8px !important;
+  overflow: hidden;
+  border-color: var(--pano-line-2) !important;
+  box-shadow: none !important;
+}
+
+/* Einstellungen (Seite und Dialog „Profileinstellungen“) */
+:root[data-look="panorama"] .look-settings-side {
+  border-color: var(--pano-line) !important;
+  background-color: transparent !important;
+}
+
+:root[data-look="panorama"] .look-settings-tab {
+  border-radius: 8px !important;
+  box-shadow: none !important;
+  font-weight: 500;
+}
+
+:root[data-look="panorama"] .look-settings-tab {
+  border-radius: 8px !important;
+}
+
+:root[data-look="panorama"] .look-settings-tab[data-active] {
+  background-color: var(--pano-selected-bg) !important;
+  color: var(--pano-selected-text) !important;
+  box-shadow: none !important;
+}
+
+:root[data-look="panorama"] .look-settings-entry {
+  border-radius: 10px !important;
+  border-color: transparent !important;
+  background-color: var(--pano-panel) !important;
+}
+
+:root[data-look="panorama"] .look-settings-search {
+  border-radius: 10px !important;
+}
+
+/* Trenner zwischen Seitenleiste und Inhalt: breiter Griff, nur die Linie darin ist sichtbar */
+:root[data-look="panorama"] .look-settings-divider {
+  border-color: var(--pano-line) !important;
+  background-color: transparent !important;
+}
+
+/* Freunde */
+:root[data-look="panorama"] .look-friends-side {
+  border-color: var(--pano-line) !important;
+}
+
+:root[data-look="panorama"] .look-friend-row {
+  border-radius: 10px !important;
+}
+
+:root[data-look="panorama"] .look-friend-row {
+  border-radius: 8px !important;
+}
+
+:root[data-look="panorama"] .look-friend-row[data-active] {
+  background-color: var(--pano-selected-bg) !important;
+  box-shadow: none !important;
+}
+
+/* Look-Auswahl in den Einstellungen */
+:root[data-look="panorama"] .look-picker button {
+  font-family: var(--pano-sans) !important;
+}
+
+/* Profilkarten: Profilbild mit feinem Rand statt dickem Creme-Rahmen */
+:root[data-look="panorama"] .look-profile-card .border-\[3px\][style*="border-color: rgb(243, 227, 211)"],
+:root[data-look="panorama"] .look-profile-card .border-\[3px\][style*="border-color: #f3e3d3"] {
+  border-width: 1px !important;
+  border-color: var(--pano-line-2) !important;
+}
+
+/* ───────────────────────── Profil-Seite ───────────────────────── */
+
+:root[data-look="panorama"] .pano-profile {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  color: var(--pano-muted);
+}
+
+:root[data-look="panorama"] .pano-profile-top {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  gap: 16px;
+  padding: 16px 24px 0;
+}
+
+:root[data-look="panorama"] .pano-crumb {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 6px;
+  color: var(--pano-faint);
+  font-size: 14px;
+  font-weight: 600;
+  transition: color 150ms ease;
+}
+
+:root[data-look="panorama"] .pano-crumb:hover {
+  color: var(--pano-text);
+}
+
+:root[data-look="panorama"] .pano-profile-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--pano-s4);
+}
+
+:root[data-look="panorama"] .pano-profile-icon {
+  flex-shrink: 0;
+}
+
+:root[data-look="panorama"] .pano-profile-icon .look-profile-icon,
+:root[data-look="panorama"] .pano-profile-icon > div > div:first-child {
+  border-radius: 20px !important;
+}
+
+:root[data-look="panorama"] .pano-profile-title {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 220px;
+}
+
+:root[data-look="panorama"] .pano-profile-title h1 {
+  margin: 0;
+  overflow: hidden;
+  color: var(--pano-text);
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:root[data-look="panorama"] .pano-profile-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+:root[data-look="panorama"] .pano-profile-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  color: var(--pano-faint);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+:root[data-look="panorama"] .pano-profile-stats span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+:root[data-look="panorama"] .pano-profile-stats svg {
+  width: 16px;
+  height: 16px;
+}
+
+:root[data-look="panorama"] .pano-profile-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+:root[data-look="panorama"] .pano-profile-more {
+  position: relative;
+}
+
+:root[data-look="panorama"] .pano-profile-more > * > button,
+:root[data-look="panorama"] .pano-profile-more > button {
+  width: 40px !important;
+  height: 40px !important;
+  border: 0 !important;
+  border-radius: 8px !important;
+  background: var(--pano-s4) !important;
+  box-shadow: none !important;
+}
+
+:root[data-look="panorama"] .pano-profile-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: -6px;
+  color: var(--pano-muted);
+  font-size: 13px;
+}
+
+/* Reiter mit Linie darunter – wie die Navigation oben */
+:root[data-look="panorama"] .pano-tabs {
+  display: flex;
+  gap: 4px;
+  max-width: 100%;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--pano-line);
+  scrollbar-width: none;
+}
+
+:root[data-look="panorama"] .pano-tab {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 12px 12px;
+  color: var(--pano-muted);
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: color 150ms ease;
+}
+
+:root[data-look="panorama"] .pano-tab::after {
+  content: "";
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: -1px;
+  height: 2px;
+  border-radius: 2px 2px 0 0;
+  background: transparent;
+}
+
+:root[data-look="panorama"] .pano-tab:hover {
+  color: var(--pano-text);
+}
+
+:root[data-look="panorama"] .pano-tab.is-active {
+  color: var(--pano-text);
+  font-weight: 600;
+}
+
+:root[data-look="panorama"] .pano-tab.is-active::after {
+  background: var(--accent);
+}
+
+:root[data-look="panorama"] .pano-tab--group {
+  margin-left: 10px;
+}
+
+:root[data-look="panorama"] .pano-tab--group::before {
+  content: "";
+  width: 1px;
+  height: 16px;
+  margin: 0 10px 0 -18px;
+  background: var(--pano-line-2);
+}
+
+:root[data-look="panorama"] .pano-tab-count {
+  min-width: 20px;
+  padding: 1px 6px;
+  border-radius: var(--pano-pill);
+  background: rgba(var(--pano-text-rgb), 0.1);
+  color: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  text-align: center;
+}
+
+:root[data-look="panorama"] .pano-profile-content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  padding: 16px 24px 0;
+}
+
+/* ───────────────────────── Inhalt als Tabelle ───────────────────────── */
+
+:root[data-look="panorama"] .pano-table {
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--pano-panel);
+}
+
+:root[data-look="panorama"] .pano-row {
+  display: grid;
+  grid-template-columns: min-content minmax(0, 4fr) minmax(0, 3fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  padding: 8px 12px 8px 8px;
+  border-bottom: 1px solid var(--pano-s4);
+  transition: background-color 150ms ease;
+}
+
+:root[data-look="panorama"] .pano-table > div:last-child .pano-row {
+  border-bottom: 0;
+}
+
+:root[data-look="panorama"] .pano-row:hover,
+:root[data-look="panorama"] .pano-row[data-selected] {
+  background: rgba(var(--pano-text-rgb), 0.03);
+}
+
+:root[data-look="panorama"] .pano-row[data-selected] {
+  background: rgba(var(--accent-rgb), 0.08);
+}
+
+:root[data-look="panorama"] .pano-row-check {
+  display: flex;
+  padding-left: 4px;
+}
+
+:root[data-look="panorama"] .pano-row-main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+:root[data-look="panorama"] .pano-row-icon {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--pano-s4);
+  color: var(--pano-faint);
+  font-size: 24px;
+}
+
+:root[data-look="panorama"] .pano-row-icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+:root[data-look="panorama"] .pano-row-name {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+:root[data-look="panorama"] .pano-row-title {
+  overflow: hidden;
+  color: var(--pano-text);
+  font-size: 15px;
+  font-weight: 500;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:root[data-look="panorama"] button.pano-row-title:hover {
+  text-decoration: underline;
+}
+
+:root[data-look="panorama"] .pano-row-sub {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--pano-faint);
+  font-size: 13px;
+}
+
+:root[data-look="panorama"] .pano-row-mark {
+  width: 14px;
+  height: 14px;
+}
+
+:root[data-look="panorama"] .pano-row-version {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+:root[data-look="panorama"] .pano-row-version-btn {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 4px;
+  max-width: 100%;
+  color: var(--pano-muted);
+  font-size: 14px;
+  text-align: left;
+}
+
+:root[data-look="panorama"] .pano-row-version-btn span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:root[data-look="panorama"] .pano-row-version-btn:not(:disabled):hover {
+  color: var(--pano-text);
+}
+
+:root[data-look="panorama"] .pano-row-file {
+  overflow: hidden;
+  color: var(--pano-faint);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:root[data-look="panorama"] .pano-row-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+:root[data-look="panorama"] :is(.pano-row-update, .pano-row-menu) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--pano-pill);
+  color: var(--pano-muted);
+  font-size: 18px;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+:root[data-look="panorama"] :is(.pano-row-update, .pano-row-menu):not(:disabled):hover {
+  background: var(--pano-s4);
+  color: var(--pano-text);
+}
+
+:root[data-look="panorama"] .pano-row-update {
+  color: var(--pano-selected-text);
+}
+
+:root[data-look="panorama"] .pano-row-update:disabled {
+  opacity: 0.45;
+}
+
+/* Schalter an/aus */
+:root[data-look="panorama"] .pano-switch {
+  position: relative;
+  flex-shrink: 0;
+  width: 40px;
+  height: 22px;
+  border-radius: 999px;
+  background: var(--pano-s5);
+  transition: background-color 150ms ease;
+}
+
+:root[data-look="panorama"] .pano-switch[aria-checked="true"] {
+  background: var(--accent);
+}
+
+:root[data-look="panorama"] .pano-switch[data-busy] {
+  opacity: 0.55;
+}
+
+:root[data-look="panorama"] .pano-switch-knob {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  transition: transform 150ms ease;
+}
+
+:root[data-look="panorama"] .pano-switch[aria-checked="true"] .pano-switch-knob {
+  transform: translateX(18px);
+}
+
+:root[data-look="panorama"] .pano-switch:focus-visible {
+  outline: 2px solid rgba(var(--accent-rgb), 0.75);
+  outline-offset: 2px;
+}
+
+/* ausgeschaltet: blass und durchgestrichen */
+:root[data-look="panorama"] .pano-row[data-off] :is(.pano-row-icon, .pano-row-name, .pano-row-version) {
+  opacity: 0.5;
+}
+
+:root[data-look="panorama"] .pano-row[data-off] .pano-row-icon {
+  filter: grayscale(1);
+}
+
+:root[data-look="panorama"] .pano-row[data-off] .pano-row-title {
+  text-decoration: line-through;
+}
+
+@media (max-width: 1000px) {
+  :root[data-look="panorama"] .pano-row {
+    grid-template-columns: min-content minmax(0, 1fr) minmax(0, 0.8fr) auto;
+  }
+}

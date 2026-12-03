@@ -5,8 +5,9 @@ import { DEFAULT_LOOK, type LookDefinition, type LookId } from "./types";
 import { look as werkbank } from "./werkbank";
 import { look as klar } from "./klar";
 import { look as regal } from "./regal";
+import { look as panorama } from "./panorama";
 
-export const LOOKS: Record<LookId, LookDefinition> = { klar, regal, salumeria, werkbank, theke };
+export const LOOKS: Record<LookId, LookDefinition> = { klar, regal, panorama, salumeria, werkbank, theke };
 
 /** Der gewählte Look – oder der Standard, solange der Spieler noch nicht gewählt hat. */
 export function useLook(): LookDefinition {

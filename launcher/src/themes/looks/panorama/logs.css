@@ -1,0 +1,44 @@
+/* Look „panorama“ – Log-Fenster: dieselben ruhigen Flächen wie im Hauptfenster. Siehe ../CONTRACT.md */
+
+:root[data-look="panorama"] .look-log-window {
+  background-color: var(--pano-bg) !important;
+  border-color: var(--pano-line) !important;
+}
+
+:root[data-look="panorama"] .look-log-titlebar {
+  background-color: var(--pano-bg) !important;
+  border-bottom: 1px solid var(--pano-line) !important;
+}
+
+:root[data-look="panorama"] .look-log-titlebar :is(.look-log-brand, .look-log-title) {
+  font-family: var(--pano-sans) !important;
+  font-weight: 600;
+}
+
+:root[data-look="panorama"] .look-log-window .look-log-viewer {
+  border-color: var(--pano-line-2) !important;
+  border-radius: 12px;
+  background-color: var(--pano-panel) !important;
+}
+
+:root[data-look="panorama"] .look-log-window .look-log-toolbar {
+  border-color: var(--pano-line) !important;
+}
+
+:root[data-look="panorama"] .look-log-window .look-log-lines {
+  font-family: "JetBrains Mono", "Cascadia Mono", Consolas, ui-monospace, monospace !important;
+}
+
+:root[data-look="panorama"] .look-log-window .look-log-side {
+  border-color: var(--pano-line) !important;
+  background-color: var(--pano-bg) !important;
+}
+
+:root[data-look="panorama"] .look-log-instance {
+  border-radius: 8px;
+}
+
+:root[data-look="panorama"] .look-log-instance[data-active] {
+  background-color: rgba(var(--pano-text-rgb), 0.07) !important;
+  box-shadow: inset 3px 0 0 var(--accent);
+}
