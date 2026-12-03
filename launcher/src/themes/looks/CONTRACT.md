@@ -2,7 +2,8 @@
 
 Ein Look ist ein komplettes Erscheinungsbild des Launchers. Es gibt sieben (`types.ts`): `klar`, `regal`,
 `panorama`, `klassik`, `salumeria`, `werkbank`, `theke`. Der Spieler wählt beim ersten Start (`components/looks/LookChooser.tsx`) und
-kann in Einstellungen → Darstellung → Look jederzeit wechseln. `LookSync` setzt
+kann in Einstellungen → Darstellung → Look jederzeit wechseln. Kommen neue Looks dazu: `LOOK_CHOOSER_VERSION` in `types.ts` erhöhen (dann sieht jeder
+die Auswahl einmal wieder, mit seinem bisherigen Look vorgewählt) und `NEW_LOOK_IDS` für das „Neu“-Abzeichen anpassen. `LookSync` setzt
 `<html data-look="<id>">`.
 
 ## Was ein Look liefert (`themes/looks/<id>/`)

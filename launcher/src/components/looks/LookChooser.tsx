@@ -3,25 +3,29 @@ import { useTranslation } from "react-i18next";
 import { Icon } from "@iconify/react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { useThemeStore } from "../../store/useThemeStore";
-import { DEFAULT_LOOK, type LookId } from "../../themes/looks/types";
+import { LOOK_CHOOSER_VERSION, type LookId } from "../../themes/looks/types";
 import { LookPicker } from "./LookPicker";
 
 /**
- * Auswahl beim allerersten Öffnen: solange noch kein Look gewählt ist, liegt dieser Bildschirm
- * über allem (auch über der Anmeldung). Später lässt sich der Look in den Einstellungen wechseln.
+ * Auswahl beim ersten Start: solange noch kein Look gewählt ist – oder die Auswahl seit dem
+ * letzten Bestätigen neue Looks bekommen hat (LOOK_CHOOSER_VERSION) –, liegt dieser Bildschirm
+ * über allem (auch über der Anmeldung). Nichts ist vorgewählt, außer dem bisherigen Look.
+ * Später lässt sich der Look in den Einstellungen wechseln.
  */
 export function LookChooser() {
   const { t } = useTranslation();
   const chosen = useThemeStore((state) => state.look);
-  const setLook = useThemeStore((state) => state.setLook);
+  const seen = useThemeStore((state) => state.lookChooserSeen);
+  const confirmLookChoice = useThemeStore((state) => state.confirmLookChoice);
   const accent = useThemeStore((state) => state.accentColor.value);
-  const [selected, setSelected] = useState<LookId>(DEFAULT_LOOK);
+  const [selected, setSelected] = useState<LookId | null>(chosen);
 
-  if (chosen) return null;
+  if (chosen && seen >= LOOK_CHOOSER_VERSION) return null;
+  const returning = !!chosen;
 
   return (
     <div
-      className="fixed inset-0 z-[950] flex flex-col items-center justify-center overflow-y-auto px-10 py-8"
+      className="fixed inset-0 z-[950] flex flex-col items-center overflow-y-auto px-10 py-8"
       style={{ backgroundColor: "#120d0b", fontFamily: '"Fredoka", sans-serif' }}
       data-tauri-drag-region
     >
@@ -47,21 +51,24 @@ export function LookChooser() {
         </button>
       </div>
 
-      <div className="w-full max-w-[1100px]">
+      <div className="my-auto w-full max-w-[1100px]">
         <h1 className="text-center text-4xl text-white" style={{ fontFamily: '"Fredoka", sans-serif', fontWeight: 600 }}>
           {t("salami.look.title")}
         </h1>
-        <p className="mt-2 text-center text-base text-white/60">{t("salami.look.subtitle")}</p>
+        <p className="mt-2 text-center text-base text-white/60">
+          {t(returning ? "salami.look.subtitle_returning" : "salami.look.subtitle")}
+        </p>
 
-        <div className="mt-8">
+        <div className="mt-6">
           <LookPicker value={selected} onSelect={setSelected} markLabel={t("salami.look.selected")} />
         </div>
 
-        <div className="mt-8 flex justify-center">
+        <div className="mt-6 flex justify-center">
           <button
             type="button"
-            onClick={() => setLook(selected)}
-            className="h-14 px-10 text-xl text-white transition-[filter,transform] duration-150 hover:brightness-110 active:translate-y-px"
+            disabled={!selected}
+            onClick={() => selected && confirmLookChoice(selected, LOOK_CHOOSER_VERSION)}
+            className="h-14 px-10 text-xl text-white transition-[filter,transform,opacity] duration-150 hover:brightness-110 active:translate-y-px disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:brightness-100"
             style={{
               backgroundColor: accent,
               borderRadius: 12,
@@ -70,7 +77,7 @@ export function LookChooser() {
               fontWeight: 600,
             }}
           >
-            {t("salami.look.choose")}
+            {selected ? t("salami.look.choose") : t("salami.look.pick_first")}
           </button>
         </div>
       </div>

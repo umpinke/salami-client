@@ -14,6 +14,16 @@ export type LookId = "salumeria" | "werkbank" | "theke" | "klar" | "regal" | "pa
 
 export const LOOK_IDS: readonly LookId[] = ["klar", "regal", "panorama", "klassik", "salumeria", "werkbank", "theke"];
 
+/** Looks, die in der Auswahl ein „Neu“-Abzeichen tragen. */
+export const NEW_LOOK_IDS: readonly LookId[] = ["klar", "regal", "panorama", "klassik"];
+
+/**
+ * Stand der Look-Auswahl. Wer die Auswahl in einem älteren Stand bestätigt hat (oder noch nie),
+ * bekommt sie beim nächsten Start einmal gezeigt – mit seinem bisherigen Look vorgewählt.
+ * Erhöhen, wenn neue Looks dazukommen, die jeder einmal sehen soll.
+ */
+export const LOOK_CHOOSER_VERSION = 2;
+
 /** Gilt, solange noch keiner gewählt ist (hinter dem Auswahl-Bildschirm). */
 export const DEFAULT_LOOK: LookId = "theke";
 

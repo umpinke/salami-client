@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { Icon } from "@iconify/react";
 import { useThemeStore } from "../../store/useThemeStore";
-import { LOOK_IDS, type LookId } from "../../themes/looks/types";
+import { LOOK_IDS, NEW_LOOK_IDS, type LookId } from "../../themes/looks/types";
 import { hexAlpha } from "../ui/design-system";
 
 interface LookPickerProps {
@@ -23,7 +23,7 @@ export function LookPicker({ value, onSelect, size = "large", markLabel }: LookP
   const large = size === "large";
 
   return (
-    <div className={`look-picker grid ${large ? "grid-cols-[repeat(auto-fit,minmax(190px,1fr))] gap-4" : "grid-cols-2 gap-3"}`}>
+    <div className={`look-picker grid ${large ? "grid-cols-2 gap-3 min-[900px]:grid-cols-4" : "grid-cols-2 gap-3"}`}>
       {LOOK_IDS.map((id) => {
         const active = value === id;
         return (
@@ -47,6 +47,14 @@ export function LookPicker({ value, onSelect, size = "large", markLabel }: LookP
                 draggable={false}
                 className="absolute inset-0 h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
               />
+              {NEW_LOOK_IDS.includes(id) && (
+                <span
+                  className="absolute left-2 top-2 px-2 py-0.5 text-[11px] uppercase tracking-wide text-white"
+                  style={{ backgroundColor: "rgba(0,0,0,0.6)", borderRadius: 999, fontFamily: '"Fredoka", sans-serif', fontWeight: 600 }}
+                >
+                  {t("salami.look.new")}
+                </span>
+              )}
               {active && (
                 <span
                   className="absolute right-2 top-2 flex items-center gap-1 px-2 py-1 text-xs text-white"
@@ -57,15 +65,15 @@ export function LookPicker({ value, onSelect, size = "large", markLabel }: LookP
                 </span>
               )}
             </span>
-            <span className={`flex flex-col ${large ? "gap-1 px-4 py-3.5" : "gap-0.5 px-3 py-2.5"}`}>
+            <span className={`flex flex-col ${large ? "gap-1 px-3.5 py-3" : "gap-0.5 px-3 py-2.5"}`}>
               <span
-                className={`${large ? "text-xl" : "text-base"} text-white`}
+                className={`${large ? "text-lg" : "text-base"} text-white`}
                 style={{ fontFamily: '"Fredoka", sans-serif', fontWeight: 600 }}
               >
                 {t(`salami.look.${id}.name`)}
               </span>
               <span
-                className={`${large ? "text-sm" : "text-xs"} leading-snug text-white/60`}
+                className={`${large ? "text-[13px]" : "text-xs"} line-clamp-2 leading-snug text-white/60`}
                 style={{ fontFamily: '"Fredoka", sans-serif', fontWeight: 400 }}
               >
                 {t(`salami.look.${id}.tagline`)}

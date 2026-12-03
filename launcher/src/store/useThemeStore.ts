@@ -214,6 +214,10 @@ interface ThemeState {
   /** Gewähltes Erscheinungsbild (themes/looks). null = noch nicht gewählt → Auswahl beim Start. */
   look: LookId | null;
   setLook: (look: LookId) => void;
+  /** Stand der Look-Auswahl, den der Spieler zuletzt bestätigt hat (siehe LOOK_CHOOSER_VERSION). */
+  lookChooserSeen: number;
+  /** Look aus dem Auswahl-Bildschirm übernehmen und den Bildschirm als gesehen merken. */
+  confirmLookChoice: (look: LookId, chooserVersion: number) => void;
   accentColor: AccentColor;
   setAccentColor: (color: AccentColor) => void;
   setCustomAccentColor: (hexColor: string) => void;
@@ -263,6 +267,8 @@ export const useThemeStore = create<ThemeState>()(
     (set, get) => ({
       look: null,
       setLook: (look) => set({ look }),
+      lookChooserSeen: 0,
+      confirmLookChoice: (look, chooserVersion) => set({ look, lookChooserSeen: chooserVersion }),
       accentColor: ACCENT_COLORS.salami,
       isBackgroundAnimationEnabled: false,
       showNavLabels: true,
