@@ -1,0 +1,44 @@
+/* Look „klassik“ – Log-Fenster: dieselben ruhigen Flächen wie im Hauptfenster. Siehe ../CONTRACT.md */
+
+:root[data-look="klassik"] .look-log-window {
+  background-color: var(--klas-bg) !important;
+  border-color: var(--klas-line) !important;
+}
+
+:root[data-look="klassik"] .look-log-titlebar {
+  background-color: var(--klas-bg) !important;
+  border-bottom: 1px solid var(--klas-line) !important;
+}
+
+:root[data-look="klassik"] .look-log-titlebar :is(.look-log-brand, .look-log-title) {
+  font-family: var(--klas-sans) !important;
+  font-weight: 600;
+}
+
+:root[data-look="klassik"] .look-log-window .look-log-viewer {
+  border-color: var(--klas-line-2) !important;
+  border-radius: 12px;
+  background-color: var(--klas-panel) !important;
+}
+
+:root[data-look="klassik"] .look-log-window .look-log-toolbar {
+  border-color: var(--klas-line) !important;
+}
+
+:root[data-look="klassik"] .look-log-window .look-log-lines {
+  font-family: "JetBrains Mono", "Cascadia Mono", Consolas, ui-monospace, monospace !important;
+}
+
+:root[data-look="klassik"] .look-log-window .look-log-side {
+  border-color: var(--klas-line) !important;
+  background-color: var(--klas-bg) !important;
+}
+
+:root[data-look="klassik"] .look-log-instance {
+  border-radius: 8px;
+}
+
+:root[data-look="klassik"] .look-log-instance[data-active] {
+  background-color: rgba(var(--klas-text-rgb), 0.07) !important;
+  box-shadow: inset 3px 0 0 var(--accent);
+}

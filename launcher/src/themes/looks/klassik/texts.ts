@@ -1,0 +1,63 @@
+import i18n from "../../../i18n/i18n";
+
+/** Texte des Looks „Klassik“ (andere Sprachen fallen auf Englisch zurück). */
+const STRINGS: Record<string, Record<string, string>> = {
+  de: {
+    "klas.play.pick": "Profil wählen",
+    "klas.play.welcome": "Willkommen, {{name}}",
+    "klas.play.welcome_anon": "Willkommen",
+    "klas.play.recent": "Zuletzt gespielt",
+    "klas.play.news": "Neuigkeiten",
+    "klas.play.all_profiles": "Alle Profile",
+    "klas.play.never": "Noch nie gespielt",
+    "klas.news.version": "Salami Client {{version}}",
+    "klas.news.up_to_date": "Du bist auf dem neuesten Stand. Neue Versionen lädt der Launcher von selbst.",
+    "klas.news.update": "Update {{version}} ist da",
+    "klas.news.update_hint": "Jetzt installieren – der Launcher startet danach neu.",
+    "klas.news.update_now": "Jetzt installieren",
+    "klas.news.mods": "Mods entdecken",
+    "klas.news.mods_hint": "Tausende Mods, Shader und Ressourcenpakete – mit einem Klick im Profil.",
+    "klas.news.skins": "Skins und Capes",
+    "klas.news.skins_hint": "Wechsle deinen Skin oder such dir ein Cape aus.",
+    "klas.profile.last_played": "Zuletzt gespielt",
+    "klas.profile.playtime": "Spielzeit",
+    "klas.profile.size": "Größe",
+    "klas.profile.settings": "Profileinstellungen",
+    "klas.profile.folder": "Ordner öffnen",
+    "klas.profile.export": "Exportieren",
+    "klas.profile.duplicate": "Duplizieren",
+    "klas.item.enable": "Einschalten",
+    "klas.item.disable": "Ausschalten",
+  },
+  en: {
+    "klas.play.pick": "Choose profile",
+    "klas.play.welcome": "Welcome, {{name}}",
+    "klas.play.welcome_anon": "Welcome",
+    "klas.play.recent": "Recently played",
+    "klas.play.news": "News",
+    "klas.play.all_profiles": "All profiles",
+    "klas.play.never": "Never played",
+    "klas.news.version": "Salami Client {{version}}",
+    "klas.news.up_to_date": "You're up to date. The launcher fetches new versions on its own.",
+    "klas.news.update": "Update {{version}} is out",
+    "klas.news.update_hint": "Install it now – the launcher restarts afterwards.",
+    "klas.news.update_now": "Install now",
+    "klas.news.mods": "Discover mods",
+    "klas.news.mods_hint": "Thousands of mods, shaders and resource packs – one click into your profile.",
+    "klas.news.skins": "Skins and capes",
+    "klas.news.skins_hint": "Change your skin or pick a cape.",
+    "klas.profile.last_played": "Last played",
+    "klas.profile.playtime": "Playtime",
+    "klas.profile.size": "Size",
+    "klas.profile.settings": "Profile settings",
+    "klas.profile.folder": "Open folder",
+    "klas.profile.export": "Export",
+    "klas.profile.duplicate": "Duplicate",
+    "klas.item.enable": "Enable",
+    "klas.item.disable": "Disable",
+  },
+};
+
+for (const [language, strings] of Object.entries(STRINGS)) {
+  i18n.addResourceBundle(language, "translation", strings, true, false);
+}

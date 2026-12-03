@@ -1,0 +1,1234 @@
+/*
+ * Look „klassik“ – der bekannte Launcher-Aufbau: Textreiter oben, Startseite mit großer Spielfigur,
+ * Profilwahl und Start-Knopf links, Neuigkeiten als Bildkarten rechts, zuletzt gespielte Profile
+ * unten. Tiefes Violett als Grund mit sanftem Verlauf, kleine Radien (8 px), helle violette Linien;
+ * der Akzent des Spielers für die Hauptaktion. Alle Regeln hängen an :root[data-look="klassik"]. Siehe ../CONTRACT.md
+ *
+ * Aufbau: 1 Schrift + Variablen · 2 Fenster, Leiste oben · 3 Navigation · 4 Startseite ·
+ * 5 gemeinsame Bausteine (Knöpfe, Karten, Reiter, Etiketten, Felder, Menüs, Kopfband, Bühne)
+ */
+
+/* ───────────────────────── 1 Schrift + Variablen ───────────────────────── */
+
+@font-face {
+  font-family: "Inter";
+  src: url("/fonts/inter.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root[data-look="klassik"] {
+  /* Flächen: 1 Inhalt · 2 leicht gehoben · 3 Karten · 4 Knöpfe · 5 Bildlauf */
+  --klas-s1: #1c1433;
+  --klas-s1-5: #20173a;
+  --klas-s2: #251b42;
+  --klas-s2-5: #2a1f4a;
+  --klas-s3: #2f2452;
+  --klas-s4: #3a2e63;
+  --klas-s5: #4a3c78;
+
+  --klas-bg: var(--klas-s1);
+  --klas-frame: #160f2b;
+  --klas-panel: var(--klas-s3);
+  --klas-panel-2: var(--klas-s4);
+  --klas-panel-3: var(--klas-s5);
+  --klas-text: #ffffff;
+  --klas-text-rgb: 255, 255, 255;
+  --klas-muted: #c6bce4;
+  --klas-faint: #998dc0;
+  --klas-line: rgba(196, 176, 255, 0.12);
+  --klas-line-2: rgba(196, 176, 255, 0.2);
+  --klas-line-3: rgba(196, 176, 255, 0.34);
+  --klas-radius: 10px;
+  --klas-radius-sm: 6px;
+  --klas-radius-xl: 12px;
+  --klas-pill: 8px;
+  --klas-sans: "Inter", "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", sans-serif;
+  /* gewählter Zustand: Akzent als Schleier, Schrift im Akzent (aufgehellt) */
+  --klas-selected-bg: rgba(var(--accent-rgb), 0.25);
+  --klas-selected-text: color-mix(in srgb, var(--accent) 60%, white);
+  --klas-on-accent: #fff;
+
+  --font-minecraft: var(--klas-sans) !important;
+  --font-smallcaps: var(--klas-sans) !important;
+  --border-radius: 8px !important;
+  --surface-base: var(--klas-s3);
+  --surface-hover: var(--klas-s4);
+  --surface-raised: var(--klas-s4);
+  --surface-line: var(--klas-line);
+  --surface-line-strong: var(--klas-line-3);
+  --surface-solid: var(--klas-s2);
+  --surface-solid-raised: var(--klas-s3);
+  --surface-veil: rgba(0, 0, 0, 0.72);
+  --look-kante: none;
+  --look-kante-soft: none;
+  --look-band-bg: transparent;
+  --look-band-border: 1px solid var(--klas-line);
+
+  color-scheme: dark;
+}
+
+@supports (color: oklch(from red l c h)) {
+  :root[data-look="klassik"] {
+    --klas-on-accent: oklch(from var(--accent) clamp(0.18, (0.72 - l) * 100, 1) 0.01 260);
+  }
+}
+
+:root[data-look="klassik"] body {
+  background-color: var(--klas-frame);
+  color: var(--klas-muted);
+  font-family: var(--klas-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+:root[data-look="klassik"] ::selection {
+  background: rgba(var(--accent-rgb), 0.45);
+  color: #fff;
+}
+
+/* Überschriften: Inter halbfett, weiß */
+:root[data-look="klassik"] :is(h1, h2, h3, h4, h5, h6, .font-minecraft) {
+  font-family: var(--klas-sans) !important;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  text-transform: none;
+}
+
+:root[data-look="klassik"] .font-smallcaps {
+  font-family: var(--klas-sans) !important;
+  font-variant-caps: normal;
+}
+
+/* ───────────────────────── 2 Fenster, Leiste oben ───────────────────────── */
+
+:root[data-look="klassik"] .look-shell {
+  background-color: var(--klas-frame) !important;
+  border-color: var(--klas-line) !important;
+}
+
+/* Keine Hintergrund-Effekte (fallende Scheiben, Schnee) */
+:root[data-look="klassik"] .look-shell > div.absolute.inset-0 > .pointer-events-none.overflow-hidden {
+  display: none !important;
+}
+
+:root[data-look="klassik"] .look-shell > div.absolute.inset-0 {
+  background: var(--klas-frame) !important;
+}
+
+:root[data-look="klassik"] .look-topbar {
+  height: 56px;
+  padding-left: 12px;
+  background: var(--klas-frame);
+  border-bottom: 1px solid var(--klas-line);
+}
+
+:root[data-look="klassik"] .look-topbar .font-minecraft {
+  font-size: 16px !important;
+  font-weight: 700;
+  color: var(--klas-text);
+}
+
+:root[data-look="klassik"] .look-topbar .titlebar-button-borderless {
+  border-radius: 6px;
+}
+
+/* Konto oben rechts: Kasten mit feiner Linie */
+:root[data-look="klassik"] .look-topbar .profile-bar-container > div.rounded-lg {
+  border-radius: 8px !important;
+  background: transparent !important;
+  border-color: var(--klas-line-2) !important;
+}
+
+:root[data-look="klassik"] .look-content {
+  background: var(--klas-bg);
+}
+
+/* ───────────────────────── 3 Navigation ───────────────────────── */
+
+:root[data-look="klassik"] .klas-nav {
+  display: flex;
+  align-self: stretch;
+  align-items: stretch;
+  gap: 4px;
+  min-width: 0;
+}
+
+:root[data-look="klassik"] .klas-nav-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  padding: 0 12px;
+  border: 0;
+  background: transparent;
+  color: var(--klas-muted);
+  font-family: var(--klas-sans);
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 150ms ease;
+}
+
+:root[data-look="klassik"] .klas-nav-item::after {
+  content: "";
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: -1px;
+  height: 2px;
+  border-radius: 2px 2px 0 0;
+  background: transparent;
+  transition: background-color 150ms ease;
+}
+
+:root[data-look="klassik"] .klas-nav-item:hover {
+  color: var(--klas-text);
+}
+
+:root[data-look="klassik"] .klas-nav-item.is-active {
+  color: var(--klas-text);
+  font-weight: 600;
+}
+
+:root[data-look="klassik"] .klas-nav-item.is-active::after {
+  background: var(--accent);
+}
+
+:root[data-look="klassik"] .klas-nav-item:focus-visible {
+  outline: 2px solid rgba(var(--accent-rgb), 0.75);
+  outline-offset: -6px;
+}
+
+@media (max-width: 1100px) {
+  :root[data-look="klassik"] .klas-nav-item {
+    padding: 0 9px;
+    font-size: 13px;
+  }
+
+  :root[data-look="klassik"] .klas-nav-item::after {
+    left: 9px;
+    right: 9px;
+  }
+}
+
+/* ───────────────────────── 4 Startseite ───────────────────────── */
+
+:root[data-look="klassik"] .klas-home {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  max-width: 1400px;
+  height: 100%;
+  margin: 0 auto;
+  padding: 24px 28px 28px;
+  overflow-y: auto;
+  color: var(--klas-muted);
+}
+
+/* Inhalt: sanfter violetter Verlauf, oben links etwas heller */
+:root[data-look="klassik"] .look-content {
+  background:
+    radial-gradient(ellipse 70% 60% at 25% 20%, rgba(120, 80, 220, 0.22), transparent 70%),
+    linear-gradient(180deg, #1f1639 0%, var(--klas-bg) 100%);
+}
+
+:root[data-look="klassik"] .klas-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 0.9fr);
+  gap: 28px;
+  min-height: 0;
+}
+
+:root[data-look="klassik"] .klas-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 16px;
+  min-height: 440px;
+}
+
+:root[data-look="klassik"] .klas-stage-rig {
+  position: relative;
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 250px;
+}
+
+/* Schatten unter der Figur */
+:root[data-look="klassik"] .klas-stage-rig::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 220px;
+  height: 26px;
+  margin-left: -110px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.45), transparent 70%);
+}
+
+:root[data-look="klassik"] .klas-rig {
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  bottom: 6px;
+  width: 225px;
+  height: 450px;
+  margin-left: -112px;
+  transform: scale(0.72);
+  transform-origin: 50% 100%;
+}
+
+:root[data-look="klassik"] .klas-stage-launch {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(480px, 100%);
+}
+
+:root[data-look="klassik"] .klas-side {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+@media (max-height: 760px) {
+  :root[data-look="klassik"] .klas-rig {
+    transform: scale(0.56);
+  }
+
+  :root[data-look="klassik"] .klas-stage {
+    min-height: 380px;
+  }
+}
+
+/* Profilwahl */
+:root[data-look="klassik"] .klas-picker {
+  position: relative;
+}
+
+:root[data-look="klassik"] .klas-picker-current {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 12px 18px 12px 12px;
+  border: 1px solid var(--klas-line-2);
+  border-radius: var(--klas-radius);
+  background: rgba(28, 20, 51, 0.7);
+  color: var(--klas-text);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+:root[data-look="klassik"] .klas-picker-current:hover,
+:root[data-look="klassik"] .klas-picker-current.is-open {
+  border-color: var(--klas-line-3);
+  background: var(--klas-s2-5);
+}
+
+:root[data-look="klassik"] .klas-picker-current:focus-visible {
+  outline: 2px solid rgba(var(--accent-rgb), 0.75);
+  outline-offset: 2px;
+}
+
+:root[data-look="klassik"] .klas-picker-icon {
+  display: flex;
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  padding-right: 14px;
+  box-sizing: content-box;
+  border-right: 1px solid var(--klas-line-2);
+}
+
+:root[data-look="klassik"] .klas-picker-icon > div,
+:root[data-look="klassik"] .klas-picker-option-icon > div {
+  width: 100% !important;
+  height: 100% !important;
+  border-radius: 8px !important;
+}
+
+:root[data-look="klassik"] .klas-picker-text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+:root[data-look="klassik"] .klas-picker-text b {
+  overflow: hidden;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:root[data-look="klassik"] .klas-picker-text span {
+  overflow: hidden;
+  color: var(--klas-muted);
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:root[data-look="klassik"] .klas-picker-chevron {
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+  color: var(--klas-muted);
+  transition: transform 150ms ease;
+}
+
+:root[data-look="klassik"] .klas-picker-current.is-open .klas-picker-chevron {
+  transform: rotate(180deg);
+}
+
+:root[data-look="klassik"] .klas-picker-menu {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  max-height: 290px;
+  margin: 0;
+  padding: 6px;
+  overflow-y: auto;
+  list-style: none;
+  border: 1px solid var(--klas-line-2);
+  border-radius: var(--klas-radius);
+  background: var(--klas-s2);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.5);
+}
+
+:root[data-look="klassik"] .klas-picker-option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--klas-text);
+  text-align: left;
+  cursor: pointer;
+}
+
+:root[data-look="klassik"] .klas-picker-option:hover {
+  background: var(--klas-s4);
+}
+
+:root[data-look="klassik"] .klas-picker-option.is-selected {
+  background: var(--klas-selected-bg);
+}
+
+:root[data-look="klassik"] .klas-picker-option-icon {
+  display: flex;
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+}
+
+:root[data-look="klassik"] .klas-picker-option-text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+}
+
+:root[data-look="klassik"] .klas-picker-option-text b {
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:root[data-look="klassik"] .klas-picker-option-text span {
+  color: var(--klas-faint);
+  font-size: 12px;
+}
+
+:root[data-look="klassik"] .klas-picker-check {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  color: var(--klas-selected-text);
+}
+
+/* Start-Knopf: breit, ohne eigene Versionswahl (die Karte darüber ersetzt sie) */
+:root[data-look="klassik"] .klas-hero-launch .look-play > div > div {
+  gap: 0;
+}
+
+:root[data-look="klassik"] .klas-hero-launch .look-play > div > div > *:not(:first-child) {
+  display: none !important;
+}
+
+:root[data-look="klassik"] .klas-hero-launch .look-play > div > div > *:first-child {
+  height: 68px !important;
+  min-height: 68px !important;
+  border-radius: var(--klas-radius) !important;
+  box-shadow: 0 10px 30px rgba(var(--accent-rgb), 0.3) !important;
+}
+
+:root[data-look="klassik"] .klas-hero-launch .look-play .look-btn .text-2xl {
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+:root[data-look="klassik"] .klas-hero-launch .look-play .look-btn > span > div > span:first-child {
+  background: transparent !important;
+}
+
+/* Leer: Begrüßung mitten im Bild */
+:root[data-look="klassik"] .klas-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 28px;
+  border: 1px solid var(--klas-line-2);
+  border-radius: var(--klas-radius);
+  background: rgba(14, 16, 21, 0.8);
+  backdrop-filter: blur(14px);
+  text-align: center;
+}
+
+:root[data-look="klassik"] .klas-empty h1 {
+  margin: 0;
+  color: var(--klas-text);
+  font-size: 26px;
+}
+
+:root[data-look="klassik"] .klas-empty p {
+  margin: 0 0 6px;
+  font-size: 14px;
+}
+
+:root[data-look="klassik"] .klas-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+:root[data-look="klassik"] .klas-section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+:root[data-look="klassik"] .klas-h2 {
+  margin: 0;
+  color: var(--klas-text);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+:root[data-look="klassik"] .klas-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 0;
+  background: transparent;
+  color: var(--klas-muted);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+:root[data-look="klassik"] .klas-link:hover {
+  color: var(--klas-text);
+}
+
+:root[data-look="klassik"] .klas-recent-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+:root[data-look="klassik"] .klas-recent {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 10px 10px 10px 12px;
+  border: 1px solid var(--klas-line);
+  border-radius: var(--klas-radius);
+  background: var(--klas-s2);
+  cursor: pointer;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+:root[data-look="klassik"] .klas-recent:hover {
+  border-color: var(--klas-line-3);
+  background: var(--klas-s2-5);
+}
+
+:root[data-look="klassik"] .klas-recent-icon {
+  display: flex;
+  flex: 0 0 auto;
+  width: 52px;
+  height: 52px;
+}
+
+:root[data-look="klassik"] .klas-recent-icon > div {
+  width: 100% !important;
+  height: 100% !important;
+  border-radius: 8px !important;
+}
+
+:root[data-look="klassik"] .klas-recent-text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+:root[data-look="klassik"] .klas-recent-text b {
+  overflow: hidden;
+  color: var(--klas-text);
+  font-size: 15px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:root[data-look="klassik"] .klas-recent-text span {
+  overflow: hidden;
+  color: var(--klas-faint);
+  font-size: 12.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:root[data-look="klassik"] .klas-recent-play {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--klas-s4);
+  color: var(--klas-text);
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+:root[data-look="klassik"] .klas-recent-play svg {
+  width: 16px;
+  height: 16px;
+}
+
+:root[data-look="klassik"] .klas-recent-play:hover {
+  background: var(--accent);
+  color: var(--klas-on-accent);
+}
+
+:root[data-look="klassik"] .klas-recent-play.is-running {
+  background: #c43c3c;
+  color: #fff;
+}
+
+:root[data-look="klassik"] .klas-news {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 12px;
+}
+
+:root[data-look="klassik"] .klas-news-card {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-width: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--klas-line);
+  border-radius: var(--klas-radius);
+  background: var(--klas-s2);
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 150ms ease, transform 150ms ease;
+}
+
+:root[data-look="klassik"] .klas-news-card:not(:disabled):hover {
+  border-color: var(--klas-line-3);
+  transform: translateY(-2px);
+}
+
+:root[data-look="klassik"] .klas-news-card:disabled {
+  cursor: default;
+}
+
+:root[data-look="klassik"] .klas-news-card:focus-visible {
+  outline: 2px solid rgba(var(--accent-rgb), 0.75);
+  outline-offset: 2px;
+}
+
+:root[data-look="klassik"] .klas-news-image {
+  position: relative;
+  display: block;
+  flex: 1 1 auto;
+  min-height: 64px;
+  background-position: center;
+  background-size: cover;
+  border-bottom: 1px solid var(--klas-line);
+}
+
+:root[data-look="klassik"] .klas-news-badge {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  padding: 5px 10px;
+  border-radius: 6px;
+  background: var(--accent);
+  color: var(--klas-on-accent);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+:root[data-look="klassik"] .klas-news-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 44px 12px 16px;
+}
+
+:root[data-look="klassik"] .klas-news-arrow {
+  position: absolute;
+  right: 14px;
+  bottom: 20px;
+  width: 18px;
+  height: 18px;
+  color: var(--klas-muted);
+}
+
+:root[data-look="klassik"] .klas-news-body b {
+  color: var(--klas-text);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+:root[data-look="klassik"] .klas-news-body span {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--klas-muted);
+  font-size: 13px;
+  line-height: 1.45;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+}
+
+@media (max-width: 900px) {
+  :root[data-look="klassik"] .klas-top {
+    grid-template-columns: 1fr;
+  }
+
+  :root[data-look="klassik"] .klas-recent-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Knöpfe und Profilbild (auch für Profilseite und Inhaltslisten) */
+:root[data-look="klassik"] .klas-bullet {
+  display: inline-block;
+  width: 4px;
+  height: 4px;
+  margin: 0 8px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.6;
+  vertical-align: middle;
+}
+
+/* Profilbild: abgerundetes Quadrat */
+:root[data-look="klassik"] .klas-avatar {
+  display: flex;
+  flex-shrink: 0;
+  overflow: hidden;
+  border-radius: 8px;
+}
+
+:root[data-look="klassik"] .klas-avatar > div {
+  border-radius: 8px !important;
+  border: 0 !important;
+}
+
+:root[data-look="klassik"] .klas-avatar--lg,
+:root[data-look="klassik"] .klas-avatar--lg > div {
+  border-radius: 18px !important;
+}
+
+/* Knöpfe */
+:root[data-look="klassik"] .klas-btn {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 8px;
+  background: var(--klas-s4);
+  color: var(--klas-text);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: filter 150ms ease, transform 100ms ease;
+}
+
+:root[data-look="klassik"] .klas-btn svg {
+  width: 18px;
+  height: 18px;
+}
+
+:root[data-look="klassik"] .klas-btn:not(:disabled):hover {
+  filter: brightness(1.25);
+}
+
+:root[data-look="klassik"] .klas-btn:not(:disabled):active {
+  transform: scale(0.97);
+}
+
+:root[data-look="klassik"] .klas-btn:focus-visible,
+:root[data-look="klassik"] .klas-icon-btn:focus-visible {
+  outline: 2px solid rgba(var(--accent-rgb), 0.75);
+  outline-offset: 2px;
+}
+
+:root[data-look="klassik"] .klas-btn--accent {
+  background: var(--accent);
+  color: var(--klas-on-accent);
+}
+
+:root[data-look="klassik"] .klas-btn--danger {
+  background: #ff496e;
+  color: #1a0008;
+}
+
+:root[data-look="klassik"] .klas-btn--lg {
+  height: 44px;
+  padding: 0 20px;
+  font-size: 15px;
+}
+
+:root[data-look="klassik"] .klas-icon-btn {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  background: var(--klas-s4);
+  color: var(--klas-text);
+  font-size: 20px;
+  transition: filter 150ms ease, transform 100ms ease;
+}
+
+:root[data-look="klassik"] .klas-icon-btn:not(:disabled):hover {
+  filter: brightness(1.25);
+}
+
+:root[data-look="klassik"] .klas-icon-btn:not(:disabled):active {
+  transform: scale(0.95);
+}
+
+:root[data-look="klassik"] .klas-icon-btn--accent {
+  background: var(--accent);
+  color: var(--klas-on-accent);
+}
+
+:root[data-look="klassik"] .klas-icon-btn--danger {
+  background: #ff496e;
+  color: #1a0008;
+}
+
+
+/* ───────────────────────── 5 gemeinsame Bausteine ───────────────────────── */
+
+/* Knöpfe: flach, 12 px Radius, Stufe 4; Überfahren hellt auf */
+:root[data-look="klassik"] body .look-btn {
+  font-family: var(--klas-sans);
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  box-shadow: none !important;
+  transition: filter 150ms ease, transform 100ms ease, background-color 150ms ease, color 150ms ease;
+}
+
+:root[data-look="klassik"] body .look-btn:not(:disabled):active {
+  transform: scale(0.97);
+}
+
+:root[data-look="klassik"] .look-btn:focus-visible {
+  outline: 2px solid rgba(var(--accent-rgb), 0.75) !important;
+  outline-offset: 2px !important;
+}
+
+/* Hauptaktion und alles, was der Launcher mit der harten Kante voll im Akzent füllt */
+:root[data-look="klassik"] .look-btn--primary,
+:root[data-look="klassik"] :is(button, a, span)[style*="var(--look-kante,"] {
+  background-color: var(--accent) !important;
+  border-color: transparent !important;
+  color: var(--klas-on-accent) !important;
+  box-shadow: none !important;
+  filter: none;
+}
+
+:root[data-look="klassik"] .look-btn--primary:not(:disabled):hover,
+:root[data-look="klassik"] :is(button, a)[style*="var(--look-kante,"]:not(:disabled):hover {
+  filter: brightness(1.15);
+}
+
+/* In Listen bleibt die Hauptaktion ruhig, bis die Karte unter dem Zeiger liegt */
+:root[data-look="klassik"] .look-card[class*="transition"]:not(:hover) .look-btn--primary:not(:focus-visible) {
+  background-color: var(--klas-s4) !important;
+  color: var(--klas-text) !important;
+}
+
+:root[data-look="klassik"] .look-btn--secondary,
+:root[data-look="klassik"] .look-btn--accent,
+:root[data-look="klassik"] .look-btn--info,
+:root[data-look="klassik"] .look-btn--text,
+:root[data-look="klassik"] .look-btn--highlight {
+  background-color: var(--klas-s4) !important;
+  border: 1px solid transparent !important;
+  color: var(--klas-text) !important;
+}
+
+:root[data-look="klassik"] .look-btn--secondary:not(:disabled):hover,
+:root[data-look="klassik"] .look-btn--accent:not(:disabled):hover,
+:root[data-look="klassik"] .look-btn--info:not(:disabled):hover,
+:root[data-look="klassik"] .look-btn--text:not(:disabled):hover,
+:root[data-look="klassik"] .look-btn--highlight:not(:disabled):hover {
+  background-color: var(--klas-s4) !important;
+  filter: brightness(1.25);
+}
+
+:root[data-look="klassik"] .look-btn--active {
+  background-color: var(--klas-selected-bg) !important;
+  border-color: transparent !important;
+  color: var(--klas-selected-text) !important;
+}
+
+:root[data-look="klassik"] .look-btn--ghost {
+  background-color: transparent !important;
+  color: var(--klas-muted) !important;
+}
+
+:root[data-look="klassik"] .look-btn--ghost:not(:disabled):hover {
+  background-color: var(--klas-s4) !important;
+  color: var(--klas-text) !important;
+}
+
+:root[data-look="klassik"] .look-btn--danger,
+:root[data-look="klassik"] .look-btn--destructive {
+  background-color: rgba(255, 73, 110, 0.2) !important;
+  border: 1px solid transparent !important;
+  color: #ff6984 !important;
+}
+
+:root[data-look="klassik"] .look-btn--danger:not(:disabled):hover,
+:root[data-look="klassik"] .look-btn--destructive:not(:disabled):hover {
+  background-color: rgba(255, 73, 110, 0.3) !important;
+  filter: none;
+}
+
+/* Start-Knopf während des Starts: kräftig, damit „Stoppen“ klar erkennbar bleibt */
+:root[data-look="klassik"] .look-play .look-btn--destructive {
+  background-color: #ff496e !important;
+  border-color: transparent !important;
+  color: #fff !important;
+}
+
+:root[data-look="klassik"] .look-btn--warning {
+  background-color: rgba(232, 189, 110, 0.12) !important;
+  border: 1px solid rgba(232, 189, 110, 0.35) !important;
+  color: #ebc98a !important;
+}
+
+:root[data-look="klassik"] .look-btn--success {
+  background-color: rgba(134, 196, 140, 0.12) !important;
+  border: 1px solid rgba(134, 196, 140, 0.35) !important;
+  color: #a9d6ad !important;
+}
+
+/* Karten: Stufe 3, leichter Schatten, Überfahren dunkelt ab statt Rand */
+:root[data-look="klassik"] .look-card {
+  --fk-line-hover: var(--klas-line-3) !important;
+  --fk-glow: 0 0 0 0 transparent !important;
+  --shop-hover: var(--klas-line-3) !important;
+  --shop-glow: transparent !important;
+  box-shadow: none !important;
+}
+
+:root[data-look="klassik"] [style*="0px 10px 24px -1"] {
+  border-color: var(--klas-line-3) !important;
+  box-shadow: none !important;
+}
+
+:root[data-look="klassik"] .look-card {
+  border-color: transparent !important;
+  background-color: var(--klas-panel) !important;
+}
+
+:root[data-look="klassik"] .look-card[class*="transition"]:hover {
+  border-color: transparent !important;
+  transform: none !important;
+  filter: brightness(1.1);
+}
+
+/* Reiter: Pillen-Leiste (runde Fläche, gewählter Reiter als Akzent-Pille) */
+:root[data-look="klassik"] .look-tabs {
+  gap: 2px;
+  width: fit-content;
+  padding: 4px !important;
+  border: 1px solid var(--klas-s4) !important;
+  border-radius: var(--klas-pill) !important;
+  background: var(--klas-panel) !important;
+  box-shadow: rgba(0, 0, 0, 0.25) 0 2px 4px 0 !important;
+}
+
+:root[data-look="klassik"] .look-tabs > button {
+  position: relative;
+  padding: 0 16px;
+  border-radius: var(--klas-pill) !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  outline: 0;
+  color: var(--klas-text) !important;
+  font-weight: 700;
+  filter: none !important;
+}
+
+:root[data-look="klassik"] .look-tabs > button:hover {
+  background: var(--klas-s4) !important;
+}
+
+:root[data-look="klassik"] .look-tabs > button:is([aria-selected="true"], [aria-pressed="true"]) {
+  background: var(--klas-selected-bg) !important;
+  color: var(--klas-selected-text) !important;
+}
+
+:root[data-look="klassik"] [role="tablist"]:not(.look-tabs):not(.klas-tabs) > [role="tab"] {
+  border-radius: var(--klas-pill) !important;
+  background-color: transparent !important;
+  box-shadow: none !important;
+  outline: 0;
+  filter: none;
+}
+
+:root[data-look="klassik"] [role="tablist"]:not(.look-tabs):not(.klas-tabs) > [role="tab"][aria-selected="true"] {
+  background-color: var(--klas-selected-bg) !important;
+  color: var(--klas-selected-text) !important;
+}
+
+/* Umschalter (Ansicht, Werkzeug): gewählt = getönte Fläche statt voll Rot */
+:root[data-look="klassik"] [aria-pressed="true"][style*="var(--look-kante,"] {
+  background-color: var(--klas-selected-bg) !important;
+  color: var(--klas-selected-text) !important;
+}
+
+:root[data-look="klassik"] [aria-pressed="false"][style*="var(--look-kante-soft"] {
+  background-color: transparent !important;
+  box-shadow: inset 0 0 0 1px var(--klas-line-2) !important;
+}
+
+/* Seitenleisten-Einträge (Profil, Einstellungen): aktiv = getönt mit Akzentstrich */
+:root[data-look="klassik"] button.w-full.text-left[style*="var(--look-kante,"] {
+  background-color: var(--klas-selected-bg) !important;
+  color: var(--klas-selected-text) !important;
+  box-shadow: none !important;
+}
+
+/* schwebende Leisten mit Akzentrand (Mehrfachauswahl) */
+:root[data-look="klassik"] div[style*="var(--look-kante,"] {
+  border-color: var(--klas-line-3) !important;
+  box-shadow: 0 16px 36px -10px rgba(0, 0, 0, 0.7) !important;
+}
+
+/* Gruppen-Reiter (Profile) */
+:root[data-look="klassik"] .mb-4 > .flex.flex-wrap > button.font-smallcaps.text-lg.border {
+  padding: 4px 12px;
+  border-radius: var(--klas-pill) !important;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+:root[data-look="klassik"] .mb-4 > .flex.flex-wrap > button.font-smallcaps.text-lg.border:not([class*="bg-white"]) {
+  background-color: rgba(var(--klas-text-rgb), 0.12) !important;
+  border-color: transparent !important;
+}
+
+:root[data-look="klassik"] .mb-4 > .flex.flex-wrap > button.font-smallcaps.text-lg.border[class*="bg-white"] {
+  background-color: transparent !important;
+  border-color: var(--klas-line-2) !important;
+}
+
+/* Schalter: eingeschaltet im Akzent */
+:root[data-look="klassik"] label:has(> input.hidden[type="checkbox"]) > div.relative > div.rounded-full {
+  background-color: rgba(var(--klas-text-rgb), 0.12) !important;
+  box-shadow: none;
+}
+
+:root[data-look="klassik"] label:has(> input.hidden[type="checkbox"]:checked) > div.relative > div.rounded-full {
+  background-color: var(--accent) !important;
+}
+
+:root[data-look="klassik"] label:has(> input.hidden[type="checkbox"]) > div.relative > div.rounded-full > div {
+  background-color: #fff !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4) !important;
+}
+
+/* Abschnittsköpfe: kein roter Strich */
+:root[data-look="klassik"] h3 > span.w-5[aria-hidden="true"]:first-child {
+  display: none;
+}
+
+/* Etiketten: runde Marken in Stufe 4 */
+:root[data-look="klassik"] body .look-label {
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: var(--klas-pill) !important;
+  background: var(--klas-s4) !important;
+  color: var(--klas-muted) !important;
+  box-shadow: none !important;
+  font-family: var(--klas-sans);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 1.2;
+}
+
+:root[data-look="klassik"] body .look-label.text-sm {
+  padding: 4px 10px;
+  font-size: 13px;
+}
+
+:root[data-look="klassik"] .look-label > span:first-child:empty {
+  display: none;
+}
+
+:root[data-look="klassik"] body .look-label--red {
+  background: var(--klas-selected-bg) !important;
+  color: var(--klas-selected-text) !important;
+}
+
+:root[data-look="klassik"] body .look-label--ghost {
+  background: transparent !important;
+  color: var(--klas-muted) !important;
+  box-shadow: inset 0 0 0 1px var(--klas-line-2) !important;
+}
+
+:root[data-look="klassik"] body .look-tag {
+  border-radius: var(--klas-pill) !important;
+  background: var(--klas-s4) !important;
+  box-shadow: none;
+  font-weight: 500;
+}
+
+/* Felder: Stufe 4 mit feiner Innenkante */
+:root[data-look="klassik"] .look-input {
+  border-radius: 8px !important;
+  background-color: var(--klas-s4) !important;
+  border-color: transparent !important;
+  box-shadow: inset 0 -2px 2px rgba(17, 22, 39, 0.05) !important;
+}
+
+:root[data-look="klassik"] .look-input:focus,
+:root[data-look="klassik"] .look-input:focus-within {
+  border-color: transparent !important;
+  outline: 2px solid rgba(var(--accent-rgb), 0.6);
+  outline-offset: 0;
+}
+
+/* Dialoge und Menüs */
+:root[data-look="klassik"] .look-modal {
+  border-radius: 10px !important;
+  border-color: var(--klas-line) !important;
+  background-color: var(--klas-s2) !important;
+  box-shadow: 0 40px 90px -20px rgba(0, 0, 0, 0.85) !important;
+}
+
+:root[data-look="klassik"] .look-menu {
+  border-radius: 8px !important;
+  border-color: var(--klas-line) !important;
+  background-color: var(--klas-s3) !important;
+  box-shadow: 0 18px 40px -12px rgba(0, 0, 0, 0.7) !important;
+}
+
+/* Kopfband: entfällt (schlichte Fläche ohne Linie) */
+:root[data-look="klassik"] .salami-fat-spots {
+  background-color: transparent !important;
+  background-image: none !important;
+  border-bottom: 0 !important;
+}
+
+/* Bühne unter den Figuren: weicher Schatten statt Salamischeibe */
+:root[data-look="klassik"] .look-stage > div > div {
+  visibility: hidden;
+}
+
+:root[data-look="klassik"] .look-stage > div::before {
+  content: "";
+  position: absolute;
+  left: 14%;
+  right: 14%;
+  top: 30%;
+  height: 34%;
+  border-radius: 50% !important;
+  background: radial-gradient(closest-side, rgba(0, 0, 0, 0.55), transparent);
+}
+
+/* Fenster mit Rundung inline (Marken, Avatare) dürfen rund bleiben; Zähler im Akzent */
+:root[data-look="klassik"] span.leading-none.justify-center[style*="border-radius: var(--klas-pill)"][style*="background-color: rgb("] {
+  font-weight: 700;
+}
+
+/* Hinweis-Kästen in Blau: neutral */
+:root[data-look="klassik"] [class*="bg-blue-"][class*="border-blue-"] {
+  background-color: rgba(var(--klas-text-rgb), 0.05) !important;
+  border-color: var(--klas-line-2) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-look="klassik"] *,
+  :root[data-look="klassik"] ::before,
+  :root[data-look="klassik"] ::after {
+    transition-duration: 0ms !important;
+  }
+}
+
+/* Leiste oben: Platz für die Reiter – Marke nur mit Logo, Versionsnummer im Tooltip */
+:root[data-look="klassik"] .look-topbar {
+  grid-template-columns: max-content minmax(0, 1fr) max-content;
+}
+
+:root[data-look="klassik"] .look-topbar > .klas-nav {
+  justify-self: center;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+@media (max-width: 1500px) {
+  :root[data-look="klassik"] .look-topbar > div:first-child > button > span.flex-col {
+    display: none;
+  }
+}

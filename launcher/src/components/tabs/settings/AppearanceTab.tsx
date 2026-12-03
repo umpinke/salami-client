@@ -58,7 +58,7 @@ export function AppearanceTab() {
         id="settings-section-look"
         title={t("salami.look.settings_title")}
         icon="solar:pallete-2-bold"
-        keywords={kw("salami.look.settings_title", "look", "design", "aussehen", "stil", "style", "klar", "clean", "regal", "shelf", "panorama", "salumeria", "werkbank", "theke", "layout")}
+        keywords={kw("salami.look.settings_title", "look", "design", "aussehen", "stil", "style", "klar", "clean", "regal", "shelf", "panorama", "klassik", "classic", "salumeria", "werkbank", "theke", "layout")}
         description={t("salami.look.settings_description")}
       >
         <div className="py-3">
