@@ -802,6 +802,7 @@ async fn main() {
             switch_content_version,
             commands::minecraft_command::get_face_avatar,
             commands::skin_render_command::get_cached_skin_render,
+            commands::panorama_command::get_minecraft_panorama,
             commands::skin_render_command::store_skin_render,
             commands::crash_fix_command::apply_crash_fix,
             commands::crash_fix_command::revert_crash_fix,

@@ -7,6 +7,7 @@ import "./look.css";
 import "./inner.css";
 import "./logs.css";
 import "./dialogs.css";
+import "./settings.css";
 
 /**
  * Look „Klar“: clean und übersichtlich – schmale Leiste links, ruhige Karten auf warmem Dunkel,

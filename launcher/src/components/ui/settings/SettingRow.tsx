@@ -31,7 +31,7 @@ export function SettingRow({
   return (
     <div
       className={cn(
-        "flex gap-4 py-3 border-b border-white/10 last:border-b-0",
+        "look-set-row flex gap-4 py-3 border-b border-white/10 last:border-b-0",
         vertical ? "flex-col" : "items-center justify-between",
         disabled && "opacity-50",
         className,

@@ -1,0 +1,105 @@
+/*
+ * Look „regal“ – Einstellungsfenster (Pillen links, jeder Abschnitt als Karte). Haken: look-settings-* (SettingsTab.tsx),
+ * look-set-section/-head/-desc/-body (SettingsSection.tsx), look-set-row (SettingRow.tsx).
+ */
+
+:root[data-look="regal"] .look-settings {
+  gap: 0 !important;
+  padding: 0 !important;
+}
+
+:root[data-look="regal"] .look-settings-divider {
+  display: none !important;
+}
+
+:root[data-look="regal"] .look-settings-entry {
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+:root[data-look="regal"] .look-settings-tab {
+  box-shadow: none !important;
+  font-weight: 500;
+}
+
+:root[data-look="regal"] .look-settings-tab span {
+  font-size: 14.5px !important;
+}
+
+:root[data-look="regal"] .look-settings-tab svg {
+  width: 20px !important;
+  height: 20px !important;
+}
+
+:root[data-look="regal"] .look-settings-sub {
+  border-color: var(--regal-line) !important;
+}
+
+:root[data-look="regal"] .look-settings-sub button {
+  font-size: 13.5px !important;
+}
+
+:root[data-look="regal"] .look-settings-paper > div {
+  padding: 20px 28px !important;
+}
+
+:root[data-look="regal"] .look-set-section + .look-set-section {
+  margin-top: 8px;
+}
+
+:root[data-look="regal"] .look-set-head {
+  border-color: var(--regal-line) !important;
+}
+
+:root[data-look="regal"] .look-set-head h3 {
+  font-size: 16px !important;
+  font-weight: 650;
+}
+
+:root[data-look="regal"] .look-set-desc {
+  color: var(--regal-faint) !important;
+  font-size: 12.5px !important;
+}
+
+:root[data-look="regal"] .look-set-row {
+  border-color: var(--regal-line) !important;
+}
+
+:root[data-look="regal"] .look-set-row > div:first-child > span {
+  font-size: 14px !important;
+  font-weight: 500;
+}
+
+:root[data-look="regal"] .look-settings-side {
+  padding: 16px 12px;
+  background: var(--regal-s2) !important;
+}
+
+:root[data-look="regal"] .look-settings-tab {
+  border-radius: 999px !important;
+  padding-left: 16px !important;
+}
+
+:root[data-look="regal"] .look-settings-tab[data-active] {
+  background: var(--regal-selected-bg) !important;
+  color: var(--regal-selected-text) !important;
+}
+
+:root[data-look="regal"] .look-settings-paper {
+  background: var(--regal-s1);
+}
+
+:root[data-look="regal"] .look-set-section {
+  padding: 18px 20px 8px;
+  border-radius: 16px;
+  background: var(--regal-s2);
+}
+
+:root[data-look="regal"] .look-set-section + .look-set-section {
+  margin-top: 14px;
+}
+
+:root[data-look="regal"] .look-set-head {
+  border-bottom: 0 !important;
+}

@@ -8,6 +8,7 @@ import "./look.css";
 import "./inner.css";
 import "./logs.css";
 import "./dialogs.css";
+import "./settings.css";
 
 /**
  * Look „Regal“: aufgeräumt wie ein Bibliotheks-Launcher – heller Rahmen mit runden Symbol-Knöpfen

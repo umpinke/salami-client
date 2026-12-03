@@ -218,6 +218,9 @@ interface ThemeState {
   lookChooserSeen: number;
   /** Look aus dem Auswahl-Bildschirm übernehmen und den Bildschirm als gesehen merken. */
   confirmLookChoice: (look: LookId, chooserVersion: number) => void;
+  /** Eigenes Bild (Pfad) statt des Minecraft-Panoramas im Look „Panorama“; null = Minecraft-Panorama. */
+  panoramaImage: string | null;
+  setPanoramaImage: (path: string | null) => void;
   accentColor: AccentColor;
   setAccentColor: (color: AccentColor) => void;
   setCustomAccentColor: (hexColor: string) => void;
@@ -269,6 +272,8 @@ export const useThemeStore = create<ThemeState>()(
       setLook: (look) => set({ look }),
       lookChooserSeen: 0,
       confirmLookChoice: (look, chooserVersion) => set({ look, lookChooserSeen: chooserVersion }),
+      panoramaImage: null,
+      setPanoramaImage: (path) => set({ panoramaImage: path }),
       accentColor: ACCENT_COLORS.salami,
       isBackgroundAnimationEnabled: false,
       showNavLabels: true,

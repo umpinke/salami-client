@@ -15,7 +15,10 @@ import type { Profile } from "../../../types/profile";
 import type { UpdateInfo } from "../../../types/updater";
 import { parseErrorMessage } from "../../../utils/error-utils";
 import { formatRelativeTime } from "../../../utils/format-relative-time";
+import { useMinecraftPanorama, useRecentScreenshots, useUserImage } from "../look-images";
+import { PanoramaCube } from "../PanoramaCube";
 import type { LookPlayViewProps } from "../types";
+import { useThemeStore } from "../../../store/useThemeStore";
 
 const RECENT_COUNT = 3;
 const LOADER_NAMES: Record<string, string> = {
@@ -149,8 +152,11 @@ function RecentTile({ profile }: { profile: Profile }) {
   );
 }
 
-/** Drei Karten „Neuigkeiten“: Version bzw. Update, Mods und Skins – nur Echtes, keine erfundenen Meldungen. */
-function NewsCards() {
+/**
+ * Drei Karten „Neuigkeiten“: Version bzw. Update, Mods und Skins – nur Echtes, keine erfundenen
+ * Meldungen. Bilder: die eigenen Screenshots, sonst das Minecraft-Panorama, sonst mitgelieferte.
+ */
+function NewsCards({ images }: { images: (string | undefined)[] }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const [version, setVersion] = useState<string | null>(null);
@@ -189,7 +195,7 @@ function NewsCards() {
   const cards = [
     {
       key: "version",
-      image: "/looks/panorama-news-1.jpg",
+      image: images[0] ?? "/looks/panorama-news-1.jpg",
       title: update ? t("pano.news.update", { version: update.version }) : t("pano.news.version", { version: version ?? "…" }),
       text: update ? t("pano.news.update_hint") : t("pano.news.up_to_date"),
       onClick: update ? runUpdate : undefined,
@@ -197,7 +203,7 @@ function NewsCards() {
     },
     {
       key: "mods",
-      image: "/looks/panorama-news-2.jpg",
+      image: images[1] ?? "/looks/panorama-news-2.jpg",
       title: t("pano.news.mods"),
       text: t("pano.news.mods_hint"),
       onClick: () => navigate("/mods"),
@@ -205,7 +211,7 @@ function NewsCards() {
     },
     {
       key: "skins",
-      image: "/looks/panorama-news-3.jpg",
+      image: images[2] ?? "/looks/panorama-news-3.jpg",
       title: t("pano.news.skins"),
       text: t("pano.news.skins_hint"),
       onClick: () => navigate("/skins"),
@@ -223,7 +229,7 @@ function NewsCards() {
           onClick={card.onClick}
           disabled={!card.onClick || (card.key === "version" && updating)}
         >
-          <span className="pano-news-image" style={{ backgroundImage: `url(${card.image})` }} aria-hidden="true">
+          <span className="pano-news-image" style={{ backgroundImage: `url("${card.image}")` }} aria-hidden="true">
             {card.badge && <span className="pano-news-badge">{card.badge}</span>}
           </span>
           <span className="pano-news-body">
@@ -263,11 +269,22 @@ export function PanoramaPlayView({ profiles, selectedProfile, versions, onVersio
       : null;
 
   const hasProfile = versions.length > 0 && !!selectedProfile;
+  const customImage = useUserImage(useThemeStore((state) => state.panoramaImage));
+  const faces = useMinecraftPanorama(selectedProfile?.game_version);
+  const screenshots = useRecentScreenshots(profiles, 3);
+  const newsImages = [0, 1, 2].map((index) => screenshots[index] ?? faces?.[index]);
 
   return (
     <div className="pano-home">
       <section className="pano-hero">
-        <div className="pano-hero-image" aria-hidden="true" />
+        {/* eigenes Bild aus den Einstellungen, sonst das Minecraft-Panorama, sonst das mitgelieferte */}
+        <div
+          className="pano-hero-image"
+          aria-hidden="true"
+          style={customImage ? { backgroundImage: `url("${customImage}")` } : faces ? { backgroundImage: "none" } : undefined}
+        >
+          {!customImage && faces && <PanoramaCube faces={faces} />}
+        </div>
         <div className="pano-hero-center">
           {hasProfile ? (
             <>
@@ -321,7 +338,7 @@ export function PanoramaPlayView({ profiles, selectedProfile, versions, onVersio
 
         <section className="pano-section">
           <h2 className="pano-h2">{t("pano.play.news")}</h2>
-          <NewsCards />
+          <NewsCards images={newsImages} />
         </section>
       </div>
     </div>

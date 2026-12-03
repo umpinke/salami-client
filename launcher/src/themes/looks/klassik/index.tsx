@@ -8,6 +8,7 @@ import "./look.css";
 import "./inner.css";
 import "./logs.css";
 import "./dialogs.css";
+import "./settings.css";
 
 /**
  * Look „Klassik“: Textreiter oben, auf der Startseite links groß die

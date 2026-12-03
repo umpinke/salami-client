@@ -16,6 +16,7 @@ import type { Profile } from "../../../types/profile";
 import type { UpdateInfo } from "../../../types/updater";
 import { parseErrorMessage } from "../../../utils/error-utils";
 import { formatRelativeTime } from "../../../utils/format-relative-time";
+import { useMinecraftPanorama, useRecentScreenshots } from "../look-images";
 import type { LookPlayViewProps } from "../types";
 
 const RECENT_COUNT = 3;
@@ -150,8 +151,11 @@ function RecentTile({ profile }: { profile: Profile }) {
   );
 }
 
-/** Drei Karten „Neuigkeiten“: Version bzw. Update, Mods und Skins – nur Echtes, keine erfundenen Meldungen. */
-function NewsCards() {
+/**
+ * Drei Karten „Neuigkeiten“: Version bzw. Update, Mods und Skins – nur Echtes, keine erfundenen
+ * Meldungen. Bilder: die eigenen Screenshots, sonst das Minecraft-Panorama, sonst mitgelieferte.
+ */
+function NewsCards({ images }: { images: (string | undefined)[] }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const [version, setVersion] = useState<string | null>(null);
@@ -190,7 +194,7 @@ function NewsCards() {
   const cards = [
     {
       key: "version",
-      image: "/looks/panorama-news-1.jpg",
+      image: images[0] ?? "/looks/panorama-news-1.jpg",
       title: update ? t("klas.news.update", { version: update.version }) : t("klas.news.version", { version: version ?? "…" }),
       text: update ? t("klas.news.update_hint") : t("klas.news.up_to_date"),
       onClick: update ? runUpdate : undefined,
@@ -198,7 +202,7 @@ function NewsCards() {
     },
     {
       key: "mods",
-      image: "/looks/panorama-news-2.jpg",
+      image: images[1] ?? "/looks/panorama-news-2.jpg",
       title: t("klas.news.mods"),
       text: t("klas.news.mods_hint"),
       onClick: () => navigate("/mods"),
@@ -206,7 +210,7 @@ function NewsCards() {
     },
     {
       key: "skins",
-      image: "/looks/panorama-news-3.jpg",
+      image: images[2] ?? "/looks/panorama-news-3.jpg",
       title: t("klas.news.skins"),
       text: t("klas.news.skins_hint"),
       onClick: () => navigate("/skins"),
@@ -224,7 +228,7 @@ function NewsCards() {
           onClick={card.onClick}
           disabled={!card.onClick || (card.key === "version" && updating)}
         >
-          <span className="klas-news-image" style={{ backgroundImage: `url(${card.image})` }} aria-hidden="true">
+          <span className="klas-news-image" style={{ backgroundImage: `url("${card.image}")` }} aria-hidden="true">
             {card.badge && <span className="klas-news-badge">{card.badge}</span>}
           </span>
           <span className="klas-news-body">
@@ -265,6 +269,9 @@ export function KlassikPlayView({ profiles, selectedProfile, versions, onVersion
       : null;
 
   const hasProfile = versions.length > 0 && !!selectedProfile;
+  const faces = useMinecraftPanorama(selectedProfile?.game_version);
+  const screenshots = useRecentScreenshots(profiles, 3);
+  const newsImages = [0, 1, 2].map((index) => screenshots[index] ?? faces?.[index]);
 
   return (
     <div className="klas-home">
@@ -309,7 +316,7 @@ export function KlassikPlayView({ profiles, selectedProfile, versions, onVersion
         </section>
 
         <aside className="klas-side" aria-label={t("klas.play.news")}>
-          <NewsCards />
+          <NewsCards images={newsImages} />
         </aside>
       </div>
 

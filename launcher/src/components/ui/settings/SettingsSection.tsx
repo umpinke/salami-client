@@ -55,8 +55,8 @@ export function SettingsSection({
   }
 
   return (
-    <section id={id} className={cn("scroll-mt-4", className)}>
-      <div className="flex items-center justify-between gap-3 pb-2 border-b border-white/10">
+    <section id={id} className={cn("look-set-section scroll-mt-4", className)}>
+      <div className="look-set-head flex items-center justify-between gap-3 pb-2 border-b border-white/10">
         <div className="flex items-center gap-2 min-w-0">
           {icon && (
             <Icon
@@ -73,10 +73,10 @@ export function SettingsSection({
       </div>
 
       {description && (
-        <p className="font-minecraft text-xs text-white/45 mt-2">{description}</p>
+        <p className="look-set-desc font-minecraft text-xs text-white/45 mt-2">{description}</p>
       )}
 
-      <div className={cn("mt-1", bodyClassName)}>{body}</div>
+      <div className={cn("look-set-body mt-1", bodyClassName)}>{body}</div>
     </section>
   );
 }

@@ -318,6 +318,11 @@ mockIPC(
   async (cmd, args) => {
     const a = (args ?? {}) as Record<string, unknown>;
     switch (cmd) {
+      // Minecraft-Panorama: die Demo hat keine Minecraft-Jar – nur zum Testen per localStorage-Ordner
+      case "get_minecraft_panorama": {
+        const dir = localStorage.getItem("salami-demo-panorama");
+        return dir ? [0, 1, 2, 3, 4, 5].map((i) => `${dir}/panorama_${i}.png`) : null;
+      }
       // Capes
       case "salami_capes_overview":
         return structuredClone(capeStore);

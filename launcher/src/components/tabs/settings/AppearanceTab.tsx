@@ -23,6 +23,8 @@ import { forgetUserMedia } from "../../../services/tauri-service";
 export function AppearanceTab() {
   const look = useThemeStore((state) => state.look);
   const setLook = useThemeStore((state) => state.setLook);
+  const panoramaImage = useThemeStore((state) => state.panoramaImage);
+  const setPanoramaImage = useThemeStore((state) => state.setPanoramaImage);
   const { t } = useTranslation();
   const kw = useSettingsKeywords();
   const { saving } = useSettingsConfig();
@@ -65,6 +67,52 @@ export function AppearanceTab() {
           <LookPicker value={look} onSelect={setLook} size="compact" />
         </div>
       </SettingsSection>
+
+      {/* Salami: Bild oben auf der Startseite des Looks „Panorama“ */}
+      {look === "panorama" && (
+        <SettingsSection
+          id="settings-section-panorama"
+          title={t("salami.panorama.settings_title")}
+          icon="solar:gallery-wide-bold"
+          keywords={kw("salami.panorama.settings_title", "panorama", "hintergrund", "background", "bild", "image", "titelbild")}
+          description={t("salami.panorama.settings_description")}
+        >
+          <SettingRow
+            label={panoramaImage ? t("salami.panorama.custom") : t("salami.panorama.minecraft")}
+            searchKeywords={kw("salami.panorama.custom", "eigenes", "custom")}
+          >
+            <div className="flex items-center gap-2">
+              {panoramaImage && (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => {
+                    void forgetUserMedia(panoramaImage).catch(() => undefined);
+                    setPanoramaImage(null);
+                  }}
+                  icon={<Icon icon="solar:restart-bold" />}
+                >
+                  {t("salami.panorama.reset")}
+                </Button>
+              )}
+              <Button
+                variant="flat"
+                size="sm"
+                onClick={async () => {
+                  const selected = await open({
+                    multiple: false,
+                    filters: [{ name: "Bild", extensions: ["png", "jpg", "jpeg", "webp", "gif"] }],
+                  });
+                  if (selected && typeof selected === "string") setPanoramaImage(selected);
+                }}
+                icon={<Icon icon="solar:folder-open-bold" />}
+              >
+                {panoramaImage ? t("salami.panorama.change") : t("salami.panorama.choose")}
+              </Button>
+            </div>
+          </SettingRow>
+        </SettingsSection>
+      )}
 
       <SettingsSection
         id="settings-section-theme"

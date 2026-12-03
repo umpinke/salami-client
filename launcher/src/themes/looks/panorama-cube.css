@@ -1,0 +1,13 @@
+/* Drehendes Minecraft-Panorama (PanoramaCube.tsx) – gilt in jedem Look, der es benutzt */
+.panorama-cube {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.panorama-cube__canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}

@@ -8,6 +8,7 @@ import "./look.css";
 import "./inner.css";
 import "./logs.css";
 import "./dialogs.css";
+import "./settings.css";
 
 /**
  * Look „Panorama“: Textreiter in einer dunklen Leiste oben, die Startseite als großes Landschaftsbild
