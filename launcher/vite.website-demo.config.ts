@@ -21,7 +21,7 @@ const skinRendererVersion = pkg.dependencies["@noriskclient/nrc-skin-renderer"];
 const outDir: string = process.env.SALAMI_DEMO_OUT ?? resolve(__dirname, "dist-website-demo");
 
 /** public-Ordner/-Dateien, die die Demo zur Laufzeit lädt. */
-const KEEP_PUBLIC = ["fonts", "themes", "skins", "capes", "icons", "emotes", "minecraft", "logo.png", "salami-logo-64.png", "background.jpeg"];
+const KEEP_PUBLIC = ["fonts", "looks", "themes", "skins", "capes", "icons", "emotes", "minecraft", "logo.png", "salami-logo-64.png", "background.jpeg"];
 
 const walk = (dir: string): string[] =>
   readdirSync(dir).flatMap((name) => {

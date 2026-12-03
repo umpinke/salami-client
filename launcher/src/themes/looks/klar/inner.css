@@ -1,0 +1,123 @@
+/*
+ * Look „klar“ – Innenseiten (Profile, Inhaltslisten, Mod-Browser, Einstellungen, Freunde).
+ * Phase 1: die Standard-Bausteine über ruhige Flächen und Rundungen angleichen. Siehe ../CONTRACT.md
+ */
+
+/* Seiteninhalt bekommt Luft zur Leiste */
+:root[data-look="klar"] .look-content > * {
+  --klar-page-pad: 24px;
+}
+
+/* Profilbilder: gerundet statt eckig */
+:root[data-look="klar"] .look-profile-icon {
+  border-width: 1px !important;
+  border-color: var(--klar-line-2) !important;
+  border-radius: 14px !important;
+  overflow: hidden;
+}
+
+/* Profilübersicht */
+:root[data-look="klar"] .look-profile-card {
+  border-radius: 12px !important;
+  border-color: var(--klar-line-2) !important;
+  background-color: var(--klar-panel) !important;
+  box-shadow: none !important;
+}
+
+:root[data-look="klar"] .look-profile-card:hover {
+  border-color: var(--klar-line-3) !important;
+}
+
+/* Inhaltsliste und Mod-Browser */
+:root[data-look="klar"] .look-content-toolbar,
+:root[data-look="klar"] .look-search-bar {
+  border-color: var(--klar-line) !important;
+}
+
+:root[data-look="klar"] .filters-sidebar {
+  border-color: var(--klar-line) !important;
+}
+
+/* Mod-Detailseite */
+:root[data-look="klar"] :is(.look-mod-header, .look-mod-section) {
+  border-radius: 12px !important;
+  border-color: var(--klar-line-2) !important;
+  background-color: var(--klar-panel) !important;
+  box-shadow: none !important;
+}
+
+:root[data-look="klar"] .look-mod-shot {
+  border-radius: 10px !important;
+  overflow: hidden;
+}
+
+:root[data-look="klar"] .look-version-row {
+  border-radius: 10px !important;
+}
+
+/* Clips */
+:root[data-look="klar"] .look-clip-card {
+  border-radius: 12px !important;
+  overflow: hidden;
+  border-color: var(--klar-line-2) !important;
+  box-shadow: none !important;
+}
+
+/* Einstellungen (Seite und Dialog „Profileinstellungen“) */
+:root[data-look="klar"] .look-settings-side {
+  border-color: var(--klar-line) !important;
+  background-color: transparent !important;
+}
+
+:root[data-look="klar"] .look-settings-tab {
+  border-radius: 8px !important;
+  box-shadow: none !important;
+  font-weight: 500;
+}
+
+:root[data-look="klar"] .look-settings-tab[data-active] {
+  background-color: rgba(var(--accent-rgb), 0.14) !important;
+  color: var(--klar-text) !important;
+  box-shadow: inset 3px 0 0 var(--accent) !important;
+}
+
+:root[data-look="klar"] .look-settings-entry {
+  border-radius: 12px !important;
+  border-color: var(--klar-line-2) !important;
+  background-color: var(--klar-panel) !important;
+}
+
+:root[data-look="klar"] .look-settings-search {
+  border-radius: 10px !important;
+}
+
+:root[data-look="klar"] .look-settings-divider {
+  border-color: var(--klar-line) !important;
+  background-color: var(--klar-line) !important;
+}
+
+/* Freunde */
+:root[data-look="klar"] .look-friends-side {
+  border-color: var(--klar-line) !important;
+}
+
+:root[data-look="klar"] .look-friend-row {
+  border-radius: 10px !important;
+}
+
+:root[data-look="klar"] .look-friend-row[data-active] {
+  background-color: rgba(var(--klar-text-rgb), 0.07) !important;
+  box-shadow: inset 3px 0 0 var(--accent) !important;
+}
+
+/* Look-Auswahl in den Einstellungen */
+:root[data-look="klar"] .look-picker button {
+  font-family: var(--klar-sans) !important;
+}
+
+/* Profilkarten: Profilbild mit feinem Rand statt dickem Creme-Rahmen */
+:root[data-look="klar"] .look-profile-card .border-\[3px\][style*="border-color: rgb(243, 227, 211)"],
+:root[data-look="klar"] .look-profile-card .border-\[3px\][style*="border-color: #f3e3d3"] {
+  border-width: 1px !important;
+  border-color: var(--klar-line-2) !important;
+}

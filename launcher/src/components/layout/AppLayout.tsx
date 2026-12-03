@@ -343,9 +343,21 @@ export function AppLayout({
         </div>
       )}
 
-      <div className="look-content relative z-10 flex-1 overflow-hidden custom-scrollbar">
-        {children}
-      </div>
+      {look.navPlacement === "left" ? (
+        // Salami: schmale Leiste links neben dem Inhalt (Look „klar“)
+        <div className="relative z-10 flex min-h-0 flex-1">
+          <div className="look-nav-row look-nav-row--left relative z-20 flex flex-shrink-0 flex-col">
+            <look.Nav items={navItems} activeItem={navItemFor(activeTab)} onItemClick={onNavChange} />
+          </div>
+          <div className="look-content relative z-10 min-w-0 flex-1 overflow-hidden custom-scrollbar">
+            {children}
+          </div>
+        </div>
+      ) : (
+        <div className="look-content relative z-10 flex-1 overflow-hidden custom-scrollbar">
+          {children}
+        </div>
+      )}
 
       {look.navPlacement === "bottom" && (
         <div className="look-nav-row relative z-20 flex-shrink-0">

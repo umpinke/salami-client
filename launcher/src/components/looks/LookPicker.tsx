@@ -14,7 +14,7 @@ interface LookPickerProps {
 }
 
 /**
- * Die drei Looks als Karten mit Vorschaubild. Bewusst neutral gestaltet (eigene feste Farben statt
+ * Die Looks als Karten mit Vorschaubild. Bewusst neutral gestaltet (eigene feste Farben statt
  * der Look-Variablen), damit die Auswahl in jedem Look gleich aussieht.
  */
 export function LookPicker({ value, onSelect, size = "large", markLabel }: LookPickerProps) {
@@ -23,7 +23,7 @@ export function LookPicker({ value, onSelect, size = "large", markLabel }: LookP
   const large = size === "large";
 
   return (
-    <div className={`look-picker grid grid-cols-3 ${large ? "gap-5" : "gap-3"}`}>
+    <div className={`look-picker grid ${large ? "grid-cols-4 gap-4" : "grid-cols-2 gap-3"}`}>
       {LOOK_IDS.map((id) => {
         const active = value === id;
         return (

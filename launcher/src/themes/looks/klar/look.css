@@ -1,0 +1,1066 @@
+/*
+ * Look „klar“ – clean und übersichtlich: warmes Dunkel, ruhige Karten mit feinem Rand, Inter als
+ * einzige Schrift, Rot (der Akzent des Spielers) nur für Hauptaktion und aktiven Zustand.
+ * Alle Regeln hängen an :root[data-look="klar"]. Siehe ../CONTRACT.md
+ *
+ * Aufbau: 1 Schrift + Variablen · 2 Fenster, Leiste · 3 Navigation links · 4 Startseite ·
+ * 5 gemeinsame Bausteine (Knöpfe, Karten, Reiter, Etiketten, Felder, Menüs, Kopfband, Bühne)
+ */
+
+/* ───────────────────────── 1 Schrift + Variablen ───────────────────────── */
+
+@font-face {
+  font-family: "Inter";
+  src: url("/fonts/inter.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root[data-look="klar"] {
+  --klar-bg: #15100e;
+  --klar-panel: #1c1613;
+  --klar-panel-2: #241c18;
+  --klar-panel-3: #2d2420;
+  --klar-text: #f6eee6;
+  --klar-text-rgb: 246, 238, 230;
+  --klar-muted: rgba(246, 238, 230, 0.62);
+  --klar-faint: rgba(246, 238, 230, 0.42);
+  --klar-line: rgba(246, 238, 230, 0.08);
+  --klar-line-2: rgba(246, 238, 230, 0.14);
+  --klar-line-3: rgba(246, 238, 230, 0.24);
+  --klar-radius: 12px;
+  --klar-radius-sm: 8px;
+  --klar-sans: "Inter", "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", sans-serif;
+  /* Schrift auf der Akzentfläche (für sehr helle Akzente unten abgedunkelt) */
+  --klar-on-accent: #fff;
+
+  --font-minecraft: var(--klar-sans) !important;
+  --font-smallcaps: var(--klar-sans) !important;
+  --border-radius: 10px !important;
+  --surface-base: rgba(246, 238, 230, 0.035);
+  --surface-hover: rgba(246, 238, 230, 0.065);
+  --surface-raised: rgba(246, 238, 230, 0.095);
+  --surface-line: rgba(246, 238, 230, 0.09);
+  --surface-line-strong: rgba(246, 238, 230, 0.2);
+  --surface-solid: #1c1613;
+  --surface-solid-raised: #251d19;
+  --surface-veil: rgba(15, 11, 9, 0.78);
+  --look-kante: none;
+  --look-kante-soft: none;
+  --look-band-bg: transparent;
+  --look-band-border: 1px solid var(--klar-line);
+
+  color-scheme: dark;
+}
+
+@supports (color: oklch(from red l c h)) {
+  :root[data-look="klar"] {
+    --klar-on-accent: oklch(from var(--accent) clamp(0.18, (0.72 - l) * 100, 1) 0.01 60);
+  }
+}
+
+:root[data-look="klar"] body {
+  background-color: var(--klar-bg);
+  color: var(--klar-text);
+  font-family: var(--klar-sans);
+  font-feature-settings: "cv11", "ss01";
+  -webkit-font-smoothing: antialiased;
+}
+
+:root[data-look="klar"] ::selection {
+  background: rgba(var(--accent-rgb), 0.45);
+  color: #fff;
+}
+
+/* Überschriften: Inter halbfett statt Display-Schrift, keine Großbuchstaben-Spielereien */
+:root[data-look="klar"] :is(h1, h2, h3, h4, h5, h6, .font-minecraft) {
+  font-family: var(--klar-sans) !important;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  text-transform: none;
+}
+
+:root[data-look="klar"] .font-smallcaps {
+  font-family: var(--klar-sans) !important;
+  font-variant-caps: normal;
+}
+
+/* ───────────────────────── 2 Fenster, Leiste ───────────────────────── */
+
+:root[data-look="klar"] .look-shell {
+  background-color: var(--klar-bg) !important;
+  border-color: var(--klar-line) !important;
+}
+
+/* Keine Hintergrund-Effekte: fallende Scheiben und Schnee liegen im Hintergrund-Ebene der Shell */
+:root[data-look="klar"] .look-shell > div.absolute.inset-0 > .pointer-events-none.overflow-hidden {
+  display: none !important;
+}
+
+:root[data-look="klar"] .look-topbar {
+  height: 56px;
+  padding-left: 14px;
+  border-bottom: 1px solid var(--klar-line);
+  background: var(--klar-bg);
+}
+
+:root[data-look="klar"] .look-topbar .font-minecraft {
+  font-size: 15px !important;
+  font-weight: 650;
+  letter-spacing: -0.005em;
+}
+
+/* Einstellungen sitzen unten in der Leiste – der Knopf oben entfällt */
+:root[data-look="klar"] .look-topbar > div:last-child > button[aria-label]:not(.look-btn) {
+  display: none;
+}
+
+:root[data-look="klar"] .look-topbar .titlebar-button-borderless {
+  border-radius: 8px;
+}
+
+/* Konto-Karte oben rechts */
+:root[data-look="klar"] .look-topbar .profile-bar-container > div.rounded-lg {
+  border-radius: 10px !important;
+}
+
+/* ───────────────────────── 3 Navigation links ───────────────────────── */
+
+:root[data-look="klar"] .look-nav-row--left {
+  width: 88px;
+  border-right: 1px solid var(--klar-line);
+  background: var(--klar-bg);
+}
+
+:root[data-look="klar"] .look-nav-row--left:has(.klar-nav:not(.has-labels)) {
+  width: 64px;
+}
+
+:root[data-look="klar"] .klar-nav {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 0;
+  padding: 12px 8px;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+:root[data-look="klar"] .klar-nav-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+:root[data-look="klar"] .klar-nav-item {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  padding: 9px 2px 7px;
+  border-radius: 10px;
+  color: var(--klar-muted);
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+:root[data-look="klar"] .klar-nav:not(.has-labels) .klar-nav-item {
+  padding: 11px 2px;
+}
+
+:root[data-look="klar"] .klar-nav-item:hover {
+  background-color: rgba(var(--klar-text-rgb), 0.06);
+  color: var(--klar-text);
+}
+
+:root[data-look="klar"] .klar-nav-item:focus-visible {
+  outline: 2px solid rgba(var(--accent-rgb), 0.7);
+  outline-offset: -2px;
+}
+
+:root[data-look="klar"] .klar-nav-item.is-active {
+  background-color: rgba(var(--accent-rgb), 0.16);
+  color: var(--klar-text);
+}
+
+/* aktiver Eintrag: kurzer Akzentstrich links */
+:root[data-look="klar"] .klar-nav-item.is-active::before {
+  content: "";
+  position: absolute;
+  left: -8px;
+  top: 12px;
+  bottom: 12px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--accent);
+}
+
+:root[data-look="klar"] .klar-nav-icon {
+  position: relative;
+  display: flex;
+  font-size: 22px;
+}
+
+:root[data-look="klar"] .klar-nav-item.is-active .klar-nav-icon {
+  color: color-mix(in srgb, var(--accent) 55%, white);
+}
+
+:root[data-look="klar"] .klar-nav-badge {
+  position: absolute;
+  top: -5px;
+  right: -9px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--klar-on-accent);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+}
+
+:root[data-look="klar"] .klar-nav-label {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 10.5px;
+  font-weight: 500;
+  line-height: 1.15;
+  letter-spacing: -0.005em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ───────────────────────── 4 Startseite ───────────────────────── */
+
+:root[data-look="klar"] .klar-play {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(300px, 1fr);
+  align-content: start;
+  gap: 24px;
+  width: 100%;
+  max-width: 1320px;
+  height: 100%;
+  margin: 0 auto;
+  padding: 32px 36px 32px;
+  overflow-y: auto;
+}
+
+:root[data-look="klar"] .klar-play-main {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+
+:root[data-look="klar"] .klar-play-side {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+
+:root[data-look="klar"] .klar-hello h1 {
+  margin: 0;
+  color: var(--klar-text);
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+:root[data-look="klar"] .klar-hello p {
+  margin-top: 6px;
+  color: var(--klar-muted);
+  font-size: 15px;
+}
+
+:root[data-look="klar"] .klar-card {
+  padding: 20px 22px;
+  border: 1px solid var(--klar-line-2);
+  border-radius: var(--klar-radius);
+  background: var(--klar-panel);
+}
+
+:root[data-look="klar"] .klar-card-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+:root[data-look="klar"] .klar-card-title {
+  margin: 0 0 12px;
+  color: var(--klar-text);
+  font-size: 15px !important;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+:root[data-look="klar"] .klar-link {
+  color: var(--klar-muted);
+  font-size: 13px;
+  transition: color 150ms ease;
+}
+
+:root[data-look="klar"] .klar-link:hover {
+  color: var(--klar-text);
+}
+
+/* Aktuelles Profil: Wahl + Kennzahlen links, kleine Figur rechts */
+:root[data-look="klar"] .klar-current {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  gap: 16px;
+  min-height: 188px;
+  overflow: visible;
+}
+
+:root[data-look="klar"] .klar-current-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+}
+
+:root[data-look="klar"] .klar-current-meta {
+  margin-top: 12px;
+  color: var(--klar-muted);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+:root[data-look="klar"] .klar-current-rig {
+  position: relative;
+  flex: 0 0 120px;
+  align-self: stretch;
+  margin: -6px -4px -6px 0;
+  overflow: hidden;
+  background: radial-gradient(ellipse 38% 7% at 50% 93%, rgba(0, 0, 0, 0.55), transparent 100%);
+}
+
+:root[data-look="klar"] .klar-rig {
+  position: absolute;
+  left: 50%;
+  bottom: 6px;
+  width: 225px;
+  height: 450px;
+  margin-left: -112px;
+  transform: scale(0.4);
+  transform-origin: 50% 100%;
+  pointer-events: none;
+}
+
+/* Profilwahl */
+:root[data-look="klar"] .klar-select {
+  position: relative;
+}
+
+:root[data-look="klar"] .klar-select-button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 0 16px 0 18px;
+  border: 1px solid var(--klar-line-3);
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.18);
+  color: var(--klar-text);
+  text-align: left;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+:root[data-look="klar"] .klar-select-button:hover,
+:root[data-look="klar"] .klar-select-button[aria-expanded="true"] {
+  border-color: rgba(var(--klar-text-rgb), 0.38);
+  background: rgba(var(--klar-text-rgb), 0.03);
+}
+
+:root[data-look="klar"] .klar-select-button:focus-visible {
+  outline: 2px solid rgba(var(--accent-rgb), 0.7);
+  outline-offset: 2px;
+}
+
+:root[data-look="klar"] .klar-select-value {
+  overflow: hidden;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:root[data-look="klar"] .klar-select-chevron {
+  flex-shrink: 0;
+  font-size: 20px;
+  color: var(--klar-muted);
+  transition: transform 150ms ease;
+}
+
+:root[data-look="klar"] .klar-select-chevron.is-open {
+  transform: rotate(180deg);
+}
+
+:root[data-look="klar"] .klar-select-list {
+  position: absolute;
+  z-index: 40;
+  left: 0;
+  right: 0;
+  top: calc(100% + 6px);
+  max-height: 280px;
+  padding: 6px;
+  overflow-y: auto;
+  border: 1px solid var(--klar-line-2);
+  border-radius: 12px;
+  background: var(--klar-panel-2);
+  box-shadow: 0 18px 40px -12px rgba(0, 0, 0, 0.7);
+}
+
+:root[data-look="klar"] .klar-select-option {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 10px;
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: 8px;
+  color: var(--klar-text);
+  text-align: left;
+}
+
+:root[data-look="klar"] .klar-select-option:hover,
+:root[data-look="klar"] .klar-select-option.is-active {
+  background: rgba(var(--klar-text-rgb), 0.06);
+}
+
+:root[data-look="klar"] .klar-select-option-name {
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:root[data-look="klar"] .klar-select-option-meta {
+  grid-column: 1;
+  color: var(--klar-faint);
+  font-size: 12px;
+}
+
+:root[data-look="klar"] .klar-select-check {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  color: color-mix(in srgb, var(--accent) 60%, white);
+  font-size: 18px;
+}
+
+/* Start-Knopf: volle Breite, groß, ruhig */
+:root[data-look="klar"] .klar-launch {
+  margin-top: 0;
+}
+
+:root[data-look="klar"] .klar-launch .look-play > div > div {
+  gap: 0;
+}
+
+:root[data-look="klar"] .klar-launch .look-play > div > div > * {
+  height: 68px !important;
+  min-height: 68px !important;
+  border-radius: 12px !important;
+}
+
+:root[data-look="klar"] .klar-launch .look-play > div > div > *:first-child {
+  border-top-right-radius: 0 !important;
+  border-bottom-right-radius: 0 !important;
+}
+
+:root[data-look="klar"] .klar-launch .look-play > div > div > *:last-child {
+  width: 60px;
+  margin-left: 2px !important;
+  border-top-left-radius: 0 !important;
+  border-bottom-left-radius: 0 !important;
+}
+
+:root[data-look="klar"] .klar-launch .look-play .look-btn .text-2xl {
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+:root[data-look="klar"] .klar-launch .look-play .look-btn > span > div > span:first-child {
+  background: transparent !important;
+}
+
+/* kein Profil */
+:root[data-look="klar"] .klar-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 40px 22px;
+  text-align: center;
+}
+
+:root[data-look="klar"] .klar-empty-icon {
+  font-size: 40px;
+  color: var(--klar-faint);
+}
+
+:root[data-look="klar"] .klar-create {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 48px;
+  padding: 0 22px;
+  border-radius: 10px;
+  background: var(--accent);
+  color: var(--klar-on-accent);
+  font-size: 16px;
+  font-weight: 600;
+  transition: background-color 150ms ease;
+}
+
+:root[data-look="klar"] .klar-create:hover {
+  background: color-mix(in srgb, var(--accent) 88%, white);
+}
+
+/* Zuletzt gespielt */
+:root[data-look="klar"] .klar-recent ul {
+  display: flex;
+  flex-direction: column;
+}
+
+:root[data-look="klar"] .klar-recent li + li {
+  border-top: 1px solid var(--klar-line);
+}
+
+:root[data-look="klar"] .klar-recent-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: calc(100% + 16px);
+  margin: 0 -8px;
+  padding: 10px 8px;
+  border-radius: 10px;
+  color: var(--klar-text);
+  text-align: left;
+  transition: background-color 150ms ease;
+}
+
+:root[data-look="klar"] .klar-recent-row:hover {
+  background: rgba(var(--klar-text-rgb), 0.045);
+}
+
+:root[data-look="klar"] .klar-recent-icon {
+  display: flex;
+  flex: 0 0 40px;
+  align-items: center;
+  justify-content: center;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--klar-panel-3);
+  color: var(--klar-muted);
+  font-size: 20px;
+}
+
+:root[data-look="klar"] .klar-recent-row.is-active .klar-recent-icon {
+  background: rgba(var(--accent-rgb), 0.18);
+  color: color-mix(in srgb, var(--accent) 55%, white);
+}
+
+:root[data-look="klar"] .klar-recent-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+:root[data-look="klar"] .klar-recent-text b {
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:root[data-look="klar"] .klar-recent-text span {
+  overflow: hidden;
+  color: var(--klar-faint);
+  font-size: 12.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:root[data-look="klar"] .klar-row-arrow {
+  flex-shrink: 0;
+  color: var(--klar-faint);
+  font-size: 18px;
+  transition: transform 150ms ease, color 150ms ease;
+}
+
+:root[data-look="klar"] :is(.klar-recent-row, .klar-news-rows button):hover .klar-row-arrow {
+  color: var(--klar-text);
+  transform: translateX(2px);
+}
+
+/* Neuigkeiten */
+:root[data-look="klar"] .klar-news-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+:root[data-look="klar"] .klar-news-mark {
+  display: flex;
+  flex: 0 0 44px;
+  align-items: center;
+  justify-content: center;
+  height: 44px;
+  border-radius: 10px;
+  background: var(--accent);
+  color: var(--klar-on-accent);
+  font-size: 22px;
+}
+
+:root[data-look="klar"] .klar-news-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+:root[data-look="klar"] .klar-news-text b {
+  font-size: 16px;
+  font-weight: 650;
+}
+
+:root[data-look="klar"] .klar-news-text span {
+  color: var(--klar-muted);
+  font-size: 13px;
+}
+
+:root[data-look="klar"] .klar-news-notes {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 14px;
+  padding-left: 18px;
+  color: var(--klar-muted);
+  font-size: 13.5px;
+  list-style: disc;
+}
+
+:root[data-look="klar"] .klar-news-update {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  margin-top: 14px;
+  padding: 0 14px;
+  border-radius: 8px;
+  background: var(--accent);
+  color: var(--klar-on-accent);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+:root[data-look="klar"] .klar-news-update:disabled {
+  opacity: 0.6;
+}
+
+:root[data-look="klar"] .klar-news-rows {
+  display: flex;
+  flex-direction: column;
+  margin-top: 14px;
+  padding-top: 6px;
+  border-top: 1px solid var(--klar-line);
+}
+
+:root[data-look="klar"] .klar-news-rows button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 0;
+  color: var(--klar-text);
+  font-size: 13.5px;
+  text-align: left;
+}
+
+:root[data-look="klar"] .klar-news-rows button > svg:first-child {
+  color: var(--klar-muted);
+  font-size: 18px;
+}
+
+:root[data-look="klar"] .klar-news-rows button > span {
+  flex: 1;
+}
+
+/* schmale Fenster: rechte Spalte unter die linke */
+@media (max-width: 1080px) {
+  :root[data-look="klar"] .klar-play {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 24px 24px;
+  }
+
+  :root[data-look="klar"] .klar-launch {
+    margin-top: 0;
+  }
+}
+
+/* ───────────────────────── 5 gemeinsame Bausteine ───────────────────────── */
+
+/* Knöpfe: flach, abgerundet, ohne harte Kante */
+:root[data-look="klar"] body .look-btn {
+  font-family: var(--klar-sans);
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  box-shadow: none !important;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+
+:root[data-look="klar"] .look-btn:focus-visible {
+  outline: 2px solid rgba(var(--accent-rgb), 0.75) !important;
+  outline-offset: 2px !important;
+}
+
+/* Hauptaktion und alles, was der Launcher mit der harten Kante voll im Akzent füllt */
+:root[data-look="klar"] .look-btn--primary,
+:root[data-look="klar"] :is(button, a, span)[style*="var(--look-kante,"] {
+  background-color: var(--accent) !important;
+  border-color: transparent !important;
+  color: var(--klar-on-accent) !important;
+  box-shadow: none !important;
+  filter: none;
+}
+
+:root[data-look="klar"] .look-btn--primary:not(:disabled):hover,
+:root[data-look="klar"] :is(button, a)[style*="var(--look-kante,"]:not(:disabled):hover {
+  background-color: color-mix(in srgb, var(--accent) 88%, white) !important;
+}
+
+/* In Listen bleibt die Hauptaktion ruhig, bis die Karte unter dem Zeiger liegt */
+:root[data-look="klar"] .look-card[class*="transition"]:not(:hover) .look-btn--primary:not(:focus-visible) {
+  background-color: rgba(var(--klar-text-rgb), 0.07) !important;
+  color: var(--klar-text) !important;
+}
+
+:root[data-look="klar"] .look-btn--secondary,
+:root[data-look="klar"] .look-btn--accent,
+:root[data-look="klar"] .look-btn--info,
+:root[data-look="klar"] .look-btn--text,
+:root[data-look="klar"] .look-btn--highlight {
+  background-color: rgba(var(--klar-text-rgb), 0.06) !important;
+  border: 1px solid var(--klar-line-2) !important;
+  color: var(--klar-text) !important;
+}
+
+:root[data-look="klar"] .look-btn--secondary:not(:disabled):hover,
+:root[data-look="klar"] .look-btn--accent:not(:disabled):hover,
+:root[data-look="klar"] .look-btn--info:not(:disabled):hover,
+:root[data-look="klar"] .look-btn--text:not(:disabled):hover,
+:root[data-look="klar"] .look-btn--highlight:not(:disabled):hover {
+  background-color: rgba(var(--klar-text-rgb), 0.1) !important;
+  border-color: var(--klar-line-3) !important;
+  filter: none;
+}
+
+:root[data-look="klar"] .look-btn--active {
+  background-color: rgba(var(--accent-rgb), 0.18) !important;
+  border-color: rgba(var(--accent-rgb), 0.5) !important;
+  color: var(--klar-text) !important;
+}
+
+:root[data-look="klar"] .look-btn--ghost {
+  background-color: transparent !important;
+  color: var(--klar-muted) !important;
+}
+
+:root[data-look="klar"] .look-btn--ghost:not(:disabled):hover {
+  background-color: rgba(var(--klar-text-rgb), 0.06) !important;
+  color: var(--klar-text) !important;
+}
+
+:root[data-look="klar"] .look-btn--danger,
+:root[data-look="klar"] .look-btn--destructive {
+  background-color: rgba(239, 107, 98, 0.12) !important;
+  border: 1px solid rgba(239, 107, 98, 0.35) !important;
+  color: #f2a097 !important;
+}
+
+:root[data-look="klar"] .look-btn--danger:not(:disabled):hover,
+:root[data-look="klar"] .look-btn--destructive:not(:disabled):hover {
+  background-color: rgba(239, 107, 98, 0.2) !important;
+  filter: none;
+}
+
+/* Start-Knopf während des Starts: kräftig, damit „Stoppen“ klar erkennbar bleibt */
+:root[data-look="klar"] .look-play .look-btn--destructive {
+  background-color: #a83a32 !important;
+  border-color: transparent !important;
+  color: #fff !important;
+}
+
+:root[data-look="klar"] .look-btn--warning {
+  background-color: rgba(232, 189, 110, 0.12) !important;
+  border: 1px solid rgba(232, 189, 110, 0.35) !important;
+  color: #ebc98a !important;
+}
+
+:root[data-look="klar"] .look-btn--success {
+  background-color: rgba(134, 196, 140, 0.12) !important;
+  border: 1px solid rgba(134, 196, 140, 0.35) !important;
+  color: #a9d6ad !important;
+}
+
+/* Karten: ruhige Fläche, feiner Rand, beim Überfahren nur hellerer Rand */
+:root[data-look="klar"] .look-card {
+  --fk-line-hover: var(--klar-line-3) !important;
+  --fk-glow: 0 0 0 0 transparent !important;
+  --shop-hover: var(--klar-line-3) !important;
+  --shop-glow: transparent !important;
+  box-shadow: none !important;
+}
+
+:root[data-look="klar"] [style*="0px 10px 24px -1"] {
+  border-color: var(--klar-line-3) !important;
+  box-shadow: none !important;
+}
+
+:root[data-look="klar"] .look-card[class*="transition"]:hover {
+  border-color: var(--klar-line-3) !important;
+  transform: none !important;
+}
+
+/* Reiter: Schrift auf einer Linie, aktiv = Akzent-Unterlinie */
+:root[data-look="klar"] .look-tabs {
+  gap: 2px;
+  padding: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--klar-line-2) !important;
+}
+
+:root[data-look="klar"] .look-tabs > button {
+  position: relative;
+  padding: 0 12px;
+  background: transparent !important;
+  box-shadow: none !important;
+  outline: 0;
+  color: var(--klar-muted) !important;
+  font-weight: 500;
+  filter: none !important;
+}
+
+:root[data-look="klar"] .look-tabs > button:hover,
+:root[data-look="klar"] .look-tabs > button:is([aria-selected="true"], [aria-pressed="true"]) {
+  color: var(--klar-text) !important;
+}
+
+:root[data-look="klar"] .look-tabs > button:is([aria-selected="true"], [aria-pressed="true"])::after {
+  content: "";
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: -1px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+
+:root[data-look="klar"] [role="tablist"]:not(.look-tabs) > [role="tab"] {
+  background-color: transparent !important;
+  box-shadow: none !important;
+  outline: 0;
+  filter: none;
+}
+
+:root[data-look="klar"] [role="tablist"]:not(.look-tabs) > [role="tab"][aria-selected="true"] {
+  color: var(--klar-text) !important;
+  box-shadow: inset 0 -2px 0 var(--accent) !important;
+}
+
+/* Umschalter (Ansicht, Werkzeug): gewählt = getönte Fläche statt voll Rot */
+:root[data-look="klar"] [aria-pressed="true"][style*="var(--look-kante,"] {
+  background-color: rgba(var(--klar-text-rgb), 0.14) !important;
+  color: var(--klar-text) !important;
+}
+
+:root[data-look="klar"] [aria-pressed="false"][style*="var(--look-kante-soft"] {
+  background-color: transparent !important;
+  box-shadow: inset 0 0 0 1px var(--klar-line-2) !important;
+}
+
+/* Seitenleisten-Einträge (Profil, Einstellungen): aktiv = getönt mit Akzentstrich */
+:root[data-look="klar"] button.w-full.text-left[style*="var(--look-kante,"] {
+  background-color: rgba(var(--klar-text-rgb), 0.07) !important;
+  color: var(--klar-text) !important;
+  box-shadow: inset 3px 0 0 var(--accent) !important;
+}
+
+/* schwebende Leisten mit Akzentrand (Mehrfachauswahl) */
+:root[data-look="klar"] div[style*="var(--look-kante,"] {
+  border-color: var(--klar-line-3) !important;
+  box-shadow: 0 16px 36px -10px rgba(0, 0, 0, 0.7) !important;
+}
+
+/* Gruppen-Reiter (Profile) */
+:root[data-look="klar"] .mb-4 > .flex.flex-wrap > button.font-smallcaps.text-lg.border {
+  padding: 4px 12px;
+  border-radius: 999px !important;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+:root[data-look="klar"] .mb-4 > .flex.flex-wrap > button.font-smallcaps.text-lg.border:not([class*="bg-white"]) {
+  background-color: rgba(var(--klar-text-rgb), 0.12) !important;
+  border-color: transparent !important;
+}
+
+:root[data-look="klar"] .mb-4 > .flex.flex-wrap > button.font-smallcaps.text-lg.border[class*="bg-white"] {
+  background-color: transparent !important;
+  border-color: var(--klar-line-2) !important;
+}
+
+/* Schalter: eingeschaltet im Akzent */
+:root[data-look="klar"] label:has(> input.hidden[type="checkbox"]) > div.relative > div.rounded-full {
+  background-color: rgba(var(--klar-text-rgb), 0.12) !important;
+  box-shadow: none;
+}
+
+:root[data-look="klar"] label:has(> input.hidden[type="checkbox"]:checked) > div.relative > div.rounded-full {
+  background-color: var(--accent) !important;
+}
+
+:root[data-look="klar"] label:has(> input.hidden[type="checkbox"]) > div.relative > div.rounded-full > div {
+  background-color: #fff !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4) !important;
+}
+
+/* Abschnittsköpfe: kein roter Strich */
+:root[data-look="klar"] h3 > span.w-5[aria-hidden="true"]:first-child {
+  display: none;
+}
+
+/* Etiketten: kleine, ruhige Marken ohne Lochung */
+:root[data-look="klar"] body .look-label {
+  gap: 6px;
+  padding: 3px 8px;
+  border-radius: 6px !important;
+  background: rgba(var(--klar-text-rgb), 0.08) !important;
+  color: var(--klar-text) !important;
+  box-shadow: none !important;
+  font-family: var(--klar-sans);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0;
+  line-height: 1.2;
+}
+
+:root[data-look="klar"] body .look-label.text-sm {
+  padding: 4px 10px;
+  font-size: 13px;
+}
+
+:root[data-look="klar"] .look-label > span:first-child:empty {
+  display: none;
+}
+
+:root[data-look="klar"] body .look-label--red {
+  background: rgba(var(--accent-rgb), 0.18) !important;
+  color: color-mix(in srgb, var(--accent) 35%, white) !important;
+}
+
+:root[data-look="klar"] body .look-label--ghost {
+  background: transparent !important;
+  color: var(--klar-muted) !important;
+  box-shadow: inset 0 0 0 1px var(--klar-line-2) !important;
+}
+
+:root[data-look="klar"] body .look-tag {
+  border-radius: 6px !important;
+  background: rgba(var(--klar-text-rgb), 0.06) !important;
+  box-shadow: none;
+  font-weight: 500;
+}
+
+/* Felder */
+:root[data-look="klar"] .look-input {
+  border-radius: 10px !important;
+  background-color: rgba(0, 0, 0, 0.22) !important;
+  border-color: var(--klar-line-2) !important;
+  box-shadow: none !important;
+}
+
+:root[data-look="klar"] .look-input:focus,
+:root[data-look="klar"] .look-input:focus-within {
+  border-color: rgba(var(--accent-rgb), 0.6) !important;
+}
+
+/* Dialoge und Menüs */
+:root[data-look="klar"] .look-modal {
+  border-radius: 14px !important;
+  border-color: var(--klar-line-2) !important;
+  background-color: var(--klar-panel) !important;
+  box-shadow: 0 40px 90px -20px rgba(0, 0, 0, 0.85) !important;
+}
+
+:root[data-look="klar"] .look-menu {
+  border-radius: 12px !important;
+  border-color: var(--klar-line-2) !important;
+  background-color: var(--klar-panel-2) !important;
+  box-shadow: 0 18px 40px -12px rgba(0, 0, 0, 0.7) !important;
+}
+
+/* Kopfband: schlichte Fläche mit Linie statt Salami-Anschnitt */
+:root[data-look="klar"] .salami-fat-spots {
+  background-color: transparent !important;
+  background-image: none !important;
+  border-bottom: 1px solid var(--klar-line) !important;
+}
+
+/* Bühne unter den Figuren: weicher Schatten statt Salamischeibe */
+:root[data-look="klar"] .look-stage > div > div {
+  visibility: hidden;
+}
+
+:root[data-look="klar"] .look-stage > div::before {
+  content: "";
+  position: absolute;
+  left: 14%;
+  right: 14%;
+  top: 30%;
+  height: 34%;
+  border-radius: 50% !important;
+  background: radial-gradient(closest-side, rgba(0, 0, 0, 0.55), transparent);
+}
+
+/* Fenster mit Rundung inline (Marken, Avatare) dürfen rund bleiben; Zähler im Akzent */
+:root[data-look="klar"] span.leading-none.justify-center[style*="border-radius: 999px"][style*="background-color: rgb("] {
+  font-weight: 700;
+}
+
+/* Hinweis- und Fehlerkästen in kalten Farben: warm und ruhig */
+:root[data-look="klar"] [class*="bg-blue-"][class*="border-blue-"] {
+  background-color: rgba(var(--klar-text-rgb), 0.05) !important;
+  border-color: var(--klar-line-2) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-look="klar"] *,
+  :root[data-look="klar"] ::before,
+  :root[data-look="klar"] ::after {
+    transition-duration: 0ms !important;
+  }
+}

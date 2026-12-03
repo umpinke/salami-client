@@ -1,6 +1,6 @@
 # Looks – Regeln und Stellschrauben
 
-Ein Look ist ein komplettes Erscheinungsbild des Launchers. Es gibt drei (`types.ts`): `salumeria`,
+Ein Look ist ein komplettes Erscheinungsbild des Launchers. Es gibt vier (`types.ts`): `klar`, `salumeria`,
 `werkbank`, `theke`. Der Spieler wählt beim ersten Start (`components/looks/LookChooser.tsx`) und
 kann in Einstellungen → Darstellung → Look jederzeit wechseln. `LookSync` setzt
 `<html data-look="<id>">`.
@@ -8,8 +8,9 @@ kann in Einstellungen → Darstellung → Look jederzeit wechseln. `LookSync` se
 ## Was ein Look liefert (`themes/looks/<id>/`)
 
 - `index.tsx` exportiert `look: LookDefinition`:
-  - `navPlacement`: `"top"` (Mitte der oberen Leiste), `"below-top"` (eigene Zeile darunter) oder
-    `"bottom"` (Leiste am unteren Rand). `AppLayout` setzt die Navigation dorthin.
+  - `navPlacement`: `"top"` (Mitte der oberen Leiste), `"below-top"` (eigene Zeile darunter),
+    `"bottom"` (Leiste am unteren Rand) oder `"left"` (schmale Leiste links neben dem Inhalt, Klasse
+    `look-nav-row--left`). `AppLayout` setzt die Navigation dorthin.
   - `Nav` (`LookNavProps`): die Hauptnavigation. Einträge mit `isAction` (Einstellungen) gehören nicht
     hinein, außer der Look will sie zeigen; `onItemClick(id)` navigiert bzw. öffnet die Einstellungen.
     Beschriftungen kommen fertig übersetzt in `item.label`. Pixel-Symbole: `themes/salami/PixelIcon`.
@@ -54,7 +55,7 @@ kann in Einstellungen → Darstellung → Look jederzeit wechseln. `LookSync` se
 
 Vom Akzent des Spielers stehen bereit: `--accent`, `--accent-hover`, `--accent-light`,
 `--accent-dark`, `--accent-rgb` (für `rgba(var(--accent-rgb), .5)`). Abstufungen per
-`color-mix(in srgb, var(--accent) 60%, black)`. Vorhandene Schriften: `"Fredoka"`, `"MinecraftTen"`
+`color-mix(in srgb, var(--accent) 60%, black)`. Vorhandene Schriften: `"Inter"` (lädt `klar/look.css`), `"Fredoka"`, `"MinecraftTen"`
 (Pixel), `"Cormorant Garamond"` (Serife, normal + kursiv, 300–700), `"SmallCaps"`.
 
 ## Ansatzpunkte (Klassen an den gemeinsamen Bausteinen)

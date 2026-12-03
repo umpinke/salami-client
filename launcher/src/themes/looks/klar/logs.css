@@ -1,0 +1,44 @@
+/* Look „klar“ – Log-Fenster: dieselben ruhigen Flächen wie im Hauptfenster. Siehe ../CONTRACT.md */
+
+:root[data-look="klar"] .look-log-window {
+  background-color: var(--klar-bg) !important;
+  border-color: var(--klar-line) !important;
+}
+
+:root[data-look="klar"] .look-log-titlebar {
+  background-color: var(--klar-bg) !important;
+  border-bottom: 1px solid var(--klar-line) !important;
+}
+
+:root[data-look="klar"] .look-log-titlebar :is(.look-log-brand, .look-log-title) {
+  font-family: var(--klar-sans) !important;
+  font-weight: 600;
+}
+
+:root[data-look="klar"] .look-log-window .look-log-viewer {
+  border-color: var(--klar-line-2) !important;
+  border-radius: 12px;
+  background-color: var(--klar-panel) !important;
+}
+
+:root[data-look="klar"] .look-log-window .look-log-toolbar {
+  border-color: var(--klar-line) !important;
+}
+
+:root[data-look="klar"] .look-log-window .look-log-lines {
+  font-family: "JetBrains Mono", "Cascadia Mono", Consolas, ui-monospace, monospace !important;
+}
+
+:root[data-look="klar"] .look-log-window .look-log-side {
+  border-color: var(--klar-line) !important;
+  background-color: var(--klar-bg) !important;
+}
+
+:root[data-look="klar"] .look-log-instance {
+  border-radius: 8px;
+}
+
+:root[data-look="klar"] .look-log-instance[data-active] {
+  background-color: rgba(var(--klar-text-rgb), 0.07) !important;
+  box-shadow: inset 3px 0 0 var(--accent);
+}

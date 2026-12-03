@@ -1,0 +1,131 @@
+/* Look „klar“ – Dialoge, Meldungen, Willkommen, Update-Fenster. Siehe ../CONTRACT.md */
+
+/* wählbare Kacheln und Zeilen (Profil-Assistent, Versionen, Loader, Konten) */
+:root[data-look="klar"] .look-option {
+  border-radius: 10px !important;
+  border-color: var(--klar-line-2) !important;
+  background-color: rgba(var(--klar-text-rgb), 0.03) !important;
+  box-shadow: none !important;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+:root[data-look="klar"] .look-option:not([aria-disabled="true"]):hover {
+  border-color: var(--klar-line-3) !important;
+  background-color: rgba(var(--klar-text-rgb), 0.06) !important;
+}
+
+:root[data-look="klar"] :is(.look-option[data-selected], .look-option[data-selected="true"], .look-option--selected) {
+  border-color: rgba(var(--accent-rgb), 0.7) !important;
+  background-color: rgba(var(--accent-rgb), 0.12) !important;
+}
+
+:root[data-look="klar"] :is(.look-option[aria-disabled="true"], .look-option--disabled) {
+  opacity: 0.45;
+}
+
+:root[data-look="klar"] .look-option--main {
+  border-color: rgba(var(--accent-rgb), 0.45) !important;
+}
+
+/* Hinweiskästen */
+:root[data-look="klar"] .look-status {
+  border-radius: 10px !important;
+  border-width: 1px !important;
+  box-shadow: none !important;
+}
+
+:root[data-look="klar"] .look-status--info {
+  background-color: rgba(var(--klar-text-rgb), 0.05) !important;
+  border-color: var(--klar-line-2) !important;
+}
+
+:root[data-look="klar"] .look-status--success {
+  background-color: rgba(134, 196, 140, 0.1) !important;
+  border-color: rgba(134, 196, 140, 0.3) !important;
+}
+
+:root[data-look="klar"] .look-status--warning {
+  background-color: rgba(232, 189, 110, 0.1) !important;
+  border-color: rgba(232, 189, 110, 0.3) !important;
+}
+
+:root[data-look="klar"] .look-status--error {
+  background-color: rgba(239, 107, 98, 0.1) !important;
+  border-color: rgba(239, 107, 98, 0.32) !important;
+}
+
+/* Meldungen unten und Tooltips */
+:root[data-look="klar"] .look-toast {
+  border-radius: 10px !important;
+  border: 1px solid var(--klar-line-2) !important;
+  background-color: var(--klar-panel-2) !important;
+  color: var(--klar-text) !important;
+  font-family: var(--klar-sans) !important;
+  box-shadow: 0 14px 32px -12px rgba(0, 0, 0, 0.7) !important;
+}
+
+:root[data-look="klar"] .look-tooltip {
+  border-radius: 8px !important;
+  border-color: var(--klar-line-2) !important;
+  background-color: var(--klar-panel-3) !important;
+  font-family: var(--klar-sans) !important;
+  font-size: 12.5px;
+}
+
+/* leere Zustände */
+:root[data-look="klar"] .look-empty-icon {
+  opacity: 0.55;
+  filter: grayscale(0.3);
+}
+
+/* Willkommen (abgemeldet) */
+:root[data-look="klar"] .look-welcome {
+  background-color: var(--klar-bg) !important;
+}
+
+:root[data-look="klar"] .look-welcome-title {
+  font-family: var(--klar-sans) !important;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+:root[data-look="klar"] .look-welcome-panel {
+  border-radius: 14px !important;
+  border: 1px solid var(--klar-line-2) !important;
+  background-color: var(--klar-panel) !important;
+  box-shadow: none !important;
+}
+
+/* Update-Fenster */
+:root[data-look="klar"] .look-updater {
+  background-color: var(--klar-bg) !important;
+  font-family: var(--klar-sans) !important;
+}
+
+:root[data-look="klar"] .look-updater-card {
+  border-radius: 14px !important;
+  border: 1px solid var(--klar-line-2) !important;
+  background-color: var(--klar-panel) !important;
+  box-shadow: none !important;
+}
+
+:root[data-look="klar"] .look-updater-title {
+  font-family: var(--klar-sans) !important;
+  font-weight: 700;
+}
+
+:root[data-look="klar"] .look-updater-progress {
+  border-radius: 999px !important;
+  background-color: rgba(var(--klar-text-rgb), 0.1) !important;
+  overflow: hidden;
+}
+
+:root[data-look="klar"] .look-updater-bar {
+  border-radius: 999px !important;
+  background-color: var(--accent) !important;
+}
+
+/* Freunde: Chat-Blasen rund */
+:root[data-look="klar"] .look-chat-msg {
+  border-radius: 12px !important;
+}

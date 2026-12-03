@@ -1,0 +1,61 @@
+import i18n from "../../../i18n/i18n";
+
+/** Texte des Looks „Klar“ (andere Sprachen fallen auf Englisch zurück). */
+const STRINGS: Record<string, Record<string, string>> = {
+  de: {
+    "klar.play.morning": "Guten Morgen, {{name}}",
+    "klar.play.day": "Guten Tag, {{name}}",
+    "klar.play.evening": "Guten Abend, {{name}}",
+    "klar.play.hello_anon": "Willkommen",
+    "klar.play.subtitle": "Bereit für deine nächste Runde?",
+    "klar.play.current": "Aktuelles Profil",
+    "klar.play.choose": "Profil wählen",
+    "klar.play.mods_one": "{{count}} Mod",
+    "klar.play.mods_other": "{{count}} Mods",
+    "klar.play.recent": "Zuletzt gespielt",
+    "klar.play.all_profiles": "Alle Profile",
+    "klar.play.never": "Noch nie gespielt",
+    "klar.play.news": "Neuigkeiten",
+    "klar.play.version": "Salami Client {{version}}",
+    "klar.play.up_to_date": "Du hast die neueste Version.",
+    "klar.play.update_ready": "Update {{version}} ist da",
+    "klar.play.update_now": "Jetzt aktualisieren",
+    "klar.play.friends_online_one": "{{count}} Freund ist online",
+    "klar.play.friends_online_other": "{{count}} Freunde sind online",
+    "klar.play.requests_one": "{{count}} Freundschaftsanfrage",
+    "klar.play.requests_other": "{{count}} Freundschaftsanfragen",
+    "klar.play.unread_one": "{{count}} neue Nachricht",
+    "klar.play.unread_other": "{{count}} neue Nachrichten",
+    "klar.play.clip": "Letzter Clip: {{name}}",
+  },
+  en: {
+    "klar.play.morning": "Good morning, {{name}}",
+    "klar.play.day": "Good afternoon, {{name}}",
+    "klar.play.evening": "Good evening, {{name}}",
+    "klar.play.hello_anon": "Welcome",
+    "klar.play.subtitle": "Ready for your next round?",
+    "klar.play.current": "Current profile",
+    "klar.play.choose": "Choose profile",
+    "klar.play.mods_one": "{{count}} mod",
+    "klar.play.mods_other": "{{count}} mods",
+    "klar.play.recent": "Recently played",
+    "klar.play.all_profiles": "All profiles",
+    "klar.play.never": "Never played",
+    "klar.play.news": "News",
+    "klar.play.version": "Salami Client {{version}}",
+    "klar.play.up_to_date": "You're on the latest version.",
+    "klar.play.update_ready": "Update {{version}} is ready",
+    "klar.play.update_now": "Update now",
+    "klar.play.friends_online_one": "{{count}} friend is online",
+    "klar.play.friends_online_other": "{{count}} friends are online",
+    "klar.play.requests_one": "{{count}} friend request",
+    "klar.play.requests_other": "{{count}} friend requests",
+    "klar.play.unread_one": "{{count}} new message",
+    "klar.play.unread_other": "{{count}} new messages",
+    "klar.play.clip": "Latest clip: {{name}}",
+  },
+};
+
+for (const [language, strings] of Object.entries(STRINGS)) {
+  i18n.addResourceBundle(language, "translation", strings, true, false);
+}
