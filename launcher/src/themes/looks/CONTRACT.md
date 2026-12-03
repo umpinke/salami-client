@@ -1,7 +1,7 @@
 # Looks – Regeln und Stellschrauben
 
-Ein Look ist ein komplettes Erscheinungsbild des Launchers. Es gibt vier (`types.ts`): `klar`, `salumeria`,
-`werkbank`, `theke`. Der Spieler wählt beim ersten Start (`components/looks/LookChooser.tsx`) und
+Ein Look ist ein komplettes Erscheinungsbild des Launchers. Es gibt fünf (`types.ts`): `klar`, `regal`,
+`salumeria`, `werkbank`, `theke`. Der Spieler wählt beim ersten Start (`components/looks/LookChooser.tsx`) und
 kann in Einstellungen → Darstellung → Look jederzeit wechseln. `LookSync` setzt
 `<html data-look="<id>">`.
 
@@ -55,7 +55,7 @@ kann in Einstellungen → Darstellung → Look jederzeit wechseln. `LookSync` se
 
 Vom Akzent des Spielers stehen bereit: `--accent`, `--accent-hover`, `--accent-light`,
 `--accent-dark`, `--accent-rgb` (für `rgba(var(--accent-rgb), .5)`). Abstufungen per
-`color-mix(in srgb, var(--accent) 60%, black)`. Vorhandene Schriften: `"Inter"` (lädt `klar/look.css`), `"Fredoka"`, `"MinecraftTen"`
+`color-mix(in srgb, var(--accent) 60%, black)`. Vorhandene Schriften: `"Inter"` (laden `klar/look.css` und `regal/look.css`), `"Fredoka"`, `"MinecraftTen"`
 (Pixel), `"Cormorant Garamond"` (Serife, normal + kursiv, 300–700), `"SmallCaps"`.
 
 ## Ansatzpunkte (Klassen an den gemeinsamen Bausteinen)

@@ -10,9 +10,9 @@ import type { UnifiedModSearchResult } from "../../types/unified";
  * Start und kann ihn in den Einstellungen jederzeit wechseln. Regeln und Stellschrauben stehen in
  * `themes/looks/CONTRACT.md`.
  */
-export type LookId = "salumeria" | "werkbank" | "theke" | "klar";
+export type LookId = "salumeria" | "werkbank" | "theke" | "klar" | "regal";
 
-export const LOOK_IDS: readonly LookId[] = ["klar", "salumeria", "werkbank", "theke"];
+export const LOOK_IDS: readonly LookId[] = ["klar", "regal", "salumeria", "werkbank", "theke"];
 
 /** Gilt, solange noch keiner gewählt ist (hinter dem Auswahl-Bildschirm). */
 export const DEFAULT_LOOK: LookId = "theke";

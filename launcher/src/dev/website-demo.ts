@@ -27,6 +27,26 @@ localStorage.setItem(
 
 // ---------- Beispieldaten ----------
 
+/** Mods im Profil (ohne Bilder, damit die Demo keine Fremdserver anspricht). */
+const sampleLocalMods = [
+  ["fabric-api", "Fabric API", "0.141.1+1.21.11", "fabric-api-0.141.1+1.21.11.jar", false],
+  ["sodium", "Sodium", "mc1.21.11-0.8.2-fabric", "sodium-fabric-0.8.2+mc1.21.11.jar", false],
+  ["iris", "Iris Shaders", "1.10.4+1.21.11-fabric", "iris-fabric-1.10.4+mc1.21.11.jar", false],
+  ["entityculling", "Entity Culling", "1.8.2-fabric", "entityculling-fabric-1.8.2-mc1.21.11.jar", true],
+  ["modmenu", "Mod Menu", "17.0.0", "modmenu-17.0.0.jar", false],
+].map(([projectId, name, version, filename, disabled]) => ({
+  filename: filename as string,
+  path_str: `mods/${filename}`,
+  file_size: 1_048_576,
+  is_disabled: disabled as boolean,
+  is_directory: false,
+  content_type: "Mod",
+  platform: "Modrinth",
+  modrinth_info: { project_id: projectId as string, version_id: `${projectId}-v`, name: name as string, version_number: version as string, icon_url: null },
+  id: `demo-${projectId}`,
+  updates_enabled: true,
+}));
+
 const sampleProfiles = [
   {
     id: "4fc38730-fe87-431d-81bc-9668b31359f4",
@@ -398,6 +418,12 @@ mockIPC(
         return [{ id: "steve", name: "Steve", base64_data: await getSteveBase64(), variant: "classic", added_at: now }];
       case "get_face_avatar":
         return faceAvatar(Number(a.size ?? 64));
+
+      // Mods im Profil (Inhaltsliste der Profilseite)
+      case "get_local_content": {
+        const params = (a.params ?? {}) as { content_type?: string };
+        return params.content_type === "Mod" ? sampleLocalMods : [];
+      }
 
       // Mods (Toppings)
       case "search_mods_unified_command":

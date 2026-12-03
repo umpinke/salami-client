@@ -1,0 +1,44 @@
+/* Look „regal“ – Log-Fenster: dieselben ruhigen Flächen wie im Hauptfenster. Siehe ../CONTRACT.md */
+
+:root[data-look="regal"] .look-log-window {
+  background-color: var(--regal-bg) !important;
+  border-color: var(--regal-line) !important;
+}
+
+:root[data-look="regal"] .look-log-titlebar {
+  background-color: var(--regal-bg) !important;
+  border-bottom: 1px solid var(--regal-line) !important;
+}
+
+:root[data-look="regal"] .look-log-titlebar :is(.look-log-brand, .look-log-title) {
+  font-family: var(--regal-sans) !important;
+  font-weight: 600;
+}
+
+:root[data-look="regal"] .look-log-window .look-log-viewer {
+  border-color: var(--regal-line-2) !important;
+  border-radius: 12px;
+  background-color: var(--regal-panel) !important;
+}
+
+:root[data-look="regal"] .look-log-window .look-log-toolbar {
+  border-color: var(--regal-line) !important;
+}
+
+:root[data-look="regal"] .look-log-window .look-log-lines {
+  font-family: "JetBrains Mono", "Cascadia Mono", Consolas, ui-monospace, monospace !important;
+}
+
+:root[data-look="regal"] .look-log-window .look-log-side {
+  border-color: var(--regal-line) !important;
+  background-color: var(--regal-bg) !important;
+}
+
+:root[data-look="regal"] .look-log-instance {
+  border-radius: 8px;
+}
+
+:root[data-look="regal"] .look-log-instance[data-active] {
+  background-color: rgba(var(--regal-text-rgb), 0.07) !important;
+  box-shadow: inset 3px 0 0 var(--accent);
+}

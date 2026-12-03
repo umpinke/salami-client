@@ -1,0 +1,131 @@
+/* Look „regal“ – Dialoge, Meldungen, Willkommen, Update-Fenster. Siehe ../CONTRACT.md */
+
+/* wählbare Kacheln und Zeilen (Profil-Assistent, Versionen, Loader, Konten) */
+:root[data-look="regal"] .look-option {
+  border-radius: 10px !important;
+  border-color: var(--regal-line-2) !important;
+  background-color: rgba(var(--regal-text-rgb), 0.03) !important;
+  box-shadow: none !important;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+:root[data-look="regal"] .look-option:not([aria-disabled="true"]):hover {
+  border-color: var(--regal-line-3) !important;
+  background-color: rgba(var(--regal-text-rgb), 0.06) !important;
+}
+
+:root[data-look="regal"] :is(.look-option[data-selected], .look-option[data-selected="true"], .look-option--selected) {
+  border-color: rgba(var(--accent-rgb), 0.7) !important;
+  background-color: rgba(var(--accent-rgb), 0.12) !important;
+}
+
+:root[data-look="regal"] :is(.look-option[aria-disabled="true"], .look-option--disabled) {
+  opacity: 0.45;
+}
+
+:root[data-look="regal"] .look-option--main {
+  border-color: rgba(var(--accent-rgb), 0.45) !important;
+}
+
+/* Hinweiskästen */
+:root[data-look="regal"] .look-status {
+  border-radius: 10px !important;
+  border-width: 1px !important;
+  box-shadow: none !important;
+}
+
+:root[data-look="regal"] .look-status--info {
+  background-color: rgba(var(--regal-text-rgb), 0.05) !important;
+  border-color: var(--regal-line-2) !important;
+}
+
+:root[data-look="regal"] .look-status--success {
+  background-color: rgba(134, 196, 140, 0.1) !important;
+  border-color: rgba(134, 196, 140, 0.3) !important;
+}
+
+:root[data-look="regal"] .look-status--warning {
+  background-color: rgba(232, 189, 110, 0.1) !important;
+  border-color: rgba(232, 189, 110, 0.3) !important;
+}
+
+:root[data-look="regal"] .look-status--error {
+  background-color: rgba(239, 107, 98, 0.1) !important;
+  border-color: rgba(239, 107, 98, 0.32) !important;
+}
+
+/* Meldungen unten und Tooltips */
+:root[data-look="regal"] .look-toast {
+  border-radius: 10px !important;
+  border: 1px solid var(--regal-line-2) !important;
+  background-color: var(--regal-panel-2) !important;
+  color: var(--regal-text) !important;
+  font-family: var(--regal-sans) !important;
+  box-shadow: 0 14px 32px -12px rgba(0, 0, 0, 0.7) !important;
+}
+
+:root[data-look="regal"] .look-tooltip {
+  border-radius: 8px !important;
+  border-color: var(--regal-line-2) !important;
+  background-color: var(--regal-panel-3) !important;
+  font-family: var(--regal-sans) !important;
+  font-size: 12.5px;
+}
+
+/* leere Zustände */
+:root[data-look="regal"] .look-empty-icon {
+  opacity: 0.55;
+  filter: grayscale(0.3);
+}
+
+/* Willkommen (abgemeldet) */
+:root[data-look="regal"] .look-welcome {
+  background-color: var(--regal-bg) !important;
+}
+
+:root[data-look="regal"] .look-welcome-title {
+  font-family: var(--regal-sans) !important;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+:root[data-look="regal"] .look-welcome-panel {
+  border-radius: 14px !important;
+  border: 1px solid var(--regal-line-2) !important;
+  background-color: var(--regal-panel) !important;
+  box-shadow: none !important;
+}
+
+/* Update-Fenster */
+:root[data-look="regal"] .look-updater {
+  background-color: var(--regal-bg) !important;
+  font-family: var(--regal-sans) !important;
+}
+
+:root[data-look="regal"] .look-updater-card {
+  border-radius: 14px !important;
+  border: 1px solid var(--regal-line-2) !important;
+  background-color: var(--regal-panel) !important;
+  box-shadow: none !important;
+}
+
+:root[data-look="regal"] .look-updater-title {
+  font-family: var(--regal-sans) !important;
+  font-weight: 700;
+}
+
+:root[data-look="regal"] .look-updater-progress {
+  border-radius: 999px !important;
+  background-color: rgba(var(--regal-text-rgb), 0.1) !important;
+  overflow: hidden;
+}
+
+:root[data-look="regal"] .look-updater-bar {
+  border-radius: 999px !important;
+  background-color: var(--accent) !important;
+}
+
+/* Freunde: Chat-Blasen rund */
+:root[data-look="regal"] .look-chat-msg {
+  border-radius: 12px !important;
+}

@@ -23,7 +23,7 @@ export function LookPicker({ value, onSelect, size = "large", markLabel }: LookP
   const large = size === "large";
 
   return (
-    <div className={`look-picker grid ${large ? "grid-cols-4 gap-4" : "grid-cols-2 gap-3"}`}>
+    <div className={`look-picker grid ${large ? "grid-cols-[repeat(auto-fit,minmax(190px,1fr))] gap-4" : "grid-cols-2 gap-3"}`}>
       {LOOK_IDS.map((id) => {
         const active = value === id;
         return (

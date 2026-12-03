@@ -1,0 +1,553 @@
+/*
+ * Look „regal“ – Innenseiten (Profil-Seite, Inhalt als Tabelle, Mod-Browser, Einstellungen, Freunde).
+ * Siehe ../CONTRACT.md
+ */
+
+/* Seiteninhalt bekommt Luft zur Leiste */
+:root[data-look="regal"] .look-content > * {
+  --regal-page-pad: 24px;
+}
+
+/* Profilbilder: gerundet statt eckig */
+:root[data-look="regal"] .look-profile-icon {
+  border-width: 1px !important;
+  border-color: var(--regal-line-2) !important;
+  border-radius: 14px !important;
+  overflow: hidden;
+}
+
+/* Profilübersicht */
+:root[data-look="regal"] .look-profile-card {
+  border-radius: 16px !important;
+  border-color: transparent !important;
+  background-color: var(--regal-panel) !important;
+  box-shadow: rgba(0, 0, 0, 0.25) 0 2px 4px 0 !important;
+}
+
+:root[data-look="regal"] .look-profile-card:hover {
+  border-color: transparent !important;
+  filter: brightness(1.08);
+}
+
+/* Inhaltsliste und Mod-Browser */
+:root[data-look="regal"] .look-content-toolbar,
+:root[data-look="regal"] .look-search-bar {
+  border-color: var(--regal-line) !important;
+}
+
+:root[data-look="regal"] .filters-sidebar {
+  border-color: var(--regal-line) !important;
+}
+
+/* Mod-Detailseite */
+:root[data-look="regal"] :is(.look-mod-header, .look-mod-section) {
+  border-radius: 16px !important;
+  border-color: transparent !important;
+  background-color: var(--regal-panel) !important;
+  box-shadow: none !important;
+}
+
+:root[data-look="regal"] .look-mod-shot {
+  border-radius: 10px !important;
+  overflow: hidden;
+}
+
+:root[data-look="regal"] .look-version-row {
+  border-radius: 10px !important;
+}
+
+/* Clips */
+:root[data-look="regal"] .look-clip-card {
+  border-radius: 12px !important;
+  overflow: hidden;
+  border-color: var(--regal-line-2) !important;
+  box-shadow: none !important;
+}
+
+/* Einstellungen (Seite und Dialog „Profileinstellungen“) */
+:root[data-look="regal"] .look-settings-side {
+  border-color: var(--regal-line) !important;
+  background-color: transparent !important;
+}
+
+:root[data-look="regal"] .look-settings-tab {
+  border-radius: 8px !important;
+  box-shadow: none !important;
+  font-weight: 500;
+}
+
+:root[data-look="regal"] .look-settings-tab {
+  border-radius: 12px !important;
+}
+
+:root[data-look="regal"] .look-settings-tab[data-active] {
+  background-color: var(--regal-selected-bg) !important;
+  color: var(--regal-selected-text) !important;
+  box-shadow: none !important;
+}
+
+:root[data-look="regal"] .look-settings-entry {
+  border-radius: 16px !important;
+  border-color: transparent !important;
+  background-color: var(--regal-panel) !important;
+}
+
+:root[data-look="regal"] .look-settings-search {
+  border-radius: 10px !important;
+}
+
+/* Trenner zwischen Seitenleiste und Inhalt: breiter Griff, nur die Linie darin ist sichtbar */
+:root[data-look="regal"] .look-settings-divider {
+  border-color: var(--regal-line) !important;
+  background-color: transparent !important;
+}
+
+/* Freunde */
+:root[data-look="regal"] .look-friends-side {
+  border-color: var(--regal-line) !important;
+}
+
+:root[data-look="regal"] .look-friend-row {
+  border-radius: 10px !important;
+}
+
+:root[data-look="regal"] .look-friend-row {
+  border-radius: 12px !important;
+}
+
+:root[data-look="regal"] .look-friend-row[data-active] {
+  background-color: var(--regal-selected-bg) !important;
+  box-shadow: none !important;
+}
+
+/* Look-Auswahl in den Einstellungen */
+:root[data-look="regal"] .look-picker button {
+  font-family: var(--regal-sans) !important;
+}
+
+/* Profilkarten: Profilbild mit feinem Rand statt dickem Creme-Rahmen */
+:root[data-look="regal"] .look-profile-card .border-\[3px\][style*="border-color: rgb(243, 227, 211)"],
+:root[data-look="regal"] .look-profile-card .border-\[3px\][style*="border-color: #f3e3d3"] {
+  border-width: 1px !important;
+  border-color: var(--regal-line-2) !important;
+}
+
+/* ───────────────────────── Profil-Seite ───────────────────────── */
+
+:root[data-look="regal"] .regal-profile {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  color: var(--regal-muted);
+}
+
+:root[data-look="regal"] .regal-profile-top {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  gap: 16px;
+  padding: 16px 24px 0;
+}
+
+:root[data-look="regal"] .regal-crumb {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 6px;
+  color: var(--regal-faint);
+  font-size: 14px;
+  font-weight: 600;
+  transition: color 150ms ease;
+}
+
+:root[data-look="regal"] .regal-crumb:hover {
+  color: var(--regal-text);
+}
+
+:root[data-look="regal"] .regal-profile-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--regal-s4);
+}
+
+:root[data-look="regal"] .regal-profile-icon {
+  flex-shrink: 0;
+}
+
+:root[data-look="regal"] .regal-profile-icon .look-profile-icon,
+:root[data-look="regal"] .regal-profile-icon > div > div:first-child {
+  border-radius: 20px !important;
+}
+
+:root[data-look="regal"] .regal-profile-title {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 220px;
+}
+
+:root[data-look="regal"] .regal-profile-title h1 {
+  margin: 0;
+  overflow: hidden;
+  color: var(--regal-text);
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:root[data-look="regal"] .regal-profile-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+:root[data-look="regal"] .regal-profile-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  color: var(--regal-faint);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+:root[data-look="regal"] .regal-profile-stats span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+:root[data-look="regal"] .regal-profile-stats svg {
+  width: 16px;
+  height: 16px;
+}
+
+:root[data-look="regal"] .regal-profile-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+:root[data-look="regal"] .regal-profile-more {
+  position: relative;
+}
+
+:root[data-look="regal"] .regal-profile-more > * > button,
+:root[data-look="regal"] .regal-profile-more > button {
+  width: 40px !important;
+  height: 40px !important;
+  border: 0 !important;
+  border-radius: 12px !important;
+  background: var(--regal-s4) !important;
+  box-shadow: none !important;
+}
+
+:root[data-look="regal"] .regal-profile-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: -6px;
+  color: var(--regal-muted);
+  font-size: 13px;
+}
+
+/* Reiter als Pillen-Leiste */
+:root[data-look="regal"] .regal-tabs {
+  display: flex;
+  gap: 2px;
+  width: fit-content;
+  max-width: 100%;
+  padding: 4px;
+  overflow-x: auto;
+  border: 1px solid var(--regal-s4);
+  border-radius: 999px;
+  background: var(--regal-panel);
+  box-shadow: rgba(0, 0, 0, 0.25) 0 2px 4px 0;
+  scrollbar-width: none;
+}
+
+:root[data-look="regal"] .regal-tab {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 16px;
+  border-radius: 999px;
+  color: var(--regal-text);
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+:root[data-look="regal"] .regal-tab:hover {
+  background: var(--regal-s4);
+}
+
+:root[data-look="regal"] .regal-tab.is-active {
+  background: var(--regal-selected-bg);
+  color: var(--regal-selected-text);
+}
+
+:root[data-look="regal"] .regal-tab--group {
+  margin-left: 10px;
+}
+
+:root[data-look="regal"] .regal-tab--group::before {
+  content: "";
+  width: 1px;
+  height: 16px;
+  margin: 0 10px 0 -18px;
+  background: var(--regal-line-2);
+}
+
+:root[data-look="regal"] .regal-tab-count {
+  min-width: 20px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(var(--regal-text-rgb), 0.1);
+  color: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  text-align: center;
+}
+
+:root[data-look="regal"] .regal-profile-content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  padding: 16px 24px 0;
+}
+
+/* ───────────────────────── Inhalt als Tabelle ───────────────────────── */
+
+:root[data-look="regal"] .regal-table {
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--regal-panel);
+}
+
+:root[data-look="regal"] .regal-row {
+  display: grid;
+  grid-template-columns: min-content minmax(0, 4fr) minmax(0, 3fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  padding: 8px 12px 8px 8px;
+  border-bottom: 1px solid var(--regal-s4);
+  transition: background-color 150ms ease;
+}
+
+:root[data-look="regal"] .regal-table > div:last-child .regal-row {
+  border-bottom: 0;
+}
+
+:root[data-look="regal"] .regal-row:hover,
+:root[data-look="regal"] .regal-row[data-selected] {
+  background: rgba(var(--regal-text-rgb), 0.03);
+}
+
+:root[data-look="regal"] .regal-row[data-selected] {
+  background: rgba(var(--accent-rgb), 0.08);
+}
+
+:root[data-look="regal"] .regal-row-check {
+  display: flex;
+  padding-left: 4px;
+}
+
+:root[data-look="regal"] .regal-row-main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+:root[data-look="regal"] .regal-row-icon {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--regal-s4);
+  color: var(--regal-faint);
+  font-size: 24px;
+}
+
+:root[data-look="regal"] .regal-row-icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+:root[data-look="regal"] .regal-row-name {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+:root[data-look="regal"] .regal-row-title {
+  overflow: hidden;
+  color: var(--regal-text);
+  font-size: 15px;
+  font-weight: 500;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:root[data-look="regal"] button.regal-row-title:hover {
+  text-decoration: underline;
+}
+
+:root[data-look="regal"] .regal-row-sub {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--regal-faint);
+  font-size: 13px;
+}
+
+:root[data-look="regal"] .regal-row-mark {
+  width: 14px;
+  height: 14px;
+}
+
+:root[data-look="regal"] .regal-row-version {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+:root[data-look="regal"] .regal-row-version-btn {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 4px;
+  max-width: 100%;
+  color: var(--regal-muted);
+  font-size: 14px;
+  text-align: left;
+}
+
+:root[data-look="regal"] .regal-row-version-btn span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:root[data-look="regal"] .regal-row-version-btn:not(:disabled):hover {
+  color: var(--regal-text);
+}
+
+:root[data-look="regal"] .regal-row-file {
+  overflow: hidden;
+  color: var(--regal-faint);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:root[data-look="regal"] .regal-row-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+:root[data-look="regal"] :is(.regal-row-update, .regal-row-menu) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  color: var(--regal-muted);
+  font-size: 18px;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+:root[data-look="regal"] :is(.regal-row-update, .regal-row-menu):not(:disabled):hover {
+  background: var(--regal-s4);
+  color: var(--regal-text);
+}
+
+:root[data-look="regal"] .regal-row-update {
+  color: var(--regal-selected-text);
+}
+
+:root[data-look="regal"] .regal-row-update:disabled {
+  opacity: 0.45;
+}
+
+/* Schalter an/aus */
+:root[data-look="regal"] .regal-switch {
+  position: relative;
+  flex-shrink: 0;
+  width: 40px;
+  height: 22px;
+  border-radius: 999px;
+  background: var(--regal-s5);
+  transition: background-color 150ms ease;
+}
+
+:root[data-look="regal"] .regal-switch[aria-checked="true"] {
+  background: var(--accent);
+}
+
+:root[data-look="regal"] .regal-switch[data-busy] {
+  opacity: 0.55;
+}
+
+:root[data-look="regal"] .regal-switch-knob {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  transition: transform 150ms ease;
+}
+
+:root[data-look="regal"] .regal-switch[aria-checked="true"] .regal-switch-knob {
+  transform: translateX(18px);
+}
+
+:root[data-look="regal"] .regal-switch:focus-visible {
+  outline: 2px solid rgba(var(--accent-rgb), 0.75);
+  outline-offset: 2px;
+}
+
+/* ausgeschaltet: blass und durchgestrichen */
+:root[data-look="regal"] .regal-row[data-off] :is(.regal-row-icon, .regal-row-name, .regal-row-version) {
+  opacity: 0.5;
+}
+
+:root[data-look="regal"] .regal-row[data-off] .regal-row-icon {
+  filter: grayscale(1);
+}
+
+:root[data-look="regal"] .regal-row[data-off] .regal-row-title {
+  text-decoration: line-through;
+}
+
+@media (max-width: 1000px) {
+  :root[data-look="regal"] .regal-row {
+    grid-template-columns: min-content minmax(0, 1fr) minmax(0, 0.8fr) auto;
+  }
+}
