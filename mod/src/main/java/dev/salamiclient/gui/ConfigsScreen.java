@@ -50,8 +50,9 @@ public final class ConfigsScreen extends Screen {
 	/** Nur ein Dateidialog gleichzeitig. */
 	private static final AtomicBoolean DIALOG_OPEN = new AtomicBoolean();
 
-	/** Die drei Aktionen in Anzeige-Reihenfolge. */
+	/** Die Aktionen in Anzeige-Reihenfolge. */
 	private enum Action {
+		DESIGN("salami.lookchoice.change", "salami.lookchoice.change.description"),
 		EXPORT("salami.configs.export", "salami.configs.export.desc"),
 		IMPORT("salami.configs.import", "salami.configs.import.desc"),
 		RESET("salami.configs.reset", "salami.configs.reset.desc");
@@ -189,6 +190,7 @@ public final class ConfigsScreen extends Screen {
 
 	private void run(Action action) {
 		switch (action) {
+			case DESIGN -> minecraft.setScreen(new LookChoiceScreen(this, SalamiMenuScreen.previewModel()));
 			case EXPORT -> exportConfig();
 			case IMPORT -> importConfig();
 			case RESET -> confirmReset();

@@ -100,6 +100,15 @@ public final class SalamiMenuScreen extends Screen {
 		uiScale = GuiScaleModule.clickGuiScale();
 	}
 
+	/** Beim ersten Öffnen überhaupt: zuerst das Design der Menüs wählen lassen. */
+	@Override
+	public void tick() {
+		super.tick();
+		if (LookChoice.shouldAsk(config)) {
+			minecraft.setScreen(new LookChoiceScreen(this, model()));
+		}
+	}
+
 	@Override
 	public void onClose() {
 		minecraft.setScreen(parent);
@@ -127,6 +136,15 @@ public final class SalamiMenuScreen extends Screen {
 
 	private int uiHeight() {
 		return Math.round(height / uiScale);
+	}
+
+	/** Inhalt des Salami-Menüs für Vorschauen (Auswahl des Designs aus Configs). */
+	public static MenuView.Model previewModel() {
+		Screen saved = origin; // der Konstruktor merkt sich den Ursprung – für eine Vorschau nicht
+		SalamiClient salami = SalamiClient.get();
+		MenuView.Model model = new SalamiMenuScreen(salami.modules(), salami.config(), null).model();
+		origin = saved;
+		return model;
 	}
 
 	private MenuView.Model model() {

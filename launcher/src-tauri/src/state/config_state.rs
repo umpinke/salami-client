@@ -393,8 +393,9 @@ pub struct LauncherConfig {
     /// Salami-Modus: wird beim Start als `-Dsalami.theme` an salami-core übergeben.
     #[serde(default)]
     pub salami_theme: bool,
-    /// Look der Salami-Menüs im Spiel – derselbe wie im Launcher gewählt (`theke`, `werkbank`,
-    /// `salumeria`). Geht beim Start als `-Dsalami.look` an salami-core; `None` = Theke.
+    /// Look der Salami-Menüs im Spiel – derselbe wie im Launcher gewählt (`klar`, `regal`,
+    /// `panorama`, `klassik`). Geht beim Start als `-Dsalami.look` an salami-core; `None` = Klar.
+    /// Wählt der Spieler im Spiel ein anderes Design, gilt das (salami-core merkt es sich).
     #[serde(default)]
     pub salami_look: Option<String>,
     /// Spielzeit und Screenshots mit der Salami-App fürs Handy synchronisieren

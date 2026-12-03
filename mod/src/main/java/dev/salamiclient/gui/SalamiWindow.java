@@ -74,7 +74,9 @@ public final class SalamiWindow {
 		float scale = skin.headingWidth(font, title, 1.5f) <= 2 * half ? 1.5f : 1f;
 		int w = skin.headingWidth(font, title, scale);
 		skin.heading(g, font, title, center - w / 2, frame[1] + (scale > 1 ? 7 : 8), ink.text(), scale);
-		g.fill(frame[0] + PAD - 2, frame[1] + HEADER, frame[2] - PAD + 2, frame[1] + HEADER + 1, ink.text());
+		// die cleanen Looks: feine Linie statt der kräftigen in Schriftfarbe
+		int line = skin instanceof dev.salamiclient.gui.skin.clean.CleanSkin ? ink.line() : ink.text();
+		g.fill(frame[0] + PAD - 2, frame[1] + HEADER, frame[2] - PAD + 2, frame[1] + HEADER + 1, line);
 	}
 
 	/**

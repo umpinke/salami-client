@@ -1,12 +1,17 @@
 # Looks der Salami-Menüs im Spiel
 
 Die Menüs im Spiel folgen dem Look, den der Spieler im Launcher gewählt hat. Der Launcher startet das
-Spiel mit `-Dsalami.look=theke|werkbank|salumeria`; `Skins.current()` lädt per Klassenname
-`gui.skin.<id>.<Id>Skin` (öffentlicher Konstruktor ohne Parameter). Ohne Angabe oder bei Fehlern gilt
-`theke`.
+Spiel mit `-Dsalami.look=klar|regal|panorama|klassik`; `Skins.current()` lädt per Klassenname aus
+`Skins.CLASSES` (neue Looks dort eintragen). Ohne Angabe oder bei Fehlern gilt `klar`.
+
+Beim ersten Öffnen des Salami-Menüs wählt der Spieler das Design selbst (`gui/LookChoiceScreen`, vier
+Karten mit dem echten Startmenü jedes Looks als Vorschau); später über Configs → „Design des Menüs“.
+Die Wahl steht als `"look"` im `gui`-Teil der Config (`gui/LookChoice`) und gilt vor `-Dsalami.look`.
+Gametests überspringen die Auswahl (`-Dsalami.lookchoice=skip`, mit `-PsalamiLookChoice=ask` an).
 
 | Look | Paket | Stand |
 |---|---|---|
+| Klar, Regal, Panorama, Klassik | `gui/skin/clean` + je ein Paket mit der Skin-Klasse | aktuell (wie im Launcher) |
 | Feinkost-Theke | `gui/skin/theke` | fertig – Vorbild |
 | Pixel-Werkbank | `gui/skin/werkbank` | fertig |
 | Salumeria | `gui/skin/salumeria` | fertig |
@@ -135,6 +140,21 @@ vorher wegkopieren). Die wichtigsten: `salami-02-menu`, `salami-07d-menu-german`
 Neue Zeichenaufrufe nur über `GuiGraphics`-Methoden, die es in allen Versionen gibt (`fill`,
 `fillGradient`, `blitSprite`, `blit`, `enableScissor`, `pose()`); Text immer über `render/GuiDraw`.
 Muss etwas versionsabhängig sein: Stonecutter-Kommentare wie in `GuiDraw`.
+
+## Die cleanen Looks (Klar, Regal, Panorama, Klassik)
+
+Ein gemeinsamer Baukasten in `gui/skin/clean`, jeder Look ist nur eine `Palette`:
+
+- `Palette`: Farben (Schleier, Fenster, Seite, Karte, Schrift, Linie, Akzent, zweite Akzentfarbe für den
+  Verlauf), Radien, Reiterstil (`FILL` Klar, `PILL` Regal, `UNDERLINE` Panorama/Klassik) und Aufbau des
+  Startmenüs (`GRID` Klar, `LIST` Regal, `HERO` Panorama/Klassik).
+- `CleanSkin`: alle Bausteine – flache Flächen mit runden Ecken (`GuiDraw.rounded`), feine Ränder,
+  Schalter als Pille (17 × 9), Überschriften fett; Akzent bei Klassik als Verlauf.
+- `CleanMenuView`: drei Aufbauten in einer natürlichen Größe, die bei kleinen Fenstern als Ganzes
+  verkleinert wird (Klicks rechnen zurück); Schnellschalter als Chips darunter.
+- `CleanModsView`: Fenster mit Seitenleiste (Titel, Kategorien, Werkzeuge unten), rechts Suche, „Esc“
+  und Karten in 1–3 Spalten; die ganze Beschreibung im Tooltip.
+- Texte: `salami.clean.*`, `salami.lookchoice.*`, `salami.look.<id>`/`.tagline`.
 
 ## Die Theke als Vorbild
 

@@ -362,8 +362,8 @@ impl MinecraftLauncher {
         command.arg(format!(
             "-Dsalami.look={}",
             match launcher_config.salami_look.as_deref() {
-                Some(look @ ("theke" | "werkbank" | "salumeria")) => look,
-                _ => "theke",
+                Some(look @ ("klar" | "regal" | "panorama" | "klassik")) => look,
+                _ => "klar",
             }
         ));
         // Salami Capes: im Launcher gewähltes Cape (builtin:<name>, Pfad oder none)

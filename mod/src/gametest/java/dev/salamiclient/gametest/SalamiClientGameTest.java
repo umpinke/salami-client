@@ -7,6 +7,7 @@ import dev.salamiclient.gui.CosmeticsScreen;
 import dev.salamiclient.gui.FriendsScreen;
 import dev.salamiclient.gui.HudEditorScreen;
 import dev.salamiclient.gui.ModsScreen;
+import dev.salamiclient.gui.LookChoiceScreen;
 import dev.salamiclient.gui.SalamiMenuScreen;
 import dev.salamiclient.gui.clickgui.ClickGuiScreen;
 import dev.salamiclient.gui.skin.MenuView;
@@ -75,6 +76,14 @@ public final class SalamiClientGameTest implements FabricClientGameTest {
 		context.waitTicks(2);
 		check(context.computeOnClient(c -> c.screen instanceof SalamiMenuScreen), "Salami button on the title screen did not open the menu");
 		context.takeScreenshot("salami-00b-title-salami-menu");
+
+		// --- Auswahl des Designs (kommt sonst beim ersten Öffnen; in Tests abgeschaltet) ---
+		context.runOnClient(c -> c.setScreen(new LookChoiceScreen(c.screen, SalamiMenuScreen.previewModel())));
+		context.waitTicks(2);
+		context.takeScreenshot("salami-00c-look-choice");
+		context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+		context.waitTicks(2);
+		check(context.computeOnClient(c -> c.screen instanceof SalamiMenuScreen), "Esc in the design choice did not return to the Salami menu");
 		context.getInput().pressKey(InputConstants.KEY_ESCAPE);
 		context.waitTick();
 		check(context.computeOnClient(c -> c.screen instanceof TitleScreen), "Esc in the Salami menu did not return to the title screen");

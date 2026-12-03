@@ -191,6 +191,8 @@ public final class SalamiClient implements ClientModInitializer {
 		config = new ConfigManager(FabricLoader.getInstance().getConfigDir().resolve(MOD_ID), modules);
 		config.load();
 		applyLauncherTheme();
+		// im Spiel gewähltes Design der Menüs gilt vor dem Look aus dem Launcher
+		dev.salamiclient.gui.LookChoice.applySaved(config);
 		modules.setChangeListener(config::markDirty);
 
 		registerKeybinds();

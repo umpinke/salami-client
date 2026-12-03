@@ -146,8 +146,10 @@ loom {
 				// Mit fremden Mods testen (Verträglichkeit): -PsalamiExtraMods=C:/pfad/a.jar;C:/pfad/b.jar
 				// (der Mods-Ordner des Testlaufs wird vor jedem Lauf geleert)
 				providers.gradleProperty("salamiExtraMods").orNull?.let { jvmArguments.add("-Dfabric.addMods=$it") }
-				// Look der Salami-Menüs (wie im Launcher gewählt): -PsalamiLook=theke|werkbank|salumeria
+				// Look der Salami-Menüs (wie im Launcher gewählt): -PsalamiLook=klar|regal|panorama|klassik (alt: theke|werkbank|salumeria)
 				providers.gradleProperty("salamiLook").orNull?.let { jvmArguments.add("-Dsalami.look=$it") }
+				// Auswahl des Designs beim ersten Öffnen des Salami-Menüs: in Tests aus (-PsalamiLookChoice=ask zeigt sie)
+				jvmArguments.add("-Dsalami.lookchoice=${providers.gradleProperty("salamiLookChoice").orNull ?: "skip"}")
 			}
 		}
 	}
