@@ -238,14 +238,29 @@
   position: relative;
 }
 
+:root[data-look="regal"] .regal-profile-more button.p-2,
 :root[data-look="regal"] .regal-profile-more > * > button,
 :root[data-look="regal"] .regal-profile-more > button {
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  padding: 0 !important;
+  color: var(--regal-text) !important;
   width: 40px !important;
   height: 40px !important;
   border: 0 !important;
   border-radius: 12px !important;
   background: var(--regal-s4) !important;
   box-shadow: none !important;
+}
+
+:root[data-look="regal"] .regal-profile-more button.p-2:hover {
+  filter: brightness(1.2);
+}
+
+:root[data-look="regal"] .regal-profile-more button.p-2 svg {
+  width: 20px;
+  height: 20px;
 }
 
 :root[data-look="regal"] .regal-profile-status {
@@ -549,5 +564,17 @@
 @media (max-width: 1000px) {
   :root[data-look="regal"] .regal-row {
     grid-template-columns: min-content minmax(0, 1fr) minmax(0, 0.8fr) auto;
+  }
+}
+
+/* Schmale Fenster: Reiter enger, damit „Logs“ nicht abgeschnitten wird */
+@media (max-width: 1100px) {
+  :root[data-look="regal"] .regal-tab {
+    padding: 7px 11px;
+    font-size: 13px;
+  }
+
+  :root[data-look="regal"] .regal-tab--group {
+    margin-left: 8px;
   }
 }

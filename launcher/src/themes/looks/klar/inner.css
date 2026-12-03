@@ -91,9 +91,13 @@
   border-radius: 10px !important;
 }
 
+/* Trenner zwischen Seitenleiste und Inhalt: nur eine feine Linie, keine Fläche */
 :root[data-look="klar"] .look-settings-divider {
+  background-color: transparent !important;
+}
+
+:root[data-look="klar"] .look-settings-divider > div {
   border-color: var(--klar-line) !important;
-  background-color: var(--klar-line) !important;
 }
 
 /* Freunde */
@@ -121,3 +125,230 @@
   border-width: 1px !important;
   border-color: var(--klar-line-2) !important;
 }
+
+/* ───────────────────────── Inhalt als Tabelle ───────────────────────── */
+
+:root[data-look="klar"] .klar-table {
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--klar-panel);
+}
+
+:root[data-look="klar"] .klar-row {
+  display: grid;
+  grid-template-columns: min-content minmax(0, 4fr) minmax(0, 3fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  padding: 8px 12px 8px 8px;
+  border-bottom: 1px solid var(--klar-panel-2);
+  transition: background-color 150ms ease;
+}
+
+:root[data-look="klar"] .klar-table > div:last-child .klar-row {
+  border-bottom: 0;
+}
+
+:root[data-look="klar"] .klar-row:hover,
+:root[data-look="klar"] .klar-row[data-selected] {
+  background: rgba(var(--klar-text-rgb), 0.03);
+}
+
+:root[data-look="klar"] .klar-row[data-selected] {
+  background: rgba(var(--accent-rgb), 0.08);
+}
+
+:root[data-look="klar"] .klar-row-check {
+  display: flex;
+  padding-left: 4px;
+}
+
+:root[data-look="klar"] .klar-row-main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+:root[data-look="klar"] .klar-row-icon {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--klar-panel-2);
+  color: var(--klar-faint);
+  font-size: 24px;
+}
+
+:root[data-look="klar"] .klar-row-icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+:root[data-look="klar"] .klar-row-name {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+:root[data-look="klar"] .klar-row-title {
+  overflow: hidden;
+  color: var(--klar-text);
+  font-size: 15px;
+  font-weight: 500;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:root[data-look="klar"] button.klar-row-title:hover {
+  text-decoration: underline;
+}
+
+:root[data-look="klar"] .klar-row-sub {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--klar-faint);
+  font-size: 13px;
+}
+
+:root[data-look="klar"] .klar-row-mark {
+  width: 14px;
+  height: 14px;
+}
+
+:root[data-look="klar"] .klar-row-version {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+:root[data-look="klar"] .klar-row-version-btn {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 4px;
+  max-width: 100%;
+  color: var(--klar-muted);
+  font-size: 14px;
+  text-align: left;
+}
+
+:root[data-look="klar"] .klar-row-version-btn span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:root[data-look="klar"] .klar-row-version-btn:not(:disabled):hover {
+  color: var(--klar-text);
+}
+
+:root[data-look="klar"] .klar-row-file {
+  overflow: hidden;
+  color: var(--klar-faint);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:root[data-look="klar"] .klar-row-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+:root[data-look="klar"] :is(.klar-row-update, .klar-row-menu) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  color: var(--klar-muted);
+  font-size: 18px;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+:root[data-look="klar"] :is(.klar-row-update, .klar-row-menu):not(:disabled):hover {
+  background: var(--klar-panel-2);
+  color: var(--klar-text);
+}
+
+:root[data-look="klar"] .klar-row-update {
+  color: color-mix(in srgb, var(--accent) 60%, white);
+}
+
+:root[data-look="klar"] .klar-row-update:disabled {
+  opacity: 0.45;
+}
+
+/* Schalter an/aus */
+:root[data-look="klar"] .klar-switch {
+  position: relative;
+  flex-shrink: 0;
+  width: 40px;
+  height: 22px;
+  border-radius: 999px;
+  background: var(--klar-panel-3);
+  transition: background-color 150ms ease;
+}
+
+:root[data-look="klar"] .klar-switch[aria-checked="true"] {
+  background: var(--accent);
+}
+
+:root[data-look="klar"] .klar-switch[data-busy] {
+  opacity: 0.55;
+}
+
+:root[data-look="klar"] .klar-switch-knob {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  transition: transform 150ms ease;
+}
+
+:root[data-look="klar"] .klar-switch[aria-checked="true"] .klar-switch-knob {
+  transform: translateX(18px);
+}
+
+:root[data-look="klar"] .klar-switch:focus-visible {
+  outline: 2px solid rgba(var(--accent-rgb), 0.75);
+  outline-offset: 2px;
+}
+
+/* ausgeschaltet: blass und durchgestrichen */
+:root[data-look="klar"] .klar-row[data-off] :is(.klar-row-icon, .klar-row-name, .klar-row-version) {
+  opacity: 0.5;
+}
+
+:root[data-look="klar"] .klar-row[data-off] .klar-row-icon {
+  filter: grayscale(1);
+}
+
+:root[data-look="klar"] .klar-row[data-off] .klar-row-title {
+  text-decoration: line-through;
+}
+
+@media (max-width: 1000px) {
+  :root[data-look="klar"] .klar-row {
+    grid-template-columns: min-content minmax(0, 1fr) minmax(0, 0.8fr) auto;
+  }
+}
+

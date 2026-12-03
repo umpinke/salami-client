@@ -10,7 +10,7 @@ import "./logs.css";
 import "./dialogs.css";
 
 /**
- * Look „Klassik“: der bekannte Launcher-Aufbau – Textreiter oben, auf der Startseite links groß die
+ * Look „Klassik“: Textreiter oben, auf der Startseite links groß die
  * eigene Spielfigur mit Profilwahl und Start-Knopf, rechts Neuigkeiten als Bildkarten, unten zuletzt
  * gespielte Profile. Tiefes Violett als Grund, der Akzent für die Hauptaktion.
  */

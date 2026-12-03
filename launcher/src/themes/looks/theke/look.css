@@ -748,10 +748,13 @@
 
 :root[data-look="theke"] .theke-stamp .look-play .look-btn > span > div > div > span:first-child {
   font-family: var(--theke-display);
-  font-size: calc(var(--theke-stamp-size) * 0.165);
+  /* klein genug für lange Wörter („Anschneiden“) im Kreis */
+  max-width: calc(var(--theke-stamp-size) * 0.8);
+  font-size: calc(var(--theke-stamp-size) * 0.105);
   font-weight: 400;
   line-height: 1;
-  letter-spacing: 0.02em;
+  letter-spacing: 0;
+  white-space: nowrap;
 }
 
 :root[data-look="theke"] .theke-stamp .look-play .look-btn > span > div > div > span:nth-child(2) {

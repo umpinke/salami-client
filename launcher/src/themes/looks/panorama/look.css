@@ -944,48 +944,99 @@
 }
 
 /* Reiter: Pillen-Leiste (runde Fläche, gewählter Reiter als Akzent-Pille) */
+/* Reiterleisten: Text mit Linie im Akzent darunter – wie die Navigation oben */
 :root[data-look="panorama"] .look-tabs {
-  gap: 2px;
+  gap: 4px;
   width: fit-content;
-  padding: 4px !important;
-  border: 1px solid var(--pano-s4) !important;
-  border-radius: var(--pano-pill) !important;
-  background: var(--pano-panel) !important;
-  box-shadow: rgba(0, 0, 0, 0.25) 0 2px 4px 0 !important;
+  max-width: 100%;
+  padding: 0 !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--pano-line) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
 }
 
 :root[data-look="panorama"] .look-tabs > button {
   position: relative;
-  padding: 0 16px;
-  border-radius: var(--pano-pill) !important;
+  padding: 0 12px;
+  border-radius: 0 !important;
   background: transparent !important;
   box-shadow: none !important;
   outline: 0;
-  color: var(--pano-text) !important;
-  font-weight: 700;
+  color: var(--pano-muted) !important;
+  font-weight: 500;
   filter: none !important;
 }
 
+:root[data-look="panorama"] .look-tabs > button::after {
+  content: "";
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: -1px;
+  height: 2px;
+  border-radius: 2px 2px 0 0;
+  background: transparent;
+}
+
 :root[data-look="panorama"] .look-tabs > button:hover {
-  background: var(--pano-s4) !important;
+  color: var(--pano-text) !important;
 }
 
 :root[data-look="panorama"] .look-tabs > button:is([aria-selected="true"], [aria-pressed="true"]) {
-  background: var(--pano-selected-bg) !important;
-  color: var(--pano-selected-text) !important;
+  color: var(--pano-text) !important;
+  font-weight: 600;
+}
+
+:root[data-look="panorama"] .look-tabs > button:is([aria-selected="true"], [aria-pressed="true"])::after {
+  background: var(--accent);
+}
+
+:root[data-look="panorama"] .look-tabs > button:focus-visible {
+  outline: 2px solid rgba(var(--accent-rgb), 0.75);
+  outline-offset: -4px;
 }
 
 :root[data-look="panorama"] [role="tablist"]:not(.look-tabs):not(.pano-tabs) > [role="tab"] {
-  border-radius: var(--pano-pill) !important;
+  position: relative;
+  border-radius: 0 !important;
   background-color: transparent !important;
   box-shadow: none !important;
   outline: 0;
   filter: none;
+  color: var(--pano-muted) !important;
+}
+
+:root[data-look="panorama"] [role="tablist"]:not(.look-tabs):not(.pano-tabs) > [role="tab"]::after {
+  content: "";
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: -2px;
+  height: 2px;
+  border-radius: 2px 2px 0 0;
+  background: transparent;
+}
+
+:root[data-look="panorama"] [role="tablist"]:not(.look-tabs):not(.pano-tabs) > [role="tab"]:hover {
+  color: var(--pano-text) !important;
 }
 
 :root[data-look="panorama"] [role="tablist"]:not(.look-tabs):not(.pano-tabs) > [role="tab"][aria-selected="true"] {
-  background-color: var(--pano-selected-bg) !important;
-  color: var(--pano-selected-text) !important;
+  background-color: transparent !important;
+  color: var(--pano-text) !important;
+}
+
+:root[data-look="panorama"] [role="tablist"]:not(.look-tabs):not(.pano-tabs) > [role="tab"][aria-selected="true"]::after {
+  background: var(--accent);
+}
+
+/* Abzeichen „Im Spiel“ auf Vorschaubildern: kräftig statt dunkelrot auf dunkel */
+:root[data-look="panorama"] .pointer-events-none.absolute .look-label--red {
+  background: var(--accent) !important;
+  color: var(--pano-on-accent) !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45) !important;
 }
 
 /* Umschalter (Ansicht, Werkzeug): gewählt = getönte Fläche statt voll Rot */
@@ -1180,4 +1231,11 @@
   :root[data-look="panorama"] .look-topbar > div:first-child > button > span.flex-col {
     display: none;
   }
+}
+
+/* Hauptknöpfe in Werkzeugleisten (z. B. „Mods hinzufügen“) nicht flacher als die Nachbarn */
+:root[data-look="panorama"] .look-btn--primary {
+  min-height: 36px;
+  padding-left: 14px !important;
+  padding-right: 14px !important;
 }

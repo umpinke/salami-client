@@ -150,7 +150,8 @@
 }
 :root[data-look="theke"] .theke-card-stamp-label {
   font-family: var(--theke-display);
-  font-size: 20px;
+  font-size: 12.5px;
+  white-space: nowrap;
   line-height: 1;
 }
 :root[data-look="theke"] .theke-card-stamp small {
@@ -501,6 +502,7 @@
   :root[data-look="theke"] .theke-receipt-actions { grid-template-columns: 1fr; }
   :root[data-look="theke"] .theke-card-title h1 { font-size: 30px; }
   :root[data-look="theke"] .theke-card-stamp { width: 96px; height: 96px; }
+  :root[data-look="theke"] .theke-card-stamp-label { font-size: 11px; }
 }
 @media (max-height: 740px) {
   :root[data-look="theke"] .theke-receipt-thanks,
@@ -1058,4 +1060,10 @@
 /* kleine Knöpfe der Zeilen (Ordner, Menü) in Tinte */
 :root[data-look="theke"] .look-profile-card:not([data-layout="grid"]) button:not([style*="background-color: rgb"], .look-menu *):hover {
   background-color: rgba(43, 29, 26, 0.08) !important;
+}
+
+/* Fehlerhinweis auf dem hellen Papier: dunkle Schrift statt Hellrosa */
+:root[data-look="theke"] .look-alert,
+:root[data-look="theke"] .look-alert * {
+  color: #8a2430 !important;
 }

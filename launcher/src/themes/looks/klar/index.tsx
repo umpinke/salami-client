@@ -1,4 +1,5 @@
 import type { LookDefinition } from "../types";
+import { KlarContentItem } from "./KlarContentItem";
 import { KlarNav } from "./KlarNav";
 import { KlarPlayView } from "./KlarPlayView";
 import "./texts";
@@ -17,4 +18,6 @@ export const look: LookDefinition = {
   Nav: KlarNav,
   PlayView: KlarPlayView,
   ownsBackground: true,
+  ContentItem: KlarContentItem,
+  contentListClassName: "klar-table flex flex-col",
 };

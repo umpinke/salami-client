@@ -462,8 +462,29 @@
 }
 
 :root[data-look="werkbank"] .wb-pd__launch-label {
-  font-size: 30px;
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 24px;
   line-height: 1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Start-Knopf bleibt in seinem Rahmen */
+:root[data-look="werkbank"] .wb-pd__launch {
+  max-width: 100%;
+  overflow: hidden;
+}
+
+@media (max-width: 1100px) {
+  :root[data-look="werkbank"] .wb-pd__launch-label {
+    font-size: 20px;
+  }
+
+  :root[data-look="werkbank"] .wb-pd__launch {
+    gap: 10px;
+    padding: 0 12px;
+  }
 }
 
 :root[data-look="werkbank"] .wb-pd__launch-status {

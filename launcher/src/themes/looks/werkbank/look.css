@@ -333,9 +333,12 @@
 
 :root[data-look="werkbank"] .wb-hb__label {
   max-width: 100%;
+  padding: 0 3px;
   overflow: hidden;
+  font-size: 0.85em;
+  letter-spacing: -0.02em;
   white-space: nowrap;
-  text-overflow: clip;
+  text-overflow: ellipsis;
   text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.8);
 }
 

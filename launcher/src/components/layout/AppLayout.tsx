@@ -323,8 +323,8 @@ export function AppLayout({
         <CustomMediaBackground activeTab={activeTab} />
         {shouldShowEffects && !look.ownsBackground && renderBackgroundEffect()}
         {look.Backdrop && <look.Backdrop activeTab={activeTab} />}
-        {/* Snow overlay - independent of theme/background */}
-        {shouldShowEffects && isSnowEnabled && <Snowfall />}
+        {/* Schnee liegt hinter Leiste und Inhalt, nicht darüber (sonst stört er beim Lesen) */}
+        {shouldShowEffects && isSnowEnabled && <Snowfall className="!absolute !z-0" />}
         {shouldShowEffects && selectedTheme?.id === SALAMI_THEME_ID && <SalamiFall />}
       </div>
 

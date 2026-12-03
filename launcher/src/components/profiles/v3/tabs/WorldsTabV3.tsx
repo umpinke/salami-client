@@ -403,7 +403,7 @@ export function WorldsTabV3({ profile, isActive = true, onRefresh, onLaunchReque
     <div className="flex flex-col min-h-0 flex-1 relative">
       {/* ── Sticky Toolbar ─────────────────────────────────────────────── */}
       <div className="flex items-center gap-2 px-5 h-14 border-b border-white/[0.09] flex-shrink-0 sticky top-0 z-10">
-        <div className="relative w-64 flex-shrink-0">
+        <div className="relative w-64 min-w-[140px] flex-shrink">
           <Icon icon="solar:magnifer-linear" className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-white/40" />
           <input
             value={searchQuery}
@@ -416,7 +416,7 @@ export function WorldsTabV3({ profile, isActive = true, onRefresh, onLaunchReque
         <div className="relative">
           <button
             onClick={() => setSortMenuOpen(v => !v)}
-            className={`h-9 px-3 text-sm font-minecraft flex items-center gap-1.5 ${FK_SOFT_BUTTON_CLASS}`}
+            className={`h-9 px-3 text-sm font-minecraft flex items-center gap-1.5 whitespace-nowrap flex-shrink-0 ${FK_SOFT_BUTTON_CLASS}`}
           >
             <Icon icon="solar:sort-vertical-bold" className="w-3.5 h-3.5" />
             {activeSortLabel}
@@ -449,7 +449,7 @@ export function WorldsTabV3({ profile, isActive = true, onRefresh, onLaunchReque
 
         <button
           onClick={handleImport}
-          className={`h-9 px-3.5 text-sm flex items-center gap-1.5 ${FK_PRIMARY_BUTTON_CLASS}`}
+          className={`h-9 px-3.5 text-sm flex items-center gap-1.5 whitespace-nowrap flex-shrink-0 ${FK_PRIMARY_BUTTON_CLASS}`}
           style={fkPrimaryStyle(accentColor.value)}
         >
           <Icon icon="solar:import-bold" className="w-4 h-4" />
@@ -460,7 +460,7 @@ export function WorldsTabV3({ profile, isActive = true, onRefresh, onLaunchReque
       {/* ── Content area ───────────────────────────────────────────────── */}
       <div className={`flex-1 min-h-0 overflow-y-auto p-5 ${selectedIds.size > 0 ? "pb-24" : ""}`}>
         {error && (
-          <div className="mb-4 flex items-start gap-3 p-3 rounded-lg border border-rose-400/30 bg-rose-500/10">
+          <div className="look-alert mb-4 flex items-start gap-3 p-3 rounded-lg border border-rose-400/30 bg-rose-500/10">
             <Icon icon="solar:danger-triangle-bold" className="w-5 h-5 text-rose-300 flex-shrink-0 mt-0.5" />
             <div className="flex-1 min-w-0 text-xs font-minecraft text-rose-100 break-words">{error}</div>
             <button

@@ -238,14 +238,29 @@
   position: relative;
 }
 
+:root[data-look="klassik"] .klas-profile-more button.p-2,
 :root[data-look="klassik"] .klas-profile-more > * > button,
 :root[data-look="klassik"] .klas-profile-more > button {
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  padding: 0 !important;
+  color: var(--klas-text) !important;
   width: 40px !important;
   height: 40px !important;
   border: 0 !important;
   border-radius: 8px !important;
   background: var(--klas-s4) !important;
   box-shadow: none !important;
+}
+
+:root[data-look="klassik"] .klas-profile-more button.p-2:hover {
+  filter: brightness(1.2);
+}
+
+:root[data-look="klassik"] .klas-profile-more button.p-2 svg {
+  width: 20px;
+  height: 20px;
 }
 
 :root[data-look="klassik"] .klas-profile-status {

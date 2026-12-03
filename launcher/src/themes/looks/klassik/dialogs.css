@@ -129,3 +129,22 @@
 :root[data-look="klassik"] .look-chat-msg {
   border-radius: 8px !important;
 }
+
+/* Schließen-Knopf oben rechts in Dialogen: gut treffbar, schlichtes X */
+:root[data-look="klassik"] .look-modal-close {
+  width: 36px !important;
+  height: 36px !important;
+  border-radius: 8px !important;
+  background: transparent !important;
+  color: var(--klas-muted) !important;
+}
+
+:root[data-look="klassik"] .look-modal-close:hover {
+  background: rgba(255, 255, 255, 0.08) !important;
+  color: var(--klas-text) !important;
+}
+
+:root[data-look="klassik"] .look-modal-close svg {
+  width: 22px !important;
+  height: 22px !important;
+}

@@ -128,7 +128,7 @@
 /* ───────────────────────── 3 Navigation links ───────────────────────── */
 
 :root[data-look="klar"] .look-nav-row--left {
-  width: 88px;
+  width: 92px;
   border-right: 1px solid var(--klar-line);
   background: var(--klar-bg);
 }
@@ -232,8 +232,14 @@
   font-weight: 500;
   line-height: 1.15;
   letter-spacing: -0.005em;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  text-align: center;
+  /* lange Namen („Gewürzmischung“) umbrechen statt abschneiden, höchstens zwei Zeilen */
+  white-space: normal;
+  hyphens: auto;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
 /* ───────────────────────── 4 Startseite ───────────────────────── */
@@ -1027,7 +1033,7 @@
 :root[data-look="klar"] .salami-fat-spots {
   background-color: transparent !important;
   background-image: none !important;
-  border-bottom: 1px solid var(--klar-line) !important;
+  border-bottom: 0 !important;
 }
 
 /* Bühne unter den Figuren: weicher Schatten statt Salamischeibe */
@@ -1063,4 +1069,9 @@
   :root[data-look="klar"] ::after {
     transition-duration: 0ms !important;
   }
+}
+
+/* Knöpfe in Werkzeugleisten nicht zweizeilig („Mods hinzufügen“) */
+:root[data-look="klar"] .look-btn {
+  white-space: nowrap;
 }

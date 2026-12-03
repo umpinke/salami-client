@@ -166,6 +166,7 @@ export function Modal({
               }}
               variant="ghost"
               size="sm"
+              className="look-modal-close"
               aria-label={t('common.close_modal')}
             />
           </div>
