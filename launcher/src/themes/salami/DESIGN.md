@@ -2,7 +2,21 @@
 
 Der Launcher hat einen eigenen Look statt des NoRisk-Aufbaus: warm, wie eine Feinkosttheke, mit
 Salami als wiedererkennbarem Motiv. Der Salami-Modus (fallende Scheiben, Texte wie „Anschneiden“)
-bleibt ein Extra obendrauf; dieser Look gilt immer.
+bleibt ein Extra obendrauf.
+
+## Verhältnis zu den Looks
+
+Der Spieler wählt einen von vier Looks (`klar`, `regal`, `panorama`, `klassik`, siehe
+`themes/looks/CONTRACT.md`). Diese Datei beschreibt die gemeinsamen Bausteine darunter, die für jeden
+Look gelten: Komponenten bauen weiter mit `SURFACE`, `kante`, `DeliLabel`, `kopfband`, `PixelIcon`
+usw., und jeder Look färbt sie über seine Variablen (`--surface-*`, `--look-kante`, `--look-band-*`,
+`--font-minecraft`) und die `look-*`-Klassen in seiner `look.css` um. Deshalb:
+
+- Neue Komponenten mit diesen Bausteinen bauen und an die passenden `look-*`-Ansatzpunkte hängen
+  (Liste in `CONTRACT.md`); fehlt einer, dort ergänzen und in allen vier Looks gestalten.
+- Keine Farben fest einbauen, die ein Look nicht mehr umfärben kann – Flächen und Rahmen über
+  `SURFACE` bzw. die `--surface-*`-Variablen.
+- Ergebnis in allen vier Looks ansehen (`design-preview.html`, siehe `CONTRACT.md`).
 
 ## Farben
 
@@ -40,7 +54,8 @@ bleibt ein Extra obendrauf; dieser Look gilt immer.
 
 ## Schrift und Text
 
-- Überschriften, Kartentitel, Knopftexte: `font-minecraft`. Fließtext: Standardschrift.
+- Überschriften, Kartentitel, Knopftexte: `font-minecraft`. Fließtext: Standardschrift. Welche
+  Schrift dahintersteht, legt der Look fest (die vier aktuellen setzen beide auf Inter).
 - Kein `lowercase`/`uppercase` per CSS auf deutschen Texten – Nomen werden großgeschrieben.
   Texte immer über i18n (`de.json`/`en.json`, Salami-eigenes in `themes/salami/salami-texts.ts`).
 
