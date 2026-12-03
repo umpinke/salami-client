@@ -10,12 +10,12 @@ import type { UnifiedModSearchResult } from "../../types/unified";
  * Start und kann ihn in den Einstellungen jederzeit wechseln. Regeln und Stellschrauben stehen in
  * `themes/looks/CONTRACT.md`.
  */
-export type LookId = "salumeria" | "werkbank" | "theke" | "klar" | "regal" | "panorama" | "klassik";
+export type LookId = "klar" | "regal" | "panorama" | "klassik";
 
-export const LOOK_IDS: readonly LookId[] = ["klar", "regal", "panorama", "klassik", "salumeria", "werkbank", "theke"];
+export const LOOK_IDS: readonly LookId[] = ["klar", "regal", "panorama", "klassik"];
 
 /** Looks, die in der Auswahl ein „Neu“-Abzeichen tragen. */
-export const NEW_LOOK_IDS: readonly LookId[] = ["klar", "regal", "panorama", "klassik"];
+export const NEW_LOOK_IDS: readonly LookId[] = [];
 
 /**
  * Stand der Look-Auswahl. Wer die Auswahl in einem älteren Stand bestätigt hat (oder noch nie),
@@ -25,7 +25,7 @@ export const NEW_LOOK_IDS: readonly LookId[] = ["klar", "regal", "panorama", "kl
 export const LOOK_CHOOSER_VERSION = 2;
 
 /** Gilt, solange noch keiner gewählt ist (hinter dem Auswahl-Bildschirm). */
-export const DEFAULT_LOOK: LookId = "theke";
+export const DEFAULT_LOOK: LookId = "klar";
 
 export interface LookNavProps {
   /** Alle Einträge; `isAction` (Einstellungen) gehört nicht in die Navigation, außer der Look will es. */

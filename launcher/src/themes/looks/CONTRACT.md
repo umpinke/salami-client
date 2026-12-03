@@ -1,7 +1,7 @@
 # Looks – Regeln und Stellschrauben
 
-Ein Look ist ein komplettes Erscheinungsbild des Launchers. Es gibt sieben (`types.ts`): `klar`, `regal`,
-`panorama`, `klassik`, `salumeria`, `werkbank`, `theke`. Der Spieler wählt beim ersten Start (`components/looks/LookChooser.tsx`) und
+Ein Look ist ein komplettes Erscheinungsbild des Launchers. Es gibt vier (`types.ts`): `klar`, `regal`,
+`panorama`, `klassik`. Der Spieler wählt beim ersten Start (`components/looks/LookChooser.tsx`) und
 kann in Einstellungen → Darstellung → Look jederzeit wechseln. Kommen neue Looks dazu: `LOOK_CHOOSER_VERSION` in `types.ts` erhöhen (dann sieht jeder
 die Auswahl einmal wieder, mit seinem bisherigen Look vorgewählt) und `NEW_LOOK_IDS` für das „Neu“-Abzeichen anpassen. `LookSync` setzt
 `<html data-look="<id>">`.
@@ -31,8 +31,7 @@ die Auswahl einmal wieder, mit seinem bisherigen Look vorgewählt) und `NEW_LOOK
       Version wechseln (`VersionSelectDropdown`), Schnell-Update, Menü.
     - `SearchCard` (`LookSearchCardProps`) + `searchGridClassName`: ein Ergebnis im Mod-Browser;
       die Ergebnisse stehen dann im Raster (`VirtuosoGrid`).
-    - Vorbild: `theke/ThekeProfileDetail.tsx`, `ThekeContentItem.tsx`, `ThekeSearchCard.tsx`,
-      `theke/inner.css`.
+    - Vorbild: `regal/RegalProfileDetail.tsx`, `RegalContentItem.tsx`, `regal/inner.css`.
 - `look.css`: alle Regeln **nur** unter `:root[data-look="<id>"]`. Daneben `inner.css`
   (Innenseiten), `logs.css` (Log-Fenster) und `dialogs.css` (Dialoge, Meldungen, Willkommen,
   Update-Fenster) – alle in `index.tsx` importiert.
@@ -98,7 +97,7 @@ im Hauptfenster die Hintergrund-Effekte.
 
 Helle Flächen (Papier) unter gemeinsamen Bausteinen: die Bausteine sind für dunkle Flächen gebaut
 (`text-white`, `bg-white/x`, inline `rgba(255, 255, 255, …)`, `--surface-*`). Auf einer hellen
-Fläche diese in einer eigenen Klasse umbiegen – Beispiel: Block „Papier“ in `theke/inner.css`.
+Fläche diese in einer eigenen Klasse umbiegen (alle aktuellen Looks sind dunkel).
 
 Viele Bausteine setzen Farben inline; in `look.css` deshalb bei Bedarf `!important`. Fehlt ein
 Ansatzpunkt, im Bericht nennen – nicht die gemeinsamen Bausteine selbst ändern.

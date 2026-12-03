@@ -4,7 +4,7 @@ import { setProfileGroupingPreference } from "../services/launcher-config-servic
 import { ModPlatform } from "../types/unified";
 import type { SupportedLanguage } from "../i18n";
 import { SALAMI_ACCENT } from "../themes/salami/salami-theme";
-import type { LookId } from "../themes/looks/types";
+import { LOOK_IDS, type LookId } from "../themes/looks/types";
 
 export type AccentColor = {
   name: string;
@@ -476,7 +476,7 @@ export const useThemeStore = create<ThemeState>()(
     }),
     {
       name: "norisk-theme-storage",
-      version: 3,
+      version: 4,
       migrate: (persisted, version) => {
         let state = persisted as Partial<ThemeState>;
         // Salami Client: einmalig von den eckigen NoRisk-Ecken (0) auf abgerundete wechseln
@@ -497,6 +497,11 @@ export const useThemeStore = create<ThemeState>()(
         // Selbst gemischte Farben (isCustom) bleiben.
         if (version < 3 && state.accentColor && !state.accentColor.isCustom) {
           state = { ...state, accentColor: ACCENT_COLORS.salami };
+        }
+        // Salami: Looks, die es nicht mehr gibt (Theke, Werkbank, Salumeria), zählen als „noch nicht
+        // gewählt“ – der Spieler bekommt beim nächsten Start die Auswahl, ohne Vorauswahl
+        if (version < 4 && state.look && !LOOK_IDS.includes(state.look)) {
+          state = { ...state, look: null };
         }
         return state as ThemeState;
       },

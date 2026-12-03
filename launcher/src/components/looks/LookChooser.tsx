@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Icon } from "@iconify/react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { useThemeStore } from "../../store/useThemeStore";
-import { LOOK_CHOOSER_VERSION, type LookId } from "../../themes/looks/types";
+import { LOOK_CHOOSER_VERSION, LOOK_IDS, type LookId } from "../../themes/looks/types";
 import { LookPicker } from "./LookPicker";
 
 /**
@@ -14,7 +14,9 @@ import { LookPicker } from "./LookPicker";
  */
 export function LookChooser() {
   const { t } = useTranslation();
-  const chosen = useThemeStore((state) => state.look);
+  // ein gespeicherter Look, den es nicht mehr gibt, zählt als „noch nicht gewählt“
+  const stored = useThemeStore((state) => state.look);
+  const chosen = stored && LOOK_IDS.includes(stored) ? stored : null;
   const seen = useThemeStore((state) => state.lookChooserSeen);
   const confirmLookChoice = useThemeStore((state) => state.confirmLookChoice);
   const accent = useThemeStore((state) => state.accentColor.value);
