@@ -39,10 +39,22 @@ ins Hut-, Buddy- oder Emote-Format, muss es an drei Stellen gelesen werden: Serv
 
 ## Launcher-Design
 
-Der Launcher hat einen eigenen Look („Feinkost“: Salami-Rot, Fett-Creme, Pfefferbraun, Theken-Etiketten,
-Salamischeibe als Motiv) statt des NoRisk-Aufbaus. Regeln und Bausteine stehen in
-`launcher/src/themes/salami/DESIGN.md` – neue Seiten und Komponenten daran ausrichten, keine kalten
-Grau-/Blauflächen und kein CSS-`lowercase` auf deutschen Texten.
+Der Launcher hat einen eigenen Look statt des NoRisk-Aufbaus. Es gibt vier wählbare Looks: `klar` (Standard),
+`regal`, `panorama`, `klassik` (`launcher/src/themes/looks/`). Der Spieler wählt beim ersten Start und
+jederzeit in den Einstellungen. Theke, Werkbank und Salumeria gibt es im Launcher nicht mehr.
+
+- Gemeinsame Bausteine und Grundregeln („Feinkost“: Salami-Rot, Fett-Creme, Pfefferbraun, Etiketten,
+  Salamischeibe als Motiv) stehen in `launcher/src/themes/salami/DESIGN.md`. Neue Seiten und Komponenten
+  bauen darauf auf: keine kalten Grau-/Blauflächen und kein CSS-`lowercase` auf deutschen Texten.
+- Wie ein Look die Bausteine umfärbt (Variablen, `look-*`-Klassen, was ein Look liefern muss) steht in
+  `launcher/src/themes/looks/CONTRACT.md`. Neue Komponenten bekommen passende `look-*`-Klassen bzw.
+  nutzen die `--surface-*`-Variablen, damit alle vier Looks sie gestalten können. Jede Seite muss in
+  jedem Look benutzbar sein.
+- Neuer Look: in `types.ts` (`LookId`, `LOOK_IDS`, `LOOK_CHOOSER_VERSION` erhöhen, `NEW_LOOK_IDS`),
+  `registry.ts` und im Spiel in `Skins.CHOOSABLE`/`CLASSES` eintragen.
+- Im Spiel folgen die Salami-Menüs demselben Look: der Launcher gibt `-Dsalami.look=<id>` mit, beim
+  ersten Öffnen wählt der Spieler das Design selbst (gilt dann vor dem Launcher-Wert). Regeln und
+  Bausteine: `mod/src/main/java/dev/salamiclient/gui/skin/SKINS.md`.
 
 ## Versionsnummern bei Releases
 
