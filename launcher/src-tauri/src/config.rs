@@ -169,6 +169,9 @@ impl ProjectDirsExt for ProjectDirs {
     }
 
     fn root_dir(&self) -> PathBuf {
+        if let Some(root) = crate::portable::root() {
+            return root.clone();
+        }
         if cfg!(target_os = "windows") {
             // Windows: Alte Logik (wie sie war)
             self.data_dir().parent().unwrap().to_path_buf()
@@ -182,10 +185,29 @@ impl ProjectDirsExt for ProjectDirs {
 /// Returns the standard meta directory (ignores custom directory setting)
 /// Used for Java and other system components that need to stay in standard location due to macos...x
 pub fn standard_meta_dir() -> PathBuf {
+    if let Some(root) = crate::portable::root() {
+        return root.join("meta");
+    }
     if cfg!(target_os = "windows") {
         LAUNCHER_DIRECTORY.data_dir().parent().unwrap().join("meta")
     } else {
         LAUNCHER_DIRECTORY.data_dir().join("meta")
+    }
+}
+
+/// Entspricht `LAUNCHER_DIRECTORY.data_dir()`, im Stick-Modus aber auf dem Stick.
+pub fn launcher_data_dir() -> PathBuf {
+    match crate::portable::root() {
+        Some(root) => crate::portable::data_dir(root),
+        None => LAUNCHER_DIRECTORY.data_dir().to_path_buf(),
+    }
+}
+
+/// Entspricht `LAUNCHER_DIRECTORY.cache_dir()`, im Stick-Modus aber auf dem Stick.
+pub fn launcher_cache_dir() -> PathBuf {
+    match crate::portable::root() {
+        Some(root) => root.join("cache"),
+        None => LAUNCHER_DIRECTORY.cache_dir().to_path_buf(),
     }
 }
 

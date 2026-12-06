@@ -3,6 +3,10 @@
 identifier = "app-commands"
 description = "Alle Befehle des Launchers – nur für die eigenen, lokalen Fenster."
 permissions = [
+  "allow-portable-status",
+  "allow-portable-unlock",
+  "allow-portable-set-password",
+  "allow-portable-export",
   "allow-debug-list-expected-cache-filenames",
   "allow-clean-mod-cache-command",
   "allow-list-system-fonts",
@@ -188,6 +192,7 @@ permissions = [
   "allow-switch-content-version",
   "allow-get-face-avatar",
   "allow-get-cached-skin-render",
+  "allow-get-minecraft-panorama",
   "allow-store-skin-render",
   "allow-apply-crash-fix",
   "allow-revert-crash-fix",

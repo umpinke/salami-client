@@ -41,6 +41,7 @@ import { useGlobalDragAndDrop } from './hooks/useGlobalDragAndDrop';
 import { useWindowFocus } from './hooks/useWindowFocus';
 import { loadIcons } from '@iconify/react';
 import ChildProtectionModal from "./components/modals/ChildProtectionModal";
+import { PortableUnlockModal } from "./components/portable/PortableUnlockModal";
 import { useMinecraftAuthStore } from "./store/minecraft-auth-store";
 import { useWelcomeStore } from "./store/welcome-store";
 import { WelcomeScreen } from "./components/welcome/WelcomeScreen";
@@ -344,6 +345,7 @@ export function App() {
         <GlobalModalPortal />
         <MacCapturePermissionMonitor />
         <ChildProtectionModal />
+        <PortableUnlockModal />
         <AppLayout activeTab={activeTab} onNavChange={handleNavChange}>
           <Outlet context={profilesTabContext} />
         </AppLayout>

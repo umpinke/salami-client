@@ -65,6 +65,9 @@ sqlx = { version = "0.8", default-features = false, features = [
 ] }
 rand = "0.8.5"
 sha2 = "0.10.8"
+# Stick-Modus: Account-Datei mit eigenem Passwort verschlüsseln (utils::secret_store::stick)
+aes-gcm = "0.10"
+pbkdf2 = "0.12"
 p256 = "0.13.2"
 base64 = "0.21.7"
 fontdb = "0.18"

@@ -168,3 +168,133 @@ mod tests {
         assert!(open(&file.to_string()).is_err());
     }
 }
+
+/// Login-Daten auf einem USB-Stick (siehe `crate::portable`): DPAPI geht dort nicht, weil der
+/// Stick an fremden PCs steckt. Stattdessen AES-256-GCM mit einem Schlüssel aus dem
+/// Stick-Passwort (PBKDF2-HMAC-SHA256). Ohne Passwort sind die Token auf einem verlorenen
+/// Stick wertlos.
+pub mod stick {
+    use crate::error::{AppError, Result};
+    use aes_gcm::aead::{Aead, KeyInit};
+    use aes_gcm::{Aes256Gcm, Nonce};
+    use base64::Engine;
+    use rand::RngCore;
+    use serde::{Deserialize, Serialize};
+    use sha2::Sha256;
+
+    pub const FORMAT: &str = "salami-stick-v1";
+    const ROUNDS: u32 = 600_000;
+    pub const MIN_PASSWORD_LEN: usize = 4;
+
+    #[derive(Serialize, Deserialize)]
+    struct StickFile {
+        format: String,
+        rounds: u32,
+        salt: String,
+        nonce: String,
+        data: String,
+    }
+
+    /// Abgeleiteter Schlüssel samt Salz – bleibt nach dem Entsperren im Speicher, damit
+    /// spätere Änderungen (neues Token, Account-Wechsel) ohne erneute Passwortabfrage
+    /// gespeichert werden können.
+    #[derive(Clone)]
+    pub struct StickKey {
+        key: [u8; 32],
+        salt: Vec<u8>,
+        rounds: u32,
+    }
+
+    fn b64() -> base64::engine::GeneralPurpose {
+        base64::engine::general_purpose::STANDARD
+    }
+
+    fn derive(password: &str, salt: &[u8], rounds: u32) -> [u8; 32] {
+        let mut key = [0u8; 32];
+        pbkdf2::pbkdf2_hmac::<Sha256>(password.as_bytes(), salt, rounds, &mut key);
+        key
+    }
+
+    impl StickKey {
+        /// Neuer Schlüssel mit frischem Salz (beim Anlegen des Sticks oder Passwortwechsel).
+        pub fn new(password: &str) -> Result<Self> {
+            if password.chars().count() < MIN_PASSWORD_LEN {
+                return Err(AppError::Other(format!(
+                    "Das Passwort muss mindestens {MIN_PASSWORD_LEN} Zeichen haben"
+                )));
+            }
+            let mut salt = vec![0u8; 16];
+            rand::thread_rng().fill_bytes(&mut salt);
+            Ok(Self { key: derive(password, &salt, ROUNDS), salt, rounds: ROUNDS })
+        }
+
+        pub fn seal(&self, json: &str) -> Result<String> {
+            let cipher = Aes256Gcm::new_from_slice(&self.key)
+                .map_err(|e| AppError::Other(format!("Stick key: {e}")))?;
+            let mut nonce = [0u8; 12];
+            rand::thread_rng().fill_bytes(&mut nonce);
+            let data = cipher
+                .encrypt(Nonce::from_slice(&nonce), json.as_bytes())
+                .map_err(|_| AppError::Other("Could not encrypt account data".into()))?;
+            let file = StickFile {
+                format: FORMAT.to_string(),
+                rounds: self.rounds,
+                salt: b64().encode(&self.salt),
+                nonce: b64().encode(nonce),
+                data: b64().encode(data),
+            };
+            Ok(serde_json::to_string_pretty(&file)?)
+        }
+    }
+
+    /// Ist das eine mit Stick-Passwort verschlüsselte Datei?
+    pub fn is_stick_file(contents: &str) -> bool {
+        serde_json::from_str::<StickFile>(contents).is_ok_and(|f| f.format == FORMAT)
+    }
+
+    /// Entschlüsselt; liefert den Inhalt und den Schlüssel zum späteren Speichern.
+    /// Langsam (PBKDF2) – nicht im async-Thread aufrufen.
+    pub fn open(contents: &str, password: &str) -> Result<(String, StickKey)> {
+        let file: StickFile = serde_json::from_str(contents)
+            .map_err(|e| AppError::Other(format!("Account file is damaged: {e}")))?;
+        let damaged = |_| AppError::Other("Account file is damaged".to_string());
+        let salt = b64().decode(&file.salt).map_err(damaged)?;
+        let nonce = b64().decode(&file.nonce).map_err(damaged)?;
+        let data = b64().decode(&file.data).map_err(damaged)?;
+        if nonce.len() != 12 || !(10_000..=10_000_000).contains(&file.rounds) {
+            return Err(AppError::Other("Account file is damaged".into()));
+        }
+        let key = StickKey { key: derive(password, &salt, file.rounds), salt, rounds: file.rounds };
+        let cipher = Aes256Gcm::new_from_slice(&key.key)
+            .map_err(|e| AppError::Other(format!("Stick key: {e}")))?;
+        let plain = cipher
+            .decrypt(Nonce::from_slice(&nonce), data.as_ref())
+            .map_err(|_| AppError::Other("Falsches Passwort".into()))?;
+        let json = String::from_utf8(plain).map_err(|_| AppError::Other("Account file is damaged".into()))?;
+        Ok((json, key))
+    }
+
+    #[cfg(test)]
+    mod tests {
+        use super::*;
+
+        #[test]
+        fn opens_only_with_the_right_password() {
+            let key = StickKey::new("salami123").unwrap();
+            let sealed = key.seal(r#"{"accounts":[]}"#).unwrap();
+            assert!(is_stick_file(&sealed));
+            assert!(!sealed.contains("accounts"));
+            assert!(open(&sealed, "falsch").is_err());
+            let (json, again) = open(&sealed, "salami123").unwrap();
+            assert_eq!(json, r#"{"accounts":[]}"#);
+            // Mit dem gemerkten Schlüssel neu gespeichert, geht es weiter mit demselben Passwort.
+            let resealed = again.seal("x").unwrap();
+            assert_eq!(open(&resealed, "salami123").unwrap().0, "x");
+        }
+
+        #[test]
+        fn short_passwords_are_refused() {
+            assert!(StickKey::new("abc").is_err());
+        }
+    }
+}

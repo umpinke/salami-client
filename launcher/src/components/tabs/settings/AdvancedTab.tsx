@@ -15,6 +15,7 @@ import { BRAND } from "../../../config/salami";
 import { useSettingsConfig, useSettingsKeywords } from "./settings-context";
 import { SURFACE } from "../../ui/design-system";
 import { SALAMI_COLORS } from "../../../themes/salami/salami-theme";
+import { PortableSection } from "../../portable/PortableSection";
 
 export function AdvancedTab() {
   const { t } = useTranslation();
@@ -134,6 +135,8 @@ export function AdvancedTab() {
           </Button>
         </div>
       </SettingsSection>
+
+      <PortableSection keywords={kw("portable.title", "usb", "stick", "portable", "mitnehmen", "schule", "export")} />
 
       <SettingsSection
         id="settings-section-hooks"

@@ -3859,7 +3859,7 @@ pub fn default_profile_path() -> PathBuf {
     }
     
     // Fallback to standard logic
-    LAUNCHER_DIRECTORY.data_dir().join("profiles")
+    crate::config::launcher_data_dir().join("profiles")
 }
 
 impl Default for ProfileSettings {

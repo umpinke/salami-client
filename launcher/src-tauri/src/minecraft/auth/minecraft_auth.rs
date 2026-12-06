@@ -483,6 +483,20 @@ pub struct MinecraftAuthStore {
     store_path: PathBuf,
     token: Arc<RwLock<Option<SaveDeviceToken>>>,
     save_lock: Arc<Mutex<()>>,
+    /// Stick-Modus: Schlüssel aus dem Stick-Passwort, sobald entsperrt oder festgelegt.
+    stick_key: Arc<RwLock<Option<crate::utils::secret_store::stick::StickKey>>>,
+    /// Stick-Modus: noch gesperrte Account-Datei (wartet auf das Passwort). Solange sie
+    /// gesperrt ist, wird nichts gespeichert, damit sie nicht überschrieben wird.
+    stick_locked: Arc<RwLock<Option<String>>>,
+}
+
+/// Zustand der Account-Datei im Stick-Modus, für die Oberfläche.
+#[derive(Clone, Debug, Serialize)]
+pub struct StickAccountState {
+    /// Account-Datei wartet auf das Stick-Passwort.
+    pub locked: bool,
+    /// Ein Passwort ist festgelegt (Accounts werden auf dem Stick gespeichert).
+    pub has_password: bool,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -505,6 +519,8 @@ impl MinecraftAuthStore {
             store_path: store_path,
             token: Arc::new(RwLock::new(None)),
             save_lock: Arc::new(Mutex::new(())),
+            stick_key: Arc::new(RwLock::new(None)),
+            stick_locked: Arc::new(RwLock::new(None)),
         };
 
         manager.load().await?;
@@ -524,6 +540,14 @@ impl MinecraftAuthStore {
                 "[Storage] Successfully read data, length: {} bytes",
                 data.len()
             );
+
+            // Salami: Auf dem USB-Stick mit Stick-Passwort verschlüsselt – erst nach dem
+            // Entsperren (`stick_unlock`) laden.
+            if crate::utils::secret_store::stick::is_stick_file(&data) {
+                info!("[Storage] Account file on the USB stick is locked until the stick password is entered");
+                *self.stick_locked.write().await = Some(data);
+                return Ok(());
+            }
 
             // Salami: Login-Daten liegen per Windows DPAPI verschlüsselt; alte Klartext-Dateien
             // werden unten sofort verschlüsselt neu geschrieben.
@@ -580,7 +604,7 @@ impl MinecraftAuthStore {
                 if has_device_token { "yes" } else { "no" }
             );
             drop(accounts);
-            if was_plain && cfg!(windows) {
+            if was_plain && cfg!(windows) && !crate::portable::is_portable() {
                 match self.save().await {
                     Ok(()) => info!("[Storage] Account file is now encrypted for this Windows account"),
                     Err(e) => error!("[Storage] Could not encrypt the account file: {}", e),
@@ -613,7 +637,22 @@ impl MinecraftAuthStore {
             self.store_path.display()
         );
 
-        let data = crate::utils::secret_store::seal(&serde_json::to_string(&store)?)?;
+        let data = if crate::portable::is_portable() {
+            // Stick: nie mit DPAPI (geht am nächsten PC nicht auf) und nie im Klartext.
+            if self.stick_locked.read().await.is_some() {
+                warn!("[Storage] Stick account file is still locked – not saving");
+                return Ok(());
+            }
+            match self.stick_key.read().await.as_ref() {
+                Some(key) => key.seal(&serde_json::to_string(&store)?)?,
+                None => {
+                    info!("[Storage] No stick password yet – accounts are kept in memory only");
+                    return Ok(());
+                }
+            }
+        } else {
+            crate::utils::secret_store::seal(&serde_json::to_string(&store)?)?
+        };
         write_atomic(&self.store_path, data).await?;
 
         debug!("[Storage] Save operation completed successfully");
@@ -1428,6 +1467,65 @@ impl MinecraftAuthStore {
         debug!("[Account Manager] Successfully saved changes");
 
         Ok(())
+    }
+
+    /// Stick-Modus: Zustand der Account-Datei.
+    pub async fn stick_state(&self) -> StickAccountState {
+        StickAccountState {
+            locked: self.stick_locked.read().await.is_some(),
+            has_password: self.stick_key.read().await.is_some(),
+        }
+    }
+
+    /// Stick-Modus: Account-Datei mit dem Stick-Passwort öffnen.
+    pub async fn stick_unlock(&self, password: String) -> Result<()> {
+        let Some(data) = self.stick_locked.read().await.clone() else {
+            return Ok(());
+        };
+        let (json, key) = tokio::task::spawn_blocking(move || {
+            crate::utils::secret_store::stick::open(&data, &password)
+        })
+        .await
+        .map_err(|e| AppError::Other(format!("Unlock failed: {e}")))??;
+        let store: AccountStore = serde_json::from_str(&json)?;
+        {
+            let mut accounts = self.accounts.write().await;
+            *accounts = store.accounts;
+            publish_log_redactions(&accounts);
+        }
+        *self.token.write().await = store.token;
+        *self.stick_key.write().await = Some(key);
+        *self.stick_locked.write().await = None;
+        info!("[Storage] Stick account file unlocked");
+        Ok(())
+    }
+
+    /// Stick-Modus: neues Passwort festlegen (ersetzt eine noch gesperrte Datei, z. B. bei
+    /// vergessenem Passwort – die alten Accounts sind dann weg) und speichern.
+    pub async fn stick_set_password(&self, password: String) -> Result<()> {
+        let key = tokio::task::spawn_blocking(move || {
+            crate::utils::secret_store::stick::StickKey::new(&password)
+        })
+        .await
+        .map_err(|e| AppError::Other(format!("Password failed: {e}")))??;
+        *self.stick_key.write().await = Some(key);
+        *self.stick_locked.write().await = None;
+        self.save().await
+    }
+
+    /// Alle Accounts samt Gerätetoken, verschlüsselt mit `password` – für einen neuen Stick.
+    pub async fn export_for_stick(&self, password: String) -> Result<String> {
+        let store = AccountStore {
+            accounts: self.accounts.read().await.clone(),
+            token: self.token.read().await.clone(),
+        };
+        let json = serde_json::to_string(&store)?;
+        tokio::task::spawn_blocking(move || {
+            let key = crate::utils::secret_store::stick::StickKey::new(&password)?;
+            key.seal(&json)
+        })
+        .await
+        .map_err(|e| AppError::Other(format!("Export failed: {e}")))?
     }
 
     pub async fn get_all_accounts(&self) -> Result<Vec<Credentials>> {
@@ -2706,6 +2804,8 @@ mod device_route_tests {
                 .join(format!("salami-device-route-{}.json", Uuid::new_v4())),
             token: Arc::new(RwLock::new(None)),
             save_lock: Arc::new(Mutex::new(())),
+            stick_key: Arc::new(RwLock::new(None)),
+            stick_locked: Arc::new(RwLock::new(None)),
         };
 
         // Nur die Geräteanmeldung gesperrt: über login.microsoftonline.com wie der Browser-Login

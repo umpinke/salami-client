@@ -291,7 +291,7 @@ pub async fn store_profile_image(payload: UploadProfileImagesPayload) -> Result<
             );
         }
 
-        let temp_dir = LAUNCHER_DIRECTORY.cache_dir();
+        let temp_dir = crate::config::launcher_cache_dir();
         if !temp_dir.exists() {
             tokio::fs::create_dir_all(&temp_dir)
                 .await

@@ -67,7 +67,7 @@ fn dunce(path: &Path) -> std::path::PathBuf {
 
 /// Beim Start: die festen Launcher-Ordner. Danach meldet `user_paths` Auswahlen im Datei-Dialog.
 pub fn init<R: Runtime>(app: &AppHandle<R>) {
-    for dir in [LAUNCHER_DIRECTORY.root_dir(), standard_meta_dir(), LAUNCHER_DIRECTORY.data_dir().to_path_buf()] {
+    for dir in [LAUNCHER_DIRECTORY.root_dir(), standard_meta_dir(), crate::config::launcher_data_dir()] {
         allow_launcher_dir(app, &dir);
     }
     crate::utils::user_paths::install(app);

@@ -147,6 +147,11 @@ async fn main() {
     }
 
     info!("Starting Salami Client...");
+    // Salami: Stick-Modus – auch die WebView-Daten gehören auf den Stick.
+    salami_client_lib::portable::prepare_process();
+    if salami_client_lib::portable::is_portable() {
+        info!("USB stick mode: data in {:?}", salami_client_lib::portable::root());
+    }
 
     tauri::Builder::default()
         // Salami: Fenster nur auf die eigene Oberfläche (bzw. Microsoft-Login) navigieren lassen
@@ -493,6 +498,13 @@ async fn main() {
                         let check_beta_channel = config.check_beta_channel;
                         let mut auto_check_updates_enabled = config.auto_check_updates;
 
+                        // Salami: Die Stick-Version aktualisiert sich nicht selbst (der Installer
+                        // würde den Launcher auf dem PC installieren statt auf dem Stick).
+                        if salami_client_lib::portable::is_portable() {
+                            info!("USB stick mode – no automatic updates.");
+                            auto_check_updates_enabled = false;
+                        }
+
                         // Disable auto-updates when running in Flatpak
                         if updater_utils::is_flatpak() {
                             info!("Running in Flatpak environment - disabling automatic updates (Flatpak handles updates through its own mechanism).");
@@ -616,6 +628,10 @@ async fn main() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            commands::portable_command::portable_status,
+            commands::portable_command::portable_unlock,
+            commands::portable_command::portable_set_password,
+            commands::portable_command::portable_export,
             utils::mod_cache_cleanup::debug_list_expected_cache_filenames,
             utils::mod_cache_cleanup::clean_mod_cache_command,
             list_system_fonts,

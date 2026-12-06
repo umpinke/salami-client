@@ -1,3 +1,4 @@
+pub mod portable_command;
 pub mod salami_cape_command;
 pub mod salami_app_command;
 pub mod salami_friends_command;
