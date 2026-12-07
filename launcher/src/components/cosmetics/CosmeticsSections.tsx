@@ -18,6 +18,8 @@ import {
   type CosmeticsCatalog,
 } from "../../services/salami-cosmetics-service";
 import "../salami-capes/i18n";
+import "../quests/i18n";
+import { REWARDS_CHANGED, emoteLocked, getRewards, type Rewards } from "../../services/salami-quest-service";
 import { KANTE_SOFT, SURFACE, kante } from "../ui/design-system";
 import { LoadingSpinner } from "../ui/LoadingSpinner";
 import { SHOP_CARD_CLASS, SHOP_WELL, ShopPreviewCard, shopCardStyle } from "../salami-capes/shop-style";
@@ -297,6 +299,15 @@ export function EmotesSection() {
   const catalog = useCatalog<CatalogEmote>(getEmoteCatalog);
   const { shown, picked, setHovered, setPicked } = useShown(catalog?.items);
   const skin = useSnapshotSkin();
+  // Emotes aus Special Quests: Vorschau ja, im Spiel erst nach dem Abholen
+  const [rewards, setRewards] = useState<Rewards | null>(null);
+  useEffect(() => {
+    const load = () => void getRewards().then(setRewards);
+    load();
+    window.addEventListener(REWARDS_CHANGED, load);
+    return () => window.removeEventListener(REWARDS_CHANGED, load);
+  }, []);
+  const locked = (emote: CatalogEmote) => emoteLocked(rewards, emote.reward);
   const name = (emote: CatalogEmote) => cosmeticName(emote, i18n.language);
   const length = (emote: CatalogEmote) =>
     emote.loop
@@ -314,6 +325,7 @@ export function EmotesSection() {
             {line(shown.loop ? t("salami.cosmetics.emotes.endless_hint") : length(shown))}
             {shown.thrown && line(t("salami.cosmetics.emotes.throws"))}
             {shown.costume && line(t("salami.cosmetics.emotes.transforms"))}
+            {locked(shown) && line(t("salami.quests.locked_hint"))}
             <p className="mt-2 text-xs leading-relaxed text-white/70">
               {t("salami.cosmetics.emotes.command")}{" "}
               <code className="rounded bg-black/40 px-1.5 py-0.5 text-white/85">/salami emote {shown.id}</code>
@@ -330,7 +342,7 @@ export function EmotesSection() {
         <Card
           key={emote.id}
           label={name(emote)}
-          note={length(emote)}
+          note={locked(emote) ? `🔒 ${t("salami.quests.locked")}` : length(emote)}
           active={picked === emote}
           icon="solar:hand-shake-bold"
           snapshot={skin && { ...skin, emote }}

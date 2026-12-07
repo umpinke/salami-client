@@ -44,9 +44,41 @@ pub async fn salami_capes_delete(id: String) -> CommandResult<()> {
 }
 
 /// `builtin:<name>`, ID eines eigenen Capes oder `None` für kein Cape.
+/// Capes aus Special Quests nur, wenn der Cape-Server die Belohnung fürs aktive Konto kennt.
 #[tauri::command]
 pub async fn salami_capes_select(selection: Option<String>) -> CommandResult<()> {
+    let reward = selection
+        .as_deref()
+        .and_then(|sel| sel.strip_prefix(salami_capes::BUILTIN_PREFIX))
+        .and_then(salami_capes::builtin_reward);
+    if let Some(reward) = reward {
+        let player = active_player().await?;
+        let rewards = salami_capes::rewards(player).await?;
+        if !rewards.rewards.iter().any(|r| r == reward) {
+            return Err(AppError::Other("Dieses Cape gibt es nur als Belohnung der Weihnachts-Quest".into()).into());
+        }
+    }
     Ok(salami_capes::select(&salami_capes::capes_dir(), selection.as_deref())?)
+}
+
+/// UUID des aktiven Minecraft-Kontos.
+async fn active_player() -> Result<uuid::Uuid, AppError> {
+    let state = State::get().await?;
+    state
+        .minecraft_account_manager_v2
+        .get_active_account()
+        .await?
+        .map(|account| account.id)
+        .ok_or_else(|| AppError::Other("Bitte im Launcher mit einem Minecraft-Konto anmelden".into()))
+}
+
+/// Was das aktive Konto aus Special Quests freigeschaltet hat (leer ohne Konto oder Server).
+#[tauri::command]
+pub async fn salami_rewards() -> CommandResult<salami_capes::Rewards> {
+    let Ok(player) = active_player().await else {
+        return Ok(salami_capes::Rewards::default());
+    };
+    Ok(salami_capes::rewards(player).await?)
 }
 
 /// Prüfstatus eigener Capes auf dem Cape-Server (Schlüssel: `share_id`). Noch nie eingereichte

@@ -34,7 +34,7 @@ use uuid::Uuid;
 /// Mitgelieferte Capes (Dateinamen in salami-core und `launcher/public/capes`).
 /// Reihenfolge der Galerie. Bis auf `pepperoni` und `board` (feste Bilder) sind alle in der
 /// Mod gemalt und animiert (`capes/art` in salami-core).
-pub const BUILTIN_CAPES: [&str; 11] = [
+pub const BUILTIN_CAPES: [&str; 12] = [
     "salami",
     "aurora",
     "magma",
@@ -44,10 +44,14 @@ pub const BUILTIN_CAPES: [&str; 11] = [
     "sakura",
     "storm",
     "dragon",
+    "winter",
     "pepperoni",
     "board",
 ];
 pub const BUILTIN_PREFIX: &str = "builtin:";
+/// Capes aus Special Quests und die Belohnung, die sie brauchen (wie `BUILTIN_REWARDS` im
+/// Cape-Server). Ohne die Belohnung lehnt der Cape-Server sie ab und das Spiel zeigt das Salami-Cape.
+pub const BUILTIN_REWARDS: [(&str, &str); 1] = [("winter", "xmas2026")];
 const DEFAULT_SELECTION: &str = "builtin:salami";
 const STORE_FILE: &str = "capes.json";
 /// Vorlage zum Selbermalen (erzeugt von `branding/generate_capes.py`).
@@ -394,6 +398,44 @@ async fn cape_server_json<T: DeserializeOwned>(response: reqwest::Response) -> R
         .json()
         .await
         .map_err(|e| AppError::Other(format!("Antwort des Cape-Servers unlesbar: {e}")))
+}
+
+/// Belohnung, die ein mitgeliefertes Cape braucht (`winter` → `xmas2026`).
+pub fn builtin_reward(name: &str) -> Option<&'static str> {
+    BUILTIN_REWARDS.iter().find(|(cape, _)| *cape == name).map(|(_, reward)| *reward)
+}
+
+/// Freischaltungen aus Special Quests (`GET /v1/rewards`, öffentlich).
+#[derive(Serialize, Deserialize, Debug, Clone, Default)]
+pub struct Rewards {
+    #[serde(default)]
+    pub rewards: Vec<String>,
+    /// Cape → nötige Belohnung.
+    #[serde(default)]
+    pub capes: HashMap<String, String>,
+}
+
+pub async fn rewards(player: Uuid) -> Result<Rewards> {
+    let base = server_url().ok_or_else(|| AppError::Other("Kein Cape-Server eingerichtet".into()))?;
+    let response = HTTP_CLIENT
+        .get(format!("{base}/v1/rewards"))
+        .query(&[("uuid", player.to_string())])
+        .timeout(Duration::from_secs(10))
+        .send()
+        .await
+        .map_err(cape_server_down)?;
+    if !response.status().is_success() {
+        return Err(AppError::Other(format!("Cape-Server antwortet mit {}", response.status())));
+    }
+    let mut rewards: Rewards = response
+        .json()
+        .await
+        .map_err(|e| AppError::Other(format!("Antwort vom Cape-Server unlesbar: {e}")))?;
+    rewards.rewards.retain(|r| r.len() <= 24 && r.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_'));
+    for (cape, reward) in BUILTIN_REWARDS {
+        rewards.capes.entry(cape.to_string()).or_insert_with(|| reward.to_string());
+    }
+    Ok(rewards)
 }
 
 fn cape_server_down(e: reqwest::Error) -> AppError {

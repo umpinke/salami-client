@@ -174,6 +174,11 @@ final class CapeServer {
 		});
 	}
 
+	/** Freischaltungen aus Special Quests ({@code GET v1/rewards}): {@code rewards} und {@code capes} (Cape → nötige Belohnung). */
+	CompletableFuture<JsonObject> rewards(UUID player) {
+		return send(HttpRequest.newBuilder(base.resolve("v1/rewards?uuid=" + player)).timeout(TIMEOUT).GET().build());
+	}
+
 	/** Freigegebenes Cape-Bild (höchstens {@link #MAX_IMAGE_BYTES}). */
 	CompletableFuture<byte[]> image(String id) {
 		HttpRequest request = HttpRequest.newBuilder(base.resolve("v1/capes/img/" + id + ".png")).timeout(TIMEOUT).GET().build();

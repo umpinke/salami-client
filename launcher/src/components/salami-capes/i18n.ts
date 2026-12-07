@@ -85,6 +85,7 @@ const STRINGS: Record<string, Record<string, string>> = {
     "salami.capes.sakura": "Kirschblüte",
     "salami.capes.storm": "Gewitter",
     "salami.capes.dragon": "Drache",
+    "salami.capes.winter": "Winter",
     "salami.capes.pepperoni": "Peperoni",
     "salami.capes.board": "Schneidebrett",
 
@@ -238,6 +239,7 @@ const STRINGS: Record<string, Record<string, string>> = {
     "salami.capes.sakura": "Cherry blossom",
     "salami.capes.storm": "Thunderstorm",
     "salami.capes.dragon": "Dragon",
+    "salami.capes.winter": "Winter",
     "salami.capes.pepperoni": "Pepperoni",
     "salami.capes.board": "Cutting board",
 

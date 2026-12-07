@@ -136,7 +136,7 @@ const logProcess = {
 /** Cape-Speicher im Speicher (statt salami_capes/ im Launcher-Ordner). */
 const capeStore = {
   selected: "builtin:salami" as string | null,
-  builtin: ["salami", "aurora", "magma", "galaxy", "neon", "prism", "sakura", "storm", "dragon", "pepperoni", "board"],
+  builtin: ["salami", "aurora", "magma", "galaxy", "neon", "prism", "sakura", "storm", "dragon", "winter", "pepperoni", "board"],
   // Beispiel: die Vorlage selbst als eigenes Cape (zeigt Cape- und Elytra-Flächen)
   capes: [
     { id: "vorlage", name: "Vorlage", created: now, image: "/src-tauri/assets/salami_cape_template.png", share_id: "a".repeat(64) },
@@ -349,6 +349,21 @@ mockIPC((cmd, args) => {
       launcherConfig.salami_app_sync = false;
       appDevices = [];
       return new Promise((resolve) => setTimeout(() => resolve(1), 500));
+    case "salami_quests":
+    case "salami_quest_claim": {
+      // ?quest=done|claimed in der Adresse zeigt die anderen Zustände
+      const mode = new URLSearchParams(location.search).get("quest") ?? (cmd === "salami_quest_claim" ? "claimed" : "running");
+      return {
+        quests: [{
+          id: "x-xmas2026", goal: 600, progress: mode === "running" ? 205 : 612, done: mode !== "running", claimed: mode === "claimed",
+          reward: { points: 300, cosmetics: [{ type: "cape", id: "winter" }, { type: "emote", id: "merry_christmas" }] },
+          startsAt: "2026-11-30T23:00:00Z", endsAt: "2026-12-24T23:00:00Z", claimUntil: "2027-01-06T23:00:00Z",
+        }],
+        paired: false, localMinutes: 205, needsUpload: mode === "done", fromServer: false,
+      };
+    }
+    case "salami_rewards":
+      return { rewards: new URLSearchParams(location.search).get("quest") === "claimed" ? ["xmas2026"] : [], capes: { winter: "xmas2026" } };
     case "salami_capes_overview":
       return structuredClone(capeStore);
     case "salami_capes_select":

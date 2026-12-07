@@ -5,6 +5,7 @@ import dev.salamiclient.SalamiClient;
 import dev.salamiclient.capes.AnimatedCapes;
 import dev.salamiclient.capes.CapeShare;
 import dev.salamiclient.capes.LauncherCapes;
+import dev.salamiclient.capes.Rewards;
 import dev.salamiclient.capes.SharedCapes;
 import dev.salamiclient.gui.CosmeticsScreen;
 import dev.salamiclient.module.Category;
@@ -50,7 +51,7 @@ import java.util.function.Supplier;
  * Spieler ohne Salami Client sehen weiter dein Mojang-Cape.
  */
 public final class CapesModule extends Module {
-	public enum Cape { LAUNCHER, SALAMI, AURORA, MAGMA, GALAXY, NEON, PRISM, SAKURA, STORM, DRAGON, PEPPERONI, BOARD, CUSTOM, NONE }
+	public enum Cape { LAUNCHER, SALAMI, AURORA, MAGMA, GALAXY, NEON, PRISM, SAKURA, STORM, DRAGON, WINTER, PEPPERONI, BOARD, CUSTOM, NONE }
 
 	/** Auflösung der gemalten Capes: Breite der Textur in Pixeln. */
 	public enum Quality {
@@ -227,9 +228,15 @@ public final class CapesModule extends Module {
 		return live != null ? live : System.getProperty(LAUNCHER_PROPERTY);
 	}
 
-	/** Mitgeliefertes Cape als eigenes Cape (wird so auch geteilt). */
+	/**
+	 * Mitgeliefertes Cape als eigenes Cape (wird so auch geteilt). Capes aus Special Quests
+	 * ({@link Rewards}) gibt es erst nach dem Abholen – bis dahin das Salami-Cape.
+	 */
 	private ClientAsset.Texture own(Cape selected) {
 		String name = selected.name().toLowerCase(Locale.ROOT);
+		if (selected != Cape.SALAMI && !Rewards.capeUnlocked(name)) {
+			return own(Cape.SALAMI);
+		}
 		if (!name.equals(share.builtin())) {
 			share = CapeShare.builtin(name);
 		}

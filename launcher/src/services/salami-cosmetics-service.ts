@@ -126,6 +126,8 @@ export interface CatalogEmote {
   props: EmoteProp[];
   thrown: EmoteThrow | null;
   costume: EmoteCostume | null;
+  /** Belohnung einer Special Quest, die das Emote braucht (`xmas2026`), sonst `null`. */
+  reward: string | null;
 }
 
 export interface CosmeticsCatalog<T> {
@@ -407,7 +409,13 @@ function parseEmote(json: Record<string, unknown>): CatalogEmote {
   const thrown = json.throw === undefined ? null : parseThrow(id, json.throw);
   if (json.sounds !== undefined) checkSounds(id, json.sounds);
   const costume = json.costume === undefined ? null : parseCostume(id, json.costume);
-  return { id, names, duration, loop, iconTime, tracks, props, thrown, costume };
+  // nur mit Belohnung aus einer Special Quest (wie im Cape-Server: emotes.mjs, und in Emote.java)
+  let reward: string | null = null;
+  if (json.reward !== undefined) {
+    if (typeof json.reward !== "string" || !/^[a-z0-9_]{1,24}$/.test(json.reward)) throw new Invalid(`${id}: reward ungültig`);
+    reward = json.reward;
+  }
+  return { id, names, duration, loop, iconTime, tracks, props, thrown, costume, reward };
 }
 
 /** Hüte aus einem Katalog (`{"hats": […]}`); wirft, wenn die Liste fehlt. */

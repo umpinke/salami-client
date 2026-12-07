@@ -181,9 +181,10 @@ public final class Emote {
 	private final @Nullable Throw thrown;
 	private final List<Sound> sounds;
 	private final @Nullable Costume costume;
+	private final @Nullable String reward;
 
 	private Emote(String id, Map<String, String> names, long durationMs, boolean loops, float iconTime, List<Track> tracks,
-			List<Prop> props, @Nullable Throw thrown, List<Sound> sounds, @Nullable Costume costume) {
+			List<Prop> props, @Nullable Throw thrown, List<Sound> sounds, @Nullable Costume costume, @Nullable String reward) {
 		this.id = id;
 		this.names = names;
 		this.durationMs = durationMs;
@@ -194,6 +195,12 @@ public final class Emote {
 		this.thrown = thrown;
 		this.sounds = sounds;
 		this.costume = costume;
+		this.reward = reward;
+	}
+
+	/** Belohnung einer Special Quest, die das Emote braucht ({@code xmas2026}), sonst {@code null}. */
+	public @Nullable String reward() {
+		return reward;
 	}
 
 	/** Requisiten, die während des Emotes an Körperteilen hängen. */
@@ -290,7 +297,15 @@ public final class Emote {
 			}
 		}
 		Costume costume = json.has("costume") ? costume(id, json.get("costume")) : null;
-		return new Emote(id, names, durationMs, loops, iconTime, List.copyOf(tracks), List.copyOf(props), thrown, List.copyOf(sounds), costume);
+		// nur mit Belohnung aus einer Special Quest (wie im Cape-Server: emotes.mjs)
+		String reward = null;
+		if (json.has("reward")) {
+			reward = string(json, "reward");
+			if (reward == null || !reward.matches("[a-z0-9_]{1,24}")) {
+				throw new IllegalArgumentException(id + ": reward ungültig");
+			}
+		}
+		return new Emote(id, names, durationMs, loops, iconTime, List.copyOf(tracks), List.copyOf(props), thrown, List.copyOf(sounds), costume, reward);
 	}
 
 	private static List<Track> tracks(String id, JsonObject raw) {

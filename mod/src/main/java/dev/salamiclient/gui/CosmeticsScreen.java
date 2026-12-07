@@ -11,6 +11,7 @@ import dev.salamiclient.modules.social.EmotesModule;
 import dev.salamiclient.capes.AnimatedCapes;
 import dev.salamiclient.capes.CapeLibrary;
 import dev.salamiclient.capes.OfficialCapes;
+import dev.salamiclient.capes.Rewards;
 import dev.salamiclient.cosmetics.BuddyCatalog;
 import dev.salamiclient.cosmetics.Hat;
 import dev.salamiclient.cosmetics.HatCatalog;
@@ -139,6 +140,7 @@ public final class CosmeticsScreen extends Screen {
 		uiScale = GuiScaleModule.clickGuiScale();
 		reload();
 		currentReadAt = 0;
+		Rewards.refresh(true); // gerade eine Special Quest abgeholt? Dann ist sie hier gleich frei
 	}
 
 	@Override
@@ -402,6 +404,10 @@ public final class CosmeticsScreen extends Screen {
 		if (emote == null || module == null) {
 			return;
 		}
+		if (locked(key)) {
+			setNotice(Component.translatable("salami.cosmetics.locked"), true);
+			return;
+		}
 		if (minecraft.player == null) {
 			setNotice(Component.translatable("salami.cosmetics.emote.in_world"), true);
 			return;
@@ -413,10 +419,26 @@ public final class CosmeticsScreen extends Screen {
 		Emotes.play(emote);
 	}
 
+	/** Belohnung einer Special Quest, die noch nicht abgeholt ist ({@code builtin:winter}, {@code emote:merry_christmas}). */
+	private static boolean locked(String key) {
+		if (key.startsWith("builtin:")) {
+			return !Rewards.capeUnlocked(key.substring("builtin:".length()));
+		}
+		if (key.startsWith("emote:")) {
+			Emote emote = EmoteCatalog.get(key.substring("emote:".length()));
+			return emote != null && !Rewards.has(emote.reward());
+		}
+		return false;
+	}
+
 	/** Cape anlegen. Mit Launcher wird dessen Auswahl geändert, damit beide dasselbe zeigen. */
 	private void choose(String key) {
 		CapesModule module = CapesModule.instance();
 		if (module == null) {
+			return;
+		}
+		if (locked(key)) {
+			setNotice(Component.translatable("salami.cosmetics.locked"), true);
 			return;
 		}
 		if (!module.isEnabled()) {
@@ -814,7 +836,8 @@ public final class CosmeticsScreen extends Screen {
 		int labelY = py + PREVIEW_H + 3;
 		List<String> lines = TextFit.wrap(font, card.label(), CARD_W - 6, 2);
 		String badge = card.key().startsWith("own:") || card.key().equals("custom") ? I18n.get("salami.cosmetics.own_badge")
-			: card.key().startsWith("official:") ? I18n.get("salami.cosmetics.official_badge") : null;
+			: card.key().startsWith("official:") ? I18n.get("salami.cosmetics.official_badge")
+			: locked(card.key()) ? I18n.get("salami.cosmetics.locked_badge") : null;
 		for (int i = 0; i < lines.size(); i++) {
 			TextFit.drawCentered(g, font, lines.get(i), x + CARD_W / 2, labelY + i * 9, CARD_W - 6, equipped ? ink.accent() : ink.text());
 		}

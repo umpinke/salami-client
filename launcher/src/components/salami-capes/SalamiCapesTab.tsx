@@ -28,6 +28,8 @@ import { CapeFace } from "./CapeFace";
 import { CapeEditor, type CapeEditorTarget } from "./CapeEditor";
 import { CapeReportDialog } from "./CapeReportDialog";
 import "./i18n";
+import "../quests/i18n";
+import { REWARDS_CHANGED, capeLocked, getRewards, type Rewards } from "../../services/salami-quest-service";
 import { errorText } from "../../utils/error-text";
 import { useConfirmDialog } from "../../hooks/useConfirmDialog";
 import { Button } from "../ui/buttons/Button";
@@ -103,6 +105,14 @@ export function SalamiCapesTab() {
   const accent = useThemeStore((s) => s.accentColor);
   const [overview, setOverview] = useState<SalamiCapeOverview | null>(null);
   const [hovered, setHovered] = useState<string | null>(null);
+  // Capes aus Special Quests (Winter-Cape) erst nach dem Abholen
+  const [rewards, setRewards] = useState<Rewards | null>(null);
+  useEffect(() => {
+    const load = () => void getRewards().then(setRewards);
+    load();
+    window.addEventListener(REWARDS_CHANGED, load);
+    return () => window.removeEventListener(REWARDS_CHANGED, load);
+  }, []);
   const [renaming, setRenaming] = useState<{ id: string; name: string } | null>(null);
   const [editor, setEditor] = useState<CapeEditorTarget | null>(null);
   /** Prüfstatus vom Cape-Server; `undefined` = lädt, `null` = Server aus oder nicht erreichbar. */
@@ -545,7 +555,20 @@ export function SalamiCapesTab() {
         <ShopHeading className="mb-3 mt-7">{t("salami.capes.builtin")}</ShopHeading>
         <div className="grid grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-3">
           {(overview?.builtin ?? []).map((name) =>
-            card(name, `${BUILTIN_PREFIX}${name}`, builtinCapeImage(name), t(`salami.capes.${name}`)),
+            capeLocked(rewards, name)
+              ? card(name, `${BUILTIN_PREFIX}${name}`, builtinCapeImage(name), t(`salami.capes.${name}`), {
+                  locked: true,
+                  onPick: () => toast(t("salami.quests.locked_hint"), { icon: "🎄" }),
+                  extra: (
+                    <span title={t("salami.quests.locked_hint")} className="inline-flex max-w-full whitespace-nowrap">
+                      <DeliLabel size="sm" tone="red">
+                        <Icon icon="solar:lock-keyhole-bold" className="-ml-0.5 h-3 w-3" />
+                        {t("salami.quests.locked")}
+                      </DeliLabel>
+                    </span>
+                  ),
+                })
+              : card(name, `${BUILTIN_PREFIX}${name}`, builtinCapeImage(name), t(`salami.capes.${name}`)),
           )}
           {card("none", null, null, t("salami.capes.none"))}
         </div>

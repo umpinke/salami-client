@@ -1813,6 +1813,281 @@ pub async fn status() -> AppStatus {
     }
 }
 
+// ------------------------------------------------------------------ Special Quests
+
+/// Salami: Special Quest (z. B. Weihnachten) – gleiche Felder wie `GET /v1/quests` des Sync-Servers
+/// (nur `kind: "event"`). `progress` sind Minuten.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct SpecialQuest {
+    pub id: String,
+    pub goal: u32,
+    pub progress: u32,
+    pub done: bool,
+    pub claimed: bool,
+    pub reward: QuestReward,
+    pub starts_at: DateTime<Utc>,
+    pub ends_at: DateTime<Utc>,
+    pub claim_until: DateTime<Utc>,
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Default)]
+pub struct QuestReward {
+    #[serde(default)]
+    pub points: u32,
+    #[serde(default)]
+    pub cosmetics: Vec<QuestCosmetic>,
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub struct QuestCosmetic {
+    #[serde(rename = "type")]
+    pub kind: String,
+    pub id: String,
+}
+
+/// Salami: Was der Launcher zu den Special Quests anzeigt.
+#[derive(Serialize, Debug, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct QuestOverview {
+    pub quests: Vec<SpecialQuest>,
+    /// Ein Handy ist gekoppelt: Spielzeit geht ohnehin an den Server.
+    pub paired: bool,
+    /// Spielzeit (Minuten) im Zeitraum der ersten Quest, die nur in diesem Launcher liegt.
+    pub local_minutes: u32,
+    /// Beim Abholen müssen erst Spielzeiten hochgeladen werden – vorher fragen.
+    pub needs_upload: bool,
+    /// `false`: Server nicht gefragt oder nicht erreichbar, Fortschritt nur aus diesem Launcher.
+    pub from_server: bool,
+}
+
+/// Belohnung beim Cape-Server, an der eine Special Quest als abgeholt erkannt wird.
+struct LocalQuest {
+    id: &'static str,
+    grant: &'static str,
+    goal: u32,
+    points: u32,
+    /// Berliner Mitternacht des ersten Tages, nach dem letzten Tag und nach dem letzten Abholtag (UTC).
+    starts_at: &'static str,
+    ends_at: &'static str,
+    claim_until: &'static str,
+    cosmetics: &'static [(&'static str, &'static str)],
+}
+
+/// Salami: Wer nie ein Handy gekoppelt hat, hat beim Sync-Server kein Konto – der Launcher fragt
+/// dort dann nicht nach, sondern zeigt die Quest mit der Spielzeit aus diesem Launcher. Dieselben
+/// Werte wie `QUESTS` in `salami-app/server/lib.mjs`.
+const LOCAL_QUESTS: &[LocalQuest] = &[LocalQuest {
+    id: "x-xmas2026",
+    grant: "xmas2026",
+    goal: 600,
+    points: 300,
+    starts_at: "2026-11-30T23:00:00Z",
+    ends_at: "2026-12-24T23:00:00Z",
+    claim_until: "2027-01-06T23:00:00Z",
+    cosmetics: &[("cape", "winter"), ("emote", "merry_christmas")],
+}];
+
+/// Minuten einer Sitzung im Zeitraum `[from, to)`, ohne das, was der Server schon kennt.
+fn unsent_minutes(session: &PlaySession, from: DateTime<Utc>, to: DateTime<Utc>) -> i64 {
+    let start = match session.sent_end {
+        Some(sent) if session.open => sent.max(session.start),
+        _ => session.start,
+    }
+    .max(from);
+    let end = session.end.min(to);
+    if end <= start {
+        0
+    } else {
+        (end - start).num_seconds() / 60
+    }
+}
+
+/// Noch nicht gesendete Spielzeit eines Kontos im Zeitraum.
+fn local_minutes(sessions: &[PlaySession], account: Uuid, from: DateTime<Utc>, to: DateTime<Utc>) -> u32 {
+    let total: i64 = sessions
+        .iter()
+        .filter(|s| s.account == account)
+        .map(|s| unsent_minutes(s, from, to))
+        .sum();
+    u32::try_from(total.max(0)).unwrap_or(u32::MAX)
+}
+
+fn local_quest(def: &LocalQuest, claimed: bool) -> Option<SpecialQuest> {
+    let parse = |t: &str| DateTime::parse_from_rfc3339(t).ok().map(|d| d.with_timezone(&Utc));
+    Some(SpecialQuest {
+        id: def.id.to_string(),
+        goal: def.goal,
+        progress: 0,
+        done: false,
+        claimed,
+        reward: QuestReward {
+            points: def.points,
+            cosmetics: def
+                .cosmetics
+                .iter()
+                .map(|(kind, id)| QuestCosmetic { kind: kind.to_string(), id: id.to_string() })
+                .collect(),
+        },
+        starts_at: parse(def.starts_at)?,
+        ends_at: parse(def.ends_at)?,
+        claim_until: parse(def.claim_until)?,
+    })
+}
+
+/// Sichtbar ab dem ersten Tag bis zum Ende der Abholzeit.
+fn quest_visible(quest: &SpecialQuest, now: DateTime<Utc>) -> bool {
+    now >= quest.starts_at && now < quest.claim_until
+}
+
+/// Spielzeit aus diesem Launcher dazuzählen, `done` neu bestimmen.
+fn with_local_time(mut quest: SpecialQuest, minutes: u32) -> SpecialQuest {
+    if !quest.claimed {
+        quest.progress = quest.progress.saturating_add(minutes);
+        quest.done = quest.progress >= quest.goal;
+    }
+    quest
+}
+
+#[derive(Deserialize)]
+struct QuestsResponse {
+    #[serde(default)]
+    quests: Vec<serde_json::Value>,
+}
+
+/// Special Quests aus einer Antwort von `GET /v1/quests` (andere Quests und Kaputtes fallen weg).
+fn event_quests(response: QuestsResponse) -> Vec<SpecialQuest> {
+    response
+        .quests
+        .into_iter()
+        .filter(|q| q.get("kind").and_then(|k| k.as_str()) == Some("event"))
+        .filter_map(|q| serde_json::from_value(q).ok())
+        .collect()
+}
+
+async fn server_quests(account: Uuid) -> std::result::Result<Vec<SpecialQuest>, Failure> {
+    let base = base()?;
+    let response: QuestsResponse = with_token(account, |token| {
+        let request = HTTP_CLIENT
+            .get(format!("{base}/v1/quests"))
+            .timeout(Duration::from_secs(10))
+            .bearer_auth(token);
+        async move { read_json(request.send().await).await }
+    })
+    .await?;
+    Ok(event_quests(response))
+}
+
+/// Salami: Special Quests für das Konto. Mit Token (gekoppelt oder früher gekoppelt) vom Server
+/// plus Spielzeit, die nur hier liegt; sonst nur aus diesem Launcher, ohne Anfrage beim Sync-Server.
+/// Ob schon abgeholt, sagt dann der Cape-Server (`rewards`, öffentlich).
+pub async fn special_quests(account: Uuid, cape_rewards: Option<Vec<String>>) -> QuestOverview {
+    let now = Utc::now();
+    let paired = paired_devices(account) > 0;
+    let has_token = read_store(|s| s.tokens.contains_key(&account.to_string()));
+    let mut from_server = false;
+    let mut quests = Vec::new();
+    if has_token {
+        match server_quests(account).await {
+            Ok(list) => {
+                quests = list;
+                from_server = true;
+            }
+            Err(failure) => log::info!("[Salami-App] quests not loaded, showing local progress: {}", failure.message()),
+        }
+    }
+    if !from_server {
+        let owned = cape_rewards.unwrap_or_default();
+        quests = LOCAL_QUESTS
+            .iter()
+            .filter_map(|def| local_quest(def, owned.iter().any(|r| r == def.grant)))
+            .collect();
+    }
+    let sessions = read_store(|s| s.sessions.clone());
+    let mut first_local = 0;
+    let quests: Vec<SpecialQuest> = quests
+        .into_iter()
+        .filter(|q| quest_visible(q, now))
+        .enumerate()
+        .map(|(i, q)| {
+            let minutes = local_minutes(&sessions, account, q.starts_at, q.ends_at);
+            if i == 0 {
+                first_local = minutes;
+            }
+            with_local_time(q, minutes)
+        })
+        .collect();
+    QuestOverview {
+        needs_upload: !paired && first_local > 0 && quests.iter().any(|q| !q.claimed),
+        quests,
+        paired,
+        local_minutes: first_local,
+        from_server,
+    }
+}
+
+/// Salami: Sitzungen im Zeitraum der Quest hochladen – auch ohne gekoppeltes Handy, aber nur nach
+/// Zustimmung (`special_quest_claim` mit `upload`). Erfolgreich gesendete gelten als erledigt.
+async fn upload_quest_sessions(account: Uuid, from: DateTime<Utc>, to: DateTime<Utc>) -> std::result::Result<(), Failure> {
+    let _guard = SESSIONS_LOCK.lock().await;
+    let due: Vec<PlaySession> = read_store(|s| {
+        due_sessions(&s.sessions)
+            .into_iter()
+            .filter(|x| x.account == account && unsent_minutes(x, from, to) > 0)
+            .collect()
+    });
+    let base = base()?;
+    for chunk in due.chunks(MAX_SESSIONS_PER_CALL) {
+        let body = serde_json::json!({ "sessions": chunk.iter().map(session_json).collect::<Vec<_>>() });
+        let _: SessionsResponse = with_token(account, |token| {
+            let request = HTTP_CLIENT
+                .post(format!("{base}/v1/sync/sessions"))
+                .timeout(Duration::from_secs(20))
+                .bearer_auth(token)
+                .json(&body);
+            async move { read_json(request.send().await).await }
+        })
+        .await?;
+        update_store(|s| mark_sent(&mut s.sessions, chunk));
+    }
+    log::info!("[Salami-App] {} session(s) uploaded for a special quest", due.len());
+    Ok(())
+}
+
+/// Salami: Special Quest abholen. Ohne Handy lädt `upload` erst die Spielzeit im Zeitraum hoch (der
+/// Spieler hat zugestimmt); mit Handy geht vorher alles Fällige raus. Der Sync-Server schaltet die
+/// Belohnung beim Cape-Server frei.
+pub async fn claim_special_quest(account: Uuid, id: &str, upload: bool) -> Result<()> {
+    if !id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-') || id.is_empty() || id.len() > 40 {
+        return Err(AppError::Other("Unbekannte Quest".into()));
+    }
+    let overview = special_quests(account, None).await;
+    let quest = overview
+        .quests
+        .iter()
+        .find(|q| q.id == id)
+        .ok_or_else(|| AppError::Other("Diese Quest gibt es gerade nicht".into()))?;
+    if overview.paired {
+        flush_sessions().await;
+    } else if overview.needs_upload {
+        if !upload {
+            return Err(AppError::Other("Zum Abholen muss deine Spielzeit an den Salami-Server".into()));
+        }
+        upload_quest_sessions(account, quest.starts_at, quest.ends_at).await?;
+    }
+    let base = base()?;
+    let _: serde_json::Value = with_token(account, |token| {
+        let request = HTTP_CLIENT
+            .post(format!("{base}/v1/quests/{id}/claim"))
+            .timeout(Duration::from_secs(20))
+            .bearer_auth(token);
+        async move { read_json(request.send().await).await }
+    })
+    .await?;
+    log::info!("[Salami-App] special quest {} claimed", id);
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -2298,5 +2573,69 @@ mod tests {
         let result = put_clip("http://127.0.0.1:9/v1/sync/clips/abc", "L.test", &clip).await;
         assert!(matches!(result, Err(Failure::Unreadable(_))), "{result:?}");
         let _ = std::fs::remove_dir_all(dir);
+    }
+
+    fn quest_session(account: u128, start: i64, end: i64, open: bool, sent_end: Option<i64>) -> PlaySession {
+        PlaySession {
+            id: Uuid::new_v4(),
+            process: Uuid::new_v4(),
+            account: Uuid::from_u128(account),
+            start: at(start),
+            end: at(end),
+            profile: "Test".into(),
+            mc_version: "1.21.11".into(),
+            open,
+            sent_end: sent_end.map(at),
+        }
+    }
+
+    #[test]
+    fn quest_time_counts_only_unsent_minutes_in_the_window() {
+        let sessions = vec![
+            // vor dem Zeitraum angefangen: nur der Teil ab 0 zählt
+            quest_session(1, -30, 60, false, None),
+            // läuft noch, 100 min sind schon beim Server
+            quest_session(1, 100, 250, true, Some(200)),
+            // nach dem Ende
+            quest_session(1, 1000, 1100, false, None),
+            // anderes Konto
+            quest_session(2, 0, 500, false, None),
+        ];
+        assert_eq!(local_minutes(&sessions, Uuid::from_u128(1), at(0), at(900)), 60 + 50);
+        assert_eq!(local_minutes(&sessions, Uuid::from_u128(2), at(0), at(900)), 500);
+        assert_eq!(local_minutes(&sessions, Uuid::from_u128(3), at(0), at(900)), 0);
+    }
+
+    #[test]
+    fn local_time_completes_a_quest_but_not_a_claimed_one() {
+        let quest = local_quest(&LOCAL_QUESTS[0], false).unwrap();
+        assert_eq!(quest.goal, 600);
+        assert!(!with_local_time(quest.clone(), 599).done);
+        let done = with_local_time(quest.clone(), 600);
+        assert!(done.done && done.progress == 600);
+        let claimed = with_local_time(local_quest(&LOCAL_QUESTS[0], true).unwrap(), 700);
+        assert!(claimed.claimed && claimed.progress == 0);
+        // sichtbar vom 1. Dezember bis zum Ende der Abholzeit
+        let t = |s: &str| DateTime::parse_from_rfc3339(s).unwrap().with_timezone(&Utc);
+        assert!(!quest_visible(&quest, t("2026-11-30T22:59:00Z")));
+        assert!(quest_visible(&quest, t("2026-12-07T12:00:00Z")));
+        assert!(quest_visible(&quest, t("2027-01-06T22:59:00Z")));
+        assert!(!quest_visible(&quest, t("2027-01-06T23:00:00Z")));
+    }
+
+    #[test]
+    fn only_event_quests_come_from_the_server_answer() {
+        let response: QuestsResponse = serde_json::from_value(serde_json::json!({ "quests": [
+            { "id": "d-play5", "kind": "daily", "goal": 5, "progress": 1, "done": false, "claimed": false, "reward": { "points": 10 } },
+            { "id": "x-xmas2026", "kind": "event", "goal": 600, "progress": 125, "done": false, "claimed": false,
+              "reward": { "points": 300, "cosmetics": [{ "type": "cape", "id": "winter" }] },
+              "startsAt": "2026-11-30T23:00:00.000Z", "endsAt": "2026-12-24T23:00:00.000Z", "claimUntil": "2027-01-06T23:00:00.000Z" },
+            { "id": "x-kaputt", "kind": "event" }
+        ]}))
+        .unwrap();
+        let quests = event_quests(response);
+        assert_eq!(quests.len(), 1);
+        assert_eq!(quests[0].id, "x-xmas2026");
+        assert_eq!(quests[0].reward.cosmetics[0].kind, "cape");
     }
 }

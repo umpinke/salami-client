@@ -1,7 +1,8 @@
 //! Befehle für die Kopplung mit der Salami-App fürs Handy (siehe `integrations::salami_app`).
 
 use crate::error::{AppError, CommandError};
-use crate::integrations::salami_app::{self, AppStatus, Device, PairCode};
+use crate::integrations::salami_app::{self, AppStatus, Device, PairCode, QuestOverview};
+use crate::integrations::salami_capes;
 use crate::state::state_manager::State;
 use log::info;
 use uuid::Uuid;
@@ -62,4 +63,24 @@ pub async fn salami_app_delete_data() -> CommandResult<usize> {
         state.config_manager.set_config(config).await?;
     }
     Ok(deleted)
+}
+
+/// Special Quests (z. B. Weihnachten) fürs aktive Konto. Ohne gekoppeltes Handy fragt der
+/// Launcher den Sync-Server nicht, sondern zählt die Spielzeit selbst.
+#[tauri::command]
+pub async fn salami_quests() -> CommandResult<QuestOverview> {
+    let (account, _) = active_account().await?;
+    let owned = salami_capes::rewards(account).await.ok().map(|r| r.rewards);
+    Ok(salami_app::special_quests(account, owned).await)
+}
+
+/// Special Quest abholen. `upload`: der Spieler hat zugestimmt, dass seine Spielzeit im Zeitraum
+/// dafür an den Sync-Server geht (nötig ohne gekoppeltes Handy).
+#[tauri::command]
+pub async fn salami_quest_claim(id: String, upload: bool) -> CommandResult<QuestOverview> {
+    let (account, name) = active_account().await?;
+    salami_app::claim_special_quest(account, &id, upload).await?;
+    info!("[Salami-App] quest {} claimed for {}", id, name);
+    let owned = salami_capes::rewards(account).await.ok().map(|r| r.rewards);
+    Ok(salami_app::special_quests(account, owned).await)
 }
