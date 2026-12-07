@@ -19,6 +19,8 @@ import { GeneralTab } from "./settings/GeneralTab";
 import { AppearanceTab } from "./settings/AppearanceTab";
 import { AdvancedTab } from "./settings/AdvancedTab";
 import { ClipsTab } from "./settings/ClipsTab";
+import { OverviewTab } from "./settings/OverviewTab";
+import { SettingsHelpProvider, ShowAllHelpToggle } from "../ui/settings/SettingsHelp";
 import { SettingsConfigProvider } from "./settings/settings-context";
 import { useTranslation } from "react-i18next";
 import { setDiscordState } from "../../utils/discordRpc";
@@ -29,9 +31,10 @@ import { SURFACE, kante, readableOn } from "../ui/design-system";
 import { LoadingSpinner } from "../ui/LoadingSpinner";
 import { EmptyState } from "../ui/EmptyState";
 
-type SettingsTabId = "general" | "appearance" | "clips" | "advanced" | "debug";
+type SettingsTabId = "overview" | "general" | "appearance" | "clips" | "advanced" | "debug";
 
 const SETTINGS_TAB_IDS: SettingsTabId[] = [
+  "overview",
   "general",
   "appearance",
   "clips",
@@ -55,7 +58,7 @@ export function SettingsTab({ onClose }: SettingsTabProps) {
   const [activeTab, setActiveTab] = useState<SettingsTabId>(() =>
     SETTINGS_TAB_IDS.includes(requested as SettingsTabId)
       ? (requested as SettingsTabId)
-      : "general",
+      : "overview",
   );
 
   const onlyTab = useSettingsModalStore.getState().only
@@ -81,6 +84,7 @@ export function SettingsTab({ onClose }: SettingsTabProps) {
 
 
   const sectionDefs: Record<SettingsTabId, { id: string; label: string }[]> = {
+    overview: [],
     general: [
       { id: "language", label: t("settings.language") },
       { id: "accent", label: t("settings.accent_color.title") },
@@ -108,6 +112,7 @@ export function SettingsTab({ onClose }: SettingsTabProps) {
     advanced: [
       { id: "login_cache", label: t("settings.sections.login_cache") },
       { id: "gamedir", label: t("settings.game_data_dir.title") },
+      { id: "portable", label: t("portable.title") },
       { id: "hooks", label: t("settings.hooks.title") },
       { id: "about", label: t("settings.about.title") },
     ],
@@ -120,6 +125,7 @@ export function SettingsTab({ onClose }: SettingsTabProps) {
     icon: string;
     children?: { id: string; label: string }[];
   }[] = [
+    { id: "overview", label: t("settings.tabs.overview"), icon: "solar:widget-bold" },
     { id: "general", label: t("settings.tabs.general"), icon: "solar:settings-bold", children: sectionDefs.general },
     { id: "appearance", label: t("settings.tabs.appearance"), icon: "solar:palette-bold", children: sectionDefs.appearance },
     ...(supportsClips()
@@ -134,6 +140,11 @@ export function SettingsTab({ onClose }: SettingsTabProps) {
   const selectTab = (id: SettingsTabId) => {
     setSidebarSearch("");
     setActiveTab(id);
+  };
+  // Von der Übersicht direkt zu einem Abschnitt springen (erst nach dem Umschalten vorhanden).
+  const openFromOverview = (areaId: string, sectionId?: string) => {
+    selectTab(areaId as SettingsTabId);
+    if (sectionId) setTimeout(() => scrollToSection(sectionId), 80);
   };
   const contentRef = useRef<HTMLDivElement>(null);
   const sidebarListRef = useRef<HTMLDivElement>(null);
@@ -313,6 +324,12 @@ export function SettingsTab({ onClose }: SettingsTabProps) {
     }
 
     const bodyOf: Partial<Record<SettingsTabId, ReactNode>> = {
+      overview: (
+        <OverviewTab
+          areas={allTabs.filter((tab) => tab.id !== "overview")}
+          onOpen={openFromOverview}
+        />
+      ),
       general: <GeneralTab />,
       appearance: <AppearanceTab />,
       clips: <ClipsTab />,
@@ -322,6 +339,8 @@ export function SettingsTab({ onClose }: SettingsTabProps) {
     if (sidebarQuery && !onlyTab) {
       const order: SettingsTabId[] = ["general", "appearance", "advanced"];
       const ordered = [activeTab, ...order.filter((id) => id !== activeTab)].filter(
+        (id) => id !== "overview",
+      ).filter(
         (id) => bodyOf[id],
       ) as SettingsTabId[];
       return (
@@ -338,6 +357,7 @@ export function SettingsTab({ onClose }: SettingsTabProps) {
   };
 
   return (
+    <SettingsHelpProvider>
     <Modal
       title={onlyTab ? tabConfig[0]?.label ?? t("nav.settings") : t("nav.settings")}
       titleIcon={
@@ -350,6 +370,8 @@ export function SettingsTab({ onClose }: SettingsTabProps) {
       width="xl"
       className="!max-w-6xl h-[85vh] min-h-[600px] flex flex-col"
       headerActions={
+        <div className="flex items-center gap-2">
+        <ShowAllHelpToggle />
         <ActionButton
           id="open-directory"
           label={t("settings.open_directory")}
@@ -366,6 +388,7 @@ export function SettingsTab({ onClose }: SettingsTabProps) {
             }
           }}
         />
+        </div>
       }
     >
       <div className="look-settings flex h-full p-4 gap-2">
@@ -454,5 +477,6 @@ export function SettingsTab({ onClose }: SettingsTabProps) {
         </div>
       </div>
     </Modal>
+    </SettingsHelpProvider>
   );
 }

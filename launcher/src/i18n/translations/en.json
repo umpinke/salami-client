@@ -2578,5 +2578,20 @@
   "portable.back.step2": "Press “Open data folder” below – or press Win + R, type %APPDATA%\\salamiclient\\SalamiClient and hit Enter.",
   "portable.back.step3": "On the stick, select the contents of “Salami Client\\SalamiData”, drag them into that folder and confirm “Replace files”. Don't copy accounts.json and the webview folder.",
   "portable.back.step4": "Start the launcher and sign in with Microsoft once more – the account on the stick is encrypted with the stick password and can't be read here. Profiles, modpacks, worlds and settings are back.",
-  "portable.back.open_folder": "Open data folder"
+  "portable.back.open_folder": "Open data folder",
+  "settings.tabs.overview": "Overview",
+  "settings.help.show": "Show explanation",
+  "settings.help.hide": "Hide explanation",
+  "settings.help.all_on": "Explanations on",
+  "settings.help.all_off": "Show all explanations",
+  "settings.overview.title": "What do you want to change?",
+  "settings.overview.intro": "Everything is sorted into areas. Click an area or jump straight to a section in it. Changes are saved right away – there is no save button.",
+  "settings.overview.help_hint": "Not sure what a setting does? Click the question mark next to it – or “Show all explanations” at the top.",
+  "settings.overview.area.general": "Language, accent colour, how the launcher behaves, downloads and interface size.",
+  "settings.overview.area.appearance": "Look, theme, font and background of the launcher.",
+  "settings.overview.area.clips": "Recording clips: hotkeys, length, quality, sound and storage.",
+  "settings.overview.area.advanced": "Sign-in, custom game folder, USB stick, launch commands and version info.",
+  "settings.overview.area.debug": "Troubleshooting tools. Only change things here if someone asks you to.",
+  "portable.help.1": "Copies the whole launcher to a USB stick: program, settings, profiles, modpacks, worlds and Java. On another PC just start the exe on the stick – nothing gets installed and everything you play stays on the stick.",
+  "portable.help.2": "Your Microsoft account only comes along if you set a stick password; without it nobody can play with your account. Exporting to the same stick again is quick because only changed files are copied."
 }

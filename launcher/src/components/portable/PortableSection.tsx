@@ -96,6 +96,12 @@ export function PortableSection({ keywords }: { keywords: string[] }) {
       icon="solar:usb-bold"
       keywords={keywords}
       description={t("portable.description")}
+      help={
+        <>
+          <p>{t("portable.help.1")}</p>
+          <p>{t("portable.help.2")}</p>
+        </>
+      }
     >
       <div className="py-3 space-y-4 font-minecraft text-white/90">
         {status?.portable && (

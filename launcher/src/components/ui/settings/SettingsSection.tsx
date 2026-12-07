@@ -5,11 +5,14 @@ import { Icon } from "@iconify/react";
 import { cn } from "../../../lib/utils";
 import { useThemeStore } from "../../../store/useThemeStore";
 import { fuzzyMatch, useSettingsSearch } from "./SettingsSearchContext";
+import { HelpButton, HelpPanel, useHelp } from "./SettingsHelp";
 
 interface SettingsSectionProps {
   id?: string;
   title: string;
   description?: ReactNode;
+  /** Ausführliche Erklärung zum ganzen Abschnitt („?“ neben der Überschrift). */
+  help?: ReactNode;
   icon?: string;
   headerActions?: ReactNode;
   keywords?: string[];
@@ -22,6 +25,7 @@ export function SettingsSection({
   id,
   title,
   description,
+  help,
   icon,
   headerActions,
   keywords,
@@ -31,6 +35,8 @@ export function SettingsSection({
 }: SettingsSectionProps) {
   const accentColor = useThemeStore((s) => s.accentColor);
   const query = useSettingsSearch();
+  const helpState = useHelp();
+  const helpId = `set-section-help-${helpState.id}`;
 
   let body: ReactNode = children;
 
@@ -68,12 +74,19 @@ export function SettingsSection({
           <h3 className="font-minecraft text-lg leading-none text-white">
             {title}
           </h3>
+          {help && <HelpButton open={helpState.open} onClick={helpState.toggle} controls={helpId} />}
         </div>
         {headerActions && <div className="flex-shrink-0">{headerActions}</div>}
       </div>
 
       {description && (
         <p className="look-set-desc font-minecraft text-xs text-white/45 mt-2">{description}</p>
+      )}
+
+      {help && (
+        <HelpPanel id={helpId} open={helpState.open}>
+          {help}
+        </HelpPanel>
       )}
 
       <div className={cn("look-set-body mt-1", bodyClassName)}>{body}</div>

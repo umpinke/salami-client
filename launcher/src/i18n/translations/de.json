@@ -2573,5 +2573,20 @@
   "portable.back.step2": "Hier unten „Datenordner öffnen“ drücken – oder Win + R, %APPDATA%\\salamiclient\\SalamiClient eingeben und Enter.",
   "portable.back.step3": "Auf dem Stick den Inhalt von „Salami Client\\SalamiData“ markieren und in diesen Ordner ziehen, „Dateien ersetzen“ bestätigen. Nicht mitkopieren: accounts.json und den Ordner webview.",
   "portable.back.step4": "Launcher starten und einmal neu mit Microsoft anmelden – der Account auf dem Stick ist mit dem Stick-Passwort verschlüsselt und hier nicht lesbar. Profile, Modpacks, Welten und Einstellungen sind wieder da.",
-  "portable.back.open_folder": "Datenordner öffnen"
+  "portable.back.open_folder": "Datenordner öffnen",
+  "settings.tabs.overview": "Übersicht",
+  "settings.help.show": "Erklärung zeigen",
+  "settings.help.hide": "Erklärung ausblenden",
+  "settings.help.all_on": "Erklärungen an",
+  "settings.help.all_off": "Alle Erklärungen zeigen",
+  "settings.overview.title": "Was willst du einstellen?",
+  "settings.overview.intro": "Alles ist in Bereiche sortiert. Klick auf einen Bereich oder direkt auf einen Abschnitt darin. Änderungen werden sofort gespeichert, einen Speichern-Knopf gibt es nicht.",
+  "settings.overview.help_hint": "Unsicher, was eine Einstellung macht? Klick auf das Fragezeichen daneben – oder oben auf „Alle Erklärungen zeigen“.",
+  "settings.overview.area.general": "Sprache, Akzentfarbe, wie sich der Launcher verhält, Downloads und Größe der Oberfläche.",
+  "settings.overview.area.appearance": "Look, Design, Schriftart und Hintergrund des Launchers.",
+  "settings.overview.area.clips": "Clips aufnehmen: Tastenkürzel, Länge, Qualität, Ton und Speicherplatz.",
+  "settings.overview.area.advanced": "Anmeldung, eigener Spielordner, USB-Stick, Start-Befehle und Infos zur Version.",
+  "settings.overview.area.debug": "Werkzeuge zur Fehlersuche. Nur ändern, wenn dich jemand darum bittet.",
+  "portable.help.1": "Kopiert den ganzen Launcher auf einen USB-Stick: Programm, Einstellungen, Profile, Modpacks, Welten und Java. Am anderen PC startest du einfach die exe auf dem Stick – dort wird nichts installiert und alles, was du spielst, bleibt auf dem Stick.",
+  "portable.help.2": "Dein Microsoft-Account kommt nur mit, wenn du ein Stick-Passwort festlegst; ohne das Passwort kann niemand mit deinem Account spielen. Ein neuer Export auf denselben Stick geht schnell, weil nur Geändertes kopiert wird."
 }
