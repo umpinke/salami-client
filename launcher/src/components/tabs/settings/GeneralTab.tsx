@@ -61,6 +61,7 @@ export function GeneralTab() {
     <div className="space-y-6">
       <SettingsSection
         id="settings-section-language"
+        help={t("settings.help.section.language")}
         title={t("settings.language")}
         icon="solar:global-bold"
         keywords={kw("settings.language", "sprache", "language", "locale")}
@@ -85,6 +86,7 @@ export function GeneralTab() {
 
       <SettingsSection
         id="settings-section-accent"
+        help={t("settings.help.section.accent")}
         title={t("settings.accent_color.title")}
         icon="solar:palette-bold"
         keywords={kw("settings.accent_color.title", "color", "colour", "farbe", "akzent", "accent", "theme")}
@@ -141,9 +143,10 @@ export function GeneralTab() {
         </div>
       </SettingsSection>
 
-      <SettingsSection id="settings-section-behaviour" title={t("settings.sections.behaviour")} icon="solar:tuning-2-bold" keywords={kw("settings.sections.behaviour", "behaviour", "behavior", "verhalten")}>
+      <SettingsSection id="settings-section-behaviour" help={t("settings.help.section.behaviour")} title={t("settings.sections.behaviour")} icon="solar:tuning-2-bold" keywords={kw("settings.sections.behaviour", "behaviour", "behavior", "verhalten")}>
         <SettingRow
           label={t("settings.auto_updates")}
+          help={t("settings.help.settings.auto_updates")}
           description={t("settings.auto_updates.tooltip")}
           searchKeywords={kw("settings.auto_updates", "update", "updates", "aktualisierung")}
           disabled={saving}
@@ -158,6 +161,7 @@ export function GeneralTab() {
         {isWindows() && (
           <SettingRow
             label={t("settings.clips.enabled")}
+            help={t("settings.help.settings.clips.enabled")}
             description={t("settings.clips.enabled.short")}
             searchKeywords={kw(
               "settings.clips.enabled",
@@ -186,6 +190,7 @@ export function GeneralTab() {
         )}
         <SettingRow
           label={t("settings.discord_presence")}
+          help={t("settings.help.settings.discord_presence")}
           description={t("settings.discord_presence.tooltip")}
           searchKeywords={kw("settings.discord_presence", "discord", "presence", "status", "rich")}
           disabled={saving}
@@ -199,6 +204,7 @@ export function GeneralTab() {
         </SettingRow>
         <SettingRow
           label={t("settings.beta_updates")}
+          help={t("settings.help.settings.beta_updates")}
           description={t("settings.beta_updates.tooltip")}
           searchKeywords={kw("settings.beta_updates", "beta", "update", "channel", "kanal")}
           disabled={saving}
@@ -212,6 +218,7 @@ export function GeneralTab() {
         </SettingRow>
         <SettingRow
           label={t("settings.open_logs")}
+          help={t("settings.help.settings.open_logs")}
           description={t("settings.open_logs.tooltip")}
           searchKeywords={kw("settings.open_logs", "logs", "log", "protokoll")}
           disabled={saving}
@@ -225,6 +232,7 @@ export function GeneralTab() {
         </SettingRow>
         <SettingRow
           label={t("settings.hide_window")}
+          help={t("settings.help.settings.hide_window")}
           description={t("settings.hide_window.tooltip")}
           searchKeywords={kw("settings.hide_window", "window", "fenster", "hide", "verstecken", "minimize")}
           disabled={saving}
@@ -240,9 +248,10 @@ export function GeneralTab() {
 
       <SalamiAppSettings />
 
-      <SettingsSection id="settings-section-interface" title={t("settings.sections.interface")} icon="solar:slider-horizontal-bold" keywords={kw("settings.sections.interface", "downloads", "interface", "oberfläche", "performance")}>
+      <SettingsSection id="settings-section-interface" help={t("settings.help.section.interface")} title={t("settings.sections.interface")} icon="solar:slider-horizontal-bold" keywords={kw("settings.sections.interface", "downloads", "interface", "oberfläche", "performance")}>
         <SettingRow
           label={t("settings.concurrent_downloads")}
+          help={t("settings.help.settings.concurrent_downloads")}
           description={t("settings.concurrent_downloads.tooltip")}
           searchKeywords={kw("settings.concurrent_downloads", "download", "downloads", "herunterladen", "parallel")}
           disabled={saving}
@@ -264,6 +273,7 @@ export function GeneralTab() {
         </SettingRow>
         <SettingRow
           label={t("settings.concurrent_io")}
+          help={t("settings.help.settings.concurrent_io")}
           description={t("settings.concurrent_io.tooltip")}
           searchKeywords={kw("settings.concurrent_io", "io", "disk", "parallel", "festplatte")}
           disabled={saving}
@@ -283,8 +293,12 @@ export function GeneralTab() {
             icon={<Icon icon="solar:server-bold" className="w-3 h-3" />}
           />
         </SettingRow>
+      </SettingsSection>
+
+      <SettingsSection id="settings-section-size" help={t("settings.help.section.size")} title={t("settings.sections.size")} icon="solar:ruler-angular-bold" keywords={kw("settings.sections.size", "größe", "zoom", "skalierung", "scale", "ecken", "radius")}>
         <SettingRow
           label={t("settings.ui_scale")}
+          help={t("settings.help.settings.ui_scale")}
           description={t("settings.ui_scale.tooltip")}
           searchKeywords={kw("settings.ui_scale", "zoom", "größe", "groesse", "size", "scale", "skalierung", "kleiner", "größer")}
           vertical
@@ -319,6 +333,7 @@ export function GeneralTab() {
         </SettingRow>
         <SettingRow
           label={t("settings.border_radius")}
+          help={t("settings.help.settings.border_radius")}
           description={t("settings.border_radius.tooltip")}
           searchKeywords={kw("settings.border_radius", "border", "rand", "ecken", "eckenradius", "corner", "radius", "rounding", "rundung")}
           disabled={saving}

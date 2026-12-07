@@ -44,9 +44,10 @@ export function AdvancedTab() {
 
   return (
     <div className="space-y-6">
-      <SettingsSection id="settings-section-login_cache" title={t("settings.sections.login_cache")} icon="solar:login-3-bold" keywords={kw("settings.sections.login_cache", "login", "cache", "anmeldung")}>
+      <SettingsSection id="settings-section-login_cache" help={t("settings.help.section.login_cache")} title={t("settings.sections.login_cache")} icon="solar:login-3-bold" keywords={kw("settings.sections.login_cache", "login", "cache", "anmeldung")}>
         <SettingRow
           label={t("settings.browser_login")}
+          help={t("settings.help.settings.browser_login")}
           description={t("settings.browser_login.tooltip")}
           searchKeywords={kw("settings.browser_login", "browser", "login", "anmeldung", "auth", "microsoft")}
           disabled={saving}
@@ -60,6 +61,7 @@ export function AdvancedTab() {
         </SettingRow>
         <SettingRow
           label={t("settings.cache_natives")}
+          help={t("settings.help.settings.cache_natives")}
           description={t("settings.cache_natives.tooltip")}
           searchKeywords={kw("settings.cache_natives", "cache", "natives", "extraction", "performance")}
           disabled={saving}
@@ -75,6 +77,7 @@ export function AdvancedTab() {
 
       <SettingsSection
         id="settings-section-gamedir"
+        help={t("settings.help.section.gamedir")}
         title={t("settings.game_data_dir.title")}
         icon="solar:folder-bold"
         keywords={kw("settings.game_data_dir.title", "game", "data", "directory", "ordner", "verzeichnis", "pfad", "path", "folder")}
@@ -140,6 +143,7 @@ export function AdvancedTab() {
 
       <SettingsSection
         id="settings-section-hooks"
+        help={t("settings.help.section.hooks")}
         title={t("settings.hooks.title")}
         icon="solar:code-bold"
         keywords={kw("settings.hooks.title", "hook", "hooks", "script", "skript", "command", "befehl", "wrapper")}
@@ -354,6 +358,7 @@ export function AdvancedTab() {
 
       <SettingsSection
         id="settings-section-about"
+        help={t("settings.help.section.about")}
         title={t("settings.about.title")}
         icon="solar:info-circle-bold"
         keywords={kw("settings.about.title", "about", "info", "version", "license", "licenses", "lizenz", "lizenzen", "gpl", "source", "quellcode", "credits")}

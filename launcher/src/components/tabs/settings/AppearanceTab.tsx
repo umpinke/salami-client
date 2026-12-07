@@ -58,6 +58,7 @@ export function AppearanceTab() {
       {/* Salami: der Look des ganzen Launchers – dieselbe Auswahl wie beim ersten Start */}
       <SettingsSection
         id="settings-section-look"
+        help={t("settings.help.section.look")}
         title={t("salami.look.settings_title")}
         icon="solar:pallete-2-bold"
         keywords={kw("salami.look.settings_title", "look", "design", "aussehen", "stil", "style", "klar", "clean", "regal", "shelf", "panorama", "klassik", "classic", "layout")}
@@ -72,6 +73,7 @@ export function AppearanceTab() {
       {look === "panorama" && (
         <SettingsSection
           id="settings-section-panorama"
+          help={t("settings.help.section.panorama")}
           title={t("salami.panorama.settings_title")}
           icon="solar:gallery-wide-bold"
           keywords={kw("salami.panorama.settings_title", "panorama", "hintergrund", "background", "bild", "image", "titelbild")}
@@ -116,6 +118,7 @@ export function AppearanceTab() {
 
       <SettingsSection
         id="settings-section-theme"
+        help={t("settings.help.section.theme")}
         title={t("settings.theme.title")}
         icon="solar:star-bold"
         keywords={kw("settings.theme.title", "color", "colour", "farbe", "theme", "thema", "design", "skin", "aussehen")}
@@ -129,6 +132,7 @@ export function AppearanceTab() {
 
       <SettingsSection
         id="settings-section-font"
+        help={t("settings.help.section.font")}
         title={t("settings.font.title")}
         icon="solar:text-bold"
         keywords={kw("settings.font.title", "font", "schrift", "schriftart", "typography", "typografie", "text")}
@@ -141,12 +145,13 @@ export function AppearanceTab() {
 
       <SettingsSection
         id="settings-section-background"
+        help={t("settings.help.section.background")}
         title={t("settings.background.title")}
         icon="solar:stars-bold"
         keywords={kw("settings.background.title", "color", "colour", "farbe", "hintergrund", "background", "effekt", "effect", "animation", "animationen")}
         description={t("settings.background.description")}
       >
-        <SettingRow label={t("settings.background.animations")} searchKeywords={kw("settings.background.animations", "animation", "animationen", "motion")} disabled={saving}>
+        <SettingRow label={t("settings.background.animations")} help={t("settings.help.settings.background.animations")} searchKeywords={kw("settings.background.animations", "animation", "animationen", "motion")} disabled={saving}>
           <ToggleSwitch
             checked={!staticBackground}
             onChange={() => {
@@ -157,13 +162,13 @@ export function AppearanceTab() {
             size="md"
           />
         </SettingRow>
-        <SettingRow label={t("settings.nav_labels")} description={t("settings.nav_labels.tooltip")} searchKeywords={kw("settings.nav_labels", "sidebar", "labels", "text", "beschriftung", "navigation", "nav", "icons")}>
+        <SettingRow label={t("settings.nav_labels")} help={t("settings.help.settings.nav_labels")} description={t("settings.nav_labels.tooltip")} searchKeywords={kw("settings.nav_labels", "sidebar", "labels", "text", "beschriftung", "navigation", "nav", "icons")}>
           <ToggleSwitch checked={showNavLabels} onChange={toggleNavLabels} size="md" />
         </SettingRow>
-        <SettingRow label={t("settings.background.snow")} searchKeywords={kw("settings.background.snow", "snow", "schnee", "winter")} disabled={saving}>
+        <SettingRow label={t("settings.background.snow")} help={t("settings.help.settings.background.snow")} searchKeywords={kw("settings.background.snow", "snow", "schnee", "winter")} disabled={saving}>
           <SnowEffectToggle showLabel={false} size="md" disabled={saving} />
         </SettingRow>
-        <SettingRow label={t("settings.background.quality")} searchKeywords={kw("settings.background.quality", "quality", "qualität", "performance", "leistung", "fps")} disabled={saving}>
+        <SettingRow label={t("settings.background.quality")} help={t("settings.help.settings.background.quality")} searchKeywords={kw("settings.background.quality", "quality", "qualität", "performance", "leistung", "fps")} disabled={saving}>
           <div className="flex items-center gap-3">
             <span className="text-xs text-white/60 font-minecraft">{t("settings.background.quality_low")}</span>
             <input
@@ -200,12 +205,13 @@ export function AppearanceTab() {
 
       <SettingsSection
         id="settings-section-custom-background"
+        help={t("settings.help.section.custom-background")}
         title={t("settings.custom_background.title")}
         icon="solar:gallery-bold"
         keywords={kw("settings.custom_background.title", "custom", "background", "video", "image", "bild", "hintergrund", "mp4", "gif")}
         description={t("settings.custom_background.description")}
       >
-        <SettingRow label={t("settings.custom_background.select")} searchKeywords={kw("settings.custom_background.select", "select", "auswählen", "datei")}>
+        <SettingRow label={t("settings.custom_background.select")} help={t("settings.help.settings.custom_background.select")} searchKeywords={kw("settings.custom_background.select", "select", "auswählen", "datei")}>
           <div className="flex items-center gap-2">
             {customMediaUrl && (
               <Button
@@ -247,7 +253,7 @@ export function AppearanceTab() {
         
         {customMediaUrl && (
           <>
-            <SettingRow label={t("settings.custom_background.opacity")} searchKeywords={kw("settings.custom_background.opacity", "opacity", "transparenz", "sichtbarkeit")}>
+            <SettingRow label={t("settings.custom_background.opacity")} help={t("settings.help.settings.custom_background.opacity")} searchKeywords={kw("settings.custom_background.opacity", "opacity", "transparenz", "sichtbarkeit")}>
               <div className="flex items-center gap-3">
                 <span className="text-xs text-white/60 font-minecraft-ten">0%</span>
                 <input
@@ -263,7 +269,7 @@ export function AppearanceTab() {
               </div>
             </SettingRow>
 
-            <SettingRow label={t("settings.custom_background.blur")} searchKeywords={kw("settings.custom_background.blur", "blur", "unscharf", "weichzeichnen")}>
+            <SettingRow label={t("settings.custom_background.blur")} help={t("settings.help.settings.custom_background.blur")} searchKeywords={kw("settings.custom_background.blur", "blur", "unscharf", "weichzeichnen")}>
               <div className="flex items-center gap-3">
                 <span className="text-xs text-white/60 font-minecraft-ten">0</span>
                 <input
@@ -279,7 +285,7 @@ export function AppearanceTab() {
               </div>
             </SettingRow>
 
-            <SettingRow label={t("settings.background.quality")} searchKeywords={kw("settings.background.quality", "quality", "qualität", "performance", "leistung", "fps")}>
+            <SettingRow label={t("settings.background.quality")} help={t("settings.help.settings.background.quality")} searchKeywords={kw("settings.background.quality", "quality", "qualität", "performance", "leistung", "fps")}>
               <div className="flex items-center gap-3">
                 <span className="text-xs text-white/60 font-minecraft-ten">{t("settings.background.quality_low")}</span>
                 <input
@@ -299,11 +305,11 @@ export function AppearanceTab() {
               </div>
             </SettingRow>
 
-            <SettingRow label={t("settings.custom_background.only_on_play")} searchKeywords={kw("settings.custom_background.only_on_play", "play", "tab", "only")}>
+            <SettingRow label={t("settings.custom_background.only_on_play")} help={t("settings.help.settings.custom_background.only_on_play")} searchKeywords={kw("settings.custom_background.only_on_play", "play", "tab", "only")}>
               <ToggleSwitch checked={customMediaOnlyOnPlay} onChange={() => setCustomMediaOnlyOnPlay(!customMediaOnlyOnPlay)} size="md" />
             </SettingRow>
 
-            <SettingRow label={t("settings.custom_background.hide_effects")} searchKeywords={kw("settings.custom_background.hide_effects", "hide", "effects", "effekte")}>
+            <SettingRow label={t("settings.custom_background.hide_effects")} help={t("settings.help.settings.custom_background.hide_effects")} searchKeywords={kw("settings.custom_background.hide_effects", "hide", "effects", "effekte")}>
               <ToggleSwitch checked={customMediaHideEffects} onChange={() => setCustomMediaHideEffects(!customMediaHideEffects)} size="md" />
             </SettingRow>
           </>

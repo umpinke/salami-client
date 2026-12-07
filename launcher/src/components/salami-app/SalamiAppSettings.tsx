@@ -84,6 +84,7 @@ export function SalamiAppSettings() {
   return (
     <SettingsSection
       id="settings-section-salami-app"
+      help={t("settings.help.section.salami-app")}
       title={t("salami.app.title")}
       icon="solar:smartphone-bold"
       keywords={kw("salami.app.title", "app", "handy", "phone", "smartphone", "android", "koppeln", "pair", "sync", "screenshots", "clips", "spielzeit", "playtime", "streak")}

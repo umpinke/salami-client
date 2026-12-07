@@ -223,6 +223,7 @@ export function ClipsTab() {
       )}
       <SettingsSection
         id="settings-section-clips-general"
+        help={t("settings.help.section.clips-general")}
         title={t("settings.clips.title")}
         icon="solar:videocamera-record-bold"
         keywords={kw("settings.clips.title", "clip", "clips", "replay", "aufnahme", "record", "recording", "highlight")}
@@ -230,6 +231,7 @@ export function ClipsTab() {
       >
         <SettingRow
           label={t("settings.clips.enabled")}
+          help={t("settings.help.settings.clips.enabled")}
           description={t("settings.clips.enabled.description")}
           searchKeywords={kw("settings.clips.enabled", "clips", "aktivieren", "enable")}
         >
@@ -242,6 +244,7 @@ export function ClipsTab() {
 
         {permissionsReady && <SettingRow
           label={t("settings.clips.games.other")}
+          help={t("settings.help.settings.clips.games.other")}
           description={t("settings.clips.games.other.description")}
           searchKeywords={kw(
             "settings.clips.games.other",
@@ -271,6 +274,7 @@ export function ClipsTab() {
       {permissionsReady && <>
       <SettingsSection
         id="settings-section-clips-hotkeys"
+        help={t("settings.help.section.clips-hotkeys")}
         title={t("settings.clips.hotkeys.title")}
         icon="solar:keyboard-bold"
         keywords={kw("settings.clips.hotkeys.title", "hotkey", "tastenkombination", "shortcut", "taste", "key")}
@@ -284,6 +288,7 @@ export function ClipsTab() {
 
         <SettingRow
           label={t("settings.clips.hotkeys.save")}
+          help={t("settings.help.settings.clips.hotkeys.save")}
           description={t("settings.clips.hotkeys.save.description")}
           searchKeywords={kw("settings.clips.hotkeys.save", "clip speichern", "save clip")}
           disabled={!clips.enabled}
@@ -299,6 +304,7 @@ export function ClipsTab() {
 
         <SettingRow
           label={t("settings.clips.hotkeys.toggle")}
+          help={t("settings.help.settings.clips.hotkeys.toggle")}
           description={t("settings.clips.hotkeys.toggle.description")}
           searchKeywords={kw("settings.clips.hotkeys.toggle", "puffer", "buffer", "pause")}
           disabled={!clips.enabled}
@@ -315,6 +321,7 @@ export function ClipsTab() {
 
       <SettingsSection
         id="settings-section-clips-buffer"
+        help={t("settings.help.section.clips-buffer")}
         title={t("settings.clips.buffer.title")}
         icon="solar:history-bold"
         keywords={kw("settings.clips.buffer.title", "buffer", "puffer", "replay", "laenge", "length", "sekunden")}
@@ -322,6 +329,7 @@ export function ClipsTab() {
       >
         <SettingRow
           label={t("settings.clips.buffer.length")}
+          help={t("settings.help.settings.clips.buffer.length")}
           description={t("settings.clips.buffer.length.description", { mb: estimatedMb })}
           searchKeywords={kw(
             "settings.clips.buffer.length",
@@ -353,6 +361,7 @@ export function ClipsTab() {
 
       <SettingsSection
         id="settings-section-clips-quality"
+        help={t("settings.help.section.clips-quality")}
         title={t("settings.clips.quality.title")}
         icon="solar:tuning-bold"
         keywords={kw("settings.clips.quality.title", "qualitaet", "quality", "aufloesung", "resolution", "bitrate", "fps", "encoder")}
@@ -377,6 +386,7 @@ export function ClipsTab() {
           <div className="space-y-1 rounded-lg border border-white/10 bg-white/[0.02] px-4 py-2">
             <SettingRow
               label={t("settings.clips.quality.resolution")}
+              help={t("settings.help.settings.clips.quality.resolution")}
               searchKeywords={kw("settings.clips.quality.resolution", "aufloesung", "resolution", "1080p")}
               disabled={!clips.enabled}
             >
@@ -400,6 +410,7 @@ export function ClipsTab() {
 
             <SettingRow
               label={t("settings.clips.quality.fps")}
+              help={t("settings.help.settings.clips.quality.fps")}
               searchKeywords={kw("settings.clips.quality.fps", "bildrate", "framerate", "fps")}
               disabled={!clips.enabled}
             >
@@ -417,6 +428,7 @@ export function ClipsTab() {
 
             <SettingRow
               label={t("settings.clips.quality.bitrate")}
+              help={t("settings.help.settings.clips.quality.bitrate")}
               description={t("settings.clips.quality.bitrate.description")}
               searchKeywords={kw("settings.clips.quality.bitrate", "bitrate", "qualitaet", "quality")}
               disabled={!clips.enabled}
@@ -456,6 +468,7 @@ export function ClipsTab() {
 
         <SettingRow
           label={t("settings.clips.quality.codec")}
+          help={t("settings.help.settings.clips.quality.codec")}
           description={t("settings.clips.quality.codec.description")}
           searchKeywords={kw("settings.clips.quality.codec", "codec", "h264", "h265", "hevc", "av1")}
           disabled={!clips.enabled}
@@ -478,6 +491,7 @@ export function ClipsTab() {
 
         <SettingRow
           label={t("settings.clips.quality.encoder")}
+          help={t("settings.help.settings.clips.quality.encoder")}
           description={<EncoderHint status={status} matrix={matrix} codec={clips.codec} t={t} />}
           searchKeywords={kw("settings.clips.quality.encoder", "encoder", "nvenc", "amf", "gpu", "grafikkarte", "cpu", "prozessor")}
           disabled={!clips.enabled}
@@ -498,6 +512,7 @@ export function ClipsTab() {
 
       <SettingsSection
         id="settings-section-clips-audio"
+        help={t("settings.help.section.clips-audio")}
         title={t("settings.clips.audio.title")}
         icon="solar:volume-loud-bold"
         keywords={kw("settings.clips.audio.title", "ton", "audio", "sound", "mikrofon", "geraet", "device", "lautsprecher", "headset")}
@@ -505,6 +520,7 @@ export function ClipsTab() {
       >
         <SettingRow
           label={t("settings.clips.quality.audio")}
+          help={t("settings.help.settings.clips.quality.audio")}
           description={t("settings.clips.quality.audio.description")}
           searchKeywords={kw("settings.clips.quality.audio", "ton", "audio", "sound")}
           disabled={!clips.enabled}
@@ -520,6 +536,7 @@ export function ClipsTab() {
           <>
             <SettingRow
               label={t("settings.clips.audio.source")}
+              help={t("settings.help.settings.clips.audio.source")}
               description={
                 gameOnlyUnavailable
                   ? t("settings.clips.audio.source.unsupported")
@@ -578,6 +595,7 @@ export function ClipsTab() {
             {effectiveAudioSource !== "system" && (
               <SettingRow
                 label={t("settings.clips.audio.game_volume")}
+                help={t("settings.help.settings.clips.audio.game_volume")}
                 description={
                   effectiveAudioSource === "both"
                     ? undefined
@@ -605,6 +623,7 @@ export function ClipsTab() {
             {effectiveAudioSource === "system" && (
               <SettingRow
                 label={t("settings.clips.audio.device")}
+                help={t("settings.help.settings.clips.audio.device")}
                 description={t("settings.clips.audio.device.description")}
                 searchKeywords={kw("settings.clips.audio.device", "geraet", "device", "lautsprecher", "headset", "kopfhoerer")}
                 disabled={!clips.enabled}
@@ -629,6 +648,7 @@ export function ClipsTab() {
             )}
             <SettingRow
               label={t("settings.clips.audio.microphone")}
+              help={t("settings.help.settings.clips.audio.microphone")}
               description={t("settings.clips.audio.microphone.description")}
               searchKeywords={kw("settings.clips.audio.microphone", "mikrofon", "microphone", "stimme", "voice", "mic")}
               disabled={!clips.enabled}
@@ -644,6 +664,7 @@ export function ClipsTab() {
               <>
                 <SettingRow
                   label={t("settings.clips.audio.microphone.device")}
+                  help={t("settings.help.settings.clips.audio.microphone.device")}
                   searchKeywords={kw("settings.clips.audio.microphone.device", "mikrofon", "microphone", "geraet")}
                   disabled={!clips.enabled}
                 >
@@ -669,6 +690,7 @@ export function ClipsTab() {
 
                 <SettingRow
                   label={t("settings.clips.audio.microphone_volume")}
+                  help={t("settings.help.settings.clips.audio.microphone_volume")}
                   searchKeywords={kw("settings.clips.audio.microphone_volume", "mikrofon", "lautstaerke", "volume")}
                   disabled={!clips.enabled}
                   vertical
@@ -694,6 +716,7 @@ export function ClipsTab() {
 
       <SettingsSection
         id="settings-section-clips-storage"
+        help={t("settings.help.section.clips-storage")}
         title={t("settings.clips.storage.title")}
         icon="solar:folder-bold"
         keywords={kw("settings.clips.storage.title", "ordner", "folder", "speicherort", "storage", "path")}
@@ -701,6 +724,7 @@ export function ClipsTab() {
       >
         <SettingRow
           label={t("settings.clips.storage.folder")}
+          help={t("settings.help.settings.clips.storage.folder")}
           description={
             clips.output_dir
               ? `${clips.output_dir} ${t("settings.clips.storage.change_hint")}`
@@ -754,6 +778,7 @@ export function ClipsTab() {
 
         <SettingRow
           label={t("settings.clips.storage.limit")}
+          help={t("settings.help.settings.clips.storage.limit")}
           description={
             clips.max_storage_gb === 0
               ? t("settings.clips.storage.limit_off")
@@ -779,6 +804,7 @@ export function ClipsTab() {
 
       <SettingsSection
         id="settings-section-clips-library"
+        help={t("settings.help.section.clips-library")}
         title={t("settings.clips.library.title")}
         icon="solar:video-library-bold"
         keywords={kw(
@@ -795,6 +821,7 @@ export function ClipsTab() {
       >
         <SettingRow
           label={t("settings.clips.library.open")}
+          help={t("settings.help.settings.clips.library.open")}
           description={t("settings.clips.library.open_description")}
           searchKeywords={kw("settings.clips.library.open", "galerie", "gallery", "clips", "seite", "page")}
         >

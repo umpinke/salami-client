@@ -89,7 +89,9 @@ export function SettingsTab({ onClose }: SettingsTabProps) {
       { id: "language", label: t("settings.language") },
       { id: "accent", label: t("settings.accent_color.title") },
       { id: "behaviour", label: t("settings.sections.behaviour") },
+      { id: "salami-app", label: t("salami.app.title") },
       { id: "interface", label: t("settings.sections.interface") },
+      { id: "size", label: t("settings.sections.size") },
     ],
     appearance: [
       { id: "look", label: t("salami.look.settings_title") },
