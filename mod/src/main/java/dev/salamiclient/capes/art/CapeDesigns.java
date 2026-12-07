@@ -13,7 +13,8 @@ public final class CapeDesigns {
 		new PrismCape(),
 		new SakuraCape(),
 		new StormCape(),
-		new DragonCape());
+		new DragonCape(),
+		new WinterCape());
 
 	private CapeDesigns() {}
 

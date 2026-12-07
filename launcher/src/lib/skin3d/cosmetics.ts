@@ -456,9 +456,10 @@ export function attachMiniMe(player: PlayerObject, place: MiniMePlace): MiniMeOb
 export interface CosmeticsView {
   /**
    * `body`: die ganze Figur. `head`: Kopf und Schultern, für Hüte. `top`: Kopf mit Platz darüber, für
-   * das, was auf ihm steht. `wide`: mit Platz neben der Figur.
+   * das, was auf ihm steht. `wide`: mit Platz neben der Figur. `tall`: mit Platz über dem Kopf, für
+   * Requisiten, die hoch über die Figur ragen (das Schild bei „Frohe Weihnachten“).
    */
-  focus: "body" | "head" | "top" | "wide";
+  focus: "body" | "head" | "top" | "wide" | "tall";
   /** Drehung um die Hochachse (Radiant): positiv holt die rechte Seite der Figur nach vorn, negativ die linke. */
   rotation: number;
 }
@@ -483,13 +484,27 @@ export function viewOf(shown: {
   if (shown.miniMe) return { focus: "wide", rotation: shown.miniMe === "hand" || shown.miniMe === "follow" ? -0.4 : 0.45 };
   // eine Verwandlung ist länger als die Figur breit: etwas mehr von der Seite
   if (shown.emote?.costume) return { focus: "wide", rotation: 0.6 };
+  if (shown.emote && reachesHigh(shown.emote)) return { focus: "tall", rotation: 0.2 };
   return { focus: "body", rotation: 0.35 };
+}
+
+/** Ragt eine Requisite am Körper oder Kopf weit über den Kopf hinaus (y unter −14 Pixel)? */
+function reachesHigh(emote: CatalogEmote): boolean {
+  const lowest = (parts: HatPart[], offset: number): number =>
+    Math.min(
+      Infinity,
+      ...parts.map((part) => {
+        const y = offset + (part.at?.[1] ?? 0);
+        return Math.min(Infinity, ...part.boxes.map((box) => y + box[1]), lowest(part.parts, y));
+      }),
+    );
+  return emote.props.some((prop) => (prop.on === "body" || prop.on === "head") && lowest(prop.parts, prop.at[1]) * prop.scale < -14);
 }
 
 /** Stellt Abstand, Höhe und Drehung der Figur ein. */
 export function frameFigure(viewer: SkinViewer, view: CosmeticsView): void {
   // die Kamera schaut auf die Mitte der Figur – für den Kopf rückt die Figur nach unten
-  viewer.playerWrapper.position.y = view.focus === "head" ? -13.5 : view.focus === "top" ? -16 : 0;
+  viewer.playerWrapper.position.y = view.focus === "head" ? -13.5 : view.focus === "top" ? -16 : view.focus === "tall" ? -7 : 0;
   viewer.playerWrapper.rotation.set(TILT, view.rotation, 0);
-  viewer.zoom = view.focus === "head" ? 1.35 : view.focus === "top" ? 1.1 : view.focus === "wide" ? 0.72 : 0.8;
+  viewer.zoom = view.focus === "head" ? 1.35 : view.focus === "top" ? 1.1 : view.focus === "wide" ? 0.72 : view.focus === "tall" ? 0.6 : 0.8;
 }
