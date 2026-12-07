@@ -29,13 +29,20 @@
  *        steht zusätzlich "hat":"santa" darin (auch ohne Cape: {"hat":"santa"}), ebenso
  *        sein Mini Me als "minime":{"name","place"} und sein Buddy als "buddy":{"id","place"}
  *   GET  /v1/capes/img/<capeId>.png                 → freigegebenes Cape-Bild
- *   GET  /v1/capes/gallery                          → {"capes":[{"id","approvedAt","wearers","official"?,"names"?}]}
+ *   GET  /v1/capes/gallery[?uuid=<uuid>]            → {"capes":[{"id","approvedAt","wearers","official"?,"names"?}]}
  *        alle freigegebenen Capes: zuerst die offiziellen (mit "official":true und "names"), dann die
  *        eigenen der Spieler, neueste zuerst – der Launcher zeigt sie in der „Galerie“,
  *        jeder kann sie selbst tragen. Ohne Namen der Einreicher.
- *   GET  /v1/capes/catalog                          → {"version":"…","capes":[{"id","names","cape","width","height"}]}
+ *   GET  /v1/capes/catalog[?uuid=<uuid>]            → {"version":"…","capes":[{"id","names","cape","width","height"}]}
  *        die offiziellen Capes (official-capes.json, Bilder im Ordner official-capes): "cape" ist die
  *        Bild-ID für /v1/capes/img/<cape>.png. Das Spiel zeigt sie unter Cosmetics → Capes.
+ *        Exklusive offizielle Capes ("owners" in official-capes.json) fehlen in beiden Listen; mit ?uuid=
+ *        kommen die dazu, deren Besitzer diese UUID ist (nur Anzeige – getragen werden dürfen sie nur von
+ *        den Besitzern, das prüft der Server beim Anziehen und Einreichen). "version" ist für alle gleich
+ *        und ändert sich auch, wenn sich Besitzer ändern. Die Besitzerlisten selbst stehen nie darin.
+ *        Anziehen/Einreichen eines exklusiven Capes (gleiches Bild = gleiche ID) durch andere Spieler:
+ *        403 {"error":"Dieses Cape gehört anderen Spielern"} (bei PUT /v1/capes/me bleibt alles, wie es war).
+ *        Trägt es jemand ohne Besitzer zu sein, sehen die anderen ihn ohne Cape (lookup/events).
  *   GET  /v1/hats/catalog                           → {"version":"…","hats":[…]}
  *        alle Hüte als Daten (hats.json, Format in hats.mjs).
  *   GET  /v1/buddies/catalog                        → {"version":"…","buddies":[…]}
@@ -65,6 +72,13 @@
  *        freigegebenes Cape melden, das gegen die Cape-Regeln verstößt (reason: REPORT_REASONS).
  *        Eine Meldung pro Spieler und Cape. Ab REPORTS_TO_HIDE Meldungen ist es sofort für alle
  *        unsichtbar, bis ein Admin es behält oder sperrt.
+ * Salami-App (Handy, über den App-Server):
+ *   POST /v1/app/capes/submit {"uuid","name","png"} → wie POST /v1/capes/submit
+ *        (Authorization: Bearer <APP_SUBMIT_TOKEN>) – das Handy hat kein Minecraft-Zugangstoken, deshalb
+ *        meldet nicht Mojang den Spieler an, sondern der App-Server bürgt für uuid und name (das Gerät ist
+ *        mit dem Launcher gekoppelt, die Kopplung wurde dort per Mojang geprüft). Gleiche Prüfung, Grenzen
+ *        und Warteschlange wie beim Launcher, das getragene Cape bleibt. Ohne APP_SUBMIT_TOKEN gibt es den
+ *        Endpunkt nicht (404), falsches Token → 401 (nach 10 Fehlversuchen 10 Minuten 429).
  * Freunde und Chat (friends.mjs, Antworten und Ereignisse genau in README.md):
  *   POST /v1/friends/session {"name","serverId"}    → {"token","uuid","name"}
  *        Anmeldung wie bei PUT /v1/capes/me, Token 30 Tage gültig. Alle weiteren Anfragen mit
@@ -212,6 +226,19 @@ const MAX_REASON = 200;
 /** Höchstens so viele Capes liefert die Galerie (neueste zuerst). */
 const MAX_GALLERY = 500;
 
+/**
+ * Schlüssel des App-Servers für POST /v1/app/capes/submit (leer = Endpunkt aus). Wer ihn hat, kann für
+ * jede UUID einreichen – deshalb nur dem App-Server geben und lang wählen (openssl rand -base64 32).
+ */
+const APP_SUBMIT_TOKEN = (process.env.APP_SUBMIT_TOKEN || "").trim();
+const APP_SUBMIT_DIGEST = APP_SUBMIT_TOKEN ? createHash("sha256").update(APP_SUBMIT_TOKEN).digest() : null;
+/** Einreichungen aus der App pro Minute (alle kommen vom App-Server, also von einer IP). */
+const APP_RATE_PER_MINUTE = env("APP_RATE_PER_MINUTE", 60);
+/** Gleichzeitige große Anfragen aus der App (Cape-Bilder im Speicher). */
+const MAX_APP_BIG_BODIES = env("MAX_APP_BIG_BODIES", 4);
+/** Sperre nach 10 falschen Admin- oder App-Schlüsseln. */
+const ADMIN_LOCK_MS = 600_000;
+
 /** ADMIN_TOKENS="leo:langes-geheimnis,max:anderes-geheimnis" – Name nur fürs Protokoll. */
 const ADMINS = (process.env.ADMIN_TOKENS || "")
   .split(",")
@@ -229,13 +256,17 @@ const ADMINS = (process.env.ADMIN_TOKENS || "")
 /**
  * players: uuid → { name, cape: {builtin} | {id}, updatedAt }
  * capes:   capeId → { status, width, height, submittedAt, submittedBy, submittedName,
- *                     viaLauncher?, reviewedAt?, reviewedBy?, reason?, approvedAt?,
+ *                     viaLauncher?, viaApp?, reviewedAt?, reviewedBy?, reason?, approvedAt?,
  *                     reports?, hiddenByReports?, official? }
- *          viaLauncher: im Launcher eingereicht – bleibt in der Warteschlange, auch ungetragen
+ *          viaLauncher: im Launcher (oder in der App) eingereicht – bleibt in der Warteschlange, auch ungetragen
+ *          viaApp: in der Salami-App (Handy) eingereicht
  *          approvedAt: Freigabe (Reihenfolge der Galerie), bleibt beim Behalten nach Meldungen
  *          reports: offene Meldungen [{ by, name, reason, note?, at }], bis ein Admin entscheidet
  *          hiddenByReports: Zeitpunkt, an dem Meldungen das Cape versteckt haben (Status pending)
  *          official: Name im Katalog der offiziellen Capes (official-capes.json) – immer freigegeben
+ *          exclusive: offizielles Cape mit Besitzerliste ("owners") – merkt sich das über Neustarts hinweg
+ *          formerExclusive: war exklusiv und ist aus der Liste gefallen (oder der Eintrag ist kaputt) –
+ *                    deshalb versteckt (pending), bis es zurückkommt oder ein Admin entscheidet
  */
 let db = { players: {}, capes: {} };
 
@@ -276,7 +307,7 @@ const imagePath = (id) => join(IMAGE_DIR, `${id}.png`);
  */
 function dropIfOrphanedPending(id) {
   const cape = db.capes[id];
-  if (!cape || cape.status !== "pending" || cape.viaLauncher || cape.reports?.length) return;
+  if (!cape || cape.status !== "pending" || cape.viaLauncher || cape.reports?.length || cape.formerExclusive) return;
   if (Object.values(db.players).some((p) => p.cape?.id === id)) return;
   delete db.capes[id];
   try {
@@ -284,12 +315,27 @@ function dropIfOrphanedPending(id) {
   } catch {}
 }
 
-/** Was andere Spieler von diesem Spieler sehen (oder null). */
-function visibleCape(player) {
+/**
+ * Bild-ID → Set der Besitzer-UUIDs: exklusive offizielle Capes (official-capes.json mit "owners").
+ * Wird bei jedem Laden des Cape-Katalogs neu gebaut (applyOfficialCapes).
+ */
+let exclusiveOwners = new Map();
+
+/** Darf dieser Spieler dieses Cape (Bild-ID) tragen? Nein nur bei exklusiven Capes ohne ihn als Besitzer. */
+function mayWear(uuid, id) {
+  const owners = exclusiveOwners.get(id);
+  return !owners || owners.has(uuid);
+}
+
+/** Was andere Spieler von diesem Spieler (uuid) sehen (oder null). */
+function visibleCape(player, uuid) {
   if (!player) return null;
   let cape = null;
   if (player.cape?.builtin) cape = { builtin: player.cape.builtin };
-  else if (player.cape?.id && db.capes[player.cape.id]?.status === "approved") cape = { id: player.cape.id };
+  else if (player.cape?.id && db.capes[player.cape.id]?.status === "approved" && mayWear(uuid, player.cape.id)) {
+    // Exklusives Cape ohne Besitzer zu sein: unsichtbar, die Daten des Spielers bleiben aber stehen
+    cape = { id: player.cape.id };
+  }
   // Hut, Mini Me und Buddy (Cosmetics) reisen im selben Objekt mit; ältere Clients lesen nur, was sie kennen
   const extras = {
     ...(player.hat ? { hat: player.hat } : {}),
@@ -387,6 +433,7 @@ function sweep(now = Date.now()) {
     for (const [uuid, list] of log) if (!list.some((t) => now - t < 86_400_000)) log.delete(uuid);
   }
   for (const [ip, f] of adminFailures) if (now - f.since >= ADMIN_LOCK_MS) adminFailures.delete(ip);
+  for (const [ip, f] of appFailures) if (now - f.since >= ADMIN_LOCK_MS) appFailures.delete(ip);
   sweepEmoteSessions(now);
   friends.sweep(now);
 }
@@ -569,6 +616,8 @@ function storeCape(pngBase64, uuid, name, now) {
     throw new HttpError(422, e instanceof PngError ? e.message : "Bild konnte nicht gelesen werden");
   }
   const id = capeId(decoded.width, decoded.height, decoded.rgba);
+  // Exklusives offizielles Cape: dasselbe Bild hat dieselbe ID, also darf es auch hochgeladen nur der Besitzer
+  if (!mayWear(uuid, id)) throw new HttpError(403, "Dieses Cape gehört anderen Spielern");
   if (!db.capes[id]) {
     if (!uploadAllowed(uuid)) throw new HttpError(429, "heute schon zu viele neue Capes eingereicht");
     const pending = Object.values(db.capes).filter((c) => c.status === "pending").length;
@@ -598,7 +647,7 @@ async function handleSetCape(req, res, ip) {
   const { body, player } = await readUpload(req, ip);
   const { uuid, name } = player ?? (await verifyPlayer(body.name, body.serverId));
   const previous = db.players[uuid]?.cape?.id;
-  const visibleBefore = JSON.stringify(visibleCape(db.players[uuid]));
+  const visibleBefore = JSON.stringify(visibleCape(db.players[uuid], uuid));
   const cape = body.cape ?? null;
   // Hut, Mini Me und Buddy: Unbekanntes (neuere Clients) einfach ignorieren statt die Anfrage abzulehnen
   const hat = typeof body.hat === "string" && hatCatalog.ids.has(body.hat) ? body.hat : null;
@@ -631,9 +680,25 @@ async function handleSetCape(req, res, ip) {
 
   if (previous && previous !== result.id) dropIfOrphanedPending(previous);
   scheduleSave();
-  const visibleAfter = visibleCape(db.players[uuid]);
+  const visibleAfter = visibleCape(db.players[uuid], uuid);
   if (JSON.stringify(visibleAfter) !== visibleBefore) broadcast(uuid, visibleAfter);
   send(res, 200, result);
+}
+
+/**
+ * Eigenes Cape zur Prüfung einreichen, ohne das getragene Cape zu ändern (Launcher und App).
+ * via: "app" merkt sich zusätzlich, dass es aus der Handy-App kam (Anzeige auf der Prüf-Webseite).
+ */
+function submitCape(res, png, uuid, name, via) {
+  if (typeof png !== "string") throw new HttpError(400, "png fehlt");
+  const id = storeCape(png, uuid, name, new Date().toISOString());
+  const cape = db.capes[id];
+  if (cape.status === "pending") {
+    cape.viaLauncher = true; // bleibt in der Warteschlange, auch ungetragen
+    if (via === "app") cape.viaApp = true;
+  }
+  scheduleSave();
+  send(res, 200, capeResult(id));
 }
 
 /** Launcher: eigenes Cape gleich nach dem Hinzufügen einreichen – das getragene Cape bleibt. */
@@ -641,17 +706,58 @@ async function handleSubmit(req, res, ip) {
   const { body, player } = await readUpload(req, ip);
   if (typeof body.png !== "string") throw new HttpError(400, "png fehlt");
   const { uuid, name } = player ?? (await verifyPlayer(body.name, body.serverId));
-  const id = storeCape(body.png, uuid, name, new Date().toISOString());
-  const cape = db.capes[id];
-  if (cape.status === "pending") cape.viaLauncher = true;
-  scheduleSave();
-  send(res, 200, capeResult(id));
+  submitCape(res, body.png, uuid, name, "launcher");
+}
+
+/** ip → { since, count }: falsche App-Schlüssel, nach 10 ist die IP 10 Minuten gesperrt. */
+const appFailures = new Map();
+const appBigBodies = new Slots(MAX_APP_BIG_BODIES, MAX_APP_BIG_BODIES);
+
+/** Prüft den Schlüssel des App-Servers (zeitkonstant über SHA-256-Hashes). */
+function authenticateApp(req, ip, now = Date.now()) {
+  const failures = appFailures.get(ip);
+  if (failures && now - failures.since < ADMIN_LOCK_MS && failures.count >= 10) {
+    throw new HttpError(429, "zu viele Fehlversuche, bitte 10 Minuten warten");
+  }
+  const header = req.headers.authorization ?? "";
+  const token = header.startsWith("Bearer ") ? header.slice(7).trim() : "";
+  const digest = createHash("sha256").update(token).digest();
+  if (!token || !timingSafeEqual(digest, APP_SUBMIT_DIGEST)) {
+    if (!failures || now - failures.since >= ADMIN_LOCK_MS) appFailures.set(ip, { since: now, count: 1 });
+    else failures.count += 1;
+    throw new HttpError(401, "falscher App-Schlüssel");
+  }
+}
+
+/** Salami-App: der App-Server reicht ein Cape für einen gekoppelten Spieler ein (uuid/name verbürgt er). */
+async function handleAppSubmit(req, res, ip) {
+  try {
+    authenticateApp(req, ip);
+  } catch (e) {
+    req.resume();
+    throw e;
+  }
+  const release = appBigBodies.acquire("app");
+  if (!release) {
+    req.resume();
+    throw new HttpError(503, "gerade zu viele Uploads, bitte gleich nochmal versuchen");
+  }
+  let body;
+  try {
+    body = await readJson(req, MAX_UPLOAD_BODY);
+  } finally {
+    release();
+  }
+  const uuid = typeof body.uuid === "string" ? body.uuid.toLowerCase() : "";
+  if (!UUID.test(uuid)) throw new HttpError(400, "uuid fehlt oder ist ungültig");
+  if (typeof body.name !== "string" || !PLAYER_NAME.test(body.name)) throw new HttpError(400, "name fehlt oder ist ungültig");
+  submitCape(res, body.png, uuid, body.name, "app");
 }
 
 /** Schickt allen Live-Verbindungen, was Mitspieler jetzt von den Trägern dieses Capes sehen. */
 function broadcastWearers(id) {
   for (const [uuid, player] of Object.entries(db.players)) {
-    if (player.cape?.id === id) broadcast(uuid, visibleCape(player));
+    if (player.cape?.id === id) broadcast(uuid, visibleCape(player, uuid));
   }
 }
 
@@ -702,7 +808,7 @@ async function handleLookup(req, res) {
     if (typeof raw !== "string") continue;
     const uuid = raw.toLowerCase();
     if (!UUID.test(uuid)) continue;
-    const cape = visibleCape(db.players[uuid]);
+    const cape = visibleCape(db.players[uuid], uuid);
     if (cape) capes[uuid] = cape;
   }
   send(res, 200, { capes });
@@ -724,8 +830,9 @@ async function handleStatus(req, res) {
  * offiziellen (in der Reihenfolge von official-capes.json, mit Namen), dann die eigenen der Spieler.
  * Trägt man eins davon, ist es sofort für alle sichtbar – die ID hängt nur an den Pixeln,
  * das Bild ist also schon geprüft. Namen der Einreicher stehen absichtlich nicht drin.
+ * Exklusive Capes nur für ihre Besitzer (viewer = ?uuid=, ungeprüft – nur Anzeige).
  */
-function handleGallery(res) {
+function handleGallery(res, viewer) {
   const wearers = new Map();
   for (const player of Object.values(db.players)) {
     const id = player.cape?.id;
@@ -737,11 +844,11 @@ function handleGallery(res) {
     wearers: wearers.get(id) ?? 0,
   });
   const official = officialCatalog.items
-    .filter((item) => db.capes[item.cape]?.status === "approved")
+    .filter((item) => db.capes[item.cape]?.status === "approved" && mayWear(viewer, item.cape))
     .map((item) => ({ ...entry(item.cape, db.capes[item.cape]), official: true, names: item.names }));
   const shown = new Set(official.map((cape) => cape.id));
   const capes = Object.entries(db.capes)
-    .filter(([id, cape]) => cape.status === "approved" && !shown.has(id))
+    .filter(([id, cape]) => cape.status === "approved" && !shown.has(id) && !exclusiveOwners.has(id))
     .map(([id, cape]) => entry(id, cape))
     .sort((a, b) => b.approvedAt.localeCompare(a.approvedAt));
   send(res, 200, { capes: [...official, ...capes].slice(0, MAX_GALLERY) });
@@ -764,7 +871,6 @@ function handleImage(res, id, admin) {
 
 /** ip → { since, count }: nach 10 falschen Schlüsseln ist die IP 10 Minuten gesperrt. */
 const adminFailures = new Map();
-const ADMIN_LOCK_MS = 600_000;
 
 function authenticateAdmin(req, ip, now = Date.now()) {
   const failures = adminFailures.get(ip);
@@ -819,7 +925,7 @@ async function handleReview(req, res, admin, id, action) {
   }
   const body = action === "reject" ? await readJson(req, MAX_SMALL_BODY).catch(() => ({})) : {};
   const wearers = Object.entries(db.players).filter(([, player]) => player.cape?.id === id);
-  const visibleBefore = new Map(wearers.map(([uuid, player]) => [uuid, JSON.stringify(visibleCape(player))]));
+  const visibleBefore = new Map(wearers.map(([uuid, player]) => [uuid, JSON.stringify(visibleCape(player, uuid))]));
   const now = new Date().toISOString();
   const reports = cape.reports?.length ?? 0;
   if (action === "approve") {
@@ -840,10 +946,11 @@ async function handleReview(req, res, admin, id, action) {
   // Entschieden: offene Meldungen sind erledigt (das Protokoll steht im Journal)
   delete cape.reports;
   delete cape.hiddenByReports;
+  delete cape.formerExclusive;
   scheduleSave();
   // Alle, die das Cape tragen: Mitspieler sehen die Freigabe (oder Sperre) sofort
   for (const [uuid, player] of wearers) {
-    const visible = visibleCape(player);
+    const visible = visibleCape(player, uuid);
     if (JSON.stringify(visible) !== visibleBefore.get(uuid)) broadcast(uuid, visible);
   }
   console.log(
@@ -1030,17 +1137,41 @@ function parseOfficialCapes(root) {
 /**
  * Offizielle Capes sind freigegeben, solange sie in der Liste stehen – auch wenn dasselbe Bild vorher
  * eingereicht, abgelehnt oder gemeldet war. Fliegt eins aus der Liste, bleibt es ein gewöhnliches
- * freigegebenes Cape, bis ein Admin es sperrt.
+ * freigegebenes Cape, bis ein Admin es sperrt – außer es war exklusiv: dann wäre es plötzlich für alle
+ * offen (auch bei einem Tippfehler in "owners", der den Eintrag überspringt). Solche Capes werden
+ * versteckt (pending, formerExclusive) und warten, bis sie zurückkommen oder ein Admin entscheidet.
+ *
+ * Exklusiv ist ein Bild, wenn jeder Eintrag mit diesem Bild "owners" hat (Besitzer = alle zusammen).
+ * Danach bekommt jeder Spieler, dessen Sichtbarkeit sich dadurch geändert hat, ein Ereignis.
  */
 function applyOfficialCapes(items) {
   const now = new Date().toISOString();
-  const wanted = new Map(items.map((item) => [item.cape, item]));
+  const wearersBefore = new Map();
+  for (const [uuid, player] of Object.entries(db.players)) {
+    if (player.cape?.id) wearersBefore.set(uuid, JSON.stringify(visibleCape(player, uuid)));
+  }
+  const wanted = new Map();
+  const owners = new Map();
+  const open = new Set();
+  for (const item of items) {
+    wanted.set(item.cape, item);
+    if (!item.owners) open.add(item.cape);
+    else owners.set(item.cape, new Set([...(owners.get(item.cape) ?? []), ...item.owners]));
+  }
+  for (const id of open) owners.delete(id);
+  exclusiveOwners = owners;
   for (const [id, cape] of Object.entries(db.capes)) {
-    if (cape.official && !wanted.has(id)) delete cape.official;
+    if (!cape.official || wanted.has(id)) continue;
+    delete cape.official;
+    if (cape.exclusive) {
+      delete cape.exclusive;
+      cape.status = "pending";
+      cape.formerExclusive = now;
+      console.warn(`[salami-capes] exklusives Cape ${id.slice(0, 12)} nicht mehr in der Liste – versteckt bis zur Prüfung`);
+    }
   }
   for (const [id, item] of wanted) {
     const existing = db.capes[id];
-    const visibleBefore = existing?.status === "approved";
     const cape = existing ?? {
       width: item.width,
       height: item.height,
@@ -1051,13 +1182,35 @@ function applyOfficialCapes(items) {
     cape.status = "approved";
     cape.official = item.id;
     cape.approvedAt ??= now;
+    if (owners.has(id)) cape.exclusive = true;
+    else delete cape.exclusive;
     delete cape.reason;
     delete cape.reports;
     delete cape.hiddenByReports;
+    delete cape.formerExclusive;
     db.capes[id] = cape;
-    if (!visibleBefore) broadcastWearers(id);
+  }
+  for (const [uuid, before] of wearersBefore) {
+    const visible = visibleCape(db.players[uuid], uuid);
+    if (JSON.stringify(visible) !== before) broadcast(uuid, visible);
   }
   scheduleSave();
+}
+
+/** ?uuid= von Katalog und Galerie: fehlt → null, sonst die UUID klein (ungültig → 400). */
+function viewerParam(url) {
+  const raw = url.searchParams.get("uuid");
+  if (raw === null || raw === "") return null;
+  const uuid = raw.toLowerCase();
+  if (!UUID.test(uuid)) throw new HttpError(400, "uuid ist ungültig");
+  return uuid;
+}
+
+/** Katalog der offiziellen Capes für einen Betrachter: exklusive nur für ihre Besitzer, Besitzer nie drin. */
+function officialCatalogFor(viewer) {
+  return officialCatalog.items
+    .filter((item) => mayWear(viewer, item.cape))
+    .map(({ owners, ...item }) => item);
 }
 
 const officialCatalog = fileCatalog({
@@ -1220,7 +1373,7 @@ async function route(req, res) {
 
   if (req.method === "GET" && path === "/v1/capes/gallery") {
     if (rateLimited("lookup", ip, LOOKUP_RATE_PER_MINUTE)) throw new HttpError(429, "zu viele Anfragen");
-    return handleGallery(res);
+    return handleGallery(res, viewerParam(url));
   }
 
   if (path.startsWith("/v1/admin/")) {
@@ -1253,7 +1406,13 @@ async function route(req, res) {
 
   if (req.method === "GET" && path === "/v1/capes/catalog") {
     if (rateLimited("lookup", ip, LOOKUP_RATE_PER_MINUTE)) throw new HttpError(429, "zu viele Anfragen");
-    return send(res, 200, { version: officialCatalog.version, capes: officialCatalog.items });
+    return send(res, 200, { version: officialCatalog.version, capes: officialCatalogFor(viewerParam(url)) });
+  }
+
+  if (req.method === "POST" && path === "/v1/app/capes/submit" && APP_SUBMIT_DIGEST) {
+    // eigene Grenze: alle App-Einreichungen kommen vom App-Server (eine IP)
+    if (rateLimited("app", ip, APP_RATE_PER_MINUTE)) throw new HttpError(429, "zu viele Anfragen");
+    return handleAppSubmit(req, res, ip);
   }
 
   if (req.method === "POST" && path === "/v1/emotes") {
@@ -1287,6 +1446,7 @@ const friends = createFriends({
   maxBody: MAX_SMALL_BODY,
 });
 if (ADMINS.length === 0) console.warn("[salami-capes] ADMIN_TOKENS ist leer – niemand kann Capes prüfen.");
+if (APP_SUBMIT_TOKEN && APP_SUBMIT_TOKEN.length < 24) console.warn("[salami-capes] APP_SUBMIT_TOKEN ist kürzer als 24 Zeichen.");
 for (const admin of ADMINS) if (admin.weak) console.warn(`[salami-capes] Admin-Schlüssel von ${admin.name} ist kürzer als 16 Zeichen.`);
 
 const server = createServer((req, res) => {

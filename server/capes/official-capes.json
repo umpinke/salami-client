@@ -1,3 +1,11 @@
 {
-  "capes": []
+  "capes": [
+    {
+      "id": "monster_zockerbs",
+      "names": {
+        "en_us": "Monster (by ZockerBS)",
+        "de_de": "Monster (von ZockerBS)"
+      }
+    }
+  ]
 }
