@@ -10,6 +10,8 @@
  *     "duration": 2.4,                                Sekunden (0.2–15) – oder "loop": true: läuft, bis
  *                                                     sich der Spieler bewegt (höchstens 15 s)
  *     "icon": 0.3,                                    optional: Zeitpunkt für das Symbol im Menü
+ *     "reward": "xmas2026",                           optional: nur für Spieler, die diese Belohnung (Special
+ *                                                     Quest der Salami-App) freigeschaltet haben – Format wie id
  *     "tracks": {                                     je Körperteil: head, right_arm, left_arm, right_leg, left_leg
  *       "right_arm": {
  *         "base": "none",                             none: Winkel gelten direkt · current: zur normalen
@@ -192,6 +194,7 @@ export function parseEmote(raw) {
   if (raw.loop === true) emote.loop = true;
   else emote.duration = number(raw.duration, 0.2, MAX_SECONDS, "duration");
   if (raw.icon !== undefined) emote.icon = number(raw.icon, 0, MAX_SECONDS, "icon");
+  if (raw.reward !== undefined) emote.reward = parseId(raw.reward);
 
   emote.tracks = parseTracks(raw.tracks, "tracks");
   if (Object.keys(emote.tracks).length === 0) throw new CatalogError("mindestens ein Körperteil nötig");

@@ -61,6 +61,7 @@ emote = {
   "names": {"en_us": "Merry Christmas", "de_de": "Frohe Weihnachten"},
   "loop": True,
   "icon": 1.0,
+  "reward": "xmas2026",
   "tracks": {
     "right_arm": {"keys": [{"t": 0, "rot": [0, 0, 5]}, {"t": 0.45, "rot": [-168, 0, 16]}]},
     "left_arm": {"keys": [{"t": 0, "rot": [0, 0, -5]}, {"t": 0.45, "rot": [-168, 0, -16]}]},

@@ -14,6 +14,7 @@ import { parseEmote } from "./emotes.mjs";
 import { capeId, decodeCape, encodeRgba } from "./png.mjs";
 
 const ADMIN = "test-admin-token-1234567890";
+const APP_TOKEN = "test-app-token-1234567890";
 const PLAYERS = {
   Salamander: "0f1e2d3c4b5a69788796a5b4c3d2e1f0",
   Pepper_99: "11111111222233334444555555555555",
@@ -72,6 +73,7 @@ async function startServer(port, mojangPort) {
       HOST: "127.0.0.1",
       DATA_DIR: dataDir,
       ADMIN_TOKENS: `leo:${ADMIN}`,
+      APP_SUBMIT_TOKEN: APP_TOKEN,
       MOJANG_SESSION_URL: `http://127.0.0.1:${mojangPort}`,
       RATE_PER_MINUTE: "1000",
       UPLOADS_PER_DAY: "3",
@@ -605,6 +607,28 @@ test("Emotes: nur angemeldet, nur bekannte, live an alle – ohne uuid oben", as
   } finally {
     live.close();
   }
+});
+
+test("Belohnungen: Winter-Cape und Weihnachts-Emote erst nach der Special Quest", async () => {
+  const uuid = uuidOf("Brotzeit");
+  const session = await emoteSession("Brotzeit");
+  const auth = { Authorization: `Bearer ${session.body.token}` };
+  assert.deepEqual((await call("GET", `/v1/rewards?uuid=${uuid}`)).body, { rewards: [], capes: { winter: "xmas2026" } });
+  assert.equal((await setCape("Brotzeit", { builtin: "winter" })).status, 403);
+  assert.equal((await call("POST", "/v1/emotes", { emote: "merry_christmas" }, auth)).status, 403);
+
+  // nur der App-Server darf freischalten
+  assert.equal((await call("POST", "/v1/app/rewards", { uuid, reward: "xmas2026" })).status, 401);
+  const app = { Authorization: `Bearer ${APP_TOKEN}` };
+  assert.equal((await call("POST", "/v1/app/rewards", { uuid, reward: "Bad Id!" }, app)).status, 400);
+  assert.deepEqual((await call("POST", "/v1/app/rewards", { uuid, reward: "xmas2026" }, app)).body, { rewards: ["xmas2026"] });
+  assert.deepEqual((await call("POST", "/v1/app/rewards", { uuid, reward: "xmas2026" }, app)).body, { rewards: ["xmas2026"] });
+
+  assert.deepEqual((await setCape("Brotzeit", { builtin: "winter" })).body, { status: "approved", builtin: "winter" });
+  assert.deepEqual((await call("POST", "/v1/emotes", { emote: "merry_christmas" }, auth)).body, { ok: true });
+  // andere Spieler weiterhin nicht
+  assert.equal((await setCape("Salamander", { builtin: "winter" })).status, 403);
+  await setCape("Brotzeit", { builtin: "salami" });
 });
 
 test("Emotes: höchstens 20 pro Minute und Spieler", async () => {

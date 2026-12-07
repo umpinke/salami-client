@@ -72,6 +72,14 @@
  *        freigegebenes Cape melden, das gegen die Cape-Regeln verstößt (reason: REPORT_REASONS).
  *        Eine Meldung pro Spieler und Cape. Ab REPORTS_TO_HIDE Meldungen ist es sofort für alle
  *        unsichtbar, bis ein Admin es behält oder sperrt.
+ * Belohnungen (Special Quests der Salami-App):
+ *   GET  /v1/rewards?uuid=<uuid>                    → {"rewards":["xmas2026"],"capes":{"winter":"xmas2026"}}
+ *        was der Spieler freigeschaltet hat; capes = mitgelieferte Capes, die eine Belohnung brauchen.
+ *        Emotes mit Belohnung haben "reward" im Katalog. Ohne Belohnung: PUT /v1/capes/me mit so einem
+ *        Cape und POST /v1/emotes mit so einem Emote → 403.
+ *   POST /v1/app/rewards {"uuid","reward"}           → {"rewards":[…]}  (Authorization: Bearer <APP_SUBMIT_TOKEN>)
+ *        der App-Server schaltet frei, wenn die Quest abgeholt wurde
+ *
  * Salami-App (Handy, über den App-Server):
  *   POST /v1/app/capes/submit {"uuid","name","png"} → wie POST /v1/capes/submit
  *        (Authorization: Bearer <APP_SUBMIT_TOKEN>) – das Handy hat kein Minecraft-Zugangstoken, deshalb
@@ -183,8 +191,14 @@ const MINIME_PLACES = new Set(["hand", "shoulder", "head", "follow"]);
 const MC_NAME = /^[A-Za-z0-9_]{1,16}$/;
 /** Mitgelieferte Capes von salami-core (dort `CapesModule.Cape`); neue Namen hier nachtragen. */
 const BUILTIN = new Set([
-  "salami", "aurora", "magma", "galaxy", "neon", "prism", "sakura", "storm", "dragon", "pepperoni", "board",
+  "salami", "aurora", "magma", "galaxy", "neon", "prism", "sakura", "storm", "dragon", "pepperoni", "board", "winter",
 ]);
+/**
+ * Mitgelieferte Capes, die erst eine Belohnung freischaltet (Special Quest der Salami-App, POST /v1/app/rewards).
+ * Emotes mit Belohnung stehen in emotes.json ("reward").
+ */
+const BUILTIN_REWARDS = { winter: "xmas2026" };
+const REWARD_ID = /^[a-z0-9_]{1,24}$/;
 const STATUSES = ["pending", "approved", "rejected"];
 /** Reiter der Prüf-Webseite: die drei Status und alle Capes mit offenen Meldungen. */
 const ADMIN_TABS = [...STATUSES, "reported"];
@@ -268,13 +282,18 @@ const ADMINS = (process.env.ADMIN_TOKENS || "")
  *          formerExclusive: war exklusiv und ist aus der Liste gefallen (oder der Eintrag ist kaputt) –
  *                    deshalb versteckt (pending), bis es zurückkommt oder ein Admin entscheidet
  */
-let db = { players: {}, capes: {} };
+let db = { players: {}, capes: {}, rewards: {} };
+
+/** Hat dieser Spieler die Belohnung (oder braucht es keine)? */
+function hasReward(uuid, reward) {
+  return !reward || Boolean(db.rewards[uuid]?.includes(reward));
+}
 
 function loadDb() {
   mkdirSync(IMAGE_DIR, { recursive: true });
   if (!existsSync(DB_FILE)) return;
   const parsed = JSON.parse(readFileSync(DB_FILE, "utf-8"));
-  db = { players: parsed.players ?? {}, capes: parsed.capes ?? {} };
+  db = { players: parsed.players ?? {}, capes: parsed.capes ?? {}, rewards: parsed.rewards ?? {} };
 }
 
 let saveTimer = null;
@@ -668,6 +687,7 @@ async function handleSetCape(req, res, ip) {
     result = { status: "none" };
   } else if (typeof cape.builtin === "string") {
     if (!BUILTIN.has(cape.builtin)) throw new HttpError(400, "unbekanntes Cape");
+    if (!hasReward(uuid, BUILTIN_REWARDS[cape.builtin])) throw new HttpError(403, "Dieses Cape gibt es nur als Belohnung einer Special Quest");
     db.players[uuid] = withHat({ name, cape: { builtin: cape.builtin }, updatedAt: now });
     result = { status: "approved", builtin: cape.builtin };
   } else if (typeof cape.png === "string") {
@@ -727,6 +747,27 @@ function authenticateApp(req, ip, now = Date.now()) {
     else failures.count += 1;
     throw new HttpError(401, "falscher App-Schlüssel");
   }
+}
+
+/** Salami-App: der App-Server schaltet eine Belohnung frei (Special Quest abgeholt). */
+async function handleAppReward(req, res, ip) {
+  try {
+    authenticateApp(req, ip);
+  } catch (e) {
+    req.resume();
+    throw e;
+  }
+  const body = await readJson(req, MAX_SMALL_BODY);
+  const uuid = typeof body.uuid === "string" ? body.uuid.toLowerCase() : "";
+  if (!UUID.test(uuid)) throw new HttpError(400, "uuid fehlt oder ist ungültig");
+  if (typeof body.reward !== "string" || !REWARD_ID.test(body.reward)) throw new HttpError(400, "reward fehlt oder ist ungültig");
+  const list = (db.rewards[uuid] ??= []);
+  if (!list.includes(body.reward)) {
+    list.push(body.reward);
+    scheduleSave();
+    console.log(`[salami-capes] Belohnung ${body.reward} für ${uuid} freigeschaltet`);
+  }
+  send(res, 200, { rewards: list });
 }
 
 /** Salami-App: der App-Server reicht ein Cape für einen gekoppelten Spieler ein (uuid/name verbürgt er). */
@@ -1281,6 +1322,8 @@ async function handleEmote(req, res) {
   const uuid = emotePlayer(req);
   const body = await readJson(req, MAX_SMALL_BODY);
   if (typeof body.emote !== "string" || !emoteCatalog.ids.has(body.emote)) throw new HttpError(400, "unbekanntes Emote");
+  const emote = emoteCatalog.items.find((item) => item.id === body.emote);
+  if (!hasReward(uuid, emote?.reward)) throw new HttpError(403, "Dieses Emote gibt es nur als Belohnung einer Special Quest");
   if (rateLimited("emote", uuid, EMOTES_PER_MINUTE)) throw new HttpError(429, "zu viele Emotes");
   broadcastEmote(uuid, body.emote);
   send(res, 200, { ok: true });
@@ -1407,6 +1450,18 @@ async function route(req, res) {
   if (req.method === "GET" && path === "/v1/capes/catalog") {
     if (rateLimited("lookup", ip, LOOKUP_RATE_PER_MINUTE)) throw new HttpError(429, "zu viele Anfragen");
     return send(res, 200, { version: officialCatalog.version, capes: officialCatalogFor(viewerParam(url)) });
+  }
+
+  if (req.method === "POST" && path === "/v1/app/rewards" && APP_SUBMIT_DIGEST) {
+    if (rateLimited("app", ip, APP_RATE_PER_MINUTE)) throw new HttpError(429, "zu viele Anfragen");
+    return handleAppReward(req, res, ip);
+  }
+
+  if (req.method === "GET" && path === "/v1/rewards") {
+    if (rateLimited("lookup", ip, LOOKUP_RATE_PER_MINUTE)) throw new HttpError(429, "zu viele Anfragen");
+    const uuid = (url.searchParams.get("uuid") || "").toLowerCase();
+    if (!UUID.test(uuid)) throw new HttpError(400, "uuid fehlt oder ist ungültig");
+    return send(res, 200, { rewards: db.rewards[uuid] ?? [], capes: BUILTIN_REWARDS });
   }
 
   if (req.method === "POST" && path === "/v1/app/capes/submit" && APP_SUBMIT_DIGEST) {
