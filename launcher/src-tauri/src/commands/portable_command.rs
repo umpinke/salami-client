@@ -147,8 +147,11 @@ pub async fn portable_export(
     let data = target.join(portable::DATA_DIR);
     fix_config(&data.join("launcher_config.json"))?;
     let with_account = accounts.is_some();
-    if let Some(sealed) = accounts {
-        std::fs::write(data.join("accounts.json"), sealed).map_err(AppError::Io)?;
+    match accounts {
+        Some(sealed) => std::fs::write(data.join("accounts.json"), sealed).map_err(AppError::Io)?,
+        // Ohne Account: eine Account-Datei von einem früheren Export auf demselben Stick löschen,
+        // sonst fragt der Stick beim Start weiter nach dem alten Passwort.
+        None => remove_old_accounts(&data).map_err(AppError::Io)?,
     }
     std::fs::write(target.join(portable::MARKER_FILE), marker_text(&exe_name.to_string_lossy()))
         .map_err(AppError::Io)?;
@@ -207,6 +210,21 @@ fn copy_plain(from: &Path, to: &Path) -> std::io::Result<()> {
             copy_plain(&entry.path(), &to.join(entry.file_name()))?;
         } else if kind.is_file() {
             std::fs::copy(entry.path(), to.join(entry.file_name()))?;
+        }
+    }
+    Ok(())
+}
+
+/// Account-Dateien (`accounts.json`, `accounts.json.*`) im Datenordner des Sticks löschen.
+fn remove_old_accounts(data: &Path) -> std::io::Result<()> {
+    let Ok(entries) = std::fs::read_dir(data) else {
+        return Ok(());
+    };
+    for entry in entries.flatten() {
+        let name = entry.file_name().to_string_lossy().to_string();
+        if (name == "accounts.json" || name.starts_with("accounts.json.")) && entry.path().is_file() {
+            std::fs::remove_file(entry.path())?;
+            info!("[Portable] Removed old account file {} from the stick", name);
         }
     }
     Ok(())
@@ -380,5 +398,19 @@ mod tests {
         assert!(skipped("accounts.json.unreadable-2026", &[]));
         assert!(skipped("Logs", &["logs".into()]));
         assert!(!skipped("launcher_config.json", &[]));
+    }
+
+    #[test]
+    fn export_without_account_removes_an_old_account_file() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("accounts.json"), "alt").unwrap();
+        std::fs::write(dir.path().join("accounts.json.tmp"), "alt").unwrap();
+        std::fs::write(dir.path().join("launcher_config.json"), "{}").unwrap();
+        remove_old_accounts(dir.path()).unwrap();
+        assert!(!dir.path().join("accounts.json").exists());
+        assert!(!dir.path().join("accounts.json.tmp").exists());
+        assert!(dir.path().join("launcher_config.json").exists());
+        // fehlender Ordner ist kein Fehler
+        remove_old_accounts(&dir.path().join("gibtsnicht")).unwrap();
     }
 }
