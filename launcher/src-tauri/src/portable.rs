@@ -47,14 +47,23 @@ pub fn data_dir(root: &Path) -> PathBuf {
     }
 }
 
-/// Ganz am Anfang von `main`: WebView-Daten (Einstellungen der Oberfläche) ebenfalls auf den
-/// Stick legen, damit der fremde PC nichts behält.
+/// Ganz am Anfang von `main`. Die WebView-Daten (nur Zwischenspeicher der Oberfläche) kommen
+/// in den Temp-Ordner des PCs, nicht auf den Stick: WebView2 verweigert Ordner auf vielen
+/// Sticks (FAT32/exFAT, Wechseldatenträger-Richtlinien an Schul-PCs) mit „Microsoft Edge hat
+/// keinen Lese- und Schreibzugriff auf sein Datenverzeichnis“. Ohne die Variable würde es
+/// `<exe-Ordner>\<name>.exe.WebView2` nehmen – also wieder den Stick.
 pub fn prepare_process() {
     if let Some(root) = root() {
         let _ = std::fs::create_dir_all(root);
         #[cfg(windows)]
-        std::env::set_var("WEBVIEW2_USER_DATA_FOLDER", root.join("webview"));
+        std::env::set_var("WEBVIEW2_USER_DATA_FOLDER", webview_dir());
     }
+}
+
+/// Lokaler WebView-Ordner der Stick-Version (im Temp-Ordner des angemeldeten Benutzers).
+#[cfg_attr(not(windows), allow(dead_code))]
+fn webview_dir() -> PathBuf {
+    std::env::temp_dir().join("SalamiClient-Stick").join("webview")
 }
 
 #[cfg(test)]

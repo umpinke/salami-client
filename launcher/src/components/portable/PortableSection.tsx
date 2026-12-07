@@ -17,6 +17,7 @@ import {
   type PortableExportResult,
   type PortableStatus,
 } from "../../services/portable-service";
+import { openLauncherDirectory } from "../../services/tauri-service";
 
 const inputClass =
   "w-full p-3 rounded-md bg-black/40 border border-[#ffffff20] text-white placeholder-white/40 font-minecraft focus:outline-none focus:ring-2 focus:ring-white/30";
@@ -146,6 +147,8 @@ export function PortableSection({ keywords }: { keywords: string[] }) {
           </div>
         )}
 
+        {!status?.portable && <BackToPcGuide />}
+
         {result && (
           <div className="rounded-md border border-[#ffffff20] bg-black/30 p-3 space-y-1">
             <p>{t("portable.export.result", { files: result.files, size: formatBytes(result.bytes) })}</p>
@@ -155,5 +158,34 @@ export function PortableSection({ keywords }: { keywords: string[] }) {
         )}
       </div>
     </SettingsSection>
+  );
+}
+
+/** Anleitung: Daten vom Stick zurück in eine normale Installation holen. */
+function BackToPcGuide() {
+  const { t } = useTranslation();
+  const steps = ["1", "2", "3", "4"];
+  return (
+    <details className="rounded-md border border-[#ffffff20] bg-black/30 p-3">
+      <summary className="cursor-pointer select-none flex items-center gap-2">
+        <Icon icon="solar:arrow-left-down-bold" className="w-5 h-5" />
+        {t("portable.back.title")}
+      </summary>
+      <ol className="mt-3 space-y-2 list-decimal pl-6">
+        {steps.map((n) => (
+          <li key={n}>{t(`portable.back.step${n}`)}</li>
+        ))}
+      </ol>
+      <div className="mt-3">
+        <Button
+          variant="secondary"
+          size="sm"
+          onClick={() => openLauncherDirectory().catch((err) => toast.error(portableError(err)))}
+        >
+          <Icon icon="solar:folder-open-bold" className="w-5 h-5 mr-2" />
+          {t("portable.back.open_folder")}
+        </Button>
+      </div>
+    </details>
   );
 }

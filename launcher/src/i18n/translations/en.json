@@ -2572,5 +2572,11 @@
   "portable.unlock.skip": "Continue without account",
   "portable.unlock.open": "Unlock",
   "portable.unlock.new": "Set new",
-  "portable.unlock.busy": "One moment …"
+  "portable.unlock.busy": "One moment …",
+  "portable.back.title": "Bring the stick back to this PC",
+  "portable.back.step1": "Close Salami Client completely (not just minimised).",
+  "portable.back.step2": "Press “Open data folder” below – or press Win + R, type %APPDATA%\\salamiclient\\SalamiClient and hit Enter.",
+  "portable.back.step3": "On the stick, select the contents of “Salami Client\\SalamiData”, drag them into that folder and confirm “Replace files”. Don't copy accounts.json and the webview folder.",
+  "portable.back.step4": "Start the launcher and sign in with Microsoft once more – the account on the stick is encrypted with the stick password and can't be read here. Profiles, modpacks, worlds and settings are back.",
+  "portable.back.open_folder": "Open data folder"
 }

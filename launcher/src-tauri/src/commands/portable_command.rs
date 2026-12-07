@@ -341,7 +341,14 @@ fn marker_text(exe_name: &str) -> String {
          Alle Einstellungen, Profile, Modpacks und Java liegen im Ordner \"{data}\" daneben;\r\n\
          auf dem PC wird nichts installiert.\r\n\
          \r\n\
-         Diese Datei nicht löschen – ohne sie startet der Launcher als normale Installation.\r\n",
+         Diese Datei nicht löschen – ohne sie startet der Launcher als normale Installation.\r\n\
+         \r\n\
+         Zurück auf einen PC mit installiertem Salami Client:\r\n\
+         1. Salami Client dort schließen.\r\n\
+         2. Win + R, %APPDATA%\\salamiclient\\SalamiClient eingeben, Enter.\r\n\
+         3. Den Inhalt von \"{data}\" hineinziehen und \"Dateien ersetzen\" wählen –\r\n\
+            aber ohne accounts.json und den Ordner webview.\r\n\
+         4. Launcher starten und einmal neu mit Microsoft anmelden.\r\n",
         data = portable::DATA_DIR
     )
 }

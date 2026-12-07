@@ -2567,5 +2567,11 @@
   "portable.unlock.skip": "Ohne Account weiter",
   "portable.unlock.open": "Entsperren",
   "portable.unlock.new": "Neu festlegen",
-  "portable.unlock.busy": "Einen Moment …"
+  "portable.unlock.busy": "Einen Moment …",
+  "portable.back.title": "Vom Stick zurück auf diesen PC holen",
+  "portable.back.step1": "Salami Client schließen (ganz beenden, nicht nur minimieren).",
+  "portable.back.step2": "Hier unten „Datenordner öffnen“ drücken – oder Win + R, %APPDATA%\\salamiclient\\SalamiClient eingeben und Enter.",
+  "portable.back.step3": "Auf dem Stick den Inhalt von „Salami Client\\SalamiData“ markieren und in diesen Ordner ziehen, „Dateien ersetzen“ bestätigen. Nicht mitkopieren: accounts.json und den Ordner webview.",
+  "portable.back.step4": "Launcher starten und einmal neu mit Microsoft anmelden – der Account auf dem Stick ist mit dem Stick-Passwort verschlüsselt und hier nicht lesbar. Profile, Modpacks, Welten und Einstellungen sind wieder da.",
+  "portable.back.open_folder": "Datenordner öffnen"
 }
