@@ -1,33 +1,115 @@
 package dev.salamiclient.capes.art;
 
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
+import java.io.InputStream;
+
 /**
- * Winterlandschaft (Weihnachts-Quest 2026): verschneite Berge und Tannen unter dem Vollmond,
- * eine Hütte mit warmem Licht, ein geschmückter Baum mit blinkenden Kugeln – und es schneit.
+ * Winterlandschaft (Weihnachts-Quest 2026): ein fein gemaltes Bild – Polarlicht über
+ * verschneiten Bergen, Blockhütte, geschmückter Baum, Schneemann, Reh – als Grundlage
+ * ({@code assets/salami/textures/cape/winter_art.png}, 640x1024 = Außenseite in „4K“).
+ * Darüber wird gerechnet, was sich bewegt: Schneefall, funkelnde Sterne, wogendes Polarlicht,
+ * flackernde Fenster, blinkende Lichterkette und Glitzern im Schnee.
+ *
+ * <p>Die Stellen im Bild (Fenster, Baum …) stehen unten als Konstanten; wer das Bild
+ * austauscht, muss sie anpassen.
  */
 final class WinterCape extends CapeDesign {
-	private static final int[] SKY = {0x060b22, 0x0f1d44, 0x22406e, 0x5577a8};
-	private static final int[] SNOW = {0xf4f8ff, 0xd8e4f6, 0xa9bddb};
-	private static final int PINE = 0x0f3324;
-	private static final int PINE_FAR = 0x24465a;
-	/** Tannen: x, Fuß (y), Höhe, 1 = vorn (dunkel, mit Schnee), 0 = hinten. */
-	private static final double[] PINES = {
-		0.06, 1.24, 0.20, 0,
-		0.17, 1.22, 0.15, 0,
-		0.70, 1.20, 0.17, 0,
-		0.80, 1.22, 0.22, 0,
-		0.93, 1.24, 0.16, 0,
-		0.02, 1.47, 0.34, 1,
-		0.92, 1.45, 0.30, 1,
+	private static final String ART = "/assets/salami/textures/cape/winter_art.png";
+	private static final int[] SKY = {0x060b22, 0x0f1d44, 0x22406e, 0xd8e4f6};
+	/** Fenster und Laterne der Hütte: x, y, Radius des Scheins. */
+	private static final double[] LIGHTS = {
+		0.605, 0.656, 0.05,
+		0.456, 0.807, 0.06,
+		0.696, 0.797, 0.07,
+		0.844, 0.797, 0.07,
+		0.501, 0.807, 0.04,
 	};
-	/** Geschmückter Baum: x, Fuß, Höhe. */
-	private static final double[] XMAS = {0.36, 1.46, 0.36};
-	private static final int[] BAUBLES = {0xff3b3b, 0xffd23b, 0x3bb2ff, 0xff7ad9};
+	/** Geschmückter Baum: links, oben, rechts, unten; Stern auf der Spitze: x, y. */
+	private static final double[] TREE = {0.03, 0.52, 0.40, 1.03};
+	private static final double[] TOP_STAR = {0.204, 0.542};
 
-	private final Drift far = new Drift(70, 1225, 0.006, 0.012, 0.03, false);
-	private final Drift near = new Drift(26, 2412, 0.015, 0.026, 0.06, false);
+	/** Das Bild in halbierten Stufen (für kleine Auflösungen), je Stufe {Breite, Höhe, Pixel …}. */
+	private static final int[][] MIPS = load();
+
+	private final Drift far = new Drift(80, 1225, 0.004, 0.009, 0.03, false);
+	private final Drift near = new Drift(24, 2412, 0.012, 0.022, 0.06, false);
 
 	WinterCape() {
 		super("winter", 48, 83);
+	}
+
+	private static int[][] load() {
+		try (InputStream in = WinterCape.class.getResourceAsStream(ART)) {
+			if (in == null) {
+				return null;
+			}
+			BufferedImage image = ImageIO.read(in);
+			int w = image.getWidth();
+			int h = image.getHeight();
+			int[] level = new int[2 + w * h];
+			level[0] = w;
+			level[1] = h;
+			image.getRGB(0, 0, w, h, level, 2, w);
+			java.util.List<int[]> mips = new java.util.ArrayList<>();
+			mips.add(level);
+			while (w >= 40 && w % 2 == 0 && h % 2 == 0) {
+				int[] half = new int[2 + (w / 2) * (h / 2)];
+				half[0] = w / 2;
+				half[1] = h / 2;
+				for (int y = 0; y < h / 2; y++) {
+					for (int x = 0; x < w / 2; x++) {
+						int o = 2 + y * 2 * w + x * 2;
+						half[2 + y * (w / 2) + x] = average(level[o], level[o + 1], level[o + w], level[o + w + 1]);
+					}
+				}
+				mips.add(half);
+				level = half;
+				w /= 2;
+				h /= 2;
+			}
+			return mips.toArray(new int[0][]);
+		} catch (Exception | LinkageError e) {
+			return null;
+		}
+	}
+
+	private static int average(int a, int b, int c, int d) {
+		int r = ((a >> 16 & 255) + (b >> 16 & 255) + (c >> 16 & 255) + (d >> 16 & 255) + 2) >> 2;
+		int g = ((a >> 8 & 255) + (b >> 8 & 255) + (c >> 8 & 255) + (d >> 8 & 255) + 2) >> 2;
+		int bl = ((a & 255) + (b & 255) + (c & 255) + (d & 255) + 2) >> 2;
+		return r << 16 | g << 8 | bl;
+	}
+
+	/** Farbe des Bildes an (x 0..1, y 0..1,6), weich zwischen den Pixeln; {@code px} wählt die Stufe. */
+	private static void sample(Rgb out, double x, double y, double px) {
+		int pick = 0;
+		while (pick + 1 < MIPS.length && 1.5 / MIPS[pick][0] < px) {
+			pick++;
+		}
+		int[] m = MIPS[pick];
+		int w = m[0];
+		int h = m[1];
+		// der Flügel reicht links über das Bild hinaus: dort gespiegelt weitermalen statt zu verschmieren
+		double fx = Math.max(0, Math.min(w - 1.001, Art.clamp01(Math.abs(x)) * w - 0.5));
+		double fy = Math.max(0, Math.min(h - 1.001, Art.clamp01(y / HEIGHT) * h - 0.5));
+		int ix = (int) fx;
+		int iy = (int) fy;
+		double ax = fx - ix;
+		double ay = fy - iy;
+		int o = 2 + iy * w + ix;
+		int a = m[o];
+		int b = m[o + 1];
+		int c = m[o + w];
+		int d = m[o + w + 1];
+		double wa = (1 - ax) * (1 - ay);
+		double wb = ax * (1 - ay);
+		double wc = (1 - ax) * ay;
+		double wd = ax * ay;
+		out.set(
+			((a >> 16 & 255) * wa + (b >> 16 & 255) * wb + (c >> 16 & 255) * wc + (d >> 16 & 255) * wd) / 255,
+			((a >> 8 & 255) * wa + (b >> 8 & 255) * wb + (c >> 8 & 255) * wc + (d >> 8 & 255) * wd) / 255,
+			((a & 255) * wa + (b & 255) * wb + (c & 255) * wc + (d & 255) * wd) / 255);
 	}
 
 	@Override
@@ -42,54 +124,12 @@ final class WinterCape extends CapeDesign {
 
 	@Override
 	protected void shade(Rgb out, int face, double x, double y, double t, double px, double[] pre) {
-		out.ramp(SKY, y / 1.2);
-		if (y < 0.95) {
-			out.add(0xe6eeff, Art.star(x, y, 14, t, 0.45, 77) * 0.8);
-		}
-		// Vollmond mit Hof
-		double mx = x - 0.72;
-		double my = y - 0.26;
-		double moon = Math.sqrt(mx * mx + my * my) - 0.095;
-		out.add(0xbcd2ff, Math.exp(-Math.max(0, moon) / 0.12) * 0.35);
-		out.mix(0xf6f3e6, Art.cover(moon, px) * (0.9 - 0.12 * Art.fbm(x * 14, y * 14, 3, 5)));
-
-		// ferne Berge mit Schneekappen
-		double peaks = Math.abs(Art.fract(x * 2.6 + 0.35) - 0.5) * 0.34;
-		double ridge = 0.66 + peaks + 0.10 * Art.fbm(x * 4.2 + 1.3, 0.7, 4, 31);
-		double mountain = Art.cover(ridge - y, px);
-		if (mountain > 0) {
-			double cap = Art.smooth(0.10, 0.03, y - ridge - 0.05 * Art.noise(x * 12, 1, 32));
-			double side = Art.fract(x * 2.6 + 0.35) < 0.5 ? 1.0 : 0.78;
-			out.mix(0x1b2d52, mountain);
-			out.mix(0xd2e0f5, mountain * cap * 0.9 * side);
-			out.mul(1 - 0.12 * mountain * (1 - side));
-		}
-
-		// Schneehügel hinten mit Tannen
-		double hill = 1.20 - 0.06 * Math.sin(x * 5.0 + 0.8) - 0.03 * Art.fbm(x * 5, 2, 3, 33);
-		for (int i = 0; i < PINES.length; i += 4) {
-			if (PINES[i + 3] == 0) {
-				pine(out, x, y, px, PINES[i], PINES[i + 1], PINES[i + 2], PINE_FAR, 0.55);
-			}
-		}
-		out.mixRamp(SNOW, 0.35 + (y - hill) * 2.5, Art.cover(hill - y, px));
-
-		// Hütte mit Licht im Fenster
-		cabin(out, x, y, px, t);
-
-		// vorderer Schnee
-		double front = 1.42 - 0.04 * Math.sin(x * 3.7 + 2.1) - 0.02 * Art.fbm(x * 7, 4, 3, 34);
-		for (int i = 0; i < PINES.length; i += 4) {
-			if (PINES[i + 3] == 1) {
-				pine(out, x, y, px, PINES[i], PINES[i + 1], PINES[i + 2], PINE, 0.9);
-			}
-		}
-		xmasTree(out, x, y, px, t);
-		double snowFront = Art.cover(front - y, px);
-		out.mixRamp(SNOW, (y - front) * 1.8 + 0.05 * Art.fbm(x * 20, y * 20, 2, 35), snowFront);
-		// Glitzern im Schnee
-		if (snowFront > 0.5) {
-			out.add(0xffffff, Art.star(x, y, 40, t, 0.12, 36) * 0.6);
+		if (MIPS == null) {
+			// Bild fehlt (sollte nie vorkommen): schlichter Nachthimmel über Schnee
+			out.ramp(SKY, y / HEIGHT);
+		} else {
+			sample(out, x, y, px);
+			animate(out, x, y, t);
 		}
 
 		// Schneefall
@@ -102,102 +142,57 @@ final class WinterCape extends CapeDesign {
 				continue;
 			}
 			double d = Math.sqrt(dx * dx + dy * dy) - size * 0.55;
-			double strength = i < far.count ? 0.75 : 0.95;
-			out.add(0xcfe0ff, Art.glow(Math.max(0, d), size * 0.5) * 0.15 * strength);
+			double strength = i < far.count ? 0.7 : 0.92;
+			out.add(0xcfe0ff, Art.glow(Math.max(0, d), size * 0.5) * 0.12 * strength);
 			out.mix(0xffffff, Art.cover(d, px) * strength);
 		}
-		trim(out, face, x, y, px, 0xe8f2ff, 0.6);
+		trim(out, face, x, y, px, 0xe8f2ff, 0.3);
 	}
 
-	/** Tanne in Stufen; {@code snow} = wie viel Schnee auf den Ästen liegt. */
-	private static void pine(Rgb out, double x, double y, double px, double cx, double foot, double height, int color, double snow) {
-		double top = foot - height;
-		double v = (y - top) / height;
-		if (v < 0 || v > 1.12 || Math.abs(x - cx) > height * 0.5) {
-			return;
-		}
-		if (v > 0.9) {
-			out.mix(0x2b1a12, Art.cover(Math.abs(x - cx) - height * 0.05, px));
-			return;
-		}
-		double tier = Art.fract(v * 3.2);
-		double half = height * 0.36 * (0.25 + 0.75 * v / 0.9) * (0.45 + 0.55 * tier);
-		double d = Math.abs(x - cx) - half;
-		double cover = Art.cover(d, px);
-		out.mix(color, cover);
-		out.mix(0xeef4ff, cover * snow * Art.smooth(0.3, 0.0, tier) * Art.smooth(-half, -half * 0.2, -Math.abs(x - cx)));
-	}
-
-	/** Der geschmückte Baum vorn: Kugeln blinken nacheinander, oben ein Stern. */
-	private static void xmasTree(Rgb out, double x, double y, double px, double t) {
-		double cx = XMAS[0];
-		double foot = XMAS[1];
-		double height = XMAS[2];
-		pine(out, x, y, px, cx, foot, height, 0x14402a, 0.7);
-		double top = foot - height;
-		for (int i = 0; i < 14; i++) {
-			double v = 0.2 + 0.68 * Art.rnd(i, 1, 91);
-			double half = height * 0.36 * (0.25 + 0.75 * v / 0.9) * 0.8;
-			double bx = cx + (Art.rnd(i, 2, 91) * 2 - 1) * half;
-			double by = top + v * height;
-			double d = Math.hypot(x - bx, y - by) - 0.012;
-			if (d > 0.05) {
-				continue;
+	/** Alles, was sich im Bild bewegt – erkannt an Ort und Farbe der Pixel. */
+	private static void animate(Rgb out, double x, double y, double t) {
+		double lum = 0.3 * out.r + 0.6 * out.g + 0.1 * out.b;
+		if (y < 0.44) {
+			// Polarlicht wogt: grüne/türkise Schleier werden wellenweise heller
+			double aurora = Art.smooth(0.12, 0.38, out.g - out.r);
+			if (aurora > 0) {
+				double wave = Math.sin(Art.TAU * (t - x * 1.3 + 0.25 * Math.sin(y * 9)));
+				double wave2 = Math.sin(Art.TAU * (2 * t + x * 2.1 + y * 1.7));
+				out.mul(1 + aurora * (0.22 * wave + 0.10 * wave2));
 			}
-			int color = BAUBLES[i % BAUBLES.length];
-			double blink = 0.55 + 0.45 * Math.sin(Art.TAU * (t * 2 + i * 0.27));
-			out.add(color, Art.glow(Math.max(0, d), 0.012) * 0.35 * blink);
-			out.mix(color, Art.cover(d, px));
-			out.add(0xffffff, Art.cover(d + 0.006, px) * 0.4 * blink);
+			// zusätzliche funkelnde Sterne im dunklen Himmel
+			if (y < 0.32 && lum < 0.3) {
+				out.add(0xe6eeff, Art.star(x, y, 30, t, 0.3, 77) * 0.7);
+			}
 		}
-		// Stern auf der Spitze
-		double sx = x - cx;
-		double sy = y - (top - 0.015);
-		double r = Math.hypot(sx, sy);
-		double arms = 0.6 + 0.4 * Math.cos(5 * Math.atan2(sx, -sy));
-		double shine = 0.75 + 0.25 * Math.sin(Art.TAU * t * 2);
-		out.add(0xffe27a, Art.glow(r, 0.03) * 0.5 * shine);
-		out.mix(0xffd84a, Art.cover(r - 0.03 * arms, px));
-	}
-
-	/** Holzhütte mit verschneitem Dach und warm leuchtendem Fenster. */
-	private static void cabin(Rgb out, double x, double y, double px, double t) {
-		double cx = 0.62;
-		double base = 1.25;
-		double w = 0.11;
-		double h = 0.08;
-		double wall = Math.max(Math.abs(x - cx) - w, Math.max(y - base, base - h - y));
-		// Licht fällt auf den Schnee vor der Hütte
-		double flicker = 0.9 + 0.1 * Math.sin(Art.TAU * t * 3) * Math.sin(Art.TAU * t * 5 + 1);
-		out.add(0xffb24a, Math.exp(-Math.hypot(x - cx - 0.03, (y - base - 0.02) * 2.2) / 0.07) * 0.25 * flicker);
-		out.mix(0x5a3220, Art.cover(wall, px));
-		if (wall < 0) {
-			double plank = Art.fract((y - base) / 0.022);
-			out.mul(0.85 + 0.15 * Art.smooth(0.0, 0.2, plank));
+		// Fenster und Laterne flackern warm
+		double warm = Art.clamp01((out.r - out.b) * 2.2);
+		if (warm > 0 && y > 0.58 && y < 0.92 && x > 0.36) {
+			double flicker = Math.sin(Art.TAU * t * 3) * Math.sin(Art.TAU * t * 5 + 1);
+			double near = 0;
+			for (int i = 0; i < LIGHTS.length; i += 3) {
+				double d = Math.hypot(x - LIGHTS[i], y - LIGHTS[i + 1]);
+				near = Math.max(near, Math.exp(-d / LIGHTS[i + 2]));
+			}
+			out.mul(1 + warm * near * (0.10 + 0.16 * flicker));
+			out.add(0xffb24a, warm * near * 0.06 * (1 + flicker));
 		}
-		// Fenster
-		double win = Math.max(Math.abs(x - cx - 0.035) - 0.025, Math.abs(y - base + 0.045) - 0.02);
-		out.add(0xffc860, Art.glow(Math.max(0, win), 0.02) * 0.4 * flicker);
-		out.mix(0xffcf6a, Art.cover(win, px) * flicker);
-		out.mix(0x3a2014, Art.cover(Math.min(Math.abs(x - cx - 0.035), Math.abs(y - base + 0.045)) - 0.003, px) * Art.cover(win, px));
-		// Tür
-		double door = Math.max(Math.abs(x - cx + 0.05) - 0.018, Math.max(y - base, base - 0.055 - y));
-		out.mix(0x2e190f, Art.cover(door, px));
-		// Dach mit Schnee
-		double roofTop = base - h - 0.07;
-		double roof = Math.max(y - (base - h + 0.01), (Math.abs(x - cx) - (w + 0.025)) + (base - h + 0.01 - y) * ((w + 0.025) / 0.08));
-		roof = Math.max(roof, roofTop - y);
-		out.mix(0x3a2014, Art.cover(roof, px));
-		out.mix(0xf2f6ff, Art.cover(roof + 0.008, px) * Art.smooth(base - h + 0.005, base - h - 0.02, y));
-		// Schornstein mit Rauch
-		double chimney = Math.max(Math.abs(x - cx - 0.06) - 0.012, Math.max(y - (base - h - 0.02), base - h - 0.085 - y));
-		out.mix(0x4a2a1c, Art.cover(chimney, px));
-		for (int i = 0; i < 3; i++) {
-			double phase = Art.fract(t + i / 3.0);
-			double rx = cx + 0.06 + 0.03 * phase + 0.01 * Math.sin(Art.TAU * (phase * 2 + i));
-			double ry = base - h - 0.1 - phase * 0.22;
-			double d = Math.hypot(x - rx, y - ry) - (0.012 + 0.025 * phase);
-			out.mix(0xb8c4d8, Art.cover(d, px * 4) * 0.35 * (1 - phase));
+		// Lichterkette und Kugeln am Baum blinken nacheinander
+		if (x > TREE[0] && x < TREE[2] && y > TREE[1] && y < TREE[3]) {
+			double light = Art.smooth(0.55, 0.85, out.r) * Art.smooth(0.45, 0.7, out.g) * Art.smooth(0.0, 0.25, out.r - out.b);
+			if (light > 0) {
+				int cx = (int) Math.floor(x * 45);
+				int cy = (int) Math.floor(y * 45);
+				double blink = Math.sin(Art.TAU * (t * 2 + Art.rnd(cx, cy, 91)));
+				out.mul(1 - light * 0.35 * (0.5 - 0.5 * blink));
+				out.add(0xfff0b0, light * 0.25 * Math.max(0, blink));
+			}
+			double star = Math.hypot(x - TOP_STAR[0], y - TOP_STAR[1]);
+			out.add(0xffe27a, Art.glow(star, 0.035) * 0.35 * (0.5 + 0.5 * Math.sin(Art.TAU * t * 2)));
+		}
+		// Glitzern im Schnee
+		if (y > 0.9 && lum > 0.72 && out.b > out.r) {
+			out.add(0xffffff, Art.star(x, y, 48, t, 0.14, 36) * 0.8);
 		}
 	}
 }

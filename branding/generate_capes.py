@@ -239,6 +239,8 @@ def elytra_wing_shape(img: Image.Image, outline) -> Image.Image:
 
 
 ART = ROOT / "mod/src/main/java/dev/salamiclient/capes/art"
+# Bilder, die ein Motiv als Grundlage lädt (Winter-Cape), liegen bei den Mod-Ressourcen
+RESOURCES = ROOT / "mod/src/main/resources"
 ANIMATION_INFO = ROOT / "launcher/src/components/salami-capes/animated-capes.json"
 # Launcher-Vorschau: große Frames (ganzer Ausschnitt, 3D-Vorschau) und kleine (nur Außenseite, Karten)
 SHEET_SCALE, SHEET_COLUMNS = 12, 8
@@ -266,7 +268,7 @@ def animated() -> None:
         sources = [str(p) for p in sorted(ART.glob("*.java"))] + [str(ROOT / "branding/CapeExport.java")]
         subprocess.run([jdk_tool("javac"), "-encoding", "UTF-8", "-d", str(classes), *sources], check=True)
         subprocess.run(
-            [jdk_tool("java"), "-cp", str(classes), "CapeExport", "frames", str(out),
+            [jdk_tool("java"), "-cp", os.pathsep.join((str(classes), str(RESOURCES))), "CapeExport", "frames", str(out),
              str(SHEET_SCALE), str(SHEET_COLUMNS), str(FACE_SCALE), str(FACE_COLUMNS)],
             check=True, stdout=subprocess.DEVNULL,
         )

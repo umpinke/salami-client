@@ -53,10 +53,16 @@ public final class CapeExport {
 		}
 	}
 
-	private static void frames(File dir, int scale, int columns, int faceScale, int faceColumns) throws IOException {
+	/** Motive mit feinen Details bekommen eine schärfere Vorschau: Name → {scale, scale klein}. */
+	private static final java.util.Map<String, int[]> DETAILED = java.util.Map.of("winter", new int[] {18, 20});
+
+	private static void frames(File dir, int baseScale, int columns, int baseFaceScale, int faceColumns) throws IOException {
 		dir.mkdirs();
 		StringBuilder json = new StringBuilder();
 		for (CapeDesign design : CapeDesigns.all()) {
+			int[] detailed = DETAILED.get(design.name);
+			int scale = detailed != null ? detailed[0] : baseScale;
+			int faceScale = detailed != null ? detailed[1] : baseFaceScale;
 			int w = CapeRaster.width(scale);
 			int h = CapeRaster.height(scale);
 			BufferedImage atlas = new BufferedImage(w * columns, h * rows(design, columns), BufferedImage.TYPE_INT_ARGB);
@@ -82,11 +88,12 @@ public final class CapeExport {
 			ImageIO.write(faces, "png", new File(dir, design.name + ".face.png"));
 			json.append(json.isEmpty() ? "" : ",\n")
 				.append("    \"").append(design.name).append("\": {\"frames\": ").append(design.frames)
-				.append(", \"frameMs\": ").append(design.frameMs).append("}");
+				.append(", \"frameMs\": ").append(design.frameMs)
+				.append(detailed != null ? ", \"sheetScale\": " + scale + ", \"faceScale\": " + faceScale : "").append("}");
 			System.out.println(design.name);
 		}
-		String head = "{\n  \"sheet\": {\"scale\": " + scale + ", \"columns\": " + columns + "},\n"
-			+ "  \"face\": {\"scale\": " + faceScale + ", \"columns\": " + faceColumns + "},\n  \"capes\": {\n";
+		String head = "{\n  \"sheet\": {\"scale\": " + baseScale + ", \"columns\": " + columns + "},\n"
+			+ "  \"face\": {\"scale\": " + baseFaceScale + ", \"columns\": " + faceColumns + "},\n  \"capes\": {\n";
 		java.nio.file.Files.writeString(new File(dir, "capes.json").toPath(), head + json + "\n  }\n}\n");
 	}
 

@@ -11,6 +11,6 @@
     "sakura": {"frames": 36, "frameMs": 83},
     "storm": {"frames": 40, "frameMs": 50},
     "dragon": {"frames": 32, "frameMs": 62},
-    "winter": {"frames": 48, "frameMs": 83}
+    "winter": {"frames": 48, "frameMs": 83, "sheetScale": 18, "faceScale": 20}
   }
 }
