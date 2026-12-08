@@ -189,6 +189,7 @@ final class WerkbankItems {
 			case "item_physics" -> Items.SLIME_BALL;
 			case "light_level" -> Items.REDSTONE_TORCH;
 			case "live_tracker" -> Items.RECOVERY_COMPASS;
+			case "custom_sky" -> Items.SUNFLOWER;
 			case "low_fire" -> Items.FIRE_CHARGE;
 			case "minime" -> Items.TOTEM_OF_UNDYING;
 			case "motion_blur" -> Items.PHANTOM_MEMBRANE;

@@ -1,0 +1,131 @@
+package dev.salamiclient.mixin;
+
+import com.mojang.blaze3d.buffers.GpuBuffer;
+//? if >=26.3 {
+/*import com.llamalad7.mixinextras.sugar.Local;
+import com.mojang.renderpearl.api.commands.RenderPass;
+*///?}
+import dev.salamiclient.modules.visual.CustomSkyModule;
+import dev.salamiclient.render.SkyBox;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.SkyRenderer;
+import net.minecraft.client.renderer.texture.AbstractTexture;
+import net.minecraft.resources.Identifier;
+import org.spongepowered.asm.mixin.Final;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Mutable;
+import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+/**
+ * Custom Sky: statt der einfarbigen Himmelsscheibe ein Würfel mit einem Bild. Gezeichnet mit
+ * Minecrafts eigenem Code für den End-Himmel – dafür werden dessen Würfel und Bild für den Aufruf
+ * ausgetauscht. So bleibt alles, was sich zwischen den Versionen ändert (Render-Pass, Pipeline,
+ * Uniforms), bei Minecraft.
+ */
+@Mixin(SkyRenderer.class)
+public abstract class SkyRendererMixin {
+	@Shadow @Final @Mutable private GpuBuffer endSkyBuffer;
+	//? if >=1.21.11 {
+	@Shadow @Final @Mutable private AbstractTexture endSkyTexture;
+	//?} else
+	/*@Shadow private AbstractTexture endSkyTexture;*/
+
+	//? if >=26.3 {
+	/*@Shadow private void renderEndSky(RenderPass renderPass) {}
+
+	// Bilder und Würfel vor dem Render-Pass bereitstellen: solange er offen ist, darf nichts auf die
+	// Grafikkarte geladen werden (das erste Zeichnen eines Himmels lädt sein Bild)
+	@Inject(method = "render", at = @At("HEAD"))
+	private void salami$prepareCustomSky(CallbackInfo ci) {
+		if (CustomSkyModule.active()) {
+			Minecraft.getInstance().getTextureManager().getTexture(CustomSkyModule.nightTexture());
+			Minecraft.getInstance().getTextureManager().getTexture(CustomSkyModule.dayTexture());
+			SkyBox.buffer(1.0F);
+			SkyBox.buffer(CustomSkyModule.dayAmount());
+		}
+	}
+
+	@Inject(method = "renderSkyDisc", at = @At("HEAD"), cancellable = true)
+	private void salami$customSky(CallbackInfo ci, @Local(argsOnly = true) RenderPass renderPass) {
+		if (!CustomSkyModule.active()) {
+			return;
+		}
+		float day = CustomSkyModule.dayAmount();
+		GpuBuffer buffer = endSkyBuffer;
+		AbstractTexture texture = endSkyTexture;
+		try {
+			if (day < 1.0F) {
+				salami$use(CustomSkyModule.nightTexture(), 1.0F);
+				renderEndSky(renderPass);
+			}
+			if (day > 0.0F) {
+				salami$use(CustomSkyModule.dayTexture(), day);
+				renderEndSky(renderPass);
+			}
+		} finally {
+			endSkyBuffer = buffer;
+			endSkyTexture = texture;
+		}
+		ci.cancel();
+	}
+	*///?} else {
+	@Shadow public abstract void renderEndSky();
+
+	// ohne die Parameter der Scheibe – Farbe als drei Zahlen (1.21.10) oder als eine
+	@Inject(method = "renderSkyDisc", at = @At("HEAD"), cancellable = true)
+	private void salami$customSky(CallbackInfo ci) {
+		if (!CustomSkyModule.active()) {
+			return;
+		}
+		float day = CustomSkyModule.dayAmount();
+		GpuBuffer buffer = endSkyBuffer;
+		AbstractTexture texture = endSkyTexture;
+		try {
+			if (day < 1.0F) {
+				salami$use(CustomSkyModule.nightTexture(), 1.0F);
+				renderEndSky();
+			}
+			if (day > 0.0F) {
+				salami$use(CustomSkyModule.dayTexture(), day);
+				renderEndSky();
+			}
+		} finally {
+			endSkyBuffer = buffer;
+			endSkyTexture = texture;
+		}
+		ci.cancel();
+	}
+	//?}
+
+	@Unique
+	private void salami$use(Identifier image, float alpha) {
+		endSkyTexture = Minecraft.getInstance().getTextureManager().getTexture(image);
+		endSkyBuffer = SkyBox.buffer(alpha);
+	}
+
+	/** Die dunkle Scheibe unter dem Horizont würde den unteren Teil des Bilds verdecken. */
+	@Inject(method = "renderDarkDisc", at = @At("HEAD"), cancellable = true)
+	private void salami$noDarkDisc(CallbackInfo ci) {
+		if (CustomSkyModule.active()) {
+			ci.cancel();
+		}
+	}
+
+	@Inject(method = "renderStars", at = @At("HEAD"), cancellable = true)
+	private void salami$noStars(CallbackInfo ci) {
+		if (CustomSkyModule.hidesStars()) {
+			ci.cancel();
+		}
+	}
+
+	@Inject(method = {"renderSun", "renderMoon"}, at = @At("HEAD"), cancellable = true)
+	private void salami$noSunAndMoon(CallbackInfo ci) {
+		if (CustomSkyModule.hidesSunAndMoon()) {
+			ci.cancel();
+		}
+	}
+}

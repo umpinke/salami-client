@@ -80,6 +80,7 @@ import dev.salamiclient.modules.visual.ArmorHudModule;
 import dev.salamiclient.modules.visual.BlockOutlineModule;
 import dev.salamiclient.modules.visual.ComboCounterModule;
 import dev.salamiclient.modules.visual.CrosshairModule;
+import dev.salamiclient.modules.visual.CustomSkyModule;
 import dev.salamiclient.modules.visual.InfoHudModule;
 import dev.salamiclient.modules.visual.ItemCounterModule;
 import dev.salamiclient.modules.visual.LiveTrackerModule;
@@ -228,6 +229,7 @@ public final class SalamiClient implements ClientModInitializer {
 		modules.register(new SideShieldModule());
 		modules.register(new HideArmorModule());
 		modules.register(new LowFireModule());
+		modules.register(new CustomSkyModule());
 		modules.register(new NoHurtCamModule());
 		modules.register(new HitColorModule());
 		modules.register(new HitboxModule());
