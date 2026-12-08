@@ -32,7 +32,7 @@ public final class SkyBox {
 	private static final float FACE_PIXELS = 512.0F;
 
 	/** Je Seite: Mitte, rechts, oben – von innen gesehen. */
-	private static final float[][] FACES = {
+	static final float[][] FACES = {
 		{0, 0, -1, 1, 0, 0, 0, 1, 0},
 		{1, 0, 0, 0, 0, 1, 0, 1, 0},
 		{0, 0, 1, -1, 0, 0, 0, 1, 0},

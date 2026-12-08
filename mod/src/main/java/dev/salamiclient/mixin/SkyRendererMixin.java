@@ -34,6 +34,18 @@ public abstract class SkyRendererMixin {
 	//?} else
 	/*@Shadow private AbstractTexture endSkyTexture;*/
 
+	/** Was dieser Frame zeichnet – einmal bestimmt, bevor gezeichnet wird (das eigene Bild lädt dabei). */
+	@Unique private Identifier salami$day;
+	@Unique private Identifier salami$night;
+	@Unique private float salami$amount;
+
+	@Unique
+	private void salami$prepare() {
+		salami$amount = CustomSkyModule.dayAmount();
+		salami$day = CustomSkyModule.dayTexture();
+		salami$night = CustomSkyModule.nightTexture();
+	}
+
 	//? if >=26.3 {
 	/*@Shadow private void renderEndSky(RenderPass renderPass) {}
 
@@ -42,28 +54,28 @@ public abstract class SkyRendererMixin {
 	@Inject(method = "render", at = @At("HEAD"))
 	private void salami$prepareCustomSky(CallbackInfo ci) {
 		if (CustomSkyModule.active()) {
-			Minecraft.getInstance().getTextureManager().getTexture(CustomSkyModule.nightTexture());
-			Minecraft.getInstance().getTextureManager().getTexture(CustomSkyModule.dayTexture());
+			salami$prepare();
+			Minecraft.getInstance().getTextureManager().getTexture(salami$night);
+			Minecraft.getInstance().getTextureManager().getTexture(salami$day);
 			SkyBox.buffer(1.0F);
-			SkyBox.buffer(CustomSkyModule.dayAmount());
+			SkyBox.buffer(salami$amount);
 		}
 	}
 
 	@Inject(method = "renderSkyDisc", at = @At("HEAD"), cancellable = true)
 	private void salami$customSky(CallbackInfo ci, @Local(argsOnly = true) RenderPass renderPass) {
-		if (!CustomSkyModule.active()) {
+		if (!CustomSkyModule.active() || salami$day == null) {
 			return;
 		}
-		float day = CustomSkyModule.dayAmount();
 		GpuBuffer buffer = endSkyBuffer;
 		AbstractTexture texture = endSkyTexture;
 		try {
-			if (day < 1.0F) {
-				salami$use(CustomSkyModule.nightTexture(), 1.0F);
+			if (salami$amount < 1.0F) {
+				salami$use(salami$night, 1.0F);
 				renderEndSky(renderPass);
 			}
-			if (day > 0.0F) {
-				salami$use(CustomSkyModule.dayTexture(), day);
+			if (salami$amount > 0.0F) {
+				salami$use(salami$day, salami$amount);
 				renderEndSky(renderPass);
 			}
 		} finally {
@@ -81,16 +93,16 @@ public abstract class SkyRendererMixin {
 		if (!CustomSkyModule.active()) {
 			return;
 		}
-		float day = CustomSkyModule.dayAmount();
+		salami$prepare();
 		GpuBuffer buffer = endSkyBuffer;
 		AbstractTexture texture = endSkyTexture;
 		try {
-			if (day < 1.0F) {
-				salami$use(CustomSkyModule.nightTexture(), 1.0F);
+			if (salami$amount < 1.0F) {
+				salami$use(salami$night, 1.0F);
 				renderEndSky();
 			}
-			if (day > 0.0F) {
-				salami$use(CustomSkyModule.dayTexture(), day);
+			if (salami$amount > 0.0F) {
+				salami$use(salami$day, salami$amount);
 				renderEndSky();
 			}
 		} finally {

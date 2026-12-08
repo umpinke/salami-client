@@ -6,6 +6,7 @@ import dev.salamiclient.module.Module;
 import dev.salamiclient.setting.BoolSetting;
 import dev.salamiclient.setting.ColorSetting;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
 
@@ -78,6 +79,27 @@ public final class OverlayModule extends Module {
 			return 0;
 		}
 		return Objects.hash(m.gui.isOn(), m.guiColor.argb(), m.ores.isOn(), m.glass.isOn()) | 1;
+	}
+
+	/** Minecrafts Farbe für Beschriftungen in Fenstern. */
+	private static final int LABEL = 0xFF404040;
+
+	/**
+	 * Für {@code ContainerTextMixin}: Auf einem dunkel eingefärbten Fenster ist die dunkelgraue Schrift
+	 * kaum zu lesen – dort fast weiß. Nur in Fenstern mit Inventar und nur genau diese eine Farbe.
+	 */
+	public static int windowText(int color) {
+		OverlayModule m = instance;
+		if (color != LABEL || m == null || !m.isEnabled() || !m.gui.isOn()) {
+			return color;
+		}
+		Minecraft mc = Minecraft.getInstance();
+		if (!(mc.screen instanceof AbstractContainerScreen<?>)) {
+			return color;
+		}
+		int tint = m.guiColor.argb();
+		float light = (ARGB.red(tint) * 0.299F + ARGB.green(tint) * 0.587F + ARGB.blue(tint) * 0.114F) / 255.0F;
+		return light < 0.55F ? 0xFFF4F0F8 : color;
 	}
 
 	/** Für {@code SpriteContentsMixin}: ein Bild aus einem Atlas (Blöcke, GUI) vor dem Zusammensetzen. */

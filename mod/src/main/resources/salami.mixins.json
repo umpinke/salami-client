@@ -13,6 +13,7 @@
 		"ClientLevelMixin",
 		"ClientPacketListenerMixin",
 		"ConnectScreenMixin",
+		"ContainerTextMixin",
 		"DisconnectedScreenMixin",
 		"EntityHitboxDebugRendererMixin",
 		"EntityRendererMixin",

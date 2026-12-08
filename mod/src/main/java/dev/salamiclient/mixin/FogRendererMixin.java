@@ -1,6 +1,7 @@
 package dev.salamiclient.mixin;
 
 import com.llamalad7.mixinextras.sugar.Local;
+import dev.salamiclient.modules.visual.CustomSkyModule;
 import dev.salamiclient.modules.visual.NoFogModule;
 import net.minecraft.client.renderer.fog.FogData;
 import net.minecraft.client.renderer.fog.FogRenderer;
@@ -15,7 +16,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 //?}
 
-/** No Fog: Nebelgrenzen ändern, bevor sie an die Shader gehen. */
+/** No Fog und Custom Sky: Nebelgrenzen und Nebelfarbe ändern, bevor sie an die Shader gehen. */
 @Mixin(FogRenderer.class)
 public abstract class FogRendererMixin {
 	//? if >=26.1 {
@@ -23,6 +24,7 @@ public abstract class FogRendererMixin {
 	@ModifyReturnValue(method = "setupFog", at = @At("RETURN"))
 	private FogData salami$noFog(FogData fog, @Local FogType type) {
 		NoFogModule.apply(fog, type);
+		CustomSkyModule.fog(fog.color, type);
 		return fog;
 	}
 	*///?} else {
@@ -30,8 +32,9 @@ public abstract class FogRendererMixin {
 	// Ohne die Methodenparameter – die unterscheiden sich zwischen den Minecraft-Versionen.
 	@Inject(method = "setupFog",
 		at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/systems/RenderSystem;getDevice()Lcom/mojang/blaze3d/systems/GpuDevice;", ordinal = 0))
-	private void salami$noFog(CallbackInfoReturnable<Vector4f> cir, @Local FogData fog, @Local FogType type) {
+	private void salami$noFog(CallbackInfoReturnable<Vector4f> cir, @Local FogData fog, @Local FogType type, @Local Vector4f color) {
 		NoFogModule.apply(fog, type);
+		CustomSkyModule.fog(color, type);
 	}
 	//?}
 }
