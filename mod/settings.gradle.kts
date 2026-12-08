@@ -17,7 +17,7 @@ plugins {
 stonecutter {
 	create(rootProject) {
 		// Eine Jar pro Eintrag; welche Minecraft-Versionen sie abdeckt, steht in stonecutter.properties.toml.
-		versions("1.21.10", "1.21.11", "26.1.2", "26.2", "26.3")
+		versions("1.21.10", "1.21.11", "26.1.2", "26.2", "26.3", "26.4")
 		// So steht der Code in git. Vor jedem Commit zurückschalten: ./gradlew "Reset active project"
 		vcsVersion = "1.21.11"
 	}

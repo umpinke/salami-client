@@ -44,7 +44,10 @@ dependencies {
 	modImplementation("net.fabricmc.fabric-api:fabric-api:${sc.properties.get<String>("deps.fabric_api")}")
 	// Mod Menu nur zum Kompilieren: der Eintrag „modmenu“ in fabric.mod.json wird nur geladen, wenn
 	// Mod Menu installiert ist. Dieselbe Version wie im Salami-Pack (packs/salami-packs.json).
+	// Kurz nach einem Minecraft-Release gibt es oft noch kein Mod Menu: dann reicht zum Kompilieren
+	// das der Vorgängerversion (die Schnittstelle ModMenuApi ändert sich nicht).
 	val modMenu = packModCoordinate(minecraft, "modmenu")
+		?: sc.properties.getOrNull<String>("deps.modmenu_fallback")?.let { packModCoordinate(it, "modmenu") }
 		?: error("packs/salami-packs.json hat kein Mod Menu für Minecraft $minecraft")
 	modCompileOnly(modMenu) { isTransitive = false }
 }
