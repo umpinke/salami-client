@@ -460,6 +460,8 @@ export interface CosmeticsView {
    * Requisiten, die hoch über die Figur ragen (das Schild bei „Frohe Weihnachten“).
    */
   focus: "body" | "head" | "top" | "wide" | "tall";
+  /** Näher heran als üblich (Cape am Rücken). */
+  close?: boolean;
   /** Drehung um die Hochachse (Radiant): positiv holt die rechte Seite der Figur nach vorn, negativ die linke. */
   rotation: number;
 }
@@ -473,7 +475,11 @@ export function viewOf(shown: {
   buddy?: BuddyPlace | null;
   emote?: CatalogEmote | null;
   miniMe?: MiniMePlace | null;
+  /** Cape oder Elytra am Rücken. */
+  back?: "cape" | "elytra" | null;
 }): CosmeticsView {
+  // Cape und Elytra sieht man von hinten: die Figur dreht den Rücken schräg zur Kamera
+  if (shown.back) return { focus: shown.back === "elytra" ? "wide" : "body", rotation: Math.PI - 0.5, close: shown.back === "cape" };
   // Schulter-Hüte schweben links, das Mini Me sitzt rechts oder hängt an der linken Hand
   if (shown.hat) return { focus: "head", rotation: shown.hat.anchor === "shoulder" ? -0.5 : -0.35 };
   // Buddys sind immer links: über der Schulter, unter der Hand oder schräg hinter der Figur
@@ -506,5 +512,5 @@ export function frameFigure(viewer: SkinViewer, view: CosmeticsView): void {
   // die Kamera schaut auf die Mitte der Figur – für den Kopf rückt die Figur nach unten
   viewer.playerWrapper.position.y = view.focus === "head" ? -13.5 : view.focus === "top" ? -16 : view.focus === "tall" ? -7 : 0;
   viewer.playerWrapper.rotation.set(TILT, view.rotation, 0);
-  viewer.zoom = view.focus === "head" ? 1.35 : view.focus === "top" ? 1.1 : view.focus === "wide" ? 0.72 : view.focus === "tall" ? 0.6 : 0.8;
+  viewer.zoom = view.close ? 0.95 : view.focus === "head" ? 1.35 : view.focus === "top" ? 1.1 : view.focus === "wide" ? 0.72 : view.focus === "tall" ? 0.6 : 0.8;
 }

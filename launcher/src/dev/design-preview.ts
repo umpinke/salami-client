@@ -134,6 +134,8 @@ const logProcess = {
 };
 
 /** Cape-Speicher im Speicher (statt salami_capes/ im Launcher-Ordner). */
+/** Getragene Cosmetics der Vorschau (wie `cosmetics.json` des Launchers). */
+const wornStore: Record<"hat" | "buddy" | "place", string> = { hat: "", buddy: "", place: "shoulder" };
 const capeStore = {
   selected: "builtin:salami" as string | null,
   builtin: ["salami", "aurora", "magma", "galaxy", "neon", "prism", "sakura", "storm", "dragon", "winter", "pepperoni", "board"],
@@ -364,6 +366,13 @@ mockIPC((cmd, args) => {
     }
     case "salami_rewards":
       return { rewards: new URLSearchParams(location.search).get("quest") === "claimed" ? ["xmas2026"] : [], capes: { winter: "xmas2026" } };
+    case "salami_worn":
+      return { ...wornStore };
+    case "salami_worn_set":
+      for (const key of ["hat", "buddy", "place"] as const) {
+        if (typeof a[key] === "string") wornStore[key] = a[key] as string;
+      }
+      return { ...wornStore };
     case "salami_capes_overview":
       return structuredClone(capeStore);
     case "salami_capes_select":

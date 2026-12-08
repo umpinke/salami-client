@@ -22,6 +22,8 @@ import {
 import { disposeViewer } from "./dispose";
 import type { SkinVariant } from "./flat-render";
 import { getWebGLSupport } from "./webgl";
+import { SHEET_UNITS, capeAnimation, currentFrame, frameOrigin } from "../../components/salami-capes/animated-capes";
+import { TEXTURE_HEIGHT, TEXTURE_WIDTH } from "../../components/salami-capes/cape-layout";
 
 export interface CosmeticsViewerProps {
   /** Skin-Textur (Data-URL oder Asset-URL). `null` = Standard-Skin (Steve). */
@@ -35,6 +37,10 @@ export interface CosmeticsViewerProps {
   /** Emote, das die Figur in Dauerschleife zeigt – mit Requisiten und Verwandlung, wenn es welche hat. */
   emote?: CatalogEmote | null;
   miniMe?: MiniMePlace | null;
+  /** Cape am Rücken: Bild im Cape-Layout (64x32). Die mitgelieferten animierten Capes (`/capes/<name>.png`) laufen. */
+  cape?: string | null;
+  /** Das Cape als Umhang oder als Elytra zeigen. */
+  back?: "cape" | "elytra";
   className?: string;
   style?: CSSProperties;
   /** Wird statt der 3D-Ansicht gezeigt, wenn WebGL fehlt. */
@@ -59,6 +65,8 @@ interface Stage {
   extras: EmoteExtrasObject | null;
   emoteStart: number;
   now: number;
+  /** Zeichnet den nächsten Frame eines animierten Capes, wenn er dran ist. */
+  cape: (() => void) | null;
 }
 
 /** 3D-Figur mit Salami-Cosmetics: Hut, Buddy, Emote und Mini Me wie im Spiel. Mit der Maus drehbar. */
@@ -70,13 +78,15 @@ export function CosmeticsViewer({
   buddyPlace = "shoulder",
   emote = null,
   miniMe = null,
+  cape = null,
+  back = "cape",
   className,
   style,
   unsupportedFallback = null,
 }: CosmeticsViewerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const stage = useRef<Stage>({ hat: null, buddy: null, mini: null, emote: null, extras: null, emoteStart: 0, now: 0 });
+  const stage = useRef<Stage>({ hat: null, buddy: null, mini: null, emote: null, extras: null, emoteStart: 0, now: 0, cape: null });
   const [viewer, setViewer] = useState<SkinViewer | null>(null);
   const [support] = useState(getWebGLSupport);
   const [failed, setFailed] = useState(false);
@@ -116,6 +126,7 @@ export function CosmeticsViewer({
       current.hat?.animate(progress);
       current.buddy?.animate(progress);
       current.mini?.animate(progress);
+      current.cape?.();
     });
     const resize = new ResizeObserver(([entry]) => {
       const { width, height } = entry.contentRect;
@@ -141,12 +152,59 @@ export function CosmeticsViewer({
 
   // Ausschnitt und Drehung passen zum gezeigten Cosmetic (Hut am Kopf, Mini Me neben der Figur …)
   const view = useMemo(
-    () => viewOf({ hat, buddy: buddy ? buddyPlace : null, emote, miniMe }),
-    [hat, buddy, buddyPlace, emote, miniMe],
+    () => viewOf({ hat, buddy: buddy ? buddyPlace : null, emote, miniMe, back: cape ? back : null }),
+    [hat, buddy, buddyPlace, emote, miniMe, cape, back],
   );
   useEffect(() => {
     if (viewer) frameFigure(viewer, view);
-  }, [viewer, view.focus, view.rotation]);
+  }, [viewer, view.focus, view.rotation, view.close]);
+
+  // Cape: ein Bild einfach laden; bei den animierten wird der aktuelle Frame aus dem Raster kopiert
+  useEffect(() => {
+    if (!viewer) return;
+    if (!cape) {
+      viewer.loadCape(null);
+      return;
+    }
+    const animation = capeAnimation(cape);
+    let cancelled = false;
+    if (!animation) {
+      viewer.loadCape(cape, { backEquipment: back }).catch((error: unknown) => {
+        if (!cancelled) console.warn("[CosmeticsViewer] Cape konnte nicht geladen werden:", error);
+      });
+      return () => {
+        cancelled = true;
+      };
+    }
+    const { sheet } = animation;
+    const canvas = document.createElement("canvas");
+    canvas.width = TEXTURE_WIDTH * sheet.scale;
+    canvas.height = TEXTURE_HEIGHT * sheet.scale;
+    const context = canvas.getContext("2d");
+    const image = new Image();
+    let shown = -1;
+    image.onload = () => {
+      if (cancelled || !context) return;
+      const draw = () => {
+        const frame = currentFrame(animation);
+        if (frame === shown) return;
+        shown = frame;
+        const w = SHEET_UNITS.width * sheet.scale;
+        const h = SHEET_UNITS.height * sheet.scale;
+        const [x, y] = frameOrigin(sheet, frame, SHEET_UNITS.width, SHEET_UNITS.height);
+        context.clearRect(0, 0, canvas.width, canvas.height);
+        context.drawImage(image, x, y, w, h, 0, 0, w, h);
+        viewer.loadCape(canvas, { backEquipment: back });
+      };
+      stage.current.cape = draw;
+      draw();
+    };
+    image.src = sheet.url;
+    return () => {
+      cancelled = true;
+      stage.current.cape = null;
+    };
+  }, [viewer, cape, back]);
 
   useEffect(() => {
     if (!viewer || !hat) return;

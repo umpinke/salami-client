@@ -67,6 +67,11 @@ public final class BuddyModule extends Module implements WorldRenderListener {
 		return BuddyCatalog.get(buddy.get());
 	}
 
+	/** Name des gewählten Buddys oder leer. */
+	public String selectedId() {
+		return buddy.get().toLowerCase(java.util.Locale.ROOT);
+	}
+
 	/** Buddy wählen; {@code null} oder leer packt ihn weg. */
 	public void choose(@Nullable String id) {
 		buddy.set(id == null ? "" : id);

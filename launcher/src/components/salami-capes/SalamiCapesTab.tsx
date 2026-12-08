@@ -24,6 +24,7 @@ import {
   type SalamiGalleryCape,
 } from "../../services/salami-cape-service";
 import { Cape3D } from "./Cape3D";
+import { CosmeticDetail, type DetailAction } from "../cosmetics/CosmeticDetail";
 import { CapeFace } from "./CapeFace";
 import { CapeEditor, type CapeEditorTarget } from "./CapeEditor";
 import { CapeReportDialog } from "./CapeReportDialog";
@@ -92,8 +93,10 @@ interface CardOptions {
   onPick?: () => void;
   /** Icon, solange kein Bild da ist. */
   placeholder?: string;
-  /** Eigenes Cape ohne Freigabe: abgeblendet, Klick erklärt nur den Grund. */
+  /** Eigenes Cape ohne Freigabe oder Quest-Belohnung: abgeblendet. */
   locked?: boolean;
+  /** Warum man es (noch) nicht ausrüsten kann – steht in der großen Ansicht statt des Knopfes. */
+  lockedHint?: string;
 }
 
 type Reviews = Record<string, SalamiCapeReview>;
@@ -105,6 +108,8 @@ export function SalamiCapesTab() {
   const accent = useThemeStore((s) => s.accentColor);
   const [overview, setOverview] = useState<SalamiCapeOverview | null>(null);
   const [hovered, setHovered] = useState<string | null>(null);
+  /** Karte, deren große Ansicht offen ist: Auswahl wie bei `selected`, dazu was „Ausrüsten“ tut. */
+  const [detail, setDetail] = useState<{ selection: string; equip: () => void; lockedHint?: string } | null>(null);
   // Capes aus Special Quests (Winter-Cape) erst nach dem Abholen
   const [rewards, setRewards] = useState<Rewards | null>(null);
   useEffect(() => {
@@ -396,7 +401,7 @@ export function SalamiCapesTab() {
     selection: string | null,
     image: string | null,
     label: string,
-    { extra, onPick, placeholder = "solar:forbidden-circle-bold", locked = false }: CardOptions = {},
+    { extra, onPick, placeholder = "solar:forbidden-circle-bold", locked = false, lockedHint }: CardOptions = {},
   ) => {
     const isSelected = selected === selection;
     return (
@@ -409,10 +414,13 @@ export function SalamiCapesTab() {
       >
         <button
           type="button"
-          onClick={onPick ?? (() => void choose(selection))}
-          className={cn("flex w-full flex-col items-center gap-2 focus:outline-none", locked && "cursor-not-allowed")}
+          onClick={
+            selection === null
+              ? () => void choose(null)
+              : () => setDetail({ selection, equip: onPick ?? (() => void choose(selection)), lockedHint })
+          }
+          className="flex w-full flex-col items-center gap-2 focus:outline-none"
           aria-pressed={isSelected}
-          aria-disabled={locked || undefined}
         >
           <div
             className={cn("flex h-[120px] w-full items-center justify-center", locked && "opacity-45 grayscale")}
@@ -493,8 +501,65 @@ export function SalamiCapesTab() {
     </Button>
   );
 
+  // Große Ansicht: die Karte kann sich inzwischen geändert haben (Galerie-Cape geholt → eigenes Cape)
+  const detailSelection =
+    detail?.selection.startsWith(GALLERY_PREFIX) && ownByShareId.get(detail.selection.slice(GALLERY_PREFIX.length))
+      ? ownByShareId.get(detail.selection.slice(GALLERY_PREFIX.length))!.id
+      : (detail?.selection ?? null);
+  const detailImage = imageOf(detailSelection);
+  const detailCape = overview?.capes.find((c) => c.id === detailSelection) ?? null;
+  const detailWorn = detail !== null && detailSelection === selected;
+  const detailActions: DetailAction[] = !detail
+    ? []
+    : [
+        ...(detailWorn
+          ? [{ label: t("salami.detail.unequip"), icon: "solar:close-circle-bold", onClick: () => void choose(null) }]
+          : detail.lockedHint
+            ? []
+            : [
+                {
+                  label: detailSelection?.startsWith(GALLERY_PREFIX) ? t("salami.detail.cape_get") : t("salami.detail.equip"),
+                  icon: "solar:check-circle-bold",
+                  primary: true,
+                  busy: adopting !== null,
+                  onClick: detail.equip,
+                },
+              ]),
+        { label: t("salami.detail.close"), icon: "solar:arrow-left-bold", onClick: () => setDetail(null) },
+      ];
+
   return (
     <div className="flex h-full gap-6 overflow-hidden p-6">
+      {detail && (
+        <CosmeticDetail
+          title={nameOf(detailSelection)}
+          badge={
+            detailWorn ? (
+              <DeliLabel size="sm" tone="red">
+                {t("salami.detail.equipped")}
+              </DeliLabel>
+            ) : undefined
+          }
+          viewer={{ cape: detailImage }}
+          actions={detailActions}
+          onClose={() => setDetail(null)}
+        >
+          {detail.lockedHint && <p className="mt-2 text-xs leading-relaxed text-white/70">🔒 {detail.lockedHint}</p>}
+          {detailSelection?.startsWith(GALLERY_PREFIX) && (
+            <p className="mt-2 text-xs leading-relaxed text-white/70">{t("salami.capes.gallery.preview_hint")}</p>
+          )}
+          {detailCape && reviews !== undefined && (
+            <div className="mt-2 flex flex-col items-start gap-1.5">
+              {reviewBadge(detailCape)}
+              <p className="text-xs leading-relaxed text-white/70">
+                {reviewOf(detailCape) ? reviewHint(reviewOf(detailCape)!) : t("salami.capes.review.unknown_hint")}
+              </p>
+            </div>
+          )}
+          <p className="mt-2 text-xs leading-relaxed text-white/55">{t("salami.capes.visibility")}</p>
+          <p className="mt-2 text-xs leading-relaxed text-white/55">{t("salami.detail.live_hint")}</p>
+        </CosmeticDetail>
+      )}
       <aside className="custom-scrollbar flex w-[280px] shrink-0 flex-col gap-3 overflow-y-auto">
         <ShopPreviewCard
           viewerStyle={{ backgroundColor: "rgba(0, 0, 0, 0.28)" }}
@@ -527,7 +592,7 @@ export function SalamiCapesTab() {
               </p>
             </div>
           )}
-          <p className="mt-2 text-xs leading-relaxed text-white/55">{t("salami.capes.visibility")}</p>
+          <p className="mt-2 text-xs leading-relaxed text-white/55">{t("salami.capes.preview_hint")}</p>
         </ShopPreviewCard>
       </aside>
 
@@ -558,7 +623,7 @@ export function SalamiCapesTab() {
             capeLocked(rewards, name)
               ? card(name, `${BUILTIN_PREFIX}${name}`, builtinCapeImage(name), t(`salami.capes.${name}`), {
                   locked: true,
-                  onPick: () => toast(t("salami.quests.locked_hint"), { icon: "🎄" }),
+                  lockedHint: t("salami.quests.locked_hint"),
                   extra: (
                     <span title={t("salami.quests.locked_hint")} className="inline-flex max-w-full whitespace-nowrap">
                       <DeliLabel size="sm" tone="red">

@@ -99,7 +99,7 @@ use commands::salami_cape_command::{
     salami_capes_adopt, salami_capes_delete, salami_capes_download_template, salami_capes_gallery,
     salami_capes_gallery_image, salami_capes_import, salami_capes_overview, salami_capes_rename,
     salami_capes_report, salami_capes_review_status, salami_capes_save, salami_capes_select,
-    salami_cosmetics_catalog, salami_rewards,
+    salami_cosmetics_catalog, salami_rewards, salami_worn, salami_worn_set,
 };
 
 // Salami-App fürs Handy (Kopplung, Geräte, Daten löschen)
@@ -815,6 +815,8 @@ async fn main() {
             salami_quests,
             salami_quest_claim,
             salami_rewards,
+            salami_worn,
+            salami_worn_set,
             get_all_profiles_and_last_played,
             get_local_content,
             install_local_content_to_profile,

@@ -142,6 +142,71 @@ pub fn capes_dir() -> PathBuf {
     LAUNCHER_DIRECTORY.root_dir().join("salami_capes")
 }
 
+/// Datei neben `capes.json`: welchen Hut und Buddy der Spieler trägt. Launcher und Mod schreiben
+/// sie beide (`LauncherCosmetics` in der Mod) – wer zuletzt ändert, gilt.
+const WORN_FILE: &str = "cosmetics.json";
+const BUDDY_PLACES: &[&str] = &["hand", "shoulder", "head", "follow"];
+
+/// Getragene Cosmetics. Leerer Name = nichts.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub struct Worn {
+    #[serde(default)]
+    pub hat: String,
+    #[serde(default)]
+    pub buddy: String,
+    #[serde(default = "default_place")]
+    pub place: String,
+}
+
+fn default_place() -> String {
+    "shoulder".to_string()
+}
+
+impl Default for Worn {
+    fn default() -> Self {
+        Self { hat: String::new(), buddy: String::new(), place: default_place() }
+    }
+}
+
+/// Namen aus dem Katalog: Kleinbuchstaben, Ziffern, Unterstrich (wie in der Mod, höchstens 24 Zeichen).
+fn is_valid_cosmetic_id(id: &str) -> bool {
+    id.len() <= 24 && id.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_')
+}
+
+pub fn worn(dir: &Path) -> Worn {
+    let worn: Worn = std::fs::read(dir.join(WORN_FILE))
+        .ok()
+        .and_then(|bytes| serde_json::from_slice(&bytes).ok())
+        .unwrap_or_default();
+    if is_valid_cosmetic_id(&worn.hat) && is_valid_cosmetic_id(&worn.buddy) && BUDDY_PLACES.contains(&worn.place.as_str()) {
+        worn
+    } else {
+        Worn::default()
+    }
+}
+
+/// Hut, Buddy oder Platz ändern; `None` lässt den Wert, wie er ist, ein leerer Name legt ab.
+pub fn set_worn(dir: &Path, hat: Option<&str>, buddy: Option<&str>, place: Option<&str>) -> Result<Worn> {
+    let mut next = worn(dir);
+    if let Some(hat) = hat {
+        next.hat = hat.to_string();
+    }
+    if let Some(buddy) = buddy {
+        next.buddy = buddy.to_string();
+    }
+    if let Some(place) = place {
+        next.place = place.to_string();
+    }
+    if !is_valid_cosmetic_id(&next.hat) || !is_valid_cosmetic_id(&next.buddy) || !BUDDY_PLACES.contains(&next.place.as_str()) {
+        return Err(AppError::Other("Unbekanntes Cosmetic".into()));
+    }
+    std::fs::create_dir_all(dir)?;
+    let tmp = dir.join(format!("{WORN_FILE}.tmp"));
+    std::fs::write(&tmp, serde_json::to_vec_pretty(&next)?)?;
+    std::fs::rename(tmp, dir.join(WORN_FILE))?;
+    Ok(next)
+}
+
 /// IDs sind UUIDs; alles andere (z. B. `..\\`) darf nie zu einem Pfad werden.
 fn is_valid_cape_id(id: &str) -> bool {
     !id.is_empty()
@@ -747,6 +812,23 @@ pub fn launch_arg(dir: &Path) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn worn_cosmetics_are_validated_and_kept() {
+        let dir = temp_dir("worn");
+        assert_eq!(worn(&dir), Worn::default());
+        let next = set_worn(&dir, Some("top_hat"), None, None).unwrap();
+        assert_eq!(next.hat, "top_hat");
+        let next = set_worn(&dir, None, Some("tree_buddy"), Some("head")).unwrap();
+        assert_eq!((next.hat.as_str(), next.buddy.as_str(), next.place.as_str()), ("top_hat", "tree_buddy", "head"));
+        assert!(set_worn(&dir, Some("../x"), None, None).is_err());
+        assert!(set_worn(&dir, None, None, Some("moon")).is_err());
+        assert_eq!(set_worn(&dir, Some(""), None, None).unwrap().hat, "");
+        assert_eq!(worn(&dir).buddy, "tree_buddy");
+        std::fs::write(dir.join(WORN_FILE), "{kaputt").unwrap();
+        assert_eq!(worn(&dir), Worn::default());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 
     fn temp_dir(tag: &str) -> PathBuf {
         let dir = std::env::temp_dir().join(format!("salami-capes-{}-{}", tag, std::process::id()));

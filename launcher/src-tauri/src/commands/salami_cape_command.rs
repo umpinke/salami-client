@@ -61,6 +61,18 @@ pub async fn salami_capes_select(selection: Option<String>) -> CommandResult<()>
     Ok(salami_capes::select(&salami_capes::capes_dir(), selection.as_deref())?)
 }
 
+/// Welchen Hut und Buddy der Spieler trägt (Shop → Hüte/Buddys).
+#[tauri::command]
+pub async fn salami_worn() -> CommandResult<salami_capes::Worn> {
+    Ok(salami_capes::worn(&salami_capes::capes_dir()))
+}
+
+/// Hut, Buddy oder Buddy-Platz ausrüsten; ein leerer Name legt ab. Das laufende Spiel übernimmt es nach etwa einer Sekunde.
+#[tauri::command]
+pub async fn salami_worn_set(hat: Option<String>, buddy: Option<String>, place: Option<String>) -> CommandResult<salami_capes::Worn> {
+    Ok(salami_capes::set_worn(&salami_capes::capes_dir(), hat.as_deref(), buddy.as_deref(), place.as_deref())?)
+}
+
 /// UUID des aktiven Minecraft-Kontos.
 async fn active_player() -> Result<uuid::Uuid, AppError> {
     let state = State::get().await?;

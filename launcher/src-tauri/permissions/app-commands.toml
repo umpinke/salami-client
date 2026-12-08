@@ -189,6 +189,8 @@ permissions = [
   "allow-salami-quests",
   "allow-salami-quest-claim",
   "allow-salami-rewards",
+  "allow-salami-worn",
+  "allow-salami-worn-set",
   "allow-get-all-profiles-and-last-played",
   "allow-get-local-content",
   "allow-install-local-content-to-profile",

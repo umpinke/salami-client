@@ -2,6 +2,7 @@ package dev.salamiclient;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.salamiclient.capes.AnimatedCapes;
+import dev.salamiclient.capes.LauncherCosmetics;
 import dev.salamiclient.capes.SharedCapes;
 import dev.salamiclient.config.ConfigManager;
 import dev.salamiclient.cosmetics.Catalogs;
@@ -371,6 +372,7 @@ public final class SalamiClient implements ClientModInitializer {
 		Catalogs.tick(client);
 		Friends.tick(client);
 		AnimatedCapes.tick();
+		LauncherCosmetics.tick();
 		config.tick();
 	}
 
