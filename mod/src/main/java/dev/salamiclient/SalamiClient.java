@@ -69,6 +69,7 @@ import dev.salamiclient.modules.visual.HitboxModule;
 import dev.salamiclient.modules.visual.LowFireModule;
 import dev.salamiclient.modules.visual.NameTagsModule;
 import dev.salamiclient.modules.visual.NoHurtCamModule;
+import dev.salamiclient.modules.visual.OverlayModule;
 import dev.salamiclient.modules.visual.SideShieldModule;
 import dev.salamiclient.modules.visual.ZoomModule;
 import dev.salamiclient.mixin.RecipeBookComponentAccessor;
@@ -230,6 +231,7 @@ public final class SalamiClient implements ClientModInitializer {
 		modules.register(new HideArmorModule());
 		modules.register(new LowFireModule());
 		modules.register(new CustomSkyModule());
+		modules.register(new OverlayModule());
 		modules.register(new NoHurtCamModule());
 		modules.register(new HitColorModule());
 		modules.register(new HitboxModule());
@@ -375,6 +377,7 @@ public final class SalamiClient implements ClientModInitializer {
 		Friends.tick(client);
 		AnimatedCapes.tick();
 		LauncherCosmetics.tick();
+		OverlayModule.tick();
 		config.tick();
 	}
 

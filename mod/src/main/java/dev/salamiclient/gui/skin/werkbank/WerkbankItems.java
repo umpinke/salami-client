@@ -196,6 +196,7 @@ final class WerkbankItems {
 			case "nametags" -> Items.NAME_TAG;
 			case "no_fog" -> Items.GLASS_BOTTLE;
 			case "no_hurt_cam" -> Items.MILK_BUCKET;
+			case "overlay" -> Items.DIAMOND_ORE;
 			case "old_animations" -> Items.WOODEN_SWORD;
 			case "particles" -> Items.BLAZE_POWDER;
 			case "shiny_pots" -> Items.SPLASH_POTION;

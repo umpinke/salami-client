@@ -41,7 +41,9 @@
 		"RecipeBookComponentAccessor",
 		"ScreenEffectRendererMixin",
 		"ScreenMixin",
+		"SimpleTextureMixin",
 		"SkyRendererMixin",
+		"SpriteContentsMixin",
 		"ToastManagerMixin",
 		"WindowMixin"${versionMixins}
 	],
