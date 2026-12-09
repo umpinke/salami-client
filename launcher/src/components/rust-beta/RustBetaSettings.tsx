@@ -11,8 +11,11 @@ import { Button } from "../ui/buttons/Button";
 import { useConfirmDialog } from "../../hooks/useConfirmDialog";
 import { useSettingsConfig, useSettingsKeywords } from "../tabs/settings/settings-context";
 import { DeliLabel } from "../../themes/salami/SalamiStage";
+import { openExternalUrl } from "../../services/tauri-service";
 import {
+  HORIZON_URL,
   RUST_BETA_MC_VERSION,
+  SALAMI_RUST_URL,
   RustBetaService,
   errorText,
   useRustBetaStore,
@@ -111,6 +114,16 @@ export function RustBetaSettings() {
             </li>
           ))}
         </ul>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 font-minecraft text-xs text-white/60">
+        <span>{t("rust_beta.credits.short")}</span>
+        <button type="button" className="underline underline-offset-2 hover:text-white" onClick={() => void openExternalUrl(HORIZON_URL)}>
+          playhorizon.dev
+        </button>
+        <button type="button" className="underline underline-offset-2 hover:text-white" onClick={() => void openExternalUrl(SALAMI_RUST_URL)}>
+          {t("rust_beta.credits.source")}
+        </button>
       </div>
 
       {enabled && supported && (

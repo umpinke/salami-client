@@ -1,6 +1,7 @@
-//! Rust Beta: Minecraft 26.3 als Neuschreibung in Rust spielen ([Horizon](https://playhorizon.dev),
-//! MIT/GPL, kein Teil von Mojang). Der Launcher holt den Nightly-Build vom offiziellen Mirror
-//! `dl.playhorizon.dev`, prüft ihn gegen dessen SHA256SUMS und bereitet ihn mit `horizon-prepare`
+//! Rust Beta: Minecraft 26.3 als Neuschreibung in Rust spielen ([Horizon](https://playhorizon.dev) von
+//! Ludovic Marie und den Horizon-Mitwirkenden, MIT/LGPL-3.0/GPL-3.0, kein Teil von Mojang). Der Launcher
+//! holt den Build aus unserem Fork github.com/leoluvus/salami-rust (Ersatz: Horizons Mirror
+//! `dl.playhorizon.dev`), prüft ihn gegen dessen SHA256SUMS und bereitet ihn mit `horizon-prepare`
 //! aus dem eigenen Vanilla 26.3 vor (Client-Jar, Server-Jar, Libraries, Assets und Java lädt der
 //! Launcher wie bei jedem Start selbst). Gespielt wird mit dem aktiven Microsoft-Konto: Es bekommt
 //! eine Session-Datei, die das Spiel einmal liest und dann löscht.
@@ -29,8 +30,11 @@ use tokio::io::AsyncBufReadExt;
 
 /// Die Minecraft-Version, die Horizon nachbaut (und aus der es seine Dateien vorbereitet).
 pub const MC_VERSION: &str = "26.3";
-const RELEASES_URL: &str = "https://dl.playhorizon.dev/releases.json";
-const NIGHTLY_TAG: &str = "nightly";
+/// Unsere eigenen Builds (Fork „Salami Rust“, gebaut von GitHub Actions) – zuerst gefragt.
+const SALAMI_RUST_LATEST: &str = "https://api.github.com/repos/leoluvus/salami-rust/releases/latest";
+/// Horizons offizieller Mirror – nur noch Ersatz, wenn unser Repo nicht antwortet oder noch kein Release hat.
+const HORIZON_RELEASES_URL: &str = "https://dl.playhorizon.dev/releases.json";
+const HORIZON_NIGHTLY_TAG: &str = "nightly";
 
 static BUSY: AtomicBool = AtomicBool::new(false);
 static RUNNING: AtomicBool = AtomicBool::new(false);
@@ -267,10 +271,18 @@ async fn ensure_build() -> Result<Installed> {
     Ok(installed)
 }
 
-/// Adresse, Anzeigename und SHA-256 des aktuellen Nightly-Builds für `asset`.
+/// Adresse, Anzeigename und SHA-256 des neuesten Builds für `asset`: unser eigenes Release, sonst
+/// Horizons Mirror.
 async fn latest_build(asset: &str) -> Result<(String, String, String)> {
+    match salami_rust_release().await.and_then(|r| r.ok_or_else(|| AppError::Other("kein Release".into()))) {
+        Ok(release) => match build_of(release, asset).await {
+            Ok(build) => return Ok(build),
+            Err(e) => warn!("[Rust Beta] Salami-Rust-Release unbrauchbar, nehme Horizons Mirror: {e}"),
+        },
+        Err(e) => warn!("[Rust Beta] Salami Rust nicht erreichbar, nehme Horizons Mirror: {e}"),
+    }
     let releases: Vec<Release> = HTTP_CLIENT
-        .get(RELEASES_URL)
+        .get(HORIZON_RELEASES_URL)
         .send()
         .await?
         .error_for_status()?
@@ -278,21 +290,43 @@ async fn latest_build(asset: &str) -> Result<(String, String, String)> {
         .await?;
     let nightly = releases
         .into_iter()
-        .find(|r| r.tag_name == NIGHTLY_TAG)
-        .ok_or_else(|| AppError::Other("Auf dem Horizon-Mirror gibt es gerade keinen Build.".into()))?;
-    let find = |file: &str| nightly.assets.iter().find(|a| a.name == file).map(|a| a.browser_download_url.clone());
+        .find(|r| r.tag_name == HORIZON_NIGHTLY_TAG)
+        .ok_or_else(|| AppError::Other("Es gibt gerade keinen Rust-Build zum Herunterladen.".into()))?;
+    build_of(nightly, asset).await
+}
+
+/// Das neueste Release von Salami Rust auf GitHub (`None`, wenn es noch keins gibt).
+async fn salami_rust_release() -> Result<Option<Release>> {
+    let response = HTTP_CLIENT
+        .get(SALAMI_RUST_LATEST)
+        .header("Accept", "application/vnd.github+json")
+        .send()
+        .await?;
+    if response.status() == reqwest::StatusCode::NOT_FOUND {
+        return Ok(None);
+    }
+    Ok(Some(response.error_for_status()?.json().await?))
+}
+
+/// Adresse, Name und SHA-256 (aus der SHA256SUMS des Releases) der Datei `asset` in `release`.
+async fn build_of(release: Release, asset: &str) -> Result<(String, String, String)> {
+    let find = |file: &str| release.assets.iter().find(|a| a.name == file).map(|a| a.browser_download_url.clone());
     let url = find(asset).ok_or_else(|| AppError::Other("Für dieses System gibt es gerade keinen Rust-Build.".into()))?;
     let sums_url = find("SHA256SUMS").ok_or_else(|| AppError::Other("Der Rust-Build hat keine Prüfsummen.".into()))?;
     let sums = HTTP_CLIENT.get(&sums_url).send().await?.error_for_status()?.text().await?;
-    let sha256 = sums
-        .lines()
-        .filter_map(|line| line.split_once("  "))
-        .find(|(_, file)| file.trim() == asset)
+    let sha256 = sha256_for(&sums, asset)
+        .ok_or_else(|| AppError::Other("Für den Rust-Build fehlt die Prüfsumme.".into()))?;
+    let name = release.name.unwrap_or_else(|| release.tag_name.clone());
+    Ok((url, name, sha256))
+}
+
+/// Die Prüfsumme von `asset` aus einer SHA256SUMS-Datei (`<hash>  <datei>` bzw. `<hash> *<datei>`).
+fn sha256_for(sums: &str, asset: &str) -> Option<String> {
+    sums.lines()
+        .filter_map(|line| line.split_once(char::is_whitespace))
+        .find(|(_, file)| file.trim().trim_start_matches('*') == asset)
         .map(|(hash, _)| hash.trim().to_lowercase())
         .filter(|hash| hash.len() == 64 && hash.chars().all(|c| c.is_ascii_hexdigit()))
-        .ok_or_else(|| AppError::Other("Für den Rust-Build fehlt die Prüfsumme.".into()))?;
-    let name = nightly.name.unwrap_or_else(|| "Nightly".into());
-    Ok((url, name, sha256))
 }
 
 fn sha256_file(path: &Path) -> Result<String> {
@@ -618,6 +652,15 @@ mod tests {
         assert_eq!(strip_top(Path::new("horizon-windows-x64/horizon-client.exe")), Some(PathBuf::from("horizon-client.exe")));
         assert_eq!(strip_top(Path::new("horizon-windows-x64/")), None);
         assert_eq!(strip_top(Path::new("horizon-linux-x86_64/a/b")), Some(PathBuf::from("a/b")));
+    }
+
+    #[test]
+    fn reads_checksums() {
+        let sums = "55b17afb54469b2075951b6085d99e8410319af52eb7426c141decb8d168cf7b  horizon-linux-x86_64.tar.gz\n\
+                    479c3b70c2a7f2b83b86489d6686d6ce5a9dad7334ac3349eb383c6d637adfe5 *horizon-windows-x64.zip\n";
+        assert_eq!(sha256_for(sums, "horizon-windows-x64.zip").as_deref(), Some("479c3b70c2a7f2b83b86489d6686d6ce5a9dad7334ac3349eb383c6d637adfe5"));
+        assert!(sha256_for(sums, "horizon-linux-x86_64.tar.gz").is_some());
+        assert!(sha256_for(sums, "horizon-macos-arm64.zip").is_none());
     }
 
     #[test]

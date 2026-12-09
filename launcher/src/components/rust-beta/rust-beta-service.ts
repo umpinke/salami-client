@@ -5,6 +5,10 @@ import { getLauncherConfig } from "../../services/launcher-config-service";
 /** Die Minecraft-Version, die Horizon nachbaut (wie `rust_beta::MC_VERSION` im Backend). */
 export const RUST_BETA_MC_VERSION = "26.3";
 
+/** Horizon und unser Fork (Credits und Quellcode). */
+export const HORIZON_URL = "https://playhorizon.dev";
+export const SALAMI_RUST_URL = "https://github.com/leoluvus/salami-rust";
+
 export interface RustBetaStatus {
   supported: boolean;
   installed: string | null;

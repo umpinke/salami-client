@@ -31,6 +31,11 @@ const STRINGS: Record<string, Record<string, string>> = {
     "rust_beta.preparing": "Wird vorbereitet …",
     "rust_beta.running": "Läuft",
     "rust_beta.failed": "Minecraft in Rust: {{error}}",
+    "rust_beta.credits.label": "Rust Beta beruht auf",
+    "rust_beta.credits.name": "Horizon – Ludovic Marie und die Horizon-Mitwirkenden",
+    "rust_beta.credits.detail": "Minecraft 26.3 in Rust · MIT, LGPL-3.0, GPL-3.0 · Salami-Build: github.com/leoluvus/salami-rust",
+    "rust_beta.credits.short": "Credits: Horizon von Ludovic Marie und den Horizon-Mitwirkenden (MIT, LGPL-3.0, GPL-3.0). Gebaut als Salami Rust.",
+    "rust_beta.credits.source": "Quellcode",
   },
   en: {
     "rust_beta.title": "Rust Beta",
@@ -61,6 +66,11 @@ const STRINGS: Record<string, Record<string, string>> = {
     "rust_beta.preparing": "Preparing …",
     "rust_beta.running": "Running",
     "rust_beta.failed": "Minecraft in Rust: {{error}}",
+    "rust_beta.credits.label": "Rust Beta is built on",
+    "rust_beta.credits.name": "Horizon – Ludovic Marie and the Horizon contributors",
+    "rust_beta.credits.detail": "Minecraft 26.3 in Rust · MIT, LGPL-3.0, GPL-3.0 · Salami build: github.com/leoluvus/salami-rust",
+    "rust_beta.credits.short": "Credits: Horizon by Ludovic Marie and the Horizon contributors (MIT, LGPL-3.0, GPL-3.0). Built as Salami Rust.",
+    "rust_beta.credits.source": "Source code",
   },
 };
 

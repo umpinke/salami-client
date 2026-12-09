@@ -9,6 +9,8 @@ import { Button } from "../ui/buttons/Button";
 import { openExternalUrl } from "../../services/tauri-service";
 import { BRAND } from "../../config/salami";
 import { hexAlpha, SURFACE } from "../ui/design-system";
+import { HORIZON_URL, SALAMI_RUST_URL } from "../rust-beta/rust-beta-service";
+import "../rust-beta/i18n";
 
 interface CreditsModalProps {
   isOpen: boolean;
@@ -97,6 +99,35 @@ export function CreditsModal({ isOpen, onClose }: CreditsModalProps) {
               variant="default"
               size="sm"
               title="deadmake.dev"
+            />
+          </div>
+
+          {/* Rust Beta: Horizon (MIT, LGPL-3.0, GPL-3.0 verlangen den Hinweis) */}
+          <div className="flex items-center gap-4 border-b py-4" style={{ borderColor: SURFACE.line }}>
+            <div
+              className="flex h-10 w-10 shrink-0 items-center justify-center"
+              style={{ backgroundColor: hexAlpha(accentColor.value, 0.16), borderRadius: "var(--border-radius)" }}
+            >
+              <Icon icon="solar:rocket-2-bold" className="h-5 w-5" style={{ color: accentColor.value }} />
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="font-minecraft text-[11px] text-white/40">{t("rust_beta.credits.label")}</p>
+              <p className="mt-0.5 font-minecraft text-sm leading-snug text-white/80">{t("rust_beta.credits.name")}</p>
+              <p className="mt-0.5 font-minecraft text-[11px] leading-snug text-white/40">{t("rust_beta.credits.detail")}</p>
+            </div>
+            <IconButton
+              icon={<Icon icon="solar:global-bold" className="w-4 h-4" />}
+              onClick={() => handleOpenUrl(HORIZON_URL)}
+              variant="default"
+              size="sm"
+              title="playhorizon.dev"
+            />
+            <IconButton
+              icon={<Icon icon="solar:code-bold" className="w-4 h-4" />}
+              onClick={() => handleOpenUrl(SALAMI_RUST_URL)}
+              variant="default"
+              size="sm"
+              title={t("rust_beta.credits.source")}
             />
           </div>
 
