@@ -85,13 +85,13 @@ final class Werkbank {
 
 	static void sprite(GuiGraphics g, Identifier id, int x, int y, int w, int h) {
 		if (w > 0 && h > 0) {
-			g.blitSprite(RenderPipelines.GUI_TEXTURED, id, x, y, w, h);
+			g.blitSprite(GuiDraw.TEXTURED, id, x, y, w, h);
 		}
 	}
 
 	static void sprite(GuiGraphics g, Identifier id, int x, int y, int w, int h, int color) {
 		if (w > 0 && h > 0) {
-			g.blitSprite(RenderPipelines.GUI_TEXTURED, id, x, y, w, h, color);
+			g.blitSprite(GuiDraw.TEXTURED, id, x, y, w, h, color);
 		}
 	}
 

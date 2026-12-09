@@ -76,7 +76,7 @@ public final class WatermarkModule extends HudModule {
 			updateText();
 		}
 		if (logo.isOn()) {
-			graphics.blit(RenderPipelines.GUI_TEXTURED, LOGO, 0, 0, 0f, 0f, LOGO_SIZE, LOGO_SIZE,
+			graphics.blit(GuiDraw.TEXTURED, LOGO, 0, 0, 0f, 0f, LOGO_SIZE, LOGO_SIZE,
 				LOGO_TEXTURE_SIZE, LOGO_TEXTURE_SIZE, LOGO_TEXTURE_SIZE, LOGO_TEXTURE_SIZE);
 		}
 		int x = textX();

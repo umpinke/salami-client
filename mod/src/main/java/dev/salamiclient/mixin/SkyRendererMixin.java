@@ -46,13 +46,16 @@ public abstract class SkyRendererMixin {
 		salami$night = CustomSkyModule.nightTexture();
 	}
 
-	//? if >=26.3 {
-	/*@Shadow private void renderEndSky(RenderPass renderPass) {}
-
 	// Bilder und Würfel vor dem Render-Pass bereitstellen: solange er offen ist, darf nichts auf die
-	// Grafikkarte geladen werden (das erste Zeichnen eines Himmels lädt sein Bild)
-	@Inject(method = "render", at = @At("HEAD"))
-	private void salami$prepareCustomSky(CallbackInfo ci) {
+	// Grafikkarte geladen werden (das erste Zeichnen eines Himmels lädt sein Bild).
+	// Ab 26.4 bekommt render den schon offenen Render-Pass; davor läuft prepare.
+	//? if >=26.4 {
+	/*@Inject(method = "prepare", at = @At("HEAD"))
+	*///?} else if >=26.3 {
+	/*@Inject(method = "render", at = @At("HEAD"))
+	*///?}
+	//? if >=26.3 {
+	/*private void salami$prepareCustomSky(CallbackInfo ci) {
 		if (CustomSkyModule.active()) {
 			salami$prepare();
 			Minecraft.getInstance().getTextureManager().getTexture(salami$night);
@@ -61,6 +64,8 @@ public abstract class SkyRendererMixin {
 			SkyBox.buffer(salami$amount);
 		}
 	}
+
+	@Shadow private void renderEndSky(RenderPass renderPass) {}
 
 	@Inject(method = "renderSkyDisc", at = @At("HEAD"), cancellable = true)
 	private void salami$customSky(CallbackInfo ci, @Local(argsOnly = true) RenderPass renderPass) {
@@ -120,6 +125,9 @@ public abstract class SkyRendererMixin {
 	}
 
 	/** Die dunkle Scheibe unter dem Horizont würde den unteren Teil des Bilds verdecken. */
+	//? if >=26.4 {
+	/*@Inject(method = "renderSkyOccluder", at = @At("HEAD"), cancellable = true)
+	*///?} else
 	@Inject(method = "renderDarkDisc", at = @At("HEAD"), cancellable = true)
 	private void salami$noDarkDisc(CallbackInfo ci) {
 		if (CustomSkyModule.active()) {

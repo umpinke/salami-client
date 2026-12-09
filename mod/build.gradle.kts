@@ -211,6 +211,8 @@ tasks.matching { it.name == "processGametestResources" }.configureEach {
 tasks.withType<JavaCompile>().configureEach {
 	options.release = requiredJava.majorVersion.toInt()
 	options.encoding = "UTF-8"
+	// alle Fehler zeigen, nicht nur die ersten 100 (hilft beim Portieren auf eine neue Minecraft-Version)
+	options.compilerArgs.addAll(listOf("-Xmaxerrs", "2000"))
 }
 
 java {

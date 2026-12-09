@@ -77,9 +77,12 @@ stonecutter parameters {
 			replace("""$mcVar\.setScreen\(""", "\$1.gui.setScreen(", """$mcVar\.gui\.setScreen\(""", "\$1.setScreen(")
 		}
 		// 26.3: Grafik-Pipelines in eigenem Paket (renderpearl)
-		string(current.parsed >= "26.3") {
+		// (RenderPipeline selbst liegt nur in 26.3 dort, ab 26.4 wieder in blaze3d)
+		string(current.parsed >= "26.3" && current.parsed < "26.4") {
 			replace("com.mojang.blaze3d.pipeline.RenderPipeline;", "com.mojang.renderpearl.api.pipeline.RenderPipeline;")
 			replace("Lcom/mojang/blaze3d/pipeline/RenderPipeline;", "Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;")
+		}
+		string(current.parsed >= "26.3") {
 			replace("com.mojang.blaze3d.pipeline.DepthStencilState;", "com.mojang.renderpearl.api.pipeline.DepthStencilState;")
 			replace("com.mojang.blaze3d.platform.CompareOp;", "com.mojang.renderpearl.api.pipeline.CompareOp;")
 			replace("com.mojang.blaze3d.textures.FilterMode;", "com.mojang.renderpearl.api.textures.FilterMode;")
@@ -92,6 +95,31 @@ stonecutter parameters {
 			replace("poseStack.mulPose(", "poseStack.rotate(")
 			replace("LevelRenderer;doEntityOutline()V", "LevelRenderer;blitEntityOutline()V")
 			replace("\"addBreakingBlockEffect\"", "\"addBreakingBlockEffects\"")
+		}
+		// 26.4: die fertigen Pipelines liegen in einem eigenen Paket
+		string(current.parsed >= "26.4") {
+			replace("client.renderer.RenderPipelines;", "client.renderer.pipeline.RenderPipelines;")
+			// Texturen sind nur noch Griffe auf die Grafikkarte (nur SkyRendererMixin benutzt den Typ)
+			replace("AbstractTexture", "TextureHandle")
+		}
+		// 26.4: Zeichenmethoden bekommen nur noch den GuiGraphicsExtractor; Maus und Teil-Tick stehen darin.
+		// Der Kopf holt sie wieder als lokale Variablen, damit der Methodenrumpf gleich bleibt.
+		// (Der Typ steht ausgeschrieben da: auf das Ergebnis wirkt der Textersatz GuiGraphics → …Extractor nicht mehr.)
+		regex(current.parsed >= "26.4") {
+			replace(
+				"""(extract\w+)\((GuiGraphics\w*) (\w+), int mouseX, int mouseY, float partialTick\) \{""",
+				"\$1(GuiGraphicsExtractor \$3) { int mouseX = \$3.mouseX(), mouseY = \$3.mouseY(); float partialTick = \$3.partialTicks();",
+				"""(extract\w+)\((GuiGraphics\w*) (\w+)\) \{ int mouseX = \w+\.mouseX\(\), mouseY = \w+\.mouseY\(\); float partialTick = \w+\.partialTicks\(\);""",
+				"\$1(\$2 \$3, int mouseX, int mouseY, float partialTick) {"
+			)
+		}
+		regex(current.parsed >= "26.4") {
+			replace(
+				"""super\.(extract\w+)\((\w+), mouseX, mouseY, partialTick\);""",
+				"super.\$1(\$2 /*mouse*/);",
+				"""super\.(extract\w+)\((\w+) /\*mouse\*/\);""",
+				"super.\$1(\$2, mouseX, mouseY, partialTick);"
+			)
 		}
 	}
 }

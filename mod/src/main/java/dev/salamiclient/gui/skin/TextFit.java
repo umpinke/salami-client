@@ -154,6 +154,9 @@ public final class TextFit {
 			}
 		}
 		int maxLines = Math.max(1, maxHeight / Math.round(10 * MIN_SCALE));
+		//? if >=26.4 {
+		/*String plain = text.getString(1 << 20);
+		*///?} else
 		String plain = text.getString();
 		// rückwärts den letzten Satz suchen, der noch passt
 		for (int end = plain.length() - 1; end > 0; end--) {

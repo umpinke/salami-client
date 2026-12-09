@@ -1,5 +1,6 @@
 package dev.salamiclient.minime;
 
+import dev.salamiclient.render.Textures;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -7,7 +8,6 @@ import com.google.gson.JsonParser;
 import com.mojang.blaze3d.platform.NativeImage;
 import dev.salamiclient.SalamiClient;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.Nullable;
 
@@ -108,7 +108,7 @@ public final class MiniMeSkins {
 		Minecraft mc = Minecraft.getInstance();
 		for (Entry entry : CACHE.values()) {
 			if (entry.skin != null) {
-				mc.getTextureManager().release(entry.skin.texture());
+				Textures.release(entry.skin.texture());
 			}
 		}
 		CACHE.clear();
@@ -200,7 +200,7 @@ public final class MiniMeSkins {
 			setNoAlpha(image, 0, 16, 64, 32);
 			setNoAlpha(image, 16, 48, 48, 64);
 			Identifier id = Identifier.fromNamespaceAndPath(SalamiClient.MOD_ID, "minime/" + key);
-			Minecraft.getInstance().getTextureManager().register(id, new DynamicTexture(() -> "salami mini me " + key, image));
+			Textures.register(id, () -> "salami mini me " + key, image);
 			image = null; // gehört jetzt der Textur
 			entry.skin = new Skin(id, slim);
 			entry.state = State.READY;

@@ -1,5 +1,6 @@
 package dev.salamiclient.capes;
 
+import dev.salamiclient.render.Textures;
 import com.google.gson.JsonObject;
 import com.mojang.blaze3d.platform.NativeImage;
 import dev.salamiclient.SalamiClient;
@@ -12,7 +13,6 @@ import dev.salamiclient.modules.visual.MiniMeModule;
 import dev.salamiclient.util.Chat;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.core.ClientAsset;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.PngInfo;
@@ -417,7 +417,7 @@ public final class SharedCapes {
 			if (!CapesModule.validCapeSize(image.getWidth(), image.getHeight())) {
 				return false;
 			}
-			mc.getTextureManager().register(texture, new DynamicTexture(() -> "salami shared cape", image));
+			Textures.register(texture, () -> "salami shared cape", image);
 			image = null; // gehört jetzt der Textur
 			return true;
 		} catch (Exception e) {
@@ -441,7 +441,7 @@ public final class SharedCapes {
 		streamRetryMs = STREAM_RETRY_MIN_MS;
 		for (Image image : images.values()) {
 			if (image.id != null) {
-				mc.getTextureManager().release(image.id);
+				Textures.release(image.id);
 			}
 		}
 		images.clear();

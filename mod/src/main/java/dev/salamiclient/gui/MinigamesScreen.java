@@ -972,7 +972,7 @@ public final class MinigamesScreen extends Screen {
 				volume = 0.35f;
 			}
 			case WIN -> {
-				event = SoundEvents.UI_TOAST_CHALLENGE_COMPLETE;
+				event = dev.salamiclient.util.Sounds.challengeComplete();
 				volume = 0.25f;
 			}
 			default -> {
@@ -981,7 +981,7 @@ public final class MinigamesScreen extends Screen {
 				volume = 0.4f;
 			}
 		}
-		minecraft.getSoundManager().play(SimpleSoundInstance.forUI(event, Math.max(0.5f, Math.min(2f, pitch)), volume));
+		dev.salamiclient.util.Sounds.ui(event, Math.max(0.5f, Math.min(2f, pitch)), volume);
 	}
 
 	// ------------------------------------------------------------------ Eingabe

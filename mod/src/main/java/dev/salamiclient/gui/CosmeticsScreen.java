@@ -1,5 +1,6 @@
 package dev.salamiclient.gui;
 
+import dev.salamiclient.render.Textures;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.platform.NativeImage;
 import dev.salamiclient.SalamiClient;
@@ -32,7 +33,6 @@ import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.client.resources.DefaultPlayerSkin;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.core.ClientAsset;
@@ -246,14 +246,14 @@ public final class CosmeticsScreen extends Screen {
 			return;
 		}
 		int width = image.getWidth();
-		minecraft.getTextureManager().register(id, new DynamicTexture(() -> "salami cosmetics preview", image));
+		Textures.register(id, () -> "salami cosmetics preview", image);
 		previews.add(id);
 		cards.add(new Card(key, label, id, width));
 	}
 
 	private void releasePreviews() {
 		for (Identifier id : previews) {
-			minecraft.getTextureManager().release(id);
+			Textures.release(id);
 		}
 		previews.clear();
 	}
@@ -775,7 +775,7 @@ public final class CosmeticsScreen extends Screen {
 					// Strichfigur in der Haltung des Emotes – in der Schriftfarbe der Karte
 					int size = PREVIEW_H - 2;
 					int ix = x + (CARD_W - size) / 2;
-					g.blit(RenderPipelines.GUI_TEXTURED, EmoteIcons.texture(emote), ix, py + 1, 0f, 0f, size, size,
+					g.blit(GuiDraw.TEXTURED, EmoteIcons.texture(emote), ix, py + 1, 0f, 0f, size, size,
 						EmoteIcons.SIZE, EmoteIcons.SIZE, EmoteIcons.SIZE, EmoteIcons.SIZE, ink.text());
 					break;
 				}
@@ -784,7 +784,7 @@ public final class CosmeticsScreen extends Screen {
 					// das Modell des Hutes, quadratisch in der Mitte der Vorschau
 					int size = PREVIEW_H - 2;
 					int ix = x + (CARD_W - size) / 2;
-					g.blit(RenderPipelines.GUI_TEXTURED, HatIcons.texture(hat), ix, py + 1, 0f, 0f, size, size,
+					g.blit(GuiDraw.TEXTURED, HatIcons.texture(hat), ix, py + 1, 0f, 0f, size, size,
 						HatIcons.SIZE, HatIcons.SIZE, HatIcons.SIZE, HatIcons.SIZE);
 					break;
 				}
@@ -792,7 +792,7 @@ public final class CosmeticsScreen extends Screen {
 				if (buddy != null) {
 					int size = PREVIEW_H - 2;
 					int ix = x + (CARD_W - size) / 2;
-					g.blit(RenderPipelines.GUI_TEXTURED, HatIcons.texture("buddy", buddy), ix, py + 1, 0f, 0f, size, size,
+					g.blit(GuiDraw.TEXTURED, HatIcons.texture("buddy", buddy), ix, py + 1, 0f, 0f, size, size,
 						HatIcons.SIZE, HatIcons.SIZE, HatIcons.SIZE, HatIcons.SIZE);
 					break;
 				}
@@ -815,7 +815,7 @@ public final class CosmeticsScreen extends Screen {
 					// Vorderseite des Capes: im 64x32-Layout bei (1,1), 10x16 Pixel – bei HD entsprechend größer
 					int k = textureWidth / 64;
 					g.fill(px - 1, py - 1, px + PREVIEW_W + 1, py + PREVIEW_H + 1, 0x30000000);
-					g.blit(RenderPipelines.GUI_TEXTURED, texture, px, py, k, k, PREVIEW_W, PREVIEW_H,
+					g.blit(GuiDraw.TEXTURED, texture, px, py, k, k, PREVIEW_W, PREVIEW_H,
 						10 * k, 16 * k, textureWidth, textureWidth / 2);
 				} else if (card.builtin() != null || official != null) {
 					// wird gerade gemalt (wenige Zehntelsekunden) oder vom Server geladen
@@ -848,8 +848,8 @@ public final class CosmeticsScreen extends Screen {
 
 	/** Gesicht des Mini-Me-Skins (mit Kopfbedeckungs-Schicht) als Quadrat. */
 	private void renderFace(GuiGraphics g, Identifier texture, int x, int y, int size) {
-		g.blit(RenderPipelines.GUI_TEXTURED, texture, x, y, 8f, 8f, size, size, 8, 8, 64, 64);
-		g.blit(RenderPipelines.GUI_TEXTURED, texture, x, y, 40f, 8f, size, size, 8, 8, 64, 64);
+		g.blit(GuiDraw.TEXTURED, texture, x, y, 8f, 8f, size, size, 8, 8, 64, 64);
+		g.blit(GuiDraw.TEXTURED, texture, x, y, 40f, 8f, size, size, 8, 8, 64, 64);
 	}
 
 	private Identifier miniMeTexture() {

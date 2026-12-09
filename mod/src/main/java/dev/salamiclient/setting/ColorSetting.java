@@ -128,7 +128,7 @@ public final class ColorSetting extends Setting<Integer> {
 
 	public static int fromHsv(float hue, float saturation, float value, int alpha) {
 		float h = hue - (float) Math.floor(hue);
-		return Mth.hsvToArgb(h, Mth.clamp(saturation, 0, 1), Mth.clamp(value, 0, 1), Mth.clamp(alpha, 0, 255));
+		return Mth.hsvToArgb(h, Math.clamp(saturation, 0, 1), Math.clamp(value, 0, 1), Math.clamp(alpha, 0, 255));
 	}
 
 	/** {@code #RRGGBB} bei voller Deckkraft, sonst {@code #AARRGGBB}. */

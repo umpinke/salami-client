@@ -2,13 +2,10 @@ package dev.salamiclient.render;
 
 import com.mojang.blaze3d.platform.NativeImage;
 //? if >=1.21.11 {
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.textures.FilterMode;
 //?}
 import dev.salamiclient.SalamiClient;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
 
@@ -88,7 +85,8 @@ public final class CustomSkyImage {
 			Loaded result = pending.getNow(null);
 			pending = null;
 			if (result != null) {
-				Minecraft.getInstance().getTextureManager().register(ID, new SkyTexture(result.image()));
+				// weich gefiltert und ohne Wiederholen, sonst sieht man die Würfelkanten
+				Textures.register(ID, () -> "salami custom sky", result.image(), Textures.Filter.LINEAR_CLAMP);
 				fog = result.fog();
 				loadedKey = pendingKey;
 			} else {
@@ -217,18 +215,5 @@ public final class CustomSkyImage {
 			}
 		}
 		return new float[] {r / (255.0F * count), g / (255.0F * count), b / (255.0F * count)};
-	}
-
-	/** Weich gefiltert und ohne Wiederholen, sonst sieht man die Würfelkanten. */
-	private static final class SkyTexture extends DynamicTexture {
-		SkyTexture(NativeImage image) {
-			super(() -> "salami custom sky", image);
-			//? if >=1.21.11 {
-			this.sampler = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR);
-			//?} else {
-			/*setFilter(true, false);
-			setClamp(true);
-			*///?}
-		}
 	}
 }

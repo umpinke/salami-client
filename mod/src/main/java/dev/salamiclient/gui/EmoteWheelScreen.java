@@ -153,7 +153,7 @@ public final class EmoteWheelScreen extends Screen {
 			Skin.UiState state = on ? Skin.UiState.HOVER : Skin.UiState.NORMAL;
 			skin.button(g, font, x, y, w, CHIP_H, "", kind, state);
 			int text = skin.buttonInk(kind, state);
-			g.blit(RenderPipelines.GUI_TEXTURED, EmoteIcons.texture(emote), x + 5, y + 2, 0f, 0f, ICON, ICON,
+			g.blit(GuiDraw.TEXTURED, EmoteIcons.texture(emote), x + 5, y + 2, 0f, 0f, ICON, ICON,
 				EmoteIcons.SIZE, EmoteIcons.SIZE, EmoteIcons.SIZE, EmoteIcons.SIZE, text);
 			GuiDraw.text(g, font, emote.displayName(), x + ICON + 9, y + 6, text, false);
 			GuiDraw.text(g, font, String.valueOf(i + 1), x + w - 9, y + 2, GuiDraw.fade(text, 0.5F), false);

@@ -1,5 +1,6 @@
 package dev.salamiclient.gui.skin.salumeria;
 
+import dev.salamiclient.render.GuiDraw;
 import dev.salamiclient.SalamiClient;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.RenderPipelines;
@@ -43,7 +44,7 @@ final class Salumeria {
 
 	static void sprite(GuiGraphics g, Identifier id, int x, int y, int w, int h) {
 		if (w > 0 && h > 0) {
-			g.blitSprite(RenderPipelines.GUI_TEXTURED, id, x, y, w, h);
+			g.blitSprite(GuiDraw.TEXTURED, id, x, y, w, h);
 		}
 	}
 

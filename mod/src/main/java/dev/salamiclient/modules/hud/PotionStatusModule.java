@@ -104,7 +104,7 @@ public final class PotionStatusModule extends HudModule {
 			}
 			int x = 2;
 			if (icons.isOn()) {
-				g.blitSprite(RenderPipelines.GUI_TEXTURED, row.sprite(), 0, y + 1, 18, 18);
+				g.blitSprite(GuiDraw.TEXTURED, row.sprite(), 0, y + 1, 18, 18);
 				x = 22;
 			}
 			GuiDraw.text(g, mc().font, row.name(), x, y + 1, textColor(), shadow());

@@ -118,7 +118,7 @@ public final class EmoteEffects {
 				pitch = 0.4f / (vary * 0.4f + 0.8f);
 			}
 			case "snow" -> {
-				event = SoundEvents.SNOW_BREAK;
+				event = dev.salamiclient.util.Sounds.snowBreak();
 				volume = 0.6f;
 				pitch = 1.1f + vary * 0.2f;
 			}
@@ -191,11 +191,20 @@ public final class EmoteEffects {
 	}
 
 	private static void impact(Minecraft mc, String kind, Vec3 at) {
+		//? if >=26.4 {
+		/*// ab 26.4 gibt es keinen eigenen Schneeball-Partikel mehr: Item-Splitter vom Schneeball
+		net.minecraft.core.particles.ParticleOptions particle = switch (kind) {
+			case "snow" -> new net.minecraft.core.particles.ItemParticleOption(ParticleTypes.ITEM, net.minecraft.world.item.Items.SNOWBALL);
+			case "poof" -> ParticleTypes.POOF;
+			default -> null;
+		};
+		*///?} else {
 		SimpleParticleType particle = switch (kind) {
 			case "snow" -> ParticleTypes.ITEM_SNOWBALL;
 			case "poof" -> ParticleTypes.POOF;
 			default -> null;
 		};
+		//?}
 		if (particle == null || mc.level == null) {
 			return;
 		}
@@ -204,7 +213,7 @@ public final class EmoteEffects {
 		}
 		EmotesModule module = EmotesModule.instance();
 		if (kind.equals("snow") && module != null && module.playsSounds()) {
-			mc.level.playLocalSound(at.x, at.y, at.z, SoundEvents.SNOW_BREAK, SoundSource.PLAYERS, 0.5f, 1.3f, false);
+			mc.level.playLocalSound(at.x, at.y, at.z, dev.salamiclient.util.Sounds.snowBreak(), SoundSource.PLAYERS, 0.5f, 1.3f, false);
 		}
 	}
 

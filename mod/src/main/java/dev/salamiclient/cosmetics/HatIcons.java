@@ -1,9 +1,9 @@
 package dev.salamiclient.cosmetics;
 
+import dev.salamiclient.render.Textures;
 import com.mojang.blaze3d.platform.NativeImage;
 import dev.salamiclient.SalamiClient;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.Identifier;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
@@ -50,7 +50,7 @@ public final class HatIcons {
 			Identifier id = Identifier.fromNamespaceAndPath(SalamiClient.MOD_ID, "cosmetics/" + key);
 			NativeImage image = draw(hat);
 			// register ersetzt und schließt eine ältere Textur mit derselben ID
-			Minecraft.getInstance().getTextureManager().register(id, new DynamicTexture(() -> "salami " + key, image));
+			Textures.register(id, () -> "salami " + key, image);
 			icon = new Icon(hat, id);
 			ICONS.put(key, icon);
 		}

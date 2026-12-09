@@ -189,7 +189,7 @@ public final class CustomSkyModule extends Module {
 		}
 		double part = Mth.frac(level.getDayTime() / 24000.0 - 0.25);
 		double angle = (part * 2.0 + (0.5 - Math.cos(part * Math.PI) / 2.0)) / 3.0;
-		float light = Mth.clamp((float) Math.cos(angle * 2.0 * Math.PI) * 2.0F + 0.35F, 0.0F, 1.0F);
+		float light = Math.clamp((float) Math.cos(angle * 2.0 * Math.PI) * 2.0F + 0.35F, 0.0F, 1.0F);
 		return light * light * (3.0F - 2.0F * light);
 	}
 }

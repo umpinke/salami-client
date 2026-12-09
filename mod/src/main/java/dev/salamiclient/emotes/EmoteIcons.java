@@ -1,9 +1,9 @@
 package dev.salamiclient.emotes;
 
+import dev.salamiclient.render.Textures;
 import com.mojang.blaze3d.platform.NativeImage;
 import dev.salamiclient.SalamiClient;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.Identifier;
 
 import java.util.HashMap;
@@ -41,7 +41,7 @@ public final class EmoteIcons {
 			Identifier id = Identifier.fromNamespaceAndPath(SalamiClient.MOD_ID, "emotes/icon_" + emote.id());
 			NativeImage image = draw(emote);
 			// register ersetzt und schließt eine ältere Textur mit derselben ID
-			Minecraft.getInstance().getTextureManager().register(id, new DynamicTexture(() -> "salami emote " + emote.id(), image));
+			Textures.register(id, () -> "salami emote " + emote.id(), image);
 			icon = new Icon(emote, id);
 			ICONS.put(emote.id(), icon);
 		}

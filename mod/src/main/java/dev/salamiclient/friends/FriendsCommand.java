@@ -12,7 +12,6 @@ import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.ChatScreen;
-import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.network.chat.Component;
 
 /**
@@ -34,7 +33,7 @@ public final class FriendsCommand {
 
 	public static void register(CommandDispatcher<FabricClientCommandSource> dispatcher) {
 		SuggestionProvider<FabricClientCommandSource> friends = (ctx, builder) ->
-			SharedSuggestionProvider.suggest(Friends.friends().stream().map(Friends.Friend::name), builder);
+			dev.salamiclient.util.Suggest.matching(Friends.friends().stream().map(Friends.Friend::name), builder);
 		dispatcher.register(ClientCommandManager.literal("salami")
 			.then(ClientCommandManager.literal("friends").executes(ctx -> {
 				// Der Chat schließt sich nach dem Befehl noch selbst – das Menü erst im nächsten Tick öffnen

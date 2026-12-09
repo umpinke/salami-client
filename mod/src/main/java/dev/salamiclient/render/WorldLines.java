@@ -45,6 +45,13 @@ import org.joml.Vector3fc;
  * werden sie eingereicht und von Minecraft später im selben Frame gezeichnet.
  */
 public final class WorldLines {
+	//? if >=26.4 {
+	/*// ab 26.4 baut Minecraft seine Linien-Pipelines aus Varianten: dieselbe wie „solid“, nur ohne Tiefentest
+	private static final RenderPipeline NO_DEPTH_PIPELINE = RenderPipelines.lines(new RenderPipelines.LinesParameters(
+		new net.minecraft.client.renderer.pipeline.variant.LineRenderPipelineVariant(
+			"salami_through_walls", ColorTargetState.DEFAULT, new DepthStencilState(CompareOp.ALWAYS_PASS, false), false),
+		null));
+	*///?} else {
 	private static final RenderPipeline NO_DEPTH_PIPELINE = RenderPipelines.register(
 		RenderPipeline.builder(RenderPipelines.LINES_SNIPPET)
 			.withLocation(Identifier.fromNamespaceAndPath(SalamiClient.MOD_ID, "pipeline/lines_through_walls"))
@@ -55,11 +62,15 @@ public final class WorldLines {
 			*///?} else
 			.withDepthTestFunction(DepthTestFunction.NO_DEPTH_TEST)
 			.build());
+	//?}
 
 	//? if >=1.21.11 {
 	public static final RenderType VISIBLE = RenderTypes.lines();
 	public static final RenderType THROUGH_WALLS = RenderType.create(
 		"salami_lines_through_walls",
+		//? if >=26.4 {
+		/*RenderSetup.nonOitBuilder(NO_DEPTH_PIPELINE).setLayeringTransform(LayeringTransform.VIEW_OFFSET_Z_LAYERING).createRenderSetup());
+		*///?} else
 		RenderSetup.builder(NO_DEPTH_PIPELINE).setLayeringTransform(LayeringTransform.VIEW_OFFSET_Z_LAYERING).createRenderSetup());
 	//?} else {
 	/*public static final RenderType VISIBLE = RenderType.lines();

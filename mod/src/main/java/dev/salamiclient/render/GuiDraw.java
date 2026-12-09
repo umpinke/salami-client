@@ -1,5 +1,7 @@
 package dev.salamiclient.render;
 
+//? if <26.4
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import dev.salamiclient.SalamiClient;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -15,6 +17,13 @@ import net.minecraft.world.item.ItemStack;
  * auf, damit die Versionsweichen (Stonecutter-Kommentare) an einer Stelle bleiben.
  */
 public final class GuiDraw {
+	/** Pipeline für Bilder und Sprites im GUI (ab 26.4 ein eigener Typ). */
+	//? if >=26.4 {
+	/*public static final net.minecraft.client.gui.GuiPipeline TEXTURED = net.minecraft.client.gui.GuiPipeline.TEXTURED;
+	*///?} else {
+	public static final RenderPipeline TEXTURED = RenderPipelines.GUI_TEXTURED;
+	//?}
+
 	private GuiDraw() {}
 
 	public static void text(GuiGraphics g, Font font, String text, int x, int y, int color) {
@@ -123,7 +132,7 @@ public final class GuiDraw {
 		if (r == 0) {
 			g.fill(x, y, x + width, y + height, color);
 		} else {
-			g.blitSprite(RenderPipelines.GUI_TEXTURED, ROUND[r], x, y, width, height, color);
+			g.blitSprite(TEXTURED, ROUND[r], x, y, width, height, color);
 		}
 	}
 
@@ -132,7 +141,7 @@ public final class GuiDraw {
 		if (width <= 1 || height <= 1 || (color >>> 24) == 0) {
 			return;
 		}
-		g.blitSprite(RenderPipelines.GUI_TEXTURED, RING[fitRadius(radius, width, height)], x, y, width, height, color);
+		g.blitSprite(TEXTURED, RING[fitRadius(radius, width, height)], x, y, width, height, color);
 	}
 
 	/** Rechteck mit weich abgerundeten Ecken (Radius 3) – für Knöpfe, Karten und Fenster der Menüs. */

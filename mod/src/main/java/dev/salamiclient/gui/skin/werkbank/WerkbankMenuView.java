@@ -1,5 +1,6 @@
 package dev.salamiclient.gui.skin.werkbank;
 
+import dev.salamiclient.render.GuiDraw;
 import dev.salamiclient.SalamiClient;
 import dev.salamiclient.gui.skin.MenuView;
 import dev.salamiclient.gui.skin.Skin;
@@ -209,7 +210,7 @@ final class WerkbankMenuView implements MenuView {
 		inset(g, r[0], r[1], w, h, BLACK);
 		int x = r[0] + (w - LOGO) / 2;
 		int y = r[1] + (h - LOGO) / 2;
-		g.blit(RenderPipelines.GUI_TEXTURED, LOGO_TEXTURE, x, y, 0f, 0f, LOGO, LOGO, LOGO_TEXTURE_SIZE, LOGO_TEXTURE_SIZE,
+		g.blit(GuiDraw.TEXTURED, LOGO_TEXTURE, x, y, 0f, 0f, LOGO, LOGO, LOGO_TEXTURE_SIZE, LOGO_TEXTURE_SIZE,
 			LOGO_TEXTURE_SIZE, LOGO_TEXTURE_SIZE);
 	}
 

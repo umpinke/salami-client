@@ -89,15 +89,15 @@ final class WerkbankItems {
 			case "player_head" -> {
 				// Steves Gesicht samt Hut-Schicht
 				Identifier skin = Identifier.withDefaultNamespace("textures/entity/player/wide/steve.png");
-				g.blit(RenderPipelines.GUI_TEXTURED, skin, x + 1, y + 1, 8f, 8f, 14, 14, 8, 8, 64, 64);
-				g.blit(RenderPipelines.GUI_TEXTURED, skin, x + 1, y + 1, 40f, 8f, 14, 14, 8, 8, 64, 64);
+				g.blit(GuiDraw.TEXTURED, skin, x + 1, y + 1, 8f, 8f, 14, 14, 8, 8, 64, 64);
+				g.blit(GuiDraw.TEXTURED, skin, x + 1, y + 1, 40f, 8f, 14, 14, 8, 8, 64, 64);
 			}
 			case "chest" -> {
 				// Vorderseite der Truhe aus der Truhen-Textur: Deckel, Unterteil, Schloss
 				Identifier chest = Identifier.withDefaultNamespace("textures/entity/chest/normal.png");
-				g.blit(RenderPipelines.GUI_TEXTURED, chest, x + 1, y + 1, 14f, 14f, 14, 5, 14, 5, 64, 64);
-				g.blit(RenderPipelines.GUI_TEXTURED, chest, x + 1, y + 6, 14f, 33f, 14, 10, 14, 10, 64, 64);
-				g.blit(RenderPipelines.GUI_TEXTURED, chest, x + 7, y + 4, 1f, 1f, 2, 4, 2, 4, 64, 64);
+				g.blit(GuiDraw.TEXTURED, chest, x + 1, y + 1, 14f, 14f, 14, 5, 14, 5, 64, 64);
+				g.blit(GuiDraw.TEXTURED, chest, x + 1, y + 6, 14f, 33f, 14, 10, 14, 10, 64, 64);
+				g.blit(GuiDraw.TEXTURED, chest, x + 7, y + 4, 1f, 1f, 2, 4, 2, 4, 64, 64);
 			}
 			case "leather_chestplate", "leather_helmet" -> {
 				texture(g, Identifier.withDefaultNamespace("textures/item/" + path + ".png"), x, y, LEATHER);
@@ -112,7 +112,7 @@ final class WerkbankItems {
 	}
 
 	private static void texture(GuiGraphics g, Identifier id, int x, int y, int color) {
-		g.blit(RenderPipelines.GUI_TEXTURED, id, x, y, 0f, 0f, 16, 16, 16, 16, 16, 16, color);
+		g.blit(GuiDraw.TEXTURED, id, x, y, 0f, 0f, 16, 16, 16, 16, 16, 16, color);
 	}
 
 	/** Flache Textur eines Items: eigene Item-Textur, sonst eine Seite des Blocks. */

@@ -83,7 +83,7 @@ setzt die rechte Knopfgruppe in eine zweite Reihe.
 ## Texturen
 
 GUI-Sprites unter `src/main/resources/assets/salami/textures/gui/sprites/<look>/` – sie landen
-automatisch im GUI-Atlas, Aufruf über `g.blitSprite(RenderPipelines.GUI_TEXTURED,
+automatisch im GUI-Atlas, Aufruf über `g.blitSprite(GuiDraw.TEXTURED,
 Identifier.fromNamespaceAndPath("salami", "<look>/<name>"), x, y, w, h, farbe)`. Doppelte Auflösung
 (1 UI-Pixel = 2 Bildpixel). Kacheln/Neun-Teilung per `.png.mcmeta`
 (`{"gui":{"scaling":{"type":"tile","width":20,"height":16}}}`). Die Theke-Bilder (Markise, Holz,

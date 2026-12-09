@@ -84,7 +84,11 @@ public final class MenuButtons {
 			return false;
 		}
 		for (AbstractWidget widget : widgets) {
-			if (widget.visible && x < widget.getRight() && x + SIZE > widget.getX() && y < widget.getBottom() && y + SIZE > widget.getY()) {
+			//? if >=26.4 {
+			/*boolean visible = widget.isVisible();
+			*///?} else
+			boolean visible = widget.visible;
+			if (visible && x < widget.getRight() && x + SIZE > widget.getX() && y < widget.getBottom() && y + SIZE > widget.getY()) {
 				return false;
 			}
 		}

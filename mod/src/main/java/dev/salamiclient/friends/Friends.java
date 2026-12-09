@@ -551,7 +551,7 @@ public final class Friends {
 
 	private static void ping(Minecraft mc, @Nullable FriendsModule module) {
 		if (module != null && module.playSound()) {
-			mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.EXPERIENCE_ORB_PICKUP, 1.6f));
+			dev.salamiclient.util.Sounds.ui(SoundEvents.EXPERIENCE_ORB_PICKUP, 1.6f, 0.25f);
 		}
 	}
 

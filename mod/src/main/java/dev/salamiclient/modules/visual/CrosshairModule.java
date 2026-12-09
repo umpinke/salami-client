@@ -1,5 +1,6 @@
 package dev.salamiclient.modules.visual;
 
+import dev.salamiclient.render.GuiDraw;
 import dev.salamiclient.SalamiClient;
 import dev.salamiclient.module.Category;
 import dev.salamiclient.module.Module;
@@ -82,7 +83,7 @@ public final class CrosshairModule extends Module {
 			}
 			case SALAMI -> {
 				int d = Math.max(6, s * 2);
-				g.blit(RenderPipelines.GUI_TEXTURED, WatermarkModule.LOGO, cx - d / 2, cy - d / 2, 0f, 0f, d, d,
+				g.blit(GuiDraw.TEXTURED, WatermarkModule.LOGO, cx - d / 2, cy - d / 2, 0f, 0f, d, d,
 					WatermarkModule.LOGO_TEXTURE_SIZE, WatermarkModule.LOGO_TEXTURE_SIZE,
 					WatermarkModule.LOGO_TEXTURE_SIZE, WatermarkModule.LOGO_TEXTURE_SIZE);
 			}

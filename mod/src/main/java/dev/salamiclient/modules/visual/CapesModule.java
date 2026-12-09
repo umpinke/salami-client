@@ -1,5 +1,6 @@
 package dev.salamiclient.modules.visual;
 
+import dev.salamiclient.render.Textures;
 import com.mojang.blaze3d.platform.NativeImage;
 import dev.salamiclient.SalamiClient;
 import dev.salamiclient.capes.AnimatedCapes;
@@ -14,7 +15,6 @@ import dev.salamiclient.setting.BoolSetting;
 import dev.salamiclient.setting.ModeSetting;
 import dev.salamiclient.util.Chat;
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.core.ClientAsset;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.PngInfo;
@@ -353,7 +353,7 @@ public final class CapesModule extends Module {
 			if (!validCapeSize(image.getWidth(), image.getHeight())) {
 				return reject(name, "ungültige Größe " + image.getWidth() + "x" + image.getHeight());
 			}
-			mc().getTextureManager().register(CUSTOM_TEXTURE, new DynamicTexture(() -> "salami custom cape", image));
+			Textures.register(CUSTOM_TEXTURE, () -> "salami custom cape", image);
 			image = null; // gehört jetzt der Textur
 			customShare = CapeShare.png(data);
 			return new ClientAsset.ResourceTexture(CUSTOM_TEXTURE, CUSTOM_TEXTURE);

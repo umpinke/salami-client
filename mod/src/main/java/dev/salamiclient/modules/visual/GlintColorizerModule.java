@@ -2,13 +2,11 @@ package dev.salamiclient.modules.visual;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import dev.salamiclient.SalamiClient;
+import dev.salamiclient.render.Textures;
 import dev.salamiclient.module.Category;
 import dev.salamiclient.module.Module;
 import dev.salamiclient.setting.ColorSetting;
 import net.minecraft.client.renderer.entity.ItemRenderer;
-import net.minecraft.client.renderer.texture.AbstractTexture;
-import net.minecraft.client.renderer.texture.DynamicTexture;
-import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
 
@@ -43,24 +41,19 @@ public final class GlintColorizerModule extends Module {
 	@Override
 	protected void onDisable() {
 		if (applied != null) {
-			TextureManager textures = mc().getTextureManager();
-			GLINTS.forEach(textures::release); // nächster Zugriff lädt das Original neu
+			GLINTS.forEach(Textures::release); // nächster Zugriff lädt das Original neu
 			applied = null;
 		}
 	}
 
 	private void apply(int argb) {
-		TextureManager textures = mc().getTextureManager();
 		for (Identifier id : GLINTS) {
-			AbstractTexture current = textures.getTexture(id);
-			if (current instanceof TintedTexture) {
-				textures.release(id); // erst wieder das Original laden, damit nicht doppelt eingefärbt wird
-				current = textures.getTexture(id);
-			}
+			// immer vom Original aus einfärben (aus den Ressourcen gelesen), nie doppelt
 			try (InputStream in = mc().getResourceManager().open(id)) {
 				NativeImage image = NativeImage.read(in);
 				tint(image, argb);
-				textures.register(id, new TintedTexture(id, image, current));
+				// wie die Glanz-Texturen selbst (.mcmeta: blur): gekachelt und weich gefiltert
+				Textures.register(id, () -> "salami tinted " + id, image, Textures.Filter.LINEAR_REPEAT);
 			} catch (Exception e) {
 				SalamiClient.LOG.warn("Glint Colorizer: could not tint {}", id, e);
 				applied = argb; // erst bei einer anderen Farbe oder nach Aus/An erneut versuchen
@@ -97,19 +90,5 @@ public final class GlintColorizerModule extends Module {
 
 	private static int channelMax(int argb) {
 		return Math.max(ARGB.red(argb), Math.max(ARGB.green(argb), ARGB.blue(argb)));
-	}
-
-	/** Eingefärbte Kopie mit demselben Sampler (Wiederholen + weiche Filterung) wie das Original. */
-	private static final class TintedTexture extends DynamicTexture {
-		TintedTexture(Identifier id, NativeImage image, AbstractTexture original) {
-			super(() -> "salami tinted " + id, image);
-			//? if >=1.21.11 {
-			this.sampler = original.getSampler();
-			//?} else {
-			/*// bis 1.21.10 gibt es keinen Sampler zum Übernehmen: wie die Glanz-Texturen (.mcmeta: blur)
-			setClamp(false);
-			setFilter(true, false);
-			*///?}
-		}
 	}
 }

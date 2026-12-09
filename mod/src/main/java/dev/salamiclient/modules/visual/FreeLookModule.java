@@ -82,7 +82,7 @@ public final class FreeLookModule extends Module {
 			return false;
 		}
 		instance.yaw += (float) dx * 0.15F;
-		instance.pitch = Mth.clamp(instance.pitch + (float) (instance.invertPitch.isOn() ? -dy : dy) * 0.15F, -90.0F, 90.0F);
+		instance.pitch = Math.clamp(instance.pitch + (float) (instance.invertPitch.isOn() ? -dy : dy) * 0.15F, -90.0F, 90.0F);
 		return true;
 	}
 

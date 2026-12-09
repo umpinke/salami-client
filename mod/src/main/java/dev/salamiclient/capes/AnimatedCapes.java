@@ -7,14 +7,12 @@ import dev.salamiclient.capes.art.CapeDesigns;
 import dev.salamiclient.capes.art.CapeRaster;
 import dev.salamiclient.capes.art.Rgb;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.DynamicTexture;
+import dev.salamiclient.render.Textures;
 import net.minecraft.core.ClientAsset;
 import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.system.MemoryUtil;
-import com.mojang.blaze3d.systems.RenderSystem;
 //? if >=1.21.11 {
-import com.mojang.blaze3d.textures.FilterMode;
 //?}
 
 import java.nio.ByteBuffer;
@@ -291,7 +289,6 @@ public final class AnimatedCapes {
 
 		private final Frames frames;
 		private final Identifier id;
-		private final CapeTexture texture;
 		private final ClientAsset.Texture asset;
 		private final int width;
 		private final int height;
@@ -308,8 +305,11 @@ public final class AnimatedCapes {
 			width = CapeRaster.width(frames.scale);
 			height = CapeRaster.height(frames.scale);
 			id = Identifier.fromNamespaceAndPath(SalamiClient.MOD_ID, "cape/" + frames.design.name + "/" + serial++);
-			texture = new CapeTexture(frames.design.name, CapeRaster.LAYOUT_W * frames.scale, CapeRaster.LAYOUT_H * frames.scale);
-			Minecraft.getInstance().getTextureManager().register(id, texture);
+			// leer und durchsichtig; weich gefiltert: bei 2K/4K sind die Texturpixel kleiner als die
+			// Bildschirmpixel, sonst flimmert es
+			String name = frames.design.name;
+			Textures.registerEmpty(id, () -> "salami cape " + name, CapeRaster.LAYOUT_W * frames.scale, CapeRaster.LAYOUT_H * frames.scale,
+				Textures.Filter.LINEAR_CLAMP);
 			asset = new ClientAsset.ResourceTexture(id, id);
 			buffer = MemoryUtil.memCalloc(width * height * 4);
 		}
@@ -353,11 +353,7 @@ public final class AnimatedCapes {
 				return;
 			}
 			long start = System.nanoTime();
-			//? if >=26.2 {
-			/*RenderSystem.getDevice().createCommandEncoder().writeToTexture(texture.getTexture(), buffer, 0, 0, 0, 0, width, height);
-			*///?} else {
-			RenderSystem.getDevice().createCommandEncoder().writeToTexture(texture.getTexture(), buffer, NativeImage.Format.RGBA, 0, 0, 0, 0, width, height);
-			//?}
+			Textures.write(id, buffer, width, height);
 			uploadNanos += System.nanoTime() - start;
 			uploads++;
 			shown = filled;
@@ -371,29 +367,7 @@ public final class AnimatedCapes {
 					buffer = null;
 				}
 			}
-			Minecraft.getInstance().getTextureManager().release(id);
-		}
-	}
-
-	/**
-	 * Leere (durchsichtige) Textur im Cape-Layout. Weich gefiltert: bei 2K/4K sind die
-	 * Texturpixel kleiner als die Bildschirmpixel, sonst flimmert es.
-	 */
-	private static final class CapeTexture extends DynamicTexture {
-		CapeTexture(String name, int width, int height) {
-			super(() -> "salami cape " + name, width, height, true);
-			// einmal leer hochladen, danach kommt nur noch der benutzte Ausschnitt; das große Bild selbst
-			// wird nicht mehr gebraucht. Ein winziges bleibt stehen statt keinem: in 26.3 schließen close()
-			// und setPixels() das Bild ohne Prüfung – ohne Bild brach close() mit einer NullPointerException
-			// ab, bevor die Textur auf der Grafikkarte frei war (jeder Wechsel von Cape oder Auflösung ließ
-			// so bis zu 32 MB Grafikspeicher liegen).
-			upload();
-			setPixels(new NativeImage(1, 1, false));
-			//? if >=1.21.11 {
-			this.sampler = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR);
-			//?} else {
-			/*setFilter(true, false);
-			*///?}
+			Textures.release(id);
 		}
 	}
 }

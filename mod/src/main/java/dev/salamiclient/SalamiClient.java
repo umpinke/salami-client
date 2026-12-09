@@ -109,7 +109,10 @@ import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityFeatureRendererRegistrationCallback;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
-//? if >=26.1 {
+//? if >=26.4 {
+/*import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelSubmitContext;
+*///?} else if >=26.1 {
 /*import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 *///?} else {
@@ -301,11 +304,18 @@ public final class SalamiClient implements ClientModInitializer {
 
 	private void registerEvents() {
 		ClientTickEvents.END_CLIENT_TICK.register(this::onTick);
+		//? if >=26.4 {
+		/*HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(MOD_ID, "modules"), graphics -> modules.renderHud(graphics, graphics.deltaTracker()));
+		*///?} else
 		HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(MOD_ID, "modules"), modules::renderHud);
 		// (Das eigene Fadenkreuz ersetzt nur das Kreuz-Bild in Minecrafts Fadenkreuz, siehe GuiMixin.)
 		// Salami-Knopf im Titelbildschirm und im Pausemenü
 		MenuButtons.register();
-		//? if >=26.1 {
+		//? if >=26.4 {
+		/*// ab 26.4 wird nur noch in den Einreich-Ereignissen gesammelt; BEFORE_GIZMOS ist das letzte davon
+		LevelRenderEvents.BEFORE_BLOCK_OUTLINE.register((context, state) -> modules.get(BlockOutlineModule.class).render(worldContext(context), state));
+		LevelRenderEvents.BEFORE_GIZMOS.register(context -> modules.renderWorld(worldContext(context)));
+		*///?} else if >=26.1 {
 		/*LevelRenderEvents.BEFORE_BLOCK_OUTLINE.register((context, state) -> modules.get(BlockOutlineModule.class).render(worldContext(context), state));
 		LevelRenderEvents.END_MAIN.register(context -> modules.renderWorld(worldContext(context)));
 		*///?} else {
@@ -341,7 +351,11 @@ public final class SalamiClient implements ClientModInitializer {
 	}
 
 	/** Fabrics Welt-Render-Kontext der jeweiligen Version als {@link WorldContext} für die Module. */
-	//? if >=26.2 {
+	//? if >=26.4 {
+	/*private static WorldContext worldContext(LevelSubmitContext context) {
+		return new WorldContext(context.poseStack(), context.submitNodeCollector());
+	}
+	*///?} else if >=26.2 {
 	/*private static WorldContext worldContext(LevelRenderContext context) {
 		return new WorldContext(context.poseStack(), context.submitNodeCollector());
 	}

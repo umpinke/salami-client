@@ -39,18 +39,4 @@ public final class Keys {
 		*///?} else
 		return InputConstants.isKeyDown(Minecraft.getInstance().getWindow(), key);
 	}
-
-	/** Ob die Maustaste ({@link InputConstants}{@code .MOUSE_BUTTON_…}) gerade gedrückt ist. */
-	public static boolean isMouseDown(int button) {
-		//? if >=26.3 {
-		/*var mouse = Minecraft.getInstance().mouseHandler;
-		return switch (button) {
-			case InputConstants.MOUSE_BUTTON_LEFT -> mouse.isLeftPressed();
-			case InputConstants.MOUSE_BUTTON_RIGHT -> mouse.isRightPressed();
-			case InputConstants.MOUSE_BUTTON_MIDDLE -> mouse.isMiddlePressed();
-			default -> false;
-		};
-		*///?} else
-		return GLFW.glfwGetMouseButton(Minecraft.getInstance().getWindow().handle(), button) == GLFW.GLFW_PRESS;
-	}
 }

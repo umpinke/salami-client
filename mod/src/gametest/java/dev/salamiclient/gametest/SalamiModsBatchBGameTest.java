@@ -154,14 +154,12 @@ public final class SalamiModsBatchBGameTest implements FabricClientGameTest {
 
 		context.setScreen(() -> new InventoryScreen(Minecraft.getInstance().player));
 		context.waitTicks(3);
-		check(context.computeOnClient(c -> c.getTextureManager().getTexture(ItemRenderer.ENCHANTED_GLINT_ITEM)
-			.getClass().getSimpleName().equals("TintedTexture")), "Glint Colorizer: glint texture not replaced");
+		check(context.computeOnClient(c -> dev.salamiclient.render.Textures.has(ItemRenderer.ENCHANTED_GLINT_ITEM)), "Glint Colorizer: glint texture not replaced");
 		context.takeScreenshot("salami-33-clear-inventory");
 		// Vergleich: Vanilla-Glanz
 		context.runOnClient(c -> modules.setEnabled(modules.get(GlintColorizerModule.class), false));
 		context.waitTicks(3);
-		check(!context.computeOnClient(c -> c.getTextureManager().getTexture(ItemRenderer.ENCHANTED_GLINT_ITEM)
-			.getClass().getSimpleName().equals("TintedTexture")), "Glint Colorizer: original glint not restored");
+		check(!context.computeOnClient(c -> dev.salamiclient.render.Textures.has(ItemRenderer.ENCHANTED_GLINT_ITEM)), "Glint Colorizer: original glint not restored");
 		context.takeScreenshot("salami-33b-glint-vanilla");
 		context.runOnClient(c -> modules.setEnabled(modules.get(GlintColorizerModule.class), true));
 		context.waitTicks(2);

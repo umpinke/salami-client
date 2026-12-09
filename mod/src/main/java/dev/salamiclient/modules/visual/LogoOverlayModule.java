@@ -41,7 +41,7 @@ public final class LogoOverlayModule extends HudModule {
 	protected void render(GuiGraphics graphics, DeltaTracker delta) {
 		int alpha = Math.round(opacity.get().floatValue() * 255);
 		int x = (width() - SIZE) / 2;
-		graphics.blit(RenderPipelines.GUI_TEXTURED, WatermarkModule.LOGO, x, 0, 0f, 0f, SIZE, SIZE,
+		graphics.blit(GuiDraw.TEXTURED, WatermarkModule.LOGO, x, 0, 0f, 0f, SIZE, SIZE,
 			WatermarkModule.LOGO_TEXTURE_SIZE, WatermarkModule.LOGO_TEXTURE_SIZE,
 			WatermarkModule.LOGO_TEXTURE_SIZE, WatermarkModule.LOGO_TEXTURE_SIZE, ARGB.white(alpha / 255f));
 		if (showName.isOn()) {
