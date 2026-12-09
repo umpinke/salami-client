@@ -1,5 +1,6 @@
 package dev.salamiclient.mixin;
 
+import dev.salamiclient.util.MixinTargets;
 import dev.salamiclient.theme.SalamiTextures;
 import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.resources.Identifier;
@@ -17,7 +18,7 @@ public abstract class AbstractButtonMixin {
 		/*method = "renderWidget",*/
 		at = @At(
 			value = "INVOKE",
-			target = "Lnet/minecraft/client/gui/GuiGraphics;blitSprite(Lcom/mojang/blaze3d/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIIII)V"
+			target = "Lnet/minecraft/client/gui/GuiGraphics;blitSprite(" + MixinTargets.GUI_PIPELINE + "Lnet/minecraft/resources/Identifier;IIIII)V"
 		),
 		index = 1
 	)

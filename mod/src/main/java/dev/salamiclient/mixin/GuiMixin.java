@@ -1,5 +1,6 @@
 package dev.salamiclient.mixin;
 
+import dev.salamiclient.util.MixinTargets;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
@@ -41,8 +42,14 @@ public abstract class GuiMixin {
 	 * Angriffsanzeige darunter bleiben bei Minecraft.
 	 */
 	@WrapOperation(method = "renderCrosshair",
-		at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphics;blitSprite(Lcom/mojang/blaze3d/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIII)V"))
-	private void salami$customCrosshair(GuiGraphics graphics, RenderPipeline pipeline, Identifier sprite, int x, int y, int width, int height,
+		at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphics;blitSprite(" + MixinTargets.GUI_PIPELINE + "Lnet/minecraft/resources/Identifier;IIII)V"))
+	private void salami$customCrosshair(GuiGraphics graphics,
+		//? if >=26.4 {
+		/*net.minecraft.client.gui.GuiPipeline pipeline,
+		*///?} else {
+		RenderPipeline pipeline,
+		//?}
+		Identifier sprite, int x, int y, int width, int height,
 		Operation<Void> original) {
 		if (!CrosshairModule.replaceVanilla(graphics, sprite)) {
 			original.call(graphics, pipeline, sprite, x, y, width, height);

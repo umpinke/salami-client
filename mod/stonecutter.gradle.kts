@@ -101,12 +101,9 @@ stonecutter parameters {
 			replace("client.renderer.RenderPipelines;", "client.renderer.pipeline.RenderPipelines;")
 			// Texturen sind nur noch Griffe auf die Grafikkarte (nur SkyRendererMixin benutzt den Typ)
 			replace("AbstractTexture", "TextureHandle")
-			// Mixin-Ziele: GUI-Zeichenaufrufe nehmen eine GuiPipeline
-			replace("blitSprite(Lcom/mojang/blaze3d/pipeline/RenderPipeline;", "blitSprite(Lnet/minecraft/client/gui/GuiPipeline;")
-			replace("blit(Lcom/mojang/blaze3d/pipeline/RenderPipeline;", "blit(Lnet/minecraft/client/gui/GuiPipeline;")
-			// GuiMixin: Fadenkreuz-Aufruf mit GuiPipeline; HUD-Methoden ohne DeltaTracker
-			replace("RenderPipeline pipeline, Identifier sprite", "net.minecraft.client.gui.GuiPipeline pipeline, Identifier sprite")
-			replace("graphics, DeltaTracker delta, CallbackInfo ci)", "graphics, CallbackInfo ci)")
+			// GuiMixin: HUD-Methoden ohne DeltaTracker (Fadenkreuz-Typ steht als Versionsweiche im Mixin)
+			// (mit Markierung, sonst trifft die Rückrichtung auch Mixins, die nie einen DeltaTracker hatten)
+			replace("graphics, DeltaTracker delta, CallbackInfo ci)", "graphics, /*delta*/ CallbackInfo ci)")
 		}
 		// 26.4: Zeichenmethoden bekommen nur noch den GuiGraphicsExtractor; Maus und Teil-Tick stehen darin.
 		// Der Kopf holt sie wieder als lokale Variablen, damit der Methodenrumpf gleich bleibt.

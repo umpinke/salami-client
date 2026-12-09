@@ -51,12 +51,20 @@ public final class Rewards {
 
 	/** Ist die Belohnung freigeschaltet? {@code null} (keine nötig) → immer. */
 	public static boolean has(@Nullable String reward) {
-		if (reward == null) {
+		if (reward == null || unlockedForTests) {
 			return true;
 		}
 		refresh(false);
 		return owned.contains(reward);
 	}
+
+	/** Nur für Gametests: alle Belohnungen gelten als abgeholt (der Testspieler hat keine). */
+	public static void unlockAllForTests(boolean on) {
+		unlockedForTests = on;
+		revision++;
+	}
+
+	private static boolean unlockedForTests;
 
 	/** Zählt bei jeder Änderung hoch (Menüs bauen ihre Kacheln dann neu). */
 	public static int revision() {

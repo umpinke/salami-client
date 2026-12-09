@@ -460,6 +460,9 @@ public final class SalamiCosmeticsGameTest implements FabricClientGameTest {
 	private static void testOwnEmotes(ClientGameTestContext context, ModuleManager modules) {
 		EmotesModule module = modules.get(EmotesModule.class);
 		context.runOnClient(c -> modules.setEnabled(module, true));
+		// Belohnungs-Emotes (Weihnachten) spielt das Spiel sonst erst nach der Quest ab
+		dev.salamiclient.capes.Rewards.unlockAllForTests(true);
+		try {
 		for (Emote emote : context.computeOnClient(c -> EmoteCatalog.all())) {
 			long before = Emotes.posedCount();
 			context.runOnClient(c -> Emotes.play(emote));
@@ -470,6 +473,9 @@ public final class SalamiCosmeticsGameTest implements FabricClientGameTest {
 			check(emote.costume() != null ? context.computeOnClient(c -> Emotes.activeOf(c.player)) != null : Emotes.posedCount() > before,
 				"Emotes: " + emote.id() + " pose was never drawn");
 			context.takeScreenshot("salami-85-emote-" + emote.id());
+		}
+		} finally {
+			dev.salamiclient.capes.Rewards.unlockAllForTests(false);
 		}
 		// Bewegen beendet das Emote, die Kamera kommt zurück
 		context.runOnClient(c -> Emotes.play(EmoteCatalog.get("dance")));

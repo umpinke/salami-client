@@ -68,6 +68,8 @@ public final class SalamiCapesGameTest implements FabricClientGameTest {
 			});
 			context.waitTicks(5);
 
+			// Belohnungs-Capes (Winter) gibt es sonst erst nach der Quest
+			dev.salamiclient.capes.Rewards.unlockAllForTests(true);
 			try {
 				for (CapeDesign design : CapeDesigns.all()) {
 					wear(context, capes, design, AnimatedCapes.SCALE_2K);
@@ -83,10 +85,12 @@ public final class SalamiCapesGameTest implements FabricClientGameTest {
 				}
 
 				// läuft von allein weiter, wenn die Zeit nicht angehalten ist
+				// (am zuletzt getragenen Cape; nur das wird noch gezeichnet)
 				AnimatedCapes.freeze(-1);
-				int before = context.computeOnClient(c -> AnimatedCapes.shownFrame("dragon"));
+				String worn = CapeDesigns.all().get(CapeDesigns.all().size() - 1).name;
+				int before = context.computeOnClient(c -> AnimatedCapes.shownFrame(worn));
 				context.waitTicks(8);
-				int after = context.computeOnClient(c -> AnimatedCapes.shownFrame("dragon"));
+				int after = context.computeOnClient(c -> AnimatedCapes.shownFrame(worn));
 				check(before != after, "Capes: animation does not advance (frame " + before + ")");
 
 				// Elytra trägt dasselbe Motiv
@@ -102,6 +106,7 @@ public final class SalamiCapesGameTest implements FabricClientGameTest {
 
 				benchmark(context, capes);
 			} finally {
+				dev.salamiclient.capes.Rewards.unlockAllForTests(false);
 				AnimatedCapes.freeze(-1);
 				set(capes, "quality", CapesModule.Quality.QHD);
 				set(capes, "animated", true);

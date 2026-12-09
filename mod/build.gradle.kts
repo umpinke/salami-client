@@ -200,6 +200,15 @@ tasks.processResources {
 			}
 		}
 	}
+
+	// 26.4: der Vollbild-Vertex-Shader heißt jetzt core/screentriangle (core/screenquad gibt es nicht mehr)
+	val screenTriangle = sc.current.parsed >= "26.4"
+	inputs.property("screenTriangle", screenTriangle)
+	if (screenTriangle) {
+		filesMatching("assets/salami/post_effect/*.json") {
+			filter { line -> line.replace("minecraft:core/screenquad", "minecraft:core/screentriangle") }
+		}
+	}
 }
 
 // Mixins der Gametests (Umgehungen für Mods, die nur Testläufe mitladen): Java-Stufe wie die Mod

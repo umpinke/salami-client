@@ -1,5 +1,6 @@
 package dev.salamiclient.mixin;
 
+import dev.salamiclient.util.MixinTargets;
 import dev.salamiclient.theme.SalamiTextures;
 import net.minecraft.client.gui.components.LogoRenderer;
 import net.minecraft.resources.Identifier;
@@ -11,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.ModifyArg;
 @Mixin(LogoRenderer.class)
 public abstract class LogoRendererMixin {
 	private static final String BLIT =
-		"Lnet/minecraft/client/gui/GuiGraphics;blit(Lcom/mojang/blaze3d/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIFFIIIII)V";
+		"Lnet/minecraft/client/gui/GuiGraphics;blit(" + MixinTargets.GUI_PIPELINE + "Lnet/minecraft/resources/Identifier;IIFFIIIII)V";
 
 	@ModifyArg(
 		method = "renderLogo(Lnet/minecraft/client/gui/GuiGraphics;IFI)V",
