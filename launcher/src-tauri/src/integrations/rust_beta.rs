@@ -438,19 +438,30 @@ async fn is_prepared(build: &Path, resources: &Path) -> bool {
 }
 
 /// Lädt Vanilla 26.3 (wie jeder Start) und lässt `horizon-prepare` daraus Horizons Dateien bauen.
+/// Fassung von Mojangs Versionsdatei, die der Build festlegt (aus seiner research-lock.json).
+const PINNED_MANIFEST_SHA1: &str = "11f1aefe473eefba0af62e3286c33b692807b2eb";
+
+async fn pinned_version_url(build: &Path) -> String {
+    let sha1 = tokio::fs::read(build.join("research-lock.json"))
+        .await
+        .ok()
+        .and_then(|b| serde_json::from_slice::<serde_json::Value>(&b).ok())
+        .and_then(|v| v["minecraft"]["manifest_sha1"].as_str().map(str::to_owned))
+        .filter(|s| s.len() == 40 && s.chars().all(|c| c.is_ascii_hexdigit()))
+        .unwrap_or_else(|| PINNED_MANIFEST_SHA1.to_owned());
+    format!("https://piston-meta.mojang.com/v1/packages/{sha1}/{MC_VERSION}.json")
+}
+
 async fn prepare(build: &Path, resources: &Path) -> Result<()> {
     let state = State::get().await?;
     let concurrent = state.config_manager.get_config().await.concurrent_downloads;
 
     progress(format!("Lade Minecraft {MC_VERSION} …"), None).await;
     let api = MinecraftApiService::new();
-    let manifest = api.get_version_manifest().await?;
-    let version = manifest
-        .versions
-        .iter()
-        .find(|v| v.id == MC_VERSION)
-        .ok_or_else(|| AppError::VersionNotFound(MC_VERSION.into()))?;
-    let meta = api.get_piston_meta(&version.url).await?;
+    // Horizon nimmt nur die Versionsdatei an, die seine research-lock.json festlegt;
+    // Mojangs Versionsliste kann schon auf eine neuere Fassung zeigen.
+    let version_url = pinned_version_url(build).await;
+    let meta = api.get_piston_meta(&version_url).await?;
 
     progress(format!("Installiere Java {} …", meta.java_version.major_version), None).await;
     let java = JavaDownloadService::new()
@@ -502,7 +513,7 @@ async fn prepare(build: &Path, resources: &Path) -> Result<()> {
     .await?;
     // Die Versionsdatei so, wie Mojang sie ausliefert (horizon-prepare liest Libraries und Assets daraus).
     let version_json = vanilla.join(format!("{MC_VERSION}.json"));
-    let raw = HTTP_CLIENT.get(&version.url).send().await?.error_for_status()?.text().await?;
+    let raw = HTTP_CLIENT.get(&version_url).send().await?.error_for_status()?.bytes().await?;
     tokio::fs::write(&version_json, raw).await?;
 
     let meta_dir = LAUNCHER_DIRECTORY.meta_dir();
