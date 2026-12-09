@@ -7,7 +7,7 @@ export const RUST_BETA_MC_VERSION = "26.3";
 
 /** Horizon und unser Fork (Credits und Quellcode). */
 export const HORIZON_URL = "https://playhorizon.dev";
-export const SALAMI_RUST_URL = "https://github.com/leoluvus/salami-rust";
+export const SALAMI_RUST_URL = "https://github.com/umpinke/salami-rust";
 
 export interface RustBetaStatus {
   supported: boolean;

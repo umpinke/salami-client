@@ -1,6 +1,6 @@
 //! Rust Beta: Minecraft 26.3 als Neuschreibung in Rust spielen ([Horizon](https://playhorizon.dev) von
 //! Ludovic Marie und den Horizon-Mitwirkenden, MIT/LGPL-3.0/GPL-3.0, kein Teil von Mojang). Der Launcher
-//! holt den Build aus unserem Fork github.com/leoluvus/salami-rust (Ersatz: Horizons Mirror
+//! holt den Build aus unserem Fork github.com/umpinke/salami-rust (Ersatz: Horizons Mirror
 //! `dl.playhorizon.dev`), prüft ihn gegen dessen SHA256SUMS und bereitet ihn mit `horizon-prepare`
 //! aus dem eigenen Vanilla 26.3 vor (Client-Jar, Server-Jar, Libraries, Assets und Java lädt der
 //! Launcher wie bei jedem Start selbst). Gespielt wird mit dem aktiven Microsoft-Konto: Es bekommt
@@ -31,7 +31,7 @@ use tokio::io::AsyncBufReadExt;
 /// Die Minecraft-Version, die Horizon nachbaut (und aus der es seine Dateien vorbereitet).
 pub const MC_VERSION: &str = "26.3";
 /// Unsere eigenen Builds (Fork „Salami Rust“, gebaut von GitHub Actions) – zuerst gefragt.
-const SALAMI_RUST_LATEST: &str = "https://api.github.com/repos/leoluvus/salami-rust/releases/latest";
+const SALAMI_RUST_LATEST: &str = "https://api.github.com/repos/umpinke/salami-rust/releases/latest";
 /// Horizons offizieller Mirror – nur noch Ersatz, wenn unser Repo nicht antwortet oder noch kein Release hat.
 const HORIZON_RELEASES_URL: &str = "https://dl.playhorizon.dev/releases.json";
 const HORIZON_NIGHTLY_TAG: &str = "nightly";
