@@ -190,6 +190,8 @@ public final class SalamiClient implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
 		instance = this;
+		// vor dem Laden der options.txt prüfen, ob es ein ganz neuer Spielstand ist
+		dev.salamiclient.config.PerformanceDefaults.registerIfFirstStart();
 
 		modules = new ModuleManager();
 		registerModules();
