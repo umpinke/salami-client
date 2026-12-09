@@ -145,6 +145,8 @@ export interface LauncherConfig {
   salami_app_sync?: boolean;
   /** Clips zur Salami-App hochladen; wirkt nur zusammen mit salami_app_sync (Standard: an). */
   salami_app_clips?: boolean;
+  /** Rust Beta: Minecraft 26.3 in Rust (Horizon) spielen – muss erst eingeschaltet werden (Standard: aus). */
+  rust_beta?: boolean;
 }
 
 export type LogLevel = "error" | "warn" | "info" | "debug" | "trace";

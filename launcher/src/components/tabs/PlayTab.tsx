@@ -8,6 +8,7 @@ import { useThemeStore } from "../../store/useThemeStore";
 import { useLook } from "../../themes/looks/registry";
 import { OnlineCountBadge } from "../launcher/OnlineCountBadge";
 import { SpecialQuestBadge } from "../quests/SpecialQuest";
+import { RustBetaPlayCard } from "../rust-beta/RustBetaPlayCard";
 import { RetroGridEffect } from "../effects/RetroGridEffect";
 import {
   BACKGROUND_EFFECTS,
@@ -83,6 +84,11 @@ export function PlayTab() {
             customGridLineColor={`${accentColor.value}80`}
           />
         )}
+
+        {/* Rust Beta unten links – nur wenn in den Einstellungen eingeschaltet */}
+        <div className="absolute bottom-6 left-8 z-20">
+          <RustBetaPlayCard />
+        </div>
 
         {/* Special Quest und Online-Zähler unten rechts */}
         <div className="absolute bottom-6 right-8 z-20 flex items-center gap-5">

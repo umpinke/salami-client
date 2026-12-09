@@ -16,6 +16,7 @@ import { useLauncherTheme } from "../../../hooks/useLauncherTheme";
 import { LANGUAGE_OPTIONS, type SupportedLanguage } from "../../../i18n";
 import { useSettingsConfig, useSettingsKeywords } from "./settings-context";
 import { SalamiAppSettings } from "../../salami-app/SalamiAppSettings";
+import { RustBetaSettings } from "../../rust-beta/RustBetaSettings";
 import { isWindows } from "../../../utils/platform";
 import { useEffect, useRef, useState } from "react";
 import { UI_SCALE_MAX, UI_SCALE_MIN, UI_SCALE_STEP, useUiScaleStore } from "../../../store/ui-scale-store";
@@ -247,6 +248,8 @@ export function GeneralTab() {
       </SettingsSection>
 
       <SalamiAppSettings />
+
+      <RustBetaSettings />
 
       <SettingsSection id="settings-section-interface" help={t("settings.help.section.interface")} title={t("settings.sections.interface")} icon="solar:slider-horizontal-bold" keywords={kw("settings.sections.interface", "downloads", "interface", "oberfläche", "performance")}>
         <SettingRow
