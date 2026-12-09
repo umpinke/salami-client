@@ -142,6 +142,9 @@ loom {
 			// mit Zeitfenstern auf das erwartete Ergebnis.
 			if (name == "clientGameTest") {
 				jvmArguments.add("-Dfabric.client.gametest.disableNetworkSynchronizer=true")
+				// Rechner ohne Grafikkarte (Server, CI): ab 26.4 lehnt Minecraft den Software-Renderer
+				// (llvmpipe) sonst ab. Mit Grafikkarte ändert der Schalter nichts.
+				jvmArguments.add("-Drenderpearl.vulkan.allowcpudevice=true")
 				// Repo-Ordner, damit Tests Dateien des Launchers finden (z. B. die Cape-Vorlage)
 				jvmArguments.add("-Dsalami.repoDir=${rootProject.projectDir.parentFile.absolutePath}")
 				// Nur einzelne Tests: -PsalamiTests=Benchmark,Client (Teile des Klassennamens)

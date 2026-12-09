@@ -4,7 +4,7 @@ mod.archives_name = "salami-core"
 mod.version = "0.1.0"
 mod.group = "dev.salamiclient"
 
-deps.fabric_loader = "0.19.5"
+deps.fabric_loader = "0.20.1"
 
 # mod.mc_compat: Minecraft-Versionen, auf denen diese Jar läuft (fabric.mod.json).
 # mod.mc_releases: dieselben Versionen einzeln – dafür trägt der Launcher die Jar ins Pack ein.

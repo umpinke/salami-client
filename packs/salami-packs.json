@@ -303,7 +303,7 @@
       "assets": [],
       "isExperimental": false,
       "listing": { "category": "salami", "weight": 100, "hidden": false },
-      "loaderPolicy": { "default": { "fabric": { "version": "0.19.5", "min": null, "strategy": null } }, "byMinecraft": {} },
+      "loaderPolicy": { "default": { "fabric": { "version": "0.19.5", "min": null, "strategy": null } }, "byMinecraft": { "26.4": { "fabric": { "version": "0.20.1", "min": null, "strategy": null } } } },
       "startupHelper": null
     }
   },
