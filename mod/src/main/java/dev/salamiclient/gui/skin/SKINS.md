@@ -21,7 +21,9 @@ Gametests überspringen die Auswahl (`-Dsalami.lookchoice=skip`, mit `-PsalamiLo
 
 `Skin` hat nur Bausteine; Bildschirme halten Logik und Eingabe und zeichnen **nur** über diese
 Bausteine und `skin.ink(fläche)`. Keine festen Farben in den Bildschirmen (Ausnahme: Inhalte wie
-Cape-Vorschauen, Farbwähler-Felder, Spielgrafik der Minispiele, Online-Grün in Freunde).
+Cape-Vorschauen, Farbwähler-Felder, Spielgrafik der Minispiele, Online-Grün in Freunde, das
+Zeichenfeld des Fadenkreuz-Editors: bleibt in jedem Look neutral dunkel, damit weiße und helle
+Fadenkreuze sichtbar sind; nur Hilfslinien und Radierer nehmen `ink.accent()`).
 
 - **Hintergrund:** `backdrop(g, w, h)` über Minecrafts eigenem Hintergrund (Unschärfe in der Welt,
   Panorama ohne Welt). Deckt Chat/Hotbar ab. `backdropTop()` = Höhe der Deko oben (Theke: Markise 17);
@@ -70,7 +72,7 @@ setzt die rechte Knopfgruppe in eine zweite Reihe.
 |---|---|
 | `SalamiMenuScreen` | backdrop, `menuView()` |
 | `ModsScreen` | backdrop, `modsView()` |
-| `ModSettingsScreen` | SalamiWindow, toggle (Modul + Bool), row, slider, button (Modus, Aktion), input (Taste, Text), heading + divider („Darstellung“), scrollbar, ColorPicker |
+| `ModSettingsScreen` | SalamiWindow, toggle (Modul + Bool), row (Hover, `selected` = gerade bearbeitet), slider, button (Modus, Aktion, „Alles zurücksetzen“ GHOST → DANGER zum Bestätigen), input (Suche, Taste, Text, Wortliste, getippte Zahl), heading + divider (aufklappbare Abschnitte: „Darstellung“ und `Setting.group`), surface CARD + tag (Live-Vorschau `Module.renderPreview`), scrollbar (ziehbar), ColorPicker; Marke „geändert“ und Zurücksetzen-Pfeil (`Icons.reset`) in `ink.accent`/`ink.dim`, Tastatur-Fokus als `GuiDraw.roundedOutline` in `ink.accent` |
 | `ConfigsScreen` | SalamiWindow, row (Karten), Text in `ink(CARD)` |
 | `CosmeticsScreen` | SalamiWindow, tab (Reiter, Buddy-Plätze), row (Karten, angelegt = selected), toggle (Stempel „angelegt“), input + button PRIMARY (Mini-Me-Name), scrollbar |
 | `FriendsScreen` | SalamiWindow, input, iconButton (+, ✔, ✖), row (Freunde, Anfragen), badge, heading, button (Senden, Entfernen DANGER, Einschalten), surface CARD (fremde Nachrichten), divider |
@@ -78,7 +80,15 @@ setzt die rechte Knopfgruppe in eine zweite Reihe.
 | `HudEditorScreen` | kein backdrop; surface POPUP (Leiste, Liste, Hinweis), button, row, toggle, tag (Name + Größe) |
 | `MinigamesScreen` | backdrop, eigenes Fenster (WINDOW, Kopfzeile wie SalamiWindow), row (Spielkarten), surface SIDE + tab senkrecht (Bestenliste), CARD (Tabelle, Infospalte), POPUP + button (Pause/Ergebnis); Spielgrafik bleibt |
 | `EmoteWheelScreen` | kein backdrop; button (Felder), surface POPUP (Mitte), `SalamiWindow.hint` |
-| `ColorPicker` | surface POPUP, input (Hex), checkbox (Regenbogen), button SECONDARY |
+| `ColorPicker` | surface POPUP, input (Hex), Effekt-Kacheln (laufender Streifen des Effekts = Inhalt, Rahmen in `ink.accent`/`line`), button („2. Farbe“ PRIMARY wenn aktiv, Zurücksetzen mit `Icons.reset`), slider (Tempo, DISABLED ohne Effekt); `tooltip()` für den Bildschirm |
+| `CrosshairEditorScreen` | SalamiWindow, heading (Abschnitte Werkzeug/Spiegeln/Raster/Farbe/Bild/Vorschau/Gespeichert), button (gewähltes Werkzeug, Spiegeln, Raster und Speichern PRIMARY), tag (Statusmeldung), surface CARD (Speicherplätze), `SalamiWindow.hint`; Raster, Farbfelder und Vorschau sind Inhalt (feste Farben) |
+
+## Bewegung
+
+Übergänge über `gui/Anim` (170 ms, wie im Launcher 150–200 ms): Einblenden der Fenster, Auf-/Zuklappen der
+Abschnitte, weiches Scrollen, Hover. Abschaltbar im Modul „Oberfläche“ („Animationen in den Menüs“) –
+dann springt alles sofort. Neue Bewegung nur darüber, nichts Längeres und keine Dauerschleifen außer bei
+Farbeffekten.
 
 ## Texturen
 

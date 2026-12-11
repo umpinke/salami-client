@@ -37,6 +37,16 @@ public final class SalamiWindow {
 		g.pose().popMatrix();
 	}
 
+	/**
+	 * Menügröße (Modul „Oberfläche“), aber höchstens so groß, dass mindestens {@code minW × minH} UI-Pixel
+	 * auf den Bildschirm passen – große Menüs auf kleinen Fenstern bleiben so bedienbar statt abgeschnitten.
+	 */
+	public static float fitScale(int width, int height, int minW, int minH) {
+		float wanted = dev.salamiclient.modules.client.GuiScaleModule.clickGuiScale();
+		float fit = Math.min(width / (float) minW, height / (float) minH);
+		return Math.max(0.5F, Math.min(wanted, Math.max(fit, Math.min(1F, wanted))));
+	}
+
 	/** Fenster {x0, y0, x1, y1}: höchstens {@code maxW × maxH}, mittig unter der Deko des Hintergrunds. */
 	public static int[] frame(int uiW, int uiH, int maxW, int maxH) {
 		int top = skin().backdropTop() + 4;

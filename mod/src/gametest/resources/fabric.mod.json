@@ -19,7 +19,8 @@
 			"dev.salamiclient.gametest.SalamiCosmeticsMotionGameTest",
 			"dev.salamiclient.gametest.SalamiSkyGameTest",
 			"dev.salamiclient.gametest.SalamiOverlayGameTest",
-			"dev.salamiclient.gametest.SalamiCallsGameTest"
+			"dev.salamiclient.gametest.SalamiCallsGameTest",
+			"dev.salamiclient.gametest.SalamiModMenuGameTest"
 		]
 	},
 	"mixins": [

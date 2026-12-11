@@ -14,6 +14,7 @@ import dev.salamiclient.gui.ModSettingsScreen;
 import dev.salamiclient.gui.ModsScreen;
 import dev.salamiclient.gui.SalamiMenuScreen;
 import dev.salamiclient.gui.SalamiWindow;
+import dev.salamiclient.gui.SectionState;
 import dev.salamiclient.gui.SettingText;
 import dev.salamiclient.gui.TextInput;
 import dev.salamiclient.gui.skin.Icons;
@@ -111,12 +112,34 @@ public final class ClickGuiScreen extends Screen {
 		}
 	}
 
-	/** Sichtbare Zeile: ein Modul ({@code setting == null}) oder eine seiner Einstellungen. */
-	private record Row(Module module, Setting<?> setting, int y, int height) {
+	/**
+	 * Sichtbare Zeile: ein Modul, eine seiner Einstellungen, eine Abschnitts-Überschrift ({@code section},
+	 * aufklappbar wie im Einstellungsfenster) oder der Knopf zum ganzen Einstellungsfenster ({@link #ALL_SETTINGS}).
+	 */
+	private record Row(Module module, Setting<?> setting, String section, int y, int height) {
+		Row(Module module, Setting<?> setting, int y, int height) {
+			this(module, setting, null, y, height);
+		}
+
 		boolean isModule() {
-			return setting == null;
+			return setting == null && section == null;
+		}
+
+		boolean isHeader() {
+			return setting == null && section != null && !ALL_SETTINGS.equals(section);
+		}
+
+		boolean isAllSettings() {
+			return ALL_SETTINGS.equals(section);
 		}
 	}
+
+	/** Zeile „Alle Einstellungen …“ (öffnet das Einstellungsfenster mit Vorschau, Suche, Zahl-Eingabe). */
+	private static final String ALL_SETTINGS = "@all";
+	/** Abschnitt „Darstellung“ wie im Einstellungsfenster. */
+	private static final String APPEARANCE = "@appearance";
+	/** Zurücksetzen-Pfeile, wie sie zuletzt gezeichnet wurden (für Klicks). */
+	private final java.util.Map<Setting<?>, int[]> resetIcons = new java.util.IdentityHashMap<>();
 
 	/** Ergebnis eines Treffertests: Panel + Kopfzeile oder Zeile (oder leere Fläche). */
 	private record Hit(Panel panel, Row row, boolean header) {}
@@ -271,6 +294,10 @@ public final class ClickGuiScreen extends Screen {
 			boolean hovered = hover != null && row.equals(hover.row());
 			if (row.isModule()) {
 				renderModuleRow(g, skin, panel, row, hovered);
+			} else if (row.isHeader()) {
+				renderHeaderRow(g, skin, panel, row, hovered);
+			} else if (row.isAllSettings()) {
+				renderAllSettingsRow(g, skin, panel, row, hovered);
 			} else {
 				renderSettingRow(g, skin, panel, row, hovered);
 			}
@@ -528,15 +555,73 @@ public final class ClickGuiScreen extends Screen {
 		}
 
 		int valueWidth = font.width(value);
+		int valueLeft = valueRight - valueWidth;
 		if (chip) {
 			// Taste als kleines Feld
 			skin.input(g, right - valueWidth - 6, row.y() + 1, valueWidth + 6, row.height() - 2, listeningKeybind == setting);
 			valueRight = right - 3;
+			valueLeft = right - valueWidth - 6;
 		}
-		TextFit.draw(g, font, label(setting), left, textY, valueRight - valueWidth - left - 4, ink.dim());
+		int labelRight = valueLeft - 4;
+		resetIcons.remove(setting);
+		if (setting.isChanged() && !(setting instanceof ActionSetting)) {
+			// geändert: Zurücksetzen-Pfeil vor dem Wert (Klick setzt auf den Standard)
+			int ix = valueLeft - 11;
+			int iy = row.y() + (setting instanceof NumberSetting ? 1 : 3);
+			boolean over = hovered && lastMouseX >= ix - 1 && lastMouseX < ix + 8 && lastMouseY >= iy - 1 && lastMouseY < iy + 8;
+			Icons.reset(g, ix, iy, over ? ink.accent() : GuiDraw.fade(ink.dim(), 0.8F));
+			resetIcons.put(setting, new int[] {ix - 1, iy - 1, ix + 8, iy + 8});
+			labelRight = ix - 3;
+		}
+		TextFit.draw(g, font, label(setting), left, textY, labelRight - left, ink.dim());
 		if (!value.isEmpty()) {
 			GuiDraw.text(g, font, value, valueRight - valueWidth, textY, valueColor, false);
 		}
+	}
+
+	/** Abschnitts-Überschrift: Pfeil, Name und bei zugeklappten Abschnitten die Anzahl. */
+	private void renderHeaderRow(GuiGraphics g, Skin skin, Panel panel, Row row, boolean hovered) {
+		Skin.Ink ink = skin.ink(Skin.Surface.WINDOW);
+		int left = panel.x + PADDING + INDENT;
+		int right = panel.x + PANEL_WIDTH - PADDING;
+		g.fill(panel.x + PADDING + 1, row.y(), panel.x + PADDING + 2, row.y() + row.height(), ink.line());
+		boolean open = !SectionState.isCollapsed(sectionKey(row.module(), row.section()));
+		Icons.chevron(g, left, row.y() + (open ? 6 : 5), open, hovered ? ink.accent() : ink.dim());
+		String title = APPEARANCE.equals(row.section()) ? I18n.get("salami.mods.appearance") : SettingText.group(row.module(), row.section());
+		String count = open ? "" : "(" + sectionSize(row.module(), row.section()) + ")";
+		int countW = count.isEmpty() ? 0 : font.width(count) + 4;
+		skin.heading(g, font, TextFit.wrap(font, title, right - left - 10 - countW, 1).get(0), left + 9, row.y() + 3, ink.accent(), 1f);
+		if (!count.isEmpty()) {
+			GuiDraw.text(g, font, count, right - font.width(count), row.y() + 3, ink.dim(), false);
+		}
+		g.fill(left + 9, row.y() + row.height() - 1, right, row.y() + row.height(), GuiDraw.fade(ink.line(), 0.6F));
+	}
+
+	/** „Alle Einstellungen …“: öffnet das Einstellungsfenster des Moduls. */
+	private void renderAllSettingsRow(GuiGraphics g, Skin skin, Panel panel, Row row, boolean hovered) {
+		int left = panel.x + PADDING + INDENT;
+		int right = panel.x + PANEL_WIDTH - PADDING;
+		skin.button(g, font, left, row.y() + 1, right - left, row.height() - 2, I18n.get("salami.clickgui.all_settings"),
+			Skin.ButtonKind.SECONDARY, Skin.UiState.of(hovered));
+	}
+
+	private static String sectionKey(Module module, String section) {
+		return module.id() + ":" + section;
+	}
+
+	private static int sectionSize(Module module, String section) {
+		int n = 0;
+		boolean any = false;
+		for (Setting<?> setting : module.settings()) {
+			if (setting.isHidden()) {
+				continue;
+			}
+			if (APPEARANCE.equals(section) ? any && setting.isAppearance() : section.equals(setting.group())) {
+				n++;
+			}
+			any = true;
+		}
+		return n;
 	}
 
 	private Component tooltipFor(Hit hit) {
@@ -550,11 +635,22 @@ public final class ClickGuiScreen extends Screen {
 		if (row.isModule()) {
 			return row.module().description();
 		}
+		if (row.isAllSettings()) {
+			return Component.translatable("salami.clickgui.all_settings.desc");
+		}
+		if (row.isHeader()) {
+			return null;
+		}
+		if (resetIcons.get(row.setting()) instanceof int[] r && lastMouseX >= r[0] && lastMouseX < r[2]
+			&& lastMouseY >= r[1] && lastMouseY < r[3]) {
+			String def = SettingText.defaultValue(row.setting());
+			return def == null ? Component.translatable("salami.settings.reset_one") : Component.translatable("salami.settings.reset_to", def);
+		}
 		String desc = SettingText.description(row.setting());
 		if (desc != null) {
 			return Component.literal(desc);
 		}
-		return row.setting() instanceof StringListSetting ? Component.translatable("salami.clickgui.edit_in_config") : null;
+		return row.setting() instanceof StringListSetting list && !list.editable() ? Component.translatable("salami.clickgui.edit_in_config") : null;
 	}
 
 	private static String modeLabel(ModeSetting<?> mode) {
@@ -578,8 +674,34 @@ public final class ClickGuiScreen extends Screen {
 			rows.add(new Row(module, null, y, MODULE_HEIGHT));
 			y += MODULE_HEIGHT;
 			if (EXPANDED.contains(module.id())) {
+				// wie im Einstellungsfenster: „Darstellung“ und Gruppen als aufklappbare Abschnitte
+				rows.add(new Row(module, null, ALL_SETTINGS, y, SETTING_HEIGHT));
+				y += SETTING_HEIGHT;
+				boolean any = false;
+				boolean inAppearance = false;
+				boolean appearanceOpen = true;
+				String group = null;
 				for (Setting<?> setting : module.settings()) {
 					if (setting.isHidden()) {
+						continue;
+					}
+					if (setting.isAppearance() && !inAppearance && any) {
+						inAppearance = true;
+						group = null;
+						rows.add(new Row(module, null, APPEARANCE, y, SETTING_HEIGHT));
+						y += SETTING_HEIGHT;
+						appearanceOpen = !SectionState.isCollapsed(sectionKey(module, APPEARANCE));
+					}
+					any = true;
+					if (inAppearance && !appearanceOpen) {
+						continue;
+					}
+					if (setting.group() != null && !setting.group().equals(group)) {
+						rows.add(new Row(module, null, setting.group(), y, SETTING_HEIGHT));
+						y += SETTING_HEIGHT;
+					}
+					group = setting.group();
+					if (group != null && SectionState.isCollapsed(sectionKey(module, group))) {
 						continue;
 					}
 					rows.add(new Row(module, setting, y, SETTING_HEIGHT));
@@ -756,6 +878,23 @@ public final class ClickGuiScreen extends Screen {
 			}
 			return true;
 		}
+		if (row.isAllSettings()) {
+			if (button == InputConstants.MOUSE_BUTTON_LEFT) {
+				minecraft.setScreen(new ModSettingsScreen(modules, row.module(), this));
+			}
+			return true;
+		}
+		if (row.isHeader()) {
+			String key = sectionKey(row.module(), row.section());
+			SectionState.setCollapsed(key, !SectionState.isCollapsed(key));
+			return true;
+		}
+		int[] reset = resetIcons.get(row.setting());
+		if (reset != null && row.setting().isChanged() && event.x() >= reset[0] && event.x() < reset[2]
+			&& event.y() >= reset[1] && event.y() < reset[3]) {
+			row.setting().resetAll();
+			return true;
+		}
 		clickSetting(row, panel, event.x(), button);
 		return true;
 	}
@@ -791,6 +930,15 @@ public final class ClickGuiScreen extends Screen {
 			}
 		} else if (setting instanceof ActionSetting action && !back) {
 			action.run();
+		} else if (setting instanceof StringListSetting list && list.editable()) {
+			if (back) {
+				list.reset();
+			} else {
+				// Wortlisten wie Texte im Einstellungsfenster des Moduls bearbeiten
+				ModSettingsScreen settings = new ModSettingsScreen(modules, row.module(), this);
+				settings.editList(list);
+				minecraft.setScreen(settings);
+			}
 		} else if (setting instanceof TextSetting text) {
 			if (back) {
 				text.reset();
@@ -848,6 +996,15 @@ public final class ClickGuiScreen extends Screen {
 	}
 
 	/** Scrollt ein Panel (auch für Tests); liefert die neue Position in Pixeln. */
+	/** Für Tests: Einstellungen eines Moduls aufklappen. */
+	public static void expandForTest(Module module, boolean expanded) {
+		if (expanded) {
+			EXPANDED.add(module.id());
+		} else {
+			EXPANDED.remove(module.id());
+		}
+	}
+
 	public int scrollPanel(Category category, double pixels) {
 		for (Panel panel : panels) {
 			if (panel.category == category) {

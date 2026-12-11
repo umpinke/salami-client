@@ -210,4 +210,18 @@ public final class Icons {
 		g.fill(x, y + 1, x + 1, y + h - 1, color);
 		g.fill(x + w - 1, y + 1, x + w, y + h - 1, color);
 	}
+
+	/** Pfeil im Kreis gegen den Uhrzeigersinn (7 × 7) – „Zurücksetzen“. */
+	public static void reset(GuiGraphics g, int x, int y, int color) {
+		g.fill(x, y, x + 1, y + 3, color);
+		g.fill(x + 1, y + 2, x + 3, y + 3, color);
+		g.fill(x + 1, y + 1, x + 2, y + 2, color);
+		g.fill(x + 2, y, x + 5, y + 1, color);
+		g.fill(x + 5, y + 1, x + 6, y + 2, color);
+		g.fill(x + 6, y + 2, x + 7, y + 5, color);
+		g.fill(x + 5, y + 5, x + 6, y + 6, color);
+		g.fill(x + 2, y + 6, x + 5, y + 7, color);
+		g.fill(x + 1, y + 5, x + 2, y + 6, color);
+		g.fill(x, y + 4, x + 1, y + 5, color);
+	}
 }

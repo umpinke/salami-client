@@ -25,6 +25,7 @@ public abstract class Setting<T> {
 	private boolean hidden;
 	private BooleanSupplier visibleWhen = () -> true;
 	private boolean appearance;
+	private String group;
 
 	protected Setting(String id, T defaultValue) {
 		this.id = id;
@@ -98,6 +99,11 @@ public abstract class Setting<T> {
 		return hidden || !visibleWhen.getAsBoolean();
 	}
 
+	/** Immer verborgen ({@link #hide()}, z. B. HUD-Positionen) – „Alles zurücksetzen“ im Menü lässt sie in Ruhe. */
+	public final boolean isInternal() {
+		return hidden;
+	}
+
 	/** Darstellungs-Einstellung (Farben, Hintergrund …) – wird nach den Modul-Einstellungen angezeigt. */
 	public final Setting<T> appearance() {
 		appearance = true;
@@ -106,6 +112,25 @@ public abstract class Setting<T> {
 
 	public final boolean isAppearance() {
 		return appearance;
+	}
+
+	/**
+	 * Abschnitt, unter dem die Einstellung im Menü steht (aufklappbar). Die Überschrift kommt aus
+	 * {@code salami.group.<id>}. Ohne Abschnitt steht sie oben bzw. unter „Darstellung“.
+	 */
+	public final Setting<T> group(String id) {
+		group = id;
+		return this;
+	}
+
+	/** Abschnitt oder {@code null}. */
+	public final String group() {
+		return group;
+	}
+
+	/** Weicht der Wert (oder ein Zusatz wie der Farbeffekt) vom Standard ab? Für den Zurücksetzen-Pfeil im Menü. */
+	public boolean isChanged() {
+		return !Objects.equals(value, defaultValue);
 	}
 
 	public final String translationKey() {

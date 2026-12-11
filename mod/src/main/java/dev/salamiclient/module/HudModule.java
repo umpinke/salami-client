@@ -7,6 +7,7 @@ import dev.salamiclient.setting.BoolSetting;
 import dev.salamiclient.setting.ColorSetting;
 import dev.salamiclient.setting.NumberSetting;
 import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 
 /**
@@ -35,6 +36,12 @@ public abstract class HudModule extends Module {
 	private final BoolSetting customColors;
 	private final ColorSetting accentColor;
 	private final ColorSetting textColor;
+	private final BoolSetting border;
+	private final ColorSetting borderColor;
+	private final NumberSetting borderWidth;
+	private final NumberSetting padding;
+	private final BoolSetting hideInF3;
+	private final BoolSetting hideInChat;
 
 	/** Stil des gerade gezeichneten Frames (für {@link #shadow()} usw. während {@link #render}). */
 	private HudStyle frameStyle;
@@ -56,10 +63,22 @@ public abstract class HudModule extends Module {
 		backgroundColor.appearance().showIf(() -> ownStyle.isOn() && background.isOn());
 		cornerRadius = add(new NumberSetting("corner_radius", 3, 0, GuiDraw.MAX_RADIUS, 1));
 		cornerRadius.appearance().showIf(() -> ownStyle.isOn() && background.isOn());
+		border = add(new BoolSetting("border", false));
+		border.appearance().showIf(() -> ownStyle.isOn() && background.isOn());
+		borderColor = add(new ColorSetting("border_color", 0x40FFFFFF));
+		borderColor.appearance().showIf(() -> ownStyle.isOn() && background.isOn() && border.isOn());
+		borderWidth = add(new NumberSetting("border_width", 1, 1, 3, 1).unit("px"));
+		borderWidth.appearance().showIf(() -> ownStyle.isOn() && background.isOn() && border.isOn());
+		padding = add(new NumberSetting("padding", 3, 0, 8, 1).unit("px"));
+		padding.appearance().showIf(() -> ownStyle.isOn() && background.isOn() && padded() && !drawsOwnBackground());
 		if (!usesBackground()) {
 			background.hide();
 			backgroundColor.hide();
 			cornerRadius.hide();
+			border.hide();
+			borderColor.hide();
+			borderWidth.hide();
+			padding.hide();
 		}
 		textShadow = add(new BoolSetting("text_shadow", defaultShadow()));
 		textShadow.appearance().showIf(ownStyle::isOn);
@@ -78,6 +97,15 @@ public abstract class HudModule extends Module {
 		if (!usesBackground() && !usesText()) {
 			ownStyle.hide();
 		}
+		hideInF3 = add(new BoolSetting("hide_in_f3", true));
+		hideInF3.appearance();
+		hideInChat = add(new BoolSetting("hide_in_chat", false));
+		hideInChat.appearance();
+	}
+
+	/** Bei offener F3-Anzeige ausblenden? (Vor dem Update immer.) */
+	public final boolean hidesInF3() {
+		return hideInF3.isOn();
 	}
 
 	// --- Was das Element unterstützt (Konstanten, werden schon im Konstruktor gefragt) ---
@@ -127,7 +155,9 @@ public abstract class HudModule extends Module {
 			return global;
 		}
 		boolean bg = usesBackground() && background.isOn();
-		return new HudStyle(bg ? backgroundColor.argb() : 0, cornerRadius.intValue(), 0, textShadow.isOn(), false, bg ? 3 : 0);
+		int line = bg && border.isOn() ? borderColor.argb() : 0;
+		return new HudStyle(bg ? backgroundColor.argb() : 0, cornerRadius.intValue(), line, textShadow.isOn(), false,
+			bg ? padding.intValue() : 0, borderWidth.intValue());
 	}
 
 	private HudStyle currentStyle() {
@@ -182,7 +212,10 @@ public abstract class HudModule extends Module {
 		HudStyle style = currentStyle();
 		GuiDraw.rounded(graphics, x, y, w, h, style.radius(), color);
 		if (style.border() != 0) {
-			GuiDraw.roundedOutline(graphics, x, y, w, h, style.radius(), style.border());
+			// breitere Ränder: mehrere Ringe nach innen
+			for (int i = 0; i < Math.max(1, style.borderWidth()) && 2 * i < Math.min(w, h); i++) {
+				GuiDraw.roundedOutline(graphics, x + i, y + i, w - 2 * i, h - 2 * i, Math.max(0, style.radius() - i), style.border());
+			}
 		}
 	}
 
@@ -245,22 +278,77 @@ public abstract class HudModule extends Module {
 		if (!hasContent()) {
 			return;
 		}
+		if (hideInChat.isOn()) {
+			net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+			if (mc.screen instanceof net.minecraft.client.gui.screens.ChatScreen) {
+				return;
+			}
+		}
+		float s = effectiveScale();
+		graphics.pose().pushMatrix();
+		graphics.pose().translate(screenX(graphics.guiWidth()), screenY(graphics.guiHeight()));
+		graphics.pose().scale(s, s);
+		drawBox(graphics, delta);
+		graphics.pose().popMatrix();
+	}
+
+	/** Kasten samt Hintergrund und Inhalt bei (0,0), ohne Verschiebung und Skalierung. */
+	private void drawBox(GuiGraphics graphics, DeltaTracker delta) {
 		HudStyle style = style();
 		frameStyle = style;
+		graphics.pose().pushMatrix();
 		try {
-			float s = effectiveScale();
 			int pad = padding(style);
-			graphics.pose().pushMatrix();
-			graphics.pose().translate(screenX(graphics.guiWidth()), screenY(graphics.guiHeight()));
-			graphics.pose().scale(s, s);
 			if (usesBackground() && !drawsOwnBackground() && style.hasBackground()) {
 				panel(graphics, 0, 0, width() + 2 * pad, height() + 2 * pad, style.background());
 			}
 			graphics.pose().translate(pad, pad);
 			render(graphics, delta);
-			graphics.pose().popMatrix();
 		} finally {
+			graphics.pose().popMatrix();
 			frameStyle = null;
 		}
+	}
+
+	/** Vorschau nur in einer Welt – vorher haben die meisten Elemente nichts zu zeigen. */
+	@Override
+	public boolean hasPreview() {
+		return Minecraft.getInstance().player != null;
+	}
+
+	/**
+	 * Live-Vorschau im Einstellungsfenster: das Element vor einem kleinen Himmel mit Wiese (heller und dunkler
+	 * Himmel über dunkler Erde), so groß wie eingestellt, notfalls verkleinert.
+	 */
+	@Override
+	public void renderPreview(GuiGraphics g, int x, int y, int width, int height) {
+		int ground = y + height * 3 / 4;
+		g.fillGradient(x, y, x + width, ground, 0xFF7FA7D6, 0xFFC9DDEF);
+		g.fill(x, ground, x + width, ground + 2, 0xFF6DA23F);
+		g.fill(x, ground + 2, x + width, y + height, 0xFF8A5A3B);
+		Minecraft mc = Minecraft.getInstance();
+		if (mc.player == null) {
+			return;
+		}
+		if (!hasContent()) {
+			String text = net.minecraft.client.resources.language.I18n.get("salami.settings.preview_empty");
+			GuiDraw.centeredText(g, mc.font, text, x + width / 2, y + (height - 8) / 2, 0xFFFFFFFF);
+			return;
+		}
+		int bw = Math.max(1, boxWidth());
+		int bh = Math.max(1, boxHeight());
+		float scale = Math.min(effectiveScale(), Math.min((width - 16) / (float) bw, (height - 8) / (float) bh));
+		if (scale <= 0) {
+			return;
+		}
+		g.pose().pushMatrix();
+		g.pose().translate(x + (width - bw * scale) / 2F, y + (height - bh * scale) / 2F);
+		g.pose().scale(scale, scale);
+		try {
+			drawBox(g, mc.getDeltaTracker());
+		} catch (RuntimeException e) {
+			// Vorschau darf das Menü nie umwerfen
+		}
+		g.pose().popMatrix();
 	}
 }

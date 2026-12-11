@@ -8,6 +8,8 @@ public final class NumberSetting extends Setting<Double> {
 	private final double min;
 	private final double max;
 	private final double step;
+	/** Einheit hinter dem Wert in den Menüs („px“, „%“, „s“) oder leer. */
+	private String unit = "";
 
 	public NumberSetting(String id, double defaultValue, double min, double max, double step) {
 		super(id, defaultValue);
@@ -29,6 +31,20 @@ public final class NumberSetting extends Setting<Double> {
 
 	public double step() {
 		return step;
+	}
+
+	/** Einheit, die die Menüs hinter dem Wert zeigen (nur Anzeige, gespeichert wird die Zahl). */
+	public NumberSetting unit(String unit) {
+		this.unit = unit == null ? "" : unit;
+		return this;
+	}
+
+	public String unit() {
+		return unit;
+	}
+
+	public float floatValue() {
+		return get().floatValue();
 	}
 
 	public int intValue() {
@@ -55,13 +71,36 @@ public final class NumberSetting extends Setting<Double> {
 		return Math.max(min, Math.min(max, snapped));
 	}
 
-	/** Anzeige ohne überflüssige Nachkommastellen. */
+	/** Anzeige ohne überflüssige Nachkommastellen, mit Einheit. */
 	public String display() {
-		double v = get();
+		return display(get());
+	}
+
+	/** Ein beliebiger Wert dieser Einstellung als Anzeige (z. B. der Standard im Tooltip). */
+	public String display(double value) {
+		return number(value) + (unit.isEmpty() ? "" : unit.equals("%") || unit.equals("×") ? unit : " " + unit);
+	}
+
+	/** Der Wert als Text ohne Einheit (zum Tippen im Menü). */
+	public String number() {
+		return number(get());
+	}
+
+	private String number(double v) {
 		if (step >= 1 && v == Math.rint(v)) {
 			return Integer.toString((int) v);
 		}
-		return String.format(java.util.Locale.ROOT, step >= 0.1 ? "%.1f" : "%.2f", v);
+		return String.format(java.util.Locale.ROOT, step >= 0.1 ? "%.1f" : step >= 0.01 ? "%.2f" : "%.3f", v);
+	}
+
+	/** Getippten Wert übernehmen (Komma oder Punkt); {@code false}, wenn es keine Zahl ist. */
+	public boolean parse(String raw) {
+		try {
+			set(Double.parseDouble(raw.trim().replace(',', '.')));
+			return true;
+		} catch (NumberFormatException e) {
+			return false;
+		}
 	}
 
 	@Override

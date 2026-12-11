@@ -1,6 +1,7 @@
 package dev.salamiclient.gui;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import dev.salamiclient.gui.skin.Icons;
 import dev.salamiclient.gui.skin.Skin;
 import dev.salamiclient.gui.skin.TextFit;
 import dev.salamiclient.module.Module;
@@ -16,6 +17,7 @@ import dev.salamiclient.setting.NumberSetting;
 import dev.salamiclient.setting.Setting;
 import dev.salamiclient.setting.StringListSetting;
 import dev.salamiclient.setting.TextSetting;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.CharacterEvent;
@@ -26,39 +28,89 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
 
 /**
- * Einstellungen eines Moduls aus dem Mods-Menü. Linksklick ändert, Rechtsklick ändert
- * rückwärts bzw. setzt zurück – wie in der ClickGUI. Farben öffnen den {@link ColorPicker}.
+ * Einstellungen eines Moduls aus dem Mods-Menü.
+ *
+ * <p>Aufbau: Kopfzeile (Zurück, Name, Modul an/aus), Beschreibung, Live-Vorschau ({@link Module#hasPreview()}),
+ * Leiste mit Suche und „Alles zurücksetzen“, darunter die Einstellungen in aufklappbaren Abschnitten
+ * („Darstellung“ und {@link Setting#group()}). Geänderte Einstellungen tragen links eine Marke und vor dem
+ * Bedienfeld einen Zurücksetzen-Pfeil; der Tooltip nennt den Standard.
+ *
+ * <p>Maus: Linksklick ändert, Rechtsklick ändert rückwärts bzw. setzt zurück – wie in der ClickGUI. Farben
+ * öffnen den {@link ColorPicker}, Klick auf die Zahl eines Reglers lässt sie tippen. Tastatur: ↑/↓ wählt,
+ * Enter/Leertaste ändert, ←/→ stellt ein, Entf setzt zurück, Strg+F sucht.
  */
 public final class ModSettingsScreen extends Screen {
-	private static final int HEADER = 24;
 	private static final int ROW = 18;
 	private static final int PAD = 10;
 	private static final int CONTROL_W = 120;
-	private static final int MAX_W = 360;
+	private static final int MAX_W = 380;
+	private static final int MAX_H = 340;
+	/** Höhe der Live-Vorschau oben ({@link Module#hasPreview()}). */
+	private static final int PREVIEW_H = 52;
+	/** Leiste mit Suche und „Alles zurücksetzen“. */
+	private static final int TOOLBAR_H = 14;
+	private static final int RESET_ICON = 7;
+	private static final String APPEARANCE = "@appearance";
 
 	private final ModuleManager modules;
 	private final Module module;
 	private final Screen parent;
+	private final Anim anim = new Anim();
 	private float uiScale = 1f;
+	/** Angezeigte und angestrebte Bildlauf-Position (weiches Scrollen). */
 	private double scroll;
+	private double scrollTarget;
+	/** Griff der Bildlaufleiste wird gezogen: Abstand der Maus zur Griff-Oberkante, sonst -1. */
+	private double scrollGrab = -1;
+	private float openProgress;
+	/** Aufklapp-Zustand je Abschnitt (0 zu … 1 offen). */
+	private final Map<String, Float> sectionOpen = new HashMap<>();
+	private final Map<Setting<?>, Float> hoverProgress = new IdentityHashMap<>();
 	private NumberSetting draggedSlider;
 	private KeybindSetting listeningKeybind;
 	private boolean capturedLastKey;
 	/** Gerade bearbeitete Text-Einstellung und der noch nicht übernommene Text. */
 	private TextSetting editingText;
+	/** Gerade bearbeitete Wortliste (als eine Zeile mit Kommas). */
+	private StringListSetting editingList;
+	/** Zahl, die gerade getippt wird. */
+	private NumberSetting editingNumber;
 	private String editBuffer = "";
+	/** Suche in den Einstellungen. */
+	private String query = "";
+	private boolean searchFocused;
 	/** Offener Farbwähler oder {@code null}. */
 	private ColorPicker picker;
+	/** Offene Auswahlliste (Modus mit vielen Werten) oder {@code null}. */
+	private ModeDropdown dropdown;
 	/** Beim nächsten Zeichnen zu dieser Einstellung scrollen ({@link #editText}). */
 	private Setting<?> scrollTo;
+	/** Tastatur-Auswahl (Index in {@link #focusable}) und ob sie sichtbar ist (nach Tastendruck). */
+	private int focus = -1;
+	private boolean focusVisible;
+	/** „Alles zurücksetzen“ wartet bis dahin auf den zweiten Klick. */
+	private long confirmResetUntil;
 
-	/** Zeile: eine Einstellung oder ({@code setting == null}) die Überschrift vor den Darstellungs-Einstellungen. */
-	private record Row(Setting<?> setting, int y) {
+	/**
+	 * Zeile: eine Einstellung oder ({@code setting == null}) eine Abschnitts-Überschrift. {@code h} ist die
+	 * sichtbare Höhe (kleiner als {@link #ROW}, während ein Abschnitt auf- oder zuklappt).
+	 */
+	private record Row(Setting<?> setting, String title, String section, int y, int h, int count) {
 		boolean isHeader() {
 			return setting == null;
+		}
+
+		boolean full() {
+			return h >= ROW;
 		}
 	}
 
@@ -71,7 +123,7 @@ public final class ModSettingsScreen extends Screen {
 
 	@Override
 	protected void init() {
-		uiScale = GuiScaleModule.clickGuiScale();
+		uiScale = SalamiWindow.fitScale(width, height, 300, 200);
 	}
 
 	@Override
@@ -86,17 +138,43 @@ public final class ModSettingsScreen extends Screen {
 
 	/** {@code true}, wenn der letzte Tastendruck für eine Tastenbelegung verbraucht wurde. */
 	public boolean wasCapturingKey() {
-		return capturedLastKey || listeningKeybind != null || editingText != null
-			|| (picker != null && picker.isEditingText());
+		return capturedLastKey || listeningKeybind != null || typing() || (picker != null && picker.isEditingText());
 	}
 
 	/** Öffnet den Farbwähler unter der Zeile dieser Farbe (auch für Tests); {@code null}, wenn sie nicht sichtbar ist. */
 	public ColorPicker openColorPicker(ColorSetting color) {
 		for (Row row : rows()) {
-			if (row.setting() == color) {
+			if (row.setting() == color && row.full()) {
 				int[] r = control(row);
-				picker = new ColorPicker(color, r[2], r[3], Math.round(width / uiScale), Math.round(height / uiScale));
+				// im Fensterrahmen halten (unter der Zeile, sonst darüber), höchstens bis zum Bildschirmrand
+				int[] f = frame();
+				int screenW = Math.round(width / uiScale);
+				int screenH = Math.round(height / uiScale);
+				int[] bounds = {0, Math.max(0, f[1]), screenW, Math.min(screenH, f[3])};
+				int needed = color.chromaAllowed() ? ColorPicker.HEIGHT_EFFECTS : ColorPicker.HEIGHT;
+				if (bounds[3] - bounds[1] < needed + 4) {
+					bounds = new int[] {0, 0, screenW, screenH}; // Fenster zu niedrig: dann über den Rand
+				}
+				picker = new ColorPicker(color, r[2], r[1], r[3], bounds);
 				return picker;
+			}
+		}
+		return null;
+	}
+
+	/** Modus mit vielen Werten oder Galerie: Klick öffnet die Auswahlliste statt weiterzuschalten. */
+	private static boolean usesDropdown(ModeSetting<?> mode) {
+		return mode.gallery() != null || mode.choices().size() >= ModeDropdown.MIN_VALUES;
+	}
+
+	/** Öffnet die Auswahlliste unter dem Bedienfeld (auch für Tests); {@code null}, wenn die Zeile nicht sichtbar ist. */
+	public ModeDropdown openDropdown(ModeSetting<?> mode) {
+		for (Row row : rows()) {
+			if (row.setting() == mode && row.full()) {
+				int[] f = frame();
+				int[] bounds = {f[0], Math.max(0, f[1]), f[2], f[3]};
+				dropdown = new ModeDropdown(mode, font, control(row), bounds);
+				return dropdown;
 			}
 		}
 		return null;
@@ -114,40 +192,130 @@ public final class ModSettingsScreen extends Screen {
 		scrollTo = text;
 	}
 
+	/** Wortliste als eine Zeile bearbeiten (Einträge mit Komma getrennt); scrollt zu ihr. */
+	public void editList(StringListSetting list) {
+		editingList = list;
+		editBuffer = list.joined();
+		scrollTo = list;
+	}
+
+	/** Suchtext setzen (auch für Tests). */
+	public void search(String text) {
+		query = text == null ? "" : text;
+		scroll = scrollTarget = 0;
+	}
+
+	/** Abschnitt auf- oder zuklappen (auch für Tests); {@code id} wie in {@link Setting#group(String)}. */
+	public void setSectionOpen(String id, boolean open) {
+		String key = sectionKey(id);
+		SectionState.setCollapsed(key, !open);
+	}
+
+	/** „Alles zurücksetzen“ anklicken (Tests; zweimal = bestätigt). */
+	public void resetAllForTest() {
+		pressResetAll();
+	}
+
+	/** Anzahl der gerade sichtbaren Einstellungen (Tests: Suche, Abschnitte). */
+	public int visibleSettingsForTest() {
+		int n = 0;
+		for (Row row : rows()) {
+			if (!row.isHeader() && row.full()) {
+				n++;
+			}
+		}
+		return n;
+	}
+
+	private boolean editing() {
+		return editingText != null || editingList != null || editingNumber != null;
+	}
+
+	private boolean typing() {
+		return editing() || searchFocused;
+	}
+
+	private int editMaxLength() {
+		return editingText != null ? editingText.maxLength() : editingList != null ? editingList.maxJoinedLength() : 12;
+	}
+
 	private void commitText() {
 		if (editingText != null) {
 			editingText.set(editBuffer);
 			editingText = null;
 		}
+		if (editingList != null) {
+			editingList.setJoined(editBuffer);
+			editingList = null;
+		}
+		if (editingNumber != null) {
+			editingNumber.parse(editBuffer);
+			editingNumber = null;
+		}
+	}
+
+	private void cancelText() {
+		editingText = null;
+		editingList = null;
+		editingNumber = null;
+	}
+
+	private String sectionKey(String section) {
+		return module.id() + ":" + section;
+	}
+
+	private boolean isOpen(String section) {
+		return !SectionState.isCollapsed(sectionKey(section));
+	}
+
+	private void toggleSection(String section) {
+		setSectionOpen(section, !isOpen(section));
+	}
+
+	/** Sichtbarer Anteil eines Abschnitts (0..1), weich zwischen auf und zu. */
+	private float openness(String section) {
+		Float value = sectionOpen.get(section);
+		return value == null ? (isOpen(section) ? 1F : 0F) : value;
+	}
+
+	private void animateSections() {
+		Set<String> seen = new HashSet<>(sectionOpen.keySet());
+		for (Setting<?> setting : module.settings()) {
+			if (setting.group() != null) {
+				seen.add(setting.group());
+			}
+		}
+		seen.add(APPEARANCE);
+		for (String section : seen) {
+			float target = isOpen(section) ? 1F : 0F;
+			sectionOpen.put(section, anim.toward(openness(section), target));
+		}
 	}
 
 	// ------------------------------------------------------------------ Layout
 
+	private int uiW() {
+		return Math.round(width / uiScale);
+	}
+
+	private int uiH() {
+		return Math.round(height / uiScale);
+	}
+
 	private int[] frame() {
-		int uiW = Math.round(width / uiScale);
-		return SalamiWindow.frame(uiW, Math.round(height / uiScale), MAX_W, Math.min(320, naturalHeight(uiW)));
+		return SalamiWindow.frame(uiW(), uiH(), MAX_W, Math.min(MAX_H, naturalHeight()));
 	}
 
 	/** Höhe, bei der alle Einstellungen ohne Scrollen hineinpassen (das Fenster wird nicht größer als nötig). */
-	private int naturalHeight(int uiW) {
-		int w = Math.min(uiW - 16, MAX_W);
-		Component text = module.description();
-		int desc = text == null ? 0 : font.split(text, w - 2 * PAD).size();
+	private int naturalHeight() {
+		int w = Math.min(uiW() - 16, MAX_W);
+		int desc = descriptionLines(w - 2 * PAD).size();
 		int rows = 0;
-		boolean header = false;
-		boolean any = false;
-		for (Setting<?> setting : module.settings()) {
-			if (setting.isHidden()) {
-				continue;
-			}
-			if (setting.isAppearance() && !header && any) {
-				header = true;
-				rows++;
-			}
-			any = true;
-			rows++;
+		for (Row row : layout(0)) {
+			rows += row.h();
 		}
-		return Math.max(110, SalamiWindow.HEADER + 5 + desc * 10 + (desc > 0 ? 5 : 0) + rows * ROW + PAD + 2);
+		int preview = previewHeight() > 0 ? previewHeight() + 4 : 0;
+		return Math.max(130, SalamiWindow.HEADER + 5 + desc * 10 + (desc > 0 ? 5 : 0) + preview + TOOLBAR_H + 6 + Math.max(rows, ROW * 3) + PAD + 2);
 	}
 
 	private int[] backButton() {
@@ -163,61 +331,202 @@ public final class ModSettingsScreen extends Screen {
 	}
 
 	private List<FormattedCharSequence> description() {
+		int[] f = frame();
+		return descriptionLines(f[2] - f[0] - 2 * PAD);
+	}
+
+	/** Wenig Höhe (z. B. Menügröße 150 %): Beschreibung nur einzeilig, Vorschau erst bei genug Platz. */
+	private boolean compact() {
+		return uiH() - SalamiWindow.skin().backdropTop() - 10 < 260;
+	}
+
+	/** Zeilen der Beschreibung; kompakt nur die erste, gekürzt mit „…“ (ganz im Tooltip der Zeile). */
+	private List<FormattedCharSequence> descriptionLines(int width) {
 		Component text = module.description();
 		if (text == null) {
 			return List.of();
 		}
+		List<FormattedCharSequence> lines = font.split(text, width);
+		if (!compact() || lines.size() <= 1) {
+			return lines;
+		}
+		String ellipsis = "…";
+		String plain = text.getString();
+		String cut = font.plainSubstrByWidth(plain, width - font.width(ellipsis));
+		return List.of(Component.literal(cut.stripTrailing() + ellipsis).withStyle(text.getStyle()).getVisualOrderText());
+	}
+
+	/** Beschreibung ist gekürzt (Tooltip über der Zeile zeigt sie ganz). */
+	private boolean descriptionCut() {
+		Component text = module.description();
 		int[] f = frame();
-		return font.split(text, f[2] - f[0] - 2 * PAD);
+		return text != null && compact() && font.split(text, f[2] - f[0] - 2 * PAD).size() > 1;
+	}
+
+	/** Oberkante der Live-Vorschau bzw. der Leiste, wenn es keine gibt. */
+	private int belowDescription() {
+		int[] f = frame();
+		List<FormattedCharSequence> desc = description();
+		return SalamiWindow.contentTop(f) + desc.size() * 10 + (desc.isEmpty() ? 0 : 5);
+	}
+
+	/**
+	 * Höhe der Live-Vorschau: voll, wenn darunter noch mindestens drei Einstellungen Platz haben, sonst
+	 * flacher, auf sehr kleinen Flächen gar nicht (0).
+	 */
+	private int previewHeight() {
+		if (!module.hasPreview()) {
+			return 0;
+		}
+		int w = Math.min(uiW() - 16, MAX_W);
+		int desc = descriptionLines(w - 2 * PAD).size();
+		int available = Math.min(MAX_H, uiH() - SalamiWindow.skin().backdropTop() - 10);
+		// unter der Vorschau sollen mindestens 5 Einstellungen sichtbar bleiben, sonst lieber keine Vorschau
+		int fixed = SalamiWindow.HEADER + 5 + desc * 10 + (desc > 0 ? 5 : 0) + TOOLBAR_H + 6 + PAD + 2 + 5 * ROW + 4;
+		int room = available - fixed;
+		return room >= PREVIEW_H ? PREVIEW_H : room >= 30 ? 30 : 0;
+	}
+
+	/** Kasten der Live-Vorschau {x0, y0, x1, y1} (nur bei {@link Module#hasPreview()}). */
+	private int[] previewBox() {
+		int[] f = frame();
+		int top = belowDescription();
+		return new int[] {f[0] + PAD, top, f[2] - PAD, top + previewHeight()};
+	}
+
+	/** Leiste über den Einstellungen {x0, y0, x1, y1}. */
+	private int[] toolbar() {
+		int[] f = frame();
+		int top = belowDescription() + (previewHeight() > 0 ? previewHeight() + 4 : 0);
+		return new int[] {f[0] + PAD, top, f[2] - PAD, top + TOOLBAR_H};
+	}
+
+	private int[] resetAllButton() {
+		int[] t = toolbar();
+		String label = I18n.get(confirming() ? "salami.settings.reset_confirm" : "salami.settings.reset_module");
+		int w = font.width(label) + 14 + RESET_ICON;
+		return new int[] {t[2] - w, t[1], t[2], t[3]};
+	}
+
+	private int[] searchBox() {
+		int[] t = toolbar();
+		int right = resetAllButton()[0] - 6;
+		return new int[] {t[0], t[1], Math.max(t[0] + 40, Math.min(right, t[0] + 170)), t[3]};
+	}
+
+	private boolean confirming() {
+		return System.currentTimeMillis() < confirmResetUntil;
 	}
 
 	private int[] content() {
 		int[] f = frame();
-		int top = SalamiWindow.contentTop(f) + description().size() * 10 + (description().isEmpty() ? 0 : 5);
+		int top = toolbar()[3] + 6;
 		return new int[] {f[0] + PAD, top, f[2] - PAD - 6, f[3] - PAD};
 	}
 
 	private List<Row> rows() {
-		int[] c = content();
-		List<Row> rows = new ArrayList<>();
-		int y = c[1] - (int) Math.round(scroll);
-		boolean header = false;
-		boolean any = false;
+		return layout(content()[1] - (int) Math.round(scroll));
+	}
+
+	private boolean matches(Setting<?> setting) {
+		if (query.isBlank()) {
+			return true;
+		}
+		String q = query.trim().toLowerCase(Locale.ROOT);
+		if (SettingText.label(setting).toLowerCase(Locale.ROOT).contains(q)) {
+			return true;
+		}
+		String desc = SettingText.description(setting);
+		return desc != null && !(setting instanceof ColorSetting) && desc.toLowerCase(Locale.ROOT).contains(q);
+	}
+
+	/**
+	 * Zeilen ab {@code top}: Überschrift „Darstellung“ vor den Darstellungs-Einstellungen (nur wenn davor
+	 * schon etwas steht), Überschrift je Abschnitt; Einstellungen in zugeklappten Abschnitten verschwinden
+	 * (beim Klappen schrumpfen sie weich). Bei einer Suche bleibt alles offen.
+	 */
+	private List<Row> layout(int top) {
+		boolean searching = !query.isBlank();
+		List<Setting<?>> shown = new ArrayList<>();
 		for (Setting<?> setting : module.settings()) {
-			if (setting.isHidden()) {
-				continue;
+			if (!setting.isHidden() && matches(setting)) {
+				shown.add(setting);
 			}
-			// Überschrift „Darstellung“ vor der ersten Darstellungs-Einstellung (nur wenn davor schon etwas steht)
-			if (setting.isAppearance() && !header && any) {
-				header = true;
-				rows.add(new Row(null, y));
+		}
+		List<Row> rows = new ArrayList<>();
+		float y = top;
+		boolean inAppearance = false;
+		boolean any = false;
+		String group = null;
+		for (int i = 0; i < shown.size(); i++) {
+			Setting<?> setting = shown.get(i);
+			if (setting.isAppearance() && !inAppearance && any) {
+				inAppearance = true;
+				rows.add(new Row(null, I18n.get("salami.mods.appearance"), APPEARANCE, Math.round(y), ROW, countFrom(shown, i, null)));
 				y += ROW;
 			}
+			float outer = inAppearance && !searching ? openness(APPEARANCE) : 1F;
+			if (setting.group() != null && !setting.group().equals(group)) {
+				int h = Math.round(ROW * outer);
+				if (h > 0) {
+					rows.add(new Row(null, SettingText.group(module, setting.group()), setting.group(), Math.round(y), h,
+						countFrom(shown, i, setting.group())));
+				}
+				y += ROW * outer;
+			}
+			group = setting.group();
 			any = true;
-			rows.add(new Row(setting, y));
-			y += ROW;
+			float inner = group != null && !searching ? openness(group) : 1F;
+			int h = Math.round(ROW * outer * inner);
+			if (h > 0) {
+				rows.add(new Row(setting, null, group, Math.round(y), h, 0));
+			}
+			y += ROW * outer * inner;
 		}
 		return rows;
+	}
+
+	/** Anzahl Einstellungen eines Abschnitts ab {@code start} (für „(5)“ an zugeklappten Abschnitten). */
+	private static int countFrom(List<Setting<?>> shown, int start, String group) {
+		int n = 0;
+		for (int i = start; i < shown.size(); i++) {
+			if (group != null && !group.equals(shown.get(i).group())) {
+				break;
+			}
+			n++;
+		}
+		return n;
 	}
 
 	private void scrollToSetting(Setting<?> setting) {
 		int[] c = content();
 		for (Row row : rows()) {
-			if (row.setting() == setting && row.y() + ROW > c[3]) {
-				scroll += row.y() + ROW - c[3];
+			if (row.setting() == setting) {
+				if (row.y() + ROW > c[3]) {
+					scrollTarget += row.y() + ROW - c[3];
+				} else if (row.y() < c[1]) {
+					scrollTarget -= c[1] - row.y();
+				}
 				clampScroll();
 			}
 		}
 	}
 
 	private int contentHeight() {
-		List<Row> rows = rows();
-		return rows.isEmpty() ? 0 : rows.get(rows.size() - 1).y() + ROW - rows.get(0).y();
+		int total = 0;
+		for (Row row : layout(0)) {
+			total += row.h();
+		}
+		return total;
+	}
+
+	private int maxScroll() {
+		int[] c = content();
+		return Math.max(0, contentHeight() - (c[3] - c[1]));
 	}
 
 	private void clampScroll() {
-		int[] c = content();
-		scroll = Math.max(0, Math.min(scroll, Math.max(0, contentHeight() - (c[3] - c[1]))));
+		scrollTarget = Math.max(0, Math.min(scrollTarget, maxScroll()));
 	}
 
 	/** Bedienfeld rechts in einer Zeile {x0, y0, x1, y1}. */
@@ -226,8 +535,38 @@ public final class ModSettingsScreen extends Screen {
 		return new int[] {c[2] - CONTROL_W, row.y() + 3, c[2], row.y() + ROW - 3};
 	}
 
+	/** Zurücksetzen-Pfeil vor dem Bedienfeld (nur bei geänderten Einstellungen). */
+	private int[] resetIcon(Row row) {
+		int[] c = content();
+		int x = c[2] - CONTROL_W - RESET_ICON - 7;
+		return new int[] {x - 2, row.y() + 3, x + RESET_ICON + 2, row.y() + ROW - 3};
+	}
+
+	/** Zahl eines Reglers (Klick: tippen). */
+	private int[] numberValue(Row row, NumberSetting number) {
+		int[] r = control(row);
+		int w = Math.max(font.width(number.display()), 18);
+		return new int[] {r[2] - w - 2, r[1], r[2], r[3]};
+	}
+
 	private static boolean inside(int[] r, double x, double y) {
 		return x >= r[0] && x < r[2] && y >= r[1] && y < r[3];
+	}
+
+	/** Zeilen, die sich mit der Tastatur wählen lassen (ganz sichtbar). */
+	private List<Row> focusable() {
+		List<Row> out = new ArrayList<>();
+		for (Row row : rows()) {
+			if (row.full()) {
+				out.add(row);
+			}
+		}
+		return out;
+	}
+
+	private Row focusedRow() {
+		List<Row> list = focusable();
+		return focus >= 0 && focus < list.size() ? list.get(focus) : null;
 	}
 
 	// ------------------------------------------------------------------ Zeichnen
@@ -251,86 +590,281 @@ public final class ModSettingsScreen extends Screen {
 	public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
 		super.render(g, mouseX, mouseY, partialTick);
 	//?}
-		TextInput.sync(this, (picker != null && picker.isEditingText()) || editingText != null);
+		anim.frame();
+		TextInput.sync(this, (picker != null && picker.isEditingText()) || typing());
+		animateSections();
+		clampScroll();
+		scroll = anim.smooth(scroll, scrollTarget);
 		if (scrollTo != null) {
 			scrollToSetting(scrollTo);
+			scroll = scrollTarget;
 			scrollTo = null;
 		}
+		openProgress = anim.toward(openProgress, 1F);
 		Skin skin = SalamiWindow.skin();
 		Skin.Ink ink = skin.ink(Skin.Surface.WINDOW);
 		int mx = (int) (mouseX / uiScale);
 		int my = (int) (mouseY / uiScale);
-		Component tooltip = null;
+		List<FormattedCharSequence> tooltip = null;
 
 		g.pose().pushMatrix();
 		g.pose().scale(uiScale, uiScale);
+		// Einblenden: das Fenster gleitet die letzten Pixel nach oben
+		g.pose().translate(0, Math.round((1F - Anim.easeOut(openProgress)) * 8F));
 
 		int[] f = frame();
 		int[] toggle = toggle();
-		boolean overPicker = picker != null && picker.contains(mx, my);
-		SalamiWindow.draw(g, font, f, I18n.get(module.translationKey()), overPicker ? -1 : mx, my, f[2] - toggle[0]);
+		boolean overPicker = (picker != null && picker.contains(mx, my)) || (dropdown != null && dropdown.contains(mx, my));
+		int hx = overPicker ? -1 : mx;
+		SalamiWindow.draw(g, font, f, I18n.get(module.translationKey()), hx, my, f[2] - toggle[0]);
 		boolean on = module.isEnabled();
 		int size = skin.toggleSize()[0];
-		Skin.UiState toggleState = Skin.UiState.of(!overPicker && inside(toggle, mx, my));
-		skin.toggle(g, toggle[2] - size, toggle[1], on, toggleState);
+		skin.toggle(g, toggle[2] - size, toggle[1], on, Skin.UiState.of(inside(toggle, hx, my)));
 		String state = I18n.get(on ? "salami.on" : "salami.off");
 		GuiDraw.text(g, font, state, toggle[2] - size - 4 - font.width(state), toggle[1] + 2, on ? ink.accent() : ink.dim(), false);
 
 		int dy = SalamiWindow.contentTop(f);
 		for (FormattedCharSequence line : description()) {
 			GuiDraw.text(g, font, line, f[0] + PAD, dy, ink.dim(), false);
+			if (hx >= f[0] + PAD && hx < f[2] - PAD && my >= dy && my < dy + 10 && descriptionCut()) {
+				tooltip = font.split(module.description(), 220);
+			}
 			dy += 10;
 		}
 
+		if (previewHeight() > 0) {
+			int[] p = previewBox();
+			skin.surface(g, Skin.Surface.CARD, p[0], p[1], p[2] - p[0], p[3] - p[1]);
+			g.enableScissor(p[0] + 1, p[1] + 1, p[2] - 1, p[3] - 1);
+			module.renderPreview(g, p[0] + 1, p[1] + 1, p[2] - p[0] - 2, p[3] - p[1] - 2);
+			g.disableScissor();
+			String label = I18n.get("salami.settings.preview");
+			skin.tag(g, font, p[2] - skin.tagWidth(font, label) - 3, p[1] + 3, label);
+		}
+
+		tooltip = renderToolbar(g, skin, ink, hx, my, tooltip);
+
 		int[] c = content();
+		Row focused = focusVisible ? focusedRow() : null;
+		List<Row> rows = rows();
 		g.enableScissor(c[0] - 4, c[1], c[2] + 4, c[3]);
-		for (Row row : rows()) {
-			if (row.y() + ROW < c[1] || row.y() > c[3]) {
+		for (Row row : rows) {
+			if (row.y() + row.h() < c[1] || row.y() > c[3]) {
 				continue;
 			}
+			boolean clip = !row.full();
+			if (clip) {
+				g.enableScissor(c[0] - 4, row.y(), c[2] + 4, row.y() + row.h());
+			}
+			boolean hovered = !overPicker && scrollGrab < 0 && mx >= c[0] - 4 && mx < c[2] + 4 && my >= row.y() && my < row.y() + row.h()
+				&& my >= c[1] && my < c[3];
 			if (row.isHeader()) {
-				String title = I18n.get("salami.mods.appearance");
-				skin.heading(g, font, title, c[0], row.y() + 7, ink.accent(), 1f);
-				int titleW = skin.headingWidth(font, title, 1f);
-				skin.divider(g, c[0] + titleW + 6, row.y() + 11, c[2] - c[0] - titleW - 6, Skin.Surface.WINDOW);
-				continue;
-			}
-			boolean hovered = !overPicker && mx >= c[0] - 4 && mx < c[2] + 4 && my >= row.y() && my < row.y() + ROW && my >= c[1] && my < c[3];
-			skin.row(g, c[0] - 4, row.y(), c[2] - c[0] + 8, ROW, editingText == row.setting() || listeningKeybind == row.setting(),
-				Skin.UiState.of(hovered));
-			if (hovered) {
-				String desc = SettingText.description(row.setting());
-				if (desc != null) {
-					tooltip = Component.literal(desc);
-				} else if (row.setting() instanceof StringListSetting) {
-					tooltip = Component.translatable("salami.clickgui.edit_in_config");
+				renderHeader(g, skin, ink, row, c, hovered);
+			} else {
+				List<FormattedCharSequence> tip = renderRow(g, skin, ink, row, c, hovered, overPicker ? -1 : mx, my);
+				if (tip != null) {
+					tooltip = tip;
 				}
 			}
-			TextFit.draw(g, font, SettingText.label(row.setting()), c[0] + 2, row.y() + 5, c[2] - c[0] - CONTROL_W - 10, ink.text());
-			renderControl(g, skin, row, overPicker ? -1 : mx, my);
+			if (row.equals(focused)) {
+				GuiDraw.roundedOutline(g, c[0] - 4, row.y(), c[2] - c[0] + 8, ROW, 3, ink.accent());
+			}
+			if (clip) {
+				g.disableScissor();
+			}
+		}
+		if (rows.isEmpty()) {
+			String empty = I18n.get(query.isBlank() ? "salami.settings.none" : "salami.settings.no_results");
+			GuiDraw.text(g, font, empty, (c[0] + c[2] - font.width(empty)) / 2, c[1] + 12, ink.dim(), false);
 		}
 		g.disableScissor();
 		renderScrollbar(g, skin, c, mx, my);
+		if (dropdown != null) {
+			g.nextStratum();
+			dropdown.render(g, font, skin, mx, my);
+			String tip = dropdown.tooltip(mx, my);
+			if (tip != null) {
+				tooltip = font.split(Component.literal(tip), 200);
+			}
+		}
 		if (picker != null) {
+			g.nextStratum(); // eigene Ebene: nichts aus den Zeilen darunter scheint durch
 			picker.render(g, font, mx, my);
+			String tip = picker.tooltip(font, mx, my);
+			if (tip != null) {
+				tooltip = font.split(Component.literal(tip), 200);
+			}
 		}
 
 		g.pose().popMatrix();
 		if (tooltip != null) {
-			g.setTooltipForNextFrame(font.split(tooltip, 220), mouseX, mouseY);
+			g.setTooltipForNextFrame(tooltip, mouseX, mouseY);
 		}
 	}
 
+	private List<FormattedCharSequence> renderToolbar(GuiGraphics g, Skin skin, Skin.Ink ink, int mx, int my, List<FormattedCharSequence> tooltip) {
+		Skin.Ink inputInk = skin.ink(Skin.Surface.INPUT);
+		int[] s = searchBox();
+		skin.input(g, s[0], s[1], s[2] - s[0], s[3] - s[1], searchFocused);
+		Icons.magnifier(g, s[0] + 3, s[1] + 2, false, searchFocused || !query.isEmpty() ? inputInk.text() : inputInk.dim());
+		int tx = s[0] + 16;
+		if (query.isEmpty() && !searchFocused) {
+			TextFit.draw(g, font, I18n.get("salami.settings.search"), tx, s[1] + 3, s[2] - tx - 3, inputInk.dim());
+		} else {
+			String shown = font.plainSubstrByWidth(query, s[2] - tx - 10, true);
+			GuiDraw.text(g, font, shown, tx, s[1] + 3, inputInk.text(), false);
+			if (searchFocused && (System.currentTimeMillis() / 500) % 2 == 0) {
+				int cx = tx + font.width(shown);
+				g.fill(cx, s[1] + 2, cx + 1, s[3] - 2, inputInk.text());
+			}
+			if (!query.isEmpty()) {
+				Icons.cross(g, s[2] - 9, s[1] + 4, inside(clearSearch(), mx, my) ? inputInk.accent() : inputInk.dim());
+			}
+		}
+
+		int[] r = resetAllButton();
+		boolean any = anyChanged();
+		boolean confirm = confirming();
+		Skin.ButtonKind kind = confirm ? Skin.ButtonKind.DANGER : Skin.ButtonKind.GHOST;
+		Skin.UiState state = Skin.UiState.of(inside(r, mx, my), any || confirm);
+		String label = I18n.get(confirm ? "salami.settings.reset_confirm" : "salami.settings.reset_module");
+		skin.button(g, font, r[0], r[1], r[2] - r[0], r[3] - r[1], "", kind, state);
+		int color = skin.buttonInk(kind, state);
+		int w = RESET_ICON + 4 + font.width(label);
+		int x = (r[0] + r[2] - w) / 2;
+		Icons.reset(g, x, r[1] + (r[3] - r[1] - RESET_ICON) / 2, color);
+		GuiDraw.text(g, font, label, x + RESET_ICON + 4, r[1] + (r[3] - r[1] - 8) / 2 + 1, color, false);
+		if (inside(r, mx, my)) {
+			tooltip = font.split(Component.translatable(any || confirm ? "salami.settings.reset_module.desc" : "salami.settings.reset_module.none"), 200);
+		}
+		return tooltip;
+	}
+
+	private int[] clearSearch() {
+		int[] s = searchBox();
+		return new int[] {s[2] - 12, s[1], s[2], s[3]};
+	}
+
+	private boolean anyChanged() {
+		for (Setting<?> setting : module.settings()) {
+			if (!setting.isInternal() && setting.isChanged()) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	private int changedIn(String section) {
+		int n = 0;
+		boolean appearance = APPEARANCE.equals(section);
+		for (Setting<?> setting : module.settings()) {
+			if (!setting.isHidden() && setting.isChanged() && (appearance ? setting.isAppearance() : section.equals(setting.group()))) {
+				n++;
+			}
+		}
+		return n;
+	}
+
+	private void renderHeader(GuiGraphics g, Skin skin, Skin.Ink ink, Row row, int[] c, boolean hovered) {
+		boolean searching = !query.isBlank();
+		if (hovered && !searching) {
+			skin.row(g, c[0] - 4, row.y(), c[2] - c[0] + 8, ROW, false, Skin.UiState.HOVER);
+		}
+		boolean open = searching || isOpen(row.section());
+		int color = hovered ? ink.text() : ink.accent();
+		int x = c[0];
+		if (!searching) {
+			Icons.chevron(g, x, row.y() + (open ? 8 : 7), open, color);
+			x += 9;
+		}
+		String title = row.title();
+		skin.heading(g, font, title, x, row.y() + 5, color, 1f);
+		x += skin.headingWidth(font, title, 1f) + 5;
+		if (!open) {
+			String count = "(" + row.count() + ")";
+			GuiDraw.text(g, font, count, x, row.y() + 5, ink.dim(), false);
+			x += font.width(count) + 5;
+		}
+		int changed = changedIn(row.section());
+		if (changed > 0) {
+			String mark = I18n.get("salami.settings.changed", changed);
+			int mw = font.width(mark);
+			GuiDraw.text(g, font, mark, c[2] - mw, row.y() + 5, ink.dim(), false);
+			skin.divider(g, x, row.y() + 9, Math.max(0, c[2] - mw - 6 - x), Skin.Surface.WINDOW);
+		} else {
+			skin.divider(g, x, row.y() + 9, Math.max(0, c[2] - x), Skin.Surface.WINDOW);
+		}
+	}
+
+	/** Zeichnet eine Einstellung; liefert den Tooltip, wenn die Maus darüber ist. */
+	private List<FormattedCharSequence> renderRow(GuiGraphics g, Skin skin, Skin.Ink ink, Row row, int[] c, boolean hovered, int mx, int my) {
+		Setting<?> setting = row.setting();
+		float hover = anim.toward(hoverProgress.getOrDefault(setting, 0F), hovered ? 1F : 0F);
+		hoverProgress.put(setting, hover);
+		boolean active = editingText == setting || editingList == setting || listeningKeybind == setting || editingNumber == setting
+			|| (picker != null && picker.setting() == setting);
+		skin.row(g, c[0] - 4, row.y(), c[2] - c[0] + 8, ROW, active, Skin.UiState.of(hovered));
+		boolean changed = setting.isChanged();
+		if (changed) {
+			// Marke „geändert“ am linken Rand
+			g.fill(c[0] - 3, row.y() + 4, c[0] - 1, row.y() + ROW - 4, ink.accent());
+		}
+		int shift = Math.round(hover * 2F);
+		int[] reset = resetIcon(row);
+		int labelRight = (changed ? reset[0] : c[2] - CONTROL_W) - 6;
+		TextFit.draw(g, font, SettingText.label(setting), c[0] + 2 + shift, row.y() + 5, labelRight - c[0] - 2 - shift, ink.text());
+		boolean overReset = false;
+		if (changed && !(setting instanceof ActionSetting)) {
+			overReset = inside(reset, mx, my);
+			Icons.reset(g, reset[0] + 2, row.y() + (ROW - RESET_ICON) / 2, overReset ? ink.accent() : GuiDraw.fade(ink.dim(), 0.55F + 0.45F * hover));
+		}
+		renderControl(g, skin, row, mx, my);
+		if (!hovered) {
+			return null;
+		}
+		List<FormattedCharSequence> lines = new ArrayList<>();
+		if (overReset) {
+			String def = SettingText.defaultValue(setting);
+			lines.addAll(font.split(def == null ? Component.translatable("salami.settings.reset_one")
+				: Component.translatable("salami.settings.reset_to", def), 220));
+			return lines;
+		}
+		String desc = SettingText.description(setting);
+		if (desc != null) {
+			lines.addAll(font.split(Component.literal(desc), 220));
+		} else if (setting instanceof StringListSetting list && !list.editable()) {
+			lines.addAll(font.split(Component.translatable("salami.clickgui.edit_in_config"), 220));
+		}
+		if (changed) {
+			String def = SettingText.defaultValue(setting);
+			if (def != null) {
+				lines.addAll(font.split(Component.translatable("salami.settings.default", def).withStyle(ChatFormatting.GRAY), 220));
+			}
+		}
+		return lines.isEmpty() ? null : lines;
+	}
+
 	private void renderScrollbar(GuiGraphics g, Skin skin, int[] c, int mx, int my) {
+		int[] bar = scrollbar();
+		if (bar == null) {
+			return;
+		}
+		int x = c[2] + 4;
+		boolean over = mx >= x - 2 && mx < x + 5 && my >= c[1] && my < c[3];
+		skin.scrollbar(g, x, c[1], 3, c[3] - c[1], bar[0], bar[1], scrollGrab >= 0 ? Skin.UiState.PRESSED : Skin.UiState.of(over));
+	}
+
+	/** {Griff-Abstand von oben, Griffhöhe} oder {@code null} ohne Bildlauf. */
+	private int[] scrollbar() {
+		int[] c = content();
 		int total = contentHeight();
 		int visible = c[3] - c[1];
 		if (total <= visible) {
-			return;
+			return null;
 		}
 		int thumb = Math.max(14, visible * visible / total);
 		int thumbY = (int) Math.round((visible - thumb) * (scroll / (total - visible)));
-		int x = c[2] + 4;
-		skin.scrollbar(g, x, c[1], 3, visible, thumbY, thumb, Skin.UiState.of(mx >= x - 1 && mx < x + 4 && my >= c[1] && my < c[3]));
+		return new int[] {Math.max(0, Math.min(visible - thumb, thumbY)), thumb};
 	}
 
 	private void renderControl(GuiGraphics g, Skin skin, Row row, int mx, int my) {
@@ -346,28 +880,76 @@ public final class ModSettingsScreen extends Screen {
 			int[] size = skin.toggleSize();
 			skin.toggle(g, r[2] - size[0], r[1] + (h - size[1]) / 2, bool.isOn(), state);
 		} else if (setting instanceof NumberSetting number) {
-			String value = number.display();
-			int trackRight = r[2] - font.width(value) - 6;
+			int[] v = numberValue(row, number);
+			if (editingNumber == number) {
+				skin.input(g, v[0] - 4, r[1], v[2] - v[0] + 4, h, true);
+				String shown = font.plainSubstrByWidth(editBuffer, v[2] - v[0] - 2, true);
+				GuiDraw.text(g, font, shown, v[0] - 1, textY, inputInk.text(), false);
+				if ((System.currentTimeMillis() / 500) % 2 == 0) {
+					int cx = v[0] - 1 + font.width(shown);
+					g.fill(cx, r[1] + 2, cx + 1, r[3] - 2, inputInk.text());
+				}
+			} else {
+				String value = number.display();
+				boolean overValue = inside(v, mx, my);
+				GuiDraw.text(g, font, value, r[2] - font.width(value), textY, overValue ? ink.accent() : ink.text(), false);
+				if (overValue) {
+					g.fill(r[2] - font.width(value), textY + 9, r[2], textY + 10, GuiDraw.fade(ink.accent(), 0.7F));
+				}
+			}
+			int trackRight = v[0] - 6;
 			skin.slider(g, r[0], r[1], trackRight - r[0], h, (float) number.fraction(), draggedSlider == number ? Skin.UiState.PRESSED : state);
-			GuiDraw.text(g, font, value, r[2] - font.width(value), textY, ink.text(), false);
 		} else if (setting instanceof ModeSetting<?> mode) {
 			String value = SettingText.modeLabel(mode);
 			int w = Math.min(r[2] - r[0], font.width(value) + 22);
 			skin.button(g, font, r[2] - w, r[1], w, h, value, Skin.ButtonKind.SECONDARY, state);
 			int arrows = skin.buttonInk(Skin.ButtonKind.SECONDARY, state);
-			GuiDraw.text(g, font, "<", r[2] - w + 4, textY - 1, GuiDraw.fade(arrows, 0.55F), false);
-			GuiDraw.text(g, font, ">", r[2] - 8, textY - 1, GuiDraw.fade(arrows, 0.55F), false);
+			if (usesDropdown(mode)) {
+				// Auswahlliste: Pfeil nach unten statt Durchklicken
+				Icons.chevron(g, r[2] - 9, r[1] + h / 2 - 1, true, GuiDraw.fade(arrows, hovered ? 0.9F : 0.6F));
+			} else {
+				GuiDraw.text(g, font, "<", r[2] - w + 4, textY - 1, GuiDraw.fade(arrows, hovered ? 0.9F : 0.55F), false);
+				GuiDraw.text(g, font, ">", r[2] - 8, textY - 1, GuiDraw.fade(arrows, hovered ? 0.9F : 0.55F), false);
+			}
 		} else if (setting instanceof KeybindSetting keybind) {
 			boolean listening = listeningKeybind == keybind;
-			String value = listening ? "..." : keybind.keyName();
-			int w = Math.max(40, font.width(value) + 10);
+			String value = listening ? I18n.get("salami.settings.press_key") : keybind.keyName();
+			int w = Math.min(r[2] - r[0], Math.max(40, font.width(value) + 10));
 			skin.input(g, r[2] - w, r[1], w, h, listening);
 			GuiDraw.text(g, font, value, r[2] - w + (w - font.width(value)) / 2, textY, listening ? inputInk.accent() : inputInk.text(), false);
 		} else if (setting instanceof ColorSetting color) {
-			String hex = color.isChroma() ? I18n.get("salami.colorpicker.chroma") : ColorSetting.toHex(color.get());
-			GuiDraw.text(g, font, hex, r[2] - 24 - font.width(hex), textY, ink.dim(), false);
-			g.fill(r[2] - 20, r[1], r[2], r[3], color.argb());
-			GuiDraw.outline(g, r[2] - 20, r[1], 20, h, picker != null && picker.setting() == color ? ink.accent() : hovered ? ink.text() : ink.line());
+			String hex = color.isAnimated()
+				? I18n.get("salami.colorpicker.effect." + color.effect().name().toLowerCase(Locale.ROOT))
+				: ColorSetting.toHex(color.get());
+			GuiDraw.text(g, font, hex, r[2] - 28 - font.width(hex), textY, hovered ? ink.text() : ink.dim(), false);
+			int sx = r[2] - 24;
+			if (color.isAnimated()) {
+				// Effekt als laufender Streifen
+				for (int i = 0; i < 24; i++) {
+					g.fill(sx + i, r[1], sx + i + 1, r[3], color.argbAt(i / 48F) | 0xFF000000);
+				}
+			} else {
+				if ((color.get() >>> 24) < 0xFF) {
+					g.fill(sx, r[1], r[2], r[3], 0xFFCCCCCC);
+					for (int i = 0; i < 24; i += 4) {
+						g.fill(sx + i, r[1] + ((i / 4) % 2) * (h / 2), sx + i + 2, r[1] + ((i / 4) % 2) * (h / 2) + h / 2, 0xFF888888);
+					}
+				}
+				g.fill(sx, r[1], r[2], r[3], color.get());
+			}
+			boolean open = picker != null && picker.setting() == color;
+			GuiDraw.outline(g, sx, r[1], 24, h, open ? ink.accent() : hovered ? ink.text() : ink.line());
+		} else if (setting instanceof StringListSetting list && list.editable()) {
+			boolean editing = editingList == list;
+			skin.input(g, r[0], r[1], r[2] - r[0], h, editing);
+			String value = editing ? editBuffer : list.joined();
+			String shown = font.plainSubstrByWidth(value, r[2] - r[0] - 8, editing);
+			GuiDraw.text(g, font, value.isEmpty() && !editing ? I18n.get("salami.setting.list_empty") : shown, r[0] + 3, textY,
+				value.isEmpty() && !editing ? inputInk.dim() : inputInk.text(), false);
+			if (editing && (System.currentTimeMillis() / 500) % 2 == 0) {
+				int cx = r[0] + 3 + font.width(shown);
+				g.fill(cx, r[1] + 2, cx + 1, r[3] - 2, inputInk.text());
+			}
 		} else if (setting instanceof StringListSetting list) {
 			String value = I18n.get("salami.clickgui.entries", list.get().size());
 			GuiDraw.text(g, font, value, r[2] - font.width(value), textY, ink.dim(), false);
@@ -398,12 +980,20 @@ public final class ModSettingsScreen extends Screen {
 		int button = event.button();
 		boolean back = button == InputConstants.MOUSE_BUTTON_RIGHT;
 		listeningKeybind = null;
+		focusVisible = false;
 		commitText();
 		if (picker != null) {
 			if (picker.mouseClicked(font, x, y, button)) {
 				return true;
 			}
 			picker = null; // Klick daneben schließt den Farbwähler
+		}
+		if (dropdown != null) {
+			boolean inList = dropdown.mouseClicked(x, y);
+			dropdown = null; // Klick wählt bzw. Klick daneben schließt
+			if (inList) {
+				return true;
+			}
 		}
 
 		if (inside(backButton(), x, y)) {
@@ -414,66 +1004,146 @@ public final class ModSettingsScreen extends Screen {
 			modules.toggle(module);
 			return true;
 		}
+		if (!query.isEmpty() && inside(clearSearch(), x, y)) {
+			search("");
+			searchFocused = false;
+			return true;
+		}
+		searchFocused = inside(searchBox(), x, y);
+		if (searchFocused) {
+			return true;
+		}
+		if (inside(resetAllButton(), x, y)) {
+			pressResetAll();
+			return true;
+		}
 		int[] c = content();
+		int[] bar = scrollbar();
+		if (bar != null && x >= c[2] + 2 && x < c[2] + 10 && y >= c[1] && y < c[3]) {
+			double rel = y - c[1];
+			if (rel >= bar[0] && rel < bar[0] + bar[1]) {
+				scrollGrab = rel - bar[0];
+			} else {
+				// Klick in die Spur: dorthin springen und weiterziehen
+				scrollGrab = bar[1] / 2.0;
+				dragScrollbar(y);
+			}
+			return true;
+		}
 		if (x < c[0] - 4 || x >= c[2] + 4 || y < c[1] || y >= c[3]) {
 			return super.mouseClicked(event, doubleClick);
 		}
 		for (Row row : rows()) {
-			if (y < row.y() || y >= row.y() + ROW) {
+			if (y < row.y() || y >= row.y() + row.h() || !row.full()) {
 				continue;
 			}
-			Setting<?> setting = row.setting();
 			if (row.isHeader()) {
+				if (query.isBlank()) {
+					toggleSection(row.section());
+				}
 				return true;
 			}
-			if (setting instanceof BoolSetting bool) {
-				bool.toggle();
-			} else if (setting instanceof NumberSetting number) {
-				if (back) {
-					number.reset();
-				} else {
-					draggedSlider = number;
-					updateSlider(row, x);
-				}
-			} else if (setting instanceof ModeSetting<?> mode) {
-				mode.cycle(back ? -1 : 1);
-			} else if (setting instanceof KeybindSetting keybind) {
-				if (back) {
-					keybind.set(KeybindSetting.NONE);
-				} else {
-					listeningKeybind = keybind;
-				}
-			} else if (setting instanceof ColorSetting color) {
-				if (back) {
-					color.resetAll();
-				} else {
-					openColorPicker(color);
-				}
-			} else if (setting instanceof ActionSetting action) {
-				action.run();
-			} else if (setting instanceof TextSetting text) {
-				if (back) {
-					text.reset();
-				} else {
-					editingText = text;
-					editBuffer = text.get();
-				}
+			Setting<?> setting = row.setting();
+			if (setting.isChanged() && !(setting instanceof ActionSetting) && inside(resetIcon(row), x, y)) {
+				setting.resetAll();
+				return true;
 			}
+			activate(row, x, back);
 			return true;
 		}
 		return true;
 	}
 
+	private void pressResetAll() {
+		if (confirming()) {
+			for (Setting<?> setting : module.settings()) {
+				if (!setting.isInternal()) {
+					setting.resetAll();
+				}
+			}
+			confirmResetUntil = 0;
+		} else if (anyChanged()) {
+			confirmResetUntil = System.currentTimeMillis() + 3000;
+		}
+	}
+
+	/** Klick (bzw. Enter) auf eine Einstellung; {@code x} &lt; 0 = von der Tastatur. */
+	private void activate(Row row, double x, boolean back) {
+		Setting<?> setting = row.setting();
+		if (setting instanceof BoolSetting bool) {
+			bool.toggle();
+		} else if (setting instanceof NumberSetting number) {
+			if (back) {
+				number.reset();
+			} else if (x < 0 || inside(numberValue(row, number), x, row.y() + ROW / 2.0)) {
+				editingNumber = number;
+				editBuffer = number.number();
+			} else {
+				draggedSlider = number;
+				updateSlider(row, x);
+			}
+		} else if (setting instanceof ModeSetting<?> mode) {
+			if (!back && x >= 0 && usesDropdown(mode)) {
+				openDropdown(mode);
+			} else {
+				mode.cycle(back ? -1 : 1);
+			}
+		} else if (setting instanceof KeybindSetting keybind) {
+			if (back) {
+				keybind.set(KeybindSetting.NONE);
+			} else {
+				listeningKeybind = keybind;
+			}
+		} else if (setting instanceof ColorSetting color) {
+			if (back) {
+				color.resetAll();
+			} else {
+				openColorPicker(color);
+			}
+		} else if (setting instanceof ActionSetting action) {
+			action.run();
+		} else if (setting instanceof TextSetting text) {
+			if (back) {
+				text.reset();
+			} else {
+				editingText = text;
+				editBuffer = text.get();
+			}
+		} else if (setting instanceof StringListSetting list && list.editable()) {
+			if (back) {
+				list.reset();
+			} else {
+				editList(list);
+			}
+		}
+	}
+
 	private void updateSlider(Row row, double mouseX) {
 		int[] r = control(row);
-		int trackRight = r[2] - font.width(draggedSlider.display()) - 6;
+		int trackRight = numberValue(row, draggedSlider)[0] - 6;
 		draggedSlider.setFraction((mouseX - r[0]) / Math.max(1, trackRight - r[0]));
+	}
+
+	private void dragScrollbar(double mouseY) {
+		int[] c = content();
+		int[] bar = scrollbar();
+		if (bar == null) {
+			return;
+		}
+		int visible = c[3] - c[1];
+		double fraction = (mouseY - c[1] - scrollGrab) / Math.max(1, visible - bar[1]);
+		scrollTarget = Math.max(0, Math.min(1, fraction)) * maxScroll();
+		scroll = scrollTarget;
 	}
 
 	@Override
 	public boolean mouseDragged(MouseButtonEvent event, double dragX, double dragY) {
 		if (picker != null && picker.isDragging()) {
 			picker.mouseDragged(event.x() / uiScale, event.y() / uiScale);
+			return true;
+		}
+		if (scrollGrab >= 0) {
+			dragScrollbar(event.y() / uiScale);
 			return true;
 		}
 		if (draggedSlider != null) {
@@ -494,9 +1164,13 @@ public final class ModSettingsScreen extends Screen {
 			picker.mouseReleased();
 			return true;
 		}
+		if (scrollGrab >= 0) {
+			scrollGrab = -1;
+			return true;
+		}
 		if (draggedSlider != null) {
 			draggedSlider = null;
-			float next = GuiScaleModule.clickGuiScale();
+			float next = SalamiWindow.fitScale(width, height, 300, 200);
 			if (next != uiScale) {
 				uiScale = next; // z. B. nach dem Ziehen des Größe-Reglers im Modul „Oberfläche“
 			}
@@ -510,9 +1184,18 @@ public final class ModSettingsScreen extends Screen {
 		if (picker != null && picker.charTyped(event.codepointAsString())) {
 			return true;
 		}
-		if (editingText != null) {
-			if (event.isAllowedChatCharacter() && editBuffer.length() < editingText.maxLength()) {
-				editBuffer += event.codepointAsString();
+		if (searchFocused) {
+			if (event.isAllowedChatCharacter() && query.length() < 40) {
+				search(query + event.codepointAsString());
+				focus = -1;
+			}
+			return true;
+		}
+		if (editing()) {
+			String typed = event.codepointAsString();
+			boolean allowed = editingNumber != null ? typed.matches("[0-9.,\\-]") : event.isAllowedChatCharacter();
+			if (allowed && editBuffer.length() < editMaxLength()) {
+				editBuffer += typed;
 			}
 			return true;
 		}
@@ -527,8 +1210,15 @@ public final class ModSettingsScreen extends Screen {
 
 	@Override
 	public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+		if (dropdown != null) {
+			if (dropdown.contains(mouseX / uiScale, mouseY / uiScale)) {
+				dropdown.mouseScrolled(scrollY);
+				return true;
+			}
+			dropdown = null;
+		}
 		picker = null; // Farbwähler hängt an seiner Zeile
-		scroll -= scrollY * ROW * 2;
+		scrollTarget -= scrollY * ROW * 2;
 		clampScroll();
 		return true;
 	}
@@ -536,25 +1226,62 @@ public final class ModSettingsScreen extends Screen {
 	@Override
 	public boolean keyPressed(KeyEvent event) {
 		// Menü-Taste schließt alles – nicht, während eine Taste belegt oder Text getippt wird
-		boolean typing = listeningKeybind != null || editingText != null || (picker != null && picker.isEditingText());
-		if (SalamiMenuScreen.closeOnMenuKey(minecraft, event, typing)) {
+		boolean typingNow = listeningKeybind != null || typing() || (picker != null && picker.isEditingText());
+		if (SalamiMenuScreen.closeOnMenuKey(minecraft, event, typingNow)) {
+			return true;
+		}
+		int key = event.key();
+		if (dropdown != null) {
+			switch (key) {
+				case InputConstants.KEY_ESCAPE, InputConstants.KEY_RETURN, InputConstants.KEY_NUMPADENTER, InputConstants.KEY_SPACE -> dropdown = null;
+				case InputConstants.KEY_UP, InputConstants.KEY_LEFT -> dropdown.step(-1);
+				case InputConstants.KEY_DOWN, InputConstants.KEY_RIGHT -> dropdown.step(1);
+				default -> {
+					return super.keyPressed(event);
+				}
+			}
 			return true;
 		}
 		if (picker != null) {
 			capturedLastKey = picker.isEditingText();
-			if (picker.keyPressed(event.key())) {
+			if (picker.keyPressed(key)) {
 				return true;
 			}
-			if (event.key() == InputConstants.KEY_ESCAPE) {
+			if (key == InputConstants.KEY_ESCAPE) {
 				picker = null;
 				return true;
 			}
 		}
-		if (editingText != null) {
+		if (searchFocused) {
 			capturedLastKey = true;
-			switch (event.key()) {
+			switch (key) {
+				case InputConstants.KEY_ESCAPE -> {
+					if (query.isEmpty()) {
+						searchFocused = false;
+					} else {
+						search("");
+					}
+				}
+				case InputConstants.KEY_RETURN, InputConstants.KEY_NUMPADENTER, InputConstants.KEY_DOWN, InputConstants.KEY_TAB -> {
+					searchFocused = false;
+					focus = 0;
+					focusVisible = true;
+				}
+				case InputConstants.KEY_BACKSPACE -> {
+					if (!query.isEmpty()) {
+						search(query.substring(0, query.length() - 1));
+					}
+				}
+				default -> {
+				}
+			}
+			return true;
+		}
+		if (editing()) {
+			capturedLastKey = true;
+			switch (key) {
 				case InputConstants.KEY_RETURN, InputConstants.KEY_NUMPADENTER -> commitText();
-				case InputConstants.KEY_ESCAPE -> editingText = null;
+				case InputConstants.KEY_ESCAPE -> cancelText();
 				case InputConstants.KEY_BACKSPACE -> {
 					if (!editBuffer.isEmpty()) {
 						editBuffer = editBuffer.substring(0, editBuffer.length() - 1);
@@ -567,7 +1294,6 @@ public final class ModSettingsScreen extends Screen {
 		}
 		capturedLastKey = listeningKeybind != null;
 		if (listeningKeybind != null) {
-			int key = event.key();
 			if (key == InputConstants.KEY_DELETE || key == InputConstants.KEY_BACKSPACE) {
 				listeningKeybind.set(KeybindSetting.NONE);
 			} else if (key != InputConstants.KEY_ESCAPE) {
@@ -576,6 +1302,73 @@ public final class ModSettingsScreen extends Screen {
 			listeningKeybind = null;
 			return true;
 		}
+		if (event.hasControlDown() && key == InputConstants.KEY_F) {
+			searchFocused = true;
+			return true;
+		}
+		if (navigate(event)) {
+			return true;
+		}
 		return super.keyPressed(event);
+	}
+
+	/** Tastatur: ↑/↓/Tab wählen, Enter/Leertaste ändern, ←/→ einstellen, Entf zurücksetzen. */
+	private boolean navigate(KeyEvent event) {
+		int key = event.key();
+		List<Row> list = focusable();
+		if (list.isEmpty()) {
+			return false;
+		}
+		int step = key == InputConstants.KEY_DOWN || (key == InputConstants.KEY_TAB && !event.hasShiftDown()) ? 1
+			: key == InputConstants.KEY_UP || key == InputConstants.KEY_TAB ? -1 : 0;
+		if (step != 0) {
+			focus = !focusVisible || focus < 0 ? (step > 0 ? 0 : list.size() - 1) : Math.floorMod(focus + step, list.size());
+			focusVisible = true;
+			Row row = list.get(focus);
+			int[] c = content();
+			if (row.y() < c[1]) {
+				scrollTarget -= c[1] - row.y();
+			} else if (row.y() + ROW > c[3]) {
+				scrollTarget += row.y() + ROW - c[3];
+			}
+			clampScroll();
+			return true;
+		}
+		Row row = focusVisible ? focusedRow() : null;
+		if (row == null) {
+			return false;
+		}
+		switch (key) {
+			case InputConstants.KEY_RETURN, InputConstants.KEY_NUMPADENTER, InputConstants.KEY_SPACE -> {
+				if (row.isHeader()) {
+					toggleSection(row.section());
+				} else {
+					activate(row, -1, false);
+				}
+				return true;
+			}
+			case InputConstants.KEY_LEFT, InputConstants.KEY_RIGHT -> {
+				int dir = key == InputConstants.KEY_RIGHT ? 1 : -1;
+				if (row.isHeader()) {
+					setSectionOpen(row.section(), dir > 0);
+				} else if (row.setting() instanceof NumberSetting number) {
+					number.set(number.get() + dir * number.step() * (event.hasShiftDown() ? 10 : 1));
+				} else if (row.setting() instanceof ModeSetting<?> mode) {
+					mode.cycle(dir);
+				} else if (row.setting() instanceof BoolSetting bool) {
+					bool.set(dir > 0);
+				}
+				return true;
+			}
+			case InputConstants.KEY_DELETE, InputConstants.KEY_BACKSPACE -> {
+				if (!row.isHeader()) {
+					row.setting().resetAll();
+				}
+				return true;
+			}
+			default -> {
+				return false;
+			}
+		}
 	}
 }

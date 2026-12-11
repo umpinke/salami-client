@@ -184,11 +184,23 @@ final class CleanModsView implements ModsView {
 			Icons.gear(g, gr.x() + 3, gr.y() + 3, gearHover ? p.text() : p.dim());
 			nameW -= 16;
 		}
-		TextFit.draw(g, font, item.name(), r.x() + 9, r.y() + 8, nameW, item.on() || !item.toggleable() ? p.text() : CleanSkin.mix(p.text(), p.dim(), 0.4F));
+		// Lange Namen in voller Größe auf zwei Zeilen statt verkleinert; die Beschreibung bekommt den Rest
+		// der Karte (zwei Zeilen, bei zweizeiligem Namen eine), ganz steht sie im Tooltip.
+		int nameColor = item.on() || !item.toggleable() ? p.text() : CleanSkin.mix(p.text(), p.dim(), 0.4F);
+		List<String> name = TextFit.wrap(font, item.name(), nameW, 2);
 		String description = item.description() == null ? "" : item.description().getString();
+		int y = name.size() > 1 ? r.y() + 4 : r.y() + 7;
+		for (String line : name) {
+			GuiDraw.text(g, font, line, r.x() + 9, y, nameColor, false);
+			y += 9;
+		}
 		if (!description.isEmpty()) {
-			String line = GuiDraw.ellipsize(font, description, r.w() - 18);
-			GuiDraw.text(g, font, line, r.x() + 9, r.y() + 23, p.dim(), false);
+			y += name.size() > 1 ? 3 : 2;
+			int lines = Math.max(1, (r.y() + r.h() - 2 - y) / 9);
+			for (String line : TextFit.wrap(font, description, r.w() - 18, Math.min(2, lines))) {
+				GuiDraw.text(g, font, line, r.x() + 9, y, p.dim(), false);
+				y += 9;
+			}
 		}
 	}
 
