@@ -1,6 +1,6 @@
 # Mod-Menü: Plan für mehr Einstellungen
 
-Stand: 11.12.2026 · Branch `feat/mod-menu` · nur Plan, noch kein Mod-Code geändert.
+Stand: 11.12.2026 · Branch `feat/mod-menu` · Pflichtpunkte und Bausteine umgesetzt (siehe „Umsetzungsstand“ unten).
 
 Ziel: Die Module im Ingame-Menü werden deutlich stärker einstellbar (Vorbild NoRisk Client). Feste
 Wünsche: Fadenkreuz selbst zeichnen, Block Outline mit Regenbogen/Verlauf/Füllung, Chat stapelt
@@ -566,3 +566,31 @@ Theke), auch bei Menügröße 150 %.
 - https://www.curseforge.com/minecraft/mc-mods/block-highlightfx
 - https://modrinth.com/mod/enhanced-qol
 - https://modrinth.com/mod/paper-client
+
+## Umsetzungsstand (11.12.2026)
+
+Gebaut (alle sechs Versionen, Gametest `SalamiModMenuGameTest`):
+
+- **4.1 Farbe mit Effekt**: `ColorSetting` mit Fest/Regenbogen/Verlauf/Pulsieren, Tempo, Sättigung, zweiter
+  Farbe, `argbAt(versatz)`; Farbwähler mit Effekt-Knopf, Tempo-Regler und „2. Farbe“. Wirkt auf jede Farbe.
+- **A2 (nur Überschriften)**: `Setting.group(id)` zeichnet Abschnitts-Überschriften, noch nicht aufklappbar.
+- **A5 Vorschau**: `Module.hasPreview/renderPreview`, im Einstellungsfenster oben (Fadenkreuz).
+- **A3/A4 Fadenkreuz**: `PixelGrid`, `PixelGridSetting`, `PixelGridListSetting`, `CrosshairEditorScreen`
+  (Raster 15/21/31, Malen/Radieren/Farbe aufnehmen, Spiegeln, Vorlage laden, Leeren, Rückgängig/Wiederholen,
+  Teilen-Code kopieren/einfügen, 24 Speicherplätze). Galerie nur im Zeichen-Bildschirm, im Menü sind
+  Vorlagen eine Auswahl.
+- **5.1** `source`, neue Formen (T, X, Quadrat), 13 Vorlagen, `pixel_scale`, `center_dot_size`,
+  `outline_color`, `outline_width`, `dynamic_color` + `color_entity`; `thickness` bis 6.
+- **5.2** komplett bis auf `entities`: `outline`, `gradient_along_edges`, `fill`/`fill_color`/`fill_opacity`/
+  `fill_mode`, `pulse*`, `through_walls` (nur Linien), `full_cube`, `expand`, `break_progress`; `width` 0,5–10;
+  neuer Render-Pfad `render/WorldQuads`.
+- **5.3** Stapeln (`stack*`), `timestamp_format`/`_color`, `keep_on_disconnect`, `mention_highlight`/`_sound`,
+  `highlight_words`/`_color`, `hide_words` (Wortlisten im Menü als Zeile mit Kommas bearbeitbar).
+- **4.2 teilweise**: `border`, `border_color`, `border_width`, `padding`, `hide_in_f3`, `hide_in_chat`.
+- `NumberSetting.unit()`, `Module.afterLoad()` (Haken für Migrationen, noch ungenutzt).
+
+Offen: A2 aufklappbar, A6–A11, 8 Farb-Speicherplätze (4.1), 4.2 `opacity`/`background_blur`/`anchor` und
+Vorgaben in „Oberfläche“, 4.3 ganz, 5.1 `color_mode` (Vanilla-Mischung), `color_friend`, `hit_marker`,
+`attack_indicator`, `hide_third_person`, `hide_in_gui`, `bow_spread`, Werkzeuge Füllen/Linie/Verschieben/
+Drehen im Zeichen-Bildschirm, 5.2 `entities` und Füllung durch Wände, 5.3 `background_opacity`,
+`text_shadow`, `animate`, `fade_time`, `offset_y`, `copy_on_click`, `anti_spam_own`, Phasen 7 und 8.

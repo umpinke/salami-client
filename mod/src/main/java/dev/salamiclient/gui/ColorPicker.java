@@ -11,8 +11,11 @@ import net.minecraft.client.resources.language.I18n;
 
 /**
  * Farbwähler für eine {@link ColorSetting} – als kleines Fenster über ClickGUI oder Mods-Menü:
- * Farbfeld (Sättigung/Helligkeit), Farbton, Deckkraft, Hex-Eingabe, Schnellauswahl,
- * Regenbogen und Zurücksetzen. Arbeitet in den (skalierten) Koordinaten des Bildschirms.
+ * Farbfeld (Sättigung/Helligkeit), Farbton, Deckkraft, Hex-Eingabe, Schnellauswahl, Effekt
+ * (Fest/Regenbogen/Verlauf/Pulsieren) mit Tempo und zweiter Farbe, Zurücksetzen. Arbeitet in den
+ * (skalierten) Koordinaten des Bildschirms.
+ *
+ * <p>Mit „2. Farbe“ bearbeiten Farbfeld, Hex und Schnellauswahl die zweite Farbe des Effekts.
  */
 public final class ColorPicker {
 	private static final int PAD = 6;
@@ -24,8 +27,10 @@ public final class ColorPicker {
 	private static final int SWATCH = 9;
 	public static final int WIDTH = PAD + INNER_W + PAD;
 	public static final int HEIGHT = PAD + FIELD_H + GAP + ROW_H + GAP + SWATCH + GAP + ROW_H + PAD;
+	/** Mit Effekt-Zeile (Tempo, zweite Farbe) – bei Farben, die Effekte erlauben. */
+	public static final int HEIGHT_EFFECTS = HEIGHT + ROW_H + GAP;
 
-	private enum Drag { NONE, FIELD, HUE, ALPHA }
+	private enum Drag { NONE, FIELD, HUE, ALPHA, SPEED }
 
 	private final ColorSetting setting;
 	private final int x0;
@@ -37,20 +42,25 @@ public final class ColorPicker {
 	/** Zuletzt übernommener Wert – ändert er sich von außen (z. B. Zurücksetzen), neu einlesen. */
 	private int shown;
 	private Drag drag = Drag.NONE;
+	/** Schrift beim Ziehen des Tempo-Reglers (die Breite der Anzeige gehört zum Layout). */
+	private Font speedFont;
 	private boolean editingHex;
 	private String hexBuffer = "";
 	private boolean hexInvalid;
+	/** Bearbeitet gerade die zweite Farbe (Verlauf, Pulsieren) statt der Grundfarbe. */
+	private boolean second;
 
 	/** Öffnet unter (bzw. über) dem Anker, innerhalb von {@code screenW × screenH}. */
 	public ColorPicker(ColorSetting setting, int anchorRight, int anchorBottom, int screenW, int screenH) {
 		this.setting = setting;
+		int height = setting.chromaAllowed() ? HEIGHT_EFFECTS : HEIGHT;
 		int x = anchorRight - WIDTH;
 		int y = anchorBottom + 2;
-		if (y + HEIGHT > screenH - 2) {
-			y = Math.max(2, anchorBottom - 16 - HEIGHT);
+		if (y + height > screenH - 2) {
+			y = Math.max(2, anchorBottom - 16 - height);
 		}
 		this.x0 = Math.max(2, Math.min(x, screenW - WIDTH - 2));
-		this.y0 = Math.max(2, Math.min(y, screenH - HEIGHT - 2));
+		this.y0 = Math.max(2, Math.min(y, screenH - height - 2));
 		load(setting.get());
 	}
 
@@ -65,6 +75,23 @@ public final class ColorPicker {
 
 	public boolean isDragging() {
 		return drag != Drag.NONE;
+	}
+
+	private int height() {
+		return setting.chromaAllowed() ? HEIGHT_EFFECTS : HEIGHT;
+	}
+
+	/** Die Farbe, die Farbfeld, Hex und Schnellauswahl gerade bearbeiten. */
+	private int target() {
+		return second ? setting.color2() : setting.get();
+	}
+
+	private void store(int argb) {
+		if (second) {
+			setting.setColor2(argb);
+		} else {
+			setting.set(argb);
+		}
 	}
 
 	private void load(int argb) {
@@ -82,7 +109,7 @@ public final class ColorPicker {
 	private void apply() {
 		int argb = ColorSetting.fromHsv(hue, saturation, value, setting.alphaAllowed() ? alpha : 255);
 		shown = argb;
-		setting.set(argb);
+		store(argb);
 	}
 
 	// ------------------------------------------------------------------ Layout
@@ -131,9 +158,34 @@ public final class ColorPicker {
 		return swatchY() + SWATCH + GAP;
 	}
 
-	private int[] chromaButton(Font font) {
-		int w = font.width(I18n.get("salami.colorpicker.chroma")) + 14;
+	private String effectLabel() {
+		return I18n.get("salami.colorpicker.effect." + setting.effect().name().toLowerCase(java.util.Locale.ROOT));
+	}
+
+	/** Effekt-Knopf (Klick schaltet weiter, Rechtsklick zurück). */
+	private int[] effectButton(Font font) {
+		int w = Math.min(INNER_W - 50, font.width(effectLabel()) + 12);
 		return new int[] {x0 + PAD, buttonY(), x0 + PAD + w, buttonY() + ROW_H};
+	}
+
+	private int effectRowY() {
+		return buttonY() + ROW_H + GAP;
+	}
+
+	/** Tempo-Regler (Sekunden je Umlauf). */
+	private int[] speedSlider(Font font) {
+		int right = secondButton(font)[0] - 4;
+		return new int[] {x0 + PAD, effectRowY(), right, effectRowY() + ROW_H};
+	}
+
+	/** Umschalter „2. Farbe“ (Verlauf, Pulsieren). */
+	private int[] secondButton(Font font) {
+		int w = font.width(I18n.get("salami.colorpicker.second")) + 10;
+		return new int[] {x0 + PAD + INNER_W - w, effectRowY(), x0 + PAD + INNER_W, effectRowY() + ROW_H};
+	}
+
+	private boolean usesSecond() {
+		return setting.effect() == ColorSetting.Effect.GRADIENT || setting.effect() == ColorSetting.Effect.PULSE;
 	}
 
 	private int[] resetButton(Font font) {
@@ -147,22 +199,26 @@ public final class ColorPicker {
 
 	/** {x0, y0, x1, y1} des Fensters. */
 	public int[] bounds() {
-		return new int[] {x0, y0, x0 + WIDTH, y0 + HEIGHT};
+		return new int[] {x0, y0, x0 + WIDTH, y0 + height()};
 	}
 
 	public boolean contains(double x, double y) {
-		return x >= x0 && x < x0 + WIDTH && y >= y0 && y < y0 + HEIGHT;
+		return x >= x0 && x < x0 + WIDTH && y >= y0 && y < y0 + height();
 	}
 
 	// ------------------------------------------------------------------ Zeichnen
 
 	public void render(GuiGraphics g, Font font, int mouseX, int mouseY) {
-		if (setting.get() != shown && drag == Drag.NONE) {
+		if (second && !usesSecond()) {
+			second = false;
 			load(setting.get());
+		}
+		if (target() != shown && drag == Drag.NONE) {
+			load(target());
 		}
 		Skin skin = Skins.current();
 		Skin.Ink ink = skin.ink(Skin.Surface.POPUP);
-		skin.surface(g, Skin.Surface.POPUP, x0, y0, WIDTH, HEIGHT);
+		skin.surface(g, Skin.Surface.POPUP, x0, y0, WIDTH, height());
 
 		// Farbfeld: links weiß → rechts volle Farbe, oben hell → unten schwarz
 		int[] f = field();
@@ -198,7 +254,14 @@ public final class ColorPicker {
 		// Vorschau + Hex
 		int[] p = preview();
 		checker(g, p);
-		g.fill(p[0], p[1], p[2], p[3], setting.argb());
+		if (second) {
+			// links die laufende Farbe, rechts die zweite, die gerade bearbeitet wird
+			int mid = (p[0] + p[2]) / 2;
+			g.fill(p[0], p[1], mid, p[3], setting.argb());
+			g.fill(mid, p[1], p[2], p[3], setting.color2());
+		} else {
+			g.fill(p[0], p[1], p[2], p[3], setting.argb());
+		}
 		GuiDraw.outline(g, p[0], p[1], p[2] - p[0], p[3] - p[1], ink.line());
 		int[] hb = hexBox();
 		skin.input(g, hb[0], hb[1], hb[2] - hb[0], hb[3] - hb[1], editingHex);
@@ -206,7 +269,7 @@ public final class ColorPicker {
 			GuiDraw.outline(g, hb[0], hb[1], hb[2] - hb[0], hb[3] - hb[1], ink.warning());
 		}
 		Skin.Ink inputInk = skin.ink(Skin.Surface.INPUT);
-		String hex = editingHex ? hexBuffer : ColorSetting.toHex(setting.get());
+		String hex = editingHex ? hexBuffer : ColorSetting.toHex(target());
 		GuiDraw.text(g, font, hex, hb[0] + 3, hb[1] + 2, inputInk.text(), false);
 		if (editingHex && (System.currentTimeMillis() / 500) % 2 == 0) {
 			int cx = hb[0] + 3 + font.width(hex);
@@ -217,17 +280,28 @@ public final class ColorPicker {
 		for (int i = 0; i < ColorSetting.PALETTE.length; i++) {
 			int[] s = swatch(i);
 			g.fill(s[0], s[1], s[2], s[3], ColorSetting.PALETTE[i]);
-			boolean selected = !setting.isChroma() && (setting.get() | 0xFF000000) == ColorSetting.PALETTE[i];
+			boolean selected = (second || !setting.isChroma()) && (target() | 0xFF000000) == ColorSetting.PALETTE[i];
 			GuiDraw.outline(g, s[0], s[1], s[2] - s[0], s[3] - s[1],
 				selected ? ink.accent() : inside(s, mouseX, mouseY) ? ink.text() : ink.line());
 		}
 
-		// Regenbogen + Zurücksetzen
+		// Effekt + Zurücksetzen, darunter Tempo und zweite Farbe
 		if (setting.chromaAllowed()) {
-			int[] c = chromaButton(font);
-			boolean on = setting.isChroma();
-			skin.checkbox(g, c[0] + 1, c[1] + 2, 8, on, Skin.UiState.of(inside(c, mouseX, mouseY)));
-			GuiDraw.text(g, font, I18n.get("salami.colorpicker.chroma"), c[0] + 12, c[1] + 2, on ? ink.accent() : ink.text(), false);
+			int[] e = effectButton(font);
+			skin.button(g, font, e[0], e[1], e[2] - e[0], e[3] - e[1], effectLabel(),
+				setting.isAnimated() ? Skin.ButtonKind.PRIMARY : Skin.ButtonKind.SECONDARY, Skin.UiState.of(inside(e, mouseX, mouseY)));
+			boolean animated = setting.isAnimated();
+			int[] sp = speedSlider(font);
+			float fraction = (float) ((setting.speed() - ColorSetting.MIN_SPEED) / (ColorSetting.MAX_SPEED - ColorSetting.MIN_SPEED));
+			String speed = String.format(java.util.Locale.ROOT, "%.1f s", setting.speed());
+			int track = sp[2] - sp[0] - font.width(speed) - 4;
+			skin.slider(g, sp[0], sp[1] + 2, track, ROW_H - 4, fraction,
+				!animated ? Skin.UiState.DISABLED : drag == Drag.SPEED ? Skin.UiState.PRESSED : Skin.UiState.of(inside(sp, mouseX, mouseY)));
+			GuiDraw.text(g, font, speed, sp[2] - font.width(speed), sp[1] + 2, animated ? ink.text() : ink.dim(), false);
+			int[] sb = secondButton(font);
+			skin.button(g, font, sb[0], sb[1], sb[2] - sb[0], sb[3] - sb[1], I18n.get("salami.colorpicker.second"),
+				second ? Skin.ButtonKind.PRIMARY : Skin.ButtonKind.SECONDARY,
+				!usesSecond() ? Skin.UiState.DISABLED : Skin.UiState.of(inside(sb, mouseX, mouseY)));
 		}
 		int[] r = resetButton(font);
 		skin.button(g, font, r[0], r[1], r[2] - r[0], r[3] - r[1], I18n.get("salami.colorpicker.reset"), Skin.ButtonKind.SECONDARY,
@@ -258,6 +332,10 @@ public final class ColorPicker {
 			commitHex();
 			return false;
 		}
+		if (setting.chromaAllowed() && inside(effectButton(font), x, y)) {
+			setting.cycleEffect(button == InputConstants.MOUSE_BUTTON_RIGHT ? -1 : 1);
+			return true;
+		}
 		if (button != InputConstants.MOUSE_BUTTON_LEFT) {
 			return true;
 		}
@@ -276,19 +354,27 @@ public final class ColorPicker {
 			drag = Drag.HUE;
 		} else if (setting.alphaAllowed() && inside(alphaBar(), x, y)) {
 			drag = Drag.ALPHA;
-		} else if (setting.chromaAllowed() && inside(chromaButton(font), x, y)) {
-			setting.setChroma(!setting.isChroma());
+		} else if (setting.chromaAllowed() && setting.isAnimated() && inside(speedSlider(font), x, y)) {
+			drag = Drag.SPEED;
+			speedFont = font;
+		} else if (setting.chromaAllowed() && usesSecond() && inside(secondButton(font), x, y)) {
+			second = !second;
+			load(target());
 			return true;
 		} else if (inside(resetButton(font), x, y)) {
 			setting.resetAll();
+			second = false;
 			load(setting.get());
 			return true;
 		} else {
 			for (int i = 0; i < ColorSetting.PALETTE.length; i++) {
 				if (inside(swatch(i), x, y)) {
-					setting.setChroma(false);
+					if (!second && setting.effect() == ColorSetting.Effect.RAINBOW) {
+						setting.setChroma(false);
+					}
+					int keepAlpha = target() >>> 24;
 					load(ColorSetting.PALETTE[i]);
-					alpha = setting.alphaAllowed() ? setting.get() >>> 24 : 255; // Deckkraft behalten
+					alpha = setting.alphaAllowed() ? keepAlpha : 255; // Deckkraft behalten
 					apply();
 					return true;
 				}
@@ -314,6 +400,12 @@ public final class ColorPicker {
 			case ALPHA -> {
 				alpha = Math.round((1 - clamp01((y - alphaBar()[1]) / (FIELD_H - 1))) * 255);
 				apply();
+			}
+			case SPEED -> {
+				int[] sp = speedSlider(speedFont);
+				String speed = String.format(java.util.Locale.ROOT, "%.1f s", setting.speed());
+				int track = Math.max(1, sp[2] - sp[0] - speedFont.width(speed) - 4);
+				setting.setSpeed(ColorSetting.MIN_SPEED + clamp01((x - sp[0]) / track) * (ColorSetting.MAX_SPEED - ColorSetting.MIN_SPEED));
 			}
 			case NONE -> {
 			}
@@ -369,7 +461,9 @@ public final class ColorPicker {
 			return;
 		}
 		editingHex = false;
-		setting.setChroma(false);
+		if (!second && setting.effect() == ColorSetting.Effect.RAINBOW) {
+			setting.setChroma(false);
+		}
 		load(parsed);
 		if (!setting.alphaAllowed()) {
 			alpha = 255;

@@ -25,7 +25,7 @@ import java.util.List;
 
 /** Chat: Fortschritts-Meldungen ausblenden, Streamer-Name, Zeitstempel, gleiche Nachrichten stapeln, längerer Verlauf. */
 @Mixin(ChatComponent.class)
-public abstract class ChatComponentMixin {
+public abstract class ChatComponentMixin implements dev.salamiclient.util.ChatLines {
 	/** Die Methode, durch die jede Chat-Zeile läuft (ab 26.1 privat, mit Quelle). */
 	//? if >=26.1 {
 	/*private static final String ADD_MESSAGE = "addMessage(Lnet/minecraft/network/chat/Component;Lnet/minecraft/network/chat/MessageSignature;Lnet/minecraft/client/multiplayer/chat/GuiMessageSource;Lnet/minecraft/client/multiplayer/chat/GuiMessageTag;)V";
@@ -98,6 +98,11 @@ public abstract class ChatComponentMixin {
 			refreshTrimmedMessages();
 		}
 		//?}
+	}
+
+	@Override
+	public List<String> salami$messages() {
+		return allMessages.stream().map(message -> message.content().getString()).toList();
 	}
 
 	@Inject(method = "clearMessages", at = @At("HEAD"), cancellable = true)

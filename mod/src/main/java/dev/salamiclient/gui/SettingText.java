@@ -32,6 +32,16 @@ public final class SettingText {
 		return Language.getInstance().has(generic) ? I18n.get(generic) : mode.get().name();
 	}
 
+	/** Überschrift eines Abschnitts: modulspezifisch ({@code salami.module.<modul>.group.<id>}), sonst {@code salami.group.<id>}. */
+	public static String group(dev.salamiclient.module.Module module, String id) {
+		String specific = module.translationKey() + ".group." + id;
+		if (Language.getInstance().has(specific)) {
+			return I18n.get(specific);
+		}
+		String generic = "salami.group." + id;
+		return Language.getInstance().has(generic) ? I18n.get(generic) : id;
+	}
+
 	/** Beschreibung einer Einstellung oder {@code null}. */
 	public static String description(Setting<?> setting) {
 		String key = setting.translationKey() + ".desc";

@@ -554,7 +554,7 @@ public final class ClickGuiScreen extends Screen {
 		if (desc != null) {
 			return Component.literal(desc);
 		}
-		return row.setting() instanceof StringListSetting ? Component.translatable("salami.clickgui.edit_in_config") : null;
+		return row.setting() instanceof StringListSetting list && !list.editable() ? Component.translatable("salami.clickgui.edit_in_config") : null;
 	}
 
 	private static String modeLabel(ModeSetting<?> mode) {
@@ -791,6 +791,15 @@ public final class ClickGuiScreen extends Screen {
 			}
 		} else if (setting instanceof ActionSetting action && !back) {
 			action.run();
+		} else if (setting instanceof StringListSetting list && list.editable()) {
+			if (back) {
+				list.reset();
+			} else {
+				// Wortlisten wie Texte im Einstellungsfenster des Moduls bearbeiten
+				ModSettingsScreen settings = new ModSettingsScreen(modules, row.module(), this);
+				settings.editList(list);
+				minecraft.setScreen(settings);
+			}
 		} else if (setting instanceof TextSetting text) {
 			if (back) {
 				text.reset();

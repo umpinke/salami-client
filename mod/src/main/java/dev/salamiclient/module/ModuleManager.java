@@ -144,7 +144,7 @@ public final class ModuleManager {
 		//?} else
 		/*boolean debugScreen = Minecraft.getInstance().debugEntries.isF3Visible();*/
 		for (Module module : active) {
-			if (debugScreen && module instanceof HudModule) {
+			if (debugScreen && module instanceof HudModule hud && hud.hidesInF3()) {
 				continue;
 			}
 			long moduleStart = profile != null ? System.nanoTime() : 0L;

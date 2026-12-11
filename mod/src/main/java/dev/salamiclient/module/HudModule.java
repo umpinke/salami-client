@@ -35,6 +35,12 @@ public abstract class HudModule extends Module {
 	private final BoolSetting customColors;
 	private final ColorSetting accentColor;
 	private final ColorSetting textColor;
+	private final BoolSetting border;
+	private final ColorSetting borderColor;
+	private final NumberSetting borderWidth;
+	private final NumberSetting padding;
+	private final BoolSetting hideInF3;
+	private final BoolSetting hideInChat;
 
 	/** Stil des gerade gezeichneten Frames (für {@link #shadow()} usw. während {@link #render}). */
 	private HudStyle frameStyle;
@@ -56,10 +62,22 @@ public abstract class HudModule extends Module {
 		backgroundColor.appearance().showIf(() -> ownStyle.isOn() && background.isOn());
 		cornerRadius = add(new NumberSetting("corner_radius", 3, 0, GuiDraw.MAX_RADIUS, 1));
 		cornerRadius.appearance().showIf(() -> ownStyle.isOn() && background.isOn());
+		border = add(new BoolSetting("border", false));
+		border.appearance().showIf(() -> ownStyle.isOn() && background.isOn());
+		borderColor = add(new ColorSetting("border_color", 0x40FFFFFF));
+		borderColor.appearance().showIf(() -> ownStyle.isOn() && background.isOn() && border.isOn());
+		borderWidth = add(new NumberSetting("border_width", 1, 1, 3, 1).unit("px"));
+		borderWidth.appearance().showIf(() -> ownStyle.isOn() && background.isOn() && border.isOn());
+		padding = add(new NumberSetting("padding", 3, 0, 8, 1).unit("px"));
+		padding.appearance().showIf(() -> ownStyle.isOn() && background.isOn() && padded() && !drawsOwnBackground());
 		if (!usesBackground()) {
 			background.hide();
 			backgroundColor.hide();
 			cornerRadius.hide();
+			border.hide();
+			borderColor.hide();
+			borderWidth.hide();
+			padding.hide();
 		}
 		textShadow = add(new BoolSetting("text_shadow", defaultShadow()));
 		textShadow.appearance().showIf(ownStyle::isOn);
@@ -78,6 +96,15 @@ public abstract class HudModule extends Module {
 		if (!usesBackground() && !usesText()) {
 			ownStyle.hide();
 		}
+		hideInF3 = add(new BoolSetting("hide_in_f3", true));
+		hideInF3.appearance();
+		hideInChat = add(new BoolSetting("hide_in_chat", false));
+		hideInChat.appearance();
+	}
+
+	/** Bei offener F3-Anzeige ausblenden? (Vor dem Update immer.) */
+	public final boolean hidesInF3() {
+		return hideInF3.isOn();
 	}
 
 	// --- Was das Element unterstützt (Konstanten, werden schon im Konstruktor gefragt) ---
@@ -127,7 +154,9 @@ public abstract class HudModule extends Module {
 			return global;
 		}
 		boolean bg = usesBackground() && background.isOn();
-		return new HudStyle(bg ? backgroundColor.argb() : 0, cornerRadius.intValue(), 0, textShadow.isOn(), false, bg ? 3 : 0);
+		int line = bg && border.isOn() ? borderColor.argb() : 0;
+		return new HudStyle(bg ? backgroundColor.argb() : 0, cornerRadius.intValue(), line, textShadow.isOn(), false,
+			bg ? padding.intValue() : 0, borderWidth.intValue());
 	}
 
 	private HudStyle currentStyle() {
@@ -182,7 +211,10 @@ public abstract class HudModule extends Module {
 		HudStyle style = currentStyle();
 		GuiDraw.rounded(graphics, x, y, w, h, style.radius(), color);
 		if (style.border() != 0) {
-			GuiDraw.roundedOutline(graphics, x, y, w, h, style.radius(), style.border());
+			// breitere Ränder: mehrere Ringe nach innen
+			for (int i = 0; i < Math.max(1, style.borderWidth()) && 2 * i < Math.min(w, h); i++) {
+				GuiDraw.roundedOutline(graphics, x + i, y + i, w - 2 * i, h - 2 * i, Math.max(0, style.radius() - i), style.border());
+			}
 		}
 	}
 
@@ -244,6 +276,12 @@ public abstract class HudModule extends Module {
 	public final void onHud(GuiGraphics graphics, DeltaTracker delta) {
 		if (!hasContent()) {
 			return;
+		}
+		if (hideInChat.isOn()) {
+			net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+			if (mc.screen instanceof net.minecraft.client.gui.screens.ChatScreen) {
+				return;
+			}
 		}
 		HudStyle style = style();
 		frameStyle = style;

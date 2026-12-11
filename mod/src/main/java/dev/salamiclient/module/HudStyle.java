@@ -8,7 +8,11 @@ package dev.salamiclient.module;
  * <p>Kommt aus dem HUD-Stil des Moduls „Oberfläche“ oder – mit „Eigener Stil“ – aus den
  * Einstellungen des Elements selbst (siehe {@link HudModule#style()}).
  */
-public record HudStyle(int background, int radius, int border, boolean shadow, boolean accentLabels, int padding) {
+public record HudStyle(int background, int radius, int border, boolean shadow, boolean accentLabels, int padding, int borderWidth) {
+	public HudStyle(int background, int radius, int border, boolean shadow, boolean accentLabels, int padding) {
+		this(background, radius, border, shadow, accentLabels, padding, 1);
+	}
+
 	/** Hintergrund-Grundfarbe ohne Deckkraft: fast schwarz mit einem Hauch Blau, wirkt ruhiger als reines Schwarz. */
 	public static final int BASE = 0x0C0D12;
 

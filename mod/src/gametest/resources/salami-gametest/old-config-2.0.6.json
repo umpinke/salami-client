@@ -1,0 +1,59 @@
+{
+	"version": 1,
+	"modules": {
+		"crosshair": {
+			"enabled": true,
+			"settings": {
+				"keybind": -1,
+				"style": "CIRCLE",
+				"color": {
+					"color": "#FF55FFFF",
+					"chroma": true
+				},
+				"theme_color": false,
+				"size": 9.0,
+				"gap": 3.0,
+				"thickness": 3.0,
+				"center_dot": true,
+				"outline": false
+			}
+		},
+		"block_outline": {
+			"enabled": true,
+			"settings": {
+				"keybind": -1,
+				"color": "#FF00FF00",
+				"theme_color": false,
+				"width": 4.5
+			}
+		},
+		"chat_tweaks": {
+			"enabled": true,
+			"settings": {
+				"keybind": -1,
+				"timestamps": false,
+				"history": 800.0
+			}
+		},
+		"cps": {
+			"enabled": true,
+			"settings": {
+				"keybind": -1,
+				"x": 0.25,
+				"y": 0.1,
+				"scale": 1.5,
+				"own_style": true,
+				"background": true,
+				"background_color": "#40102030",
+				"corner_radius": 4.0,
+				"text_shadow": true,
+				"custom_colors": false,
+				"accent_color": "#FFB23A3A",
+				"text_color": "#FFFFFFFF",
+				"show_label": true,
+				"show_right": false
+			}
+		}
+	},
+	"gui": {}
+}

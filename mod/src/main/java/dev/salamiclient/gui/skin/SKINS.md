@@ -70,7 +70,7 @@ setzt die rechte Knopfgruppe in eine zweite Reihe.
 |---|---|
 | `SalamiMenuScreen` | backdrop, `menuView()` |
 | `ModsScreen` | backdrop, `modsView()` |
-| `ModSettingsScreen` | SalamiWindow, toggle (Modul + Bool), row, slider, button (Modus, Aktion), input (Taste, Text), heading + divider („Darstellung“), scrollbar, ColorPicker |
+| `ModSettingsScreen` | SalamiWindow, toggle (Modul + Bool), row, slider, button (Modus, Aktion), input (Taste, Text, Wortliste), heading + divider („Darstellung“ und Abschnitte aus `Setting.group`), surface CARD (Live-Vorschau `Module.renderPreview`), scrollbar, ColorPicker |
 | `ConfigsScreen` | SalamiWindow, row (Karten), Text in `ink(CARD)` |
 | `CosmeticsScreen` | SalamiWindow, tab (Reiter, Buddy-Plätze), row (Karten, angelegt = selected), toggle (Stempel „angelegt“), input + button PRIMARY (Mini-Me-Name), scrollbar |
 | `FriendsScreen` | SalamiWindow, input, iconButton (+, ✔, ✖), row (Freunde, Anfragen), badge, heading, button (Senden, Entfernen DANGER, Einschalten), surface CARD (fremde Nachrichten), divider |
@@ -78,7 +78,8 @@ setzt die rechte Knopfgruppe in eine zweite Reihe.
 | `HudEditorScreen` | kein backdrop; surface POPUP (Leiste, Liste, Hinweis), button, row, toggle, tag (Name + Größe) |
 | `MinigamesScreen` | backdrop, eigenes Fenster (WINDOW, Kopfzeile wie SalamiWindow), row (Spielkarten), surface SIDE + tab senkrecht (Bestenliste), CARD (Tabelle, Infospalte), POPUP + button (Pause/Ergebnis); Spielgrafik bleibt |
 | `EmoteWheelScreen` | kein backdrop; button (Felder), surface POPUP (Mitte), `SalamiWindow.hint` |
-| `ColorPicker` | surface POPUP, input (Hex), checkbox (Regenbogen), button SECONDARY |
+| `ColorPicker` | surface POPUP, input (Hex), button (Effekt: PRIMARY wenn aktiv, „2. Farbe“, Zurücksetzen), slider (Tempo, DISABLED ohne Effekt) |
+| `CrosshairEditorScreen` | SalamiWindow, button (Werkzeuge, Speichern PRIMARY), surface CARD (Speicherplätze), `SalamiWindow.hint`; Raster, Farbfelder und Vorschau sind Inhalt (feste Farben) |
 
 ## Texturen
 

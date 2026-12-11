@@ -38,6 +38,8 @@ public final class ModSettingsScreen extends Screen {
 	private static final int PAD = 10;
 	private static final int CONTROL_W = 120;
 	private static final int MAX_W = 360;
+	/** Höhe der Live-Vorschau oben ({@link Module#hasPreview()}). */
+	private static final int PREVIEW_H = 52;
 
 	private final ModuleManager modules;
 	private final Module module;
@@ -49,14 +51,23 @@ public final class ModSettingsScreen extends Screen {
 	private boolean capturedLastKey;
 	/** Gerade bearbeitete Text-Einstellung und der noch nicht übernommene Text. */
 	private TextSetting editingText;
+	/** Gerade bearbeitete Wortliste (als eine Zeile mit Kommas). */
+	private StringListSetting editingList;
 	private String editBuffer = "";
 	/** Offener Farbwähler oder {@code null}. */
 	private ColorPicker picker;
 	/** Beim nächsten Zeichnen zu dieser Einstellung scrollen ({@link #editText}). */
 	private Setting<?> scrollTo;
 
-	/** Zeile: eine Einstellung oder ({@code setting == null}) die Überschrift vor den Darstellungs-Einstellungen. */
-	private record Row(Setting<?> setting, int y) {
+	/**
+	 * Zeile: eine Einstellung oder ({@code setting == null}) eine Überschrift – „Darstellung“ vor den
+	 * Darstellungs-Einstellungen bzw. der Name eines Abschnitts ({@link Setting#group()}).
+	 */
+	private record Row(Setting<?> setting, int y, String title) {
+		Row(Setting<?> setting, int y) {
+			this(setting, y, null);
+		}
+
 		boolean isHeader() {
 			return setting == null;
 		}
@@ -86,7 +97,7 @@ public final class ModSettingsScreen extends Screen {
 
 	/** {@code true}, wenn der letzte Tastendruck für eine Tastenbelegung verbraucht wurde. */
 	public boolean wasCapturingKey() {
-		return capturedLastKey || listeningKeybind != null || editingText != null
+		return capturedLastKey || listeningKeybind != null || editing()
 			|| (picker != null && picker.isEditingText());
 	}
 
@@ -114,11 +125,35 @@ public final class ModSettingsScreen extends Screen {
 		scrollTo = text;
 	}
 
+	/** Wortliste als eine Zeile bearbeiten (Einträge mit Komma getrennt); scrollt zu ihr. */
+	public void editList(StringListSetting list) {
+		editingList = list;
+		editBuffer = list.joined();
+		scrollTo = list;
+	}
+
+	private boolean editing() {
+		return editingText != null || editingList != null;
+	}
+
+	private int editMaxLength() {
+		return editingText != null ? editingText.maxLength() : editingList != null ? editingList.maxJoinedLength() : 0;
+	}
+
 	private void commitText() {
 		if (editingText != null) {
 			editingText.set(editBuffer);
 			editingText = null;
 		}
+		if (editingList != null) {
+			editingList.setJoined(editBuffer);
+			editingList = null;
+		}
+	}
+
+	private void cancelText() {
+		editingText = null;
+		editingList = null;
 	}
 
 	// ------------------------------------------------------------------ Layout
@@ -133,21 +168,9 @@ public final class ModSettingsScreen extends Screen {
 		int w = Math.min(uiW - 16, MAX_W);
 		Component text = module.description();
 		int desc = text == null ? 0 : font.split(text, w - 2 * PAD).size();
-		int rows = 0;
-		boolean header = false;
-		boolean any = false;
-		for (Setting<?> setting : module.settings()) {
-			if (setting.isHidden()) {
-				continue;
-			}
-			if (setting.isAppearance() && !header && any) {
-				header = true;
-				rows++;
-			}
-			any = true;
-			rows++;
-		}
-		return Math.max(110, SalamiWindow.HEADER + 5 + desc * 10 + (desc > 0 ? 5 : 0) + rows * ROW + PAD + 2);
+		int rows = layout(0).size();
+		int preview = module.hasPreview() ? PREVIEW_H + 4 : 0;
+		return Math.max(110, SalamiWindow.HEADER + 5 + desc * 10 + (desc > 0 ? 5 : 0) + preview + rows * ROW + PAD + 2);
 	}
 
 	private int[] backButton() {
@@ -173,16 +196,27 @@ public final class ModSettingsScreen extends Screen {
 
 	private int[] content() {
 		int[] f = frame();
-		int top = SalamiWindow.contentTop(f) + description().size() * 10 + (description().isEmpty() ? 0 : 5);
+		int top = SalamiWindow.contentTop(f) + description().size() * 10 + (description().isEmpty() ? 0 : 5)
+			+ (module.hasPreview() ? PREVIEW_H + 4 : 0);
 		return new int[] {f[0] + PAD, top, f[2] - PAD - 6, f[3] - PAD};
 	}
 
-	private List<Row> rows() {
+	/** Kasten der Live-Vorschau {x0, y0, x1, y1} (nur bei {@link Module#hasPreview()}). */
+	private int[] previewBox() {
 		int[] c = content();
+		return new int[] {c[0], c[1] - PREVIEW_H - 4, c[2], c[1] - 4};
+	}
+
+	private List<Row> rows() {
+		return layout(content()[1] - (int) Math.round(scroll));
+	}
+
+	private List<Row> layout(int top) {
 		List<Row> rows = new ArrayList<>();
-		int y = c[1] - (int) Math.round(scroll);
+		int y = top;
 		boolean header = false;
 		boolean any = false;
+		String group = null;
 		for (Setting<?> setting : module.settings()) {
 			if (setting.isHidden()) {
 				continue;
@@ -190,9 +224,15 @@ public final class ModSettingsScreen extends Screen {
 			// Überschrift „Darstellung“ vor der ersten Darstellungs-Einstellung (nur wenn davor schon etwas steht)
 			if (setting.isAppearance() && !header && any) {
 				header = true;
-				rows.add(new Row(null, y));
+				rows.add(new Row(null, y, I18n.get("salami.mods.appearance")));
 				y += ROW;
 			}
+			// Abschnitt: Überschrift, sobald ein neuer beginnt
+			if (setting.group() != null && !setting.group().equals(group)) {
+				rows.add(new Row(null, y, SettingText.group(module, setting.group())));
+				y += ROW;
+			}
+			group = setting.group();
 			any = true;
 			rows.add(new Row(setting, y));
 			y += ROW;
@@ -251,7 +291,7 @@ public final class ModSettingsScreen extends Screen {
 	public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
 		super.render(g, mouseX, mouseY, partialTick);
 	//?}
-		TextInput.sync(this, (picker != null && picker.isEditingText()) || editingText != null);
+		TextInput.sync(this, (picker != null && picker.isEditingText()) || editing());
 		if (scrollTo != null) {
 			scrollToSetting(scrollTo);
 			scrollTo = null;
@@ -282,6 +322,14 @@ public final class ModSettingsScreen extends Screen {
 			dy += 10;
 		}
 
+		if (module.hasPreview()) {
+			int[] p = previewBox();
+			skin.surface(g, Skin.Surface.CARD, p[0], p[1], p[2] - p[0], p[3] - p[1]);
+			g.enableScissor(p[0] + 1, p[1] + 1, p[2] - 1, p[3] - 1);
+			module.renderPreview(g, p[0] + 1, p[1] + 1, p[2] - p[0] - 2, p[3] - p[1] - 2);
+			g.disableScissor();
+		}
+
 		int[] c = content();
 		g.enableScissor(c[0] - 4, c[1], c[2] + 4, c[3]);
 		for (Row row : rows()) {
@@ -289,20 +337,21 @@ public final class ModSettingsScreen extends Screen {
 				continue;
 			}
 			if (row.isHeader()) {
-				String title = I18n.get("salami.mods.appearance");
+				String title = row.title();
 				skin.heading(g, font, title, c[0], row.y() + 7, ink.accent(), 1f);
 				int titleW = skin.headingWidth(font, title, 1f);
 				skin.divider(g, c[0] + titleW + 6, row.y() + 11, c[2] - c[0] - titleW - 6, Skin.Surface.WINDOW);
 				continue;
 			}
 			boolean hovered = !overPicker && mx >= c[0] - 4 && mx < c[2] + 4 && my >= row.y() && my < row.y() + ROW && my >= c[1] && my < c[3];
-			skin.row(g, c[0] - 4, row.y(), c[2] - c[0] + 8, ROW, editingText == row.setting() || listeningKeybind == row.setting(),
+			skin.row(g, c[0] - 4, row.y(), c[2] - c[0] + 8, ROW,
+				editingText == row.setting() || editingList == row.setting() || listeningKeybind == row.setting(),
 				Skin.UiState.of(hovered));
 			if (hovered) {
 				String desc = SettingText.description(row.setting());
 				if (desc != null) {
 					tooltip = Component.literal(desc);
-				} else if (row.setting() instanceof StringListSetting) {
+				} else if (row.setting() instanceof StringListSetting list && !list.editable()) {
 					tooltip = Component.translatable("salami.clickgui.edit_in_config");
 				}
 			}
@@ -364,10 +413,23 @@ public final class ModSettingsScreen extends Screen {
 			skin.input(g, r[2] - w, r[1], w, h, listening);
 			GuiDraw.text(g, font, value, r[2] - w + (w - font.width(value)) / 2, textY, listening ? inputInk.accent() : inputInk.text(), false);
 		} else if (setting instanceof ColorSetting color) {
-			String hex = color.isChroma() ? I18n.get("salami.colorpicker.chroma") : ColorSetting.toHex(color.get());
+			String hex = color.isAnimated()
+				? I18n.get("salami.colorpicker.effect." + color.effect().name().toLowerCase(java.util.Locale.ROOT))
+				: ColorSetting.toHex(color.get());
 			GuiDraw.text(g, font, hex, r[2] - 24 - font.width(hex), textY, ink.dim(), false);
 			g.fill(r[2] - 20, r[1], r[2], r[3], color.argb());
 			GuiDraw.outline(g, r[2] - 20, r[1], 20, h, picker != null && picker.setting() == color ? ink.accent() : hovered ? ink.text() : ink.line());
+		} else if (setting instanceof StringListSetting list && list.editable()) {
+			boolean editing = editingList == list;
+			skin.input(g, r[0], r[1], r[2] - r[0], h, editing);
+			String value = editing ? editBuffer : list.joined();
+			String shown = font.plainSubstrByWidth(value, r[2] - r[0] - 8, editing);
+			GuiDraw.text(g, font, value.isEmpty() && !editing ? I18n.get("salami.setting.list_empty") : shown, r[0] + 3, textY,
+				value.isEmpty() && !editing ? inputInk.dim() : inputInk.text(), false);
+			if (editing && (System.currentTimeMillis() / 500) % 2 == 0) {
+				int cx = r[0] + 3 + font.width(shown);
+				g.fill(cx, r[1] + 2, cx + 1, r[3] - 2, inputInk.text());
+			}
 		} else if (setting instanceof StringListSetting list) {
 			String value = I18n.get("salami.clickgui.entries", list.get().size());
 			GuiDraw.text(g, font, value, r[2] - font.width(value), textY, ink.dim(), false);
@@ -458,6 +520,12 @@ public final class ModSettingsScreen extends Screen {
 					editingText = text;
 					editBuffer = text.get();
 				}
+			} else if (setting instanceof StringListSetting list && list.editable()) {
+				if (back) {
+					list.reset();
+				} else {
+					editList(list);
+				}
 			}
 			return true;
 		}
@@ -510,8 +578,8 @@ public final class ModSettingsScreen extends Screen {
 		if (picker != null && picker.charTyped(event.codepointAsString())) {
 			return true;
 		}
-		if (editingText != null) {
-			if (event.isAllowedChatCharacter() && editBuffer.length() < editingText.maxLength()) {
+		if (editing()) {
+			if (event.isAllowedChatCharacter() && editBuffer.length() < editMaxLength()) {
 				editBuffer += event.codepointAsString();
 			}
 			return true;
@@ -536,7 +604,7 @@ public final class ModSettingsScreen extends Screen {
 	@Override
 	public boolean keyPressed(KeyEvent event) {
 		// Menü-Taste schließt alles – nicht, während eine Taste belegt oder Text getippt wird
-		boolean typing = listeningKeybind != null || editingText != null || (picker != null && picker.isEditingText());
+		boolean typing = listeningKeybind != null || editing() || (picker != null && picker.isEditingText());
 		if (SalamiMenuScreen.closeOnMenuKey(minecraft, event, typing)) {
 			return true;
 		}
@@ -550,11 +618,11 @@ public final class ModSettingsScreen extends Screen {
 				return true;
 			}
 		}
-		if (editingText != null) {
+		if (editing()) {
 			capturedLastKey = true;
 			switch (event.key()) {
 				case InputConstants.KEY_RETURN, InputConstants.KEY_NUMPADENTER -> commitText();
-				case InputConstants.KEY_ESCAPE -> editingText = null;
+				case InputConstants.KEY_ESCAPE -> cancelText();
 				case InputConstants.KEY_BACKSPACE -> {
 					if (!editBuffer.isEmpty()) {
 						editBuffer = editBuffer.substring(0, editBuffer.length() - 1);

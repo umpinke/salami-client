@@ -132,6 +132,64 @@ public final class WorldLines {
 		/*ShapeRenderer.renderShape(context.matrices(), buffer(context.consumers(), type, width), shape, pos.getX() - cam.x, pos.getY() - cam.y, pos.getZ() - cam.z, argb);*/
 	}
 
+	/** Farbe einer Kante: {@code index} von {@code count} Kanten (für Verläufe um den Block). */
+	@FunctionalInterface
+	public interface EdgeColor {
+		int argb(int index, int count);
+	}
+
+	/**
+	 * Zeichnet die Kanten einer Form einzeln – jede Kante mit eigener Farbe (z. B. ein Regenbogen, der um
+	 * den Block läuft). {@code grow} schiebt die Kanten vom Mittelpunkt der Form weg (gegen Flackern).
+	 */
+	public static void edges(WorldContext context, RenderType type, BlockPos pos, VoxelShape shape, float width, double grow, EdgeColor color) {
+		Vec3 cam = camera();
+		java.util.List<double[]> list = new java.util.ArrayList<>();
+		shape.forAllEdges((ax, ay, az, bx, by, bz) -> list.add(new double[] {ax, ay, az, bx, by, bz}));
+		if (list.isEmpty()) {
+			return;
+		}
+		AABB bounds = shape.bounds();
+		Vec3 center = bounds.getCenter();
+		double ox = pos.getX() - cam.x;
+		double oy = pos.getY() - cam.y;
+		double oz = pos.getZ() - cam.z;
+		int count = list.size();
+		lines(context, type, width, (lines, last) -> {
+			for (int i = 0; i < count; i++) {
+				double[] e = list.get(i);
+				float ax = (float) (ox + push(e[0], center.x, bounds.minX, bounds.maxX, grow));
+				float ay = (float) (oy + push(e[1], center.y, bounds.minY, bounds.maxY, grow));
+				float az = (float) (oz + push(e[2], center.z, bounds.minZ, bounds.maxZ, grow));
+				float bx = (float) (ox + push(e[3], center.x, bounds.minX, bounds.maxX, grow));
+				float by = (float) (oy + push(e[4], center.y, bounds.minY, bounds.maxY, grow));
+				float bz = (float) (oz + push(e[5], center.z, bounds.minZ, bounds.maxZ, grow));
+				float dx = bx - ax;
+				float dy = by - ay;
+				float dz = bz - az;
+				float len = (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
+				if (len < 1.0E-6F) {
+					continue;
+				}
+				line(lines, last, ax, ay, az, bx, by, bz, dx / len, dy / len, dz / len, color.argb(i, count), width);
+			}
+		});
+	}
+
+	/** Koordinate auf dem Rand der Box um {@code grow} nach außen schieben. */
+	private static double push(double v, double center, double min, double max, double grow) {
+		if (grow <= 0) {
+			return v;
+		}
+		if (Math.abs(v - min) < 1.0E-6) {
+			return v - grow;
+		}
+		if (Math.abs(v - max) < 1.0E-6) {
+			return v + grow;
+		}
+		return v < center ? v - grow : v + grow;
+	}
+
 	/**
 	 * Zeichnet den Rahmen einer Box in Weltkoordinaten (z. B. eine Entity-Hitbox) – direkt als
 	 * 12 Kanten, ohne pro Aufruf eine Form zu bauen (läuft für viele Boxen in jedem Frame).
