@@ -754,6 +754,7 @@
 	"salami.calls.end.hangup": "Call with %s ended.",
 	"salami.calls.end.timeout": "Call with %s: nobody answered.",
 	"salami.calls.end.canceled": "Missed call from %s.",
+	"salami.calls.end.missed": "Missed call from %s.",
 	"salami.calls.end.peer_lost": "Call ended: connection to %s lost.",
 	"salami.calls.end.removed": "Call ended: you are no longer friends.",
 	"salami.calls.end.limit": "Call ended: a call lasts at most 2 hours.",

@@ -281,13 +281,19 @@ public final class SalamiCallsGameTest implements FabricClientGameTest {
 		// --- klingeln: ablehnen, Anrufer gibt auf, Zeit läuft ab
 		CallMachine declined = new CallMachine();
 		declined.incoming(CALL_ID, FRIEND, "Mia", now);
-		check(!declined.hangup() && declined.decline() && declined.idle() && "declined".equals(declined.lastEnd()), "decline wrong");
+		check(!declined.hangup() && declined.decline() && declined.idle() && "local".equals(declined.lastEnd()), "Own decline was not silent");
 		CallMachine canceled = new CallMachine();
 		canceled.incoming(CALL_ID, FRIEND, "Mia", now);
-		check(canceled.onRingEnded(CALL_ID, "canceled") && canceled.idle() && "canceled".equals(canceled.lastEnd()), "Canceled ring not handled");
+		check(canceled.onRingEnded(CALL_ID, "canceled") && canceled.idle() && "missed".equals(canceled.lastEnd()), "Canceled ring not shown as missed");
+		// auf einem anderen Gerät abgelehnt/angenommen → still; Zeit beim Server abgelaufen → verpasst
+		for (String[] pair : new String[][] {{"declined", "local"}, {"answered", "local"}, {"timeout", "missed"}, {"removed", "removed"}}) {
+			CallMachine other = new CallMachine();
+			other.incoming(CALL_ID, FRIEND, "Mia", now);
+			check(other.onRingEnded(CALL_ID, pair[0]) && other.idle() && pair[1].equals(other.lastEnd()), "SSE end of a ringing call wrong: " + pair[0]);
+		}
 		CallMachine silent = new CallMachine();
 		silent.incoming(CALL_ID, FRIEND, "Mia", now);
-		check(!silent.tick(now + 30_000) && silent.tick(now + 41_000) && silent.idle() && "timeout".equals(silent.lastEnd()), "Ringing never times out");
+		check(!silent.tick(now + 30_000) && silent.tick(now + 41_000) && silent.idle() && "missed".equals(silent.lastEnd()), "Ringing never times out");
 		CallMachine stuck = new CallMachine();
 		stuck.dial(FRIEND, "Mia", now);
 		check(!stuck.tick(now + 5_000) && stuck.tick(now + 16_000) && "connection".equals(stuck.lastEnd()), "Dialing never times out");
@@ -594,6 +600,8 @@ public final class SalamiCallsGameTest implements FabricClientGameTest {
 				&& Calls.peerMuted() && Calls.seconds() >= 83), "Simulated call not connected");
 			Calls.FigureView view = context.computeOnClient(c -> Calls.figure());
 			check(view.yaw() > 20 && view.yaw() <= 90 && view.level() > 0.3f && view.sneak(), "Figure does not follow the pose: " + view);
+			Calls.FigureView own = context.computeOnClient(c -> Calls.ownFigure(c));
+			check(own.turn() == 0f && Math.abs(own.yaw()) <= 90 && Math.abs(own.pitch()) <= 90, "Own camera preview wrong: " + own);
 			context.takeScreenshot("salami-calls-03-connected");
 			context.setScreen(() -> new FriendsScreen(null));
 			context.waitTicks(5);

@@ -2,6 +2,7 @@
 
 import { selectFriendsBadge, useFriendsStore } from "../../features/friends/friends-store";
 import "../../features/friends/i18n";
+import { CallOverlay } from "../../features/calls/CallOverlay";
 import type React from "react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { gsap } from "gsap";
@@ -370,6 +371,8 @@ export function AppLayout({
       <ProfileSettingsModal />
       <SettingsModal />
       <ProfileDuplicateModal />
+      {/* Anrufe unter Freunden: Klingeln und laufender Anruf bleiben beim Seitenwechsel sichtbar */}
+      <CallOverlay />
     </div>
   );
 }

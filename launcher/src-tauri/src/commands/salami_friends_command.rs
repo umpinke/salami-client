@@ -104,6 +104,19 @@ pub async fn salami_friends_call_ticket() -> CommandResult<Value> {
     Ok(salami_friends::call_ticket().await?)
 }
 
+/// Die Oberfläche meldet, ob sie telefonieren kann; davon hängt `calls=1` der Live-Verbindung ab.
+#[tauri::command]
+pub fn salami_friends_calls_capable(capable: bool) {
+    salami_friends::set_calls_capable(capable);
+}
+
+/// Mikrofon-Freigabe für den angenommenen Anruf (Linux: ohne sie lehnt das Fenster jede Anfrage ab).
+/// Absichtlich synchron, damit „an“ und „aus“ in der Reihenfolge des Aufrufs ankommen.
+#[tauri::command]
+pub fn salami_friends_call_mic(allowed: bool) {
+    salami_friends::set_mic_allowed(allowed);
+}
+
 /// Klingelnden Anruf ablehnen.
 #[tauri::command]
 pub async fn salami_friends_call_decline(call_id: String) -> CommandResult<()> {

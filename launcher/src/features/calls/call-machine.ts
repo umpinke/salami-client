@@ -56,6 +56,8 @@ export type CallEvent =
   | { type: "server_ended"; reason: EndReason }
   | { type: "socket_closed" }
   | { type: "failed" }
+  /** Ton ließ sich im angenommenen Anruf nicht starten: auflegen (wie der Mod), statt stumm zu bleiben */
+  | { type: "media_failed" }
   | { type: "set_muted"; on: boolean }
   | { type: "set_cam"; on: boolean }
   | { type: "peer_cam"; on: boolean }
@@ -186,6 +188,12 @@ export function reduce(state: CallState, event: CallEvent): Step {
     case "failed":
       if (!inCall(state.phase)) return stay(state);
       return end(state, "connection");
+
+    case "media_failed": {
+      if (state.phase !== "active") return stay(state);
+      const step = end(state, "audio");
+      return { ...step, effects: [{ type: "send", message: { type: "hangup" } }, ...step.effects] };
+    }
 
     case "set_muted":
       if (state.phase !== "active" || state.muted === event.on) return stay(state);

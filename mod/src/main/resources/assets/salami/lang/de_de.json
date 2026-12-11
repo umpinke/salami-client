@@ -754,6 +754,7 @@
 	"salami.calls.end.hangup": "Anruf mit %s beendet.",
 	"salami.calls.end.timeout": "Anruf mit %s: niemand hat abgenommen.",
 	"salami.calls.end.canceled": "Verpasster Anruf von %s.",
+	"salami.calls.end.missed": "Verpasster Anruf von %s.",
 	"salami.calls.end.peer_lost": "Anruf beendet: Verbindung zu %s verloren.",
 	"salami.calls.end.removed": "Anruf beendet: Ihr seid nicht mehr befreundet.",
 	"salami.calls.end.limit": "Anruf beendet: Ein Anruf dauert höchstens 2 Stunden.",

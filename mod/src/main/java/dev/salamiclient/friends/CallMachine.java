@@ -155,12 +155,12 @@ public final class CallMachine {
 		return true;
 	}
 
-	/** Klingelnden Anruf ablehnen. */
+	/** Klingelnden Anruf ablehnen (still: abgelehnt hat man ja selbst). */
 	public boolean decline() {
 		if (phase != Phase.INCOMING) {
 			return false;
 		}
-		end("declined");
+		end("local");
 		return true;
 	}
 
@@ -298,8 +298,20 @@ public final class CallMachine {
 		if (phase != Phase.INCOMING || id == null || !id.equals(callId)) {
 			return false;
 		}
-		end(CallProtocol.reason(reason));
+		end(ringEnd(CallProtocol.reason(reason)));
 		return true;
+	}
+
+	/**
+	 * Grund aus Sicht des Angerufenen: Abgelehnt oder angenommen hat er selbst (auf einem anderen Gerät) →
+	 * still; nicht angenommen oder vom Anrufer abgebrochen → „Verpasster Anruf“.
+	 */
+	static String ringEnd(String reason) {
+		return switch (reason) {
+			case "answered", "declined", "local" -> "local";
+			case "timeout", "canceled" -> "missed";
+			default -> reason;
+		};
 	}
 
 	/** Die WebSocket-Verbindung ist zu (oder kam nicht zustande). */
@@ -323,7 +335,7 @@ public final class CallMachine {
 			}
 			case RINGING, INCOMING -> {
 				if (waited > RING_TIMEOUT_MS) {
-					end("timeout");
+					end(phase == Phase.INCOMING ? "missed" : "timeout");
 					return true;
 				}
 			}

@@ -95,6 +95,12 @@ static CONNECTED: AtomicBool = AtomicBool::new(false);
 /// Zählt bei jedem Neustart der Live-Verbindung hoch; ältere Verbindungen beenden sich.
 static GENERATION: AtomicU64 = AtomicU64::new(0);
 static STOP: Lazy<Notify> = Lazy::new(Notify::new);
+/// Die Oberfläche kann telefonieren (Ton und WebSocket im Webview vorhanden). Meldet sie beim Start
+/// `false`, geht die Live-Verbindung ohne `calls=1` neu auf; bis dahin wird angenommen, dass es geht
+/// (sonst müsste sich die Verbindung bei jedem Start einmal neu aufbauen).
+static CALLS_CAPABLE: AtomicBool = AtomicBool::new(true);
+/// Linux: das Mikrofon darf nur aufgehen, solange ein Anruf angenommen ist (setzt die Oberfläche).
+static MIC_ALLOWED: AtomicBool = AtomicBool::new(false);
 
 fn dir() -> PathBuf {
     LAUNCHER_DIRECTORY.root_dir().join("salami_friends")
@@ -394,6 +400,37 @@ pub fn set_accept_calls(accept: bool) -> Result<()> {
     Ok(())
 }
 
+/// Die Oberfläche meldet, ob sie telefonieren kann. Ändert sich das, baut sich die Live-Verbindung
+/// neu auf, damit der Server nur anrufbar meldet, wer wirklich abnehmen kann.
+pub fn set_calls_capable(capable: bool) {
+    if CALLS_CAPABLE.swap(capable, Ordering::SeqCst) != capable {
+        info!("[Friends] Calls {} in this window", if capable { "possible" } else { "not possible" });
+        let store = load();
+        if store.enabled && !store.calls_off {
+            connect();
+        }
+    }
+}
+
+/// Mikrofon-Freigabe (nur Linux wirksam): an beim Wechsel in einen angenommenen Anruf, aus mit dessen Ende.
+pub fn set_mic_allowed(allowed: bool) {
+    MIC_ALLOWED.store(allowed, Ordering::SeqCst);
+}
+
+/// Die Mikrofon-Anfrage kommt aus der eigenen Oberfläche (Hauptseite des Fensters), nicht aus einer
+/// fremden Seite, auf die das Fenster irgendwie geraten ist.
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+fn is_app_origin(uri: &str) -> bool {
+    let mut origins = vec!["tauri://localhost", "http://tauri.localhost", "https://tauri.localhost"];
+    if cfg!(debug_assertions) {
+        origins.push("http://localhost:1430");
+    }
+    origins.iter().any(|origin| {
+        uri.strip_prefix(origin)
+            .is_some_and(|rest| rest.is_empty() || rest.starts_with('/') || rest.starts_with('?') || rest.starts_with('#'))
+    })
+}
+
 /// Adresse des Anruf-WebSockets: dieselbe Basis wie die Freunde-API, `https` → `wss`.
 fn call_socket_url(base: &str) -> Option<String> {
     let rest = if let Some(rest) = base.strip_prefix("https://") {
@@ -433,8 +470,9 @@ pub async fn call_decline(call_id: &str) -> Result<Value> {
 }
 
 /// Linux: WebKitGTK gibt dem Fenster von sich aus kein Mikrofon. Für Anrufe wird die Tonaufnahme
-/// erlaubt (nur Ton – Kamerabilder nie; die „Kamera“ der Anrufe überträgt nur die Haltung der Figur).
-/// Windows (WebView2) und macOS (WKWebView) fragen selbst nach.
+/// erlaubt – nur Ton (Kamerabilder nie; die „Kamera“ der Anrufe überträgt nur die Haltung der Figur),
+/// nur solange ein Anruf angenommen ist ([`set_mic_allowed`]) und nur, wenn das Fenster die eigene
+/// Oberfläche zeigt. Alles andere wird abgelehnt. Windows (WebView2) und macOS (WKWebView) fragen selbst nach.
 #[cfg(target_os = "linux")]
 pub fn allow_microphone(window: &tauri::WebviewWindow) {
     let result = window.with_webview(|webview| {
@@ -444,13 +482,14 @@ pub fn allow_microphone(window: &tauri::WebviewWindow) {
         if let Some(settings) = WebViewExt::settings(&view) {
             settings.set_enable_media_stream(true);
         }
-        view.connect_permission_request(|_, request| {
+        view.connect_permission_request(|view, request| {
             let Some(media) = request.downcast_ref::<UserMediaPermissionRequest>() else {
                 return false;
             };
             let audio = media.property::<bool>("is-for-audio-device");
             let video = media.property::<bool>("is-for-video-device");
-            if audio && !video {
+            let own_page = view.uri().is_some_and(|uri| is_app_origin(uri.as_str()));
+            if audio && !video && own_page && MIC_ALLOWED.load(Ordering::SeqCst) {
                 request.allow();
             } else {
                 request.deny();
@@ -504,7 +543,7 @@ pub fn disconnect() {
 /// Hält die Live-Verbindung, bis sie abbricht oder eine neuere sie ablöst.
 async fn stream(generation: u64) -> Result<()> {
     let base = base_url()?;
-    let accept_calls = !load().calls_off;
+    let accept_calls = !load().calls_off && CALLS_CAPABLE.load(Ordering::SeqCst);
     let mut response = None;
     for attempt in 0..2 {
         let token = token(attempt == 1).await?;
@@ -589,6 +628,17 @@ mod tests {
         assert!(!is_call_id("0123456789abcde"));
         assert!(!is_call_id("0123456789abcdeg"));
         assert!(!is_call_id("../../../../etc/x"));
+    }
+
+    #[test]
+    fn microphone_only_for_the_own_page() {
+        assert!(is_app_origin("tauri://localhost"));
+        assert!(is_app_origin("tauri://localhost/index.html#/friends"));
+        assert!(is_app_origin("http://tauri.localhost/"));
+        assert!(!is_app_origin("tauri://localhost.evil.example/"));
+        assert!(!is_app_origin("https://www.youtube.com/embed/x"));
+        assert!(!is_app_origin("http://tauri.localhost@evil.example/"));
+        assert!(!is_app_origin(""));
     }
 
     #[test]

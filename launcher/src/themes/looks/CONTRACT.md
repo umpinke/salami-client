@@ -78,7 +78,8 @@ in der Karte), `look-mod-detail` / `look-mod-header` / `look-mod-section` (+ `lo
 look-mod-side | look-mod-versions`) / `look-mod-gallery` / `look-mod-shot` (Mod-Detailseite),
 `look-version-row` (eine Version im Versions-Verzeichnis), `look-friends` / `look-friends-side` /
 `look-friend-row` (`data-active`) / `look-chat` / `look-chat-day` / `look-chat-msg` (`data-own`)
-(Freunde und Chat).
+(Freunde und Chat), `look-call` + `look-call--incoming | bar | stage | ended` (Anrufe, app-weit über allem;
+Annehmen grün und Auflegen rot sind feste Signalfarben und tragen bewusst keine `kante()`).
 
 Dialoge und kleine Teile: `look-option` – wählbare Kachel oder Zeile in Dialogen und Einstellungen
 (Profil-Assistent, Versionen, Loader, Java, Auflösung, Konten); gewählt mit `data-selected` (wo der

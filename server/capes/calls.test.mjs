@@ -358,11 +358,11 @@ after(async () => {
 
 // ------------------------------------------------------------------ Tests
 
-test("callable: nur mit calls=1, alte Clients sehen nichts Neues", async () => {
+test("callable: nur mit calls=1 anrufbar, presence trägt es an alle Live-Verbindungen", async () => {
   salOld = await sal.events();
   const salNew = await sal.events("?client=launcher&calls=1");
   pepOld = await pep.events();
-  await salOld.next((e) => e.type === "presence" && e.uuid === pep.uuid);
+  assert.equal((await salOld.next((e) => e.type === "presence" && e.uuid === pep.uuid)).callable, false);
   const first = await salNew.next((e) => e.type === "presence" && e.uuid === pep.uuid);
   assert.equal(first.callable, false, "online, aber ohne calls=1 nicht anrufbar");
   let friend = (await sal.get("/v1/friends")).body.friends.find((f) => f.uuid === pep.uuid);
@@ -370,8 +370,10 @@ test("callable: nur mit calls=1, alte Clients sehen nichts Neues", async () => {
   assert.equal(friend.callable, false);
 
   pepLive = await pep.events("?calls=1");
-  const second = await salNew.next((e) => e.type === "presence" && e.uuid === pep.uuid);
-  assert.deepEqual(second, { type: "presence", uuid: pep.uuid, name: "Pepper_99", online: true, status: "game", callable: true });
+  const expected = { type: "presence", uuid: pep.uuid, name: "Pepper_99", online: true, status: "game", callable: true };
+  assert.deepEqual(await salNew.next((e) => e.type === "presence" && e.uuid === pep.uuid), expected);
+  // auch die Verbindung ohne calls=1 erfährt es: wer selbst keine Anrufe annimmt, darf trotzdem anrufen
+  assert.deepEqual(await salOld.next((e) => e.type === "presence" && e.uuid === pep.uuid), expected);
   friend = (await sal.get("/v1/friends")).body.friends.find((f) => f.uuid === pep.uuid);
   assert.equal(friend.callable, true);
   assert.equal((await sal.get("/v1/friends")).body.friends.find((f) => f.uuid === brot.uuid).callable, false, "offline");
@@ -379,14 +381,14 @@ test("callable: nur mit calls=1, alte Clients sehen nichts Neues", async () => {
   // Geht die calls=1-Verbindung zu, ist er wieder nicht anrufbar (online bleibt er über die alte).
   pepLive.close();
   assert.equal((await salNew.next((e) => e.type === "presence" && e.uuid === pep.uuid)).callable, false);
+  assert.equal((await salOld.next((e) => e.type === "presence" && e.uuid === pep.uuid)).callable, false);
   pepLive = await pep.events("?calls=1");
   assert.equal((await salNew.next((e) => e.type === "presence" && e.uuid === pep.uuid)).callable, true);
+  assert.equal((await salOld.next((e) => e.type === "presence" && e.uuid === pep.uuid)).callable, true);
 
   await sleep(100);
-  // Der alte Client hat genau ein presence-Ereignis gesehen, ohne das neue Feld.
-  const seen = salOld.all.filter((e) => e.type === "presence" && e.uuid === pep.uuid);
-  assert.equal(seen.length, 1, "nur „online“, nichts zu callable");
-  for (const e of salOld.all) assert.equal(Object.hasOwn(e, "callable"), false);
+  // „call“-Ereignisse gibt es dagegen nur für calls=1
+  for (const e of salOld.all) assert.notEqual(e.type, "call");
   salNew.close();
 });
 
@@ -754,6 +756,24 @@ test("Raten: höchstens 70 Binär- und 30 Text-Frames pro Sekunde, der Rest fäl
   assert.equal(pair.caller.binaries.length, 1);
   pair.caller.send({ type: "hangup" });
   await pair.callee.code();
+});
+
+test("Pings vom Client: höchstens 5 Pongs pro Sekunde, ein Ping-Schwall schließt mit 1008", async () => {
+  const ws = await sal.ws();
+  await sleep(1_050); // neues Sekundenfenster
+  for (let i = 0; i < 50; i++) ws.frame(9, Buffer.from([i]));
+  await sleep(300);
+  assert.ok(ws.pongs.length >= 5 && ws.pongs.length <= 10, `${ws.pongs.length} Pongs`);
+  assert.deepEqual([...ws.pongs[0]], [0]);
+  // nach einer Sekunde wird wieder geantwortet
+  await sleep(1_050);
+  ws.pongs.length = 0;
+  ws.frame(9, Buffer.from([7]));
+  await sleep(100);
+  assert.equal(ws.pongs.length, 1);
+  // ein Schwall weit über der Grenze ist kein Versehen mehr
+  for (let i = 0; i < 2_100; i++) ws.frame(9, Buffer.alloc(125));
+  assert.equal(await ws.code(), 1008);
 });
 
 test("Verbindungen pro Spieler: die vierte Anruf-Verbindung wird geschlossen (4429)", async () => {

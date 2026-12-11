@@ -116,7 +116,8 @@ use commands::salami_friends_command::{
 };
 // Salami: Anrufe unter Freunden (docs/CALLS.md)
 use commands::salami_friends_command::{
-    salami_friends_call_decline, salami_friends_call_ticket, salami_friends_set_accept_calls,
+    salami_friends_call_decline, salami_friends_call_mic, salami_friends_call_ticket,
+    salami_friends_calls_capable, salami_friends_set_accept_calls,
 };
 
 // Import vanilla cape commands
@@ -819,6 +820,8 @@ async fn main() {
             salami_friends_set_accept_calls,
             salami_friends_call_ticket,
             salami_friends_call_decline,
+            salami_friends_calls_capable,
+            salami_friends_call_mic,
             salami_app_status,
             salami_app_pair_code,
             salami_app_devices,

@@ -11,6 +11,7 @@ import dev.salamiclient.gui.skin.TextFit;
 import dev.salamiclient.modules.client.GuiScaleModule;
 import dev.salamiclient.modules.social.FriendsModule;
 import dev.salamiclient.render.GuiDraw;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.CharacterEvent;
@@ -390,6 +391,13 @@ public final class FriendsScreen extends Screen {
 		CallOverlay.tile(g, c[0] + 5, c[1] + 5, tileW, CALL_H - 10, Calls.peer(), connected && Calls.peerCameraOn(), card.line());
 		int tx = c[0] + 5 + tileW + 7;
 		int textW = c[2] - tx - 5;
+		if (connected && Calls.cameraOn()) {
+			// kleine Vorschau der eigenen Figur oben rechts: so sieht der Freund dich gerade
+			int ownW = 18;
+			int ownH = 28;
+			ownPreview(g, c[2] - 5 - ownW, c[1] + 4, ownW, ownH, card.line());
+			textW -= ownW + 4;
+		}
 		skin.heading(g, font, GuiDraw.ellipsize(font, Calls.peerName(), textW), tx, c[1] + 6, card.text(), 1f);
 		String status = switch (phase) {
 			case INCOMING -> I18n.get("salami.calls.status.incoming");
@@ -416,6 +424,14 @@ public final class FriendsScreen extends Screen {
 			skin.button(g, font, r[0], r[1], r[2] - r[0], r[3] - r[1], button.label(), button.kind(),
 				button.active() ? Skin.UiState.PRESSED : SalamiWindow.state(r, mx, my));
 		}
+	}
+
+	private void ownPreview(GuiGraphics g, int x, int y, int w, int h, int lineColor) {
+		Minecraft mc = Minecraft.getInstance();
+		UUID self = mc.getUser() != null ? mc.getUser().getProfileId() : null;
+		g.fill(x, y, x + w, y + h, 0x38000000);
+		CallFigure.figure(g, self, x + 1, y + 1, w - 2, h - 2, Calls.ownFigure(mc));
+		GuiDraw.outline(g, x, y, w, h, lineColor);
 	}
 
 	private String statusLabel() {

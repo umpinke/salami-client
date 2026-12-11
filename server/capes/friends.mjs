@@ -266,7 +266,7 @@ export function createFriends({ dataDir, env, verifyPlayer, HttpError, send, rea
   const clientOf = new WeakMap();
   /** uuid → "game" | "launcher": was Freunde zuletzt gesehen haben, solange der Spieler online ist */
   const shown = new Map();
-  /** Verbindungen mit ?calls=1: dieser Client kann und will Anrufe annehmen. Nur sie sehen etwas von Anrufen. */
+  /** Verbindungen mit ?calls=1: dieser Client kann und will Anrufe annehmen. Nur sie bekommen „call“-Ereignisse. */
   const takesCalls = new WeakSet();
   /** Wen Freunde zuletzt als anrufbar gesehen haben */
   const shownCallable = new Set();
@@ -307,22 +307,17 @@ export function createFriends({ dataDir, env, verifyPlayer, HttpError, send, rea
 
   /**
    * Online-Status an alle Freunde, die gerade verbunden sind – sonst sieht ihn niemand.
-   * Verbindungen mit calls=1 bekommen zusätzlich „callable“; ältere Clients sehen das Ereignis wie bisher.
-   * callsOnly: es hat sich nur „callable“ geändert – ältere Clients bekommen dann gar nichts.
+   * „callable“ geht an jede Verbindung, auch an solche ohne calls=1: Wer selbst keine Anrufe annimmt, darf
+   * trotzdem anrufen und braucht den aktuellen Stand. Ältere Clients lesen nur online/status und ignorieren
+   * ein presence-Ereignis ohne Änderung daran; deshalb geht auch eine reine callable-Änderung an alle.
    */
-  function announce(uuid, isOnline, callsOnly = false) {
+  function announce(uuid, isOnline) {
     const callable = isCallable(uuid);
     if (callable) shownCallable.add(uuid);
     else shownCallable.delete(uuid);
-    const event = { type: "presence", uuid, name: nameOf(uuid), online: isOnline, status: statusOf(uuid) };
-    const plain = `data: ${JSON.stringify(event)}\n\n`;
-    const withCalls = `data: ${JSON.stringify({ ...event, callable })}\n\n`;
-    for (const friend of friendsOf(uuid)) {
-      for (const res of live.get(friend) ?? []) {
-        if (takesCalls.has(res)) res.write(withCalls);
-        else if (!callsOnly) res.write(plain);
-      }
-    }
+    const event = { type: "presence", uuid, name: nameOf(uuid), online: isOnline, status: statusOf(uuid), callable };
+    const line = `data: ${JSON.stringify(event)}\n\n`;
+    for (const friend of friendsOf(uuid)) for (const res of live.get(friend) ?? []) res.write(line);
   }
 
   function openEvents(req, res, ip, me, url) {
@@ -355,7 +350,7 @@ export function createFriends({ dataDir, env, verifyPlayer, HttpError, send, rea
       shown.set(me.uuid, where);
       announce(me.uuid, true);
     } else if (shownCallable.has(me.uuid) !== isCallable(me.uuid)) {
-      announce(me.uuid, true, true);
+      announce(me.uuid, true);
     }
   }
 
@@ -369,13 +364,13 @@ export function createFriends({ dataDir, env, verifyPlayer, HttpError, send, rea
         shown.set(uuid, where);
         announce(uuid, true);
       } else if (shownCallable.has(uuid) !== isCallable(uuid)) {
-        announce(uuid, true, true);
+        announce(uuid, true);
       }
       return;
     }
     live.delete(uuid);
     // In der Gnadenfrist gilt er noch als online, anrufen kann man ihn aber nicht mehr.
-    if (shownCallable.has(uuid)) announce(uuid, true, true);
+    if (shownCallable.has(uuid)) announce(uuid, true);
     const timer = setTimeout(() => {
       leaving.delete(uuid);
       if (live.has(uuid)) return;

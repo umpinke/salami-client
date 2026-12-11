@@ -152,6 +152,8 @@ export type EndReason =
   | "answered"
   /** nur lokal: Verbindung zum Server kam nicht zustande oder brach ab */
   | "connection"
+  /** nur lokal: Ton ließ sich nicht starten (Codec/Audio fehlt) – aufgelegt wie im Mod */
+  | "audio"
   /** nur lokal: unbekannter Grund vom Server */
   | "unknown";
 

@@ -100,6 +100,10 @@ export const FriendsService = {
   /** Einmal-Ticket (30 s) und Adresse für den Anruf-WebSocket – das Token bleibt im Backend. */
   callTicket: () => invoke<{ ticket: string; url: string }>("salami_friends_call_ticket"),
   callDecline: (callId: string) => invoke<void>("salami_friends_call_decline", { callId }),
+  /** Meldet dem Backend, ob dieses Fenster telefonieren kann (davon hängt `calls=1` ab). */
+  callsCapable: (capable: boolean) => invoke<void>("salami_friends_calls_capable", { capable }),
+  /** Mikrofon-Freigabe während eines angenommenen Anrufs (Linux lehnt ohne sie jede Anfrage ab). */
+  callMic: (allowed: boolean) => invoke<void>("salami_friends_call_mic", { allowed }),
 };
 
 /** Fehlertext aus einem abgelehnten Befehl (Tauri liefert `{ message }` oder einen String). */

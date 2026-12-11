@@ -7,6 +7,8 @@
  */
 import { FrameAssembler, PlayoutClock, SAMPLE_RATE, SequenceGate, speechLevel } from "./call-dsp";
 import { createOpusCodec, type OpusCodec } from "./opus-codec";
+// Als eigene Datei ausliefern: eine eingebettete data:-URL würde die CSP (script-src 'self') blockieren.
+import captureWorkletUrl from "./capture-worklet.js?url&no-inline";
 
 export interface CallAudioOptions {
   micId: string | null;
@@ -156,7 +158,7 @@ export class CallAudio {
     if (this.context.audioWorklet && typeof AudioWorkletNode !== "undefined") {
       try {
         if (!this.workletLoaded) {
-          await this.context.audioWorklet.addModule(new URL("./capture-worklet.js", import.meta.url).href);
+          await this.context.audioWorklet.addModule(captureWorkletUrl);
           this.workletLoaded = true;
         }
         const node = new AudioWorkletNode(this.context, "salami-call-capture", {

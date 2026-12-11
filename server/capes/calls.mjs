@@ -26,6 +26,8 @@ const MAX_BINARY_BYTES = 1500;
 /** Binär-Frames (Ton) und Text-Frames pro Sekunde und Verbindung; was darüber liegt, wird verworfen. */
 const BINARY_PER_SECOND = 70;
 const TEXT_PER_SECOND = 30;
+/** Pings vom Client pro Sekunde und Verbindung; mehr werden nicht beantwortet (zählen aber für FLOOD). */
+const PING_PER_SECOND = 5;
 /** So viele verworfene Frames in einer Sekunde sind kein Versehen mehr: Verbindung zu. */
 const FLOOD_PER_SECOND = 2_000;
 /** Nur diese Nachrichten gehen im Anruf an den anderen weiter. */
@@ -141,6 +143,8 @@ export function createCalls({ env, authToken, areFriends, nameOf, isOnline, isCa
 
   function sendRaw(conn, buffer) {
     if (conn.closed || conn.socket.destroyed) return;
+    // Holt der Client nichts ab, wächst sonst der Sendepuffer im Prozess ohne Grenze.
+    if (conn.socket.writableLength > STUCK_BYTES) return conn.socket.destroy(); // → gone()
     conn.socket.write(buffer);
   }
   const sendJson = (conn, message) => sendRaw(conn, frame(OP_TEXT, Buffer.from(JSON.stringify(message))));
@@ -303,7 +307,7 @@ export function createCalls({ env, authToken, areFriends, nameOf, isOnline, isCa
     const now = Date.now();
     if (now - conn.windowStart >= 1_000) {
       conn.windowStart = now;
-      conn.counts = { text: 0, binary: 0, dropped: 0 };
+      conn.counts = { text: 0, binary: 0, ping: 0, dropped: 0 };
     }
     if (conn.counts[kind] < limit) {
       conn.counts[kind] += 1;
@@ -366,7 +370,7 @@ export function createCalls({ env, authToken, areFriends, nameOf, isOnline, isCa
     let buffer = conn.buffer.length > 0 ? Buffer.concat([conn.buffer, chunk]) : chunk;
     conn.buffer = Buffer.alloc(0);
     for (;;) {
-      if (conn.closed) return;
+      if (conn.closed || conn.socket.destroyed) return;
       if (buffer.length < 2) break;
       const first = buffer[0];
       const second = buffer[1];
@@ -399,7 +403,9 @@ export function createCalls({ env, authToken, areFriends, nameOf, isOnline, isCa
 
       if (opcode === OP_TEXT) onText(conn, payload);
       else if (opcode === OP_BINARY) onBinary(conn, payload);
-      else if (opcode === OP_PING) sendRaw(conn, frame(OP_PONG, payload));
+      else if (opcode === OP_PING) {
+        if (allowed(conn, "ping", PING_PER_SECOND)) sendRaw(conn, frame(OP_PONG, payload));
+      }
       else if (opcode === OP_CLOSE) {
         // Sauber aufgelegt. Den Close-Frame beantworten, dann ist Schluss.
         leave(conn, true);
@@ -440,7 +446,7 @@ export function createCalls({ env, authToken, areFriends, nameOf, isOnline, isCa
       buffer: Buffer.alloc(0),
       lastHeard: Date.now(),
       windowStart: 0,
-      counts: { text: 0, binary: 0, dropped: 0 },
+      counts: { text: 0, binary: 0, ping: 0, dropped: 0 },
       timer: null,
     };
     conns.add(conn);

@@ -371,7 +371,7 @@ test("Live: ready, Anfragen, Freundschaft, Nachrichten an beide Seiten, removed"
     const pepLive = await pep.events();
     opened.push(pepLive);
     assert.deepEqual(await pepLive.next(() => true), { type: "ready" });
-    assert.deepEqual(await salLive.next(presenceOf(pep.uuid)), { type: "presence", uuid: pep.uuid, name: "Pepper_99", online: true, status: "game" });
+    assert.deepEqual(await salLive.next(presenceOf(pep.uuid)), { type: "presence", uuid: pep.uuid, name: "Pepper_99", online: true, status: "game", callable: false });
     // online zuerst, dann nach Namen
     const list = (await sal.get("/v1/friends")).body.friends;
     assert.deepEqual(list.map((f) => [f.name, f.online]), [["Pepper_99", true], ["Brotzeit", false]]);
@@ -385,7 +385,7 @@ test("Live: ready, Anfragen, Freundschaft, Nachrichten an beide Seiten, removed"
     const brotLive = await brot.events();
     opened.push(brotLive);
     await brotLive.next(ofType("ready"));
-    assert.deepEqual(await salLive.next(presenceOf(brot.uuid)), { type: "presence", uuid: brot.uuid, name: "Brotzeit", online: true, status: "game" });
+    assert.deepEqual(await salLive.next(presenceOf(brot.uuid)), { type: "presence", uuid: brot.uuid, name: "Brotzeit", online: true, status: "game", callable: false });
 
     // annehmen → beide Seiten, mit Online-Status des anderen
     await pep.post("/v1/friends/accept", { uuid: brot.uuid });
@@ -437,7 +437,7 @@ test("Live: offline erst nach der Gnadenfrist, kurzes Neuverbinden flackert nich
     pepLive.close();
     await assert.rejects(salLive.next(presenceOf(pep.uuid), GRACE_MS / 2), "noch in der Gnadenfrist");
     assert.equal((await sal.get("/v1/friends")).body.friends.find((f) => f.uuid === pep.uuid).online, true);
-    assert.deepEqual(await salLive.next(presenceOf(pep.uuid)), { type: "presence", uuid: pep.uuid, name: "Pepper_99", online: false, status: null });
+    assert.deepEqual(await salLive.next(presenceOf(pep.uuid)), { type: "presence", uuid: pep.uuid, name: "Pepper_99", online: false, status: null, callable: false });
     assert.ok(Date.now() - closedAt >= GRACE_MS - 50, "offline kam zu früh");
     assert.equal((await sal.get("/v1/friends")).body.friends.find((f) => f.uuid === pep.uuid).online, false);
 
@@ -684,7 +684,7 @@ test("Online-Status: im Launcher oder im Spiel, das Spiel hat Vorrang", async ()
 
     closeLauncher = await live(pep, "?client=launcher");
     assert.deepEqual(await salLive.next(presenceOf(pep.uuid)), {
-      type: "presence", uuid: pep.uuid, name: "Pepper_99", online: true, status: "launcher",
+      type: "presence", uuid: pep.uuid, name: "Pepper_99", online: true, status: "launcher", callable: false,
     });
     assert.equal(await statusOfPep(), "launcher");
 
@@ -694,12 +694,12 @@ test("Online-Status: im Launcher oder im Spiel, das Spiel hat Vorrang", async ()
 
     closeGame();
     assert.deepEqual(await salLive.next(presenceOf(pep.uuid)), {
-      type: "presence", uuid: pep.uuid, name: "Pepper_99", online: true, status: "launcher",
+      type: "presence", uuid: pep.uuid, name: "Pepper_99", online: true, status: "launcher", callable: false,
     });
 
     closeLauncher();
     assert.deepEqual(await salLive.next(presenceOf(pep.uuid)), {
-      type: "presence", uuid: pep.uuid, name: "Pepper_99", online: false, status: null,
+      type: "presence", uuid: pep.uuid, name: "Pepper_99", online: false, status: null, callable: false,
     });
   } finally {
     closeLauncher();

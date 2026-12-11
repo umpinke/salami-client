@@ -219,7 +219,12 @@
           "data:",
           "https://api.iconify.design",
           "https://*.modrinth.com",
-          "https://sessionserver.mojang.com"
+          "https://sessionserver.mojang.com",
+          "wss://salami-client-zaehler.umpinke.de"
+        ],
+        "script-src": [
+          "'self'",
+          "'wasm-unsafe-eval'"
         ],
         "img-src": [
           "'self'",

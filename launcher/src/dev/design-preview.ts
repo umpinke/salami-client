@@ -189,11 +189,12 @@ function previewQr(): string {
 // ── Freunde und Chat ─────────────────────────────────────────────────────────────
 // /design-preview.html?friends=off zeigt die Einschalt-Seite.
 let friendsEnabled = new URLSearchParams(location.search).get("friends") !== "off";
+let friendsAcceptCalls = true;
 const friendsMe = { uuid: "00000000-0000-4000-8000-000000000001", name: "SalamiFan" };
 const friendUuid = (n: number) => `00000000-0000-4000-8000-0000000001${String(n).padStart(2, "0")}`;
 const friendsList = [
-  { uuid: friendUuid(1), name: "killall123", online: true, status: "game", since: "2026-11-10T17:00:00Z" },
-  { uuid: friendUuid(2), name: "Pepper_99", online: true, status: "launcher", since: "2026-11-12T17:00:00Z" },
+  { uuid: friendUuid(1), name: "killall123", online: true, status: "game", callable: true, since: "2026-11-10T17:00:00Z" },
+  { uuid: friendUuid(2), name: "Pepper_99", online: true, status: "launcher", callable: true, since: "2026-11-12T17:00:00Z" },
   { uuid: friendUuid(3), name: "Brotzeit", online: false, status: null, since: "2026-11-01T17:00:00Z" },
   { uuid: friendUuid(4), name: "KaeseKoenig", online: false, status: null, since: "2026-10-21T17:00:00Z" },
 ];
@@ -228,10 +229,13 @@ const friendsMessages: Record<string, ReturnType<typeof friendMessage>[]> = {
 function friendsMock(cmd: string, a: Record<string, unknown>): unknown {
   switch (cmd) {
     case "salami_friends_state":
-      return { available: true, enabled: friendsEnabled, connected: friendsEnabled, signedIn: true };
+      return { available: true, enabled: friendsEnabled, connected: friendsEnabled, signedIn: true, acceptCalls: friendsAcceptCalls };
     case "salami_friends_set_enabled":
       friendsEnabled = a.enabled as boolean;
-      return { available: true, enabled: friendsEnabled, connected: friendsEnabled, signedIn: true };
+      return { available: true, enabled: friendsEnabled, connected: friendsEnabled, signedIn: true, acceptCalls: friendsAcceptCalls };
+    case "salami_friends_set_accept_calls":
+      friendsAcceptCalls = a.accept as boolean;
+      return { available: true, enabled: friendsEnabled, connected: friendsEnabled, signedIn: true, acceptCalls: friendsAcceptCalls };
     case "salami_friends_reconnect":
       return null;
     case "salami_friends_overview":

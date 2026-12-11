@@ -187,6 +187,8 @@ permissions = [
   "allow-salami-friends-set-accept-calls",
   "allow-salami-friends-call-ticket",
   "allow-salami-friends-call-decline",
+  "allow-salami-friends-calls-capable",
+  "allow-salami-friends-call-mic",
   "allow-salami-app-status",
   "allow-salami-app-pair-code",
   "allow-salami-app-devices",

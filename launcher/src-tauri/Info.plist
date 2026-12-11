@@ -5,7 +5,7 @@
         <key>NSCameraUsageDescription</key>
         <string>A Minecraft mod wants to access your camera.</string>
         <key>NSMicrophoneUsageDescription</key>
-        <string>Salami Client uses your microphone for game clips when microphone recording is enabled. Minecraft mods may also request microphone access.</string>
+        <string>Salami Client uses your microphone for calls with friends (only while a call is accepted) and for game clips when microphone recording is enabled. Minecraft mods may also request microphone access.</string>
         <key>NSAppTransportSecurity</key>
         <dict>
             <key>NSExceptionDomains</key>

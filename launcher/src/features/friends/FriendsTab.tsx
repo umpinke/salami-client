@@ -24,6 +24,7 @@ import {
 } from "./friends-service";
 import { useFriendsStore } from "./friends-store";
 import { useConfirmDialog } from "../../hooks/useConfirmDialog";
+import { CallButton, CallSettingsButton } from "../calls/CallControls";
 import "./i18n";
 
 const STATUS_COLOR = { game: "#4ade80", launcher: "#fbbf24", offline: "rgba(255,255,255,0.25)" } as const;
@@ -181,6 +182,7 @@ function ListHeader() {
           />
           {t(connected ? "salami.friends.connected" : "salami.friends.connecting")}
         </span>
+        <CallSettingsButton />
         <button
           type="button"
           onClick={disable}
@@ -373,43 +375,49 @@ function FriendList() {
         const active = friend.uuid === activeUuid;
         const count = unread[friend.uuid] ?? 0;
         return (
-          <button
-            key={friend.uuid}
-            type="button"
-            onClick={() => void select(friend.uuid).catch((error) => toast.error(errorText(error)))}
-            data-active={active || undefined}
-            className="look-friend-row flex w-full items-center gap-3 border-b px-4 py-2.5 text-left transition-colors duration-150 hover:bg-white/[0.04]"
-            style={{
-              borderRadius: 0,
-              borderColor: SURFACE.line,
-              backgroundColor: active ? hexAlpha(accent, 0.1) : undefined,
-              boxShadow: active ? `inset 3px 0 0 ${accent}` : undefined,
-            }}
-          >
-            <span className={cn("relative", !friend.online && "opacity-50")}>
-              <Avatar uuid={friend.uuid} />
-              <span
-                className="absolute -bottom-0.5 -right-0.5 h-3 w-3 border-2"
-                style={{ borderRadius: 999, borderColor: "#151213", backgroundColor: STATUS_COLOR[status] }}
-              />
+          // Anrufen-Knopf liegt neben der Zeile (Knöpfe dürfen nicht verschachtelt sein)
+          <div key={friend.uuid} className="relative">
+            <button
+              type="button"
+              onClick={() => void select(friend.uuid).catch((error) => toast.error(errorText(error)))}
+              data-active={active || undefined}
+              className="look-friend-row flex w-full items-center gap-3 border-b px-4 py-2.5 text-left transition-colors duration-150 hover:bg-white/[0.04]"
+              style={{
+                borderRadius: 0,
+                borderColor: SURFACE.line,
+                backgroundColor: active ? hexAlpha(accent, 0.1) : undefined,
+                boxShadow: active ? `inset 3px 0 0 ${accent}` : undefined,
+              }}
+            >
+              <span className={cn("relative", !friend.online && "opacity-50")}>
+                <Avatar uuid={friend.uuid} />
+                <span
+                  className="absolute -bottom-0.5 -right-0.5 h-3 w-3 border-2"
+                  style={{ borderRadius: 999, borderColor: "#151213", backgroundColor: STATUS_COLOR[status] }}
+                />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className={cn("block truncate font-minecraft text-base leading-tight", friend.online ? "text-white" : "text-white/55")}>
+                  {friend.name}
+                </span>
+                <span className="block font-minecraft text-[11px]" style={{ color: friend.online ? STATUS_COLOR[status] : "rgba(255,255,255,0.35)" }}>
+                  {t(`salami.friends.status.${status}`)}
+                </span>
+              </span>
+              {count > 0 && (
+                <span
+                  className="flex h-5 min-w-5 items-center justify-center px-1.5 font-minecraft text-xs leading-none"
+                  style={{ borderRadius: 999, backgroundColor: accent, color: readableOn(accent) }}
+                >
+                  {count}
+                </span>
+              )}
+              {friend.callable && friend.online && <span className="w-8 shrink-0" aria-hidden="true" />}
+            </button>
+            <span className="absolute right-3 top-1/2 -translate-y-1/2">
+              <CallButton friend={friend} />
             </span>
-            <span className="min-w-0 flex-1">
-              <span className={cn("block truncate font-minecraft text-base leading-tight", friend.online ? "text-white" : "text-white/55")}>
-                {friend.name}
-              </span>
-              <span className="block font-minecraft text-[11px]" style={{ color: friend.online ? STATUS_COLOR[status] : "rgba(255,255,255,0.35)" }}>
-                {t(`salami.friends.status.${status}`)}
-              </span>
-            </span>
-            {count > 0 && (
-              <span
-                className="flex h-5 min-w-5 items-center justify-center px-1.5 font-minecraft text-xs leading-none"
-                style={{ borderRadius: 999, backgroundColor: accent, color: readableOn(accent) }}
-              >
-                {count}
-              </span>
-            )}
-          </button>
+          </div>
         );
       })}
     </>
@@ -522,6 +530,7 @@ function Conversation() {
             {t(`salami.friends.status.${status}`)}
           </p>
         </div>
+        <CallButton friend={friend} />
         <button
           type="button"
           title={t("salami.friends.chat.remove")}

@@ -153,6 +153,15 @@ public final class Calls {
 		return new FigureView(shownYaw, shownPitch, shownTurn, shownSwing, target.sneak(), shownWalk, shownLevel);
 	}
 
+	/**
+	 * Eigene „Kamera“ als Vorschau: dieselbe Haltung, die gerade an den Freund geht ({@link #ownPose}),
+	 * damit man im Spiel sieht, was der andere sieht. Ohne Körperdrehung (die zeigt nur die Gegenseite).
+	 */
+	public static FigureView ownFigure(Minecraft mc) {
+		CallProtocol.Pose pose = ownPose(mc);
+		return new FigureView(pose.yaw(), pose.pitch(), 0f, pose.swing(), pose.sneak(), pose.walk(), pose.level());
+	}
+
 	// ------------------------------------------------------------------ Aktionen
 
 	/** Freund anrufen (aus dem Freunde-Menü). */
@@ -488,6 +497,9 @@ public final class Calls {
 			Mth.wrapDegrees(player.getYHeadRot() - player.yBodyRot),
 			player.getXRot(),
 			player.yBodyRot,
+			//? if >=26.3 {
+			/*player.getSwingAnimation(1f),
+			*///?} else
 			player.getAttackAnim(1f),
 			player.isCrouching(),
 			player.walkAnimation.speed(),

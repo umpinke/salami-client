@@ -283,9 +283,9 @@ export const useCallStore = create<CallStore>((set, get) => {
       });
     } catch (error) {
       if (run !== mediaRun) return;
+      // Ohne Ton wäre es eine stumme Leitung: auflegen wie der Mod, damit der andere nicht wartet.
       console.error("[Calls] Ton:", error);
-      set({ micError: errorText(error) });
-      dispatch({ type: "set_muted", on: true });
+      dispatch({ type: "media_failed" });
       return;
     }
     if (run !== mediaRun || get().call.phase !== "active") {
@@ -294,6 +294,9 @@ export const useCallStore = create<CallStore>((set, get) => {
     }
     audio = started;
     try {
+      // Erst jetzt darf das Fenster das Mikrofon bekommen (Linux) – mit dem Ende geht die Freigabe zu.
+      await FriendsService.callMic(true).catch((error) => console.warn("[Calls] Mikrofon-Freigabe:", errorText(error)));
+      if (run !== mediaRun) return;
       await started.openMic(get().micId);
       started.setMuted(get().call.muted);
     } catch (error) {
@@ -307,6 +310,7 @@ export const useCallStore = create<CallStore>((set, get) => {
 
   function stopMedia() {
     mediaRun++;
+    void FriendsService.callMic(false).catch(() => undefined);
     audio?.stop();
     audio = null;
     callLive.micLevel = 0;
@@ -336,13 +340,19 @@ export const useCallStore = create<CallStore>((set, get) => {
   return {
     ...initial,
     call: IDLE,
-    supported: typeof window !== "undefined" && callAudioSupported(),
+    // Website-Demo (`dev/website-demo.ts`): keine echten Anrufe
+    supported:
+      typeof window !== "undefined" &&
+      !(window as unknown as { __SALAMI_WEBSITE_DEMO__?: boolean }).__SALAMI_WEBSITE_DEMO__ &&
+      callAudioSupported(),
     micError: null,
     devices: { mics: [], speakers: [], canPickSpeaker: false },
 
     init() {
       if (initialized) return;
       initialized = true;
+      // Nur wer hier telefonieren kann, meldet sich beim Server als anrufbar an (`calls=1`).
+      void FriendsService.callsCapable(get().supported).catch(() => undefined);
       void listen<unknown>(FRIENDS_EVENT, (event) => {
         const signal = parseCallSignal(event.payload);
         if (!signal) return;
@@ -350,11 +360,14 @@ export const useCallStore = create<CallStore>((set, get) => {
           dispatch({ type: "signal_ended", callId: signal.callId, reason: signal.reason });
           return;
         }
-        // Nur klingeln lassen, wer wirklich in der Freundesliste steht und wenn Anrufe erwünscht sind.
+        // Hier keine Anrufe gewünscht oder möglich: still lassen, nicht ablehnen – ein Ablehnen beendete das
+        // Klingeln auch im Spiel. (Ohne `supported` meldet sich der Launcher gar nicht erst mit `calls=1` an.)
         const friends = useFriendsStore.getState();
         if (!get().supported || !friends.enabled || !friends.acceptCalls) return;
+        // Die Freundschaft prüft der Server vor dem Klingeln. Fehlt der Anrufer hier, ist nur die Liste
+        // veraltet (frisch angenommene Anfrage): trotzdem klingeln und die Liste nachladen.
         const friend = friends.friends.find((f) => f.uuid === signal.peer.uuid);
-        if (friends.friends.length > 0 && !friend) return;
+        if (!friend) void friends.refresh();
         dispatch({ type: "incoming", callId: signal.callId, peer: friend ? { uuid: friend.uuid, name: friend.name } : signal.peer });
       }).catch(() => undefined);
       window.addEventListener(

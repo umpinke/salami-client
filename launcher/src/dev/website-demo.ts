@@ -19,6 +19,9 @@ import { version as launcherVersion } from "../../src-tauri/tauri.conf.json";
 const now = new Date().toISOString();
 const params = new URLSearchParams(location.search);
 
+// Anrufe unter Freunden gibt es in der Demo nicht (kein Backend, kein Mikrofon): Knöpfe und Banner bleiben aus.
+(window as unknown as { __SALAMI_WEBSITE_DEMO__?: boolean }).__SALAMI_WEBSITE_DEMO__ = true;
+
 // Salami-Modus ist in der Demo immer an (sonst blaues NoRisk-Theme).
 localStorage.setItem(
   "launcher-theme-storage",
