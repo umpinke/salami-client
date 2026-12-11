@@ -1,6 +1,6 @@
 [package]
 name = "salami-client-launcher"
-version = "2.0.6"
+version = "2.0.7"
 description = "Salami Client Launcher"
 authors = ["Salami Client"]
 edition = "2021"
