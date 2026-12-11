@@ -90,6 +90,11 @@ public final class ConfigManager {
 						SalamiClient.LOG.warn("Ignoring invalid value for {}.{}", module.id(), setting.id());
 					}
 				}
+				try {
+					module.afterLoad();
+				} catch (Exception e) {
+					SalamiClient.LOG.warn("Could not migrate old settings of {}", module.id(), e);
+				}
 			}
 			JsonElement enabledJson = state != null ? state.get("enabled") : null;
 			boolean enabled = module.enabledByDefault();

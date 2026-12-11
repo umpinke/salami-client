@@ -4,9 +4,16 @@ import com.llamalad7.mixinextras.sugar.Local;
 import dev.salamiclient.modules.misc.ChatTweaksModule;
 import dev.salamiclient.modules.misc.NoAdvancementModule;
 import dev.salamiclient.modules.misc.StreamerModeModule;
+//? if >=26.1 {
+/*import net.minecraft.client.multiplayer.chat.GuiMessage;
+*///?} else
+import net.minecraft.client.GuiMessage;
 import net.minecraft.client.gui.components.ChatComponent;
 import net.minecraft.network.chat.Component;
+import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Constant;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -14,7 +21,9 @@ import org.spongepowered.asm.mixin.injection.ModifyConstant;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Chat: Fortschritts-Meldungen ausblenden, Streamer-Name, Zeitstempel, längerer Verlauf. */
+import java.util.List;
+
+/** Chat: Fortschritts-Meldungen ausblenden, Streamer-Name, Zeitstempel, gleiche Nachrichten stapeln, längerer Verlauf. */
 @Mixin(ChatComponent.class)
 public abstract class ChatComponentMixin {
 	/** Die Methode, durch die jede Chat-Zeile läuft (ab 26.1 privat, mit Quelle). */
@@ -23,16 +32,82 @@ public abstract class ChatComponentMixin {
 	*///?} else
 	private static final String ADD_MESSAGE = "addMessage(Lnet/minecraft/network/chat/Component;Lnet/minecraft/network/chat/MessageSignature;Lnet/minecraft/client/GuiMessageTag;)V";
 
+	/** So weit zurück wird die alte Zeile einer gestapelten Nachricht gesucht (neueste zuerst). */
+	@Unique
+	private static final int SALAMI_STACK_SEARCH = 64;
+
+	@Shadow
+	@Final
+	private List<GuiMessage> allMessages;
+
+	@Shadow
+	@Final
+	private List<GuiMessage.Line> trimmedMessages;
+
+	@Shadow
+	private void refreshTrimmedMessages() {
+	}
+
 	@Inject(method = ADD_MESSAGE, at = @At("HEAD"), cancellable = true)
 	private void salami$dropMessage(CallbackInfo ci, @Local(argsOnly = true) Component message) {
-		if (NoAdvancementModule.blocksChat(message)) {
+		if (NoAdvancementModule.blocksChat(message) || ChatTweaksModule.hides(message)) {
 			ci.cancel();
 		}
 	}
 
 	@ModifyVariable(method = ADD_MESSAGE, at = @At("HEAD"), argsOnly = true)
 	private Component salami$decorateMessage(Component message) {
-		return ChatTweaksModule.decorate(StreamerModeModule.hideName(message));
+		if (NoAdvancementModule.blocksChat(message) || ChatTweaksModule.hides(message)) {
+			return message; // wird gleich verworfen: nicht mitzählen
+		}
+		ChatTweaksModule.Incoming incoming = ChatTweaksModule.incoming(StreamerModeModule.hideName(message));
+		if (incoming.replaced() != null) {
+			salami$removeStacked(incoming.replaced());
+		}
+		return incoming.shown();
+	}
+
+	/**
+	 * Nimmt die bisherige Zeile einer wiederholten Nachricht aus dem Chat; die neue (mit Zähler) kommt
+	 * gleich danach unten dazu. Signaturen bleiben unberührt, es geht nur um die Anzeige.
+	 */
+	@Unique
+	private void salami$removeStacked(Component old) {
+		int index = -1;
+		for (int i = 0; i < allMessages.size() && i < SALAMI_STACK_SEARCH; i++) {
+			if (allMessages.get(i).content() == old) {
+				index = i;
+				break;
+			}
+		}
+		if (index < 0) {
+			return;
+		}
+		GuiMessage removed = allMessages.remove(index);
+		//? if >=26.1 {
+		/*trimmedMessages.removeIf(line -> line.parent() == removed);
+		*///?} else {
+		// Die Zeilen kennen ihre Nachricht nicht; die der neuesten stehen vorn, bis zum Ende der Nachricht davor.
+		if (index == 0 && !trimmedMessages.isEmpty() && trimmedMessages.get(0).endOfEntry()
+			&& trimmedMessages.get(0).addedTime() == removed.addedTime()) {
+			trimmedMessages.remove(0);
+			while (!trimmedMessages.isEmpty() && !trimmedMessages.get(0).endOfEntry()) {
+				trimmedMessages.remove(0);
+			}
+		} else {
+			refreshTrimmedMessages();
+		}
+		//?}
+	}
+
+	@Inject(method = "clearMessages", at = @At("HEAD"), cancellable = true)
+	private void salami$keepHistory(boolean clearSentMsgHistory, CallbackInfo ci) {
+		// true = Verbindung getrennt (F3+D leert mit false und bleibt, wie es ist)
+		if (clearSentMsgHistory && ChatTweaksModule.keepsOnDisconnect()) {
+			ci.cancel();
+			return;
+		}
+		ChatTweaksModule.cleared();
 	}
 
 	@ModifyConstant(method = {"addMessageToDisplayQueue", "addMessageToQueue"}, constant = @Constant(intValue = 100))

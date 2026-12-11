@@ -72,6 +72,20 @@ public abstract class Module {
 	/** HUD-Zeichnen, nur wenn aktiv. */
 	public void onHud(GuiGraphics graphics, DeltaTracker delta) {}
 
+	/**
+	 * Läuft, nachdem die Einstellungen aus einer Config oder einem Profil gelesen wurden: hier übersetzt ein
+	 * Modul alte Einstellungen in neue (die alten IDs bleiben in der Datei gültig).
+	 */
+	public void afterLoad() {}
+
+	/** Zeigt das Einstellungsfenster oben eine Vorschau ({@link #renderPreview})? */
+	public boolean hasPreview() {
+		return false;
+	}
+
+	/** Vorschau im Einstellungsfenster: in den Kasten {@code x, y, width, height} zeichnen. */
+	public void renderPreview(GuiGraphics graphics, int x, int y, int width, int height) {}
+
 	// --- Zustand ---
 
 	public final boolean isEnabled() {
