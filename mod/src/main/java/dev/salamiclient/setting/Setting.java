@@ -99,6 +99,11 @@ public abstract class Setting<T> {
 		return hidden || !visibleWhen.getAsBoolean();
 	}
 
+	/** Immer verborgen ({@link #hide()}, z. B. HUD-Positionen) – „Alles zurücksetzen“ im Menü lässt sie in Ruhe. */
+	public final boolean isInternal() {
+		return hidden;
+	}
+
 	/** Darstellungs-Einstellung (Farben, Hintergrund …) – wird nach den Modul-Einstellungen angezeigt. */
 	public final Setting<T> appearance() {
 		appearance = true;

@@ -51,6 +51,7 @@ public final class GuiScaleModule extends Module {
 	private final ColorSetting accent = add(new ColorSetting("accent_color", 0xFFE0454A));
 	private final ColorSetting header = add(new ColorSetting("header_color", 0xFF1E1E24));
 	private final ColorSetting panel = add(new ColorSetting("panel_color", 0xE0141418));
+	private final BoolSetting menuAnimations = add(new BoolSetting("menu_animations", true));
 
 	{
 		hudOpacity.showIf(() -> hudLook.get() != HudLook.MINIMAL);
@@ -77,6 +78,12 @@ public final class GuiScaleModule extends Module {
 	public static float hudScale() {
 		GuiScaleModule module = instance;
 		return module != null && module.isEnabled() ? module.hud.get().floatValue() : 1f;
+	}
+
+	/** Kurze Übergänge in den Menüs (Aufklappen, Scrollen, Hover) – abschaltbar; mit Modul aus an. */
+	public static boolean animations() {
+		GuiScaleModule module = instance;
+		return module == null || !module.isEnabled() || module.menuAnimations.isOn();
 	}
 
 	public static float clickGuiScale() {

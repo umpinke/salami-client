@@ -160,4 +160,91 @@ public final class BlockOutlineModule extends Module {
 	public int edgeColorForTest(int index, int count) {
 		return lineColor(gradientAlongEdges.isOn() ? index / (float) count : 0F);
 	}
+
+	@Override
+	public boolean hasPreview() {
+		return true;
+	}
+
+	/**
+	 * Vorschau: ein Grasblock schräg von oben – mit Füllung (ganzer Block bzw. nur die Oberseite), Linienbreite,
+	 * Farbe samt Effekt, Verlauf um die Kanten und Pulsieren wie im Spiel.
+	 */
+	@Override
+	public void renderPreview(net.minecraft.client.gui.GuiGraphics g, int x, int y, int boxW, int boxH) {
+		g.fillGradient(x, y, x + boxW, y + boxH, 0xFF7FA7D6, 0xFFC9DDEF);
+		int s = Math.max(8, (boxH - 10) / 2);
+		int a = Math.round(s * 0.87F);
+		int cx = x + boxW / 2;
+		int cy = y + boxH / 2;
+		float pulsed = pulseAmount(System.currentTimeMillis());
+		// Block: Gras oben, Erde an den Seiten (rechts dunkler)
+		isoTop(g, cx, cy, s, a, 0xFF6DA23F);
+		isoSide(g, cx, cy, s, a, true, 0xFF8A5A3B);
+		isoSide(g, cx, cy, s, a, false, 0xFF6E4630);
+		if (fill.isOn()) {
+			int base = fillColor.argb() | 0xFF000000;
+			int argb = scaleAlpha(base, fillOpacity.floatValue() / 100F * (1F - pulsed));
+			isoTop(g, cx, cy, s, a, argb);
+			if (fillMode.get() == FillMode.BLOCK) {
+				isoSide(g, cx, cy, s, a, true, argb);
+				isoSide(g, cx, cy, s, a, false, argb);
+			}
+		}
+		if (!outline.isOn()) {
+			return;
+		}
+		int t = Math.max(1, Math.round(width.floatValue() * 0.5F * (1F + pulsed * 0.6F)));
+		float alpha = 1F - pulsed * 0.5F;
+		// sichtbare Kanten: Sechseck außen + drei innere
+		int[][] p = {
+			{cx, cy - s}, {cx + a, cy - s / 2}, {cx + a, cy + s / 2}, {cx, cy + s}, {cx - a, cy + s / 2}, {cx - a, cy - s / 2}, {cx, cy}
+		};
+		int[][] edges = {{0, 1}, {1, 2}, {2, 3}, {3, 4}, {4, 5}, {5, 0}, {6, 1}, {6, 5}, {6, 3}};
+		boolean wave = gradientAlongEdges.isOn();
+		for (int i = 0; i < edges.length; i++) {
+			int argb = scaleAlpha(lineColor(wave ? i / (float) edges.length : 0F), alpha);
+			int[] from = p[edges[i][0]];
+			int[] to = p[edges[i][1]];
+			line(g, from[0], from[1], to[0], to[1], t, argb);
+		}
+	}
+
+	/** Oberseite: Raute mit Spitze oben bei (cx, cy - s). */
+	private static void isoTop(net.minecraft.client.gui.GuiGraphics g, int cx, int cy, int s, int a, int argb) {
+		for (int dx = -a; dx < a; dx++) {
+			float d = Math.abs(dx + 0.5F) / a;
+			int top = Math.round(cy - s + d * s / 2F);
+			int bottom = Math.round(cy - d * s / 2F);
+			g.fill(cx + dx, top, cx + dx + 1, bottom, argb);
+		}
+	}
+
+	/** Linke bzw. rechte Seite unter der Oberseite. */
+	private static void isoSide(net.minecraft.client.gui.GuiGraphics g, int cx, int cy, int s, int a, boolean left, int argb) {
+		for (int i = 0; i < a; i++) {
+			int dx = left ? -a + i : i;
+			float d = Math.abs(dx + 0.5F) / a;
+			int top = Math.round(cy - d * s / 2F);
+			g.fill(cx + dx, top, cx + dx + 1, top + s, argb);
+		}
+	}
+
+	/** Gerade mit Dicke {@code t} aus kleinen Quadraten. */
+	private static void line(net.minecraft.client.gui.GuiGraphics g, int x0, int y0, int x1, int y1, int t, int argb) {
+		int steps = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
+		int h = t / 2;
+		int lastX = Integer.MIN_VALUE;
+		int lastY = Integer.MIN_VALUE;
+		for (int i = 0; i <= steps; i++) {
+			int px = Math.round(x0 + (x1 - x0) * i / (float) Math.max(1, steps));
+			int py = Math.round(y0 + (y1 - y0) * i / (float) Math.max(1, steps));
+			if (px == lastX && py == lastY) {
+				continue;
+			}
+			g.fill(px - h, py - h, px - h + t, py - h + t, argb);
+			lastX = px;
+			lastY = py;
+		}
+	}
 }

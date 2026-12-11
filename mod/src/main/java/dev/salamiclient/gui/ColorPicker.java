@@ -3,6 +3,7 @@ package dev.salamiclient.gui;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.salamiclient.gui.skin.Skin;
 import dev.salamiclient.gui.skin.Skins;
+import dev.salamiclient.gui.skin.TextFit;
 import dev.salamiclient.render.GuiDraw;
 import dev.salamiclient.setting.ColorSetting;
 import net.minecraft.client.gui.Font;
@@ -20,7 +21,7 @@ import net.minecraft.client.resources.language.I18n;
 public final class ColorPicker {
 	private static final int PAD = 6;
 	private static final int GAP = 6;
-	private static final int INNER_W = 132;
+	private static final int INNER_W = 156;
 	private static final int FIELD_H = 72;
 	private static final int BAR_W = 10;
 	private static final int ROW_H = 12;
@@ -159,17 +160,33 @@ public final class ColorPicker {
 	}
 
 	private String effectLabel() {
-		return I18n.get("salami.colorpicker.effect." + setting.effect().name().toLowerCase(java.util.Locale.ROOT));
+		return effectName(setting.effect());
 	}
 
-	/** Effekt-Knopf (Klick schaltet weiter, Rechtsklick zurück). */
-	private int[] effectButton(Font font) {
-		int w = Math.min(INNER_W - 50, font.width(effectLabel()) + 12);
-		return new int[] {x0 + PAD, buttonY(), x0 + PAD + w, buttonY() + ROW_H};
+	private static String effectName(ColorSetting.Effect effect) {
+		return I18n.get("salami.colorpicker.effect." + effect.name().toLowerCase(java.util.Locale.ROOT));
+	}
+
+	/** Breite der Spalte mit dem Namen des Effekts links in der Effekt-Zeile. */
+	private static final int EFFECT_LABEL_W = 58;
+	private static final int CHIP_GAP = 3;
+
+	/** Kachel eines Effekts (zeigt ihn als laufenden Streifen): Klick wählt ihn. */
+	private int[] effectChip(int index) {
+		int n = ColorSetting.Effect.values().length;
+		int left = x0 + PAD + EFFECT_LABEL_W;
+		int w = (INNER_W - EFFECT_LABEL_W - (n - 1) * CHIP_GAP) / n;
+		int x = left + index * (w + CHIP_GAP);
+		return new int[] {x, buttonY(), x + w, buttonY() + ROW_H};
 	}
 
 	private int effectRowY() {
 		return buttonY() + ROW_H + GAP;
+	}
+
+	/** Zeile unter der Schnellauswahl: Effekte (falls erlaubt), sonst nur Zurücksetzen. */
+	private int bottomRowY() {
+		return setting.chromaAllowed() ? effectRowY() : buttonY();
 	}
 
 	/** Tempo-Regler (Sekunden je Umlauf). */
@@ -181,16 +198,44 @@ public final class ColorPicker {
 	/** Umschalter „2. Farbe“ (Verlauf, Pulsieren). */
 	private int[] secondButton(Font font) {
 		int w = font.width(I18n.get("salami.colorpicker.second")) + 10;
-		return new int[] {x0 + PAD + INNER_W - w, effectRowY(), x0 + PAD + INNER_W, effectRowY() + ROW_H};
+		int right = resetButton(font)[0] - 3;
+		return new int[] {right - w, effectRowY(), right, effectRowY() + ROW_H};
 	}
 
 	private boolean usesSecond() {
 		return setting.effect() == ColorSetting.Effect.GRADIENT || setting.effect() == ColorSetting.Effect.PULSE;
 	}
 
+	/** Zurücksetzen: mit Effekten nur ein Symbol am Ende der letzten Zeile, sonst ein Knopf mit Text. */
 	private int[] resetButton(Font font) {
-		int w = font.width(I18n.get("salami.colorpicker.reset")) + 12;
-		return new int[] {x0 + PAD + INNER_W - w, buttonY(), x0 + PAD + INNER_W, buttonY() + ROW_H};
+		int right = x0 + PAD + INNER_W;
+		int w = setting.chromaAllowed() ? ROW_H + 2 : font.width(I18n.get("salami.colorpicker.reset")) + 12;
+		return new int[] {right - w, bottomRowY(), right, bottomRowY() + ROW_H};
+	}
+
+	/** Tooltip für die Stelle unter der Maus oder {@code null}. */
+	public String tooltip(Font font, int mouseX, int mouseY) {
+		if (!contains(mouseX, mouseY)) {
+			return null;
+		}
+		if (setting.chromaAllowed()) {
+			ColorSetting.Effect[] effects = ColorSetting.Effect.values();
+			for (int i = 0; i < effects.length; i++) {
+				if (inside(effectChip(i), mouseX, mouseY)) {
+					return effectName(effects[i]) + " – " + I18n.get("salami.colorpicker.effect." + effects[i].name().toLowerCase(java.util.Locale.ROOT) + ".desc");
+				}
+			}
+			if (inside(secondButton(font), mouseX, mouseY)) {
+				return I18n.get(usesSecond() ? "salami.colorpicker.second.desc" : "salami.colorpicker.second.off");
+			}
+			if (inside(speedSlider(font), mouseX, mouseY)) {
+				return I18n.get("salami.colorpicker.speed.desc");
+			}
+		}
+		if (inside(resetButton(font), mouseX, mouseY)) {
+			return I18n.get("salami.colorpicker.reset.desc", ColorSetting.toHex(setting.defaultValue()));
+		}
+		return null;
 	}
 
 	private static boolean inside(int[] r, double x, double y) {
@@ -285,11 +330,26 @@ public final class ColorPicker {
 				selected ? ink.accent() : inside(s, mouseX, mouseY) ? ink.text() : ink.line());
 		}
 
-		// Effekt + Zurücksetzen, darunter Tempo und zweite Farbe
+		// Effekte als Kacheln, darunter Tempo, zweite Farbe und Zurücksetzen
 		if (setting.chromaAllowed()) {
-			int[] e = effectButton(font);
-			skin.button(g, font, e[0], e[1], e[2] - e[0], e[3] - e[1], effectLabel(),
-				setting.isAnimated() ? Skin.ButtonKind.PRIMARY : Skin.ButtonKind.SECONDARY, Skin.UiState.of(inside(e, mouseX, mouseY)));
+			TextFit.draw(g, font, effectLabel(), x0 + PAD, buttonY() + 2, EFFECT_LABEL_W - 4, setting.isAnimated() ? ink.accent() : ink.text());
+			ColorSetting.Effect[] effects = ColorSetting.Effect.values();
+			long now = System.currentTimeMillis();
+			for (int i = 0; i < effects.length; i++) {
+				int[] c = effectChip(i);
+				int cw = c[2] - c[0];
+				for (int px = 0; px < cw; px++) {
+					int argb = ColorSetting.compute(setting.get(), setting.color2(), effects[i], setting.speed(), setting.saturation(), now,
+						px / (float) cw * 0.5F);
+					g.fill(c[0] + px, c[1], c[0] + px + 1, c[3], argb | 0xFF000000);
+				}
+				boolean active = setting.effect() == effects[i];
+				boolean over = inside(c, mouseX, mouseY);
+				GuiDraw.outline(g, c[0], c[1], cw, c[3] - c[1], active ? ink.accent() : over ? ink.text() : ink.line());
+				if (active) {
+					GuiDraw.outline(g, c[0] - 1, c[1] - 1, cw + 2, c[3] - c[1] + 2, ink.accent());
+				}
+			}
 			boolean animated = setting.isAnimated();
 			int[] sp = speedSlider(font);
 			float fraction = (float) ((setting.speed() - ColorSetting.MIN_SPEED) / (ColorSetting.MAX_SPEED - ColorSetting.MIN_SPEED));
@@ -302,10 +362,15 @@ public final class ColorPicker {
 			skin.button(g, font, sb[0], sb[1], sb[2] - sb[0], sb[3] - sb[1], I18n.get("salami.colorpicker.second"),
 				second ? Skin.ButtonKind.PRIMARY : Skin.ButtonKind.SECONDARY,
 				!usesSecond() ? Skin.UiState.DISABLED : Skin.UiState.of(inside(sb, mouseX, mouseY)));
+			int[] r = resetButton(font);
+			Skin.UiState rs = Skin.UiState.of(inside(r, mouseX, mouseY), setting.isChanged());
+			skin.button(g, font, r[0], r[1], r[2] - r[0], r[3] - r[1], "", Skin.ButtonKind.SECONDARY, rs);
+			dev.salamiclient.gui.skin.Icons.reset(g, r[0] + (r[2] - r[0] - 7) / 2, r[1] + (r[3] - r[1] - 7) / 2, skin.buttonInk(Skin.ButtonKind.SECONDARY, rs));
+		} else {
+			int[] r = resetButton(font);
+			skin.button(g, font, r[0], r[1], r[2] - r[0], r[3] - r[1], I18n.get("salami.colorpicker.reset"), Skin.ButtonKind.SECONDARY,
+				Skin.UiState.of(inside(r, mouseX, mouseY), setting.isChanged()));
 		}
-		int[] r = resetButton(font);
-		skin.button(g, font, r[0], r[1], r[2] - r[0], r[3] - r[1], I18n.get("salami.colorpicker.reset"), Skin.ButtonKind.SECONDARY,
-			Skin.UiState.of(inside(r, mouseX, mouseY)));
 	}
 
 	private static void barMarker(GuiGraphics g, int[] bar, int offset) {
@@ -332,9 +397,15 @@ public final class ColorPicker {
 			commitHex();
 			return false;
 		}
-		if (setting.chromaAllowed() && inside(effectButton(font), x, y)) {
-			setting.cycleEffect(button == InputConstants.MOUSE_BUTTON_RIGHT ? -1 : 1);
-			return true;
+		if (setting.chromaAllowed()) {
+			ColorSetting.Effect[] effects = ColorSetting.Effect.values();
+			for (int i = 0; i < effects.length; i++) {
+				if (inside(effectChip(i), x, y)) {
+					commitHex();
+					setting.setEffect(effects[i]);
+					return true;
+				}
+			}
 		}
 		if (button != InputConstants.MOUSE_BUTTON_LEFT) {
 			return true;

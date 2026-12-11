@@ -7,6 +7,7 @@ import dev.salamiclient.setting.BoolSetting;
 import dev.salamiclient.setting.ColorSetting;
 import dev.salamiclient.setting.NumberSetting;
 import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 
 /**
@@ -283,22 +284,71 @@ public abstract class HudModule extends Module {
 				return;
 			}
 		}
+		float s = effectiveScale();
+		graphics.pose().pushMatrix();
+		graphics.pose().translate(screenX(graphics.guiWidth()), screenY(graphics.guiHeight()));
+		graphics.pose().scale(s, s);
+		drawBox(graphics, delta);
+		graphics.pose().popMatrix();
+	}
+
+	/** Kasten samt Hintergrund und Inhalt bei (0,0), ohne Verschiebung und Skalierung. */
+	private void drawBox(GuiGraphics graphics, DeltaTracker delta) {
 		HudStyle style = style();
 		frameStyle = style;
+		graphics.pose().pushMatrix();
 		try {
-			float s = effectiveScale();
 			int pad = padding(style);
-			graphics.pose().pushMatrix();
-			graphics.pose().translate(screenX(graphics.guiWidth()), screenY(graphics.guiHeight()));
-			graphics.pose().scale(s, s);
 			if (usesBackground() && !drawsOwnBackground() && style.hasBackground()) {
 				panel(graphics, 0, 0, width() + 2 * pad, height() + 2 * pad, style.background());
 			}
 			graphics.pose().translate(pad, pad);
 			render(graphics, delta);
-			graphics.pose().popMatrix();
 		} finally {
+			graphics.pose().popMatrix();
 			frameStyle = null;
 		}
+	}
+
+	/** Vorschau nur in einer Welt – vorher haben die meisten Elemente nichts zu zeigen. */
+	@Override
+	public boolean hasPreview() {
+		return Minecraft.getInstance().player != null;
+	}
+
+	/**
+	 * Live-Vorschau im Einstellungsfenster: das Element vor einem kleinen Himmel mit Wiese (heller und dunkler
+	 * Himmel über dunkler Erde), so groß wie eingestellt, notfalls verkleinert.
+	 */
+	@Override
+	public void renderPreview(GuiGraphics g, int x, int y, int width, int height) {
+		int ground = y + height * 3 / 4;
+		g.fillGradient(x, y, x + width, ground, 0xFF7FA7D6, 0xFFC9DDEF);
+		g.fill(x, ground, x + width, ground + 2, 0xFF6DA23F);
+		g.fill(x, ground + 2, x + width, y + height, 0xFF8A5A3B);
+		Minecraft mc = Minecraft.getInstance();
+		if (mc.player == null) {
+			return;
+		}
+		if (!hasContent()) {
+			String text = net.minecraft.client.resources.language.I18n.get("salami.settings.preview_empty");
+			GuiDraw.centeredText(g, mc.font, text, x + width / 2, y + (height - 8) / 2, 0xFFFFFFFF);
+			return;
+		}
+		int bw = Math.max(1, boxWidth());
+		int bh = Math.max(1, boxHeight());
+		float scale = Math.min(effectiveScale(), Math.min((width - 16) / (float) bw, (height - 8) / (float) bh));
+		if (scale <= 0) {
+			return;
+		}
+		g.pose().pushMatrix();
+		g.pose().translate(x + (width - bw * scale) / 2F, y + (height - bh * scale) / 2F);
+		g.pose().scale(scale, scale);
+		try {
+			drawBox(g, mc.getDeltaTracker());
+		} catch (RuntimeException e) {
+			// Vorschau darf das Menü nie umwerfen
+		}
+		g.pose().popMatrix();
 	}
 }

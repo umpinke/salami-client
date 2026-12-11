@@ -70,7 +70,7 @@ setzt die rechte Knopfgruppe in eine zweite Reihe.
 |---|---|
 | `SalamiMenuScreen` | backdrop, `menuView()` |
 | `ModsScreen` | backdrop, `modsView()` |
-| `ModSettingsScreen` | SalamiWindow, toggle (Modul + Bool), row, slider, button (Modus, Aktion), input (Taste, Text, Wortliste), heading + divider („Darstellung“ und Abschnitte aus `Setting.group`), surface CARD (Live-Vorschau `Module.renderPreview`), scrollbar, ColorPicker |
+| `ModSettingsScreen` | SalamiWindow, toggle (Modul + Bool), row (Hover, `selected` = gerade bearbeitet), slider, button (Modus, Aktion, „Alles zurücksetzen“ GHOST → DANGER zum Bestätigen), input (Suche, Taste, Text, Wortliste, getippte Zahl), heading + divider (aufklappbare Abschnitte: „Darstellung“ und `Setting.group`), surface CARD + tag (Live-Vorschau `Module.renderPreview`), scrollbar (ziehbar), ColorPicker; Marke „geändert“ und Zurücksetzen-Pfeil (`Icons.reset`) in `ink.accent`/`ink.dim`, Tastatur-Fokus als `GuiDraw.roundedOutline` in `ink.accent` |
 | `ConfigsScreen` | SalamiWindow, row (Karten), Text in `ink(CARD)` |
 | `CosmeticsScreen` | SalamiWindow, tab (Reiter, Buddy-Plätze), row (Karten, angelegt = selected), toggle (Stempel „angelegt“), input + button PRIMARY (Mini-Me-Name), scrollbar |
 | `FriendsScreen` | SalamiWindow, input, iconButton (+, ✔, ✖), row (Freunde, Anfragen), badge, heading, button (Senden, Entfernen DANGER, Einschalten), surface CARD (fremde Nachrichten), divider |
@@ -78,8 +78,15 @@ setzt die rechte Knopfgruppe in eine zweite Reihe.
 | `HudEditorScreen` | kein backdrop; surface POPUP (Leiste, Liste, Hinweis), button, row, toggle, tag (Name + Größe) |
 | `MinigamesScreen` | backdrop, eigenes Fenster (WINDOW, Kopfzeile wie SalamiWindow), row (Spielkarten), surface SIDE + tab senkrecht (Bestenliste), CARD (Tabelle, Infospalte), POPUP + button (Pause/Ergebnis); Spielgrafik bleibt |
 | `EmoteWheelScreen` | kein backdrop; button (Felder), surface POPUP (Mitte), `SalamiWindow.hint` |
-| `ColorPicker` | surface POPUP, input (Hex), button (Effekt: PRIMARY wenn aktiv, „2. Farbe“, Zurücksetzen), slider (Tempo, DISABLED ohne Effekt) |
-| `CrosshairEditorScreen` | SalamiWindow, button (Werkzeuge, Speichern PRIMARY), surface CARD (Speicherplätze), `SalamiWindow.hint`; Raster, Farbfelder und Vorschau sind Inhalt (feste Farben) |
+| `ColorPicker` | surface POPUP, input (Hex), Effekt-Kacheln (laufender Streifen des Effekts = Inhalt, Rahmen in `ink.accent`/`line`), button („2. Farbe“ PRIMARY wenn aktiv, Zurücksetzen mit `Icons.reset`), slider (Tempo, DISABLED ohne Effekt); `tooltip()` für den Bildschirm |
+| `CrosshairEditorScreen` | SalamiWindow, heading (Abschnitte Werkzeug/Spiegeln/Raster/Farbe/Bild/Vorschau/Gespeichert), button (gewähltes Werkzeug, Spiegeln, Raster und Speichern PRIMARY), tag (Statusmeldung), surface CARD (Speicherplätze), `SalamiWindow.hint`; Raster, Farbfelder und Vorschau sind Inhalt (feste Farben) |
+
+## Bewegung
+
+Übergänge über `gui/Anim` (170 ms, wie im Launcher 150–200 ms): Einblenden der Fenster, Auf-/Zuklappen der
+Abschnitte, weiches Scrollen, Hover. Abschaltbar im Modul „Oberfläche“ („Animationen in den Menüs“) –
+dann springt alles sofort. Neue Bewegung nur darüber, nichts Längeres und keine Dauerschleifen außer bei
+Farbeffekten.
 
 ## Texturen
 

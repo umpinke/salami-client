@@ -9,6 +9,7 @@ import dev.salamiclient.SalamiClient;
 import dev.salamiclient.config.ConfigManager;
 import dev.salamiclient.gui.CrosshairEditorScreen;
 import dev.salamiclient.gui.ModSettingsScreen;
+import dev.salamiclient.gui.ModsScreen;
 import dev.salamiclient.module.Module;
 import dev.salamiclient.module.ModuleManager;
 import dev.salamiclient.modules.hud.CpsModule;
@@ -302,6 +303,7 @@ public final class SalamiModMenuGameTest implements FabricClientGameTest {
 		check(drawn.isSet(1, 2) && drawn.isSet(n - 2, 2) && drawn.isSet(1, n - 3) && drawn.isSet(n - 2, n - 3),
 			"four-way mirror did not paint all corners");
 		check(crosshair.source().get() == CrosshairModule.Source.CUSTOM, "drawing did not switch to the custom crosshair");
+		corner(context);
 		context.takeScreenshot("salami-mm-02-crosshair-editor");
 
 		// Speichern und Laden über die Config
@@ -391,27 +393,149 @@ public final class SalamiModMenuGameTest implements FabricClientGameTest {
 		ChatTweaksModule chat = modules.get(ChatTweaksModule.class);
 		CrosshairModule crosshair = modules.get(CrosshairModule.class);
 		BlockOutlineModule outline = modules.get(BlockOutlineModule.class);
+		CpsModule cps = modules.get(CpsModule.class);
+
+		// Maus in die Ecke, damit kein Tooltip die Bilder verdeckt
+		context.getInput().setCursorPos(2, 2);
+		// Mod-Liste (Startseite des Mod-Menüs)
+		context.setScreen(() -> new ModsScreen(modules, null));
+		context.waitTicks(6);
+		corner(context);
+		context.takeScreenshot("salami-mm-11-mods-list");
+
 		context.setScreen(() -> new ModSettingsScreen(modules, chat, null));
-		context.waitTicks(2);
+		context.waitTicks(6);
+		corner(context);
 		context.takeScreenshot("salami-mm-07-settings-chat");
+
+		// Fadenkreuz mit geänderten Werten: Marken „geändert“, Zurücksetzen-Pfeile, Vorschau
+		context.runOnClient(c -> {
+			modules.setEnabled(crosshair, true);
+			set(crosshair, "size", 8.0);
+			((ColorSetting) setting(crosshair, "color")).setEffect(ColorSetting.Effect.RAINBOW);
+		});
 		context.setScreen(() -> new ModSettingsScreen(modules, crosshair, null));
-		context.waitTicks(2);
+		context.waitTicks(6);
+		corner(context);
 		context.takeScreenshot("salami-mm-08-settings-crosshair");
-		context.runOnClient(c -> set(outline, "fill", true));
+
+		// Suche filtert, zugeklappter Abschnitt versteckt seine Einstellungen
+		ModSettingsScreen screen = (ModSettingsScreen) context.computeOnClient(c -> c.screen);
+		int all = context.computeOnClient(c -> screen.visibleSettingsForTest());
+		context.runOnClient(c -> screen.search(dev.salamiclient.gui.SettingText.label(setting(crosshair, "color"))));
+		context.waitTicks(3);
+		int found = context.computeOnClient(c -> screen.visibleSettingsForTest());
+		check(found > 0 && found < all, "search did not filter: " + found + " of " + all);
+		corner(context);
+		context.takeScreenshot("salami-mm-12-settings-search");
+		context.runOnClient(c -> screen.search(""));
+
+		context.runOnClient(c -> {
+			crosshair.settings().stream().filter(st -> !st.isInternal()).forEach(Setting::resetAll);
+			modules.setEnabled(crosshair, false);
+		});
+
+		// Block Outline: Vorschau mit Füllung und Regenbogen-Kanten, Abschnitt „Form“ zugeklappt
+		context.runOnClient(c -> {
+			modules.setEnabled(outline, true);
+			set(outline, "fill", true);
+			set(outline, "gradient_along_edges", true);
+			set(outline, "width", 5.0);
+			((ColorSetting) setting(outline, "color")).setEffect(ColorSetting.Effect.RAINBOW);
+			set(outline, "theme_color", false);
+		});
 		context.setScreen(() -> new ModSettingsScreen(modules, outline, null));
 		context.waitTicks(2);
+		context.runOnClient(c -> ((ModSettingsScreen) c.screen).setSectionOpen("effects", false));
+		context.waitTicks(6);
+		corner(context);
 		context.takeScreenshot("salami-mm-09-settings-block-outline");
-		// Farbwähler mit Effekt-Zeile
+		check(context.computeOnClient(c -> ((ModSettingsScreen) c.screen).openColorPicker((ColorSetting) setting(outline, "fill_color"))) != null,
+			"fill color not reachable after collapsing another section");
+		context.runOnClient(c -> ((ModSettingsScreen) c.screen).setSectionOpen("fill", false));
+		context.waitTicks(6);
+		check(context.computeOnClient(c -> ((ModSettingsScreen) c.screen).openColorPicker((ColorSetting) setting(outline, "fill_color"))) == null,
+			"collapsed section still shows its settings");
+		context.runOnClient(c -> {
+			ModSettingsScreen s = (ModSettingsScreen) c.screen;
+			s.setSectionOpen("fill", true);
+			s.setSectionOpen("effects", true);
+		});
+		context.waitTicks(6);
+		// Farbwähler mit Effekt-Kacheln
 		context.runOnClient(c -> {
 			((ColorSetting) setting(outline, "fill_color")).setEffect(ColorSetting.Effect.GRADIENT);
-			if (c.screen instanceof ModSettingsScreen screen) {
-				screen.openColorPicker((ColorSetting) setting(outline, "fill_color"));
+			((ColorSetting) setting(outline, "fill_color")).setColor2(0xFFF3E3D3);
+			if (c.screen instanceof ModSettingsScreen s) {
+				s.openColorPicker((ColorSetting) setting(outline, "fill_color"));
 			}
 		});
-		context.waitTicks(2);
+		context.waitTicks(4);
+		corner(context);
 		context.takeScreenshot("salami-mm-10-color-picker-effects");
+		// Effekt-Kachel „Pulsieren“ anklicken (4. Kachel in der Zeile unter der Schnellauswahl)
+		ColorSetting fillColor = (ColorSetting) setting(outline, "fill_color");
+		context.runOnClient(c -> {
+			ModSettingsScreen s = (ModSettingsScreen) c.screen;
+			int[] b = s.colorPicker().bounds();
+			// Zeile der Effekte: PAD + Feld 72 + GAP + Hex 12 + GAP + Farben 9 + GAP
+			int rowY = b[1] + 6 + 72 + 6 + 12 + 6 + 9 + 6 + 6;
+			s.colorPicker().mouseClicked(c.font, b[2] - 6 - 3, rowY, 0);
+		});
+		check(fillColor.effect() == ColorSetting.Effect.PULSE, "effect tile did not select pulse: " + fillColor.effect());
 		context.setScreen(() -> null);
-		context.runOnClient(c -> outline.settings().forEach(Setting::resetAll));
+		context.runOnClient(c -> {
+			outline.settings().forEach(Setting::resetAll);
+			modules.setEnabled(outline, false);
+		});
+
+		// HUD-Element mit Live-Vorschau
+		context.runOnClient(c -> {
+			modules.setEnabled(cps, true);
+			set(cps, "own_style", true);
+			set(cps, "border", true);
+		});
+		context.setScreen(() -> new ModSettingsScreen(modules, cps, null));
+		context.waitTicks(6);
+		corner(context);
+		context.takeScreenshot("salami-mm-13-settings-hud-preview");
+		check(context.computeOnClient(c -> setting(cps, "own_style").isChanged()), "test setup: own style not changed");
+		// Alles zurücksetzen (zwei Klicks) – die Position bleibt
+		double xBefore = ((Number) value(cps, "x")).doubleValue();
+		context.runOnClient(c -> {
+			set(cps, "x", 0.3);
+			ModSettingsScreen s = (ModSettingsScreen) c.screen;
+			s.resetAllForTest();
+			s.resetAllForTest();
+		});
+		check(!setting(cps, "own_style").isChanged() && !setting(cps, "border").isChanged(), "reset all did not reset the module");
+		// Große Menüs (150 %): alles muss noch lesbar hineinpassen
+		context.runOnClient(c -> {
+			Module ui = modules.get(dev.salamiclient.modules.client.GuiScaleModule.class);
+			modules.setEnabled(ui, true);
+			set(ui, "clickgui_scale", 1.5);
+		});
+		context.setScreen(() -> new ModSettingsScreen(modules, outline, null));
+		context.waitTicks(6);
+		corner(context);
+		context.takeScreenshot("salami-mm-14-settings-large");
+		context.setScreen(() -> new CrosshairEditorScreen(crosshair, null));
+		context.waitTicks(4);
+		corner(context);
+		context.takeScreenshot("salami-mm-15-crosshair-editor-large");
+		context.runOnClient(c -> setting(modules.get(dev.salamiclient.modules.client.GuiScaleModule.class), "clickgui_scale").reset());
+		check(Math.abs(((Number) value(cps, "x")).doubleValue() - 0.3) < 1e-9, "reset all moved the HUD element");
+		context.setScreen(() -> null);
+		context.runOnClient(c -> {
+			set(cps, "x", xBefore);
+			modules.setEnabled(cps, false);
+		});
+	}
+
+	/** Maus in die Ecke (ein neuer Bildschirm setzt sie in die Mitte), damit kein Hover/Tooltip die Bilder verdeckt. */
+	private static void corner(ClientGameTestContext context) {
+		context.getInput().setCursorPos(2, 2);
+		context.waitTick();
 	}
 
 	// ------------------------------------------------------------------ alte Config

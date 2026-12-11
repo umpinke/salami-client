@@ -73,12 +73,20 @@ public final class NumberSetting extends Setting<Double> {
 
 	/** Anzeige ohne überflüssige Nachkommastellen, mit Einheit. */
 	public String display() {
-		return number() + (unit.isEmpty() ? "" : unit.equals("%") || unit.equals("×") ? unit : " " + unit);
+		return display(get());
+	}
+
+	/** Ein beliebiger Wert dieser Einstellung als Anzeige (z. B. der Standard im Tooltip). */
+	public String display(double value) {
+		return number(value) + (unit.isEmpty() ? "" : unit.equals("%") || unit.equals("×") ? unit : " " + unit);
 	}
 
 	/** Der Wert als Text ohne Einheit (zum Tippen im Menü). */
 	public String number() {
-		double v = get();
+		return number(get());
+	}
+
+	private String number(double v) {
 		if (step >= 1 && v == Math.rint(v)) {
 			return Integer.toString((int) v);
 		}
