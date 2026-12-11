@@ -22,7 +22,12 @@ rmSync(outDir, { recursive: true, force: true });
 // .bat-Dateien lassen sich nur über die Shell starten, daher dort selbst quoten.
 // "launcherBundle" ohne Projektpfad läuft in allen Versionen.
 // Die Jars tragen die Launcher-Version (Watermark „Version“, Mod Menu), nicht die Platzhalter-Version der Mod.
-const launcherVersion = JSON.parse(readFileSync(join(root, "src-tauri", "tauri.conf.json"), "utf8")).version;
+// release-mod.mjs (Mod-Update ohne Launcher-Release) gibt eine eigene Version vor: --salami-version 1.9.3.2
+const versionArg = process.argv.indexOf("--salami-version");
+const launcherVersion =
+  versionArg >= 0
+    ? process.argv[versionArg + 1]
+    : JSON.parse(readFileSync(join(root, "src-tauri", "tauri.conf.json"), "utf8")).version;
 if (!/^[0-9A-Za-z.+-]+$/.test(launcherVersion ?? "")) {
   console.error(`Launcher-Version in src-tauri/tauri.conf.json ist ungültig: ${launcherVersion}`);
   process.exit(1);

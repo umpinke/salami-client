@@ -516,6 +516,10 @@ async fn main() {
                             auto_check_updates_enabled = false;
                         }
 
+                        // Salami: Mod-Updates (salami-core ohne Launcher-Release) im Hintergrund abgleichen.
+                        // Auch auf dem Stick und unter Flatpak: Sie tauschen nur eine Jar im Datenordner.
+                        integrations::mod_hotupdate::start(check_beta_channel, config.auto_check_updates);
+
                         if auto_check_updates_enabled {
                             trace!("Initiating application update check (Channel determined by config: Beta={})...", check_beta_channel);
                             updater_utils::check_for_updates(state_init_app_handle.clone(), check_beta_channel, updater_window.clone()).await;

@@ -632,6 +632,13 @@ pub async fn install_minecraft_version(
 
     // --- Step: Download mods from selected Norisk Pack (if any) ---
     if let Some(selected_pack_id) = profile.effective_norisk_pack_id().await {
+        // Salami: Mod-Updates ohne Launcher-Release abgleichen (gedrosselt, wartet höchstens kurz,
+        // Fehler/offline = zuletzt geprüfte bzw. mitgelieferte salami-core-Jar)
+        crate::integrations::mod_hotupdate::refresh_before_launch(
+            launcher_config.check_beta_channel,
+            launcher_config.auto_check_updates,
+        )
+        .await;
         // Use the already loaded config
         if let Some(config) = loaded_norisk_config.as_ref() {
             let _norisk_mods_event_id = emit_progress_event(
