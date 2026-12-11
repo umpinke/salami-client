@@ -62,7 +62,8 @@ final class FriendsApi {
 	/** Längste angezeigte Fehlermeldung des Servers. */
 	private static final int MAX_ERROR = 200;
 
-	record Friend(UUID uuid, String name, boolean online) {}
+	/** {@code callable}: online und mindestens ein Gerät nimmt Anrufe an. */
+	record Friend(UUID uuid, String name, boolean online, boolean callable) {}
 
 	record Request(UUID uuid, String name) {}
 
@@ -189,9 +190,8 @@ final class FriendsApi {
 			for (JsonObject entry : objects(json, "friends")) {
 				UUID uuid = uuid(entry, "uuid");
 				if (uuid != null) {
-					JsonElement online = entry.get("online");
-					friends.add(new Friend(uuid, nameOr(entry, uuid),
-						online != null && online.isJsonPrimitive() && online.getAsBoolean()));
+					boolean online = CallProtocol.flag(entry, "online");
+					friends.add(new Friend(uuid, nameOr(entry, uuid), online, online && CallProtocol.flag(entry, "callable")));
 				}
 			}
 			Map<UUID, Integer> unread = new HashMap<>();
@@ -263,16 +263,33 @@ final class FriendsApi {
 		return send(post("v1/friends/read", uuidBody("with", with), token)).thenApply(json -> null);
 	}
 
+	// ------------------------------------------------------------------ Anrufe
+
+	/** Klingelnden Anruf ablehnen. */
+	CompletableFuture<Void> declineCall(String token, String callId) {
+		JsonObject body = new JsonObject();
+		body.addProperty("callId", callId);
+		return send(post("v1/friends/call/decline", body, token)).thenApply(json -> null);
+	}
+
+	/** Öffnet den WebSocket eines Anrufs; angemeldet wird mit der ersten Nachricht (nicht über die Adresse). */
+	CallSocket callSocket(CallSocket.Handler handler) {
+		return CallSocket.open(http, CallSocket.address(base), handler);
+	}
+
 	// ------------------------------------------------------------------ Live
 
 	/**
 	 * Öffnet die Live-Verbindung. Jede Zeile {@code data: {…}} kommt als JSON an {@code onEvent};
 	 * {@code onEnd} meldet das Ende ({@code null} = mit {@link EventStream#close()} beendet).
 	 * Alle Rückrufe kommen aus einem Hintergrund-Thread.
+	 *
+	 * @param calls dieses Spiel nimmt Anrufe an ({@code calls=1}, siehe docs/CALLS.md) – nur dann schickt der
+	 *              Server {@code call}-Ereignisse und meldet uns Freunden als anrufbar
 	 */
-	void events(String token, EventStream stream, Consumer<JsonObject> onEvent, Runnable onOpen, Consumer<@Nullable Throwable> onEnd) {
+	void events(String token, boolean calls, EventStream stream, Consumer<JsonObject> onEvent, Runnable onOpen, Consumer<@Nullable Throwable> onEnd) {
 		// Ohne Timeout: die Verbindung bleibt offen; tote Verbindungen erkennt Friends am fehlenden Lebenszeichen
-		HttpRequest request = HttpRequest.newBuilder(base.resolve("v1/friends/events"))
+		HttpRequest request = HttpRequest.newBuilder(base.resolve(calls ? "v1/friends/events?calls=1" : "v1/friends/events"))
 			.header("Accept", "text/event-stream")
 			.header("Authorization", "Bearer " + token)
 			.GET()

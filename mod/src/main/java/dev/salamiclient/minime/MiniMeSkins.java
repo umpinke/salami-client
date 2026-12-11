@@ -82,11 +82,27 @@ public final class MiniMeSkins {
 		return entry == null ? State.NOT_FOUND : entry.state;
 	}
 
+	/**
+	 * Skin zur Spieler-UUID (z. B. der Freund im Anruf) oder {@code null}, solange er lädt oder der Spieler
+	 * keinen eigenen Skin hat – dann zeichnet der Aufrufer den Standard-Skin.
+	 */
+	public static @Nullable Skin byUuid(java.util.UUID uuid) {
+		if (uuid == null) {
+			return null;
+		}
+		String id = uuid.toString().replace("-", "");
+		return entry("uuid-" + id, id).skin;
+	}
+
 	private static @Nullable Entry entry(String name) {
 		if (name == null || !NAME.matcher(name).matches()) {
 			return null;
 		}
-		String key = name.toLowerCase(Locale.ROOT);
+		return entry(name.toLowerCase(Locale.ROOT), null);
+	}
+
+	/** @param profileId Mojang-Profil-ID (32 Hex-Zeichen), wenn sie schon bekannt ist – sonst wird der Name gefragt */
+	private static Entry entry(String key, @Nullable String profileId) {
 		Entry entry = CACHE.get(key);
 		long now = System.currentTimeMillis();
 		boolean retry = entry != null && (entry.state == State.NOT_FOUND && now - entry.failedAt > RETRY_MS
@@ -99,7 +115,7 @@ public final class MiniMeSkins {
 		}
 		Entry fresh = new Entry();
 		CACHE.put(key, fresh);
-		LOADER.execute(() -> load(key, fresh));
+		LOADER.execute(() -> load(key, fresh, profileId));
 		return fresh;
 	}
 
@@ -114,10 +130,13 @@ public final class MiniMeSkins {
 		CACHE.clear();
 	}
 
-	private static void load(String key, Entry entry) {
+	private static void load(String key, Entry entry, @Nullable String profileId) {
 		try {
-			JsonObject profile = json("https://api.mojang.com/users/profiles/minecraft/" + key);
-			String id = profile == null ? null : string(profile, "id");
+			String id = profileId;
+			if (id == null) {
+				JsonObject profile = json("https://api.mojang.com/users/profiles/minecraft/" + key);
+				id = profile == null ? null : string(profile, "id");
+			}
 			if (id == null || !id.matches("[0-9a-fA-F]{32}")) {
 				fail(entry);
 				return;

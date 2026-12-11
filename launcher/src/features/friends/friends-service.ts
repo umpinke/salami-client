@@ -14,6 +14,8 @@ export interface Friend {
   /** Fehlt bei älteren Servern – dann gilt „online“ als im Spiel. */
   status?: FriendStatus;
   since?: string;
+  /** Online und nimmt Anrufe an (`docs/CALLS.md`); fehlt bei älteren Servern. */
+  callable?: boolean;
 }
 
 export interface FriendRequest {
@@ -54,12 +56,16 @@ export interface FriendsBackendState {
   enabled: boolean;
   connected: boolean;
   signedIn: boolean;
+  /** „Anrufe annehmen“ */
+  acceptCalls: boolean;
 }
 
 /** Live-Ereignisse (`salami-friends-event`). */
 export type FriendsEvent =
   | { type: "ready" }
-  | { type: "presence"; uuid: string; name: string; online: boolean; status?: FriendStatus }
+  | { type: "presence"; uuid: string; name: string; online: boolean; status?: FriendStatus; callable?: boolean }
+  /** Anruf klingelt oder ist vorbei – ausgewertet in `features/calls` (`parseCallSignal`). */
+  | { type: "call"; state: string; callId: string; from?: string; name?: string; reason?: string }
   | { type: "message"; message: FriendMessage; name: string }
   | { type: "request"; uuid: string; name: string }
   | { type: "friends"; uuid: string; name: string; online: boolean; status?: FriendStatus }
@@ -90,6 +96,10 @@ export const FriendsService = {
     invoke<{ message: FriendMessage }>("salami_friends_send_file", { to, path }).then((r) => r.message),
   /** Lädt die Datei (falls nötig) und gibt ihren Pfad im Launcher-Ordner zurück. */
   media: (id: string, mime: string) => invoke<string>("salami_friends_media", { id, mime }),
+  setAcceptCalls: (accept: boolean) => invoke<FriendsBackendState>("salami_friends_set_accept_calls", { accept }),
+  /** Einmal-Ticket (30 s) und Adresse für den Anruf-WebSocket – das Token bleibt im Backend. */
+  callTicket: () => invoke<{ ticket: string; url: string }>("salami_friends_call_ticket"),
+  callDecline: (callId: string) => invoke<void>("salami_friends_call_decline", { callId }),
 };
 
 /** Fehlertext aus einem abgelehnten Befehl (Tauri liefert `{ message }` oder einen String). */

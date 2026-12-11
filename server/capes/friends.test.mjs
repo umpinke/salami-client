@@ -278,7 +278,7 @@ test("Freundesanfrage per Name: unbekannt 404, Groß-/Kleinschreibung egal, able
 
   const view = (await sal.get("/v1/friends")).body;
   assert.equal(view.friends.length, 1);
-  assert.deepEqual(Object.keys(view.friends[0]).sort(), ["name", "online", "since", "status", "uuid"]);
+  assert.deepEqual(Object.keys(view.friends[0]).sort(), ["callable", "name", "online", "since", "status", "uuid"]);
   assert.equal(view.friends[0].uuid, pep.uuid);
   assert.equal(view.friends[0].online, false);
   assert.deepEqual(view.outgoing, []);

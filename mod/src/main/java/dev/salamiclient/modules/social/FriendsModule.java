@@ -1,12 +1,20 @@
 package dev.salamiclient.modules.social;
 
+import com.mojang.blaze3d.platform.InputConstants;
+import dev.salamiclient.friends.CallMachine;
+import dev.salamiclient.friends.Calls;
+import dev.salamiclient.gui.CallOverlay;
 import dev.salamiclient.gui.FriendsScreen;
 import dev.salamiclient.module.Category;
 import dev.salamiclient.module.Module;
 import dev.salamiclient.setting.ActionSetting;
 import dev.salamiclient.setting.BoolSetting;
 import dev.salamiclient.setting.KeybindSetting;
+import dev.salamiclient.setting.NumberSetting;
+import dev.salamiclient.util.KeyTrigger;
 import dev.salamiclient.util.Keys;
+import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.gui.GuiGraphics;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -23,8 +31,23 @@ public final class FriendsModule extends Module {
 	private final BoolSetting messages = add(new BoolSetting("messages", true));
 	private final BoolSetting online = add(new BoolSetting("online", true));
 	private final BoolSetting sound = add(new BoolSetting("sound", true));
+	// Anrufe (docs/CALLS.md): Das Mikrofon ist nur in einem angenommenen Gespräch offen
+	private final BoolSetting acceptCalls = add(new BoolSetting("accept_calls", true));
+	private final BoolSetting ringtone = add(new BoolSetting("ringtone", true));
+	private final NumberSetting micVolume = add(new NumberSetting("mic_volume", 100, 0, 200, 5));
+	private final NumberSetting speakerVolume = add(new NumberSetting("speaker_volume", 100, 0, 200, 5));
+	private final KeybindSetting acceptKey = add(new KeybindSetting("call_accept_key", InputConstants.KEY_Y));
+	private final KeybindSetting declineKey = add(new KeybindSetting("call_decline_key", InputConstants.KEY_N));
+	private final KeybindSetting muteKey = add(new KeybindSetting("call_mute_key", KeybindSetting.NONE));
+	private final KeybindSetting cameraKey = add(new KeybindSetting("call_camera_key", KeybindSetting.NONE));
+	private final KeybindSetting hangupKey = add(new KeybindSetting("call_hangup_key", KeybindSetting.NONE));
 
 	private boolean menuWasDown;
+	private final KeyTrigger acceptTrigger = new KeyTrigger(acceptKey);
+	private final KeyTrigger declineTrigger = new KeyTrigger(declineKey);
+	private final KeyTrigger muteTrigger = new KeyTrigger(muteKey);
+	private final KeyTrigger cameraTrigger = new KeyTrigger(cameraKey);
+	private final KeyTrigger hangupTrigger = new KeyTrigger(hangupKey);
 
 	public FriendsModule() {
 		super("friends", Category.SOCIAL, true);
@@ -67,5 +90,74 @@ public final class FriendsModule extends Module {
 			openScreen();
 		}
 		menuWasDown = menuDown;
+
+		// Anruf-Tasten: jede Flanke abfragen (sonst stimmt sie beim nächsten Mal nicht), ausgelöst wird nur passend zum Zustand
+		boolean accept = acceptTrigger.pressed();
+		boolean decline = declineTrigger.pressed();
+		boolean mute = muteTrigger.pressed();
+		boolean camera = cameraTrigger.pressed();
+		boolean hangup = hangupTrigger.pressed();
+		CallMachine.Phase phase = Calls.phase();
+		if (phase == CallMachine.Phase.INCOMING) {
+			if (accept) {
+				Calls.accept();
+			} else if (decline || hangup) {
+				Calls.decline();
+			}
+		} else if (phase != CallMachine.Phase.IDLE) {
+			if (hangup) {
+				Calls.hangup();
+			} else if (mute) {
+				Calls.toggleMute();
+			} else if (camera) {
+				Calls.toggleCamera();
+			}
+		}
+	}
+
+	/** Klingelnder Anruf und laufendes Gespräch als Hinweis im Spiel (nicht verschiebbar, kein HUD-Element). */
+	@Override
+	public void onHud(GuiGraphics graphics, DeltaTracker delta) {
+		CallOverlay.renderHud(graphics);
+	}
+
+	// ------------------------------------------------------------------ Anrufe
+
+	/** „Anrufe annehmen“: nur dann meldet sich das Spiel beim Server als anrufbar. */
+	public boolean acceptCalls() {
+		return isEnabled() && acceptCalls.isOn();
+	}
+
+	public boolean ringtone() {
+		return ringtone.isOn();
+	}
+
+	/** Mikrofon-Lautstärke als Faktor (1 = 100 %). */
+	public float micGain() {
+		return micVolume.get().floatValue() / 100f;
+	}
+
+	public float speakerGain() {
+		return speakerVolume.get().floatValue() / 100f;
+	}
+
+	public KeybindSetting acceptKey() {
+		return acceptKey;
+	}
+
+	public KeybindSetting declineKey() {
+		return declineKey;
+	}
+
+	public KeybindSetting muteKey() {
+		return muteKey;
+	}
+
+	public KeybindSetting cameraKey() {
+		return cameraKey;
+	}
+
+	public KeybindSetting hangupKey() {
+		return hangupKey;
 	}
 }

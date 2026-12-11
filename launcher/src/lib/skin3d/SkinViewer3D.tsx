@@ -36,6 +36,11 @@ export interface SkinViewer3DProps {
   /** Wird statt der 3D-Ansicht gezeigt, wenn WebGL fehlt. */
   unsupportedFallback?: ReactNode;
   onUnsupported?: (support: WebGLSupport) => void;
+  /**
+   * Der Viewer selbst, sobald er steht (`null` beim Abbau) – für eigene Haltungen der Figur, z. B. die
+   * „Kamera“ der Anrufe. Mit `animation="none"` aufrufen, sonst überschreibt die Standard-Animation sie.
+   */
+  onViewer?: (viewer: SkinViewer | null) => void;
 }
 
 /** Standard-Skin, solange kein eigener da ist (liegt in `public/skins`). */
@@ -61,6 +66,7 @@ export function SkinViewer3D({
   style,
   unsupportedFallback = null,
   onUnsupported,
+  onViewer,
 }: SkinViewer3DProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -162,6 +168,14 @@ export function SkinViewer3D({
   useEffect(() => {
     if (viewer) viewer.renderPaused = paused;
   }, [viewer, paused]);
+
+  // Zuletzt, damit eine eigene Animation des Aufrufers nicht von den Effekten oben ersetzt wird.
+  useEffect(() => {
+    if (!viewer || !onViewer) return;
+    onViewer(viewer);
+    return () => onViewer(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [viewer]);
 
   if (!support.available) return <>{unsupportedFallback}</>;
   return (

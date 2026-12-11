@@ -16,6 +16,9 @@
  *   unread:      uuid → { vonUuid: Anzahl }
  *   sessions:    sha256(token) → { uuid, expires }          expires in ms seit 1970
  * Bilder und Clips liegen als Dateien in DATA_DIR/friends-media/<id>.<Endung>.
+ *
+ * Anrufe (calls.mjs, Vertrag in docs/CALLS.md) hängen hier nur an: Token-Prüfung, Freundschaft,
+ * die SSE-Ereignisse „call“ und das Feld „callable“. Davon wird nichts gespeichert.
  */
 import { createHash, randomBytes } from "node:crypto";
 import {
@@ -30,6 +33,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
+import { createCalls, refuseUpgrade } from "./calls.mjs";
 import { Slots } from "./limits.mjs";
 
 const DAY_MS = 86_400_000;
@@ -123,10 +127,12 @@ const byName = (a, b) => {
  * @param {(bucket: string, ip: string, limit: number) => boolean} deps.rateLimited
  * @param {(req: object, res: object, ip: string, kind: string, onClose: () => void) => void} deps.openStream
  * @param {number} deps.apiRatePerMinute       Bucket „api“ für die Anmeldung
+ * @param {(ip: string) => ((() => void) | null)} deps.reserveSocket  Platz für eine Anruf-Verbindung (WebSocket)
+ *        in denselben Grenzen wie die Live-Verbindungen; null = voll, sonst die Freigabe-Funktion
  * @param {number} deps.maxBody                größte JSON-Anfrage in Bytes
- * @returns {{ route: Function, sweep: Function, flush: Function }}
+ * @returns {{ route: Function, upgrade: Function, sweep: Function, flush: Function, close: Function }}
  */
-export function createFriends({ dataDir, env, verifyPlayer, HttpError, send, readJson, rateLimited, openStream, apiRatePerMinute, maxBody }) {
+export function createFriends({ dataDir, env, verifyPlayer, HttpError, send, readJson, rateLimited, openStream, reserveSocket, apiRatePerMinute, maxBody }) {
   /** Anfragen pro IP und Minute an /v1/friends/* (ohne Anmeldung). */
   const FRIENDS_RATE_PER_MINUTE = env("FRIENDS_RATE_PER_MINUTE", 240);
   /** So lange nach der letzten Live-Verbindung gilt ein Spieler noch als online. */
@@ -260,6 +266,17 @@ export function createFriends({ dataDir, env, verifyPlayer, HttpError, send, rea
   const clientOf = new WeakMap();
   /** uuid → "game" | "launcher": was Freunde zuletzt gesehen haben, solange der Spieler online ist */
   const shown = new Map();
+  /** Verbindungen mit ?calls=1: dieser Client kann und will Anrufe annehmen. Nur sie sehen etwas von Anrufen. */
+  const takesCalls = new WeakSet();
+  /** Wen Freunde zuletzt als anrufbar gesehen haben */
+  const shownCallable = new Set();
+
+  /** Anrufbar: online und mindestens eine Live-Verbindung mit calls=1. */
+  function isCallable(uuid) {
+    if (!online.has(uuid)) return false;
+    for (const res of live.get(uuid) ?? []) if (takesCalls.has(res)) return true;
+    return false;
+  }
 
   /** Im Spiel schlägt Launcher: wer beides offen hat, gilt als „im Spiel“. */
   function whereIs(uuid) {
@@ -280,10 +297,32 @@ export function createFriends({ dataDir, env, verifyPlayer, HttpError, send, rea
     for (const res of set) res.write(line);
   }
 
-  /** Online-Status an alle Freunde, die gerade verbunden sind – sonst sieht ihn niemand. */
-  function announce(uuid, isOnline) {
+  /** Ereignis nur an die Verbindungen dieses Spielers, die Anrufe kennen (calls=1). */
+  function emitCall(uuid, event) {
+    const set = live.get(uuid);
+    if (!set) return;
+    const line = `data: ${JSON.stringify(event)}\n\n`;
+    for (const res of set) if (takesCalls.has(res)) res.write(line);
+  }
+
+  /**
+   * Online-Status an alle Freunde, die gerade verbunden sind – sonst sieht ihn niemand.
+   * Verbindungen mit calls=1 bekommen zusätzlich „callable“; ältere Clients sehen das Ereignis wie bisher.
+   * callsOnly: es hat sich nur „callable“ geändert – ältere Clients bekommen dann gar nichts.
+   */
+  function announce(uuid, isOnline, callsOnly = false) {
+    const callable = isCallable(uuid);
+    if (callable) shownCallable.add(uuid);
+    else shownCallable.delete(uuid);
     const event = { type: "presence", uuid, name: nameOf(uuid), online: isOnline, status: statusOf(uuid) };
-    for (const friend of friendsOf(uuid)) emit(friend, event);
+    const plain = `data: ${JSON.stringify(event)}\n\n`;
+    const withCalls = `data: ${JSON.stringify({ ...event, callable })}\n\n`;
+    for (const friend of friendsOf(uuid)) {
+      for (const res of live.get(friend) ?? []) {
+        if (takesCalls.has(res)) res.write(withCalls);
+        else if (!callsOnly) res.write(plain);
+      }
+    }
   }
 
   function openEvents(req, res, ip, me, url) {
@@ -292,9 +331,14 @@ export function createFriends({ dataDir, env, verifyPlayer, HttpError, send, rea
     openStream(req, res, ip, "friends", () => closed(me.uuid, res));
     // ?client=launcher kommt vom Launcher; alles andere ist das Spiel (auch ältere Versionen ohne Angabe)
     clientOf.set(res, url.searchParams.get("client") === "launcher" ? "launcher" : "game");
+    const withCalls = url.searchParams.get("calls") === "1";
+    if (withCalls) takesCalls.add(res);
     set.add(res);
     live.set(me.uuid, set);
     res.write(`data: ${JSON.stringify({ type: "ready" })}\n\n`);
+    // Klingelt es gerade bei mir (z. B. kurz neu verbunden), erfährt es auch dieses Gerät.
+    const ringing = withCalls ? calls.ringingFor(me.uuid) : null;
+    if (ringing) res.write(`data: ${JSON.stringify(ringing)}\n\n`);
     const timer = leaving.get(me.uuid);
     if (timer) {
       // schnell wieder da: Freunde haben nichts vom Abbruch gemerkt
@@ -310,6 +354,8 @@ export function createFriends({ dataDir, env, verifyPlayer, HttpError, send, rea
       // z. B. Launcher war offen, jetzt startet das Spiel
       shown.set(me.uuid, where);
       announce(me.uuid, true);
+    } else if (shownCallable.has(me.uuid) !== isCallable(me.uuid)) {
+      announce(me.uuid, true, true);
     }
   }
 
@@ -322,10 +368,14 @@ export function createFriends({ dataDir, env, verifyPlayer, HttpError, send, rea
         // z. B. Spiel beendet, Launcher noch offen
         shown.set(uuid, where);
         announce(uuid, true);
+      } else if (shownCallable.has(uuid) !== isCallable(uuid)) {
+        announce(uuid, true, true);
       }
       return;
     }
     live.delete(uuid);
+    // In der Gnadenfrist gilt er noch als online, anrufen kann man ihn aber nicht mehr.
+    if (shownCallable.has(uuid)) announce(uuid, true, true);
     const timer = setTimeout(() => {
       leaving.delete(uuid);
       if (live.has(uuid)) return;
@@ -355,16 +405,57 @@ export function createFriends({ dataDir, env, verifyPlayer, HttpError, send, rea
     send(res, 200, { token, uuid, name });
   }
 
+  /** Token → { uuid, name } oder null (auch für die Anmeldung am Anruf-WebSocket) */
+  function authToken(token) {
+    const hash = token ? hashToken(token) : "";
+    const session = hash && Object.hasOwn(data.sessions, hash) ? data.sessions[hash] : null;
+    if (!session || session.expires <= Date.now() || !data.users[session.uuid]) return null;
+    return { uuid: session.uuid, name: data.users[session.uuid].name };
+  }
+
   /** → { uuid, name } oder 401 */
   function authenticate(req) {
     const header = req.headers.authorization ?? "";
-    const token = header.startsWith("Bearer ") ? header.slice(7).trim() : "";
-    const hash = token ? hashToken(token) : "";
-    const session = hash && Object.hasOwn(data.sessions, hash) ? data.sessions[hash] : null;
-    if (!session || session.expires <= Date.now() || !data.users[session.uuid]) {
-      throw new HttpError(401, "nicht angemeldet");
-    }
-    return { uuid: session.uuid, name: data.users[session.uuid].name };
+    const me = authToken(header.startsWith("Bearer ") ? header.slice(7).trim() : "");
+    if (!me) throw new HttpError(401, "nicht angemeldet");
+    return me;
+  }
+
+  // ---------------------------------------------------------------- Anrufe (calls.mjs)
+
+  const calls = createCalls({
+    env,
+    authToken,
+    areFriends,
+    nameOf,
+    isOnline: (uuid) => online.has(uuid),
+    isCallable,
+    emitCall,
+    parseUuid(raw) {
+      const uuid = typeof raw === "string" ? raw.trim().toLowerCase() : "";
+      return UUID.test(uuid) ? uuid : null;
+    },
+    reserveSocket,
+  });
+
+  /** POST /v1/friends/call/ticket → {"ticket"}: einmal benutzbar, 30 s gültig, statt des Tokens am WebSocket. */
+  function handleCallTicket(req, res, me) {
+    req.resume();
+    send(res, 200, { ticket: calls.createTicket(me) });
+  }
+
+  /** POST /v1/friends/call/decline {"callId"} → {"ok":true}, auch wenn der Anruf schon vorbei ist. */
+  async function handleCallDecline(req, res, me) {
+    const callId = (await readJson(req, maxBody)).callId;
+    if (typeof callId !== "string" || !calls.CALL_ID.test(callId)) throw new HttpError(400, "callId fehlt oder ungültig");
+    calls.decline(me, callId);
+    send(res, 200, { ok: true });
+  }
+
+  /** GET /v1/friends/call mit „Upgrade: websocket“ – aus server.mjs („upgrade“-Ereignis). */
+  function upgrade(req, socket, head, ip) {
+    if (rateLimited("friends", ip, FRIENDS_RATE_PER_MINUTE)) return refuseUpgrade(socket, 429, "zu viele Anfragen");
+    calls.upgrade(req, socket, head, ip);
   }
 
   // ---------------------------------------------------------------- Freundschaften
@@ -376,6 +467,7 @@ export function createFriends({ dataDir, env, verifyPlayer, HttpError, send, rea
         name: nameOf(uuid),
         online: online.has(uuid),
         status: statusOf(uuid),
+        callable: isCallable(uuid),
         since: data.friendships[pairKey(me.uuid, uuid)].since,
       }))
       .sort((a, b) => Number(b.online) - Number(a.online) || byName(a, b));
@@ -487,6 +579,7 @@ export function createFriends({ dataDir, env, verifyPlayer, HttpError, send, rea
       indexRemove(me.uuid, other);
       changed = true;
     }
+    calls.friendshipEnded(me.uuid, other);
     dropMedia(data.messages[key] ?? []);
     delete data.messages[key];
     changed = clearUnread(me.uuid, other) || changed;
@@ -805,6 +898,7 @@ export function createFriends({ dataDir, env, verifyPlayer, HttpError, send, rea
     for (const [uuid, times] of uploaded) if (!times.some((t) => now - t < MEDIA_WINDOW_MS)) uploaded.delete(uuid);
     for (const [pair, at] of lastRequest) if (now - at >= REQUEST_COOLDOWN_MS) lastRequest.delete(pair);
     for (const [uuid, times] of requestLog) if (!times.some((t) => now - t < REQUEST_WINDOW_MS)) requestLog.delete(uuid);
+    calls.sweep(now);
     if (changed) scheduleSave();
   }
   sweep(); // nach längerer Pause gleich aufräumen
@@ -823,6 +917,8 @@ export function createFriends({ dataDir, env, verifyPlayer, HttpError, send, rea
     ["POST /v1/friends/read", handleRead],
     ["POST /v1/friends/media", handleUpload],
     ["GET /v1/friends/events", (req, res, me, url, ip) => openEvents(req, res, ip, me, url)],
+    ["POST /v1/friends/call/ticket", handleCallTicket],
+    ["POST /v1/friends/call/decline", handleCallDecline],
   ]);
 
   /** Alles unter /v1/friends. */
@@ -844,5 +940,10 @@ export function createFriends({ dataDir, env, verifyPlayer, HttpError, send, rea
     if (saveTimer) saveNow();
   }
 
-  return { route, sweep, flush };
+  /** Beim Beenden: offene Anruf-Verbindungen schließen. */
+  function close() {
+    calls.closeAll();
+  }
+
+  return { route, upgrade, sweep, flush, close };
 }

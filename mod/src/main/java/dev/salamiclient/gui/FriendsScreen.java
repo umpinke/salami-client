@@ -2,6 +2,8 @@ package dev.salamiclient.gui;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.salamiclient.SalamiClient;
+import dev.salamiclient.friends.CallMachine;
+import dev.salamiclient.friends.Calls;
 import dev.salamiclient.friends.Friends;
 import dev.salamiclient.gui.skin.Icons;
 import dev.salamiclient.gui.skin.Skin;
@@ -30,6 +32,10 @@ import java.util.UUID;
  * Freunde-Menü: links Freundesliste und offene Anfragen (oben ein Feld zum Hinzufügen per
  * Minecraft-Name), rechts der Chat mit dem gewählten Freund. Enter sendet, Tab wechselt
  * zwischen den Eingabefeldern, Esc schließt.
+ *
+ * <p>Anrufe: Hörer-Knopf an jedem Freund, der gerade anrufbar ist (und „Anrufen“ in der Kopfzeile);
+ * klingelt es oder läuft ein Gespräch, steht über dem Chat eine Karte mit Figur bzw. Kopf des Freundes
+ * und den Knöpfen Annehmen/Ablehnen bzw. Stumm, Kamera, Auflegen.
  */
 public final class FriendsScreen extends Screen {
 	private static final int PAD = 8;
@@ -39,6 +45,9 @@ public final class FriendsScreen extends Screen {
 	private static final int FIELD_H = 16;
 	private static final int NOTICE_H = 12;
 	private static final int BUBBLE_GAP = 4;
+	/** Höhe der Anruf-Karte über dem Chat. */
+	private static final int CALL_H = 56;
+	private static final int CALL_BUTTON = 14;
 	/** Grün für „online“ – auf hellen und dunklen Flächen lesbar. */
 	private static final int ONLINE = 0xFF3E9B4F;
 	private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm");
@@ -144,10 +153,80 @@ public final class FriendsScreen extends Screen {
 		return new int[] {box[2] + 3, box[1], box[2] + 3 + FIELD_H, box[3]};
 	}
 
-	/** Rechte Seite (Chat). */
+	/** Rechte Seite (Chat) – unter der Anruf-Karte, solange ein Anruf klingelt oder läuft. */
 	private int[] chatPanel() {
 		int[] f = frame();
-		return new int[] {f[0] + PAD + LIST_W + PAD, SalamiWindow.contentTop(f), f[2] - PAD, f[3] - PAD - NOTICE_H};
+		int top = SalamiWindow.contentTop(f) + (Calls.idle() ? 0 : CALL_H + 5);
+		return new int[] {f[0] + PAD + LIST_W + PAD, top, f[2] - PAD, f[3] - PAD - NOTICE_H};
+	}
+
+	/** Anruf-Karte über dem Chat (nur wenn {@code !Calls.idle()}). */
+	private int[] callCard() {
+		int[] f = frame();
+		int top = SalamiWindow.contentTop(f);
+		return new int[] {f[0] + PAD + LIST_W + PAD, top, f[2] - PAD, top + CALL_H};
+	}
+
+	private enum CallAction { ACCEPT, DECLINE, MUTE, CAMERA, HANGUP }
+
+	private record CallButton(int[] rect, CallAction action, String label, Skin.ButtonKind kind, boolean active) {}
+
+	/** Knöpfe der Anruf-Karte passend zum Zustand, rechts unten in der Karte. */
+	private List<CallButton> callButtons() {
+		List<CallButton> result = new ArrayList<>();
+		CallMachine.Phase phase = Calls.phase();
+		if (phase == CallMachine.Phase.IDLE) {
+			return result;
+		}
+		List<CallAction> actions = switch (phase) {
+			case INCOMING -> List.of(CallAction.ACCEPT, CallAction.DECLINE);
+			case CONNECTED -> List.of(CallAction.MUTE, CallAction.CAMERA, CallAction.HANGUP);
+			default -> List.of(CallAction.HANGUP);
+		};
+		int[] c = callCard();
+		int available = c[2] - c[0] - CALL_H - 4;
+		int[] widths = new int[actions.size()];
+		String[] labels = new String[actions.size()];
+		int total = 0;
+		for (int i = 0; i < widths.length; i++) {
+			labels[i] = I18n.get(switch (actions.get(i)) {
+				case ACCEPT -> "salami.calls.accept";
+				case DECLINE -> "salami.calls.decline";
+				case MUTE -> Calls.muted() ? "salami.calls.unmute" : "salami.calls.mute";
+				case CAMERA -> Calls.cameraOn() ? "salami.calls.camera_off" : "salami.calls.camera_on";
+				case HANGUP -> "salami.calls.hangup";
+			});
+			widths[i] = font.width(labels[i]) + 12;
+			total += widths[i] + (i > 0 ? 4 : 0);
+		}
+		float shrink = total > available && total > 0 ? Math.max(0.4f, available / (float) total) : 1f;
+		int x = c[2] - 4;
+		for (int i = widths.length - 1; i >= 0; i--) {
+			int w = Math.round(widths[i] * shrink);
+			CallAction action = actions.get(i);
+			Skin.ButtonKind kind = switch (action) {
+				case ACCEPT -> Skin.ButtonKind.PRIMARY;
+				case DECLINE, HANGUP -> Skin.ButtonKind.DANGER;
+				default -> Skin.ButtonKind.SECONDARY;
+			};
+			boolean active = action == CallAction.MUTE && Calls.muted() || action == CallAction.CAMERA && Calls.cameraOn();
+			result.add(new CallButton(new int[] {x - w, c[3] - 20, x, c[3] - 5}, action, labels[i], kind, active));
+			x -= w + Math.round(4 * shrink);
+		}
+		return result;
+	}
+
+	/** Hörer-Knopf in der Zeile eines Freundes – {x0, x1}. */
+	private int[] rowCallButton() {
+		int[] a = listArea();
+		return new int[] {a[2] - CALL_BUTTON - 2, a[2] - 2};
+	}
+
+	/** „Anrufen“ in der Kopfzeile des Chats, links neben „Entfernen“. */
+	private int[] headerCallButton() {
+		int[] remove = removeButton();
+		int w = font.width(I18n.get("salami.calls.call")) + 10;
+		return new int[] {remove[0] - 4 - w, remove[1], remove[0] - 4, remove[3]};
 	}
 
 	private int[] chatHeader() {
@@ -282,14 +361,61 @@ public final class FriendsScreen extends Screen {
 		for (int y = SalamiWindow.contentTop(f); y < f[3] - PAD - NOTICE_H; y += 2) {
 			g.fill(sepX, y, sepX + 1, y + 1, ink.line());
 		}
+		renderCall(g, skin, mx, my);
 		renderChat(g, skin, mx, my);
 
 		Component notice = Friends.notice();
+		boolean callNotice = notice == null && Calls.notice() != null;
+		if (callNotice) {
+			notice = Calls.notice();
+		}
 		if (notice != null) {
 			TextFit.draw(g, font, notice.getString(), f[0] + PAD, f[3] - PAD - 8, f[2] - f[0] - 2 * PAD,
-				Friends.noticeIsError() ? ink.warning() : ink.dim());
+				!callNotice && Friends.noticeIsError() ? ink.warning() : ink.dim());
 		}
 		g.pose().popMatrix();
+	}
+
+	/** Karte des klingelnden Anrufs bzw. laufenden Gesprächs. */
+	private void renderCall(GuiGraphics g, Skin skin, int mx, int my) {
+		CallMachine.Phase phase = Calls.phase();
+		if (phase == CallMachine.Phase.IDLE) {
+			return;
+		}
+		Skin.Ink card = skin.ink(Skin.Surface.CARD);
+		int[] c = callCard();
+		skin.surface(g, Skin.Surface.CARD, c[0], c[1], c[2] - c[0], c[3] - c[1]);
+		boolean connected = phase == CallMachine.Phase.CONNECTED;
+		int tileW = CALL_H - 16;
+		CallOverlay.tile(g, c[0] + 5, c[1] + 5, tileW, CALL_H - 10, Calls.peer(), connected && Calls.peerCameraOn(), card.line());
+		int tx = c[0] + 5 + tileW + 7;
+		int textW = c[2] - tx - 5;
+		skin.heading(g, font, GuiDraw.ellipsize(font, Calls.peerName(), textW), tx, c[1] + 6, card.text(), 1f);
+		String status = switch (phase) {
+			case INCOMING -> I18n.get("salami.calls.status.incoming");
+			case DIALING, RINGING -> I18n.get("salami.calls.status.calling");
+			case ANSWERING -> I18n.get("salami.calls.status.connecting");
+			default -> CallOverlay.duration(Calls.seconds());
+		};
+		TextFit.draw(g, font, status, tx, c[1] + 18, textW, connected ? CallOverlay.LIVE : card.dim());
+		if (connected) {
+			// Anzeigen: eigenes Mikrofon, eigene Kamera, der andere stumm, kein Mikrofon gefunden
+			int ix = tx + Math.min(textW, font.width(status)) + 6;
+			CallOverlay.microphone(g, ix, c[1] + 18, Calls.muted() || Calls.microphoneMissing(), Calls.muted() ? card.warning() : card.dim(), card.warning());
+			ix += 11;
+			if (Calls.cameraOn()) {
+				CallOverlay.camera(g, ix, c[1] + 18, CallOverlay.LIVE);
+				ix += 11;
+			}
+			if (Calls.peerMuted()) {
+				TextFit.draw(g, font, I18n.get("salami.calls.peer_muted"), ix, c[1] + 18, c[2] - ix - 5, card.dim());
+			}
+		}
+		for (CallButton button : callButtons()) {
+			int[] r = button.rect();
+			skin.button(g, font, r[0], r[1], r[2] - r[0], r[3] - r[1], button.label(), button.kind(),
+				button.active() ? Skin.UiState.PRESSED : SalamiWindow.state(r, mx, my));
+		}
 	}
 
 	private String statusLabel() {
@@ -361,9 +487,18 @@ public final class FriendsScreen extends Screen {
 			g.fill(a[0] + 6, y + 7, a[0] + 10, y + 11, friend.online() ? ONLINE : ink.line());
 			int unread = Friends.unread(friend.uuid());
 			int nameRight = a[2] - 4;
+			if (Calls.canCall(friend)) {
+				int[] call = rowCallButton();
+				int[] r = {call[0], y + 2, call[1], y + ROW - 2};
+				Skin.UiState state = hovered ? SalamiWindow.state(r, mx, my) : Skin.UiState.NORMAL;
+				skin.iconButton(g, r[0], r[1], r[2] - r[0], Skin.ButtonKind.SECONDARY, state);
+				CallOverlay.phone(g, r[0] + (r[2] - r[0] - 7) / 2, r[1] + (r[3] - r[1] - 7) / 2,
+					state == Skin.UiState.HOVER ? skin.buttonInk(Skin.ButtonKind.SECONDARY, state) : ONLINE);
+				nameRight = call[0] - 3;
+			}
 			if (unread > 0) {
 				String badge = unread > 99 ? "99+" : String.valueOf(unread);
-				skin.badge(g, font, a[2] - 3, y + 4, badge);
+				skin.badge(g, font, nameRight + 1, y + 4, badge);
 				nameRight -= Math.max(10, font.width(badge) + 6) + 3;
 			}
 			TextFit.draw(g, font, friend.name(), a[0] + 14, y + 5, nameRight - a[0] - 14, friend.online() || isSelected ? ink.text() : ink.dim());
@@ -409,7 +544,14 @@ public final class FriendsScreen extends Screen {
 		String state = I18n.get(friend.online() ? "salami.friends.online" : "salami.friends.offline");
 		int stateX = h[0] + 14 + skin.headingWidth(font, friend.name(), 1f);
 		int[] remove = removeButton();
-		TextFit.draw(g, font, state, stateX, h[1] + 4, remove[0] - 4 - stateX, friend.online() ? ONLINE : ink.dim());
+		int stateRight = remove[0] - 4;
+		if (Calls.canCall(friend)) {
+			int[] call = headerCallButton();
+			skin.button(g, font, call[0], call[1], call[2] - call[0], call[3] - call[1], I18n.get("salami.calls.call"), Skin.ButtonKind.PRIMARY,
+				SalamiWindow.state(call, mx, my));
+			stateRight = call[0] - 4;
+		}
+		TextFit.draw(g, font, state, stateX, h[1] + 4, stateRight - stateX, friend.online() ? ONLINE : ink.dim());
 		boolean confirming = isConfirming();
 		skin.button(g, font, remove[0], remove[1], remove[2] - remove[0], remove[3] - remove[1],
 			I18n.get(confirming ? "salami.friends.remove_confirm" : "salami.friends.remove"), Skin.ButtonKind.DANGER,
@@ -571,6 +713,18 @@ public final class FriendsScreen extends Screen {
 		if (clickList(x, y)) {
 			return true;
 		}
+		for (CallButton button : callButtons()) {
+			if (inside(button.rect(), x, y)) {
+				switch (button.action()) {
+					case ACCEPT -> Calls.accept();
+					case DECLINE -> Calls.decline();
+					case MUTE -> Calls.toggleMute();
+					case CAMERA -> Calls.toggleCamera();
+					case HANGUP -> Calls.hangup();
+				}
+				return true;
+			}
+		}
 		Friends.Friend friend = selected != null ? Friends.friend(selected) : null;
 		if (friend == null) {
 			if (Friends.status() == Friends.Status.OFF && inside(enableButton(), x, y)) {
@@ -579,6 +733,10 @@ public final class FriendsScreen extends Screen {
 					SalamiClient.get().modules().setEnabled(module, true);
 				}
 			}
+			return true;
+		}
+		if (Calls.canCall(friend) && inside(headerCallButton(), x, y)) {
+			Calls.call(friend.uuid());
 			return true;
 		}
 		if (inside(removeButton(), x, y)) {
@@ -620,6 +778,10 @@ public final class FriendsScreen extends Screen {
 					Friends.deny(request.uuid());
 				}
 			} else if (entry.friend() != null) {
+				int[] call = rowCallButton();
+				if (Calls.canCall(entry.friend()) && x >= call[0] && x < call[1]) {
+					Calls.call(entry.friend().uuid());
+				}
 				select(entry.friend().uuid());
 			}
 			return true;

@@ -144,5 +144,9 @@ tauri-plugin-deep-link = "2"
 tauri-plugin-cli = "2"
 tauri = { version = "2.9.5", features = [ "tray-icon" ] }
 
+# Salami: Mikrofon-Freigabe für Anrufe im WebKitGTK-Fenster (dieselbe Version, die wry mitbringt)
+[target.'cfg(target_os = "linux")'.dependencies]
+webkit2gtk = "2.0"
+
 [target.'cfg(target_os = "macos")'.dependencies]
 salami-capture = { path = "crates/salami-capture" }

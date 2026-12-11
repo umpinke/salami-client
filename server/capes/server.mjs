@@ -101,6 +101,11 @@
  *   POST /v1/friends/read {"with"}                  → {"ok":true}
  *   GET  /v1/friends/events                         → Server-Sent Events, eine Zeile pro Ereignis:
  *        data: {"type":"ready"|"presence"|"message"|"request"|"friends"|"removed", …}
+ * Anrufe unter Freunden (calls.mjs, Vertrag in docs/CALLS.md):
+ *   GET  /v1/friends/call (Upgrade: websocket)      → WebSocket: auth, call/answer, Ton und Haltung durchreichen
+ *   POST /v1/friends/call/ticket                    → {"ticket"}   30 s, einmal benutzbar, statt des Tokens
+ *   POST /v1/friends/call/decline {"callId"}        → {"ok":true}
+ *   GET  /v1/friends/events?calls=1                 → zusätzlich {"type":"call", …} und "callable" in presence
  * Admins (Authorization: Bearer <token>, siehe ADMIN_TOKENS):
  *   GET  /admin/                                    → Prüf-Webseite
  *   GET  /v1/admin/me                               → {"name":"…"}
@@ -120,6 +125,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { BUDDY_PLACES, parseBuddyCatalog } from "./buddies.mjs";
 import { parseCatalog } from "./emotes.mjs";
+import { refuseUpgrade } from "./calls.mjs";
 import { createFriends } from "./friends.mjs";
 import { parseHatCatalog } from "./hats.mjs";
 import { ipBucket, Slots } from "./limits.mjs";
@@ -1008,6 +1014,27 @@ const streams = new Map();
 const streamsPerIp = new Map();
 /** Offene Verbindungen ohne Anmeldung (kind "capes") */
 let anonStreams = 0;
+/** Offene Anruf-Verbindungen (WebSocket, calls.mjs) – zählen in MAX_STREAMS und MAX_STREAMS_PER_IP mit */
+let socketStreams = 0;
+
+/**
+ * Platz für eine Anruf-Verbindung (WebSocket) in denselben Grenzen wie die Live-Verbindungen.
+ * → Freigabe-Funktion (mehrfacher Aufruf schadet nicht) oder null, wenn voll.
+ */
+function reserveSocket(ip) {
+  if (streams.size + socketStreams >= MAX_STREAMS || (streamsPerIp.get(ip) ?? 0) >= MAX_STREAMS_PER_IP) return null;
+  socketStreams += 1;
+  streamsPerIp.set(ip, (streamsPerIp.get(ip) ?? 0) + 1);
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+    socketStreams -= 1;
+    const left = (streamsPerIp.get(ip) ?? 1) - 1;
+    if (left > 0) streamsPerIp.set(ip, left);
+    else streamsPerIp.delete(ip);
+  };
+}
 
 /**
  * Öffnet eine Live-Verbindung. MAX_STREAMS und MAX_STREAMS_PER_IP gelten für Cape- und Freunde-Verbindungen
@@ -1017,7 +1044,7 @@ let anonStreams = 0;
 function openStream(req, res, ip, kind, onClose) {
   const anonymous = kind === "capes";
   if (
-    streams.size >= MAX_STREAMS ||
+    streams.size + socketStreams >= MAX_STREAMS ||
     (anonymous && anonStreams >= MAX_ANON_STREAMS) ||
     (streamsPerIp.get(ip) ?? 0) >= MAX_STREAMS_PER_IP
   ) {
@@ -1497,6 +1524,7 @@ const friends = createFriends({
   readJson,
   rateLimited,
   openStream,
+  reserveSocket,
   apiRatePerMinute: RATE_PER_MINUTE,
   maxBody: MAX_SMALL_BODY,
 });
@@ -1511,6 +1539,19 @@ const server = createServer((req, res) => {
     console.error("[salami-capes] Fehler:", e);
     send(res, 500, { error: "interner Fehler" });
   });
+});
+
+// Anrufe unter Freunden laufen über einen WebSocket (calls.mjs); alles andere mit „Upgrade“ gibt es nicht.
+server.on("upgrade", (req, socket, head) => {
+  socket.on("error", () => {});
+  try {
+    const url = new URL(req.url ?? "/", "http://localhost");
+    if (url.pathname !== "/v1/friends/call") return refuseUpgrade(socket, 404, "nicht gefunden");
+    friends.upgrade(req, socket, head, ipBucket(clientIp(req)));
+  } catch (e) {
+    console.error("[salami-capes] Fehler beim Upgrade:", e);
+    socket.destroy();
+  }
 });
 
 // Clips im Freunde-Chat sind bis zu 50 MB groß und brauchen bei langsamer Leitung ein paar Minuten;
@@ -1534,6 +1575,7 @@ for (const signal of ["SIGINT", "SIGTERM"]) {
   process.on(signal, () => {
     if (saveTimer) saveNow();
     friends.flush();
+    friends.close();
     for (const res of streams.keys()) res.end();
     server.close(() => process.exit(0));
     setTimeout(() => process.exit(0), 2_000).unref();

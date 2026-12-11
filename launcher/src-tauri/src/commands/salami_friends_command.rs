@@ -89,3 +89,24 @@ pub async fn salami_friends_send_file(
 pub async fn salami_friends_media(id: String, mime: String) -> CommandResult<String> {
     Ok(salami_friends::media_file(&id, &mime).await?.display().to_string())
 }
+
+/// „Anrufe annehmen“ an oder aus (siehe `docs/CALLS.md`).
+#[tauri::command]
+pub async fn salami_friends_set_accept_calls(accept: bool) -> CommandResult<FriendsState> {
+    info!("Friend calls {}", if accept { "accepted" } else { "not accepted" });
+    salami_friends::set_accept_calls(accept)?;
+    Ok(salami_friends::state().await)
+}
+
+/// Einmal-Ticket und Adresse für den Anruf-WebSocket: `{ ticket, url }`. Das Token bleibt im Backend.
+#[tauri::command]
+pub async fn salami_friends_call_ticket() -> CommandResult<Value> {
+    Ok(salami_friends::call_ticket().await?)
+}
+
+/// Klingelnden Anruf ablehnen.
+#[tauri::command]
+pub async fn salami_friends_call_decline(call_id: String) -> CommandResult<()> {
+    salami_friends::call_decline(&call_id).await?;
+    Ok(())
+}

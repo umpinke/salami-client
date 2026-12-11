@@ -49,6 +49,23 @@ Live-Ereignisse auf `/v1/friends/events` (Token in der `Authorization`-Kopfzeile
 | `{"type":"request","uuid","name"}` | neue Freundesanfrage an mich |
 | `{"type":"friends","uuid","name","online","status"}` | Freundschaft beginnt – an beide, `uuid`/`name`/`online` sind jeweils der andere |
 | `{"type":"removed","uuid"}` | der andere hat die Freundschaft beendet, meine Anfrage abgelehnt oder seine zurückgezogen |
+| `{"type":"call","state":"ringing"\|"ended", …}` | nur auf Verbindungen mit `calls=1`, siehe [Anrufe unter Freunden](#anrufe-unter-freunden) |
+
+## Anrufe unter Freunden
+
+Freunde können sich anrufen – im Spiel und im Launcher. Die „Kamera“ überträgt kein Bild, sondern nur die Haltung der eigenen Minecraft-Figur. Der verbindliche Vertrag für Server, Mod und Launcher steht in [`docs/CALLS.md`](../../docs/CALLS.md); hier steht, was der Server daraus macht. Der Code steckt in `calls.mjs` (WebSocket nach RFC 6455 von Hand, ohne npm), eingebunden über `friends.mjs`.
+
+- **Nur vermitteln**: Der Server prüft, wer wen anrufen darf (nur Freunde, nur 1:1, ein Anruf pro Spieler), lässt es klingeln und reicht danach Ton (Binär-Frames) und Haltung (`cam`, `pose`, `mute`) unverändert an den anderen weiter. Er speichert und protokolliert davon nichts – auch nicht, dass ein Anruf stattfand. Alles lebt nur im Speicher; ein Neustart beendet laufende Anrufe (Schluss-Code 1001).
+- **Fähigkeit anmelden**: `GET /v1/friends/events?calls=1` (auch zusammen mit `client=launcher`). Nur solche Verbindungen bekommen `call`-Ereignisse, und nur sie sehen in `presence` das Feld `"callable"`. Ändert sich bei einem Freund nur `callable` (seine `calls=1`-Verbindung geht auf oder zu), kommt ein `presence`-Ereignis nur an `calls=1`-Verbindungen. Clients ohne `calls=1` sehen auf der Live-Verbindung nichts Neues. `GET /v1/friends` trägt `callable` immer (online und mindestens eine Verbindung mit `calls=1`).
+- **Ablauf**: WebSocket `GET /v1/friends/call` öffnen, als Erstes `{"type":"auth","token"}` oder `{"type":"auth","ticket"}` schicken → `{"type":"ready","uuid","name"}`. Das Ticket kommt von `POST /v1/friends/call/ticket` (30 s gültig, einmal benutzbar, höchstens 5 offene pro Spieler) – für den Launcher, dessen Token nicht ins Webview soll. Dann `{"type":"call","to":"<uuid>"}` (Anrufer) oder `{"type":"answer","callId"}` (Angerufener, nachdem es per SSE geklingelt hat). Ablehnen ohne WebSocket: `POST /v1/friends/call/decline`.
+- **Nach jedem `ended` schließt der Server die Verbindung** (Code 1000) – auch wenn ein Anruf gar nicht erst klingelt (`busy`, `offline` …). Für einen neuen Versuch öffnet der Client einen neuen WebSocket. Wer selbst auflegt (`hangup` oder Close-Frame), bekommt kein `ended`, nur den Schluss. `ended` trägt `callId`, sobald es eine gibt.
+- **SSE beim Angerufenen** (alle seine `calls=1`-Verbindungen): `ringing` beim Anruf, `ended` mit `answered` (auch an das Gerät, das angenommen hat – es ignoriert das), `declined`, `canceled`, `timeout` oder `removed`. Nach dem Annehmen kommt kein weiteres SSE-Ereignis. Verbindet sich ein Gerät mit `calls=1`, während es klingelt, bekommt es das `ringing` nachgereicht.
+- **Gründe**: `self`, `not_friends` (auch bei ungültiger `to`), `offline`, `unavailable`, `busy`, `rate` – in dieser Reihenfolge geprüft; gezählt für `rate` wird nur, was wirklich klingelt. `timeout` nach 30 s Klingeln, `canceled` wenn der Anrufer beim Klingeln auflegt oder verschwindet, `declined`, `hangup` (Nachricht `hangup` oder Close-Frame), `peer_lost` (Verbindung abgerissen, Protokollfehler oder 45 s keine Antwort auf Pings), `removed` (einer beendet die Freundschaft), `limit` (2 Stunden). Ein `answer` mit unbekannter, fremder oder schon erledigter `callId` bekommt `ended` mit `canceled`.
+- **Grenzen**: Text-Frames höchstens 512 Byte und 30 pro Sekunde, Binär-Frames höchstens 1500 Byte und 70 pro Sekunde – zu viele fallen still weg (ab 2000 verworfenen in einer Sekunde: Schluss mit 1008), zu große beenden die Verbindung (1009). Staut es sich beim Empfänger (langsame Leitung), fallen Ton und Haltung für ihn weg statt sich im Speicher zu sammeln. Frames vom Client müssen maskiert sein (sonst 1002); zerteilte Nachrichten (FIN = 0 oder Fortsetzungs-Frames) werden abgelehnt (1003) – alle Nachrichten sind klein, kein Client muss sie zerteilen. Erweiterungen (`permessage-deflate`) bestätigt der Server nie. Höchstens 3 Anruf-Verbindungen pro Spieler (sonst 4429). Anruf-Verbindungen zählen zu `MAX_STREAMS` und `MAX_STREAMS_PER_IP` wie die Live-Verbindungen (voll: `503` statt Upgrade) und zu `FRIENDS_RATE_PER_MINUTE` (`429`).
+- **Zeiten**: 5 s für die Anmeldung (sonst 4401; ein falsches Token oder Ticket schließt sofort mit 4401), danach 60 s für `call` oder `answer` (sonst 4408). Der Server pingt alle 20 s; kommt 45 s lang gar nichts vom Client (kein Pong, kein Frame), gilt er als weg.
+- **Schluss-Codes**: 1000 normal, 1001 Server startet neu, 1002 Protokollfehler, 1003 zerteilte Nachricht, 1007 kein UTF-8, 1008 Flut, 1009 Frame zu groß, 4401 nicht angemeldet, 4408 kein Anruf begonnen, 4429 zu viele Verbindungen.
+- **Datenschutz**: Ton und Haltung laufen über diesen Server zum Freund und werden nicht gespeichert; das Mikrofon öffnet der Client erst im angenommenen Anruf. Vor einem Release gehört ein Satz dazu in die Datenschutzinfo der Website (wie bei Freunde und Chat).
+- **nginx**: WebSockets brauchen `proxy_http_version 1.1` und die Kopfzeilen `Upgrade`/`Connection`. Der bestehende `location /capes/`-Block setzt `Connection ""` (richtig für die Live-Verbindungen) und reicht deshalb kein Upgrade durch – für Anrufe kommt ein eigener Block dazu, siehe [Einrichten](#einrichten-linux-server-mit-systemd), Schritt 5. Ohne ihn antwortet der Server auf `/capes/v1/friends/call` mit 404 (normale Anfrage statt Upgrade) und Anrufe kommen nie zustande.
 
 ## Einrichten (Linux-Server mit systemd)
 
@@ -104,13 +121,28 @@ Live-Ereignisse auf `/v1/friends/events` (Token in der `Authorization`-Kopfzeile
        proxy_http_version 1.1;
        proxy_set_header Connection "";
    }
+
+   # Anrufe unter Freunden: WebSocket, braucht HTTP/1.1 und die Upgrade-Kopfzeilen.
+   # Genauer Treffer, hat deshalb Vorrang vor „location /capes/“.
+   location = /capes/v1/friends/call {
+       proxy_pass http://127.0.0.1:8788/v1/friends/call;
+       proxy_set_header Host $host;
+       proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+       proxy_http_version 1.1;
+       proxy_set_header Upgrade $http_upgrade;
+       proxy_set_header Connection "upgrade";
+       proxy_buffering off;
+       # Der Server pingt alle 20 s, die Verbindung ist also nie so lange still
+       proxy_read_timeout 120s;
+       proxy_send_timeout 120s;
+   }
    ```
 
    Dann `sudo nginx -t && sudo systemctl reload nginx` und prüfen: `curl https://salami-client-zaehler.umpinke.de/capes/health` muss `ok` liefern, `curl -N https://salami-client-zaehler.umpinke.de/capes/v1/capes/events` muss offen bleiben und `: verbunden` zeigen.
 
 6. **Adresse in den Launcher eintragen**: `CAPE_SERVER_URL` in `launcher/src-tauri/src/branding.rs`. Der Launcher gibt sie beim Spielstart als `-Dsalami.capes.url` an salami-core weiter. Danach ein Update veröffentlichen.
 
-Logs: `journalctl -u salami-capes -f`. Nach einem Update der Dateien: `sudo systemctl restart salami-capes`. Zum Dienst gehören alle `.mjs`-Dateien aus `server/capes` (`server.mjs`, `friends.mjs`, `limits.mjs`, `png.mjs`, `catalog.mjs`, `emotes.mjs`, `hats.mjs`, `buddies.mjs`, `official.mjs`) – fehlt eine, startet er nicht. Dazu kommen die Kataloge `emotes.json`, `hats.json`, `buddies.json`, `official-capes.json` und der Ordner `official-capes/` (Schritt 2); ohne einen Katalog gibt es die Emotes, Hüte, Buddys oder offiziellen Capes einfach nicht. Die Daten liegen in `/var/lib/salami-capes` (`capes.json`, `friends.json` und `images/`) – diesen Ordner ins Backup aufnehmen.
+Logs: `journalctl -u salami-capes -f`. Nach einem Update der Dateien: `sudo systemctl restart salami-capes`. Zum Dienst gehören alle `.mjs`-Dateien aus `server/capes` (`server.mjs`, `friends.mjs`, `calls.mjs`, `limits.mjs`, `png.mjs`, `catalog.mjs`, `emotes.mjs`, `hats.mjs`, `buddies.mjs`, `official.mjs`) – fehlt eine, startet er nicht. Dazu kommen die Kataloge `emotes.json`, `hats.json`, `buddies.json`, `official-capes.json` und der Ordner `official-capes/` (Schritt 2); ohne einen Katalog gibt es die Emotes, Hüte, Buddys oder offiziellen Capes einfach nicht. Die Daten liegen in `/var/lib/salami-capes` (`capes.json`, `friends.json` und `images/`) – diesen Ordner ins Backup aufnehmen.
 
 ## Capes prüfen
 
@@ -302,6 +334,13 @@ Verstößt ein freigegebenes Cape doch dagegen und jemand meldet es: schnell pr�
 | `FRIENDS_MAX_UPLOADS` | `32` | Gleichzeitige Uploads von Bildern und Clips insgesamt |
 | `FRIENDS_MAX_UPLOADS_PER_PLAYER` | `2` | Davon pro Spieler |
 | `FRIENDS_UPLOAD_IDLE_MS` | `30000` | Kommt so lange kein Byte eines Uploads, wird er abgebrochen |
+| `FRIENDS_CALLS_PER_MINUTE` | `6` | Anrufe pro Spieler und Minute (gezählt wird, was klingelt), danach `rate` |
+| `FRIENDS_CALL_RING_MS` | `30000` | So lange (ms) klingelt ein Anruf, danach `timeout` |
+| `FRIENDS_CALL_MAX_MS` | `7200000` | Längster Anruf (ms), danach `limit` |
+| `FRIENDS_CALL_AUTH_MS` | `5000` | So lange (ms) hat eine Anruf-Verbindung für die Anmeldung |
+| `FRIENDS_CALL_IDLE_MS` | `60000` | So lange (ms) darf eine angemeldete Anruf-Verbindung ohne `call`/`answer` offen sein |
+| `FRIENDS_CALL_PING_MS` | `20000` | Abstand (ms) der WebSocket-Pings |
+| `FRIENDS_CALL_PONG_MS` | `45000` | Kommt so lange (ms) nichts vom Client, gilt er als weg |
 
 ## Testen
 
@@ -309,7 +348,7 @@ Verstößt ein freigegebenes Cape doch dagegen und jemand meldet es: schnell pr�
 node --test server/capes/*test.mjs
 ```
 
-Startet den Server mit einem nachgebauten Mojang-Dienst und prüft Anmeldung, Warteschlange, Freigabe, Galerie, Meldungen, PNG-Prüfung und Admin-Sperre (`test.mjs`) sowie Freunde, Nachrichten und Live-Ereignisse (`friends.test.mjs`). `limits.test.mjs` startet für jeden Test einen eigenen Server mit kleinen Grenzen und prüft den Schutz gegen Überlastung: Challenges pro IP und /64, große Anfragen (Kopfzeilen-Anmeldung, Plätze, Zeitlimit), Emote-Anmeldungen pro Spieler, Platz für Freunde-Verbindungen, Sperrfrist für Freundesanfragen, hängende Uploads, Speichern bei voller Platte und den Online-Zähler. Einen Ordner (`node --test server/capes/`) nimmt Node 22+ nicht mehr an, daher das Muster.
+Startet den Server mit einem nachgebauten Mojang-Dienst und prüft Anmeldung, Warteschlange, Freigabe, Galerie, Meldungen, PNG-Prüfung und Admin-Sperre (`test.mjs`) sowie Freunde, Nachrichten und Live-Ereignisse (`friends.test.mjs`). `calls.test.mjs` prüft die Anrufe mit einem eigenen kleinen WebSocket-Client: Handshake, Anmeldung mit Token und Ticket, den ganzen Ablauf, alle `ended`-Gründe, dass Ton Byte für Byte unverändert ankommt, kaputte Frames (unmaskiert, zerteilt, zu groß), Raten und Verbindungsgrenzen; für kurze Zeiten (Klingeln, 2-h-Limit, Ping) startet es eigene Server. `limits.test.mjs` startet für jeden Test einen eigenen Server mit kleinen Grenzen und prüft den Schutz gegen Überlastung: Challenges pro IP und /64, große Anfragen (Kopfzeilen-Anmeldung, Plätze, Zeitlimit), Emote-Anmeldungen pro Spieler, Platz für Freunde-Verbindungen, Sperrfrist für Freundesanfragen, hängende Uploads, Speichern bei voller Platte und den Online-Zähler. Einen Ordner (`node --test server/capes/`) nimmt Node 22+ nicht mehr an, daher das Muster.
 
 ## API
 
@@ -340,7 +379,7 @@ Freunde und Chat: alle Antworten JSON, Fehler als `{"error":"…"}` (für Spiele
 | Anfrage | Antwort |
 |---|---|
 | `POST /v1/friends/session` mit `{"name","serverId"}` | `{"token","uuid","name"}` – Anmeldung wie bei `PUT /v1/capes/me` (400/401/503 wie dort), Token 30 Tage gültig |
-| `GET /v1/friends` | `{"me":{"uuid","name"},"friends":[{"uuid","name","online","since"}],"incoming":[{"uuid","name","at"}],"outgoing":[{"uuid","name","at"}],"unread":{"<uuid>":3}}` – Freunde online zuerst, dann nach Namen; Anfragen neueste zuerst; `unread` nur Freunde mit mindestens einer ungelesenen Nachricht |
+| `GET /v1/friends` | `{"me":{"uuid","name"},"friends":[{"uuid","name","online","status","callable","since"}],"incoming":[{"uuid","name","at"}],"outgoing":[{"uuid","name","at"}],"unread":{"<uuid>":3}}` – Freunde online zuerst, dann nach Namen; Anfragen neueste zuerst; `unread` nur Freunde mit mindestens einer ungelesenen Nachricht |
 | `POST /v1/friends/request` mit `{"name"}` | `{"status":"requested","uuid","name"}`, oder `{"status":"friends","uuid","name"}`, wenn der andere mich schon angefragt hatte. Nochmal anfragen: wieder `requested`. 400 Name ungültig oder man selbst, 404 `"<name> nutzt den Salami Client nicht oder war noch nie online"`, 409 schon befreundet oder Freundesliste voll, 429 zu viele offene Anfragen, denselben Spieler vor weniger als 10 Minuten neu angefragt oder mehr als 30 neue Anfragen in einer Stunde |
 | `POST /v1/friends/accept` mit `{"uuid"}` | `{"status":"friends","uuid","name"}` – 404 ohne offene Anfrage von `uuid` (schon befreundet: auch 200), 409 Freundesliste voll |
 | `POST /v1/friends/deny` mit `{"uuid"}` | `{"status":"none"}` – Anfrage von `uuid` ablehnen oder eigene an `uuid` zurückziehen, auch wenn es keine (mehr) gibt. Sind beide schon befreundet, ändert `deny` nichts und antwortet `{"status":"friends","uuid","name"}` – beenden geht nur mit `remove` |
@@ -349,3 +388,7 @@ Freunde und Chat: alle Antworten JSON, Fehler als `{"error":"…"}` (für Spiele
 | `POST /v1/friends/messages` mit `{"to","text"}` | `{"message":{"id","from","to","text","at"}}` – `id`: 12 Hex-Zeichen, eindeutig und aufsteigend. 400 leer oder zu lang, 403 keine Freunde, 429 `"zu schnell, kurz warten"` |
 | `POST /v1/friends/read` mit `{"with"}` | `{"ok":true}` – meine Ungelesenen von `with` auf 0 |
 | `GET /v1/friends/events` | Server-Sent Events, siehe [Freunde und Chat](#freunde-und-chat). 503 `"zu viele Verbindungen"` ab der sechsten pro Spieler oder über `MAX_STREAMS`/`MAX_STREAMS_PER_IP` |
+| `GET /v1/friends/events?calls=1` | wie oben, zusätzlich `call`-Ereignisse und `callable` in `presence` – siehe [Anrufe unter Freunden](#anrufe-unter-freunden) |
+| `GET /v1/friends/call` mit `Upgrade: websocket` | WebSocket für einen Anruf (Anmeldung als erste Nachricht, nicht per Kopfzeile). `400` kein gültiger Handshake, `426` nicht Version 13, `429` zu viele Anfragen, `503` `"zu viele Verbindungen"`; ohne Upgrade `404` |
+| `POST /v1/friends/call/ticket` | `{"ticket"}` – einmal benutzbar, 30 s gültig, für `{"type":"auth","ticket"}` am WebSocket |
+| `POST /v1/friends/call/decline` mit `{"callId"}` | `{"ok":true}` – klingelnden Anruf an mich ablehnen; auch `ok`, wenn es ihn nicht (mehr) gibt. 400 `callId` fehlt oder ist keine 16 Hex-Zeichen |

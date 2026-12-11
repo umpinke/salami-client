@@ -114,6 +114,10 @@ use commands::salami_friends_command::{
     salami_friends_reconnect, salami_friends_request, salami_friends_respond, salami_friends_send,
     salami_friends_send_file, salami_friends_set_enabled, salami_friends_state,
 };
+// Salami: Anrufe unter Freunden (docs/CALLS.md)
+use commands::salami_friends_command::{
+    salami_friends_call_decline, salami_friends_call_ticket, salami_friends_set_accept_calls,
+};
 
 // Import vanilla cape commands
 use commands::vanilla_cape_command::{
@@ -597,6 +601,8 @@ async fn main() {
 
             // --- Register Focus Event Listener for Discord RPC ---
             if let Some(main_window) = app.get_webview_window("main") {
+                // Salami: Mikrofon für Anrufe unter Freunden (nur Linux nötig, sonst fragt das System)
+                integrations::salami_friends::allow_microphone(&main_window);
                 let focus_app_handle = app_handle.clone();
                 main_window.listen("tauri://focus", move |_event| {
                     let _listener_app_handle = focus_app_handle.clone();
@@ -810,6 +816,9 @@ async fn main() {
             salami_friends_read,
             salami_friends_send_file,
             salami_friends_media,
+            salami_friends_set_accept_calls,
+            salami_friends_call_ticket,
+            salami_friends_call_decline,
             salami_app_status,
             salami_app_pair_code,
             salami_app_devices,

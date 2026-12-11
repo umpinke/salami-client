@@ -11,6 +11,11 @@
 //! das Asset-Protokoll, die Oberfläche kann die Datei also nicht lesen.
 //!
 //! Ausgeschaltet (Standard) passiert nichts: keine Anmeldung, keine Verbindung.
+//!
+//! Anrufe (`docs/CALLS.md`): Die Live-Verbindung meldet mit `calls=1`, dass dieser Launcher Anrufe
+//! annimmt (abschaltbar, „Anrufe annehmen“); `call`-Ereignisse gehen wie alle anderen an die
+//! Oberfläche. Den Anruf selbst (WebSocket, Ton) führt die Oberfläche – sie bekommt dafür nur ein
+//! Einmal-Ticket ([`call_ticket`]), nie das Token.
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
@@ -65,6 +70,9 @@ struct Store {
     account: Option<Uuid>,
     #[serde(default)]
     token: Option<String>,
+    /// „Anrufe annehmen“ ausgeschaltet (Standard: an, deshalb hier verneint gespeichert).
+    #[serde(default)]
+    calls_off: bool,
 }
 
 #[derive(Serialize)]
@@ -76,6 +84,8 @@ pub struct FriendsState {
     pub connected: bool,
     /// Im Launcher ist ein Minecraft-Account angemeldet.
     pub signed_in: bool,
+    /// „Anrufe annehmen“: die Live-Verbindung meldet sich mit `calls=1`.
+    pub accept_calls: bool,
 }
 
 static APP: OnceCell<AppHandle> = OnceCell::new();
@@ -337,9 +347,11 @@ pub async fn state() -> FriendsState {
         Ok(state) => matches!(state.minecraft_account_manager_v2.get_active_account().await, Ok(Some(_))),
         Err(_) => false,
     };
+    let store = load();
     FriendsState {
         available: salami_capes::server_url().is_some(),
-        enabled: load().enabled,
+        enabled: store.enabled,
+        accept_calls: !store.calls_off,
         connected: CONNECTED.load(Ordering::SeqCst),
         signed_in,
     }
@@ -366,6 +378,93 @@ pub fn set_enabled(enabled: bool) -> Result<()> {
     }
     Ok(())
 }
+
+/// „Anrufe annehmen“ an oder aus. Die Live-Verbindung wird neu aufgebaut, damit der Server es
+/// sofort weiß (Freunde sehen dann, ob man anrufbar ist).
+pub fn set_accept_calls(accept: bool) -> Result<()> {
+    let mut store = load();
+    if store.calls_off == !accept {
+        return Ok(());
+    }
+    store.calls_off = !accept;
+    save(&store)?;
+    if store.enabled {
+        connect();
+    }
+    Ok(())
+}
+
+/// Adresse des Anruf-WebSockets: dieselbe Basis wie die Freunde-API, `https` → `wss`.
+fn call_socket_url(base: &str) -> Option<String> {
+    let rest = if let Some(rest) = base.strip_prefix("https://") {
+        format!("wss://{rest}")
+    } else if let Some(rest) = base.strip_prefix("http://") {
+        format!("ws://{rest}")
+    } else {
+        return None;
+    };
+    Some(format!("{}/v1/friends/call", rest.trim_end_matches('/')))
+}
+
+/// Einmal-Ticket für den Anruf-WebSocket (30 s gültig) plus dessen Adresse. Das Token bleibt hier.
+pub async fn call_ticket() -> Result<Value> {
+    let url = call_socket_url(&base_url()?)
+        .ok_or_else(|| AppError::Other("Adresse des Freunde-Servers unbrauchbar".into()))?;
+    let body = call(Method::POST, "/v1/friends/call/ticket", &[], Some(json!({}))).await?;
+    let ticket = body
+        .get("ticket")
+        .and_then(Value::as_str)
+        .filter(|ticket| !ticket.is_empty() && ticket.len() <= 256)
+        .ok_or_else(|| AppError::Other("Antwort des Freunde-Servers unlesbar".into()))?;
+    Ok(json!({ "ticket": ticket, "url": url }))
+}
+
+/// Anruf-IDs des Servers: 16 Hex-Zeichen.
+fn is_call_id(id: &str) -> bool {
+    id.len() == 16 && id.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+}
+
+/// Klingelnden Anruf ablehnen.
+pub async fn call_decline(call_id: &str) -> Result<Value> {
+    if !is_call_id(call_id) {
+        return Err(AppError::Other("Ungültige Anruf-ID".into()));
+    }
+    call(Method::POST, "/v1/friends/call/decline", &[], Some(json!({ "callId": call_id }))).await
+}
+
+/// Linux: WebKitGTK gibt dem Fenster von sich aus kein Mikrofon. Für Anrufe wird die Tonaufnahme
+/// erlaubt (nur Ton – Kamerabilder nie; die „Kamera“ der Anrufe überträgt nur die Haltung der Figur).
+/// Windows (WebView2) und macOS (WKWebView) fragen selbst nach.
+#[cfg(target_os = "linux")]
+pub fn allow_microphone(window: &tauri::WebviewWindow) {
+    let result = window.with_webview(|webview| {
+        use webkit2gtk::glib::prelude::*;
+        use webkit2gtk::{PermissionRequestExt, SettingsExt, UserMediaPermissionRequest, WebViewExt};
+        let view = webview.inner();
+        if let Some(settings) = WebViewExt::settings(&view) {
+            settings.set_enable_media_stream(true);
+        }
+        view.connect_permission_request(|_, request| {
+            let Some(media) = request.downcast_ref::<UserMediaPermissionRequest>() else {
+                return false;
+            };
+            let audio = media.property::<bool>("is-for-audio-device");
+            let video = media.property::<bool>("is-for-video-device");
+            if audio && !video {
+                request.allow();
+            } else {
+                request.deny();
+            }
+            true
+        });
+    });
+    if let Err(e) = result {
+        warn!("[Friends] Microphone permission hook failed: {e}");
+    }
+}
+
+#[cfg(not(target_os = "linux"))]
+pub fn allow_microphone(_window: &tauri::WebviewWindow) {}
 
 /// Beim Start des Launchers: verbindet, wenn Freunde eingeschaltet sind.
 pub fn start(app: AppHandle) {
@@ -405,12 +504,13 @@ pub fn disconnect() {
 /// Hält die Live-Verbindung, bis sie abbricht oder eine neuere sie ablöst.
 async fn stream(generation: u64) -> Result<()> {
     let base = base_url()?;
+    let accept_calls = !load().calls_off;
     let mut response = None;
     for attempt in 0..2 {
         let token = token(attempt == 1).await?;
         let candidate = HTTP_CLIENT
             .get(format!("{base}/v1/friends/events"))
-            .query(&[("client", "launcher")])
+            .query(if accept_calls { &[("client", "launcher"), ("calls", "1")][..] } else { &[("client", "launcher")][..] })
             .bearer_auth(token)
             .send()
             .await
@@ -462,5 +562,38 @@ async fn stream(generation: u64) -> Result<()> {
         if buffer.len() > 1024 * 1024 {
             return Err(AppError::Other("Live-Ereignis zu groß".into()));
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn call_socket_url_follows_the_api_base() {
+        assert_eq!(
+            call_socket_url("https://example.org/capes").as_deref(),
+            Some("wss://example.org/capes/v1/friends/call")
+        );
+        assert_eq!(
+            call_socket_url("http://127.0.0.1:8788/").as_deref(),
+            Some("ws://127.0.0.1:8788/v1/friends/call")
+        );
+        assert_eq!(call_socket_url("ftp://example.org"), None);
+    }
+
+    #[test]
+    fn call_ids_are_sixteen_hex_digits() {
+        assert!(is_call_id("0123456789abcdef"));
+        assert!(!is_call_id("0123456789ABCDEF"));
+        assert!(!is_call_id("0123456789abcde"));
+        assert!(!is_call_id("0123456789abcdeg"));
+        assert!(!is_call_id("../../../../etc/x"));
+    }
+
+    #[test]
+    fn accepting_calls_is_the_default() {
+        let store: Store = serde_json::from_str(r#"{"enabled":true}"#).unwrap();
+        assert!(!store.calls_off);
     }
 }

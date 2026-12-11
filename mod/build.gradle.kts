@@ -50,6 +50,11 @@ dependencies {
 		?: sc.properties.getOrNull<String>("deps.modmenu_fallback")?.let { packModCoordinate(it, "modmenu") }
 		?: error("packs/salami-packs.json hat kein Mod Menu für Minecraft $minecraft")
 	modCompileOnly(modMenu) { isTransitive = false }
+	// Opus für Anrufe unter Freunden (docs/CALLS.md): Concentus, reines Java ohne native Dateien, steckt als
+	// Jar-in-Jar in der Mod. BSD-Lizenz (wie Opus), Text: licenses/LICENSE_concentus → in der Jar.
+	val concentus = "io.github.jaredmdobson:concentus:1.0.2"
+	implementation(concentus)
+	include(concentus)
 }
 
 // Kompatibilitätstest: alle Modrinth-Mods des Salami-Packs (Sodium, Lithium …) mitladen.
@@ -236,6 +241,8 @@ tasks.jar {
 	from(rootProject.file("../LICENSE")) {
 		rename { "LICENSE_salami-core" }
 	}
+	// eingebettete Bibliotheken
+	from(rootProject.file("licenses/LICENSE_concentus"))
 }
 
 // Name, unter dem der Launcher die Jar dieser Version erwartet (packs/salami-packs.json).

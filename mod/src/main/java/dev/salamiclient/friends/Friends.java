@@ -51,7 +51,8 @@ public final class Friends {
 		ERROR
 	}
 
-	public record Friend(UUID uuid, String name, boolean online) {}
+	/** {@code callable}: online und nimmt gerade Anrufe an (Spiel oder Launcher). */
+	public record Friend(UUID uuid, String name, boolean online, boolean callable) {}
 
 	public record Request(UUID uuid, String name, boolean incoming) {}
 
@@ -81,6 +82,8 @@ public final class Friends {
 	/** Zeitpunkt der letzten erfolgreichen Anmeldung (0 = noch keine). */
 	private static long lastLoginAt;
 	private static FriendsApi.@Nullable EventStream stream;
+	/** Ob die offene Live-Verbindung mit {@code calls=1} angemeldet ist. */
+	private static boolean streamCalls;
 	private static long streamRetryAt;
 	private static long streamRetryMs = STREAM_RETRY_MIN_MS;
 	private static long refreshAt;
@@ -177,6 +180,15 @@ public final class Friends {
 
 	// ------------------------------------------------------------------ Laufzeit
 
+	/** Für {@link Calls}: Server und Sitzung der Freunde (beides {@code null}, solange nicht angemeldet). */
+	static @Nullable FriendsApi currentApi() {
+		return api;
+	}
+
+	static @Nullable String currentToken() {
+		return token;
+	}
+
 	private static @Nullable FriendsApi api() {
 		String property = System.getProperty(FriendsApi.URL_PROPERTY);
 		if (!initialized || !Objects.equals(property, serverProperty)) {
@@ -204,6 +216,7 @@ public final class Friends {
 		}
 		FriendsModule module = FriendsModule.instance();
 		FriendsApi friendsApi = api();
+		Calls.tick(mc);
 		if (module == null || !module.isEnabled()) {
 			if (status != Status.OFF) {
 				disconnect();
@@ -260,9 +273,17 @@ public final class Friends {
 	}
 
 	private static void live(Minecraft mc, FriendsApi friendsApi, long now) {
+		FriendsModule module = FriendsModule.instance();
+		boolean calls = module != null && module.acceptCalls();
 		if (stream != null) {
 			if (now - stream.lastSeen > STREAM_SILENCE_MS) {
 				stream.close(); // meldet sich über onEnd zurück
+			} else if (calls != streamCalls && Calls.idle()) {
+				// „Anrufe annehmen“ umgeschaltet: neu anmelden, damit der Server es weiß
+				FriendsApi.EventStream closing = stream;
+				stream = null;
+				streamRetryAt = 0;
+				closing.close();
 			}
 			return;
 		}
@@ -271,10 +292,11 @@ public final class Friends {
 		}
 		FriendsApi.EventStream opened = new FriendsApi.EventStream();
 		stream = opened;
+		streamCalls = calls;
 		if (status != Status.ERROR) {
 			status = Status.CONNECTING;
 		}
-		friendsApi.events(token, opened,
+		friendsApi.events(token, calls, opened,
 			event -> mc.execute(() -> {
 				if (stream == opened) {
 					onEvent(mc, event);
@@ -353,6 +375,7 @@ public final class Friends {
 			stream = null;
 			closing.close();
 		}
+		Calls.reset();
 		friends = List.of();
 		requests = List.of();
 		unread.clear();
@@ -406,7 +429,7 @@ public final class Friends {
 			me = overview.me();
 			List<Friend> list = new ArrayList<>();
 			for (FriendsApi.Friend friend : overview.friends()) {
-				list.add(new Friend(friend.uuid(), friend.name(), friend.online()));
+				list.add(new Friend(friend.uuid(), friend.name(), friend.online(), friend.callable()));
 			}
 			list.sort(FRIEND_ORDER);
 			friends = List.copyOf(list);
@@ -448,17 +471,19 @@ public final class Friends {
 					refresh(mc);
 					return;
 				}
-				if (known.online() == online) {
+				// fehlt das Feld (älterer Server), bleibt der bisherige Stand – offline ist nie anrufbar
+				boolean callable = online && (event.has("callable") ? CallProtocol.flag(event, "callable") : known.callable());
+				if (known.online() == online && known.callable() == callable) {
 					return;
 				}
 				List<Friend> list = new ArrayList<>();
 				for (Friend friend : friends) {
-					list.add(friend.uuid().equals(uuid) ? new Friend(uuid, friend.name(), online) : friend);
+					list.add(friend.uuid().equals(uuid) ? new Friend(uuid, friend.name(), online, callable) : friend);
 				}
 				list.sort(FRIEND_ORDER);
 				friends = List.copyOf(list);
 				revision++;
-				if (module != null && module.announceOnline()) {
+				if (known.online() != online && module != null && module.announceOnline()) {
 					Chat.info(online ? "salami.friends.chat.online" : "salami.friends.chat.offline", known.name());
 				}
 			}
@@ -500,6 +525,7 @@ public final class Friends {
 					Chat.info("salami.friends.chat.accepted", name);
 				}
 			}
+			case "call" -> Calls.onEvent(mc, event);
 			case "removed" -> {
 				UUID uuid = FriendsApi.uuid(event, "uuid");
 				if (uuid != null) {

@@ -23,6 +23,8 @@ interface FriendsState {
   enabled: boolean;
   connected: boolean;
   signedIn: boolean;
+  /** „Anrufe annehmen“ (Standard: an) */
+  acceptCalls: boolean;
   /** Letzter Fehler beim Laden der Liste (z. B. Server nicht erreichbar). */
   error: string | null;
   loading: boolean;
@@ -41,6 +43,7 @@ interface FriendsState {
 
   init: () => Promise<void>;
   setEnabled: (enabled: boolean) => Promise<void>;
+  setAcceptCalls: (accept: boolean) => Promise<void>;
   refresh: () => Promise<void>;
   setTabOpen: (open: boolean) => void;
   select: (uuid: string | null) => Promise<void>;
@@ -78,7 +81,16 @@ export const useFriendsStore = create<FriendsState>((set, get) => {
         set({
           friends: sortFriends(
             state.friends.map((f) =>
-              f.uuid === event.uuid ? { ...f, name: event.name, online: event.online, status: event.status ?? null } : f,
+              f.uuid === event.uuid
+                ? {
+                    ...f,
+                    name: event.name,
+                    online: event.online,
+                    status: event.status ?? null,
+                    // ohne „Anrufe annehmen“ schickt der Server das Feld nicht mit: Wert behalten, offline = nie
+                    callable: event.online ? (event.callable ?? f.callable) : false,
+                  }
+                : f,
             ),
           ),
         });
@@ -108,6 +120,7 @@ export const useFriendsStore = create<FriendsState>((set, get) => {
     enabled: false,
     connected: false,
     signedIn: false,
+    acceptCalls: true,
     error: null,
     loading: false,
     me: null,
@@ -152,6 +165,11 @@ export const useFriendsStore = create<FriendsState>((set, get) => {
           error: null,
         });
       }
+    },
+
+    async setAcceptCalls(accept) {
+      const backend = await FriendsService.setAcceptCalls(accept);
+      set({ ...backend });
     },
 
     async refresh() {
