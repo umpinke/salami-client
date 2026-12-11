@@ -567,18 +567,27 @@ Theke), auch bei Menügröße 150 %.
 - https://modrinth.com/mod/enhanced-qol
 - https://modrinth.com/mod/paper-client
 
-## Umsetzungsstand (11.12.2026)
+## Umsetzungsstand (12.12.2026)
 
 Gebaut (alle sechs Versionen, Gametest `SalamiModMenuGameTest`):
 
 - **4.1 Farbe mit Effekt**: `ColorSetting` mit Fest/Regenbogen/Verlauf/Pulsieren, Tempo, Sättigung, zweiter
   Farbe, `argbAt(versatz)`; Farbwähler mit Effekt-Knopf, Tempo-Regler und „2. Farbe“. Wirkt auf jede Farbe.
-- **A2 (nur Überschriften)**: `Setting.group(id)` zeichnet Abschnitts-Überschriften, noch nicht aufklappbar.
-- **A5 Vorschau**: `Module.hasPreview/renderPreview`, im Einstellungsfenster oben (Fadenkreuz).
+- **A2 Abschnitte**: `Setting.group(id)` + „Darstellung“ als aufklappbare Abschnitte (mit Anzahl im
+  zugeklappten Zustand), auch in der Panel-Ansicht. Auf/Zu steht im `gui`-Teil der Config
+  (`collapsed_sections`, `gui/SectionState`) und gilt über Neustarts.
+- **A5 Vorschau**: `Module.hasPreview/renderPreview` im Einstellungsfenster oben für Fadenkreuz, HUD-Elemente
+  und Block Outline; bei wenig Höhe (150 %) fällt sie weg, bevor die Liste zu kurz wird.
+- **A7 Auswahlliste** (`gui/ModeDropdown`): Modi ab 4 Werten klappen eine Liste auf (Rechtsklick und ←/→
+  schalten weiter). **A4 Galerie**: `ModeSetting.gallery(…)` zeigt die Werte als Kacheln mit Bild, genutzt für
+  `crosshair.preset`.
+- **A9** Zahl tippen (Klick auf die Zahl), **A10** Zurücksetzen-Pfeil je Einstellung + „Alles zurücksetzen“
+  (auch in der Panel-Ansicht), **A11** Suche (Strg+F). Neu: `menu_animations` (Oberfläche).
+- **Panel-Ansicht**: Abschnitte, Zurücksetzen-Pfeile und je Modul „Alle Einstellungen …“, das das
+  Einstellungsfenster (Vorschau, Suche, Zahl-Eingabe, Editoren) öffnet. Suche/Vorschau selbst nur dort.
 - **A3/A4 Fadenkreuz**: `PixelGrid`, `PixelGridSetting`, `PixelGridListSetting`, `CrosshairEditorScreen`
   (Raster 15/21/31, Malen/Radieren/Farbe aufnehmen, Spiegeln, Vorlage laden, Leeren, Rückgängig/Wiederholen,
-  Teilen-Code kopieren/einfügen, 24 Speicherplätze). Galerie nur im Zeichen-Bildschirm, im Menü sind
-  Vorlagen eine Auswahl.
+  Teilen-Code kopieren/einfügen, 24 Speicherplätze; die Kacheln werden kleiner, bis alle 24 hineinpassen).
 - **5.1** `source`, neue Formen (T, X, Quadrat), 13 Vorlagen, `pixel_scale`, `center_dot_size`,
   `outline_color`, `outline_width`, `dynamic_color` + `color_entity`; `thickness` bis 6.
 - **5.2** komplett bis auf `entities`: `outline`, `gradient_along_edges`, `fill`/`fill_color`/`fill_opacity`/
@@ -589,7 +598,7 @@ Gebaut (alle sechs Versionen, Gametest `SalamiModMenuGameTest`):
 - **4.2 teilweise**: `border`, `border_color`, `border_width`, `padding`, `hide_in_f3`, `hide_in_chat`.
 - `NumberSetting.unit()`, `Module.afterLoad()` (Haken für Migrationen, noch ungenutzt).
 
-Offen: A2 aufklappbar, A6–A11, 8 Farb-Speicherplätze (4.1), 4.2 `opacity`/`background_blur`/`anchor` und
+Offen: A6, A8 (Chips), 8 Farb-Speicherplätze (4.1), 4.2 `opacity`/`background_blur`/`anchor` und
 Vorgaben in „Oberfläche“, 4.3 ganz, 5.1 `color_mode` (Vanilla-Mischung), `color_friend`, `hit_marker`,
 `attack_indicator`, `hide_third_person`, `hide_in_gui`, `bow_spread`, Werkzeuge Füllen/Linie/Verschieben/
 Drehen im Zeichen-Bildschirm, 5.2 `entities` und Füllung durch Wände, 5.3 `background_opacity`,

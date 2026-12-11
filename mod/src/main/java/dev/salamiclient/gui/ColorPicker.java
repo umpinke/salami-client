@@ -53,15 +53,31 @@ public final class ColorPicker {
 
 	/** Öffnet unter (bzw. über) dem Anker, innerhalb von {@code screenW × screenH}. */
 	public ColorPicker(ColorSetting setting, int anchorRight, int anchorBottom, int screenW, int screenH) {
+		this(setting, anchorRight, anchorBottom - 14, anchorBottom, new int[] {0, 0, screenW, screenH});
+	}
+
+	/**
+	 * Öffnet unter der Zeile ({@code anchorTop..anchorBottom}), wenn es dort in {@code bounds}
+	 * ({@code x0, y0, x1, y1}, z. B. den Fensterrahmen) passt, sonst darüber; passt es in keine Richtung,
+	 * dorthin, wo mehr Platz ist, und notfalls an den Rahmen geschoben.
+	 */
+	public ColorPicker(ColorSetting setting, int anchorRight, int anchorTop, int anchorBottom, int[] bounds) {
 		this.setting = setting;
 		int height = setting.chromaAllowed() ? HEIGHT_EFFECTS : HEIGHT;
-		int x = anchorRight - WIDTH;
-		int y = anchorBottom + 2;
-		if (y + height > screenH - 2) {
-			y = Math.max(2, anchorBottom - 16 - height);
+		int minY = bounds[1] + 2;
+		int maxY = bounds[3] - 2;
+		int below = anchorBottom + 2;
+		int above = anchorTop - 2 - height;
+		int y;
+		if (below + height <= maxY) {
+			y = below;
+		} else if (above >= minY) {
+			y = above;
+		} else {
+			y = maxY - anchorBottom > anchorTop - minY ? below : above;
 		}
-		this.x0 = Math.max(2, Math.min(x, screenW - WIDTH - 2));
-		this.y0 = Math.max(2, Math.min(y, screenH - height - 2));
+		this.x0 = Math.max(bounds[0] + 2, Math.min(anchorRight - WIDTH, bounds[2] - WIDTH - 2));
+		this.y0 = Math.max(minY, Math.min(y, maxY - height));
 		load(setting.get());
 	}
 

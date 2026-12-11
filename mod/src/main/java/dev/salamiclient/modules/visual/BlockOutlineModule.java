@@ -46,11 +46,12 @@ public final class BlockOutlineModule extends Module {
 
 	public BlockOutlineModule() {
 		super("block_outline", Category.VISUAL);
-		color.group("lines");
+		// Beim Salami-Theme mit „Theme-Farbe“ sind die Linien fest cremefarben: Farbe und Verlauf wirken dann nicht.
+		color.group("lines").showIf(() -> !themeLocked());
 		themeColor.group("lines");
 		width.group("lines").showIf(outline::isOn);
 		outline.group("lines");
-		gradientAlongEdges.group("lines").showIf(outline::isOn);
+		gradientAlongEdges.group("lines").showIf(() -> outline.isOn() && !themeLocked());
 		throughWalls.group("lines").showIf(outline::isOn);
 		fill.group("fill");
 		fillColor.group("fill").showIf(fill::isOn);
@@ -64,9 +65,14 @@ public final class BlockOutlineModule extends Module {
 		expand.group("shape");
 	}
 
+	/** Theme-Farbe an und Salami-Theme aktiv: Linien haben die feste Theme-Farbe. */
+	private boolean themeLocked() {
+		return themeColor.isOn() && SalamiClient.get() != null && SalamiClient.get().theme().isSalami();
+	}
+
 	/** Linienfarbe ohne Effekte der Kante (Theme oder eigene Farbe samt Regenbogen …). */
 	private int lineColor(float offset) {
-		if (themeColor.isOn() && SalamiClient.get().theme().isSalami()) {
+		if (themeLocked()) {
 			return 0xFFF3E3D3;
 		}
 		return color.argbAt(offset);
@@ -131,9 +137,7 @@ public final class BlockOutlineModule extends Module {
 				AABB box = shape.bounds().move(pos).inflate(grow);
 				WorldQuads.face(context, box, hit.getDirection(), argb);
 			} else {
-				for (AABB part : shape.toAabbs()) {
-					WorldQuads.box(context, part.move(pos).inflate(grow), argb);
-				}
+				WorldQuads.shape(context, pos, shape, grow, argb);
 			}
 		}
 
@@ -144,12 +148,12 @@ public final class BlockOutlineModule extends Module {
 			if (progress >= 0) {
 				int argb = scaleAlpha(progressColor(progress), alpha);
 				WorldLines.edges(context, type, pos, shape, lineWidth, grow, (i, n) -> argb);
-			} else if (gradientAlongEdges.isOn() || grow > 0.0021 || pulsed > 0) {
+			} else if (gradientAlongEdges.isOn() || grow > 0 || pulsed > 0) {
 				boolean wave = gradientAlongEdges.isOn();
 				WorldLines.edges(context, type, pos, shape, lineWidth, grow,
 					(i, n) -> scaleAlpha(lineColor(wave ? i / (float) n : 0F), alpha));
 			} else {
-				// wie vor dem Update: Minecrafts eigener Umriss in der Linienfarbe
+				// ohne Effekte und ohne Vergrößern: Minecrafts eigener Umriss in der Linienfarbe
 				WorldLines.shape(context, type, pos, shape, lineColor(0F), lineWidth);
 			}
 		}

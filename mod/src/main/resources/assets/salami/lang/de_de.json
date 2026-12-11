@@ -999,5 +999,7 @@
 	"salami.crosshair_editor.paste.desc": "Teilen-Code aus der Zwischenablage übernehmen (Strg+V)",
 	"salami.crosshair_editor.slot.desc": "Klick lädt · Rechtsklick löscht",
 	"salami.crosshair_editor.undo.desc": "Rückgängig (Strg+Z)",
-	"salami.crosshair_editor.redo.desc": "Wiederholen (Strg+Y)"
+	"salami.crosshair_editor.redo.desc": "Wiederholen (Strg+Y)",
+	"salami.clickgui.all_settings": "Alle Einstellungen …",
+	"salami.clickgui.all_settings.desc": "Öffnet das Einstellungsfenster mit Vorschau, Suche, Zahl-Eingabe und Editoren (Fadenkreuz, Farbeffekte)"
 }

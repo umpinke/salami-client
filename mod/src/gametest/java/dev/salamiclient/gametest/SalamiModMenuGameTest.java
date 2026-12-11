@@ -202,6 +202,34 @@ public final class SalamiModMenuGameTest implements FabricClientGameTest {
 		check(lines.stream().filter(l -> l.contains("-----")).count() == 2, "separator lines were stacked: " + lines);
 		context.takeScreenshot("salami-mm-01-chat-stacked");
 
+		// Fenster 2, abwechselnd A/B/A/B: die alte Zeile kommt gezielt raus (auch nicht die neueste),
+		// lange Nachrichten über mehrere Zeilen, Ansicht hochgescrollt bleibt stehen
+		String longText = "Lange Nachricht " + "bla ".repeat(40);
+		int[] counts = context.computeOnClient(c -> {
+			set(chat, "stack_window", 2.0);
+			c.gui.getChat().clearMessages(false);
+			for (int i = 0; i < 12; i++) {
+				say(c, "Zeile " + i);
+			}
+			say(c, longText);
+			say(c, "B kurz");
+			say(c, longText);
+			say(c, "B kurz");
+			say(c, longText);
+			return ((ChatLines) c.gui.getChat()).salami$lineCounts();
+		});
+		List<String> ab = context.computeOnClient(c -> ((ChatLines) c.gui.getChat()).salami$messages());
+		check(ab.size() == 14 && ab.get(0).endsWith("(x3)") && ab.get(1).endsWith("B kurz (x2)"), "A/B stacking wrong: " + ab);
+		check(counts[1] == ab.size() && counts[0] > ab.size(), "chat lines out of sync after stacking: " + counts[0] + "/" + counts[1] + " for " + ab.size());
+		boolean sameAsRebuild = context.computeOnClient(c -> {
+			int[] before = ((ChatLines) c.gui.getChat()).salami$lineCounts();
+			c.gui.getChat().rescaleChat(); // baut die Zeilen aus den Nachrichten neu
+			int[] after = ((ChatLines) c.gui.getChat()).salami$lineCounts();
+			return before[0] == after[0] && before[1] == after[1];
+		});
+		check(sameAsRebuild, "stacked chat lines differ from a full rebuild");
+		context.runOnClient(c -> setting(chat, "stack_window").reset());
+
 		// Wortfilter und Hervorheben
 		context.runOnClient(c -> {
 			((StringListSetting) setting(chat, "hide_words")).setJoined("Geheim, werbung");
@@ -430,6 +458,34 @@ public final class SalamiModMenuGameTest implements FabricClientGameTest {
 		context.takeScreenshot("salami-mm-12-settings-search");
 		context.runOnClient(c -> screen.search(""));
 
+		// Auswahlliste (Form, 7 Werte) und Vorlagen-Galerie
+		check(context.computeOnClient(c -> screen.openDropdown((dev.salamiclient.setting.ModeSetting<?>) setting(crosshair, "style"))) != null,
+			"style dropdown did not open");
+		context.waitTicks(3);
+		corner(context);
+		context.takeScreenshot("salami-mm-16-mode-dropdown");
+		context.runOnClient(c -> {
+			set(crosshair, "source", CrosshairModule.Source.PRESET);
+			screen.openDropdown((dev.salamiclient.setting.ModeSetting<?>) setting(crosshair, "preset"));
+		});
+		context.waitTicks(3);
+		corner(context);
+		context.takeScreenshot("salami-mm-17-preset-gallery");
+		context.runOnClient(c -> ((dev.salamiclient.setting.ModeSetting<?>) setting(crosshair, "preset")).select(CrosshairModule.Preset.HEART));
+		check(value(crosshair, "preset") == CrosshairModule.Preset.HEART, "gallery select failed");
+
+		// Panel-Ansicht: Abschnitte, Zurücksetzen-Pfeile, „Alle Einstellungen …“
+		context.runOnClient(c -> {
+			set(crosshair, "source", CrosshairModule.Source.SHAPE);
+			dev.salamiclient.gui.clickgui.ClickGuiScreen.expandForTest(crosshair, true);
+		});
+		context.setScreen(() -> new dev.salamiclient.gui.clickgui.ClickGuiScreen(modules, SalamiClient.get().config()));
+		context.waitTicks(4);
+		corner(context);
+		context.takeScreenshot("salami-mm-18-panels-sections");
+		context.runOnClient(c -> dev.salamiclient.gui.clickgui.ClickGuiScreen.expandForTest(crosshair, false));
+		context.setScreen(() -> null);
+
 		context.runOnClient(c -> {
 			crosshair.settings().stream().filter(st -> !st.isInternal()).forEach(Setting::resetAll);
 			modules.setEnabled(crosshair, false);
@@ -519,10 +575,20 @@ public final class SalamiModMenuGameTest implements FabricClientGameTest {
 		context.waitTicks(6);
 		corner(context);
 		context.takeScreenshot("salami-mm-14-settings-large");
+		// alle 24 Speicherplätze belegt: alle müssen sichtbar (lad- und löschbar) sein
+		context.runOnClient(c -> {
+			CrosshairModule.Preset[] presets = CrosshairModule.Preset.values();
+			for (int i = 0; crosshair.saved().get().size() < crosshair.saved().max(); i++) {
+				crosshair.saved().append(presets[i % presets.length].grid().withName("Test " + i));
+			}
+		});
 		context.setScreen(() -> new CrosshairEditorScreen(crosshair, null));
 		context.waitTicks(4);
 		corner(context);
 		context.takeScreenshot("salami-mm-15-crosshair-editor-large");
+		int capacity = context.computeOnClient(c -> ((CrosshairEditorScreen) c.screen).savedCapacityForTest());
+		check(capacity >= crosshair.saved().max(), "editor shows only " + capacity + " of " + crosshair.saved().max() + " saved slots");
+		context.runOnClient(c -> crosshair.saved().reset());
 		context.runOnClient(c -> setting(modules.get(dev.salamiclient.modules.client.GuiScaleModule.class), "clickgui_scale").reset());
 		check(Math.abs(((Number) value(cps, "x")).doubleValue() - 0.3) < 1e-9, "reset all moved the HUD element");
 		context.setScreen(() -> null);

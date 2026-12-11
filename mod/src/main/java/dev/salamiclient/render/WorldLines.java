@@ -144,9 +144,8 @@ public final class WorldLines {
 	 */
 	public static void edges(WorldContext context, RenderType type, BlockPos pos, VoxelShape shape, float width, double grow, EdgeColor color) {
 		Vec3 cam = camera();
-		java.util.List<double[]> list = new java.util.ArrayList<>();
-		shape.forAllEdges((ax, ay, az, bx, by, bz) -> list.add(new double[] {ax, ay, az, bx, by, bz}));
-		if (list.isEmpty()) {
+		double[] list = edgesOf(shape);
+		if (list.length == 0) {
 			return;
 		}
 		AABB bounds = shape.bounds();
@@ -154,16 +153,16 @@ public final class WorldLines {
 		double ox = pos.getX() - cam.x;
 		double oy = pos.getY() - cam.y;
 		double oz = pos.getZ() - cam.z;
-		int count = list.size();
+		int count = list.length / 6;
 		lines(context, type, width, (lines, last) -> {
 			for (int i = 0; i < count; i++) {
-				double[] e = list.get(i);
-				float ax = (float) (ox + push(e[0], center.x, bounds.minX, bounds.maxX, grow));
-				float ay = (float) (oy + push(e[1], center.y, bounds.minY, bounds.maxY, grow));
-				float az = (float) (oz + push(e[2], center.z, bounds.minZ, bounds.maxZ, grow));
-				float bx = (float) (ox + push(e[3], center.x, bounds.minX, bounds.maxX, grow));
-				float by = (float) (oy + push(e[4], center.y, bounds.minY, bounds.maxY, grow));
-				float bz = (float) (oz + push(e[5], center.z, bounds.minZ, bounds.maxZ, grow));
+				int e = i * 6;
+				float ax = (float) (ox + push(list[e], center.x, bounds.minX, bounds.maxX, grow));
+				float ay = (float) (oy + push(list[e + 1], center.y, bounds.minY, bounds.maxY, grow));
+				float az = (float) (oz + push(list[e + 2], center.z, bounds.minZ, bounds.maxZ, grow));
+				float bx = (float) (ox + push(list[e + 3], center.x, bounds.minX, bounds.maxX, grow));
+				float by = (float) (oy + push(list[e + 4], center.y, bounds.minY, bounds.maxY, grow));
+				float bz = (float) (oz + push(list[e + 5], center.z, bounds.minZ, bounds.maxZ, grow));
 				float dx = bx - ax;
 				float dy = by - ay;
 				float dz = bz - az;
@@ -174,6 +173,24 @@ public final class WorldLines {
 				line(lines, last, ax, ay, az, bx, by, bz, dx / len, dy / len, dz / len, color.argb(i, count), width);
 			}
 		});
+	}
+
+	/** Zuletzt benutzte Form und ihre Kanten (je 6 Werte): der anvisierte Block wechselt selten. */
+	private static VoxelShape edgeShape;
+	private static double[] edgeList = new double[0];
+
+	private static double[] edgesOf(VoxelShape shape) {
+		if (shape != edgeShape) {
+			java.util.List<double[]> list = new java.util.ArrayList<>();
+			shape.forAllEdges((ax, ay, az, bx, by, bz) -> list.add(new double[] {ax, ay, az, bx, by, bz}));
+			double[] flat = new double[list.size() * 6];
+			for (int i = 0; i < list.size(); i++) {
+				System.arraycopy(list.get(i), 0, flat, i * 6, 6);
+			}
+			edgeList = flat;
+			edgeShape = shape;
+		}
+		return edgeList;
 	}
 
 	/** Koordinate auf dem Rand der Box um {@code grow} nach außen schieben. */

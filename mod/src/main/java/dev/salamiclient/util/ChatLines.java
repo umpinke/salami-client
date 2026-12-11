@@ -8,4 +8,7 @@ import java.util.List;
  */
 public interface ChatLines {
 	List<String> salami$messages();
+
+	/** Angezeigte Zeilen: wie viele, und wie viele davon eine Nachricht abschließen (je Nachricht genau eine). */
+	int[] salami$lineCounts();
 }

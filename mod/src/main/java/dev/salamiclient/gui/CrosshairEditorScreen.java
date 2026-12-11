@@ -41,6 +41,10 @@ public final class CrosshairEditorScreen extends Screen {
 	private static final int SWATCH_H = 12;
 	private static final int SECTION_H = 12;
 	private static final int TILE = 20;
+	/** Kleinste Kachel, bevor Speicherplätze nicht mehr alle hineinpassen. */
+	private static final int MIN_TILE = 10;
+	/** Schmalste Vorschau (zwei Felder für hell/dunkel). */
+	private static final int MIN_PREVIEW_W = 56;
 
 	enum Mirror { NONE, HORIZONTAL, VERTICAL, QUAD }
 
@@ -217,7 +221,8 @@ public final class CrosshairEditorScreen extends Screen {
 	private record Heading(String text, int x, int y) {}
 
 	/** Alles, was gezeichnet und angeklickt wird – Zeichnen und Klicks rechnen mit demselben Aufbau. */
-	private record Layout(int[] canvas, List<Item> items, List<Heading> headings, int[] preview, int[] saved, int perRow) {}
+	/** {@code tile}: Kantenlänge der Speicher-Kacheln, so gewählt, dass alle Plätze in den Bereich passen; {@code capacity}: so viele passen. */
+	private record Layout(int[] canvas, List<Item> items, List<Heading> headings, int[] preview, int[] saved, int perRow, int tile, int capacity) {}
 
 	private int uiW() {
 		return Math.round(width / uiScale);
@@ -312,14 +317,41 @@ public final class CrosshairEditorScreen extends Screen {
 		int canvasX = f[0] + pad + Math.max(0, (availW - side) / 2);
 		int[] canvas = {canvasX, top + Math.max(0, (availH - side) / 2), cell};
 
-		// unten: Vorschau links, Speicherplätze rechts
-		int previewW = Math.min(150, (f[2] - f[0] - 2 * pad) / 3);
+		// unten: Vorschau links, Speicherplätze rechts. Reicht die Werkzeug-Spalte bis nach unten, enden die
+		// Speicherplätze links davon; die Vorschau wird schmaler, bis alle Speicherplätze hineinpassen.
+		int savedRight = y + BUTTON_H > bottomTop ? toolsX - 10 : f[2] - pad;
+		int areaH = 2 * (TILE + 2);
+		int fullPreview = Math.min(150, (f[2] - f[0] - 2 * pad) / 3);
+		int previewW = fullPreview;
+		int tile = TILE;
+		int perRow = 1;
+		int capacity = 0;
+		// erst die Vorschau schmaler (Kacheln mindestens 14), erst danach noch kleinere Kacheln
+		search:
+		for (int minTile : new int[] {Math.max(MIN_TILE, 14), MIN_TILE}) {
+			for (previewW = fullPreview; ; previewW = Math.max(MIN_PREVIEW_W, previewW - 4)) {
+				int areaW = savedRight - (f[0] + pad + previewW + 10) + 2;
+				// Kacheln so groß wie möglich (höchstens TILE), aber alle Speicherplätze sollen hineinpassen
+				tile = TILE;
+				perRow = Math.max(1, areaW / (tile + 2));
+				while (tile > minTile && perRow * Math.max(1, areaH / (tile + 2)) < module.saved().max()) {
+					tile--;
+					perRow = Math.max(1, areaW / (tile + 2));
+				}
+				capacity = perRow * Math.max(1, areaH / (tile + 2));
+				if (capacity >= module.saved().max()) {
+					break search;
+				}
+				if (previewW <= MIN_PREVIEW_W) {
+					break;
+				}
+			}
+		}
 		int[] preview = {f[0] + pad, bottomTop + SECTION_H, f[0] + pad + previewW, f[3] - pad};
-		int[] saved = {preview[2] + 10, bottomTop + SECTION_H, f[2] - pad, f[3] - pad};
+		int[] saved = {preview[2] + 10, bottomTop + SECTION_H, savedRight, f[3] - pad};
 		heads.add(new Heading(I18n.get("salami.crosshair_editor.section.preview"), preview[0], bottomTop));
 		heads.add(new Heading(I18n.get("salami.crosshair_editor.section.saved", module.saved().get().size(), module.saved().max()), saved[0], bottomTop));
-		int perRow = Math.max(1, (saved[2] - saved[0] + 2) / (TILE + 2));
-		return new Layout(canvas, items, heads, preview, saved, perRow);
+		return new Layout(canvas, items, heads, preview, saved, perRow, tile, capacity);
 	}
 
 	/** Raster {x0, y0, Zellgröße}. */
@@ -328,13 +360,28 @@ public final class CrosshairEditorScreen extends Screen {
 	}
 
 	private int[] tile(Layout l, int index) {
-		int x = l.saved()[0] + (index % l.perRow()) * (TILE + 2);
-		int y = l.saved()[1] + (index / l.perRow()) * (TILE + 2);
-		return new int[] {x, y, x + TILE, y + TILE};
+		int x = l.saved()[0] + (index % l.perRow()) * (l.tile() + 2);
+		int y = l.saved()[1] + (index / l.perRow()) * (l.tile() + 2);
+		return new int[] {x, y, x + l.tile(), y + l.tile()};
+	}
+
+	/** Für Tests: so viele Speicherplätze passen gerade sichtbar in den Bereich. */
+	public int savedCapacityForTest() {
+		Layout l = layout();
+		for (int i = 0; i < tilesShown(l); i++) {
+			int[] t = tile(l, i);
+			for (Item item : l.items()) {
+				int[] r = item.r();
+				if (t[0] < r[2] && r[0] < t[2] && t[1] < r[3] && r[1] < t[3]) {
+					return -1; // Kachel liegt unter einem Werkzeug
+				}
+			}
+		}
+		return l.capacity();
 	}
 
 	private int tilesShown(Layout l) {
-		return Math.min(module.saved().get().size(), l.perRow() * 2);
+		return Math.min(module.saved().get().size(), l.capacity());
 	}
 
 	private String label(Item item) {
@@ -369,7 +416,8 @@ public final class CrosshairEditorScreen extends Screen {
 		return switch (item.tool()) {
 			case UNDO -> !undo.isEmpty();
 			case REDO -> !redo.isEmpty();
-			case SAVE -> !module.saved().isFull();
+			// nur so viele, wie im Editor auch zu sehen (laden/löschen) sind
+			case SAVE -> !module.saved().isFull() && module.saved().get().size() < layout().capacity();
 			default -> true;
 		};
 	}
@@ -442,14 +490,16 @@ public final class CrosshairEditorScreen extends Screen {
 			}
 		}
 		int mid = size / 2;
-		int guide = 0x55B23A3A;
+		// Zeichenfeld bleibt absichtlich neutral dunkel (siehe SKINS.md); Hilfslinien und Radierer im Akzent des Looks
+		int accent = ink.accent() | 0xFF000000;
+		int guide = GuiDraw.fade(accent, 0.33F);
 		g.fill(c[0], c[1] + mid * cell + cell / 2, c[0] + side, c[1] + mid * cell + cell / 2 + 1, guide);
 		g.fill(c[0] + mid * cell + cell / 2, c[1], c[0] + mid * cell + cell / 2 + 1, c[1] + side, guide);
 		GuiDraw.outline(g, c[0] - 1, c[1] - 1, side + 2, side + 2, ink.line());
 		int[] hover = cellAt(mx, my);
 		if (hover != null) {
 			// die Zelle und ihre Spiegelbilder
-			int brush = eraser ? 0xFFB23A3A : 0xFFFFFFFF;
+			int brush = eraser ? accent : 0xFFFFFFFF;
 			for (int[] m : mirrored(hover[0], hover[1])) {
 				GuiDraw.outline(g, c[0] + m[0] * cell, c[1] + m[1] * cell, cell, cell, GuiDraw.fade(brush, 0.55F));
 			}
@@ -511,16 +561,17 @@ public final class CrosshairEditorScreen extends Screen {
 		for (int i = 0; i < tilesShown(l); i++) {
 			int[] t = tile(l, i);
 			boolean over = SalamiWindow.inside(t, mx, my);
-			skin.surface(g, Skin.Surface.CARD, t[0], t[1], TILE, TILE);
+			int ts = t[2] - t[0];
+			skin.surface(g, Skin.Surface.CARD, t[0], t[1], ts, ts);
 			PixelGrid grid = saved.get(i);
-			float scale = (TILE - 4) / (float) grid.size();
+			float scale = (ts - 4) / (float) grid.size();
 			g.pose().pushMatrix();
 			g.pose().translate((t[0] + t[2]) / 2F, (t[1] + t[3]) / 2F);
 			g.pose().scale(scale, scale);
 			CrosshairModule.drawGrid(g, grid, ink.text(), 0, 0);
 			g.pose().popMatrix();
 			if (over) {
-				GuiDraw.outline(g, t[0], t[1], TILE, TILE, ink.accent());
+				GuiDraw.outline(g, t[0], t[1], ts, ts, ink.accent());
 				tooltip = Component.literal((grid.name().isEmpty() ? I18n.get("salami.crosshair_editor.slot", i + 1) : grid.name())
 					+ "\n" + I18n.get("salami.crosshair_editor.slot.desc"));
 			}

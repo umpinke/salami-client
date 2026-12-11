@@ -60,8 +60,6 @@ public final class ModSettingsScreen extends Screen {
 	private static final int TOOLBAR_H = 14;
 	private static final int RESET_ICON = 7;
 	private static final String APPEARANCE = "@appearance";
-	/** Zugeklappte Abschnitte („modul:abschnitt“) – gilt bis zum Neustart des Spiels. */
-	private static final Set<String> COLLAPSED = new HashSet<>();
 
 	private final ModuleManager modules;
 	private final Module module;
@@ -92,6 +90,8 @@ public final class ModSettingsScreen extends Screen {
 	private boolean searchFocused;
 	/** Offener Farbwähler oder {@code null}. */
 	private ColorPicker picker;
+	/** Offene Auswahlliste (Modus mit vielen Werten) oder {@code null}. */
+	private ModeDropdown dropdown;
 	/** Beim nächsten Zeichnen zu dieser Einstellung scrollen ({@link #editText}). */
 	private Setting<?> scrollTo;
 	/** Tastatur-Auswahl (Index in {@link #focusable}) und ob sie sichtbar ist (nach Tastendruck). */
@@ -146,8 +146,35 @@ public final class ModSettingsScreen extends Screen {
 		for (Row row : rows()) {
 			if (row.setting() == color && row.full()) {
 				int[] r = control(row);
-				picker = new ColorPicker(color, r[2], r[3], Math.round(width / uiScale), Math.round(height / uiScale));
+				// im Fensterrahmen halten (unter der Zeile, sonst darüber), höchstens bis zum Bildschirmrand
+				int[] f = frame();
+				int screenW = Math.round(width / uiScale);
+				int screenH = Math.round(height / uiScale);
+				int[] bounds = {0, Math.max(0, f[1]), screenW, Math.min(screenH, f[3])};
+				int needed = color.chromaAllowed() ? ColorPicker.HEIGHT_EFFECTS : ColorPicker.HEIGHT;
+				if (bounds[3] - bounds[1] < needed + 4) {
+					bounds = new int[] {0, 0, screenW, screenH}; // Fenster zu niedrig: dann über den Rand
+				}
+				picker = new ColorPicker(color, r[2], r[1], r[3], bounds);
 				return picker;
+			}
+		}
+		return null;
+	}
+
+	/** Modus mit vielen Werten oder Galerie: Klick öffnet die Auswahlliste statt weiterzuschalten. */
+	private static boolean usesDropdown(ModeSetting<?> mode) {
+		return mode.gallery() != null || mode.choices().size() >= ModeDropdown.MIN_VALUES;
+	}
+
+	/** Öffnet die Auswahlliste unter dem Bedienfeld (auch für Tests); {@code null}, wenn die Zeile nicht sichtbar ist. */
+	public ModeDropdown openDropdown(ModeSetting<?> mode) {
+		for (Row row : rows()) {
+			if (row.setting() == mode && row.full()) {
+				int[] f = frame();
+				int[] bounds = {f[0], Math.max(0, f[1]), f[2], f[3]};
+				dropdown = new ModeDropdown(mode, font, control(row), bounds);
+				return dropdown;
 			}
 		}
 		return null;
@@ -181,11 +208,7 @@ public final class ModSettingsScreen extends Screen {
 	/** Abschnitt auf- oder zuklappen (auch für Tests); {@code id} wie in {@link Setting#group(String)}. */
 	public void setSectionOpen(String id, boolean open) {
 		String key = sectionKey(id);
-		if (open) {
-			COLLAPSED.remove(key);
-		} else {
-			COLLAPSED.add(key);
-		}
+		SectionState.setCollapsed(key, !open);
 	}
 
 	/** „Alles zurücksetzen“ anklicken (Tests; zweimal = bestätigt). */
@@ -242,7 +265,7 @@ public final class ModSettingsScreen extends Screen {
 	}
 
 	private boolean isOpen(String section) {
-		return !COLLAPSED.contains(sectionKey(section));
+		return !SectionState.isCollapsed(sectionKey(section));
 	}
 
 	private void toggleSection(String section) {
@@ -286,8 +309,7 @@ public final class ModSettingsScreen extends Screen {
 	/** Höhe, bei der alle Einstellungen ohne Scrollen hineinpassen (das Fenster wird nicht größer als nötig). */
 	private int naturalHeight() {
 		int w = Math.min(uiW() - 16, MAX_W);
-		Component text = module.description();
-		int desc = text == null ? 0 : font.split(text, w - 2 * PAD).size();
+		int desc = descriptionLines(w - 2 * PAD).size();
 		int rows = 0;
 		for (Row row : layout(0)) {
 			rows += row.h();
@@ -309,12 +331,36 @@ public final class ModSettingsScreen extends Screen {
 	}
 
 	private List<FormattedCharSequence> description() {
+		int[] f = frame();
+		return descriptionLines(f[2] - f[0] - 2 * PAD);
+	}
+
+	/** Wenig Höhe (z. B. Menügröße 150 %): Beschreibung nur einzeilig, Vorschau erst bei genug Platz. */
+	private boolean compact() {
+		return uiH() - SalamiWindow.skin().backdropTop() - 10 < 260;
+	}
+
+	/** Zeilen der Beschreibung; kompakt nur die erste, gekürzt mit „…“ (ganz im Tooltip der Zeile). */
+	private List<FormattedCharSequence> descriptionLines(int width) {
 		Component text = module.description();
 		if (text == null) {
 			return List.of();
 		}
+		List<FormattedCharSequence> lines = font.split(text, width);
+		if (!compact() || lines.size() <= 1) {
+			return lines;
+		}
+		String ellipsis = "…";
+		String plain = text.getString();
+		String cut = font.plainSubstrByWidth(plain, width - font.width(ellipsis));
+		return List.of(Component.literal(cut.stripTrailing() + ellipsis).withStyle(text.getStyle()).getVisualOrderText());
+	}
+
+	/** Beschreibung ist gekürzt (Tooltip über der Zeile zeigt sie ganz). */
+	private boolean descriptionCut() {
+		Component text = module.description();
 		int[] f = frame();
-		return font.split(text, f[2] - f[0] - 2 * PAD);
+		return text != null && compact() && font.split(text, f[2] - f[0] - 2 * PAD).size() > 1;
 	}
 
 	/** Oberkante der Live-Vorschau bzw. der Leiste, wenn es keine gibt. */
@@ -333,10 +379,10 @@ public final class ModSettingsScreen extends Screen {
 			return 0;
 		}
 		int w = Math.min(uiW() - 16, MAX_W);
-		Component text = module.description();
-		int desc = text == null ? 0 : font.split(text, w - 2 * PAD).size();
+		int desc = descriptionLines(w - 2 * PAD).size();
 		int available = Math.min(MAX_H, uiH() - SalamiWindow.skin().backdropTop() - 10);
-		int fixed = SalamiWindow.HEADER + 5 + desc * 10 + (desc > 0 ? 5 : 0) + TOOLBAR_H + 6 + PAD + 2 + 3 * ROW + 4;
+		// unter der Vorschau sollen mindestens 5 Einstellungen sichtbar bleiben, sonst lieber keine Vorschau
+		int fixed = SalamiWindow.HEADER + 5 + desc * 10 + (desc > 0 ? 5 : 0) + TOOLBAR_H + 6 + PAD + 2 + 5 * ROW + 4;
 		int room = available - fixed;
 		return room >= PREVIEW_H ? PREVIEW_H : room >= 30 ? 30 : 0;
 	}
@@ -568,7 +614,7 @@ public final class ModSettingsScreen extends Screen {
 
 		int[] f = frame();
 		int[] toggle = toggle();
-		boolean overPicker = picker != null && picker.contains(mx, my);
+		boolean overPicker = (picker != null && picker.contains(mx, my)) || (dropdown != null && dropdown.contains(mx, my));
 		int hx = overPicker ? -1 : mx;
 		SalamiWindow.draw(g, font, f, I18n.get(module.translationKey()), hx, my, f[2] - toggle[0]);
 		boolean on = module.isEnabled();
@@ -580,6 +626,9 @@ public final class ModSettingsScreen extends Screen {
 		int dy = SalamiWindow.contentTop(f);
 		for (FormattedCharSequence line : description()) {
 			GuiDraw.text(g, font, line, f[0] + PAD, dy, ink.dim(), false);
+			if (hx >= f[0] + PAD && hx < f[2] - PAD && my >= dy && my < dy + 10 && descriptionCut()) {
+				tooltip = font.split(module.description(), 220);
+			}
 			dy += 10;
 		}
 
@@ -630,7 +679,16 @@ public final class ModSettingsScreen extends Screen {
 		}
 		g.disableScissor();
 		renderScrollbar(g, skin, c, mx, my);
+		if (dropdown != null) {
+			g.nextStratum();
+			dropdown.render(g, font, skin, mx, my);
+			String tip = dropdown.tooltip(mx, my);
+			if (tip != null) {
+				tooltip = font.split(Component.literal(tip), 200);
+			}
+		}
 		if (picker != null) {
+			g.nextStratum(); // eigene Ebene: nichts aus den Zeilen darunter scheint durch
 			picker.render(g, font, mx, my);
 			String tip = picker.tooltip(font, mx, my);
 			if (tip != null) {
@@ -846,8 +904,13 @@ public final class ModSettingsScreen extends Screen {
 			int w = Math.min(r[2] - r[0], font.width(value) + 22);
 			skin.button(g, font, r[2] - w, r[1], w, h, value, Skin.ButtonKind.SECONDARY, state);
 			int arrows = skin.buttonInk(Skin.ButtonKind.SECONDARY, state);
-			GuiDraw.text(g, font, "<", r[2] - w + 4, textY - 1, GuiDraw.fade(arrows, hovered ? 0.9F : 0.55F), false);
-			GuiDraw.text(g, font, ">", r[2] - 8, textY - 1, GuiDraw.fade(arrows, hovered ? 0.9F : 0.55F), false);
+			if (usesDropdown(mode)) {
+				// Auswahlliste: Pfeil nach unten statt Durchklicken
+				Icons.chevron(g, r[2] - 9, r[1] + h / 2 - 1, true, GuiDraw.fade(arrows, hovered ? 0.9F : 0.6F));
+			} else {
+				GuiDraw.text(g, font, "<", r[2] - w + 4, textY - 1, GuiDraw.fade(arrows, hovered ? 0.9F : 0.55F), false);
+				GuiDraw.text(g, font, ">", r[2] - 8, textY - 1, GuiDraw.fade(arrows, hovered ? 0.9F : 0.55F), false);
+			}
 		} else if (setting instanceof KeybindSetting keybind) {
 			boolean listening = listeningKeybind == keybind;
 			String value = listening ? I18n.get("salami.settings.press_key") : keybind.keyName();
@@ -924,6 +987,13 @@ public final class ModSettingsScreen extends Screen {
 				return true;
 			}
 			picker = null; // Klick daneben schließt den Farbwähler
+		}
+		if (dropdown != null) {
+			boolean inList = dropdown.mouseClicked(x, y);
+			dropdown = null; // Klick wählt bzw. Klick daneben schließt
+			if (inList) {
+				return true;
+			}
 		}
 
 		if (inside(backButton(), x, y)) {
@@ -1013,7 +1083,11 @@ public final class ModSettingsScreen extends Screen {
 				updateSlider(row, x);
 			}
 		} else if (setting instanceof ModeSetting<?> mode) {
-			mode.cycle(back ? -1 : 1);
+			if (!back && x >= 0 && usesDropdown(mode)) {
+				openDropdown(mode);
+			} else {
+				mode.cycle(back ? -1 : 1);
+			}
 		} else if (setting instanceof KeybindSetting keybind) {
 			if (back) {
 				keybind.set(KeybindSetting.NONE);
@@ -1136,6 +1210,13 @@ public final class ModSettingsScreen extends Screen {
 
 	@Override
 	public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+		if (dropdown != null) {
+			if (dropdown.contains(mouseX / uiScale, mouseY / uiScale)) {
+				dropdown.mouseScrolled(scrollY);
+				return true;
+			}
+			dropdown = null;
+		}
 		picker = null; // Farbwähler hängt an seiner Zeile
 		scrollTarget -= scrollY * ROW * 2;
 		clampScroll();
@@ -1150,6 +1231,17 @@ public final class ModSettingsScreen extends Screen {
 			return true;
 		}
 		int key = event.key();
+		if (dropdown != null) {
+			switch (key) {
+				case InputConstants.KEY_ESCAPE, InputConstants.KEY_RETURN, InputConstants.KEY_NUMPADENTER, InputConstants.KEY_SPACE -> dropdown = null;
+				case InputConstants.KEY_UP, InputConstants.KEY_LEFT -> dropdown.step(-1);
+				case InputConstants.KEY_DOWN, InputConstants.KEY_RIGHT -> dropdown.step(1);
+				default -> {
+					return super.keyPressed(event);
+				}
+			}
+			return true;
+		}
 		if (picker != null) {
 			capturedLastKey = picker.isEditingText();
 			if (picker.keyPressed(key)) {

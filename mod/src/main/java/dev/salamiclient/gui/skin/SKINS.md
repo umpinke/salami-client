@@ -21,7 +21,9 @@ Gametests überspringen die Auswahl (`-Dsalami.lookchoice=skip`, mit `-PsalamiLo
 
 `Skin` hat nur Bausteine; Bildschirme halten Logik und Eingabe und zeichnen **nur** über diese
 Bausteine und `skin.ink(fläche)`. Keine festen Farben in den Bildschirmen (Ausnahme: Inhalte wie
-Cape-Vorschauen, Farbwähler-Felder, Spielgrafik der Minispiele, Online-Grün in Freunde).
+Cape-Vorschauen, Farbwähler-Felder, Spielgrafik der Minispiele, Online-Grün in Freunde, das
+Zeichenfeld des Fadenkreuz-Editors: bleibt in jedem Look neutral dunkel, damit weiße und helle
+Fadenkreuze sichtbar sind; nur Hilfslinien und Radierer nehmen `ink.accent()`).
 
 - **Hintergrund:** `backdrop(g, w, h)` über Minecrafts eigenem Hintergrund (Unschärfe in der Welt,
   Panorama ohne Welt). Deckt Chat/Hotbar ab. `backdropTop()` = Höhe der Deko oben (Theke: Markise 17);

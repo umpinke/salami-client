@@ -33,6 +33,53 @@ public final class ModeSetting<E extends Enum<E>> extends Setting<E> {
 		return this;
 	}
 
+	/** Wählbare Werte in Reihenfolge (ohne die ausgeschlossenen). */
+	public java.util.List<E> choices() {
+		java.util.List<E> list = new java.util.ArrayList<>();
+		for (E value : values) {
+			if (!excluded.contains(value)) {
+				list.add(value);
+			}
+		}
+		return list;
+	}
+
+	/** Einen der Werte wählen (aus einer Auswahlliste, die den genauen Typ nicht kennt). */
+	public void select(Enum<?> value) {
+		for (E candidate : values) {
+			if (candidate == value && !excluded.contains(candidate)) {
+				set(candidate);
+				return;
+			}
+		}
+	}
+
+	/** Bild je Wert für die Kachel-Galerie der Auswahlliste (z. B. Fadenkreuz-Vorlagen). */
+	@FunctionalInterface
+	public interface Gallery<E> {
+		/** Zeichnet {@code value} mittig bei ({@code cx}, {@code cy}) in höchstens {@code size} × {@code size}. */
+		void draw(net.minecraft.client.gui.GuiGraphics g, E value, int cx, int cy, int size);
+	}
+
+	private Gallery<E> gallery;
+
+	/** Auswahl als Kacheln mit Bild statt als Textliste. */
+	public ModeSetting<E> gallery(Gallery<E> art) {
+		this.gallery = art;
+		return this;
+	}
+
+	public Gallery<E> gallery() {
+		return gallery;
+	}
+
+	/** Zeichnet das Galerie-Bild eines Werts (Typ wird hier geprüft). */
+	public void drawTile(net.minecraft.client.gui.GuiGraphics g, Enum<?> value, int cx, int cy, int size) {
+		if (gallery != null && value.getDeclaringClass() == values[0].getDeclaringClass()) {
+			gallery.draw(g, values[value.ordinal()], cx, cy, size);
+		}
+	}
+
 	public void cycle(int direction) {
 		int step = direction < 0 ? -1 : 1;
 		int next = get().ordinal();

@@ -999,5 +999,7 @@
 	"salami.crosshair_editor.paste.desc": "Use the share code from the clipboard (Ctrl+V)",
 	"salami.crosshair_editor.slot.desc": "Click loads · right click deletes",
 	"salami.crosshair_editor.undo.desc": "Undo (Ctrl+Z)",
-	"salami.crosshair_editor.redo.desc": "Redo (Ctrl+Y)"
+	"salami.crosshair_editor.redo.desc": "Redo (Ctrl+Y)",
+	"salami.clickgui.all_settings": "All settings …",
+	"salami.clickgui.all_settings.desc": "Opens the settings window with preview, search, number input and editors (crosshair, color effects)"
 }

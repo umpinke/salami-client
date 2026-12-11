@@ -192,6 +192,24 @@ public final class CrosshairModule extends Module {
 		source.group("shape");
 		style.group("shape").showIf(() -> source.get() == Source.SHAPE);
 		preset.group("shape").showIf(() -> source.get() == Source.PRESET);
+		// Auswahl als Kacheln mit Bild (Mods-Menü)
+		preset.gallery((g, value, cx, cy, box) -> {
+			PixelGrid grid = value.grid();
+			int used = 0;
+			for (int y = 0; y < grid.size(); y++) {
+				for (int x = 0; x < grid.size(); x++) {
+					if (grid.isSet(x, y)) {
+						used = Math.max(used, Math.max(Math.abs(x - grid.size() / 2), Math.abs(y - grid.size() / 2)));
+					}
+				}
+			}
+			float scale = Math.max(1, box / (2 * used + 3));
+			g.pose().pushMatrix();
+			g.pose().translate(cx, cy);
+			g.pose().scale(scale, scale);
+			drawGrid(g, grid, baseColor(), outline.isOn() ? outlineColor.argb() : 0, outlineWidth.intValue());
+			g.pose().popMatrix();
+		});
 		editor.group("shape").showIf(() -> source.get() == Source.CUSTOM);
 		size.group("shape").showIf(() -> source.get() == Source.SHAPE);
 		gap.group("shape").showIf(() -> source.get() == Source.SHAPE);
@@ -199,13 +217,15 @@ public final class CrosshairModule extends Module {
 		pixelScale.group("shape").showIf(() -> source.get() != Source.SHAPE);
 		centerDot.group("shape").showIf(() -> source.get() == Source.SHAPE);
 		centerDotSize.group("shape").showIf(() -> source.get() == Source.SHAPE && centerDot.isOn());
-		color.group("color");
-		themeColor.group("color");
-		dynamicColor.group("color");
-		colorEntity.group("color").showIf(dynamicColor::isOn);
-		outline.group("outline");
-		outlineColor.group("outline").showIf(outline::isOn);
-		outlineWidth.group("outline").showIf(outline::isOn);
+		// Die Salamischeibe ist ein fertiges Bild: Farbe und Umriss gelten dort nur für den Mittelpunkt.
+		java.util.function.BooleanSupplier tinted = () -> source.get() != Source.SHAPE || style.get() != Style.SALAMI || centerDot.isOn();
+		color.group("color").showIf(tinted);
+		themeColor.group("color").showIf(tinted);
+		dynamicColor.group("color").showIf(tinted);
+		colorEntity.group("color").showIf(() -> tinted.getAsBoolean() && dynamicColor.isOn());
+		outline.group("outline").showIf(tinted);
+		outlineColor.group("outline").showIf(() -> tinted.getAsBoolean() && outline.isOn());
+		outlineWidth.group("outline").showIf(() -> tinted.getAsBoolean() && outline.isOn());
 	}
 
 	private void openEditor() {
@@ -275,111 +295,224 @@ public final class CrosshairModule extends Module {
 			g.pose().popMatrix();
 			return;
 		}
+		if (style.get() == Style.SALAMI) {
+			int d = Math.max(6, size.intValue() * 2);
+			g.blit(GuiDraw.TEXTURED, WatermarkModule.LOGO, cx - d / 2, cy - d / 2, 0f, 0f, d, d,
+				WatermarkModule.LOGO_TEXTURE_SIZE, WatermarkModule.LOGO_TEXTURE_SIZE,
+				WatermarkModule.LOGO_TEXTURE_SIZE, WatermarkModule.LOGO_TEXTURE_SIZE);
+		}
+		Mask mask = shapeMask();
+		if (mask != null) {
+			mask.draw(g, cx, cy, argb, outline.isOn() ? outlineColor.argb() : 0);
+		}
+	}
+
+	/** Gecachte Maske der Form; nur neu gebaut, wenn sich eine der Einstellungen ändert. */
+	private Mask shapeMask;
+	private final int[] shapeKey = new int[6];
+
+	private Mask shapeMask() {
+		Style st = style.get();
 		int s = size.intValue();
 		int gp = gap.intValue();
 		int t = thickness.intValue();
+		int dot = centerDot.isOn() && st != Style.DOT ? centerDotSize.intValue() : 0;
+		int ow = outline.isOn() ? outlineWidth.intValue() : 0;
+		if (shapeMask != null && shapeKey[0] == st.ordinal() && shapeKey[1] == s && shapeKey[2] == gp
+			&& shapeKey[3] == t && shapeKey[4] == dot && shapeKey[5] == ow) {
+			return shapeMask;
+		}
+		shapeKey[0] = st.ordinal();
+		shapeKey[1] = s;
+		shapeKey[2] = gp;
+		shapeKey[3] = t;
+		shapeKey[4] = dot;
+		shapeKey[5] = ow;
+		int r = s + gp + t + 4;
+		MaskBuilder m = new MaskBuilder(r);
 		int half = t / 2;
-
-		switch (style.get()) {
+		switch (st) {
 			case CROSS, T_SHAPE -> {
-				rect(g, cx - gp - s, cy - half, cx - gp, cy - half + t, argb);
-				rect(g, cx + gp + 1, cy - half, cx + gp + 1 + s, cy - half + t, argb);
-				if (style.get() == Style.CROSS) {
-					rect(g, cx - half, cy - gp - s, cx - half + t, cy - gp, argb);
+				m.rect(-gp - s, -half, -gp, -half + t);
+				m.rect(gp + 1, -half, gp + 1 + s, -half + t);
+				if (st == Style.CROSS) {
+					m.rect(-half, -gp - s, -half + t, -gp);
 				}
-				rect(g, cx - half, cy + gp + 1, cx - half + t, cy + gp + 1 + s, argb);
+				m.rect(-half, gp + 1, -half + t, gp + 1 + s);
 			}
-			case DOT -> rect(g, cx - half - 1, cy - half - 1, cx - half + t + 1, cy - half + t + 1, argb);
+			case DOT -> m.rect(-half - 1, -half - 1, -half + t + 1, -half + t + 1);
 			case CIRCLE -> {
-				int r = s + gp;
+				int rr = s + gp;
 				for (int i = 0; i < 48; i++) {
 					double a = Math.PI * 2 * i / 48;
-					int px = cx + (int) Math.round(Math.cos(a) * r);
-					int py = cy + (int) Math.round(Math.sin(a) * r);
-					g.fill(px - half, py - half, px - half + t, py - half + t, argb);
+					int px = (int) Math.round(Math.cos(a) * rr);
+					int py = (int) Math.round(Math.sin(a) * rr);
+					m.rect(px - half, py - half, px - half + t, py - half + t);
 				}
 			}
 			case X -> {
 				// vier Schrägen aus Quadraten der Dicke, ab dem Abstand nach außen
-				int outlineArgb = outline.isOn() ? outlineColor.argb() : 0;
-				int ow = outlineWidth.intValue();
-				for (int pass = outlineArgb != 0 ? 0 : 1; pass < 2; pass++) {
-					for (int i = gp + 1; i <= gp + s; i++) {
-						for (int[] d : new int[][] {{1, 1}, {1, -1}, {-1, 1}, {-1, -1}}) {
-							int px = cx + d[0] * i - half;
-							int py = cy + d[1] * i - half;
-							if (pass == 0) {
-								g.fill(px - ow, py - ow, px + t + ow, py + t + ow, outlineArgb);
-							} else {
-								g.fill(px, py, px + t, py + t, argb);
-							}
-						}
+				for (int i = gp + 1; i <= gp + s; i++) {
+					for (int[] d : DIAGONALS) {
+						int px = d[0] * i - half;
+						int py = d[1] * i - half;
+						m.rect(px, py, px + t, py + t);
 					}
 				}
 			}
 			case SQUARE -> {
-				int r = s + gp;
-				rect(g, cx - r, cy - r, cx + r + 1, cy - r + t, argb);
-				rect(g, cx - r, cy + r + 1 - t, cx + r + 1, cy + r + 1, argb);
-				rect(g, cx - r, cy - r + t, cx - r + t, cy + r + 1 - t, argb);
-				rect(g, cx + r + 1 - t, cy - r + t, cx + r + 1, cy + r + 1 - t, argb);
+				int rr = s + gp;
+				m.rect(-rr, -rr, rr + 1, -rr + t);
+				m.rect(-rr, rr + 1 - t, rr + 1, rr + 1);
+				m.rect(-rr, -rr + t, -rr + t, rr + 1 - t);
+				m.rect(rr + 1 - t, -rr + t, rr + 1, rr + 1 - t);
 			}
 			case SALAMI -> {
-				int d = Math.max(6, s * 2);
-				g.blit(GuiDraw.TEXTURED, WatermarkModule.LOGO, cx - d / 2, cy - d / 2, 0f, 0f, d, d,
-					WatermarkModule.LOGO_TEXTURE_SIZE, WatermarkModule.LOGO_TEXTURE_SIZE,
-					WatermarkModule.LOGO_TEXTURE_SIZE, WatermarkModule.LOGO_TEXTURE_SIZE);
 			}
 		}
-		if (centerDot.isOn() && style.get() != Style.DOT) {
-			int d = centerDotSize.intValue();
-			int from = -(d - 1) / 2;
-			g.fill(cx + from, cy + from, cx + from + d, cy + from + d, argb);
+		if (dot > 0) {
+			int from = -(dot - 1) / 2;
+			m.rect(from, from, from + dot, from + dot);
+		}
+		shapeMask = m.build(null, 0, ow);
+		return shapeMask;
+	}
+
+	private static final int[][] DIAGONALS = {{1, 1}, {1, -1}, {-1, 1}, {-1, -1}};
+
+	/** Masken der Pixelbilder mit Umriss (Editor-Kacheln zeichnen viele Bilder; die zuletzt benutzten bleiben). */
+	private static final java.util.Map<PixelGrid, Mask> GRID_MASKS = new java.util.LinkedHashMap<>(16, 0.75f, true) {
+		@Override
+		protected boolean removeEldestEntry(java.util.Map.Entry<PixelGrid, Mask> eldest) {
+			return size() > 48;
+		}
+	};
+
+	/**
+	 * Zeichnet ein Pixelbild mit der Mitte im Ursprung: erst der Umriss (alle Pixel im Abstand
+	 * {@code outlineWidth} um das Bild, jeder genau einmal, damit sich halbdurchsichtige Umrisse nicht
+	 * aufaddieren und keine Füllung überdecken), dann die Pixel. Waagrechte Läufe gleicher Farbe werden zu
+	 * einem Rechteck zusammengefasst, damit auch große Bilder nur wenige Zeichenaufrufe brauchen.
+	 */
+	public static void drawGrid(GuiGraphics g, PixelGrid grid, int mono, int outlineArgb, int outlineWidth) {
+		int ow = outlineArgb != 0 ? Math.max(0, outlineWidth) : 0;
+		Mask mask = GRID_MASKS.get(grid);
+		if (mask == null || mask.outlineWidth != ow) {
+			int n = grid.size();
+			int origin = -(n / 2);
+			MaskBuilder m = new MaskBuilder(n / 2 + 1);
+			for (int y = 0; y < n; y++) {
+				for (int x = 0; x < n; x++) {
+					if (grid.isSet(x, y)) {
+						m.rect(origin + x, origin + y, origin + x + 1, origin + y + 1);
+					}
+				}
+			}
+			mask = m.build(grid, origin, ow);
+			GRID_MASKS.put(grid, mask);
+		}
+		mask.draw(g, 0, 0, mono, outlineArgb);
+	}
+
+	/** Sammelt gefüllte Pixel auf einem quadratischen Feld um die Mitte (Radius {@code r} plus Umriss-Rand). */
+	private static final class MaskBuilder {
+		private final int r;
+		private final int side;
+		private final boolean[] fill;
+
+		MaskBuilder(int r) {
+			this.r = r + 4; // Platz für den Umriss (höchstens 3 px)
+			this.side = 2 * this.r + 1;
+			this.fill = new boolean[side * side];
+		}
+
+		void rect(int x1, int y1, int x2, int y2) {
+			for (int y = Math.max(y1, -r); y < Math.min(y2, r + 1); y++) {
+				for (int x = Math.max(x1, -r); x < Math.min(x2, r + 1); x++) {
+					fill[(y + r) * side + (x + r)] = true;
+				}
+			}
+		}
+
+		Mask build(PixelGrid grid, int gridOrigin, int ow) {
+			boolean[] edge = new boolean[side * side];
+			if (ow > 0) {
+				// Quadratische Erweiterung um ow, getrennt nach Zeilen und Spalten
+				boolean[] rows = new boolean[side * side];
+				for (int y = 0; y < side; y++) {
+					for (int x = 0; x < side; x++) {
+						if (fill[y * side + x]) {
+							for (int dx = Math.max(0, x - ow); dx <= Math.min(side - 1, x + ow); dx++) {
+								rows[y * side + dx] = true;
+							}
+						}
+					}
+				}
+				for (int y = 0; y < side; y++) {
+					for (int x = 0; x < side; x++) {
+						if (rows[y * side + x]) {
+							for (int dy = Math.max(0, y - ow); dy <= Math.min(side - 1, y + ow); dy++) {
+								edge[dy * side + x] = true;
+							}
+						}
+					}
+				}
+				for (int i = 0; i < edge.length; i++) {
+					edge[i] &= !fill[i];
+				}
+			}
+			return new Mask(r, side, fill, edge, grid, gridOrigin, ow);
 		}
 	}
 
-	/**
-	 * Zeichnet ein Pixelbild mit der Mitte im Ursprung: erst der Umriss (jeder Pixel um {@code outlineWidth}
-	 * vergrößert), dann die Pixel. Waagrechte Läufe gleicher Farbe werden zu einem Rechteck zusammengefasst,
-	 * damit auch große Bilder nur wenige Zeichenaufrufe brauchen.
-	 */
-	public static void drawGrid(GuiGraphics g, PixelGrid grid, int mono, int outlineArgb, int outlineWidth) {
-		int n = grid.size();
-		int origin = -(n / 2);
-		for (int pass = outlineArgb != 0 ? 0 : 1; pass < 2; pass++) {
-			for (int y = 0; y < n; y++) {
+	/** Fertige Maske: gefüllte Pixel und Umriss-Pixel (ohne Überschneidung). */
+	private record Mask(int r, int side, boolean[] fill, boolean[] edge, PixelGrid grid, int gridOrigin, int outlineWidth) {
+		int color(int x, int y, int mono) {
+			if (grid == null) {
+				return mono;
+			}
+			return grid.color(x - r - gridOrigin, y - r - gridOrigin, mono);
+		}
+
+		void draw(GuiGraphics g, int cx, int cy, int mono, int outlineArgb) {
+			int left = cx - r;
+			int top = cy - r;
+			if (outlineWidth > 0 && outlineArgb != 0) {
+				for (int y = 0; y < side; y++) {
+					int x = 0;
+					while (x < side) {
+						if (!edge[y * side + x]) {
+							x++;
+							continue;
+						}
+						int end = x + 1;
+						while (end < side && edge[y * side + end]) {
+							end++;
+						}
+						g.fill(left + x, top + y, left + end, top + y + 1, outlineArgb);
+						x = end;
+					}
+				}
+			}
+			for (int y = 0; y < side; y++) {
 				int x = 0;
-				while (x < n) {
-					int color = grid.color(x, y, mono);
-					if (color == 0) {
+				while (x < side) {
+					if (!fill[y * side + x]) {
 						x++;
 						continue;
 					}
+					int c = color(x, y, mono);
 					int end = x + 1;
-					while (end < n && (pass == 0 ? grid.isSet(end, y) : grid.color(end, y, mono) == color)) {
+					while (end < side && fill[y * side + end] && color(end, y, mono) == c) {
 						end++;
 					}
-					int x0 = origin + x;
-					int x1 = origin + end;
-					int y0 = origin + y;
-					if (pass == 0) {
-						g.fill(x0 - outlineWidth, y0 - outlineWidth, x1 + outlineWidth, y0 + 1 + outlineWidth, outlineArgb);
-					} else {
-						g.fill(x0, y0, x1, y0 + 1, color);
+					if (c != 0) {
+						g.fill(left + x, top + y, left + end, top + y + 1, c);
 					}
 					x = end;
 				}
 			}
 		}
-	}
-
-	/** Rechteck mit optionaler Kontur für Sichtbarkeit auf hellem Grund. */
-	private void rect(GuiGraphics g, int x1, int y1, int x2, int y2, int argb) {
-		if (outline.isOn()) {
-			int w = outlineWidth.intValue();
-			g.fill(x1 - w, y1 - w, x2 + w, y2 + w, outlineColor.argb());
-		}
-		g.fill(x1, y1, x2, y2, argb);
 	}
 
 	@Override

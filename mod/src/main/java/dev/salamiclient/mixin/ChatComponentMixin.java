@@ -45,6 +45,9 @@ public abstract class ChatComponentMixin implements dev.salamiclient.util.ChatLi
 	private List<GuiMessage.Line> trimmedMessages;
 
 	@Shadow
+	private int chatScrollbarPos;
+
+	@Shadow
 	private void refreshTrimmedMessages() {
 	}
 
@@ -85,24 +88,66 @@ public abstract class ChatComponentMixin implements dev.salamiclient.util.ChatLi
 		}
 		GuiMessage removed = allMessages.remove(index);
 		//? if >=26.1 {
-		/*trimmedMessages.removeIf(line -> line.parent() == removed);
-		*///?} else {
-		// Die Zeilen kennen ihre Nachricht nicht; die der neuesten stehen vorn, bis zum Ende der Nachricht davor.
-		if (index == 0 && !trimmedMessages.isEmpty() && trimmedMessages.get(0).endOfEntry()
-			&& trimmedMessages.get(0).addedTime() == removed.addedTime()) {
-			trimmedMessages.remove(0);
-			while (!trimmedMessages.isEmpty() && !trimmedMessages.get(0).endOfEntry()) {
-				trimmedMessages.remove(0);
+		/*int start = -1;
+		int count = 0;
+		for (int i = 0; i < trimmedMessages.size(); i++) {
+			if (trimmedMessages.get(i).parent() == removed) {
+				if (start < 0) {
+					start = i;
+				}
+				count++;
 			}
-		} else {
-			refreshTrimmedMessages();
 		}
+		if (count > 0) {
+			trimmedMessages.removeIf(line -> line.parent() == removed);
+			salami$keepScroll(start, count);
+		}
+		*///?} else {
+		// Die Zeilen kennen ihre Nachricht nicht. Jede Nachricht liegt als Block vorn eingefügt da:
+		// erst ihre letzte Zeile (endOfEntry), dann die Zeilen davor. Block Nummer index heraussuchen.
+		int start = -1;
+		int seen = -1;
+		for (int i = 0; i < trimmedMessages.size(); i++) {
+			if (trimmedMessages.get(i).endOfEntry() && ++seen == index) {
+				start = i;
+				break;
+			}
+		}
+		if (start < 0 || trimmedMessages.get(start).addedTime() != removed.addedTime()) {
+			refreshTrimmedMessages(); // passt nicht zusammen (z. B. fremde Mod): sicherer Weg
+			return;
+		}
+		int end = start + 1;
+		while (end < trimmedMessages.size() && !trimmedMessages.get(end).endOfEntry()) {
+			end++;
+		}
+		trimmedMessages.subList(start, end).clear();
+		salami$keepScroll(start, end - start);
 		//?}
+	}
+
+	/** Hochgescrollt: Zeilen, die unterhalb der Ansicht wegfallen, vom Scroll-Abstand abziehen, damit nichts springt. */
+	@Unique
+	private void salami$keepScroll(int start, int count) {
+		if (chatScrollbarPos > start) {
+			chatScrollbarPos = Math.max(0, chatScrollbarPos - Math.min(count, chatScrollbarPos - start));
+		}
 	}
 
 	@Override
 	public List<String> salami$messages() {
 		return allMessages.stream().map(message -> message.content().getString()).toList();
+	}
+
+	@Override
+	public int[] salami$lineCounts() {
+		int ends = 0;
+		for (GuiMessage.Line line : trimmedMessages) {
+			if (line.endOfEntry()) {
+				ends++;
+			}
+		}
+		return new int[] {trimmedMessages.size(), ends};
 	}
 
 	@Inject(method = "clearMessages", at = @At("HEAD"), cancellable = true)
