@@ -139,6 +139,48 @@ Update-Dateien signiert `release.mjs` auf dem Rechner, auf dem es läuft).
 öffentliche Schlüssel steht in `tauri.conf.json` unter `plugins.updater.pubkey`. Er sollte ein
 Passwort haben; `release.mjs` fragt beim Signieren danach (ohne Passwort fragt es nicht).
 
+### Mod-Updates ohne Launcher-Release
+
+Ändert sich nur `salami-core` (`mod/`), reicht ein Mod-Update – kein Installer-Build für vier Systeme:
+
+```bash
+cd launcher
+node scripts/release-mod.mjs --dry-run                 # bauen + signieren zur Probe (mod/build/mod-release/<version>/)
+node scripts/release-mod.mjs --notes "Was ist neu"      # veröffentlichen
+node scripts/release-mod.mjs --beta --notes "…"        # nur für Spieler mit Beta Updates
+node scripts/release-mod.mjs --clear [--beta]          # zurücknehmen: alle spielen wieder die mitgelieferte Jar
+```
+
+Das Skript baut alle Jars mit der Version `<Launcher-Version>.<n>` (z. B. `2.0.6.1`, `n` zählt selbst hoch),
+schreibt ein Manifest (je Jar Adresse, SHA-256, Größe, Mindest-Launcherversion, dazu Kanal und eine steigende
+`sequence`) und signiert es mit Ed25519. Hochgeladen wird es als Release `mod-<version>` (Jars + Manifest) und
+das Manifest zusätzlich in den festen Release `mod-latest` bzw. `mod-beta` – alle als Vorab-Version und nie
+„latest“, damit der Launcher-Updater weiter das neueste Launcher-Release findet. Wie bei `release.mjs` muss der
+Commit gepusht und `mod/` committet sein.
+
+Der Launcher (`src-tauri/src/integrations/mod_hotupdate.rs`) fragt das Manifest beim Start und vor jedem
+Spielstart ab (höchstens alle 10 Minuten, wartet dort höchstens 8 Sekunden). Er nimmt es nur mit gültiger
+Signatur (öffentlicher Schlüssel `MOD_MANIFEST_PUBKEY` in `branding.rs`), passendem Kanal und einer `sequence`,
+die nicht kleiner ist als die zuletzt angenommene (Downgrade-Schutz). Die Jars landen nur mit passendem SHA-256 in
+`<Datenordner>/mod_hotupdate/jars/`. Beim Spielstart ersetzt eine Jar die mitgelieferte nur, wenn sie den Hash
+erneut besteht, der Launcher die Mindestversion hat und ihre Version neuer ist als die der mitgelieferten Jar –
+mit dem nächsten Launcher-Release gilt also automatisch wieder dessen Jar. Spieler mit Beta Updates bekommen die
+neueste Jar aus `mod-beta` und `mod-latest`. Offline oder bei jedem Fehler bleibt still die zuletzt geprüfte
+bzw. die mitgelieferte Jar; der Start wartet nie darauf. Wer automatische Updates abschaltet, bekommt auch keine
+neuen Mod-Updates. Entwickler-Builds ignorieren Mod-Updates (sonst verdeckten sie `installDev`), außer mit
+`SALAMI_MOD_HOTUPDATE=1`.
+
+**Launcher-Release statt Mod-Update**, wenn sich `launcher/` oder `packs/` ändert, eine neue Minecraft-Version
+(neue Jar) dazukommt oder die Mod etwas braucht, das erst ein neuer Launcher kann (z. B. ein neues `-Dsalami.…`).
+Im letzten Fall nach dem Launcher-Release mit `--min-launcher <diese Version>` veröffentlichen. Standard für die
+Mindestversion ist die Version in `tauri.conf.json`; ist die noch nicht veröffentlicht, bricht das Skript ab.
+
+Der Signierschlüssel liegt in `~/.salami-client/mod-manifest.key` (`node scripts/release-mod.mjs --setup` legt ihn
+einmalig an und zeigt den öffentlichen Schlüssel; nicht im Repo). **Sichern** und für Mod-Updates vom PC dorthin
+nach `%USERPROFILE%\.salami-client\mod-manifest.key` kopieren. Ohne ihn nehmen installierte Launcher keine
+Mod-Updates mehr an (die mitgelieferte Jar läuft weiter); ein neuer Schlüssel gilt erst ab dem Launcher-Release,
+das ihn in `branding.rs` trägt.
+
 ### CurseForge-API-Key
 
 CurseForge vergibt API-Keys pro Anwendung. Der Salami Client liefert deshalb keinen fremden Key mit. Den eigenen Key (kostenlos über die [CurseForge Console](https://console.curseforge.com)) in `%USERPROFILE%\.salami-client\curseforge.key` ablegen (nicht im Repo, wie `updater.key`). `build.rs` baut ihn bei jedem Build ein – `tauri dev`, `tauri build` und `release.mjs`. Das Release-Skript bricht ohne Key ab.

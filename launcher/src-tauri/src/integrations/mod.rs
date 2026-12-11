@@ -3,6 +3,7 @@ pub mod curseforge_export;
 pub mod curseforge_manual;
 pub mod lenient;
 pub mod mod_dependencies;
+pub mod mod_hotupdate;
 pub mod launcher_import;
 pub mod mod_lookup;
 pub mod modrinth;

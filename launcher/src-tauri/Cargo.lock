@@ -5411,6 +5411,7 @@ dependencies = [
  "rand 0.8.5",
  "regex",
  "reqwest 0.12.15",
+ "ring",
  "salami-capture",
  "salami-ipc",
  "salami-logging",

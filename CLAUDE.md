@@ -64,3 +64,11 @@ Releases laufen über `launcher/scripts/release.mjs`, entweder vom Windows-PC od
 es ausdrücklich will. Vorher `gh release list` und laufende Workflow-Läufe prüfen, damit nicht PC und Server
 dieselbe Version veröffentlichen. `release.mjs` hat kein `--help`: Jeder Aufruf außer `--dry-run`,
 `--check-signing` und `--setup-ci` startet ein echtes Release.
+
+Reine Mod-Änderungen (nur `mod/`, kein neues Feld, das der Launcher lesen oder setzen muss) brauchen kein
+Launcher-Release: `launcher/scripts/release-mod.mjs` baut salami-core als `<Launcher-Version>.<n>`, signiert
+das Mod-Manifest mit `~/.salami-client/mod-manifest.key` und lädt es nach `mod-<version>` + `mod-latest`
+(`--beta` → `mod-beta`, `--clear` nimmt Mod-Updates zurück). Ein Launcher-Release ist nötig bei Änderungen in
+`launcher/`, `packs/`, einer neuen Minecraft-Version (neue Jar) oder wenn die Mod etwas Neues vom Launcher
+braucht (dann `--min-launcher` auf die Launcher-Version, die es kann). Auch `release-mod.mjs` startet ohne
+`--dry-run` (und ohne `--setup`) ein echtes Release; Ablauf und Prüfungen in der README („Mod-Updates ohne Launcher-Release“).

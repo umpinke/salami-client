@@ -36,6 +36,18 @@ pub const UPDATE_BASE_URL: Option<&str> =
 pub const UPDATE_BASE_URL_BETA: Option<&str> =
     Some("https://github.com/umpinke/salami-client/releases/download/beta/latest.json");
 
+/// Mod-Updates ohne Launcher-Release (`integrations::mod_hotupdate`): signiertes Mod-Manifest im
+/// festen GitHub-Release `mod-latest` (Beta-Kanal zusätzlich `mod-beta`), erstellt von
+/// `launcher/scripts/release-mod.mjs`. Beide Releases sind Vorab-Versionen und nie „latest“,
+/// damit `UPDATE_BASE_URL` weiter auf das neueste Launcher-Release zeigt. `None` = aus.
+pub const MOD_MANIFEST_URL: Option<&str> =
+    Some("https://github.com/umpinke/salami-client/releases/download/mod-latest/mod-manifest.json");
+pub const MOD_MANIFEST_URL_BETA: Option<&str> =
+    Some("https://github.com/umpinke/salami-client/releases/download/mod-beta/mod-manifest.json");
+/// Öffentlicher Ed25519-Schlüssel (Base64, 32 Bytes) für das Mod-Manifest. Der private liegt in
+/// `~/.salami-client/mod-manifest.key` (`release-mod.mjs --setup`), nie im Repo. `None` = Mod-Updates aus.
+pub const MOD_MANIFEST_PUBKEY: Option<&str> = Some("wJ6dgi5WzL+EXkMaDfyLnn3qXrW+GIPOJ/XRkTJLdkU=");
+
 /// Discord-Anwendung „Salami Client“ (Application ID aus dem Discord Developer Portal).
 /// Discord zeigt den Namen dieser Anwendung als „Spielt …“ an. `None` = keine
 /// Discord-Anzeige.

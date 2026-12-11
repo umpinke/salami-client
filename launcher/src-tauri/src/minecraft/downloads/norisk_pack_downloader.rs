@@ -319,15 +319,25 @@ fn bundled_mods_dir() -> Option<PathBuf> {
 /// 2. die mit dem Installer ausgelieferte Kopie `<Ressourcen-Ordner>/mods/<dateiname>`
 /// Gibt es beide, gewinnt die neuere – so verdeckt weder ein alter Dev-Build ein
 /// Launcher-Update noch ein altes Update einen frischen Dev-Build.
+/// 3. eine geprüfte Jar aus dem Mod-Update-Cache, wenn sie neuer ist als das Ergebnis von 1./2.
 fn local_pack_mod_source(local: &str) -> PathBuf {
     let raw = local.strip_prefix("//").unwrap_or(local);
     let raw = if cfg!(windows) { raw.trim_start_matches('/') } else { raw };
     let p = PathBuf::from(raw);
     let explicit = if p.is_absolute() { p } else { LAUNCHER_DIRECTORY.root_dir().join(p) };
-    let bundled = bundled_mods_dir()
-        .zip(explicit.file_name())
-        .map(|(dir, name)| dir.join(name));
-    newest_source(explicit, bundled)
+    let file_name = explicit.file_name().map(|n| n.to_string_lossy().into_owned());
+    let bundled = file_name.as_deref().and_then(bundled_jar_path);
+    let source = newest_source(explicit, bundled);
+    // Salami: Mod-Update ohne Launcher-Release – eine geprüfte, neuere Jar aus dem Cache ersetzt die
+    // mitgelieferte (integrations::mod_hotupdate); sonst bleibt alles wie oben.
+    file_name
+        .and_then(|name| crate::integrations::mod_hotupdate::hot_jar_for(&name, &source))
+        .unwrap_or(source)
+}
+
+/// Salami: die mit dem Installer ausgelieferte Kopie `<Ressourcen-Ordner>/mods/<dateiname>`.
+pub fn bundled_jar_path(file_name: &str) -> Option<PathBuf> {
+    bundled_mods_dir().map(|dir| dir.join(file_name))
 }
 
 fn newest_source(explicit: PathBuf, bundled: Option<PathBuf>) -> PathBuf {

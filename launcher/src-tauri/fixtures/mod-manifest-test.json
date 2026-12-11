@@ -1,0 +1,4 @@
+{
+  "payload": "{\"format\":1,\"channel\":\"stable\",\"sequence\":1,\"mod_version\":\"1.9.3.1\",\"min_launcher\":\"1.9.3\",\"published_at\":\"2026-12-11T00:00:00.000Z\",\"jars\":{\"26.3\":{\"file\":\"salami-core-26.3.jar\",\"url\":\"https://github.com/umpinke/salami-client/releases/download/mod-1.9.3.1/salami-core-26.3.jar\",\"sha256\":\"2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824\",\"size\":5,\"minecraft\":[\"26.3\"]}}}",
+  "signature": "VCA1FVVbJDs0Sz2F+sv1TusYJwv4juhKcQdulDx60iBAGEiJRQ+6JCJLxpz21HpmL6dIaeYpoeddcpVesGw7Dw=="
+}
