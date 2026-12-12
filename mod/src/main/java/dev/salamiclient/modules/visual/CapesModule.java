@@ -31,6 +31,7 @@ import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
+import net.minecraft.client.Minecraft;
 import java.util.function.Supplier;
 
 /**
@@ -154,7 +155,7 @@ public final class CapesModule extends Module {
 			return skin;
 		}
 		ClientAsset.Texture texture;
-		if (player.equals(mc().getUser().getProfileId())) {
+		if (isSelf(player)) {
 			texture = module.texture();
 		} else if (module.others.isOn()) {
 			// Andere Salami-Spieler: Cape vom Cape-Server (nur mitgelieferte und freigegebene)
@@ -176,6 +177,15 @@ public final class CapesModule extends Module {
 			module.skins.put(player, cached);
 		}
 		return cached.result();
+	}
+
+	/**
+	 * Man selbst – auch auf Cracked-Servern (Offline-Modus), wo die eigene Figur eine aus dem Namen
+	 * berechnete UUID statt der Mojang-UUID trägt.
+	 */
+	private static boolean isSelf(UUID player) {
+		Minecraft mc = mc();
+		return player.equals(mc.getUser().getProfileId()) || (mc.player != null && player.equals(mc.player.getUUID()));
 	}
 
 	/**

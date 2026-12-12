@@ -855,10 +855,35 @@ async function handleLookup(req, res) {
     if (typeof raw !== "string") continue;
     const uuid = raw.toLowerCase();
     if (!UUID.test(uuid)) continue;
-    const cape = visibleCape(db.players[uuid], uuid);
+    // Cracked-Server (Offline-Modus): dort trägt jeder die aus dem Namen berechnete UUID
+    const real = db.players[uuid] ? uuid : offlineIndex().get(uuid);
+    const cape = real ? visibleCape(db.players[real], real) : undefined;
     if (cape) capes[uuid] = cape;
   }
   send(res, 200, { capes });
+}
+
+/** UUID, die ein Offline-Server für diesen Namen vergibt (wie Java UUID.nameUUIDFromBytes). */
+function offlineUuid(name) {
+  const b = createHash("md5").update("OfflinePlayer:" + name, "utf8").digest();
+  b[6] = (b[6] & 0x0f) | 0x30;
+  b[8] = (b[8] & 0x3f) | 0x80;
+  const h = b.toString("hex");
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+}
+
+let offlineCache = { at: 0, map: new Map() };
+/** Offline-UUID → echte UUID aller bekannten Spieler, höchstens alle 30 s neu berechnet. */
+function offlineIndex() {
+  const now = Date.now();
+  if (now - offlineCache.at > 30_000) {
+    const map = new Map();
+    for (const [uuid, player] of Object.entries(db.players)) {
+      if (typeof player?.name === "string" && player.name) map.set(offlineUuid(player.name), uuid);
+    }
+    offlineCache = { at: now, map };
+  }
+  return offlineCache.map;
 }
 
 async function handleStatus(req, res) {
