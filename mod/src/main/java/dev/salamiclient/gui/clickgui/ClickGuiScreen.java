@@ -29,6 +29,7 @@ import dev.salamiclient.render.GuiDraw;
 import dev.salamiclient.setting.ActionSetting;
 import dev.salamiclient.setting.BoolSetting;
 import dev.salamiclient.setting.ColorSetting;
+import dev.salamiclient.setting.DeviceSetting;
 import dev.salamiclient.setting.KeybindSetting;
 import dev.salamiclient.setting.ModeSetting;
 import dev.salamiclient.setting.NumberSetting;
@@ -531,6 +532,9 @@ public final class ClickGuiScreen extends Screen {
 		} else if (setting instanceof ModeSetting<?> mode) {
 			value = modeLabel(mode);
 			valueColor = ink.accent();
+		} else if (setting instanceof DeviceSetting device) {
+			value = GuiDraw.ellipsize(font, SettingText.deviceLabel(device.get()), (right - left) / 2);
+			valueColor = ink.accent();
 		} else if (setting instanceof KeybindSetting keybind) {
 			value = listeningKeybind == keybind ? "..." : keybind.keyName();
 			chip = true;
@@ -915,6 +919,15 @@ public final class ClickGuiScreen extends Screen {
 			}
 		} else if (setting instanceof ModeSetting<?> mode) {
 			mode.cycle(back ? -1 : 1);
+		} else if (setting instanceof DeviceSetting device) {
+			if (back) {
+				device.reset();
+			} else {
+				// Gerätenamen sind zu lang für das schmale Panel: Auswahl im Einstellungsfenster
+				ModSettingsScreen settings = new ModSettingsScreen(modules, row.module(), this);
+				settings.scrollTo(device);
+				minecraft.setScreen(settings);
+			}
 		} else if (setting instanceof KeybindSetting keybind) {
 			if (back) {
 				keybind.set(KeybindSetting.NONE);

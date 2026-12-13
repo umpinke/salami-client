@@ -1,6 +1,7 @@
 package dev.salamiclient.modules.social;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import dev.salamiclient.friends.AudioDevices;
 import dev.salamiclient.friends.CallMachine;
 import dev.salamiclient.friends.Calls;
 import dev.salamiclient.gui.CallOverlay;
@@ -9,13 +10,17 @@ import dev.salamiclient.module.Category;
 import dev.salamiclient.module.Module;
 import dev.salamiclient.setting.ActionSetting;
 import dev.salamiclient.setting.BoolSetting;
+import dev.salamiclient.setting.DeviceSetting;
 import dev.salamiclient.setting.KeybindSetting;
 import dev.salamiclient.setting.NumberSetting;
+import dev.salamiclient.setting.Setting;
 import dev.salamiclient.util.KeyTrigger;
 import dev.salamiclient.util.Keys;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.gui.GuiGraphics;
 import org.jetbrains.annotations.Nullable;
+
+import java.util.List;
 
 /**
  * Freunde: Salami-Spieler als Freunde hinzufügen und mit ihnen schreiben – im eigenen Menü
@@ -34,7 +39,9 @@ public final class FriendsModule extends Module {
 	// Anrufe (docs/CALLS.md): Das Mikrofon ist nur in einem angenommenen Gespräch offen
 	private final BoolSetting acceptCalls = add(new BoolSetting("accept_calls", true));
 	private final BoolSetting ringtone = add(new BoolSetting("ringtone", true));
+	private final DeviceSetting microphone = add(new DeviceSetting("microphone", AudioDevices::microphones));
 	private final NumberSetting micVolume = add(new NumberSetting("mic_volume", 100, 0, 200, 5));
+	private final DeviceSetting speaker = add(new DeviceSetting("speaker", AudioDevices::speakers));
 	private final NumberSetting speakerVolume = add(new NumberSetting("speaker_volume", 100, 0, 200, 5));
 	private final KeybindSetting acceptKey = add(new KeybindSetting("call_accept_key", InputConstants.KEY_Y));
 	private final KeybindSetting declineKey = add(new KeybindSetting("call_decline_key", InputConstants.KEY_N));
@@ -52,6 +59,12 @@ public final class FriendsModule extends Module {
 	public FriendsModule() {
 		super("friends", Category.SOCIAL, true);
 		instance = this;
+		for (Setting<?> setting : List.of(acceptCalls, ringtone, microphone, micVolume, speaker, speakerVolume)) {
+			setting.group("calls");
+		}
+		for (Setting<?> setting : List.of(acceptKey, declineKey, muteKey, cameraKey, hangupKey)) {
+			setting.group("call_keys");
+		}
 	}
 
 	public static @Nullable FriendsModule instance() {
@@ -130,6 +143,19 @@ public final class FriendsModule extends Module {
 
 	public boolean ringtone() {
 		return ringtone.isOn();
+	}
+
+	/** Gewähltes Mikrofon (Name) oder leer für das Standardgerät. */
+	public String microphone() {
+		return microphone.get();
+	}
+
+	public String speaker() {
+		return speaker.get();
+	}
+
+	public DeviceSetting microphoneSetting() {
+		return microphone;
 	}
 
 	/** Mikrofon-Lautstärke als Faktor (1 = 100 %). */

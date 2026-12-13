@@ -11,6 +11,7 @@ import dev.salamiclient.render.GuiDraw;
 import dev.salamiclient.setting.ActionSetting;
 import dev.salamiclient.setting.BoolSetting;
 import dev.salamiclient.setting.ColorSetting;
+import dev.salamiclient.setting.DeviceSetting;
 import dev.salamiclient.setting.KeybindSetting;
 import dev.salamiclient.setting.ModeSetting;
 import dev.salamiclient.setting.NumberSetting;
@@ -168,7 +169,7 @@ public final class ModSettingsScreen extends Screen {
 	}
 
 	/** Öffnet die Auswahlliste unter dem Bedienfeld (auch für Tests); {@code null}, wenn die Zeile nicht sichtbar ist. */
-	public ModeDropdown openDropdown(ModeSetting<?> mode) {
+	public ModeDropdown openDropdown(Setting<?> mode) {
 		for (Row row : rows()) {
 			if (row.setting() == mode && row.full()) {
 				int[] f = frame();
@@ -183,6 +184,14 @@ public final class ModSettingsScreen extends Screen {
 	/** Offener Farbwähler oder {@code null}. */
 	public ColorPicker colorPicker() {
 		return picker;
+	}
+
+	/** Öffnet das Fenster bei dieser Einstellung: Abschnitt aufklappen und hinscrollen. */
+	public void scrollTo(Setting<?> setting) {
+		if (setting.group() != null) {
+			setSectionOpen(setting.group(), true);
+		}
+		scrollTo = setting;
 	}
 
 	/** Text-Einstellung gleich bearbeiten (aus der Panel-Ansicht); scrollt beim ersten Zeichnen zu ihr. */
@@ -911,6 +920,11 @@ public final class ModSettingsScreen extends Screen {
 				GuiDraw.text(g, font, "<", r[2] - w + 4, textY - 1, GuiDraw.fade(arrows, hovered ? 0.9F : 0.55F), false);
 				GuiDraw.text(g, font, ">", r[2] - 8, textY - 1, GuiDraw.fade(arrows, hovered ? 0.9F : 0.55F), false);
 			}
+		} else if (setting instanceof DeviceSetting device) {
+			String value = GuiDraw.ellipsize(font, SettingText.deviceLabel(device.get()), r[2] - r[0] - 22);
+			int w = Math.min(r[2] - r[0], font.width(value) + 22);
+			skin.button(g, font, r[2] - w, r[1], w, h, value, Skin.ButtonKind.SECONDARY, state);
+			Icons.chevron(g, r[2] - 9, r[1] + h / 2 - 1, true, GuiDraw.fade(skin.buttonInk(Skin.ButtonKind.SECONDARY, state), hovered ? 0.9F : 0.6F));
 		} else if (setting instanceof KeybindSetting keybind) {
 			boolean listening = listeningKeybind == keybind;
 			String value = listening ? I18n.get("salami.settings.press_key") : keybind.keyName();
@@ -1087,6 +1101,14 @@ public final class ModSettingsScreen extends Screen {
 				openDropdown(mode);
 			} else {
 				mode.cycle(back ? -1 : 1);
+			}
+		} else if (setting instanceof DeviceSetting device) {
+			if (back) {
+				device.reset();
+			} else if (x >= 0) {
+				openDropdown(device);
+			} else {
+				device.cycle(1);
 			}
 		} else if (setting instanceof KeybindSetting keybind) {
 			if (back) {
@@ -1355,6 +1377,8 @@ public final class ModSettingsScreen extends Screen {
 					number.set(number.get() + dir * number.step() * (event.hasShiftDown() ? 10 : 1));
 				} else if (row.setting() instanceof ModeSetting<?> mode) {
 					mode.cycle(dir);
+				} else if (row.setting() instanceof DeviceSetting device) {
+					device.cycle(dir);
 				} else if (row.setting() instanceof BoolSetting bool) {
 					bool.set(dir > 0);
 				}

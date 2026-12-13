@@ -2,14 +2,16 @@ package dev.salamiclient.gui;
 
 import dev.salamiclient.gui.skin.Skin;
 import dev.salamiclient.render.GuiDraw;
+import dev.salamiclient.setting.DeviceSetting;
 import dev.salamiclient.setting.ModeSetting;
+import dev.salamiclient.setting.Setting;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 
 import java.util.List;
 
 /**
- * Auswahlliste für eine {@link ModeSetting} mit vielen Werten (Plan A7): klappt unter (bzw. über) dem
+ * Auswahlliste für eine {@link ModeSetting} mit vielen Werten (Plan A7) oder ein {@link DeviceSetting}: klappt unter (bzw. über) dem
  * Bedienfeld auf, ein Klick wählt und schließt. Hat die Einstellung eine {@link ModeSetting#gallery()},
  * erscheinen die Werte als Kacheln mit Bild (Plan A4, z. B. Fadenkreuz-Vorlagen); der Name steht im Tooltip.
  * Arbeitet in den (skalierten) Koordinaten des Bildschirms, wie {@link ColorPicker}.
@@ -23,8 +25,9 @@ public final class ModeDropdown {
 	private static final int TILE_GAP = 3;
 	private static final int PAD = 3;
 
-	private final ModeSetting<?> setting;
-	private final List<? extends Enum<?>> choices;
+	private final Setting<?> setting;
+	/** Werte in Reihenfolge (Enum-Konstanten bzw. Gerätenamen); bleibt stehen, solange die Liste offen ist. */
+	private final List<?> choices;
 	private final boolean gallery;
 	private final int cols;
 	private final int x0;
@@ -38,10 +41,10 @@ public final class ModeDropdown {
 	 * @param anchor Bedienfeld {x0, y0, x1, y1}
 	 * @param bounds Bereich, in dem die Liste bleiben soll {x0, y0, x1, y1}
 	 */
-	public ModeDropdown(ModeSetting<?> setting, Font font, int[] anchor, int[] bounds) {
+	public ModeDropdown(Setting<?> setting, Font font, int[] anchor, int[] bounds) {
 		this.setting = setting;
-		this.choices = setting.choices();
-		this.gallery = setting.gallery() != null;
+		this.choices = setting instanceof DeviceSetting device ? device.choices() : ((ModeSetting<?>) setting).choices();
+		this.gallery = setting instanceof ModeSetting<?> mode && mode.gallery() != null;
 		int n = choices.size();
 		int width;
 		int height;
@@ -54,10 +57,10 @@ public final class ModeDropdown {
 		} else {
 			cols = 1;
 			int labelW = 0;
-			for (Enum<?> value : choices) {
-				labelW = Math.max(labelW, font.width(SettingText.modeLabel(setting, value)));
+			for (int i = 0; i < n; i++) {
+				labelW = Math.max(labelW, font.width(label(i)));
 			}
-			width = Math.max(anchor[2] - anchor[0], labelW + 2 * PAD + 12);
+			width = Math.min(bounds[2] - bounds[0] - 4, Math.max(anchor[2] - anchor[0], labelW + 2 * PAD + 12));
 			height = 2 * PAD + Math.min(n, MAX_ITEMS) * ITEM_H;
 		}
 		this.w = width;
@@ -82,8 +85,21 @@ public final class ModeDropdown {
 		return Math.max(1, (bounds[3] - bounds[1] - 2 * PAD - 4 + TILE_GAP) / (TILE + TILE_GAP));
 	}
 
-	public ModeSetting<?> setting() {
+	public Setting<?> setting() {
 		return setting;
+	}
+
+	private String label(int index) {
+		return setting instanceof DeviceSetting ? SettingText.deviceLabel((String) choices.get(index))
+			: SettingText.modeLabel((ModeSetting<?>) setting, (Enum<?>) choices.get(index));
+	}
+
+	private void select(int index) {
+		if (setting instanceof DeviceSetting device) {
+			device.set((String) choices.get(index));
+		} else {
+			((ModeSetting<?>) setting).select((Enum<?>) choices.get(index));
+		}
 	}
 
 	private int lines() {
@@ -135,17 +151,16 @@ public final class ModeDropdown {
 		Skin.Ink ink = skin.ink(Skin.Surface.POPUP);
 		skin.surface(g, Skin.Surface.POPUP, x0, y0, w, h);
 		int hover = indexAt(mx, my);
-		Enum<?> current = setting.get();
+		Object current = setting.get();
 		int from = first * cols;
 		int to = Math.min(choices.size(), (first + visibleLines()) * cols);
 		for (int i = from; i < to; i++) {
 			int[] c = cell(i);
-			Enum<?> value = choices.get(i);
-			boolean selected = value == current;
+			boolean selected = choices.get(i).equals(current);
 			if (gallery) {
 				g.fill(c[0], c[1], c[2], c[3], 0xFF26221F);
 				g.enableScissor(c[0], c[1], c[2], c[3]);
-				setting.drawTile(g, value, (c[0] + c[2]) / 2, (c[1] + c[3]) / 2, TILE - 4);
+				((ModeSetting<?>) setting).drawTile(g, (Enum<?>) choices.get(i), (c[0] + c[2]) / 2, (c[1] + c[3]) / 2, TILE - 4);
 				g.disableScissor();
 				int frame = selected ? ink.accent() : i == hover ? ink.text() : ink.line();
 				GuiDraw.outline(g, c[0], c[1], TILE, TILE, frame);
@@ -159,7 +174,7 @@ public final class ModeDropdown {
 				if (selected) {
 					g.fill(c[0], c[1] + 2, c[0] + 2, c[3] - 2, ink.accent());
 				}
-				String label = GuiDraw.ellipsize(font, SettingText.modeLabel(setting, value), c[2] - c[0] - 10);
+				String label = GuiDraw.ellipsize(font, label(i), c[2] - c[0] - 10);
 				GuiDraw.text(g, font, label, c[0] + 6, c[1] + 3, selected ? ink.accent() : ink.text(), false);
 			}
 		}
@@ -174,14 +189,14 @@ public final class ModeDropdown {
 	/** Name des Werts unter der Maus (Galerie: Tooltip), sonst {@code null}. */
 	public String tooltip(int mx, int my) {
 		int index = indexAt(mx, my);
-		return gallery && index >= 0 ? SettingText.modeLabel(setting, choices.get(index)) : null;
+		return gallery && index >= 0 ? label(index) : null;
 	}
 
 	/** @return {@code true}, wenn der Klick in der Liste lag (dann ist gewählt; die Liste schließt der Aufrufer) */
 	public boolean mouseClicked(double x, double y) {
 		int index = indexAt(x, y);
 		if (index >= 0) {
-			setting.select(choices.get(index));
+			select(index);
 		}
 		return contains(x, y);
 	}
@@ -192,8 +207,9 @@ public final class ModeDropdown {
 
 	/** Pfeiltasten: Wert davor/danach wählen. */
 	public void step(int direction) {
-		setting.cycle(direction);
-		int line = choices.indexOf(setting.get()) / cols;
+		int next = Math.floorMod(choices.indexOf(setting.get()) + direction, choices.size());
+		select(next);
+		int line = next / cols;
 		if (line < first) {
 			first = line;
 		} else if (line >= first + visibleLines()) {

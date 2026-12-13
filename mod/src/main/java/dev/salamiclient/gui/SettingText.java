@@ -43,6 +43,11 @@ public final class SettingText {
 		return Language.getInstance().has(generic) ? I18n.get(generic) : value.name();
 	}
 
+	/** Anzeigename eines Geräts; leer = Standardgerät. */
+	public static String deviceLabel(String device) {
+		return device.isEmpty() ? I18n.get("salami.setting.device.default") : device;
+	}
+
 	/** Standardwert als kurzer Text für den Tooltip oder {@code null}, wenn er sich nicht gut zeigen lässt. */
 	public static String defaultValue(Setting<?> setting) {
 		if (setting instanceof dev.salamiclient.setting.BoolSetting bool) {
@@ -53,6 +58,9 @@ public final class SettingText {
 		}
 		if (setting instanceof ModeSetting<?> mode) {
 			return modeLabel(mode, mode.defaultValue());
+		}
+		if (setting instanceof dev.salamiclient.setting.DeviceSetting device) {
+			return deviceLabel(device.defaultValue());
 		}
 		if (setting instanceof ColorSetting color) {
 			return ColorSetting.toHex(color.defaultValue());

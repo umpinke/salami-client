@@ -277,6 +277,7 @@ public final class Calls {
 				CallAudio current = audio;
 				if (current != null) {
 					current.setGains(module.micGain(), module.speakerGain());
+					current.setDevices(module.microphone(), module.speaker());
 					current.setMuted(machine.muted());
 					if (!audioWarned && Boolean.FALSE.equals(current.microphoneWorks())) {
 						audioWarned = true;
@@ -380,6 +381,7 @@ public final class Calls {
 			FriendsModule module = FriendsModule.instance();
 			if (module != null) {
 				started.setGains(module.micGain(), module.speakerGain());
+				started.setDevices(module.microphone(), module.speaker());
 			}
 			started.start();
 			audio = started;

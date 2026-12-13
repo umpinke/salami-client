@@ -1,6 +1,8 @@
 package dev.salamiclient.gametest;
 
 import com.google.gson.JsonObject;
+import dev.salamiclient.friends.AudioDevices;
+import dev.salamiclient.friends.CallAudio;
 import dev.salamiclient.friends.CallCodec;
 import dev.salamiclient.friends.CallJitterBuffer;
 import dev.salamiclient.friends.CallMachine;
@@ -9,6 +11,9 @@ import dev.salamiclient.friends.CallSocket;
 import dev.salamiclient.friends.Calls;
 import dev.salamiclient.gui.CallOverlay;
 import dev.salamiclient.gui.FriendsScreen;
+import dev.salamiclient.gui.ModSettingsScreen;
+import dev.salamiclient.modules.social.FriendsModule;
+import dev.salamiclient.setting.DeviceSetting;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
@@ -54,6 +59,7 @@ public final class SalamiCallsGameTest implements FabricClientGameTest {
 		machine();
 		poses();
 		socket();
+		devices();
 		display(context);
 	}
 
@@ -567,6 +573,43 @@ public final class SalamiCallsGameTest implements FabricClientGameTest {
 	// ------------------------------------------------------------------ Anzeige
 
 	/** Nachgestelltes Gespräch (ohne Netz, ohne Ton): Hinweis im Spiel und Karte im Freunde-Menü zeichnen ohne Fehler. */
+	/** Geräteauswahl: Standard zuerst, gemerktes Gerät bleibt, Wechsel mitten im Gespräch ohne Absturz. */
+	private static void devices() {
+		DeviceSetting setting = new DeviceSetting("microphone", () -> List.of("Headset", "Webcam"));
+		check(setting.choices().equals(List.of("", "Headset", "Webcam")), "Device choices wrong: " + setting.choices());
+		setting.set("Webcam");
+		setting.cycle(1);
+		check(setting.get().isEmpty(), "Cycling past the last device does not return to the default");
+		setting.fromJson(new com.google.gson.JsonPrimitive("Unplugged"));
+		check(setting.choices().equals(List.of("", "Headset", "Webcam", "Unplugged")), "Unplugged device dropped");
+		check("Primärer Treiber".equals(AudioDevices.repair("PrimÃ¤rer Treiber")) && "Primärer".equals(AudioDevices.repair("Primärer"))
+			&& "Mic (Realtek)".equals(AudioDevices.repair("Mic (Realtek)")), "Device name repair wrong");
+
+		CallAudio audio = new CallAudio(frame -> {});
+		audio.start();
+		try {
+			for (int i = 0; i < 6; i++) {
+				audio.setDevices(i % 2 == 0 ? "Unplugged" : "", i % 2 == 0 ? "" : "Unplugged");
+				Thread.sleep(60);
+			}
+		} catch (InterruptedException e) {
+			throw new AssertionError(e);
+		} finally {
+			audio.stop();
+		}
+		for (int i = 0; i < 40; i++) {
+			if (Thread.getAllStackTraces().keySet().stream().noneMatch(t -> t.getName().startsWith("Salami Call "))) {
+				return;
+			}
+			try {
+				Thread.sleep(50);
+			} catch (InterruptedException e) {
+				throw new AssertionError(e);
+			}
+		}
+		throw new AssertionError("Call audio threads still running after stop");
+	}
+
 	private static void display(ClientGameTestContext context) {
 		CallMachine machine = Calls.machineForTests();
 		try (TestSingleplayerContext world = context.worldBuilder().create()) {
@@ -606,6 +649,17 @@ public final class SalamiCallsGameTest implements FabricClientGameTest {
 			context.setScreen(() -> new FriendsScreen(null));
 			context.waitTicks(5);
 			context.takeScreenshot("salami-calls-04-connected-menu");
+			context.setScreen(() -> {
+				FriendsModule friends = FriendsModule.instance();
+				ModSettingsScreen settings = new ModSettingsScreen(dev.salamiclient.SalamiClient.get().modules(), friends, null);
+				settings.scrollTo(friends.microphoneSetting());
+				return settings;
+			});
+			context.waitTicks(10);
+			check(context.computeOnClient(c -> ((ModSettingsScreen) c.screen).openDropdown(FriendsModule.instance().microphoneSetting())) != null,
+				"Microphone list does not open");
+			context.waitTicks(3);
+			context.takeScreenshot("salami-calls-05-microphone");
 			context.setScreen(() -> null);
 			check(context.computeOnClient(c -> dev.salamiclient.SalamiClient.get().modules().get(dev.salamiclient.modules.social.FriendsModule.class).isEnabled()),
 				"Friends module crashed while drawing the call");

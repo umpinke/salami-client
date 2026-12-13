@@ -168,7 +168,7 @@ public final class FriendsScreen extends Screen {
 		return new int[] {f[0] + PAD + LIST_W + PAD, top, f[2] - PAD, top + CALL_H};
 	}
 
-	private enum CallAction { ACCEPT, DECLINE, MUTE, CAMERA, HANGUP }
+	private enum CallAction { ACCEPT, DECLINE, AUDIO, MUTE, CAMERA, HANGUP }
 
 	private record CallButton(int[] rect, CallAction action, String label, Skin.ButtonKind kind, boolean active) {}
 
@@ -181,7 +181,7 @@ public final class FriendsScreen extends Screen {
 		}
 		List<CallAction> actions = switch (phase) {
 			case INCOMING -> List.of(CallAction.ACCEPT, CallAction.DECLINE);
-			case CONNECTED -> List.of(CallAction.MUTE, CallAction.CAMERA, CallAction.HANGUP);
+			case CONNECTED -> List.of(CallAction.AUDIO, CallAction.MUTE, CallAction.CAMERA, CallAction.HANGUP);
 			default -> List.of(CallAction.HANGUP);
 		};
 		int[] c = callCard();
@@ -193,6 +193,7 @@ public final class FriendsScreen extends Screen {
 			labels[i] = I18n.get(switch (actions.get(i)) {
 				case ACCEPT -> "salami.calls.accept";
 				case DECLINE -> "salami.calls.decline";
+				case AUDIO -> "salami.calls.audio";
 				case MUTE -> Calls.muted() ? "salami.calls.unmute" : "salami.calls.mute";
 				case CAMERA -> Calls.cameraOn() ? "salami.calls.camera_off" : "salami.calls.camera_on";
 				case HANGUP -> "salami.calls.hangup";
@@ -423,6 +424,16 @@ public final class FriendsScreen extends Screen {
 			int[] r = button.rect();
 			skin.button(g, font, r[0], r[1], r[2] - r[0], r[3] - r[1], button.label(), button.kind(),
 				button.active() ? Skin.UiState.PRESSED : SalamiWindow.state(r, mx, my));
+		}
+	}
+
+	/** Mikrofon und Lautsprecher wählen – das Gespräch läuft weiter. */
+	private void openAudioSettings() {
+		FriendsModule module = FriendsModule.instance();
+		if (module != null) {
+			ModSettingsScreen settings = new ModSettingsScreen(SalamiClient.get().modules(), module, this);
+			settings.scrollTo(module.microphoneSetting());
+			minecraft.setScreen(settings);
 		}
 	}
 
@@ -734,6 +745,7 @@ public final class FriendsScreen extends Screen {
 				switch (button.action()) {
 					case ACCEPT -> Calls.accept();
 					case DECLINE -> Calls.decline();
+					case AUDIO -> openAudioSettings();
 					case MUTE -> Calls.toggleMute();
 					case CAMERA -> Calls.toggleCamera();
 					case HANGUP -> Calls.hangup();

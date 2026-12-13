@@ -4,7 +4,6 @@ import dev.salamiclient.SalamiClient;
 import org.jetbrains.annotations.Nullable;
 
 import javax.sound.sampled.AudioFormat;
-import javax.sound.sampled.AudioSystem;
 import javax.sound.sampled.DataLine;
 import javax.sound.sampled.SourceDataLine;
 import javax.sound.sampled.TargetDataLine;
@@ -30,6 +29,13 @@ public final class CallAudio {
 	private volatile boolean muted;
 	private volatile float micGain = 1f;
 	private volatile float speakerGain = 1f;
+	/** Gewählte Geräte ({@link AudioDevices}); leer = Standardgerät. */
+	private volatile String micDevice = "";
+	private volatile String speakerDevice = "";
+	/** Weckt Aufnahme und Wiedergabe, wenn ein anderes Gerät gewählt wurde. */
+	private final Object deviceChange = new Object();
+	/** Läuft beim Gerätewechsel weiter, damit die Gegenseite keine alten Pakete vermutet. Nur Aufnahme-Thread. */
+	private int sequence;
 	private volatile float ownLevel;
 	private volatile float peerLevel;
 	/** {@code null} = wird noch geöffnet. */
@@ -61,30 +67,49 @@ public final class CallAudio {
 		}
 		running = false;
 		// read() blockiert sonst bis zum nächsten Block
-		TargetDataLine in = captureLine;
-		if (in != null) {
-			try {
-				in.stop();
-				in.close();
-			} catch (RuntimeException ignored) {
-				// schon zu
-			}
-		}
-		SourceDataLine out = playbackLine;
-		if (out != null) {
-			try {
-				out.stop();
-				out.close();
-			} catch (RuntimeException ignored) {
-				// schon zu
-			}
-		}
+		close(captureLine);
+		close(playbackLine);
 		interrupt(captureThread);
 		interrupt(playbackThread);
 		captureThread = null;
 		playbackThread = null;
 		ownLevel = 0;
 		peerLevel = 0;
+	}
+
+	/** Anderes Mikrofon bzw. anderer Lautsprecher, auch mitten im Gespräch (leer = Standardgerät). */
+	public void setDevices(String mic, String speakers) {
+		boolean micChanged = !mic.equals(micDevice);
+		boolean speakerChanged = !speakers.equals(speakerDevice);
+		if (!micChanged && !speakerChanged) {
+			return;
+		}
+		// vor dem Wechsel merken, sonst träfe das Schließen unten schon die neue Leitung
+		DataLine oldMic = captureLine;
+		DataLine oldSpeaker = playbackLine;
+		synchronized (deviceChange) {
+			micDevice = mic;
+			speakerDevice = speakers;
+			deviceChange.notifyAll();
+		}
+		// Die alte Leitung schließen: read()/write() kehren zurück, der Thread öffnet die neue
+		if (micChanged) {
+			close(oldMic);
+		}
+		if (speakerChanged) {
+			close(oldSpeaker);
+		}
+	}
+
+	private static void close(@Nullable DataLine line) {
+		if (line != null) {
+			try {
+				line.stop();
+				line.close();
+			} catch (RuntimeException ignored) {
+				// schon zu
+			}
+		}
 	}
 
 	private static Thread thread(String name, Runnable body) {
@@ -139,16 +164,40 @@ public final class CallAudio {
 	// ------------------------------------------------------------------ Aufnahme
 
 	private void capture() {
+		while (running) {
+			String device = micDevice;
+			boolean opened = captureFrom(device, device);
+			if (!opened && !device.isEmpty() && running && device.equals(micDevice)) {
+				SalamiClient.LOG.info("Anruf: gewähltes Mikrofon nicht verfügbar – nehme das Standardgerät");
+				opened = captureFrom("", device);
+			}
+			if (!opened && running && device.equals(micDevice)) {
+				microphone = Boolean.FALSE;
+				SalamiClient.LOG.info("Anruf: kein Mikrofon verfügbar – nur zuhören");
+			}
+			synchronized (deviceChange) {
+				while (running && device.equals(micDevice)) {
+					try {
+						deviceChange.wait();
+					} catch (InterruptedException e) {
+						return; // Gespräch zu Ende
+					}
+				}
+			}
+		}
+	}
+
+	/** Nimmt auf, bis das Gespräch endet oder ein anderes Mikrofon gewählt wird. @return {@code false}, wenn es sich nicht öffnen ließ */
+	private boolean captureFrom(String device, String chosen) {
 		TargetDataLine line = null;
 		int channels = 1;
 		for (int tryChannels = 1; tryChannels <= 2 && line == null && running; tryChannels++) {
 			AudioFormat format = format(tryChannels);
 			try {
-				DataLine.Info info = new DataLine.Info(TargetDataLine.class, format);
-				if (!AudioSystem.isLineSupported(info)) {
+				TargetDataLine candidate = AudioDevices.line(device, TargetDataLine.class, format);
+				if (candidate == null) {
 					continue;
 				}
-				TargetDataLine candidate = (TargetDataLine) AudioSystem.getLine(info);
 				candidate.open(format, FRAME_BYTES * tryChannels * 4);
 				candidate.start();
 				line = candidate;
@@ -158,19 +207,16 @@ public final class CallAudio {
 			}
 		}
 		if (line == null) {
-			microphone = Boolean.FALSE;
-			SalamiClient.LOG.info("Anruf: kein Mikrofon verfügbar – nur zuhören");
-			return;
+			return false;
 		}
 		captureLine = line;
 		microphone = Boolean.TRUE;
 		CallCodec codec = null;
 		byte[] raw = new byte[FRAME_BYTES * channels];
 		short[] pcm = new short[FRAME];
-		int sequence = 0;
 		try {
 			codec = new CallCodec();
-			while (running) {
+			while (running && chosen.equals(micDevice)) {
 				int read = 0;
 				while (read < raw.length && running) {
 					int n = line.read(raw, read, raw.length - read);
@@ -211,6 +257,7 @@ public final class CallAudio {
 			}
 			ownLevel = 0;
 		}
+		return true;
 	}
 
 	/** 16 Bit Little Endian → Abtastwerte; Stereo wird gemittelt. */
@@ -235,23 +282,33 @@ public final class CallAudio {
 		}
 	}
 
-	private static AudioFormat format(int channels) {
+	static AudioFormat format(int channels) {
 		return new AudioFormat(AudioFormat.Encoding.PCM_SIGNED, CallProtocol.SAMPLE_RATE, 16, channels, 2 * channels, CallProtocol.SAMPLE_RATE, false);
 	}
 
 	// ------------------------------------------------------------------ Wiedergabe
 
 	private void playback() {
+		boolean ok = true;
+		while (running && ok) {
+			ok = playbackTo(speakerDevice);
+		}
+	}
+
+	/** Gibt aus, bis das Gespräch endet oder ein anderer Lautsprecher gewählt wird. @return {@code false} nach einem Fehler */
+	private boolean playbackTo(String chosen) {
 		SourceDataLine line = null;
 		int channels = 1;
-		for (int tryChannels = 1; tryChannels <= 2 && line == null && running; tryChannels++) {
+		// erst das gewählte Gerät (mono, stereo), dann das Standardgerät
+		for (int attempt = chosen.isEmpty() ? 2 : 0; attempt < 4 && line == null && running; attempt++) {
+			int tryChannels = attempt % 2 + 1;
+			String device = attempt < 2 ? chosen : "";
 			AudioFormat format = format(tryChannels);
 			try {
-				DataLine.Info info = new DataLine.Info(SourceDataLine.class, format);
-				if (!AudioSystem.isLineSupported(info)) {
+				SourceDataLine candidate = AudioDevices.line(device, SourceDataLine.class, format);
+				if (candidate == null) {
 					continue;
 				}
-				SourceDataLine candidate = (SourceDataLine) AudioSystem.getLine(info);
 				// drei Blöcke Vorrat: write() bremst die Schleife auf Echtzeit
 				candidate.open(format, FRAME_BYTES * tryChannels * 3);
 				candidate.start();
@@ -272,7 +329,7 @@ public final class CallAudio {
 		try {
 			CallCodec codec = new CallCodec();
 			boolean hadSound = false;
-			while (running) {
+			while (running && chosen.equals(speakerDevice)) {
 				CallJitterBuffer.Result result = jitter.pop();
 				switch (result.kind()) {
 					case PACKET -> {
@@ -303,6 +360,9 @@ public final class CallAudio {
 						}
 						written += n;
 					}
+					if (written < raw.length && running) {
+						Thread.sleep(20); // Leitung zu (Gerät abgezogen): nicht leerlaufen
+					}
 				} else {
 					// ohne Gerät: im Takt bleiben, damit der Puffer geleert wird (Anzeige der Sprechlautstärke)
 					nextAt += 20_000_000L;
@@ -319,6 +379,7 @@ public final class CallAudio {
 		} catch (RuntimeException | LinkageError e) {
 			SalamiClient.LOG.warn("Anruf: Wiedergabe abgebrochen: {}", e.toString());
 			speaker = Boolean.FALSE;
+			return false;
 		} finally {
 			playbackLine = null;
 			jitter.reset();
@@ -332,5 +393,6 @@ public final class CallAudio {
 			}
 			peerLevel = 0;
 		}
+		return true;
 	}
 }
