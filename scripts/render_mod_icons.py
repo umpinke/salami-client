@@ -1,0 +1,42 @@
+#!/usr/bin/env python3
+"""Zeichnet die Symbole der Mod-Kacheln (weiß, 64 x 64; das Spiel färbt sie) aus Lucide (ISC-Lizenz).
+
+Aufruf: python3 scripts/render_mod_icons.py   (braucht launcher/node_modules und rsvg-convert)
+Neues Modul: hier Modul-ID -> Lucide-Name eintragen, sonst zeigt die Kachel das Puzzleteil.
+"""
+import json, pathlib, subprocess
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+OUT = ROOT / "mod/src/main/resources/assets/salami/textures/gui/mods"
+ICONS = {
+    "default": "puzzle", "star": "star", "star_filled": "star",
+    "salami_theme": "pizza", "watermark": "stamp", "capes": "flag", "particles": "sparkles", "live_tracker": "radar",
+    "gui_scale": "app-window", "crosshair": "crosshair", "block_outline": "box", "armor_hud": "shirt", "item_counter": "hash",
+    "info_hud": "info", "combo_counter": "swords", "logo_overlay": "badge", "kits": "backpack", "side_shield": "shield-half",
+    "hide_armor": "eye-off", "custom_sky": "cloud-sun", "overlay": "layers", "low_fire": "flame", "no_hurt_cam": "video",
+    "hit_color": "droplet", "hitbox": "scan", "fullbright": "sun", "zoom": "zoom-in", "nametags": "tag", "keystrokes": "keyboard",
+    "cps": "mouse-pointer-click", "potion_status": "flask-conical", "reach_display": "ruler", "shield_status": "shield",
+    "toggle_sprint": "footprints", "free_look": "rotate-3d", "fov_changer": "telescope", "no_fog": "cloud-fog",
+    "time_changer": "sunrise", "weather_changer": "cloud-rain", "clear_background": "image", "item_physics": "package-open",
+    "glint_colorizer": "wand-sparkles", "shiny_pots": "flask-round", "arrow_trail": "move-up-right", "tnt_timer": "bomb",
+    "item_model": "hand", "light_level": "lightbulb", "health_indicators": "heart", "color_saturation": "palette",
+    "motion_blur": "wind", "old_animations": "history", "scoreboard": "list-ordered", "titles": "heading", "clock": "clock",
+    "speedometer": "gauge", "uptime": "hourglass", "day_counter": "calendar-days", "tps": "activity",
+    "resource_pack_display": "package", "jump_reset": "chevrons-up", "auto_text": "message-square-quote",
+    "streamer_mode": "cast", "no_advancement": "bell-off", "auto_reconnect": "refresh-cw", "confirm_disconnect": "log-out",
+    "panic_disconnect": "siren", "chat_tweaks": "message-square", "tab_tweaks": "table-2", "borderless_fullscreen": "maximize",
+    "friends": "users", "emotes": "smile", "hats": "hat-glasses", "buddy": "paw-print", "minime": "person-standing",
+}
+data = json.loads((ROOT / "launcher/node_modules/@iconify-json/lucide/icons.json").read_text())
+OUT.mkdir(parents=True, exist_ok=True)
+for module, name in ICONS.items():
+    name = data.get("aliases", {}).get(name, {}).get("parent", name)
+    body = data["icons"][name]["body"].replace("currentColor", "#fff").replace('stroke-width="2"', 'stroke-width="1.75"')
+    if module == "star_filled":
+        body = body.replace('fill="none"', 'fill="#fff"')
+    svg = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">{body}</svg>'
+    target = OUT / f"{module}.png"
+    subprocess.run(["rsvg-convert", "-w", "64", "-h", "64", "-o", target], input=svg.encode(), check=True)
+    # glatt statt pixelig verkleinern
+    (OUT / f"{module}.png.mcmeta").write_text('{"texture": {"blur": true, "clamp": true}}\n')
+print(len(ICONS), "Symbole")

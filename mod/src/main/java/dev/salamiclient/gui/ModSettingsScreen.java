@@ -2,6 +2,7 @@ package dev.salamiclient.gui;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.salamiclient.gui.skin.Icons;
+import dev.salamiclient.gui.skin.ModIcons;
 import dev.salamiclient.gui.skin.Skin;
 import dev.salamiclient.gui.skin.TextFit;
 import dev.salamiclient.module.Module;
@@ -38,7 +39,8 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Einstellungen eines Moduls aus dem Mods-Menü.
+ * Einstellungen eines Moduls aus dem Mods-Menü – als Seitenleiste links: in einer Welt bleibt das Spiel daneben
+ * sichtbar, jede Änderung zeigt sich dort sofort. Unter den Einstellungen stehen weitere Mods zum direkten Wechseln.
  *
  * <p>Aufbau: Kopfzeile (Zurück, Name, Modul an/aus), Beschreibung, Live-Vorschau ({@link Module#hasPreview()}),
  * Leiste mit Suche und „Alles zurücksetzen“, darunter die Einstellungen in aufklappbaren Abschnitten
@@ -52,9 +54,12 @@ import java.util.Set;
 public final class ModSettingsScreen extends Screen {
 	private static final int ROW = 18;
 	private static final int PAD = 10;
-	private static final int CONTROL_W = 120;
-	private static final int MAX_W = 380;
-	private static final int MAX_H = 340;
+	/** Breite der Seitenleiste. */
+	private static final int MIN_W = 190;
+	private static final int MAX_W = 260;
+	/** Kopf: „Zurück“ und Schalter, darunter der Name. */
+	private static final int HEADER = 41;
+	private static final String MORE = "@more";
 	/** Höhe der Live-Vorschau oben ({@link Module#hasPreview()}). */
 	private static final int PREVIEW_H = 52;
 	/** Leiste mit Suche und „Alles zurücksetzen“. */
@@ -102,12 +107,17 @@ public final class ModSettingsScreen extends Screen {
 	private long confirmResetUntil;
 
 	/**
-	 * Zeile: eine Einstellung oder ({@code setting == null}) eine Abschnitts-Überschrift. {@code h} ist die
+	 * Zeile: eine Einstellung oder ({@code setting == null}) eine Abschnitts-Überschrift
+	 * bzw. ein weiterer Mod ({@code other}). {@code h} ist die
 	 * sichtbare Höhe (kleiner als {@link #ROW}, während ein Abschnitt auf- oder zuklappt).
 	 */
-	private record Row(Setting<?> setting, String title, String section, int y, int h, int count) {
+	private record Row(Setting<?> setting, String title, String section, int y, int h, int count, Module other) {
+		Row(Setting<?> setting, String title, String section, int y, int h, int count) {
+			this(setting, title, section, y, h, count, null);
+		}
+
 		boolean isHeader() {
-			return setting == null;
+			return setting == null && other == null;
 		}
 
 		boolean full() {
@@ -152,10 +162,6 @@ public final class ModSettingsScreen extends Screen {
 				int screenW = Math.round(width / uiScale);
 				int screenH = Math.round(height / uiScale);
 				int[] bounds = {0, Math.max(0, f[1]), screenW, Math.min(screenH, f[3])};
-				int needed = color.chromaAllowed() ? ColorPicker.HEIGHT_EFFECTS : ColorPicker.HEIGHT;
-				if (bounds[3] - bounds[1] < needed + 4) {
-					bounds = new int[] {0, 0, screenW, screenH}; // Fenster zu niedrig: dann über den Rand
-				}
 				picker = new ColorPicker(color, r[2], r[1], r[3], bounds);
 				return picker;
 			}
@@ -229,7 +235,7 @@ public final class ModSettingsScreen extends Screen {
 	public int visibleSettingsForTest() {
 		int n = 0;
 		for (Row row : rows()) {
-			if (!row.isHeader() && row.full()) {
+			if (row.setting() != null && row.full()) {
 				n++;
 			}
 		}
@@ -295,6 +301,7 @@ public final class ModSettingsScreen extends Screen {
 			}
 		}
 		seen.add(APPEARANCE);
+		seen.add(MORE);
 		for (String section : seen) {
 			float target = isOpen(section) ? 1F : 0F;
 			sectionOpen.put(section, anim.toward(openness(section), target));
@@ -311,20 +318,19 @@ public final class ModSettingsScreen extends Screen {
 		return Math.round(height / uiScale);
 	}
 
+	/** Die Seitenleiste {x0, y0, x1, y1}. */
 	private int[] frame() {
-		return SalamiWindow.frame(uiW(), uiH(), MAX_W, Math.min(MAX_H, naturalHeight()));
+		int top = minecraft.level == null ? SalamiWindow.skin().backdropTop() : 0;
+		return new int[] {0, top, Math.min(uiW(), Math.max(MIN_W, Math.min(MAX_W, uiW() * 36 / 100))), uiH()};
 	}
 
-	/** Höhe, bei der alle Einstellungen ohne Scrollen hineinpassen (das Fenster wird nicht größer als nötig). */
-	private int naturalHeight() {
-		int w = Math.min(uiW() - 16, MAX_W);
-		int desc = descriptionLines(w - 2 * PAD).size();
-		int rows = 0;
-		for (Row row : layout(0)) {
-			rows += row.h();
+	/** Breite des Bedienfelds rechts in der Zeile: Schalter brauchen wenig, der Name bekommt den Rest. */
+	private int controlWidth(Row row) {
+		if (row.setting() instanceof BoolSetting) {
+			return SalamiWindow.skin().toggleSize()[0];
 		}
-		int preview = previewHeight() > 0 ? previewHeight() + 4 : 0;
-		return Math.max(130, SalamiWindow.HEADER + 5 + desc * 10 + (desc > 0 ? 5 : 0) + preview + TOOLBAR_H + 6 + Math.max(rows, ROW * 3) + PAD + 2);
+		int[] c = content();
+		return (c[2] - c[0]) * 46 / 100;
 	}
 
 	private int[] backButton() {
@@ -339,44 +345,33 @@ public final class ModSettingsScreen extends Screen {
 		return new int[] {f[2] - PAD - size - 4 - label, f[1] + 6, f[2] - PAD, f[1] + 6 + Math.max(11, SalamiWindow.skin().toggleSize()[1])};
 	}
 
-	private List<FormattedCharSequence> description() {
+	private List<String> description() {
 		int[] f = frame();
 		return descriptionLines(f[2] - f[0] - 2 * PAD);
 	}
 
 	/** Wenig Höhe (z. B. Menügröße 150 %): Beschreibung nur einzeilig, Vorschau erst bei genug Platz. */
 	private boolean compact() {
-		return uiH() - SalamiWindow.skin().backdropTop() - 10 < 260;
+		return uiH() < 200;
 	}
 
-	/** Zeilen der Beschreibung; kompakt nur die erste, gekürzt mit „…“ (ganz im Tooltip der Zeile). */
-	private List<FormattedCharSequence> descriptionLines(int width) {
+	/** Zeilen der Beschreibung, höchstens zwei, gekürzt mit „…“ (ganz im Tooltip). */
+	private List<String> descriptionLines(int width) {
 		Component text = module.description();
-		if (text == null) {
-			return List.of();
-		}
-		List<FormattedCharSequence> lines = font.split(text, width);
-		if (!compact() || lines.size() <= 1) {
-			return lines;
-		}
-		String ellipsis = "…";
-		String plain = text.getString();
-		String cut = font.plainSubstrByWidth(plain, width - font.width(ellipsis));
-		return List.of(Component.literal(cut.stripTrailing() + ellipsis).withStyle(text.getStyle()).getVisualOrderText());
+		return text == null ? List.of() : TextFit.wrap(font, text.getString(), width, compact() ? 1 : 2);
 	}
 
 	/** Beschreibung ist gekürzt (Tooltip über der Zeile zeigt sie ganz). */
 	private boolean descriptionCut() {
-		Component text = module.description();
-		int[] f = frame();
-		return text != null && compact() && font.split(text, f[2] - f[0] - 2 * PAD).size() > 1;
+		List<String> lines = description();
+		return !lines.isEmpty() && lines.get(lines.size() - 1).endsWith("…");
 	}
 
 	/** Oberkante der Live-Vorschau bzw. der Leiste, wenn es keine gibt. */
 	private int belowDescription() {
 		int[] f = frame();
-		List<FormattedCharSequence> desc = description();
-		return SalamiWindow.contentTop(f) + desc.size() * 10 + (desc.isEmpty() ? 0 : 5);
+		List<String> desc = description();
+		return f[1] + HEADER + desc.size() * 10 + (desc.isEmpty() ? 0 : 5);
 	}
 
 	/**
@@ -387,11 +382,11 @@ public final class ModSettingsScreen extends Screen {
 		if (!module.hasPreview()) {
 			return 0;
 		}
-		int w = Math.min(uiW() - 16, MAX_W);
-		int desc = descriptionLines(w - 2 * PAD).size();
-		int available = Math.min(MAX_H, uiH() - SalamiWindow.skin().backdropTop() - 10);
-		// unter der Vorschau sollen mindestens 5 Einstellungen sichtbar bleiben, sonst lieber keine Vorschau
-		int fixed = SalamiWindow.HEADER + 5 + desc * 10 + (desc > 0 ? 5 : 0) + TOOLBAR_H + 6 + PAD + 2 + 5 * ROW + 4;
+		int[] f = frame();
+		int desc = description().size();
+		int available = f[3] - f[1];
+		// unter der Vorschau sollen mindestens 4 Einstellungen sichtbar bleiben, sonst lieber keine Vorschau
+		int fixed = HEADER + desc * 10 + (desc > 0 ? 5 : 0) + TOOLBAR_H + 6 + PAD + 2 + 4 * ROW + 4;
 		int room = available - fixed;
 		return room >= PREVIEW_H ? PREVIEW_H : room >= 30 ? 30 : 0;
 	}
@@ -412,15 +407,14 @@ public final class ModSettingsScreen extends Screen {
 
 	private int[] resetAllButton() {
 		int[] t = toolbar();
-		String label = I18n.get(confirming() ? "salami.settings.reset_confirm" : "salami.settings.reset_module");
-		int w = font.width(label) + 14 + RESET_ICON;
+		int w = confirming() ? font.width(I18n.get("salami.settings.reset_confirm")) + 14 + RESET_ICON : TOOLBAR_H + 2;
 		return new int[] {t[2] - w, t[1], t[2], t[3]};
 	}
 
 	private int[] searchBox() {
 		int[] t = toolbar();
 		int right = resetAllButton()[0] - 6;
-		return new int[] {t[0], t[1], Math.max(t[0] + 40, Math.min(right, t[0] + 170)), t[3]};
+		return new int[] {t[0], t[1], Math.max(t[0] + 40, right), t[3]};
 	}
 
 	private boolean confirming() {
@@ -492,7 +486,41 @@ public final class ModSettingsScreen extends Screen {
 			}
 			y += ROW * outer * inner;
 		}
+		List<Module> others = searching ? List.of() : otherModules();
+		if (!others.isEmpty()) {
+			y += 4;
+			rows.add(new Row(null, I18n.get("salami.settings.more_mods"), MORE, Math.round(y), ROW, others.size()));
+			y += ROW;
+			for (Module other : others) {
+				int h = Math.round(ROW * openness(MORE));
+				if (h > 0) {
+					rows.add(new Row(null, null, MORE, Math.round(y), h, 0, other));
+				}
+				y += ROW * openness(MORE);
+			}
+		}
 		return rows;
+	}
+
+	/** Mods zum direkten Wechseln (nur aus der Mod-Liste): Favoriten, sonst dieselbe Kategorie. */
+	private List<Module> otherModules() {
+		if (!(parent instanceof ModsScreen)) {
+			return List.of();
+		}
+		List<Module> favorites = new ArrayList<>();
+		List<Module> category = new ArrayList<>();
+		for (Module other : modules.all()) {
+			if (other == module) {
+				continue;
+			}
+			if (Favorites.contains(other.id())) {
+				favorites.add(other);
+			}
+			if (other.category() == module.category()) {
+				category.add(other);
+			}
+		}
+		return favorites.isEmpty() ? category : favorites;
 	}
 
 	/** Anzahl Einstellungen eines Abschnitts ab {@code start} (für „(5)“ an zugeklappten Abschnitten). */
@@ -522,11 +550,8 @@ public final class ModSettingsScreen extends Screen {
 	}
 
 	private int contentHeight() {
-		int total = 0;
-		for (Row row : layout(0)) {
-			total += row.h();
-		}
-		return total;
+		List<Row> rows = layout(0);
+		return rows.isEmpty() ? 0 : rows.get(rows.size() - 1).y() + rows.get(rows.size() - 1).h();
 	}
 
 	private int maxScroll() {
@@ -541,13 +566,13 @@ public final class ModSettingsScreen extends Screen {
 	/** Bedienfeld rechts in einer Zeile {x0, y0, x1, y1}. */
 	private int[] control(Row row) {
 		int[] c = content();
-		return new int[] {c[2] - CONTROL_W, row.y() + 3, c[2], row.y() + ROW - 3};
+		return new int[] {c[2] - controlWidth(row), row.y() + 3, c[2], row.y() + ROW - 3};
 	}
 
 	/** Zurücksetzen-Pfeil vor dem Bedienfeld (nur bei geänderten Einstellungen). */
 	private int[] resetIcon(Row row) {
 		int[] c = content();
-		int x = c[2] - CONTROL_W - RESET_ICON - 7;
+		int x = c[2] - controlWidth(row) - RESET_ICON - 7;
 		return new int[] {x - 2, row.y() + 3, x + RESET_ICON + 2, row.y() + ROW - 3};
 	}
 
@@ -583,11 +608,15 @@ public final class ModSettingsScreen extends Screen {
 	@Override
 	//? if >=26.1 {
 	/*public void extractBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-		super.extractBackground(graphics, mouseX, mouseY, partialTick);
-	*///?} else {
+	*///?} else
 	public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+		if (minecraft.level != null) {
+			return; // kein Schleier und keine Unschärfe: neben der Leiste sieht man das Spiel
+		}
+		//? if >=26.1 {
+		/*super.extractBackground(graphics, mouseX, mouseY, partialTick);
+		*///?} else
 		super.renderBackground(graphics, mouseX, mouseY, partialTick);
-	//?}
 		SalamiWindow.backdrop(graphics, width, height, uiScale);
 	}
 
@@ -618,22 +647,31 @@ public final class ModSettingsScreen extends Screen {
 
 		g.pose().pushMatrix();
 		g.pose().scale(uiScale, uiScale);
-		// Einblenden: das Fenster gleitet die letzten Pixel nach oben
-		g.pose().translate(0, Math.round((1F - Anim.easeOut(openProgress)) * 8F));
+		// Einblenden: die Leiste gleitet von links herein
+		g.pose().translate(Math.round((Anim.easeOut(openProgress) - 1F) * 24F), 0);
 
 		int[] f = frame();
 		int[] toggle = toggle();
 		boolean overPicker = (picker != null && picker.contains(mx, my)) || (dropdown != null && dropdown.contains(mx, my));
 		int hx = overPicker ? -1 : mx;
-		SalamiWindow.draw(g, font, f, I18n.get(module.translationKey()), hx, my, f[2] - toggle[0]);
+		// über den Bildschirmrand hinaus, damit nur die rechte Kante zu sehen ist; zweimal, damit HUD und Hotbar nicht durchscheinen
+		skin.surface(g, Skin.Surface.WINDOW, f[0] - 32, f[1] - 8, f[2] - f[0] + 32, f[3] - f[1] + 16);
+		skin.surface(g, Skin.Surface.WINDOW, f[0] - 32, f[1] - 8, f[2] - f[0] + 32, f[3] - f[1] + 16);
+		int[] back = backButton();
+		skin.button(g, font, back[0], back[1], back[2] - back[0], back[3] - back[1], I18n.get("salami.mods.back"), Skin.ButtonKind.GHOST,
+			Skin.UiState.of(inside(back, hx, my)));
+		String title = I18n.get(module.translationKey());
+		int titleW = f[2] - f[0] - 2 * PAD;
+		float titleScale = skin.headingWidth(font, title, 1.5F) <= titleW ? 1.5F : 1F;
+		skin.heading(g, font, title, f[0] + PAD, f[1] + (titleScale > 1F ? 23 : 26), ink.text(), titleScale);
 		boolean on = module.isEnabled();
 		int size = skin.toggleSize()[0];
 		skin.toggle(g, toggle[2] - size, toggle[1], on, Skin.UiState.of(inside(toggle, hx, my)));
 		String state = I18n.get(on ? "salami.on" : "salami.off");
 		GuiDraw.text(g, font, state, toggle[2] - size - 4 - font.width(state), toggle[1] + 2, on ? ink.accent() : ink.dim(), false);
 
-		int dy = SalamiWindow.contentTop(f);
-		for (FormattedCharSequence line : description()) {
+		int dy = f[1] + HEADER;
+		for (String line : description()) {
 			GuiDraw.text(g, font, line, f[0] + PAD, dy, ink.dim(), false);
 			if (hx >= f[0] + PAD && hx < f[2] - PAD && my >= dy && my < dy + 10 && descriptionCut()) {
 				tooltip = font.split(module.description(), 220);
@@ -667,7 +705,9 @@ public final class ModSettingsScreen extends Screen {
 			}
 			boolean hovered = !overPicker && scrollGrab < 0 && mx >= c[0] - 4 && mx < c[2] + 4 && my >= row.y() && my < row.y() + row.h()
 				&& my >= c[1] && my < c[3];
-			if (row.isHeader()) {
+			if (row.other() != null) {
+				renderOther(g, skin, ink, row, c, hovered, mx, my);
+			} else if (row.isHeader()) {
 				renderHeader(g, skin, ink, row, c, hovered);
 			} else {
 				List<FormattedCharSequence> tip = renderRow(g, skin, ink, row, c, hovered, overPicker ? -1 : mx, my);
@@ -736,10 +776,10 @@ public final class ModSettingsScreen extends Screen {
 		boolean confirm = confirming();
 		Skin.ButtonKind kind = confirm ? Skin.ButtonKind.DANGER : Skin.ButtonKind.GHOST;
 		Skin.UiState state = Skin.UiState.of(inside(r, mx, my), any || confirm);
-		String label = I18n.get(confirm ? "salami.settings.reset_confirm" : "salami.settings.reset_module");
+		String label = confirm ? I18n.get("salami.settings.reset_confirm") : "";
 		skin.button(g, font, r[0], r[1], r[2] - r[0], r[3] - r[1], "", kind, state);
 		int color = skin.buttonInk(kind, state);
-		int w = RESET_ICON + 4 + font.width(label);
+		int w = RESET_ICON + (confirm ? 4 + font.width(label) : 0);
 		int x = (r[0] + r[2] - w) / 2;
 		Icons.reset(g, x, r[1] + (r[3] - r[1] - RESET_ICON) / 2, color);
 		GuiDraw.text(g, font, label, x + RESET_ICON + 4, r[1] + (r[3] - r[1] - 8) / 2 + 1, color, false);
@@ -772,6 +812,24 @@ public final class ModSettingsScreen extends Screen {
 			}
 		}
 		return n;
+	}
+
+	/** Schalter eines weiteren Mods. */
+	private int[] otherToggle(Row row) {
+		int[] c = content();
+		int[] size = SalamiWindow.skin().toggleSize();
+		int y = row.y() + (ROW - size[1]) / 2;
+		return new int[] {c[2] - size[0], y, c[2], y + size[1]};
+	}
+
+	private void renderOther(GuiGraphics g, Skin skin, Skin.Ink ink, Row row, int[] c, boolean hovered, int mx, int my) {
+		Module other = row.other();
+		int[] t = otherToggle(row);
+		skin.row(g, c[0] - 4, row.y(), c[2] - c[0] + 8, ROW, false, Skin.UiState.of(hovered));
+		int color = other.isEnabled() || hovered ? ink.text() : ink.dim();
+		ModIcons.draw(g, other.id(), c[0] + 1, row.y() + 3, 12, color);
+		TextFit.draw(g, font, I18n.get(other.translationKey()), c[0] + 18, row.y() + 5, t[0] - c[0] - 24, color);
+		skin.toggle(g, t[0], t[1], other.isEnabled(), Skin.UiState.of(hovered && inside(t, mx, my)));
 	}
 
 	private void renderHeader(GuiGraphics g, Skin skin, Skin.Ink ink, Row row, int[] c, boolean hovered) {
@@ -820,7 +878,7 @@ public final class ModSettingsScreen extends Screen {
 		}
 		int shift = Math.round(hover * 2F);
 		int[] reset = resetIcon(row);
-		int labelRight = (changed ? reset[0] : c[2] - CONTROL_W) - 6;
+		int labelRight = (changed ? reset[0] : c[2] - controlWidth(row)) - 6;
 		TextFit.draw(g, font, SettingText.label(setting), c[0] + 2 + shift, row.y() + 5, labelRight - c[0] - 2 - shift, ink.text());
 		boolean overReset = false;
 		if (changed && !(setting instanceof ActionSetting)) {
@@ -1058,7 +1116,7 @@ public final class ModSettingsScreen extends Screen {
 				return true;
 			}
 			Setting<?> setting = row.setting();
-			if (setting.isChanged() && !(setting instanceof ActionSetting) && inside(resetIcon(row), x, y)) {
+			if (setting != null && setting.isChanged() && !(setting instanceof ActionSetting) && inside(resetIcon(row), x, y)) {
 				setting.resetAll();
 				return true;
 			}
@@ -1083,6 +1141,14 @@ public final class ModSettingsScreen extends Screen {
 
 	/** Klick (bzw. Enter) auf eine Einstellung; {@code x} &lt; 0 = von der Tastatur. */
 	private void activate(Row row, double x, boolean back) {
+		if (row.other() != null) {
+			if (!back && x >= otherToggle(row)[0] - 3) {
+				modules.toggle(row.other());
+			} else {
+				minecraft.setScreen(new ModSettingsScreen(modules, row.other(), parent));
+			}
+			return;
+		}
 		Setting<?> setting = row.setting();
 		if (setting instanceof BoolSetting bool) {
 			bool.toggle();
@@ -1385,7 +1451,7 @@ public final class ModSettingsScreen extends Screen {
 				return true;
 			}
 			case InputConstants.KEY_DELETE, InputConstants.KEY_BACKSPACE -> {
-				if (!row.isHeader()) {
+				if (row.setting() != null) {
 					row.setting().resetAll();
 				}
 				return true;

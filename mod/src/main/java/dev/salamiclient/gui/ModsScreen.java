@@ -26,7 +26,8 @@ import java.util.Locale;
 
 /**
  * Mods-Menü: Kategorien mit „an/alle“-Zähler, Werkzeuge (HUD, Configs, Panel-Ansicht), Suche und alle
- * Module. Klick schaltet an/aus, Zahnrad oder Rechtsklick öffnet die Einstellungen.
+ * Module. In den cleanen Looks sind es Kacheln: der Balken schaltet an/aus, das Bild oder ein Rechtsklick öffnet
+ * die Einstellungen als Seitenleiste ({@link ModSettingsScreen}), der Stern merkt den Mod als Favorit.
  *
  * <p>Aufbau und Aussehen kommen vom Look ({@link ModsView} des aktuellen {@link dev.salamiclient.gui.skin.Skin});
  * dieser Bildschirm hält Filter, Suche, Scrollstand und Eingabe. Rechnet in skalierten Koordinaten
@@ -35,9 +36,14 @@ import java.util.Locale;
 public final class ModsScreen extends Screen {
 	/** So weit scrollt ein Schritt des Mausrads. */
 	private static final int SCROLL_STEP = 26;
+	/** So lange muss die Maus ruhen, bis der Tooltip kommt – sonst verdeckt er beim Suchen die Nachbarn. */
+	private static final long TOOLTIP_DELAY_MS = 500;
 
 	/** Reiter für die mitgelieferten Mods (Wavey Capes, 3D Skin Layers …). */
 	private static final Object EXTRAS = new Object();
+
+	/** Reiter mit den per Stern markierten Mods. */
+	private static final Object FAVORITES = new Object();
 
 	/** Gewählter Reiter bleibt während der Sitzung erhalten ({@code null} = alle, sonst Kategorie oder {@link #EXTRAS}). */
 	private static Object lastTab;
@@ -63,6 +69,9 @@ public final class ModsScreen extends Screen {
 	private String query = "";
 	private double scroll;
 	private float uiScale = 1f;
+	private int restX;
+	private int restY;
+	private long restSince;
 	/** Menü-Taste gedrückt, Suche leer: beim Loslassen schließen (außer es wurde dazwischen getippt). */
 	private boolean closeOnRelease;
 	/** Das nächste Zeichen stammt von der Menü-Taste selbst (siehe keyPressed). */
@@ -105,6 +114,9 @@ public final class ModsScreen extends Screen {
 	private List<Object> tabKeys() {
 		List<Object> keys = new ArrayList<>();
 		keys.add(null);
+		if (Skins.current().modsView().favorites()) {
+			keys.add(FAVORITES);
+		}
 		for (Category category : Category.values()) {
 			if (!modules.byCategory(category).isEmpty()) {
 				keys.add(category);
@@ -120,6 +132,9 @@ public final class ModsScreen extends Screen {
 		if (tab == null) {
 			return I18n.get("salami.mods.tab.all");
 		}
+		if (tab == FAVORITES) {
+			return I18n.get("salami.mods.tab.favorites");
+		}
 		return tab instanceof Category category ? I18n.get(category.translationKey()) : I18n.get("salami.mods.tab.extras");
 	}
 
@@ -131,7 +146,7 @@ public final class ModsScreen extends Screen {
 		int total = 0;
 		int enabled = 0;
 		for (Module module : modules.all()) {
-			if (tab != null && module.category() != tab) {
+			if (!inTab(module, tab)) {
 				continue;
 			}
 			total++;
@@ -139,7 +154,7 @@ public final class ModsScreen extends Screen {
 				enabled++;
 			}
 		}
-		return new ModsView.Tab(tabLabel(tab), enabled, total, tab instanceof Category category ? category.id() : "all");
+		return new ModsView.Tab(tabLabel(tab), enabled, total, tab instanceof Category category ? category.id() : tab == FAVORITES ? "favorites" : "all");
 	}
 
 	/** Sichtbare Einträge: {@link Module} und {@link ExternalMods.Entry} gemischt. */
@@ -148,7 +163,7 @@ public final class ModsScreen extends Screen {
 		List<Object> list = new ArrayList<>();
 		if (tab != EXTRAS) {
 			for (Module module : modules.all()) {
-				if (tab != null && module.category() != tab) {
+				if (!inTab(module, tab)) {
 					continue;
 				}
 				if (!q.isEmpty() && !matches(module, q)) {
@@ -165,6 +180,10 @@ public final class ModsScreen extends Screen {
 			}
 		}
 		return list;
+	}
+
+	private static boolean inTab(Module module, Object tab) {
+		return tab == null || (tab == FAVORITES ? Favorites.contains(module.id()) : module.category() == tab);
 	}
 
 	private static boolean matches(Module module, String q) {
@@ -198,16 +217,16 @@ public final class ModsScreen extends Screen {
 		for (Object entry : visibleEntries()) {
 			if (entry instanceof Module module) {
 				items.add(new ModsView.Item(I18n.get(module.translationKey()), module.description(), module.isEnabled(), true,
-					hasSettings(module), null, module.id()));
+					hasSettings(module), null, module.id(), Favorites.contains(module.id())));
 			} else {
 				ExternalMods.Entry external = (ExternalMods.Entry) entry;
 				Component description = Language.getInstance().has(external.descriptionKey()) ? Component.translatable(external.descriptionKey()) : null;
 				items.add(new ModsView.Item(I18n.get(external.nameKey()), description, false, false, true, I18n.get("salami.mods.tab.extras"),
-					"extra:" + external.modId()));
+					"extra:" + external.modId(), false));
 			}
 		}
 		return new ModsView.Model(title.getString(), tabs, Math.max(0, keys.indexOf(tab)), tools, items, query, I18n.get("salami.mods.search"),
-			I18n.get("salami.mods.empty"), scroll, "Esc");
+			I18n.get(tab == FAVORITES && query.isBlank() ? "salami.mods.empty_favorites" : "salami.mods.empty"), scroll, "Esc");
 	}
 
 	private void clampScroll() {
@@ -254,7 +273,13 @@ public final class ModsScreen extends Screen {
 		view.render(g, font, model, uiWidth(), uiHeight(), mx, my);
 		g.pose().popMatrix();
 
-		List<Component> tooltip = view.tooltip(font, model, uiWidth(), uiHeight(), mx, my);
+		long now = System.currentTimeMillis();
+		if (Math.abs(mx - restX) > 1 || Math.abs(my - restY) > 1) {
+			restX = mx;
+			restY = my;
+			restSince = now;
+		}
+		List<Component> tooltip = now - restSince < TOOLTIP_DELAY_MS ? null : view.tooltip(font, model, uiWidth(), uiHeight(), mx, my);
 		if (tooltip != null && !tooltip.isEmpty()) {
 			List<net.minecraft.util.FormattedCharSequence> lines = new ArrayList<>();
 			for (Component line : tooltip) {
@@ -333,6 +358,14 @@ public final class ModsScreen extends Screen {
 			}
 			case ModsView.Hit.ItemHit item -> {
 				return clickEntry(item.index(), button, false);
+			}
+			case ModsView.Hit.FavoriteHit favorite -> {
+				List<Object> entries = visibleEntries();
+				if (favorite.index() < entries.size() && entries.get(favorite.index()) instanceof Module module) {
+					Favorites.toggle(module.id());
+					clampScroll();
+				}
+				return true;
 			}
 			case ModsView.Hit.SettingsHit settings -> {
 				return clickEntry(settings.index(), button, true);

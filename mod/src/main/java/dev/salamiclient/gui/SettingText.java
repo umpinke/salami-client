@@ -12,14 +12,19 @@ import java.util.Locale;
 public final class SettingText {
 	private SettingText() {}
 
+	/** Text ohne Platzhalter: {@code I18n.get} hielte ein „(%)“ für einen und lieferte „Format error“. */
+	private static String raw(String key) {
+		return Language.getInstance().getOrDefault(key).replace("%%", "%");
+	}
+
 	/** Modulspezifischer Name, sonst generischer ("salami.setting.keybind"), sonst die ID. */
 	public static String label(Setting<?> setting) {
 		String specific = setting.translationKey();
 		if (Language.getInstance().has(specific)) {
-			return I18n.get(specific);
+			return raw(specific);
 		}
 		String generic = "salami.setting." + setting.id();
-		return Language.getInstance().has(generic) ? I18n.get(generic) : setting.id();
+		return Language.getInstance().has(generic) ? raw(generic) : setting.id();
 	}
 
 	/** Anzeigename des gewählten Modus: modulspezifisch, sonst generisch, sonst Enum-Name. */
@@ -85,11 +90,11 @@ public final class SettingText {
 	public static String description(Setting<?> setting) {
 		String key = setting.translationKey() + ".desc";
 		if (Language.getInstance().has(key)) {
-			return I18n.get(key);
+			return raw(key);
 		}
 		String generic = "salami.setting." + setting.id() + ".desc";
 		if (Language.getInstance().has(generic)) {
-			return I18n.get(generic);
+			return raw(generic);
 		}
 		return setting instanceof ColorSetting ? I18n.get("salami.colorpicker.hint") : null;
 	}

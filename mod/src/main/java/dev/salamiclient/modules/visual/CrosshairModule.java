@@ -530,10 +530,13 @@ public final class CrosshairModule extends Module {
 		for (int side = 0; side < 2; side++) {
 			int left = x + side * half;
 			int cy = y + height / 2;
-			renderAt(g, left + half / 4, cy, argb);
+			boolean narrow = half < 110; // Seitenleiste: kein Platz für beide nebeneinander
+			if (!narrow) {
+				renderAt(g, left + half / 4, cy, argb);
+			}
 			g.pose().pushMatrix();
-			g.pose().translate(left + half * 5 / 8F, cy);
-			g.pose().scale(3, 3);
+			g.pose().translate(left + half * (narrow ? 0.5F : 0.625F), cy);
+			g.pose().scale(narrow ? 2 : 3, narrow ? 2 : 3);
 			renderAt(g, 0, 0, argb);
 			g.pose().popMatrix();
 		}

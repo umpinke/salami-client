@@ -1,6 +1,7 @@
 package dev.salamiclient.gui.skin.clean;
 
 import dev.salamiclient.gui.skin.Icons;
+import dev.salamiclient.gui.skin.ModIcons;
 import dev.salamiclient.gui.skin.ModsView;
 import dev.salamiclient.gui.skin.Skin.ButtonKind;
 import dev.salamiclient.gui.skin.Skin.Surface;
@@ -10,22 +11,27 @@ import dev.salamiclient.render.GuiDraw;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.Component;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Mod-Liste der cleanen Looks: Fenster mit Seitenleiste (Titel, Kategorien, Werkzeuge) und rechts
- * Suchfeld, „Esc“ und die Einträge als Karten in 1–3 Spalten (Name, eine Zeile Beschreibung, Schalter,
- * Zahnrad). Die ganze Beschreibung steht im Tooltip. Zeichnen, Klicken und Scrollen nutzen {@link #layout}.
+ * Mod-Liste der cleanen Looks: Fenster mit Titel, Werkzeugen, Suche und „Esc“, darunter die Kategorien und die Mods
+ * als Kacheln (Symbol, Name, Balken „An“/„Aus“, Stern). Der Balken schaltet, das Bild öffnet die Einstellungen; die
+ * Beschreibung steht im Tooltip. Zeichnen, Klicken und Scrollen nutzen {@link #layout}.
  */
 final class CleanModsView implements ModsView {
 	private static final int MARGIN = 12;
-	private static final int TAB_H = 18;
-	private static final int CARD_H = 40;
+	private static final int PAD = 10;
+	private static final int TAB_H = 16;
 	private static final int GAP = 5;
 	private static final int BAR_H = 18;
+	/** Balken „An“/„Aus“ unten in der Kachel. */
+	private static final int STATE_H = 13;
+	private static final int MIN_TILE_W = 70;
+	private static final int MAX_COLS = 6;
 
 	private final CleanSkin skin;
 
@@ -39,54 +45,67 @@ final class CleanModsView implements ModsView {
 		}
 	}
 
-	private record Layout(Rect window, Rect side, List<Rect> tabs, List<Rect> tools, Rect search, Rect close, Rect list, int cols,
-		int cardW, boolean compactSide) {}
+	private record Layout(Rect window, List<Rect> tabs, List<Rect> tools, Rect search, Rect close, Rect list, int cols, int tileW, int tileH) {}
 
 	private Layout layout(Font font, Model model, int uiW, int uiH) {
 		int w = Math.min(660, uiW - MARGIN * 2);
 		int h = Math.min(420, uiH - MARGIN * 2);
 		Rect window = new Rect((uiW - w) / 2, (uiH - h) / 2, w, h);
-		boolean compactSide = w < 360;
-		int sideW = compactSide ? 84 : Math.max(104, Math.min(150, w * 27 / 100));
-		Rect side = new Rect(window.x() + 6, window.y() + 6, sideW, h - 12);
+		int x0 = window.x() + PAD;
+		int x1 = window.x() + w - PAD;
+		int top = window.y() + 9;
 
-		List<Rect> tabs = new ArrayList<>();
-		int ty = side.y() + 30;
-		for (int i = 0; i < model.tabs().size(); i++) {
-			tabs.add(new Rect(side.x() + 4, ty, side.w() - 8, TAB_H));
-			ty += TAB_H + 2;
-		}
+		int closeW = font.width(model.closeLabel()) + 14;
+		Rect close = new Rect(x1 - closeW, top, closeW, BAR_H);
+		int searchW = Math.max(70, Math.min(170, w * 30 / 100));
+		Rect search = new Rect(close.x() - 5 - searchW, top, searchW, BAR_H);
 		List<Rect> tools = new ArrayList<>();
-		int toolY = side.y() + side.h() - 6 - model.tools().size() * (TAB_H + 2);
-		if (toolY < ty + 8) {
-			toolY = ty + 8; // zu eng: Werkzeuge direkt unter die Kategorien (sie dürfen unten abgeschnitten werden)
-		}
+		int toolX = search.x() - 5 - model.tools().size() * (BAR_H + 3) + 3;
 		for (int i = 0; i < model.tools().size(); i++) {
-			tools.add(new Rect(side.x() + 4, toolY + i * (TAB_H + 2), side.w() - 8, TAB_H));
+			tools.add(new Rect(toolX + i * (BAR_H + 3), top, BAR_H, BAR_H));
 		}
 
-		int x0 = side.x() + side.w() + 10;
-		int x1 = window.x() + w - 10;
-		int closeW = font.width(model.closeLabel()) + 16;
-		Rect close = new Rect(x1 - closeW, window.y() + 10, closeW, BAR_H);
-		Rect search = new Rect(x0, window.y() + 10, close.x() - 6 - x0, BAR_H);
-		int listTop = window.y() + 10 + BAR_H + 10;
+		// Kategorien nebeneinander; zu viele für die Breite werden gleichmäßig schmaler
+		int count = model.tabs().size();
+		int wanted = 0;
+		for (Tab tab : model.tabs()) {
+			wanted += font.width(tab.label()) + 14;
+		}
+		int room = x1 - x0 - 3 * Math.max(0, count - 1);
+		float shrink = wanted > room ? room / (float) wanted : 1F;
+		List<Rect> tabs = new ArrayList<>();
+		int tx = x0;
+		for (Tab tab : model.tabs()) {
+			int tw = (int) ((font.width(tab.label()) + 14) * shrink);
+			tabs.add(new Rect(tx, top + BAR_H + 7, tw, TAB_H));
+			tx += tw + 3;
+		}
+
+		int listTop = top + BAR_H + 7 + TAB_H + 7;
 		Rect list = new Rect(x0, listTop, x1 - x0, window.y() + h - 8 - listTop);
-		int usable = list.w() - 6; // Platz für den Rollbalken
-		int cols = usable >= 440 ? 3 : usable >= 250 ? 2 : 1;
-		int cardW = (usable - GAP * (cols - 1)) / cols;
-		return new Layout(window, side, tabs, tools, search, close, list, cols, cardW, compactSide);
+		int usable = list.w() - 7; // Platz für den Rollbalken
+		int cols = Math.max(2, Math.min(MAX_COLS, (usable + GAP) / (MIN_TILE_W + GAP)));
+		int tileW = (usable - GAP * (cols - 1)) / cols;
+		return new Layout(window, tabs, tools, search, close, list, cols, tileW, tileW >= 84 ? 74 : 64);
 	}
 
-	private Rect card(Layout l, int index, double scroll) {
+	private static Rect tile(Layout l, int index, double scroll) {
 		int col = index % l.cols();
 		int row = index / l.cols();
-		return new Rect(l.list().x() + col * (l.cardW() + GAP), l.list().y() + row * (CARD_H + GAP) - (int) Math.round(scroll), l.cardW(), CARD_H);
+		return new Rect(l.list().x() + col * (l.tileW() + GAP), l.list().y() + row * (l.tileH() + GAP) - (int) Math.round(scroll), l.tileW(), l.tileH());
 	}
 
-	/** Zahnrad einer Karte. */
-	private static Rect gear(Rect card) {
-		return new Rect(card.x() + card.w() - 8 - 17 - 16, card.y() + 5, 13, 13);
+	private static Rect stateBar(Rect tile) {
+		return new Rect(tile.x(), tile.y() + tile.h() - STATE_H, tile.w(), STATE_H);
+	}
+
+	private static Rect star(Rect tile) {
+		return new Rect(tile.x() + tile.w() - 15, tile.y() + 1, 14, 14);
+	}
+
+	@Override
+	public boolean favorites() {
+		return true;
 	}
 
 	// ------------------------------------------------------------------ Zeichnen
@@ -97,34 +116,22 @@ final class CleanModsView implements ModsView {
 		Palette p = skin.palette();
 		Rect win = l.window();
 		skin.surface(g, Surface.WINDOW, win.x(), win.y(), win.w(), win.h());
-		Rect side = l.side();
-		skin.surface(g, Surface.SIDE, side.x(), side.y(), side.w(), side.h());
-
-		skin.bold(g, font, GuiDraw.ellipsize(font, model.title(), side.w() - 16), side.x() + 10, side.y() + 11, p.text(), 1F);
+		int titleW = (l.tools().isEmpty() ? l.search().x() : l.tools().get(0).x()) - win.x() - PAD - 6;
+		float titleScale = skin.headingWidth(font, model.title(), 1.5F) <= titleW ? 1.5F : 1F;
+		// kein Platz (Menügröße 150 % auf kleinem Fenster): ohne Titel statt „Salami Mo…“
+		skin.heading(g, font, skin.headingWidth(font, model.title(), titleScale) <= titleW ? model.title() : "", win.x() + PAD,
+			win.y() + (titleScale > 1F ? 12 : 14), p.text(), titleScale);
 		for (int i = 0; i < l.tabs().size(); i++) {
 			Rect r = l.tabs().get(i);
-			Tab tab = model.tabs().get(i);
-			skin.tab(g, font, r.x(), r.y(), r.w(), r.h(), tab.label(), l.compactSide() ? null : tab.count(), i == model.activeTab(), true,
+			skin.tab(g, font, r.x(), r.y(), r.w(), r.h(), model.tabs().get(i).label(), null, i == model.activeTab(), false,
 				UiState.of(r.contains(mouseX, mouseY)));
 		}
-		if (!l.tools().isEmpty()) {
-			Rect first = l.tools().get(0);
-			skin.divider(g, first.x() + 4, first.y() - 5, first.w() - 8, Surface.SIDE);
-		}
-		g.enableScissor(side.x(), side.y(), side.x() + side.w(), side.y() + side.h() - 2);
 		for (int i = 0; i < l.tools().size(); i++) {
 			Rect r = l.tools().get(i);
-			Tool tool = model.tools().get(i);
-			boolean hover = r.contains(mouseX, mouseY);
-			skin.row(g, r.x(), r.y(), r.w(), r.h(), false, UiState.of(hover));
-			g.pose().pushMatrix();
-			g.pose().translate(r.x() + 5, r.y() + 4);
-			g.pose().scale(10F / 12F, 10F / 12F);
-			Icons.draw(g, tool.kind(), 0, 0, hover ? p.accentHover() : p.dim());
-			g.pose().popMatrix();
-			TextFit.draw(g, font, tool.label(), r.x() + 20, r.y() + 5, r.w() - 24, hover ? p.text() : p.dim());
+			UiState state = UiState.of(r.contains(mouseX, mouseY));
+			skin.iconButton(g, r.x(), r.y(), r.w(), ButtonKind.SECONDARY, state);
+			Icons.draw(g, model.tools().get(i).kind(), r.x() + 3, r.y() + 3, skin.buttonInk(ButtonKind.SECONDARY, state));
 		}
-		g.disableScissor();
 
 		// Suchfeld und Schließen
 		Rect s = l.search();
@@ -145,11 +152,11 @@ final class CleanModsView implements ModsView {
 		g.enableScissor(list.x() - 2, list.y(), list.x() + list.w(), list.y() + list.h());
 		boolean inList = list.contains(mouseX, mouseY);
 		for (int i = 0; i < model.items().size(); i++) {
-			Rect r = card(l, i, model.scroll());
+			Rect r = tile(l, i, model.scroll());
 			if (r.y() + r.h() < list.y() || r.y() > list.y() + list.h()) {
 				continue;
 			}
-			item(g, font, model.items().get(i), r, inList && r.contains(mouseX, mouseY), inList && gear(r).contains(mouseX, mouseY), p);
+			item(g, font, model.items().get(i), r, inList ? mouseX : -1, mouseY, p);
 		}
 		g.disableScissor();
 
@@ -161,46 +168,41 @@ final class CleanModsView implements ModsView {
 		}
 	}
 
-	private void item(GuiGraphics g, Font font, Item item, Rect r, boolean hover, boolean gearHover, Palette p) {
-		skin.row(g, r.x(), r.y(), r.w(), r.h(), false, UiState.of(hover));
-		if (item.on() && item.toggleable()) {
-			GuiDraw.rounded(g, r.x(), r.y() + 6, 2, r.h() - 12, 1, p.accent());
+	private void item(GuiGraphics g, Font font, Item item, Rect r, int mx, int my, Palette p) {
+		boolean hover = r.contains(mx, my);
+		Rect bar = stateBar(r);
+		boolean overBar = bar.contains(mx, my) && item.toggleable();
+		boolean bright = item.on() || !item.toggleable();
+		skin.row(g, r.x(), r.y(), r.w(), r.h(), false, UiState.of(hover && !overBar));
+
+		int size = r.h() >= 74 ? 28 : 20;
+		int iconColor = bright ? p.text() : hover ? CleanSkin.mix(p.dim(), p.text(), 0.5F) : p.dim();
+		ModIcons.draw(g, item.id(), r.x() + (r.w() - size) / 2, r.y() + 7, size, iconColor);
+
+		// Name mittig zwischen Symbol und Balken, höchstens zwei Zeilen
+		List<String> name = TextFit.wrap(font, item.name(), r.w() - 6, 2);
+		if (name.get(name.size() - 1).endsWith("…")) {
+			name = List.of(item.name()); // langes Wort: lieber etwas kleiner als abgeschnitten
 		}
-		int right = r.x() + r.w() - 8;
-		int nameW = r.w() - 16 - 20;
-		if (item.toggleable()) {
-			skin.toggle(g, right - 17, r.y() + 7, item.on(), UiState.of(hover && !gearHover));
-			nameW -= 4;
-		} else if (item.tag() != null) {
-			int tw = font.width(item.tag());
-			GuiDraw.text(g, font, item.tag(), right - tw, r.y() + 7, CleanSkin.alpha(p.dim(), 0xB0), false);
-			nameW = r.w() - 24 - tw;
-		}
-		if (item.hasSettings()) {
-			Rect gr = gear(r);
-			if (gearHover) {
-				GuiDraw.rounded(g, gr.x(), gr.y(), gr.w(), gr.h(), 3, CleanSkin.alpha(p.text(), 0x18));
-			}
-			Icons.gear(g, gr.x() + 3, gr.y() + 3, gearHover ? p.text() : p.dim());
-			nameW -= 16;
-		}
-		// Lange Namen in voller Größe auf zwei Zeilen statt verkleinert; die Beschreibung bekommt den Rest
-		// der Karte (zwei Zeilen, bei zweizeiligem Namen eine), ganz steht sie im Tooltip.
-		int nameColor = item.on() || !item.toggleable() ? p.text() : CleanSkin.mix(p.text(), p.dim(), 0.4F);
-		List<String> name = TextFit.wrap(font, item.name(), nameW, 2);
-		String description = item.description() == null ? "" : item.description().getString();
-		int y = name.size() > 1 ? r.y() + 4 : r.y() + 7;
+		int top = r.y() + 7 + size + 2;
+		int y = top + (bar.y() - top - name.size() * 9) / 2 + 1;
 		for (String line : name) {
-			GuiDraw.text(g, font, line, r.x() + 9, y, nameColor, false);
+			TextFit.drawCentered(g, font, line, r.x() + r.w() / 2, y, r.w() - 6, bright ? p.text() : CleanSkin.mix(p.text(), p.dim(), 0.6F));
 			y += 9;
 		}
-		if (!description.isEmpty()) {
-			y += name.size() > 1 ? 3 : 2;
-			int lines = Math.max(1, (r.y() + r.h() - 2 - y) / 9);
-			for (String line : TextFit.wrap(font, description, r.w() - 18, Math.min(2, lines))) {
-				GuiDraw.text(g, font, line, r.x() + 9, y, p.dim(), false);
-				y += 9;
-			}
+
+		int fill = !item.toggleable() ? CleanSkin.alpha(p.raised(), 0x70)
+			: item.on() ? overBar ? p.accentHover() : p.accent() : overBar ? CleanSkin.mix(p.raised(), 0xFFFFFFFF, 0.1F) : p.raised();
+		// unten rund wie die Kachel, oben gerade
+		g.enableScissor(bar.x(), bar.y(), bar.x() + bar.w(), bar.y() + bar.h());
+		GuiDraw.rounded(g, bar.x(), bar.y() - p.radius(), bar.w(), bar.h() + p.radius(), p.radius(), fill);
+		g.disableScissor();
+		String state = item.toggleable() ? I18n.get(item.on() ? "salami.on" : "salami.off") : item.tag() == null ? "" : item.tag();
+		TextFit.drawCentered(g, font, state, bar.x() + bar.w() / 2, bar.y() + 3, bar.w() - 6, item.on() && item.toggleable() ? p.onAccent() : p.dim());
+
+		Rect star = star(r);
+		if (item.toggleable() && (item.favorite() || hover)) {
+			ModIcons.star(g, item.favorite(), star.x() + 2, star.y() + 2, 10, item.favorite() || star.contains(mx, my) ? p.text() : p.dim());
 		}
 	}
 
@@ -221,8 +223,7 @@ final class CleanModsView implements ModsView {
 			}
 		}
 		for (int i = 0; i < l.tools().size(); i++) {
-			Rect r = l.tools().get(i);
-			if (r.contains(x, y) && r.y() + r.h() <= l.side().y() + l.side().h()) {
+			if (l.tools().get(i).contains(x, y)) {
 				return new Hit.ToolHit(i);
 			}
 		}
@@ -230,12 +231,13 @@ final class CleanModsView implements ModsView {
 			return Hit.NONE;
 		}
 		for (int i = 0; i < model.items().size(); i++) {
-			Rect r = card(l, i, model.scroll());
+			Rect r = tile(l, i, model.scroll());
 			if (r.contains(x, y)) {
-				if (model.items().get(i).hasSettings() && gear(r).contains(x, y)) {
-					return new Hit.SettingsHit(i);
+				Item item = model.items().get(i);
+				if (item.toggleable() && star(r).contains(x, y)) {
+					return new Hit.FavoriteHit(i);
 				}
-				return new Hit.ItemHit(i);
+				return item.hasSettings() && !(item.toggleable() && stateBar(r).contains(x, y)) ? new Hit.SettingsHit(i) : new Hit.ItemHit(i);
 			}
 		}
 		return Hit.NONE;
@@ -244,24 +246,31 @@ final class CleanModsView implements ModsView {
 	@Override
 	public List<Component> tooltip(Font font, Model model, int uiW, int uiH, int mouseX, int mouseY) {
 		Layout l = layout(font, model, uiW, uiH);
+		for (int i = 0; i < l.tools().size(); i++) {
+			if (l.tools().get(i).contains(mouseX, mouseY)) {
+				return List.of(Component.literal(model.tools().get(i).label()));
+			}
+		}
 		if (!l.list().contains(mouseX, mouseY)) {
 			return null;
 		}
 		for (int i = 0; i < model.items().size(); i++) {
-			Rect r = card(l, i, model.scroll());
+			Rect r = tile(l, i, model.scroll());
 			if (!r.contains(mouseX, mouseY)) {
 				continue;
 			}
 			Item item = model.items().get(i);
-			if (gear(r).contains(mouseX, mouseY) && item.hasSettings()) {
-				return List.of(Component.translatable("salami.clean.settings"));
-			}
-			if (item.description() == null || item.description().getString().isEmpty()) {
-				return null;
+			if (item.toggleable() && star(r).contains(mouseX, mouseY)) {
+				return List.of(Component.translatable(item.favorite() ? "salami.mods.favorite_remove" : "salami.mods.favorite_add"));
 			}
 			List<Component> lines = new ArrayList<>();
 			lines.add(Component.literal(item.name()));
-			lines.add(item.description().copy().withStyle(ChatFormatting.GRAY));
+			if (item.description() != null && !item.description().getString().isEmpty()) {
+				lines.add(item.description().copy().withStyle(ChatFormatting.GRAY));
+			}
+			if (item.hasSettings()) {
+				lines.add(Component.translatable("salami.clean.quick_settings").withStyle(ChatFormatting.DARK_GRAY));
+			}
 			return lines;
 		}
 		return null;
@@ -278,6 +287,6 @@ final class CleanModsView implements ModsView {
 	public int contentHeight(Font font, Model model, int uiW, int uiH) {
 		Layout l = layout(font, model, uiW, uiH);
 		int rows = (model.items().size() + l.cols() - 1) / l.cols();
-		return rows == 0 ? 0 : rows * (CARD_H + GAP) - GAP;
+		return rows == 0 ? 0 : rows * (l.tileH() + GAP) - GAP;
 	}
 }

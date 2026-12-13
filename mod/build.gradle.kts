@@ -243,6 +243,8 @@ tasks.jar {
 	}
 	// eingebettete Bibliotheken
 	from(rootProject.file("licenses/LICENSE_concentus"))
+	// Symbole der Mod-Kacheln (scripts/render_mod_icons.py)
+	from(rootProject.file("licenses/LICENSE_lucide"))
 }
 
 // Name, unter dem der Launcher die Jar dieser Version erwartet (packs/salami-packs.json).

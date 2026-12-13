@@ -1,5 +1,6 @@
 package dev.salamiclient.gametest;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -430,6 +431,53 @@ public final class SalamiModMenuGameTest implements FabricClientGameTest {
 		context.waitTicks(6);
 		corner(context);
 		context.takeScreenshot("salami-mm-11-mods-list");
+
+		// Balken der zweiten Kachel: Linksklick schaltet, Rechtsklick öffnet die Seitenleiste
+		ModsScreen list = (ModsScreen) context.computeOnClient(c -> c.screen);
+		double[] tile = context.computeOnClient(c -> list.pointOfItem(1));
+		double scale = context.computeOnClient(c -> (double) c.getWindow().getGuiScale());
+		dev.salamiclient.module.Module second = modules.all().stream().skip(1).findFirst().orElseThrow();
+		boolean was = second.isEnabled();
+		context.getInput().setCursorPos(tile[0] * scale, tile[1] * scale);
+		context.waitTick();
+		context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+		context.waitTicks(2);
+		check(second.isEnabled() != was, "left click on the tile bar did not toggle " + second.id());
+		context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+		context.waitTicks(2);
+		check(second.isEnabled() == was, "second click did not toggle back");
+		context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT);
+		context.waitTicks(8);
+		check(context.computeOnClient(c -> c.screen instanceof ModSettingsScreen), "right click did not open the sidebar");
+		corner(context);
+		context.takeScreenshot("salami-mm-20-sidebar");
+		context.runOnClient(c -> c.screen.onClose());
+		check(context.computeOnClient(c -> c.screen == list), "closing the sidebar did not return to the list");
+		// Favoriten: merken, anzeigen, wieder entfernen; stehen in der Seitenleiste unter „Weitere Mods“
+		context.runOnClient(c -> {
+			for (dev.salamiclient.module.Module m : List.of(crosshair, chat, cps)) {
+				dev.salamiclient.gui.Favorites.toggle(m.id());
+			}
+			modules.setEnabled(outline, true);
+		});
+		check(context.computeOnClient(c -> dev.salamiclient.gui.Favorites.contains("crosshair")), "favorite not stored");
+		context.setScreen(() -> new ModSettingsScreen(modules, outline, list));
+		context.waitTicks(8);
+		context.runOnClient(c -> c.screen.mouseScrolled(40, 150, 0, -100));
+		context.waitTicks(20);
+		corner(context);
+		context.takeScreenshot("salami-mm-21-sidebar-more-mods");
+		context.setScreen(() -> new ModsScreen(modules, null));
+		context.waitTicks(3);
+		corner(context);
+		context.takeScreenshot("salami-mm-22-mods-favorites");
+		context.runOnClient(c -> {
+			for (dev.salamiclient.module.Module m : List.of(crosshair, chat, cps)) {
+				dev.salamiclient.gui.Favorites.toggle(m.id());
+			}
+			modules.setEnabled(outline, false);
+		});
+		check(!context.computeOnClient(c -> dev.salamiclient.gui.Favorites.contains("crosshair")), "favorite not removed");
 
 		context.setScreen(() -> new ModSettingsScreen(modules, chat, null));
 		context.waitTicks(6);

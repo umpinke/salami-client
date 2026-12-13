@@ -17,6 +17,11 @@ import java.util.List;
 public interface ModsView {
 	void render(GuiGraphics g, Font font, Model model, int uiWidth, int uiHeight, int mouseX, int mouseY);
 
+	/** Zeigt dieser Look den Stern für Favoriten? Nur dann gibt es den Reiter „Favoriten“. */
+	default boolean favorites() {
+		return false;
+	}
+
 	/** Was liegt unter (x, y)? */
 	Hit hit(Font font, Model model, int uiWidth, int uiHeight, double x, double y);
 
@@ -87,11 +92,12 @@ public interface ModsView {
 	 * @param tag         kleine Marke, z. B. „mitgeliefert“, oder {@code null}
 	 * @param id          Modul-ID („zoom“) bzw. „extra:&lt;Mod-ID&gt;“ bei mitgelieferten Mods – für ein Symbol des Looks
 	 *                    (Werkbank: Item im Slot); {@code null} = unbekannt
+	 * @param favorite    mit dem Stern markiert
 	 */
-	record Item(String name, Component description, boolean on, boolean toggleable, boolean hasSettings, String tag, String id) {
+	record Item(String name, Component description, boolean on, boolean toggleable, boolean hasSettings, String tag, String id, boolean favorite) {
 		/** Ohne ID. */
 		public Item(String name, Component description, boolean on, boolean toggleable, boolean hasSettings, String tag) {
-			this(name, description, on, toggleable, hasSettings, tag, null);
+			this(name, description, on, toggleable, hasSettings, tag, null, false);
 		}
 	}
 
@@ -108,6 +114,9 @@ public interface ModsView {
 
 		/** Klick auf das Zahnrad des Eintrags (Einstellungen öffnen). */
 		record SettingsHit(int index) implements Hit {}
+
+		/** Klick auf den Stern. */
+		record FavoriteHit(int index) implements Hit {}
 
 		record SearchHit() implements Hit {}
 
