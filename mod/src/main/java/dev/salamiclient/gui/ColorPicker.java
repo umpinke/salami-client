@@ -430,7 +430,7 @@ public final class ColorPicker {
 			if (!editingHex) {
 				editingHex = true;
 				hexInvalid = false;
-				hexBuffer = ColorSetting.toHex(setting.get());
+				hexBuffer = ColorSetting.toHex(target());
 			}
 			return true;
 		}
