@@ -80,7 +80,6 @@ const launcherConfig = {
   salami_theme: true,
   salami_app_sync: true,
   salami_app_clips: true,
-  rust_beta: false,
 };
 
 /** Beispiel-Log für die Log-Ansichten. */

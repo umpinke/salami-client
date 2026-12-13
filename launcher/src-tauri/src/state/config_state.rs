@@ -405,10 +405,6 @@ pub struct LauncherConfig {
     /// Clips zur Salami-App hochladen; wirkt nur zusammen mit `salami_app_sync`. Standardmäßig an.
     #[serde(default = "default_true_bool")]
     pub salami_app_clips: bool,
-    /// Rust Beta: Minecraft 26.3 als Neuschreibung in Rust (Horizon) spielen
-    /// (`integrations::rust_beta`). Standardmäßig aus, der Spieler schaltet es bewusst ein.
-    #[serde(default)]
-    pub rust_beta: bool,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -504,7 +500,6 @@ impl Default for LauncherConfig {
             salami_look: None,
             salami_app_sync: true,
             salami_app_clips: true,
-            rust_beta: false,
         }
     }
 }
@@ -848,7 +843,6 @@ impl ConfigManager {
                     salami_look: new_config.salami_look.clone(),
                     salami_app_sync: new_config.salami_app_sync,
                     salami_app_clips: new_config.salami_app_clips,
-                    rust_beta: new_config.rust_beta,
                 };
 
                 true

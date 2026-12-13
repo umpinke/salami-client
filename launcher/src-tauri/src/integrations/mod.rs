@@ -13,7 +13,6 @@ pub mod norisk_packs;
 pub mod norisk_versions;
 pub mod pack_preview;
 pub mod provenance;
-pub mod rust_beta;
 pub mod salami_app;
 pub mod salami_capes;
 pub mod salami_friends;
