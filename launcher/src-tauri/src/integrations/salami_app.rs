@@ -25,6 +25,8 @@
 //!   `salami_app.json`). Bis dahin bleiben Sitzungen nur lokal liegen; Screenshots und Clips werden
 //!   nicht einmal angefasst. Das „alles nachholen“ läuft, sobald eine Geräteliste das erste Gerät
 //!   zeigt. Wird das letzte Gerät entfernt oder werden die Daten gelöscht, hört der Upload auf.
+//! - **Quests ohne Handy**: Wer die Quests im Launcher einschaltet (Reiter „Quests“, mit Erklärung),
+//!   erlaubt damit das Senden der Spielzeit – und nur der Spielzeit (`quest_accounts`).
 
 use crate::config::{ProjectDirsExt, HTTP_CLIENT, LAUNCHER_DIRECTORY};
 use crate::error::{AppError, Result};
@@ -38,7 +40,7 @@ use reqwest::StatusCode;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::future::Future;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
@@ -86,12 +88,26 @@ struct AppStore {
     /// Konto als gekoppelt, bis der Server eine nicht leere Geräteliste meldet.
     #[serde(default)]
     paired_devices: BTreeMap<String, u32>,
+    /// Salami: Minecraft-UUIDs, die die Quests im Launcher eingeschaltet haben. Für sie geht die
+    /// Spielzeit auch ohne gekoppeltes Handy an den Server, Screenshots und Clips nicht.
+    #[serde(default)]
+    quest_accounts: BTreeSet<String>,
 }
 
 /// Salami: Darf für ein Konto hochgeladen werden? Nur mit eingeschaltetem Sync (`salami_app_sync`)
 /// und mindestens einem gekoppelten Handy.
 fn uploads_allowed(sync_on: bool, paired_devices: u32) -> bool {
     sync_on && paired_devices > 0
+}
+
+/// Salami: Darf die Spielzeit gesendet werden? Mit gekoppeltem Handy oder eingeschalteten Quests.
+fn playtime_allowed(sync_on: bool, paired_devices: u32, quests_on: bool) -> bool {
+    uploads_allowed(sync_on, paired_devices) || (sync_on && quests_on)
+}
+
+/// Salami: Hat das Konto die Quests im Launcher eingeschaltet?
+fn quests_enabled(account: Uuid) -> bool {
+    read_store(|s| s.quest_accounts.contains(&account.to_string()))
 }
 
 /// Salami: Clips zusätzlich nur mit eingeschaltetem Schalter „Clips hochladen“.
@@ -613,8 +629,8 @@ pub async fn flush_sessions() {
         Err(_) => return,
     };
     for (account, sessions) in by_account {
-        // Salami: erst senden, wenn ein Handy gekoppelt ist – bis dahin bleiben sie lokal
-        if !uploads_allowed(true, paired_devices(account)) {
+        // Salami: erst senden, wenn ein Handy gekoppelt ist oder die Quests an sind – bis dahin bleiben sie lokal
+        if !playtime_allowed(true, paired_devices(account), quests_enabled(account)) {
             log::debug!("[Salami-App] {} session(s) kept locally until a phone is paired", sessions.len());
             continue;
         }
@@ -1744,6 +1760,7 @@ pub async fn delete_all_data(active: Option<Uuid>) -> Result<usize> {
             s.tokens.remove(&account.to_string());
             s.sessions.retain(|x| x.account != account);
             s.paired_devices.remove(&account.to_string());
+            s.quest_accounts.remove(&account.to_string());
         });
     }
     update_store(|s| {
@@ -1751,6 +1768,7 @@ pub async fn delete_all_data(active: Option<Uuid>) -> Result<usize> {
         s.sessions.clear();
         // Salami: die Geräte sind mit gelöscht – bis zum nächsten Koppeln nichts mehr hochladen
         s.paired_devices.clear();
+        s.quest_accounts.clear();
     });
     // ein laufender Clip-Upload bricht ab und schreibt seine Liste nicht mehr zurück
     CLIPS_EPOCH.fetch_add(1, Ordering::SeqCst);
@@ -1983,7 +2001,8 @@ async fn server_quests(account: Uuid) -> std::result::Result<Vec<SpecialQuest>, 
 /// Ob schon abgeholt, sagt dann der Cape-Server (`rewards`, öffentlich).
 pub async fn special_quests(account: Uuid, cape_rewards: Option<Vec<String>>) -> QuestOverview {
     let now = Utc::now();
-    let paired = paired_devices(account) > 0;
+    // mit eingeschalteten Quests geht die Spielzeit ebenso von selbst an den Server
+    let paired = playtime_allowed(sync_enabled().await, paired_devices(account), quests_enabled(account));
     let has_token = read_store(|s| s.tokens.contains_key(&account.to_string()));
     let mut from_server = false;
     let mut quests = Vec::new();
@@ -2058,7 +2077,7 @@ async fn upload_quest_sessions(account: Uuid, from: DateTime<Utc>, to: DateTime<
 /// Spieler hat zugestimmt); mit Handy geht vorher alles Fällige raus. Der Sync-Server schaltet die
 /// Belohnung beim Cape-Server frei.
 pub async fn claim_special_quest(account: Uuid, id: &str, upload: bool) -> Result<()> {
-    if !id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-') || id.is_empty() || id.len() > 40 {
+    if !is_valid_quest_id(id) {
         return Err(AppError::Other("Unbekannte Quest".into()));
     }
     let overview = special_quests(account, None).await;
@@ -2086,6 +2105,97 @@ pub async fn claim_special_quest(account: Uuid, id: &str, upload: bool) -> Resul
     .await?;
     log::info!("[Salami-App] special quest {} claimed", id);
     Ok(())
+}
+
+// ------------------------------------------------------------------ Alle Quests
+
+/// Salami: Reiter „Quests“. `state` ist die Antwort von `GET /v1/quests` (Punkte, Stufe, Titel, alle
+/// Quests) und fehlt, solange die Quests für dieses Konto nicht an sind.
+#[derive(Serialize, Debug, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct QuestBoard {
+    pub available: bool,
+    /// Spielzeit darf gesendet werden (Handy gekoppelt oder Quests eingeschaltet).
+    pub enabled: bool,
+    /// Ohne Handy zählen Screenshot- und Clip-Quests nicht: die lädt der Launcher dann nicht hoch.
+    pub paired: bool,
+    /// Schalter `salami_app_sync` in den Einstellungen.
+    pub sync_on: bool,
+    pub state: Option<serde_json::Value>,
+}
+
+async fn quest_board_with(account: Uuid, state: Option<serde_json::Value>) -> Result<QuestBoard> {
+    let sync_on = sync_enabled().await;
+    let paired = paired_devices(account) > 0;
+    let enabled = playtime_allowed(sync_on, if paired { 1 } else { 0 }, quests_enabled(account));
+    let state = match state {
+        Some(state) => Some(state),
+        None if enabled => {
+            // laufende Sitzung mitzählen, sonst hängt der Fortschritt bis zu 5 min hinterher
+            flush_sessions().await;
+            Some(quests_request(account, None).await?)
+        }
+        None => None,
+    };
+    Ok(QuestBoard { available: server_url().is_some(), enabled, paired, sync_on, state })
+}
+
+/// `GET /v1/quests` bzw. mit `claim` `POST /v1/quests/<id>/claim` – beide antworten mit dem Zustand.
+async fn quests_request(account: Uuid, claim: Option<&str>) -> std::result::Result<serde_json::Value, Failure> {
+    let base = base()?;
+    with_token(account, |token| {
+        let request = match claim {
+            Some(id) => HTTP_CLIENT.post(format!("{base}/v1/quests/{id}/claim")),
+            None => HTTP_CLIENT.get(format!("{base}/v1/quests")),
+        }
+        .timeout(Duration::from_secs(20))
+        .bearer_auth(token);
+        async move { read_json(request.send().await).await }
+    })
+    .await
+}
+
+fn is_valid_quest_id(id: &str) -> bool {
+    !id.is_empty() && id.len() <= 40 && id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-')
+}
+
+pub async fn quest_board(account: Uuid) -> Result<QuestBoard> {
+    quest_board_with(account, None).await
+}
+
+/// Salami: Quests ein- oder ausschalten. Aus heißt: ohne Handy geht keine Spielzeit mehr raus; was
+/// schon auf dem Server liegt, löscht „Daten löschen“.
+pub async fn set_quests_enabled(account: Uuid, on: bool) -> Result<QuestBoard> {
+    if on && !sync_enabled().await {
+        return Err(AppError::Other("Schalte erst in den Einstellungen „Spielzeit & Screenshots synchronisieren“ ein".into()));
+    }
+    update_store(|s| {
+        if on {
+            s.quest_accounts.insert(account.to_string());
+        } else {
+            s.quest_accounts.remove(&account.to_string());
+        }
+    });
+    log::info!("[Salami-App] quests in the launcher {}", if on { "enabled" } else { "disabled" });
+    let board = quest_board(account).await;
+    if on && board.is_err() {
+        // Server nicht erreichbar: nicht halb eingeschaltet lassen
+        update_store(|s| s.quest_accounts.remove(&account.to_string()));
+    }
+    board
+}
+
+pub async fn claim_quest(account: Uuid, id: &str) -> Result<QuestBoard> {
+    if !is_valid_quest_id(id) {
+        return Err(AppError::Other("Unbekannte Quest".into()));
+    }
+    if !playtime_allowed(sync_enabled().await, paired_devices(account), quests_enabled(account)) {
+        return Err(AppError::Other("Schalte zuerst die Quests ein".into()));
+    }
+    flush_sessions().await;
+    let state = quests_request(account, Some(id)).await?;
+    log::info!("[Salami-App] quest {} claimed", id);
+    quest_board_with(account, Some(state)).await
 }
 
 #[cfg(test)]
@@ -2139,6 +2249,19 @@ mod tests {
         assert!(!clip_uploads_allowed(true, false, 1));
         assert!(!clip_uploads_allowed(false, true, 1));
         assert!(clip_uploads_allowed(true, true, 1));
+    }
+
+    #[test]
+    fn quests_in_the_launcher_only_allow_playtime() {
+        assert!(playtime_allowed(true, 0, true));
+        assert!(playtime_allowed(true, 1, false));
+        assert!(!playtime_allowed(true, 0, false));
+        assert!(!playtime_allowed(false, 1, true)); // Sync aus gilt für alles
+        assert!(!uploads_allowed(true, 0)); // Screenshots und Clips weiter nur mit Handy
+        assert!(is_valid_quest_id("d-play30"));
+        for bad in ["", "a/b", "../x", "ä"] {
+            assert!(!is_valid_quest_id(bad), "{bad}");
+        }
     }
 
     #[test]

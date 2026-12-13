@@ -1,7 +1,7 @@
 //! Befehle für die Kopplung mit der Salami-App fürs Handy (siehe `integrations::salami_app`).
 
 use crate::error::{AppError, CommandError};
-use crate::integrations::salami_app::{self, AppStatus, Device, PairCode, QuestOverview};
+use crate::integrations::salami_app::{self, AppStatus, Device, PairCode, QuestBoard, QuestOverview};
 use crate::integrations::salami_capes;
 use crate::state::state_manager::State;
 use log::info;
@@ -83,4 +83,25 @@ pub async fn salami_quest_claim(id: String, upload: bool) -> CommandResult<Quest
     info!("[Salami-App] quest {} claimed for {}", id, name);
     let owned = salami_capes::rewards(account).await.ok().map(|r| r.rewards);
     Ok(salami_app::special_quests(account, owned).await)
+}
+
+/// Alle Quests (täglich, wöchentlich, Erfolge, Special) mit Punkten und Stufe – dieselben wie in der App.
+#[tauri::command]
+pub async fn salami_quest_board() -> CommandResult<QuestBoard> {
+    let (account, _) = active_account().await?;
+    Ok(salami_app::quest_board(account).await?)
+}
+
+/// Quests im Launcher ein- oder ausschalten. Ein: der Spieler hat zugestimmt, dass seine Spielzeit
+/// auch ohne Handy an den Salami-Server geht.
+#[tauri::command]
+pub async fn salami_quest_board_enable(enabled: bool) -> CommandResult<QuestBoard> {
+    let (account, _) = active_account().await?;
+    Ok(salami_app::set_quests_enabled(account, enabled).await?)
+}
+
+#[tauri::command]
+pub async fn salami_quest_board_claim(id: String) -> CommandResult<QuestBoard> {
+    let (account, _) = active_account().await?;
+    Ok(salami_app::claim_quest(account, &id).await?)
 }

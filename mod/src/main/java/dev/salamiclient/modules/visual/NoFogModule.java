@@ -23,10 +23,7 @@ public final class NoFogModule extends Module {
 
 	/** Für {@code FogRendererMixin}: Nebelgrenzen vor dem Hochladen anpassen. */
 	public static void apply(FogData fog, FogType type) {
-		if (ClearFluidModule.clearsFog(type)) {
-			fog.environmentalStart = FAR;
-			fog.environmentalEnd = FAR;
-		}
+		ClearFluidModule.applyFog(fog, type);
 		if (instance == null || !instance.isEnabled()) {
 			return;
 		}

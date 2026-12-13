@@ -30,14 +30,16 @@ public final class SalamiFluidsGameTest implements FabricClientGameTest {
 			server.runCommand("tp @p 500.5 -58 -3.5 0 45");
 			context.waitTicks(20);
 			// links Lava, rechts Wasser; im Grund und an der Rückwand bunte Blöcke zum Durchsehen
-			for (String pool : new String[] {"501 %s 0 507 %s 8 lava", "493 %s 0 499 %s 8 water"}) {
+			for (String pool : new String[] {"501 %s 0 507 %s 33 lava", "493 %s 0 499 %s 33 water"}) {
 				String[] p = pool.split(" ");
 				String x = p[0] + " ";
 				String end = p[3] + " ";
-				server.runCommand("fill " + x + "-64 0 " + end + "-64 8 minecraft:quartz_block");
-				server.runCommand("fill " + x + "-64 3 " + end + "-64 3 minecraft:emerald_block");
-				server.runCommand("fill " + x + "-63 8 " + end + "-61 8 minecraft:diamond_block");
-				server.runCommand("fill " + x + "-63 0 " + end + "-61 7 minecraft:" + p[6]);
+				server.runCommand("fill " + x + "-64 0 " + end + "-64 33 minecraft:quartz_block");
+				for (int z = 3; z < 33; z += 8) {
+					server.runCommand("fill " + x + "-64 " + z + " " + end + "-64 " + z + " minecraft:emerald_block");
+				}
+				server.runCommand("fill " + x + "-63 33 " + end + "-61 33 minecraft:diamond_block");
+				server.runCommand("fill " + x + "-63 0 " + end + "-61 32 minecraft:" + p[6]);
 			}
 			context.waitTicks(10);
 			context.runOnClient(c -> GametestCompat.hideHud(c, true));

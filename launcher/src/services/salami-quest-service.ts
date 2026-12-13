@@ -68,3 +68,42 @@ export const emoteLocked = (rewards: Rewards | null, reward: string | null): boo
 
 /** Nach dem Abholen: Cape- und Emote-Seite neu laden. */
 export const REWARDS_CHANGED = "salami-rewards-changed";
+
+// ── Alle Quests (Reiter „Quests“) ────────────────────────────────────────────────
+
+export interface Quest {
+  id: string;
+  kind: "daily" | "weekly" | "achievement" | "event" | string;
+  goal: number;
+  progress: number;
+  done: boolean;
+  claimed: boolean;
+  reward: { points: number; sticker?: string; title?: string; cosmetics?: QuestCosmetic[] };
+  resetsAt?: string;
+  endsAt?: string;
+  claimUntil?: string;
+}
+
+export interface QuestState {
+  points: number;
+  level: number;
+  levelPoints: number;
+  nextLevelPoints: number;
+  title: string;
+  ready: number;
+  quests: Quest[];
+}
+
+export interface QuestBoard {
+  available: boolean;
+  /** Spielzeit darf gesendet werden: Handy gekoppelt oder Quests eingeschaltet. */
+  enabled: boolean;
+  /** Ohne Handy zählen Screenshot- und Clip-Quests nicht. */
+  paired: boolean;
+  syncOn: boolean;
+  state: QuestState | null;
+}
+
+export const getQuestBoard = () => invoke<QuestBoard>("salami_quest_board");
+export const enableQuests = (enabled: boolean) => invoke<QuestBoard>("salami_quest_board_enable", { enabled });
+export const claimQuest = (id: string) => invoke<QuestBoard>("salami_quest_board_claim", { id });

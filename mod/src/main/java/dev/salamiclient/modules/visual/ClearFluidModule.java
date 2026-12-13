@@ -13,14 +13,18 @@ import net.minecraft.util.ARGB;
 import net.minecraft.world.level.material.FogType;
 
 /**
- * Klares Wasser und klare Lava: kein Nebel, wenn man drin ist, und von außen durchsichtig. Die Durchsichtigkeit
+ * Klares Wasser und klare Lava: fast kein Nebel, wenn man drin ist, und von außen durchsichtig. Die Durchsichtigkeit
  * steckt in den Texturen (so gilt sie auch mit Sodium); Änderungen laden sie neu, siehe {@link OverlayModule#tick()}.
  */
 public abstract class ClearFluidModule extends Module {
-	private final BoolSetting fog = add(new BoolSetting("fog", true));
+	/** Dunst in Prozent auf {@link #HAZE_DISTANCE} Blöcke; 0 = gar kein Nebel. */
+	private final NumberSetting fog = add(new NumberSetting("fog", 15, 0, 50, 5));
 	/** Deckkraft von außen in Prozent; 100 = wie in Minecraft. */
 	private final NumberSetting opacity;
 	private final String texture;
+
+	private static final float HAZE_DISTANCE = 16.0F;
+	private static final float FAR = 1.0e6F;
 
 	private ClearFluidModule(String id, String texture, double opacity) {
 		super(id, Category.VISUAL);
@@ -70,10 +74,17 @@ public abstract class ClearFluidModule extends Module {
 		return isEnabled() ? opacity.get().intValue() : 100;
 	}
 
-	/** Für {@code NoFogModule}: Nebel in dieser Flüssigkeit weg? */
-	static boolean clearsFog(FogType type) {
+	/** Für {@code NoFogModule}: Minecrafts dichten Nebel in dieser Flüssigkeit durch leichten Dunst ersetzen. */
+	static void applyFog(FogData fog, FogType type) {
 		ClearFluidModule m = type == FogType.WATER ? Water.instance : type == FogType.LAVA ? Lava.instance : null;
-		return m != null && m.isEnabled() && m.fog.isOn();
+		if (m == null || !m.isEnabled()) {
+			return;
+		}
+		float haze = m.fog.get().floatValue() / 100.0F;
+		// nie dichter als in Minecraft
+		float end = haze <= 0.0F ? FAR : Math.max(HAZE_DISTANCE / haze, fog.environmentalEnd);
+		fog.environmentalStart = haze <= 0.0F ? FAR : 0.0F;
+		fog.environmentalEnd = end;
 	}
 
 	/** Stand der Texturen: ändert er sich, müssen sie neu geladen werden (0 = wie in Minecraft). */

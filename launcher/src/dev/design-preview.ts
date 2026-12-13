@@ -168,6 +168,7 @@ const capeGalleryImages: Record<string, string> = {
   ["9".repeat(64)]: "/src-tauri/assets/salami_cape_template.png",
 };
 
+const previewClaimed = new Set<string>();
 /** Salami-App: gekoppelte Handys; beim dritten Abruf „koppelt“ sich ein zweites. */
 let appDevices = [
   { id: "d_galaxy", name: "Galaxy S24", pairedAt: "2026-11-05T18:12:00Z", lastSeen: now },
@@ -367,6 +368,35 @@ mockIPC((cmd, args) => {
           startsAt: "2026-11-30T23:00:00Z", endsAt: "2026-12-24T23:00:00Z", claimUntil: "2027-01-06T23:00:00Z",
         }],
         paired: false, localMinutes: 205, needsUpload: mode === "done", fromServer: false,
+      };
+    }
+    // ?board=off zeigt die Einschalt-Seite, ?board=phone ein gekoppeltes Handy
+    case "salami_quest_board":
+    case "salami_quest_board_enable":
+    case "salami_quest_board_claim": {
+      const mode = new URLSearchParams(location.search).get("board");
+      const enabled = cmd === "salami_quest_board_enable" ? Boolean(a.enabled) : cmd === "salami_quest_board_claim" || mode !== "off";
+      if (cmd === "salami_quest_board_claim") previewClaimed.add(a.id as string);
+      const soon = new Date(Date.now() + 5 * 3_600_000).toISOString();
+      const later = new Date(Date.now() + 3 * 86_400_000).toISOString();
+      const q = (id: string, kind: string, goal: number, progress: number, points: number, claimed = false, reward = {}) => ({
+        id, kind, goal, progress, done: progress >= goal, claimed: claimed || previewClaimed.has(id), reward: { points, ...reward },
+        resetsAt: kind === "daily" ? soon : kind === "weekly" ? later : undefined,
+      });
+      return {
+        available: true, enabled, paired: mode === "phone", syncOn: true,
+        state: !enabled ? null : {
+          points: 385, level: 3, levelPoints: 300, nextLevelPoints: 600, title: "stammgast", ready: 2,
+          quests: [
+            q("d-play5", "daily", 5, 42, 10, true), q("d-play30", "daily", 30, 42, 30), q("d-shot", "daily", 1, 0, 20),
+            q("w-play5h", "weekly", 300, 205, 100), q("w-days3", "weekly", 3, 2, 80), q("w-clip", "weekly", 1, 0, 60),
+            q("a-shot25", "achievement", 25, 0, 75, false, { sticker: "rainbow" }), q("a-cape1", "achievement", 1, 1, 50),
+            q("a-cape-ok", "achievement", 1, 0, 100, false, { title: "designer" }),
+            q("a-hours10", "achievement", 10, 23, 100, true, { sticker: "pickaxe" }), q("a-hours50", "achievement", 50, 23, 250, false, { sticker: "trophy" }),
+            q("a-streak7", "achievement", 7, 4, 100, false, { sticker: "rocket" }),
+            q("x-xmas2026", "event", 600, 205, 300, false, { cosmetics: [{ type: "cape", id: "winter" }, { type: "emote", id: "merry_christmas" }] }),
+          ],
+        },
       };
     }
     case "salami_rewards":

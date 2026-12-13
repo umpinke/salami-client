@@ -105,7 +105,7 @@ use commands::salami_cape_command::{
 // Salami-App fürs Handy (Kopplung, Geräte, Daten löschen)
 use commands::salami_app_command::{
     salami_app_delete_data, salami_app_devices, salami_app_pair_code, salami_app_remove_device,
-    salami_app_status, salami_quest_claim, salami_quests,
+    salami_app_status, salami_quest_board, salami_quest_board_claim, salami_quest_board_enable, salami_quest_claim, salami_quests,
 };
 
 // Salami: Freunde und Chat (Liste, Anfragen, Nachrichten, Bilder und Clips)
@@ -833,6 +833,9 @@ async fn main() {
             salami_app_delete_data,
             salami_quests,
             salami_quest_claim,
+            salami_quest_board,
+            salami_quest_board_enable,
+            salami_quest_board_claim,
             salami_rewards,
             salami_worn,
             salami_worn_set,

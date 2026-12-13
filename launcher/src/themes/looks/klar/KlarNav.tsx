@@ -11,6 +11,7 @@ const LINE_ICONS: Record<string, string> = {
   skins: "solar:t-shirt-linear",
   capes: "solar:cart-large-minimalistic-linear",
   friends: "solar:users-group-rounded-linear",
+  quests: "solar:cup-star-linear",
   clips: "solar:videocamera-record-linear",
   settings: "solar:settings-linear",
 };

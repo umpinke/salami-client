@@ -2,6 +2,9 @@
 
 import { selectFriendsBadge, useFriendsStore } from "../../features/friends/friends-store";
 import "../../features/friends/i18n";
+import { selectReadyQuests, useQuestStore } from "../../store/quest-store";
+import { useMinecraftAuthStore } from "../../store/minecraft-auth-store";
+import "../quests/i18n";
 import { CallOverlay } from "../../features/calls/CallOverlay";
 import type React from "react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
@@ -91,6 +94,18 @@ export function AppLayout({
     void initFriends();
   }, [initFriends]);
 
+  // Quests: Zahl abholbereiter Quests; ohne eingeschaltete Quests fragt das Backend den Server nicht.
+  const readyQuests = useQuestStore(selectReadyQuests);
+  const accountId = useMinecraftAuthStore((state) => state.activeAccount?.id);
+  useEffect(() => {
+    useQuestStore.getState().setBoard(null);
+    if (!accountId) return;
+    const load = () => void useQuestStore.getState().load();
+    load();
+    const timer = window.setInterval(load, 10 * 60_000);
+    return () => window.clearInterval(timer);
+  }, [accountId]);
+
   const navItems: TopNavItem[] = [
     { id: "play", icon: "solar:play-bold", label: t("nav.play") },
     { id: "profiles", icon: "solar:user-id-bold", label: t("nav.profiles") },
@@ -104,6 +119,7 @@ export function AppLayout({
       // ungelesene Nachrichten und offene Anfragen stehen hinter dem Namen
       label: friendsBadge > 0 ? `${t("nav.friends")} · ${friendsBadge}` : t("nav.friends"),
     },
+    { id: "quests", icon: "solar:cup-star-bold", label: readyQuests > 0 ? `${t("nav.quests")} · ${readyQuests}` : t("nav.quests") },
     ...(clipsEnabled
       ? [{ id: "clips", icon: "solar:videocamera-record-bold", label: t("nav.clips") }]
       : []),
