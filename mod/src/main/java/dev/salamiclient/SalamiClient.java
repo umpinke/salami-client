@@ -44,6 +44,7 @@ import dev.salamiclient.modules.visual.NoFogModule;
 import dev.salamiclient.modules.visual.TimeChangerModule;
 import dev.salamiclient.modules.visual.WeatherChangerModule;
 import dev.salamiclient.modules.visual.ClearBackgroundModule;
+import dev.salamiclient.modules.visual.ClearFluidModule;
 import dev.salamiclient.modules.visual.ItemPhysicsModule;
 import dev.salamiclient.modules.visual.GlintColorizerModule;
 import dev.salamiclient.modules.visual.ShinyPotsModule;
@@ -253,6 +254,8 @@ public final class SalamiClient implements ClientModInitializer {
 		modules.register(new FreeLookModule());
 		modules.register(new FovChangerModule());
 		modules.register(new NoFogModule());
+		modules.register(new ClearFluidModule.Water());
+		modules.register(new ClearFluidModule.Lava());
 		modules.register(new TimeChangerModule());
 		modules.register(new WeatherChangerModule());
 		modules.register(new ClearBackgroundModule());

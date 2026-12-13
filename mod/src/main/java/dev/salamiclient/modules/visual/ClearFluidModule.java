@@ -1,0 +1,103 @@
+package dev.salamiclient.modules.visual;
+
+import com.mojang.blaze3d.platform.NativeImage;
+import dev.salamiclient.module.Category;
+import dev.salamiclient.module.Module;
+import dev.salamiclient.setting.BoolSetting;
+import dev.salamiclient.setting.NumberSetting;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.fog.FogData;
+import net.minecraft.resources.Identifier;
+import net.minecraft.tags.FluidTags;
+import net.minecraft.util.ARGB;
+import net.minecraft.world.level.material.FogType;
+
+/**
+ * Klares Wasser und klare Lava: kein Nebel, wenn man drin ist, und von außen durchsichtig. Die Durchsichtigkeit
+ * steckt in den Texturen (so gilt sie auch mit Sodium); Änderungen laden sie neu, siehe {@link OverlayModule#tick()}.
+ */
+public abstract class ClearFluidModule extends Module {
+	private final BoolSetting fog = add(new BoolSetting("fog", true));
+	/** Deckkraft von außen in Prozent; 100 = wie in Minecraft. */
+	private final NumberSetting opacity;
+	private final String texture;
+
+	private ClearFluidModule(String id, String texture, double opacity) {
+		super(id, Category.VISUAL);
+		this.texture = texture;
+		this.opacity = add(new NumberSetting("opacity", opacity, 10, 100, 5));
+	}
+
+	public static final class Water extends ClearFluidModule {
+		private static Water instance;
+
+		private final BoolSetting overlay = add(new BoolSetting("overlay", true));
+
+		public Water() {
+			super("clear_water", "block/water_", 40);
+			instance = this;
+		}
+
+		/** Für {@code ScreenEffectRendererMixin}: blauen Schleier unter Wasser weglassen? */
+		public static boolean hidesOverlay() {
+			return instance != null && instance.isEnabled() && instance.overlay.isOn();
+		}
+	}
+
+	public static final class Lava extends ClearFluidModule {
+		private static Lava instance;
+
+		private final BoolSetting fire = add(new BoolSetting("fire", true));
+
+		public Lava() {
+			super("clear_lava", "block/lava_", 50);
+			instance = this;
+		}
+
+		/** Für {@code ScreenEffectRendererMixin}: Feuer im Bild weglassen? Nur in der Lava – draußen sieht man, dass man brennt. */
+		public static boolean hidesFire() {
+			Minecraft mc = Minecraft.getInstance();
+			return instance != null && instance.isEnabled() && instance.fire.isOn() && mc.player != null && mc.player.isEyeInFluid(FluidTags.LAVA);
+		}
+
+		/** Für {@code ItemBlockRenderTypesMixin} (bis 1.21.11): Lava als durchsichtige Schicht zeichnen? */
+		public static boolean seeThrough() {
+			return instance != null && instance.alpha() < 100;
+		}
+	}
+
+	int alpha() {
+		return isEnabled() ? opacity.get().intValue() : 100;
+	}
+
+	/** Für {@code NoFogModule}: Nebel in dieser Flüssigkeit weg? */
+	static boolean clearsFog(FogType type) {
+		ClearFluidModule m = type == FogType.WATER ? Water.instance : type == FogType.LAVA ? Lava.instance : null;
+		return m != null && m.isEnabled() && m.fog.isOn();
+	}
+
+	/** Stand der Texturen: ändert er sich, müssen sie neu geladen werden (0 = wie in Minecraft). */
+	static int textureState() {
+		return Water.instance == null || Lava.instance == null ? 0
+			: (100 - Water.instance.alpha()) * 101 + 100 - Lava.instance.alpha();
+	}
+
+	/** Für {@code SpriteContentsMixin}: Wasser- und Lavatexturen durchsichtiger machen. */
+	public static void editSprite(Identifier name, NativeImage image) {
+		fade(Water.instance, name, image);
+		fade(Lava.instance, name, image);
+	}
+
+	private static void fade(ClearFluidModule m, Identifier name, NativeImage image) {
+		if (m == null || image == null || m.alpha() >= 100 || !name.getPath().startsWith(m.texture)) {
+			return;
+		}
+		float factor = m.alpha() / 100.0F;
+		for (int y = 0; y < image.getHeight(); y++) {
+			for (int x = 0; x < image.getWidth(); x++) {
+				int pixel = image.getPixel(x, y);
+				image.setPixel(x, y, ARGB.color(Math.round(ARGB.alpha(pixel) * factor), pixel));
+			}
+		}
+	}
+}

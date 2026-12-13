@@ -16,8 +16,11 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 //?}
 
-/** No Fog und Custom Sky: Nebelgrenzen und Nebelfarbe ändern, bevor sie an die Shader gehen. */
-@Mixin(FogRenderer.class)
+/**
+ * No Fog, Klares Wasser/Lava und Custom Sky: Nebelgrenzen und Nebelfarbe ändern, bevor sie an die Shader gehen.
+ * Priorität unter 1000: Sodium liest die Werte am Ende von setupFog für sein Gelände aus – wir müssen vorher dran sein.
+ */
+@Mixin(value = FogRenderer.class, priority = 500)
 public abstract class FogRendererMixin {
 	//? if >=26.1 {
 	/*// Ab 26.1 rechnet setupFog nur noch und gibt die Werte zurück; hochgeladen wird woanders.

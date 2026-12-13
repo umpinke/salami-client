@@ -174,6 +174,8 @@ final class WerkbankItems {
 			case "buddy" -> Items.PARROT_SPAWN_EGG;
 			case "capes" -> Items.ELYTRA;
 			case "clear_background" -> Items.TINTED_GLASS;
+			case "clear_lava" -> Items.LAVA_BUCKET;
+			case "clear_water" -> Items.PRISMARINE_CRYSTALS;
 			case "color_saturation" -> Items.GLOW_INK_SAC;
 			case "crosshair" -> Items.TARGET;
 			case "fov_changer" -> Items.SPIDER_EYE;

@@ -1,31 +1,30 @@
 package dev.salamiclient.mixin;
 
+import com.llamalad7.mixinextras.sugar.Local;
 import com.mojang.blaze3d.platform.NativeImage;
+import dev.salamiclient.modules.visual.ClearFluidModule;
 import dev.salamiclient.modules.visual.OverlayModule;
 import net.minecraft.client.renderer.texture.SpriteContents;
 import net.minecraft.resources.Identifier;
-import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
 
-/** Overlay: Bilder der Atlanten (Erze, Glas, GUI-Teile) ändern, bevor sie zusammengesetzt und verkleinert werden. */
+/** Overlay, Klares Wasser, Klare Lava: Bilder der Atlanten ändern, bevor sie zusammengesetzt und verkleinert werden. */
 @Mixin(SpriteContents.class)
 public abstract class SpriteContentsMixin {
-	@Shadow @Final private Identifier name;
-	@Shadow @Final private NativeImage originalImage;
+	@Unique private static final ThreadLocal<NativeImage> SALAMI$EDITED = new ThreadLocal<>();
 
-	@Unique private boolean salami$edited;
-
-	// alle Konstruktoren (der kurze ruft den langen): das Bild trotzdem nur einmal ändern
-	@Inject(method = "<init>*", at = @At("RETURN"))
-	private void salami$overlay(CallbackInfo ci) {
-		if (!salami$edited) {
-			salami$edited = true;
-			OverlayModule.editSprite(name, originalImage);
+	// Ganz am Anfang: Minecraft (ab 26.1) und Sodium sehen schon im Konstruktor nach, ob das Bild durchsichtig ist.
+	// Alle Konstruktoren (der kurze ruft den langen): das Bild trotzdem nur einmal ändern.
+	@ModifyVariable(method = "<init>*", at = @At("HEAD"), argsOnly = true)
+	private static NativeImage salami$edit(NativeImage image, @Local(argsOnly = true) Identifier name) {
+		if (SALAMI$EDITED.get() != image) {
+			SALAMI$EDITED.set(image);
+			OverlayModule.editSprite(name, image);
+			ClearFluidModule.editSprite(name, image);
 		}
+		return image;
 	}
 }

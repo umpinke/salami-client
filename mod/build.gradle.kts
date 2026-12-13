@@ -170,6 +170,7 @@ tasks.processResources {
 	// Mixins, die es nur in manchen Versionen gibt (die Klasse ist sonst leer)
 	val versionMixins = buildList {
 		if (sc.current.parsed >= "26.3") add("FirstPersonHandsMixin")
+		if (sc.current.parsed < "26.1") add("ItemBlockRenderTypesMixin")
 	}
 	val props = mapOf(
 		"version" to project.version.toString(),

@@ -17,6 +17,7 @@ ICONS = {
     "hit_color": "droplet", "hitbox": "scan", "fullbright": "sun", "zoom": "zoom-in", "nametags": "tag", "keystrokes": "keyboard",
     "cps": "mouse-pointer-click", "potion_status": "flask-conical", "reach_display": "ruler", "shield_status": "shield",
     "toggle_sprint": "footprints", "free_look": "rotate-3d", "fov_changer": "telescope", "no_fog": "cloud-fog",
+    "clear_water": "waves", "clear_lava": "flame-kindling",
     "time_changer": "sunrise", "weather_changer": "cloud-rain", "clear_background": "image", "item_physics": "package-open",
     "glint_colorizer": "wand-sparkles", "shiny_pots": "flask-round", "arrow_trail": "move-up-right", "tnt_timer": "bomb",
     "item_model": "hand", "light_level": "lightbulb", "health_indicators": "heart", "color_saturation": "palette",

@@ -74,6 +74,10 @@ public final class OverlayModule extends Module {
 	}
 
 	private static int wanted() {
+		return 31 * ownState() + ClearFluidModule.textureState();
+	}
+
+	private static int ownState() {
 		OverlayModule m = instance;
 		if (m == null || !m.isEnabled()) {
 			return 0;
