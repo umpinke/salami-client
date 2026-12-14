@@ -314,6 +314,34 @@ function simulateLaunch(profileId: string) {
 
 // ---------- Backend-Mocks ----------
 
+let demoQuestsEnabled = true;
+const demoQuestsClaimed = new Set(["d-play5", "a-hours10"]);
+function demoQuestBoard() {
+  const soon = new Date(Date.now() + 5 * 3_600_000).toISOString();
+  const later = new Date(Date.now() + 3 * 86_400_000).toISOString();
+  const q = (id: string, kind: string, goal: number, progress: number, points: number, reward = {}) => ({
+    id, kind, goal, progress, done: progress >= goal, claimed: demoQuestsClaimed.has(id), reward: { points, ...reward },
+    resetsAt: kind === "daily" ? soon : kind === "weekly" ? later : undefined,
+  });
+  const quests = [
+    q("d-play5", "daily", 5, 42, 10), q("d-play30", "daily", 30, 42, 30), q("d-shot", "daily", 1, 0, 20),
+    q("w-play5h", "weekly", 300, 205, 100), q("w-days3", "weekly", 3, 2, 80), q("w-clip", "weekly", 1, 0, 60),
+    q("a-shot25", "achievement", 25, 0, 75, { sticker: "rainbow" }), q("a-cape1", "achievement", 1, 1, 50),
+    q("a-cape-ok", "achievement", 1, 0, 100, { title: "designer" }),
+    q("a-hours10", "achievement", 10, 23, 100, { sticker: "pickaxe" }), q("a-hours50", "achievement", 50, 23, 250, { sticker: "trophy" }),
+    q("a-streak7", "achievement", 7, 4, 100, { sticker: "rocket" }),
+    q("x-xmas2026", "event", 600, 205, 300, { cosmetics: [{ type: "cape", id: "winter" }, { type: "emote", id: "merry_christmas" }] }),
+  ];
+  const earned = quests.filter((x) => x.claimed && !["d-play5", "a-hours10"].includes(x.id)).reduce((sum, x) => sum + x.reward.points, 0);
+  return {
+    available: true, enabled: demoQuestsEnabled, paired: true, syncOn: true,
+    state: !demoQuestsEnabled ? null : {
+      points: 385 + earned, level: 3, levelPoints: 300, nextLevelPoints: 600, title: "stammgast",
+      ready: quests.filter((x) => x.done && !x.claimed).length, quests,
+    },
+  };
+}
+
 const LIST_COMMANDS = /^(get_|list_|search_|fetch_).*(s|_list)$/;
 
 mockWindows("main");
@@ -438,6 +466,18 @@ mockIPC(
         return searchModrinth((a.params ?? {}) as SearchParams);
       case "get_modrinth_tags_command":
         return getModrinthTags();
+
+      case "get_user_skin_data":
+        return { id: sampleAccount.id.replace(/-/g, ""), name: sampleAccount.username, properties: [] };
+
+      // Quests: Beispielstand, Belohnungen lassen sich abholen (gilt bis zum Neuladen)
+      case "salami_quest_board":
+      case "salami_quest_board_enable":
+      case "salami_quest_board_claim": {
+        if (cmd === "salami_quest_board_enable") demoQuestsEnabled = Boolean(a.enabled);
+        if (cmd === "salami_quest_board_claim") demoQuestsClaimed.add(a.id as string);
+        return demoQuestBoard();
+      }
 
       // Sonstiges
       case "get_app_version":
