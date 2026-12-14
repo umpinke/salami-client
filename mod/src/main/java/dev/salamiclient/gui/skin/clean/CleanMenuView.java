@@ -172,19 +172,19 @@ final class CleanMenuView implements MenuView {
 		Rect h = l.header();
 		switch (p.menu()) {
 			case GRID -> {
-				skin.bold(g, font, model.title(), h.x(), h.y(), p.text(), 2F);
+				skin.bold(g, font, model.title(), h.x(), h.y(), skin.titleColor(), 2F);
 				TextFit.draw(g, font, model.status(), h.x() + 1, h.y() + 20, h.w(), p.dim());
 			}
 			case LIST -> {
 				skin.accentFill(g, h.x(), h.y() + 2, 28, 28, 6, false);
 				Icons.draw(g, Kind.MODS, h.x() + 8, h.y() + 10, p.onAccent());
-				skin.bold(g, font, model.title(), h.x() + 36, h.y() + 4, p.text(), 1.5F);
+				skin.bold(g, font, model.title(), h.x() + 36, h.y() + 4, skin.titleColor(), 1.5F);
 				TextFit.draw(g, font, model.status(), h.x() + 36, h.y() + 19, h.w() - 36, p.dim());
 			}
 			default -> {
 				String title = model.title().toUpperCase(java.util.Locale.ROOT);
 				int w = skin.boldWidth(font, title, 3F);
-				skin.bold(g, font, title, h.x() + (h.w() - w) / 2, h.y(), p.text(), 3F);
+				skin.bold(g, font, title, h.x() + (h.w() - w) / 2, h.y(), skin.titleColor(), 3F);
 				TextFit.drawCentered(g, font, model.status(), h.x() + h.w() / 2, h.y() + 29, h.w(), p.dim());
 			}
 		}
@@ -212,6 +212,7 @@ final class CleanMenuView implements MenuView {
 			default -> {
 				skin.shadow(g, r.x(), r.y(), r.w(), r.h(), p.controlRadius());
 				skin.accentFill(g, r.x(), r.y(), r.w(), r.h(), p.controlRadius(), hover);
+				skin.goldRim(g, r.x(), r.y(), r.w(), r.h(), p.controlRadius(), hover);
 				String label = entry.label();
 				int labelW = skin.boldWidth(font, label, 1.5F);
 				int total = Icons.BIG + 8 + labelW;

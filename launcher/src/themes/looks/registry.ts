@@ -4,6 +4,7 @@ import { look as klar } from "./klar";
 import { look as regal } from "./regal";
 import { look as panorama } from "./panorama";
 import { look as klassik } from "./klassik";
+import "./gold.css";
 
 export const LOOKS: Record<LookId, LookDefinition> = { klar, regal, panorama, klassik };
 

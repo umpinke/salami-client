@@ -35,6 +35,8 @@ die Auswahl einmal wieder, mit seinem bisherigen Look vorgewählt) und `NEW_LOOK
 - `look.css`: alle Regeln **nur** unter `:root[data-look="<id>"]`. Daneben `inner.css`
   (Innenseiten), `logs.css` (Log-Fenster) und `dialogs.css` (Dialoge, Meldungen, Willkommen,
   Update-Fenster) – alle in `index.tsx` importiert.
+- `gold.css` (eine Ebene höher, gilt für alle Looks): der Goldschein – Linienfarben, Lichtkanten und Schimmer.
+  Überschreibt `--surface-line*` und die Linien-Variablen der Looks; Stärke über `--gold-*`.
 - Vorschau: `design-preview.html` (Looks per `localStorage`, siehe `src/dev/design-preview.ts`);
   `?window=updater` (`&status=checking | downloading | error`) zeigt das Update-Fenster,
   `?signedout` den Willkommens-Bildschirm.

@@ -120,7 +120,7 @@ final class CleanModsView implements ModsView {
 		float titleScale = skin.headingWidth(font, model.title(), 1.5F) <= titleW ? 1.5F : 1F;
 		// kein Platz (Menügröße 150 % auf kleinem Fenster): ohne Titel statt „Salami Mo…“
 		skin.heading(g, font, skin.headingWidth(font, model.title(), titleScale) <= titleW ? model.title() : "", win.x() + PAD,
-			win.y() + (titleScale > 1F ? 12 : 14), p.text(), titleScale);
+			win.y() + (titleScale > 1F ? 12 : 14), skin.titleColor(), titleScale);
 		for (int i = 0; i < l.tabs().size(); i++) {
 			Rect r = l.tabs().get(i);
 			skin.tab(g, font, r.x(), r.y(), r.w(), r.h(), model.tabs().get(i).label(), null, i == model.activeTab(), false,

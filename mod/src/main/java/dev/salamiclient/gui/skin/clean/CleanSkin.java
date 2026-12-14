@@ -45,6 +45,44 @@ public abstract class CleanSkin implements Skin {
 		return id;
 	}
 
+	// ------------------------------------------------------------------ Goldschein
+
+	/** Gold der feinen Lichtkanten (wie {@code themes/looks/gold.css} im Launcher). */
+	public static final int GOLD = 0xFFE8C074;
+	private static final int GOLD_LIGHT = 0xFFFFE4AA;
+	/** Ränder: die Linienfarbe des Looks mit einem Hauch Gold. */
+	private static final int GOLD_LINE = alpha(GOLD, 0x38);
+
+	/**
+	 * Licht von oben: eine feine goldene Kante auf der Oberseite, in der Mitte am hellsten und zu den
+	 * Ecken auslaufend; mit {@code wash} &gt; 0 darunter ein weicher Schimmer dieser Höhe.
+	 */
+	public void goldLight(GuiGraphics g, int x, int y, int w, int h, int strength, int wash) {
+		int inset = Math.max(p.radius() - 2, 2);
+		int span = w - inset * 2;
+		if (span <= 0 || h < 6) {
+			return;
+		}
+		int step = Math.max(2, span / 48);
+		int depth = Math.min(wash, h - 2);
+		for (int i = 0; i < span; i += step) {
+			int end = Math.min(i + step, span);
+			float t = (i + end) * 0.5F / span * 2F - 1F;
+			float light = 1F - t * t;
+			int left = x + inset + i;
+			int right = x + inset + end;
+			g.fill(left, y, right, y + 1, alpha(GOLD_LIGHT, Math.round(strength * light)));
+			if (depth > 0) {
+				g.fillGradient(left, y + 1, right, y + 1 + depth, alpha(GOLD, Math.round(strength * 0.2F * light)), alpha(GOLD, 0));
+			}
+		}
+	}
+
+	/** Überschriften: die Schriftfarbe, leicht ins Goldene. */
+	public int titleColor() {
+		return mix(p.text(), GOLD, 0.3F);
+	}
+
 	// ------------------------------------------------------------------ Hilfen
 
 	/** Mischt {@code b} zu {@code t} (0..1) in {@code a}; Deckkraft von {@code a}. */
@@ -118,6 +156,7 @@ public abstract class CleanSkin implements Skin {
 	@Override
 	public void backdrop(GuiGraphics g, int width, int height) {
 		g.fillGradient(0, 0, width, height, p.veilTop(), p.veilBottom());
+		g.fillGradient(0, 0, width, height / 3, alpha(GOLD, 0x12), alpha(GOLD, 0));
 	}
 
 	@Override
@@ -130,13 +169,21 @@ public abstract class CleanSkin implements Skin {
 		switch (kind) {
 			case WINDOW -> {
 				shadow(g, x, y, width, height, p.radius());
-				box(g, x, y, width, height, p.radius(), p.window(), p.line());
+				box(g, x, y, width, height, p.radius(), p.window(), GOLD_LINE);
+				goldLight(g, x, y, width, height, 0xA0, 34);
 			}
-			case SIDE -> box(g, x, y, width, height, p.radius(), p.side(), p.line());
-			case CARD -> box(g, x, y, width, height, p.radius(), p.card(), 0);
+			case SIDE -> {
+				box(g, x, y, width, height, p.radius(), p.side(), GOLD_LINE);
+				goldLight(g, x, y, width, height, 0x80, 28);
+			}
+			case CARD -> {
+				box(g, x, y, width, height, p.radius(), p.card(), 0);
+				goldLight(g, x, y, width, height, 0x40, 0);
+			}
 			case POPUP -> {
 				shadow(g, x, y, width, height, p.radius());
-				box(g, x, y, width, height, p.radius(), alpha(p.card(), 0xFA), p.line());
+				box(g, x, y, width, height, p.radius(), alpha(p.card(), 0xFA), GOLD_LINE);
+				goldLight(g, x, y, width, height, 0x90, 20);
 			}
 			case INPUT -> box(g, x, y, width, height, p.controlRadius(), p.input(), p.line());
 		}
@@ -168,6 +215,12 @@ public abstract class CleanSkin implements Skin {
 		iconButton(g, x, y, size, size, kind, state);
 	}
 
+	/** Rand und Glanz einer Akzentfläche (Haupt-Knopf). */
+	public void goldRim(GuiGraphics g, int x, int y, int w, int h, int radius, boolean hover) {
+		GuiDraw.roundedOutline(g, x, y, w, h, radius, alpha(GOLD, hover ? 0xA0 : 0x60));
+		goldLight(g, x, y, w, h, hover ? 0xD0 : 0x90, h / 2);
+	}
+
 	private void iconButton(GuiGraphics g, int x, int y, int w, int h, ButtonKind kind, UiState state) {
 		boolean hover = state == UiState.HOVER || state == UiState.PRESSED;
 		int r = Math.min(p.controlRadius(), h / 2);
@@ -178,7 +231,10 @@ public abstract class CleanSkin implements Skin {
 			return;
 		}
 		switch (kind) {
-			case PRIMARY -> accentFill(g, x, y, w, h, r, hover);
+			case PRIMARY -> {
+				accentFill(g, x, y, w, h, r, hover);
+				goldRim(g, x, y, w, h, r, hover);
+			}
 			case SECONDARY -> box(g, x, y, w, h, r, hover ? mix(p.raised(), 0xFFFFFFFF, 0.08F) : p.raised(), 0);
 			case DANGER -> {
 				if (hover) {
@@ -219,6 +275,9 @@ public abstract class CleanSkin implements Skin {
 		boolean hover = state == UiState.HOVER || state == UiState.PRESSED;
 		int track = on ? (hover ? p.accentHover() : p.accent()) : (hover ? mix(p.raised(), 0xFFFFFFFF, 0.1F) : p.raised());
 		GuiDraw.rounded(g, x, y, 17, 9, 4, track);
+		if (on) {
+			GuiDraw.roundedOutline(g, x, y, 17, 9, 4, alpha(GOLD, 0x58));
+		}
 		int knobX = on ? x + 9 : x + 1;
 		GuiDraw.rounded(g, knobX, y + 1, 7, 7, 3, on ? 0xFFFFFFFF : mix(p.dim(), 0xFFFFFFFF, 0.3F));
 		if (state == UiState.DISABLED) {
@@ -302,7 +361,8 @@ public abstract class CleanSkin implements Skin {
 		boolean hover = state == UiState.HOVER || state == UiState.PRESSED;
 		if (height > 24) {
 			int fill = hover ? p.cardHover() : p.card();
-			box(g, x, y, width, height, p.radius(), fill, selected ? alpha(p.accent(), 0xD0) : hover ? alpha(p.text(), 0x24) : 0);
+			box(g, x, y, width, height, p.radius(), fill, selected ? alpha(p.accent(), 0xD0) : hover ? alpha(GOLD, 0x70) : alpha(GOLD, 0x18));
+			goldLight(g, x, y, width, height, hover ? 0x90 : 0x48, hover ? 16 : 0);
 			if (state == UiState.DISABLED) {
 				GuiDraw.rounded(g, x, y, width, height, p.radius(), alpha(p.window(), 0x80));
 			}
@@ -374,7 +434,7 @@ public abstract class CleanSkin implements Skin {
 
 	@Override
 	public void divider(GuiGraphics g, int x, int y, int width, Surface on) {
-		g.fill(x, y, x + width, y + 1, p.line());
+		g.fill(x, y, x + width, y + 1, alpha(GOLD, 0x28));
 	}
 
 	// ------------------------------------------------------------------ Schrift
