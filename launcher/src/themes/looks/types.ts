@@ -6,26 +6,10 @@ import type { ContentInstallStatus, Profile } from "../../types/profile";
 import type { UnifiedModSearchResult } from "../../types/unified";
 
 /**
- * Ein „Look“ ist ein komplettes Erscheinungsbild des Launchers. Der Spieler wählt ihn beim ersten
- * Start und kann ihn in den Einstellungen jederzeit wechseln. Regeln und Stellschrauben stehen in
- * `themes/looks/CONTRACT.md`.
+ * Der „Look“ ist das komplette Erscheinungsbild des Launchers. Es gibt nur noch einen: „Anschnitt“.
+ * Regeln und Stellschrauben stehen in `themes/looks/CONTRACT.md`.
  */
-export type LookId = "klar" | "regal" | "panorama" | "klassik";
-
-export const LOOK_IDS: readonly LookId[] = ["klar", "regal", "panorama", "klassik"];
-
-/** Looks, die in der Auswahl ein „Neu“-Abzeichen tragen. */
-export const NEW_LOOK_IDS: readonly LookId[] = [];
-
-/**
- * Stand der Look-Auswahl. Wer die Auswahl in einem älteren Stand bestätigt hat (oder noch nie),
- * bekommt sie beim nächsten Start einmal gezeigt – mit seinem bisherigen Look vorgewählt.
- * Erhöhen, wenn neue Looks dazukommen, die jeder einmal sehen soll.
- */
-export const LOOK_CHOOSER_VERSION = 2;
-
-/** Gilt, solange noch keiner gewählt ist (hinter dem Auswahl-Bildschirm). */
-export const DEFAULT_LOOK: LookId = "klar";
+export type LookId = "anschnitt";
 
 export interface LookNavProps {
   /** Alle Einträge; `isAction` (Einstellungen) gehört nicht in die Navigation, außer der Look will es. */

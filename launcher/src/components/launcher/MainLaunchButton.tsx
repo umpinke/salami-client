@@ -31,6 +31,8 @@ interface MainLaunchButtonProps {
   selectedVersionLabel?: string;
   mainButtonWidth?: string;
   mainButtonHeight?: string;
+  /** Eigene Beschriftung statt „Spielen“ (Look „Anschnitt“). */
+  playLabel?: string;
 }
 
 export function MainLaunchButton({
@@ -42,6 +44,7 @@ export function MainLaunchButton({
   selectedVersionLabel,
   mainButtonWidth,
   mainButtonHeight,
+  playLabel,
 }: MainLaunchButtonProps) {
   const { t } = useTranslation();
   // Local state for transient success message styling (can be further integrated if needed)
@@ -133,7 +136,7 @@ export function MainLaunchButton({
   };
 
   const renderLaunchButtonContent = () => {
-    const actionText = isButtonLaunching ? t("launch.action.stop") : t("launch.action.play");
+    const actionText = isButtonLaunching ? t("launch.action.stop") : playLabel ?? t("launch.action.play");
 
     let statusSubText: string | null | undefined = null;
     let statusColorClass = "opacity-85";

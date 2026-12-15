@@ -30,7 +30,7 @@ export function CosmeticsTab() {
 
   return (
     <div className="flex h-full flex-col overflow-hidden">
-      <div className="flex shrink-0 flex-wrap items-center gap-2 px-6 pt-5" role="tablist">
+      <div className="flex shrink-0 flex-wrap items-center gap-2 pt-3 schnitt-shop-tabs" role="tablist">
         {SECTIONS.map((entry) => {
           const active = entry.id === section;
           return (

@@ -65,7 +65,7 @@ export function OverviewTab({ areas, onOpen }: OverviewTabProps) {
             <div className="flex items-start gap-3">
               <div
                 className="w-11 h-11 rounded-md flex items-center justify-center flex-shrink-0"
-                style={{ backgroundColor: hexAlpha(accent, 0.18), color: accent }}
+                style={{ backgroundColor: hexAlpha(accent, 0.18), color: "var(--schnitt-gold)" }}
               >
                 <Icon icon={area.icon} className="w-7 h-7" />
               </div>

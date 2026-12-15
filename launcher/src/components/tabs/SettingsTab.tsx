@@ -94,7 +94,6 @@ export function SettingsTab({ onClose }: SettingsTabProps) {
       { id: "size", label: t("settings.sections.size") },
     ],
     appearance: [
-      { id: "look", label: t("salami.look.settings_title") },
       { id: "theme", label: t("settings.theme.title") },
       { id: "font", label: t("settings.font.title") },
       { id: "background", label: t("settings.background.title") },
@@ -238,11 +237,7 @@ export function SettingsTab({ onClose }: SettingsTabProps) {
     autoSaveTimeoutRef.current = setTimeout(async () => {
       setSaving(true);
       try {
-        // Der Look wird außerhalb des Formulars gewählt (LookSync) – nie mit einem älteren Stand überschreiben
-        const look = useThemeStore.getState().look;
-        const updatedConfig = await ConfigService.setLauncherConfig(
-          look ? { ...configToSave, salami_look: look } : configToSave,
-        );
+        const updatedConfig = await ConfigService.setLauncherConfig(configToSave);
         setConfig(updatedConfig);
         // Salami: Start-Befehle/JVM-Optionen übernimmt das Backend nur nach nativer
         // Bestätigung – bei „Abbrechen“ die gespeicherten Werte zurück ins Formular.

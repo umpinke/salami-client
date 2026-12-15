@@ -4,7 +4,6 @@ import { setProfileGroupingPreference } from "../services/launcher-config-servic
 import { ModPlatform } from "../types/unified";
 import type { SupportedLanguage } from "../i18n";
 import { SALAMI_ACCENT } from "../themes/salami/salami-theme";
-import { LOOK_IDS, type LookId } from "../themes/looks/types";
 
 export type AccentColor = {
   name: string;
@@ -211,16 +210,6 @@ export const MAX_BORDER_RADIUS = 32;
 
 
 interface ThemeState {
-  /** Gewähltes Erscheinungsbild (themes/looks). null = noch nicht gewählt → Auswahl beim Start. */
-  look: LookId | null;
-  setLook: (look: LookId) => void;
-  /** Stand der Look-Auswahl, den der Spieler zuletzt bestätigt hat (siehe LOOK_CHOOSER_VERSION). */
-  lookChooserSeen: number;
-  /** Look aus dem Auswahl-Bildschirm übernehmen und den Bildschirm als gesehen merken. */
-  confirmLookChoice: (look: LookId, chooserVersion: number) => void;
-  /** Eigenes Bild (Pfad) statt des Minecraft-Panoramas im Look „Panorama“; null = Minecraft-Panorama. */
-  panoramaImage: string | null;
-  setPanoramaImage: (path: string | null) => void;
   accentColor: AccentColor;
   setAccentColor: (color: AccentColor) => void;
   setCustomAccentColor: (hexColor: string) => void;
@@ -268,12 +257,6 @@ interface ThemeState {
 export const useThemeStore = create<ThemeState>()(
   persist(
     (set, get) => ({
-      look: null,
-      setLook: (look) => set({ look }),
-      lookChooserSeen: 0,
-      confirmLookChoice: (look, chooserVersion) => set({ look, lookChooserSeen: chooserVersion }),
-      panoramaImage: null,
-      setPanoramaImage: (path) => set({ panoramaImage: path }),
       accentColor: ACCENT_COLORS.salami,
       isBackgroundAnimationEnabled: false,
       showNavLabels: true,
@@ -502,11 +485,6 @@ export const useThemeStore = create<ThemeState>()(
         // Selbst gemischte Farben (isCustom) bleiben.
         if (version < 3 && state.accentColor && !state.accentColor.isCustom) {
           state = { ...state, accentColor: ACCENT_COLORS.salami };
-        }
-        // Salami: Looks, die es nicht mehr gibt (Theke, Werkbank, Salumeria), zählen als „noch nicht
-        // gewählt“ – der Spieler bekommt beim nächsten Start die Auswahl, ohne Vorauswahl
-        if (version < 4 && state.look && !LOOK_IDS.includes(state.look)) {
-          state = { ...state, look: null };
         }
         return state as ThemeState;
       },

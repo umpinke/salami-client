@@ -26,7 +26,6 @@ import { ImportPackConfirmModal } from "./components/modals/ImportPackConfirmMod
 import { DragDropOverlay } from "./components/ui/DragDropOverlay";
 import { SalamiModeSync } from "./themes/salami/SalamiModeSync";
 import { LookSync } from "./themes/looks/LookSync";
-import { LookChooser } from "./components/looks/LookChooser";
 import { UiScaleSync } from "./components/UiScaleSync";
 import { MacCapturePermissionMonitor } from "./components/clips/MacCapturePermissionMonitor";
 import { GlobalModalPortal } from "./components/ui/GlobalModalPortal";
@@ -332,8 +331,7 @@ export function App() {
     <div className="flex flex-col h-screen w-screen overflow-hidden">
         <ThemeInitializer />
         <SalamiModeSync />
-        <LookSync syncToGame />
-        <LookChooser />
+        <LookSync />
         <UiScaleSync />
         <ScrollbarProvider />
         <GlobalToaster />

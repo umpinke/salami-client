@@ -303,7 +303,7 @@ export const ModrinthProjectCardV2 = React.memo<ModrinthProjectCardV2Props>(
       // Feinkost-Karte: Fläche mit Haarlinie, beim Hover angehoben mit Akzentrand; Versionen klappen in der Karte auf
       <div className="pb-2.5 pt-0.5">
         <div
-          className="look-card overflow-hidden transition-[transform,box-shadow,border-color,background-color] duration-200 motion-reduce:transition-none"
+          className="look-card look-mod-row overflow-hidden transition-[transform,box-shadow,border-color,background-color] duration-200 motion-reduce:transition-none"
           style={cardSurface(accentColor.value, lifted || isExpanded, lifted)}
           onMouseEnter={() => setIsHovered(true)}
           onMouseLeave={() => setIsHovered(false)}

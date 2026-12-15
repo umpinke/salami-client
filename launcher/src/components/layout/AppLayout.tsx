@@ -46,6 +46,8 @@ import { checkUpdateAvailable, downloadAndInstallUpdate } from "../../services/n
 import type { UpdateInfo } from "../../types/updater";
 import { ProfileWizardV2Modal } from "../modals/ProfileWizardV2Modal";
 import { useLook } from "../../themes/looks/registry";
+import { PageHead } from "../../themes/looks/anschnitt/PageHead";
+import { useSliceRoll } from "../../themes/looks/anschnitt/SliceRoll";
 import { ProfileSettingsModal } from "../modals/ProfileSettingsModal";
 import { SettingsModal } from "../modals/SettingsModal";
 import { ProfileDuplicateModal } from "../modals/ProfileDuplicateModal";
@@ -130,6 +132,19 @@ export function AppLayout({
   const { isEnabled: isSnowEnabled } = useSnowEffectStore();
   const { selectedTheme, isThemeActive } = useLauncherTheme();
   const look = useLook();
+
+  // Salami: beim Wechsel des Reiters rollt eine Scheibe durchs Fenster (Richtung wie in der Leiste)
+  const { start: startRoll, overlay: rollOverlay } = useSliceRoll();
+  const pageTab = navItems.find((item) => item.id === activeTab && !item.isAction && item.id !== "play");
+  const handleNav = (tabId: string) => {
+    const from = navItems.findIndex((item) => item.id === navItemFor(activeTab));
+    const to = navItems.findIndex((item) => item.id === tabId);
+    if (to < 0 || navItems[to].isAction || tabId === activeTab) {
+      onNavChange(tabId);
+      return;
+    }
+    startRoll(to < from ? -1 : 1, () => onNavChange(tabId));
+  };
   // Salami: warmes Pfefferbraun als Grund statt neutralem Schwarz
   const getComplementaryBackground = () => mixHex("#15100e", themeAccentColor.value, 0.04);
 
@@ -339,7 +354,7 @@ export function AppLayout({
       <div className="absolute inset-0">
         <CustomMediaBackground activeTab={activeTab} />
         {shouldShowEffects && !look.ownsBackground && renderBackgroundEffect()}
-        {look.Backdrop && <look.Backdrop activeTab={activeTab} />}
+        {look.Backdrop && !isCustomMediaVisible && <look.Backdrop activeTab={activeTab} />}
         {/* Schnee liegt hinter Leiste und Inhalt, nicht darüber (sonst stört er beim Lesen) */}
         {shouldShowEffects && isSnowEnabled && <Snowfall className="!absolute !z-0" />}
         {shouldShowEffects && selectedTheme?.id === SALAMI_THEME_ID && <SalamiFall />}
@@ -348,7 +363,7 @@ export function AppLayout({
       <TopBar
         items={navItems}
         activeTab={activeTab}
-        onNavChange={onNavChange}
+        onNavChange={handleNav}
         minimizeRef={minimizeRef}
         maximizeRef={maximizeRef}
         closeRef={closeRef}
@@ -356,7 +371,7 @@ export function AppLayout({
 
       {look.navPlacement === "below-top" && (
         <div className="look-nav-row relative z-20 flex-shrink-0">
-          <look.Nav items={navItems} activeItem={navItemFor(activeTab)} onItemClick={onNavChange} />
+          <look.Nav items={navItems} activeItem={navItemFor(activeTab)} onItemClick={handleNav} />
         </div>
       )}
 
@@ -364,7 +379,7 @@ export function AppLayout({
         // Salami: schmale Leiste links neben dem Inhalt (Look „klar“)
         <div className="relative z-10 flex min-h-0 flex-1">
           <div className="look-nav-row look-nav-row--left relative z-20 flex flex-shrink-0 flex-col">
-            <look.Nav items={navItems} activeItem={navItemFor(activeTab)} onItemClick={onNavChange} />
+            <look.Nav items={navItems} activeItem={navItemFor(activeTab)} onItemClick={handleNav} />
           </div>
           <div className="look-content relative z-10 min-w-0 flex-1 overflow-hidden custom-scrollbar">
             {children}
@@ -372,15 +387,25 @@ export function AppLayout({
         </div>
       ) : (
         <div className="look-content relative z-10 flex-1 overflow-hidden custom-scrollbar">
-          {children}
+          {pageTab ? (
+            <div className="schnitt-page" data-tab={pageTab.id}>
+              {/* ohne den Zähler („Freunde · 3“) */}
+              <PageHead title={pageTab.label.split(" · ")[0]} />
+              <div className="schnitt-page-body">{children}</div>
+            </div>
+          ) : (
+            children
+          )}
         </div>
       )}
 
       {look.navPlacement === "bottom" && (
         <div className="look-nav-row relative z-20 flex-shrink-0">
-          <look.Nav items={navItems} activeItem={navItemFor(activeTab)} onItemClick={onNavChange} />
+          <look.Nav items={navItems} activeItem={navItemFor(activeTab)} onItemClick={handleNav} />
         </div>
       )}
+
+      {rollOverlay}
 
       {/* Global Modals Portal */}
       <ProfileWizardV2Modal />

@@ -173,9 +173,8 @@ function ListHeader() {
 
   return (
     <div className={cn("salami-fat-spots flex shrink-0 items-center justify-between px-4", HEADER_HEIGHT)} style={kopfband(accent)}>
-      <span className="font-minecraft text-2xl leading-none text-white">{t("salami.friends.title")}</span>
-      <div className="flex items-center gap-2">
-        <span className="flex items-center gap-1.5 font-minecraft text-xs text-white/70">
+      <div className="flex w-full items-center gap-2">
+        <span className="mr-auto flex items-center gap-1.5 font-minecraft text-xs text-white/70">
           <span
             className={cn("h-2 w-2", !connected && "animate-pulse")}
             style={{ borderRadius: 999, backgroundColor: connected ? STATUS_COLOR.game : STATUS_COLOR.launcher }}

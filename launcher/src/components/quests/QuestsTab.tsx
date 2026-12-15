@@ -19,23 +19,13 @@ import { SalamiAppService, errorText } from "../salami-app/salami-app-service";
 import { Button } from "../ui/buttons/Button";
 import { EmptyState } from "../ui/EmptyState";
 import { LoadingSpinner } from "../ui/LoadingSpinner";
-import { SURFACE, hexAlpha, kopfband } from "../ui/design-system";
+import { MiniSlice } from "../../themes/looks/anschnitt/MiniSlice";
+import { SURFACE, kopfband } from "../ui/design-system";
 import "./i18n";
 
 const REFRESH_MS = 2 * 60_000;
 const PAIR_MODAL = "salami-quests-pair";
 const CARD = { backgroundColor: SURFACE.base, borderColor: SURFACE.line, borderRadius: "var(--border-radius)" };
-
-/** Literale, damit das Icon-Bundle sie findet. */
-function questIcon(id: string): string {
-  if (id.startsWith("x-")) return "solar:snowflake-bold";
-  if (id.includes("shot")) return "solar:camera-bold";
-  if (id.includes("clip")) return "solar:videocamera-record-bold";
-  if (id.includes("cape")) return "solar:bookmark-bold";
-  if (id.includes("days")) return "solar:calendar-bold";
-  if (id.includes("streak")) return "solar:fire-bold";
-  return "solar:clock-circle-bold";
-}
 
 const needsPhone = (quest: Quest) => /shot|clip/.test(quest.id);
 
@@ -130,7 +120,6 @@ function Intro({ syncOn }: { syncOn: boolean }) {
 
 function Board({ state, paired }: { state: QuestState; paired: boolean }) {
   const { t, i18n } = useTranslation();
-  const accent = useThemeStore((s) => s.accentColor.value);
   const setBoard = useQuestStore((s) => s.setBoard);
   const load = useQuestStore((s) => s.load);
   const { confirm, confirmDialog } = useConfirmDialog();
@@ -202,47 +191,45 @@ function Board({ state, paired }: { state: QuestState; paired: boolean }) {
   const cards = (quests: Quest[]) =>
     quests.map((q) => <QuestCard key={q.id} quest={q} paired={paired} busy={busy === q.id} locked={busy !== null} onClaim={() => void claim(q)} />);
 
-  return (
-    <div className="custom-scrollbar h-full overflow-y-auto">
-      <div className="mx-auto flex w-full max-w-5xl flex-col gap-7 px-8 py-7">
-        <header className="overflow-hidden border" style={CARD}>
-          <div className="salami-fat-spots flex items-end justify-between gap-4 px-6 pb-3 pt-6" style={kopfband(accent)}>
-            <h1 className="font-minecraft text-4xl normal-case leading-none tracking-normal text-white">
-              {t("salami.quests.level", { level: state.level })}
-              <span className="ml-3 text-2xl text-white/85">{t(`salami.quests.rank.${state.title}`, { defaultValue: state.title })}</span>
-            </h1>
-            <span className="font-minecraft text-xl leading-none text-white">{t("salami.quests.points_total", { points: number(state.points) })}</span>
-          </div>
-          <div className="px-6 py-4">
-            <Bar value={state.points - state.levelPoints} max={span} />
-            <p className="mt-2 text-sm text-white/65">
-              {t("salami.quests.to_next", { points: number(state.nextLevelPoints - state.points), level: state.level + 1 })}
-            </p>
-          </div>
-        </header>
+  const levelPart = (state.points - state.levelPoints) / span;
+  const achieved = `${achievements.filter((q) => q.claimed).length} / ${achievements.length}`;
 
+  return (
+    <div className="schnitt-quests">
+      {/* links: die Stufe als Scheibe, die sich mit Punkten füllt */}
+      <aside className="schnitt-level">
+        <div
+          className="schnitt-level-slice"
+          role="progressbar"
+          aria-label={t("salami.quests.level", { level: state.level })}
+          aria-valuenow={Math.round(levelPart * 100)}
+          aria-valuemin={0}
+          aria-valuemax={100}
+        >
+          <MiniSlice seed="stufe" fill={levelPart} />
+        </div>
+        <h2>{t("salami.quests.level", { level: state.level })}</h2>
+        <p className="schnitt-level-rank">{t(`salami.quests.rank.${state.title}`, { defaultValue: state.title })}</p>
+        <p>{t("salami.quests.points_total", { points: number(state.points) })}</p>
+        <p>{t("salami.quests.to_next", { points: number(state.nextLevelPoints - state.points), level: state.level + 1 })}</p>
         {!paired && (
-          <div className="flex items-center gap-4 border px-5 py-3.5" style={CARD}>
-            <Icon icon="solar:smartphone-bold" className="h-6 w-6 shrink-0" style={{ color: accent }} />
-            <p className="flex-1 text-sm leading-relaxed text-white/70">{t("salami.quests.pair_hint")}</p>
-            <Button size="sm" variant="secondary" onClick={() => void pair()}>
+          <div className="schnitt-level-phone">
+            <p>{t("salami.quests.pair_hint")}</p>
+            <button type="button" className="schnitt-pill" onClick={() => void pair()}>
               {t("salami.quests.pair")}
-            </Button>
+            </button>
+            <button type="button" className="schnitt-level-off" onClick={() => void turnOff()}>
+              {t("salami.quests.turn_off")}
+            </button>
           </div>
         )}
+      </aside>
 
+      <div className="schnitt-quest-lists custom-scrollbar">
         {of("event").length > 0 && <Section title={t("salami.quests.special")}>{cards(of("event"))}</Section>}
         <Section title={t("salami.quests.daily")} note={resets(of("daily")[0]?.resetsAt)}>{cards(of("daily"))}</Section>
         <Section title={t("salami.quests.weekly")} note={resets(of("weekly")[0]?.resetsAt)}>{cards(of("weekly"))}</Section>
-        <Section title={t("salami.quests.achievement")} note={`${achievements.filter((q) => q.claimed).length} / ${achievements.length}`}>
-          {cards(achievements)}
-        </Section>
-
-        {!paired && (
-          <button type="button" onClick={() => void turnOff()} className="self-center text-sm text-white/50 underline-offset-4 hover:text-white hover:underline">
-            {t("salami.quests.turn_off")}
-          </button>
-        )}
+        <Section title={t("salami.quests.achievement")} note={achieved}>{cards(achievements)}</Section>
       </div>
       {confirmDialog}
     </div>
@@ -252,35 +239,18 @@ function Board({ state, paired }: { state: QuestState; paired: boolean }) {
 function Section({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
   return (
     <section>
-      <div className="mb-3 flex items-baseline justify-between gap-3">
-        <h2 className="font-minecraft text-2xl normal-case leading-none tracking-normal text-white">{title}</h2>
-        {note && <span className="text-sm text-white/55">{note}</span>}
+      <div className="schnitt-quest-head">
+        <h2>{title}</h2>
+        {note && <span>{note}</span>}
       </div>
-      <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">{children}</div>
+      {children}
     </section>
   );
 }
 
-function Bar({ value, max, done }: { value: number; max: number; done?: boolean }) {
-  const accent = useThemeStore((s) => s.accentColor.value);
-  const pct = Math.min(100, Math.max(0, Math.round((value / max) * 100)));
-  return (
-    <div
-      className="h-2 w-full overflow-hidden rounded-full"
-      style={{ backgroundColor: SURFACE.raised }}
-      role="progressbar"
-      aria-valuenow={pct}
-      aria-valuemin={0}
-      aria-valuemax={100}
-    >
-      <div className="h-full rounded-full transition-[width] duration-200" style={{ width: `${pct}%`, backgroundColor: done ? "#4ade80" : accent }} />
-    </div>
-  );
-}
-
+/** Eine Quest als Zeile: links die Scheibe, die sich mit dem Fortschritt füllt. */
 function QuestCard({ quest, paired, busy, locked, onClaim }: { quest: Quest; paired: boolean; busy: boolean; locked: boolean; onClaim: () => void }) {
   const { t, i18n } = useTranslation();
-  const accent = useThemeStore((s) => s.accentColor.value);
   const ready = quest.done && !quest.claimed;
   const blocked = !paired && !quest.done && needsPhone(quest);
 
@@ -300,33 +270,28 @@ function QuestCard({ quest, paired, busy, locked, onClaim }: { quest: Quest; pai
   ].filter(Boolean);
 
   return (
-    <article
-      className="flex items-center gap-4 border px-4 py-3.5"
-      style={{ ...CARD, borderColor: ready ? accent : SURFACE.line, opacity: quest.claimed || blocked ? 0.6 : 1 }}
-    >
-      <span
-        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full"
-        style={{ backgroundColor: quest.claimed ? "rgba(74, 222, 128, 0.16)" : hexAlpha(accent, 0.18), color: quest.claimed ? "#4ade80" : "#fff" }}
-      >
-        <Icon icon={quest.claimed ? "solar:check-circle-bold" : questIcon(quest.id)} className="h-6 w-6" />
+    <article className="schnitt-quest" data-state={quest.claimed ? "claimed" : ready ? "ready" : blocked ? "blocked" : "open"}>
+      <span className="schnitt-quest-slice">
+        <MiniSlice seed={quest.id} fill={quest.progress / quest.goal} />
+        {quest.claimed && <Icon icon="solar:check-read-linear" />}
       </span>
-      <div className="min-w-0 flex-1">
-        <div className="flex items-baseline justify-between gap-3">
-          <h3 className="truncate font-minecraft text-lg normal-case leading-tight tracking-normal text-white">
-            {t(`salami.quests.${quest.id}.title`, { defaultValue: quest.id })}
-          </h3>
-          <span className="shrink-0 font-minecraft text-sm text-white/80">+{quest.reward.points}</span>
-        </div>
-        <p className="mb-2 text-sm leading-snug text-white/65">{t(`salami.quests.${quest.id}.desc`, { defaultValue: "" })}</p>
-        <Bar value={quest.progress} max={quest.goal} done={quest.claimed} />
-        <p className="mt-1.5 text-xs text-white/55">{[blocked ? t("salami.quests.needs_phone") : progress, ...extras].join(" · ")}</p>
+      <div className="schnitt-quest-text">
+        <h3>{t(`salami.quests.${quest.id}.title`, { defaultValue: quest.id })}</h3>
+        <p>{t(`salami.quests.${quest.id}.desc`, { defaultValue: "" })}</p>
+        {extras.length > 0 && <p className="schnitt-quest-extra">{extras.join(", ")}</p>}
       </div>
-      {ready && (
-        <Button size="sm" variant="3d" disabled={locked} onClick={onClaim}>
-          {busy ? t("salami.quests.claiming") : t("salami.quests.claim")}
-        </Button>
-      )}
-      {quest.claimed && <span className="shrink-0 text-xs text-white/60">{t("salami.quests.claimed")}</span>}
+      <span className="schnitt-quest-progress">{blocked ? t("salami.quests.needs_phone") : progress}</span>
+      <span className="schnitt-quest-end">
+        {ready ? (
+          <button type="button" className="schnitt-pill" disabled={locked} onClick={onClaim}>
+            {busy ? t("salami.quests.claiming") : `${t("salami.quests.claim")} +${quest.reward.points}`}
+          </button>
+        ) : quest.claimed ? (
+          t("salami.quests.claimed")
+        ) : (
+          <b>+{quest.reward.points}</b>
+        )}
+      </span>
     </article>
   );
 }

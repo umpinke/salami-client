@@ -41,6 +41,19 @@ type VirtualRow =
   | { type: "cards"; profiles: Profile[] }
   | { type: "header"; version: string };
 
+/** Ab dieser Fensterbreite passen drei der großen Profil-Kacheln nebeneinander. */
+const WIDE_QUERY = "(min-width: 1600px)";
+function useWideWindow(): boolean {
+  const [wide, setWide] = useState(() => window.matchMedia(WIDE_QUERY).matches);
+  useEffect(() => {
+    const query = window.matchMedia(WIDE_QUERY);
+    const update = () => setWide(query.matches);
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
+  return wide;
+}
+
 export function ProfilesTabV2() {
   const { t } = useTranslation();
   const {
@@ -265,7 +278,8 @@ export function ProfilesTabV2() {
   };
 
   // Columns per layout mode (also used by the virtual grid).
-  const columnCount = layoutMode === "grid" ? 3 : layoutMode === "compact" ? 3 : 1;
+  const wide = useWideWindow();
+  const columnCount = layoutMode === "grid" ? (wide ? 3 : 2) : layoutMode === "compact" ? 3 : 1;
 
   // Filter -> sort (memoized; avoids re-running on unrelated re-renders like hover).
   const filteredProfiles = useMemo(
@@ -353,7 +367,7 @@ export function ProfilesTabV2() {
     return out;
   }, [sortedProfiles, selectedVersions, columnCount]);
 
-  const gridColsClass = columnCount === 3 ? "grid-cols-3" : "grid-cols-1";
+  const gridColsClass = columnCount === 3 ? "grid-cols-3" : columnCount === 2 ? "grid-cols-2" : "grid-cols-1";
 
   if (loading) {
     return <LoadingState message={t('profiles.loadingProfiles')} />;
@@ -496,7 +510,7 @@ export function ProfilesTabV2() {
                 );
               }
               return (
-                <div className={`grid ${gridColsClass} gap-3 mb-3`}>
+                <div className={`grid ${gridColsClass} gap-4 mb-4`}>
                   {row.profiles.map((profile) => (
                     <ProfileCardV2
                       key={profile.id}

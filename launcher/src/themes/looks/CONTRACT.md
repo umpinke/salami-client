@@ -1,10 +1,13 @@
 # Looks – Regeln und Stellschrauben
 
-Ein Look ist ein komplettes Erscheinungsbild des Launchers. Es gibt vier (`types.ts`): `klar`, `regal`,
-`panorama`, `klassik`. Der Spieler wählt beim ersten Start (`components/looks/LookChooser.tsx`) und
-kann in Einstellungen → Darstellung → Look jederzeit wechseln. Kommen neue Looks dazu: `LOOK_CHOOSER_VERSION` in `types.ts` erhöhen (dann sieht jeder
-die Auswahl einmal wieder, mit seinem bisherigen Look vorgewählt) und `NEW_LOOK_IDS` für das „Neu“-Abzeichen anpassen. `LookSync` setzt
-`<html data-look="<id>">`.
+Es gibt nur noch einen Look: `anschnitt` (User-Entscheidung 15.12.2026; klar, regal, panorama und klassik
+samt Auswahl stehen in der Git-Geschichte). `LookSync` setzt `<html data-look="anschnitt">`.
+
+Gestaltung: roter Grund, Inhalt liegt direkt darauf. Salamischeiben tragen Bilder und Fortschritt
+(`MiniSlice`, mit `fill` als Füllstand), dunkle Flächen (Pelle) nur für Kacheln mit Bild, Felder, Menüs und
+Dialoge. Die Hauptaktion ist immer die Creme-Pille (`schnitt-pill`). Hauptseiten bekommen ihre große
+Überschrift von `PageHead` in `AppLayout`, der gemeinsame Seitenrand heißt `--rand` (`pages.css`). Beim
+Wechsel des Reiters rollt eine Scheibe durchs Fenster (`SliceRoll.tsx`); bei „Bewegung reduzieren“ nicht.
 
 ## Was ein Look liefert (`themes/looks/<id>/`)
 
@@ -31,7 +34,6 @@ die Auswahl einmal wieder, mit seinem bisherigen Look vorgewählt) und `NEW_LOOK
       Version wechseln (`VersionSelectDropdown`), Schnell-Update, Menü.
     - `SearchCard` (`LookSearchCardProps`) + `searchGridClassName`: ein Ergebnis im Mod-Browser;
       die Ergebnisse stehen dann im Raster (`VirtuosoGrid`).
-    - Vorbild: `regal/RegalProfileDetail.tsx`, `RegalContentItem.tsx`, `regal/inner.css`.
 - `look.css`: alle Regeln **nur** unter `:root[data-look="<id>"]`. Daneben `inner.css`
   (Innenseiten), `logs.css` (Log-Fenster) und `dialogs.css` (Dialoge, Meldungen, Willkommen,
   Update-Fenster) – alle in `index.tsx` importiert.
@@ -57,7 +59,7 @@ die Auswahl einmal wieder, mit seinem bisherigen Look vorgewählt) und `NEW_LOOK
 
 Vom Akzent des Spielers stehen bereit: `--accent`, `--accent-hover`, `--accent-light`,
 `--accent-dark`, `--accent-rgb` (für `rgba(var(--accent-rgb), .5)`). Abstufungen per
-`color-mix(in srgb, var(--accent) 60%, black)`. Vorhandene Schriften: `"Inter"` (laden `klar`, `regal`, `panorama` und `klassik` in ihrer `look.css`), `"Fredoka"`, `"MinecraftTen"`
+`color-mix(in srgb, var(--accent) 60%, black)`. Vorhandene Schriften: `"Inter"` , `"Fredoka"`, `"MinecraftTen"`
 (Pixel), `"Cormorant Garamond"` (Serife, normal + kursiv, 300–700), `"SmallCaps"`.
 
 ## Ansatzpunkte (Klassen an den gemeinsamen Bausteinen)
@@ -74,8 +76,7 @@ Innenseiten: `look-profile-icon` (Profilbild), `look-content-toolbar` / `look-co
 `look-clip-grid` / `look-clip-card` / `look-clip-caption` / `look-clip-title` / `look-clip-meta`
 (Clips), `look-settings` / `-side` / `-search` / `-list` / `-entry` / `-tab` (`data-active`) /
 `-sub` / `-divider` / `-paper` (Einstellungen – dieselben Klassen trägt auch der Dialog
-„Profileinstellungen“, beide sehen in jedem Look gleich aus), `look-picker` (Look-Auswahl),
-`look-profile-card` + `data-layout="grid | list | compact"` (Profilübersicht; das Kontextmenü liegt
+„Profileinstellungen“, beide sehen in jedem Look gleich aus), `look-profile-card` + `data-layout="grid | list | compact"` (Profilübersicht; das Kontextmenü liegt
 in der Karte), `look-mod-detail` / `look-mod-header` / `look-mod-section` (+ `look-mod-description |
 look-mod-side | look-mod-versions`) / `look-mod-gallery` / `look-mod-shot` (Mod-Detailseite),
 `look-version-row` (eine Version im Versions-Verzeichnis), `look-friends` / `look-friends-side` /

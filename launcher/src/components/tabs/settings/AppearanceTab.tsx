@@ -4,7 +4,6 @@ import { useTranslation } from "react-i18next";
 import { ToggleSwitch } from "../../ui/ToggleSwitch";
 import { SnowEffectToggle } from "../../ui/SnowEffectToggle";
 import { SettingsSection } from "../../ui/settings/SettingsSection";
-import { LookPicker } from "../../looks/LookPicker";
 import { SettingRow } from "../../ui/settings/SettingRow";
 import { ThemeSelector } from "../../ThemeSelector";
 import { SalamiModeCard } from "../../../themes/salami/SalamiModeCard";
@@ -21,10 +20,6 @@ import { Icon } from "@iconify/react";
 import { forgetUserMedia } from "../../../services/tauri-service";
 
 export function AppearanceTab() {
-  const look = useThemeStore((state) => state.look);
-  const setLook = useThemeStore((state) => state.setLook);
-  const panoramaImage = useThemeStore((state) => state.panoramaImage);
-  const setPanoramaImage = useThemeStore((state) => state.setPanoramaImage);
   const { t } = useTranslation();
   const kw = useSettingsKeywords();
   const { saving } = useSettingsConfig();
@@ -55,67 +50,6 @@ export function AppearanceTab() {
 
   return (
     <div className="space-y-6">
-      {/* Salami: der Look des ganzen Launchers – dieselbe Auswahl wie beim ersten Start */}
-      <SettingsSection
-        id="settings-section-look"
-        help={t("settings.help.section.look")}
-        title={t("salami.look.settings_title")}
-        icon="solar:pallete-2-bold"
-        keywords={kw("salami.look.settings_title", "look", "design", "aussehen", "stil", "style", "klar", "clean", "regal", "shelf", "panorama", "klassik", "classic", "layout")}
-        description={t("salami.look.settings_description")}
-      >
-        <div className="py-3">
-          <LookPicker value={look} onSelect={setLook} size="compact" />
-        </div>
-      </SettingsSection>
-
-      {/* Salami: Bild oben auf der Startseite des Looks „Panorama“ */}
-      {look === "panorama" && (
-        <SettingsSection
-          id="settings-section-panorama"
-          help={t("settings.help.section.panorama")}
-          title={t("salami.panorama.settings_title")}
-          icon="solar:gallery-wide-bold"
-          keywords={kw("salami.panorama.settings_title", "panorama", "hintergrund", "background", "bild", "image", "titelbild")}
-          description={t("salami.panorama.settings_description")}
-        >
-          <SettingRow
-            label={panoramaImage ? t("salami.panorama.custom") : t("salami.panorama.minecraft")}
-            searchKeywords={kw("salami.panorama.custom", "eigenes", "custom")}
-          >
-            <div className="flex items-center gap-2">
-              {panoramaImage && (
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => {
-                    void forgetUserMedia(panoramaImage).catch(() => undefined);
-                    setPanoramaImage(null);
-                  }}
-                  icon={<Icon icon="solar:restart-bold" />}
-                >
-                  {t("salami.panorama.reset")}
-                </Button>
-              )}
-              <Button
-                variant="flat"
-                size="sm"
-                onClick={async () => {
-                  const selected = await open({
-                    multiple: false,
-                    filters: [{ name: "Bild", extensions: ["png", "jpg", "jpeg", "webp", "gif"] }],
-                  });
-                  if (selected && typeof selected === "string") setPanoramaImage(selected);
-                }}
-                icon={<Icon icon="solar:folder-open-bold" />}
-              >
-                {panoramaImage ? t("salami.panorama.change") : t("salami.panorama.choose")}
-              </Button>
-            </div>
-          </SettingRow>
-        </SettingsSection>
-      )}
-
       <SettingsSection
         id="settings-section-theme"
         help={t("settings.help.section.theme")}

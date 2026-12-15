@@ -12,6 +12,7 @@ import { Button } from "../ui/buttons/Button";
 import { IconButton } from "../ui/buttons/IconButton";
 import { Icon } from "@iconify/react";
 import { StatusMessage } from "../ui/StatusMessage";
+import { MiniSlice } from "../../themes/looks/anschnitt/MiniSlice";
 import { SignedOutState } from "../account/SignedOutState";
 import { SkinViewer } from "../launcher/SkinViewer";
 import { useDebounce } from "../../hooks/useDebounce";
@@ -27,7 +28,7 @@ import { parseErrorMessage } from "../../utils/error-utils";
 import { KANTE_SOFT, SURFACE, hexAlpha, kante } from "../ui/design-system";
 import { LoadingSpinner } from "../ui/LoadingSpinner";
 import { EmptyState } from "../ui/EmptyState";
-import { DeliLabel, SalamiStage } from "../../themes/salami/SalamiStage";
+import { DeliLabel } from "../../themes/salami/SalamiStage";
 
 function useDelayedFlag(active: boolean, delayMs: number): boolean {
   const [shown, setShown] = useState(false);
@@ -46,37 +47,10 @@ function useDelayedFlag(active: boolean, delayMs: number): boolean {
 
 const PREVIEW_WIDTH = 176;
 const PREVIEW_HEIGHT = 280;
-/** Salami: Bühne unter der Figur wie auf der Startseite – Breite und Abstand der Füße zum Bildrand. */
-const STAGE_WIDTH = 150;
-const STAGE_FEET_FROM_BOTTOM = 40;
 
-/** Karte im Feinkost-Stil: ruhige Fläche, beim Hover 2px hoch, Rand und Schein im Akzent. */
-function cardStyle(accent: string, hovered: boolean, highlighted = false): React.CSSProperties {
-  return {
-    backgroundColor: SURFACE.base,
-    borderColor: hovered ? hexAlpha(accent, 0.55) : highlighted ? hexAlpha(accent, 0.35) : SURFACE.line,
-    borderRadius: "var(--border-radius)",
-    transform: hovered ? "translateY(-2px)" : undefined,
-    boxShadow: hovered ? `0 10px 24px -12px ${hexAlpha(accent, 0.6)}` : undefined,
-  };
-}
-
-/** Salamischeibe, auf der die Figur steht; liegt hinter dem Bild, die Füße auf der Schnittfläche. */
-function SkinStage({ dim = false }: { dim?: boolean }) {
-  // Mitte der Schnittfläche liegt bei der halben gestauchten Höhe (siehe SalamiStage)
-  const faceCenter = Math.round(STAGE_WIDTH * 0.26) / 2;
-  const stageHeight = Math.round(STAGE_WIDTH * 0.26) + 14;
-  return (
-    <div
-      className={cn(
-        "pointer-events-none absolute left-1/2 -translate-x-1/2 transition-opacity duration-200",
-        dim && "opacity-40 group-hover:opacity-70",
-      )}
-      style={{ bottom: STAGE_FEET_FROM_BOTTOM + faceCenter - stageHeight }}
-    >
-      <SalamiStage width={STAGE_WIDTH} />
-    </div>
-  );
+/** Salamischeibe hinter der Figur; jeder Skin hat seine eigene. */
+function SkinStage({ seed, dim = false }: { seed: string; dim?: boolean }) {
+  return <MiniSlice seed={seed} className={cn("schnitt-skin-slice", dim && "is-dim")} />;
 }
 
 const SkinPreview = memo(
@@ -108,8 +82,6 @@ const SkinPreview = memo(
       event: React.MouseEvent<HTMLButtonElement>,
     ) => void;
   }) => {
-    const [isHovered, setIsHovered] = useState(false);
-    const accentColor = useThemeStore((state) => state.accentColor);
     const isBackgroundAnimationEnabled = useThemeStore(
       (state) => state.isBackgroundAnimationEnabled,
     );
@@ -137,18 +109,14 @@ const SkinPreview = memo(
     return (
       <div
         key={skin.id}
-        style={{
-          ...animationStyle,
-          ...cardStyle(accentColor.value, isHovered && !isDisabled, isApplied),
-        }}
+        style={animationStyle}
+        data-applied={isApplied || undefined}
         className={cn(
-          "group relative flex flex-col gap-3 border px-4 pb-4 pt-3 transition-all duration-200 cursor-pointer",
+          "schnitt-skin group",
           animationClasses,
           isDisabled ? "opacity-60 pointer-events-none" : ""
         )}
         onClick={() => !isDisabled && onClick(skin)}
-        onMouseEnter={() => setIsHovered(true)}
-        onMouseLeave={() => setIsHovered(false)}
       >
         {/* Action buttons - top right */}
         <div className="absolute top-2 right-2 z-20 flex flex-col gap-1">
@@ -198,7 +166,7 @@ const SkinPreview = memo(
               height: `${PREVIEW_HEIGHT}px`,
             }}
           >
-            <SkinStage />
+            <SkinStage seed={skin.id} />
             {isRenderLoading && canShowSpinner ? (
               <LoadingSpinner size="sm" shadowDepth="none" message={t('skins.loading')} className="relative" />
             ) : !isRenderLoading ? (
@@ -269,14 +237,9 @@ const AddSkinCard = memo(
     return (
       <div
         key={`add-skin-${index}`}
-        style={{
-          ...animationStyle,
-          ...cardStyle(accentColor.value, isHovered),
-          backgroundColor: isHovered ? SURFACE.base : "transparent",
-          borderColor: isHovered ? hexAlpha(accentColor.value, 0.55) : SURFACE.lineStrong,
-        }}
+        style={animationStyle}
         className={cn(
-          "group relative flex flex-col gap-3 border border-dashed px-4 pb-4 pt-3 transition-all duration-200 cursor-pointer",
+          "schnitt-skin schnitt-skin--add group",
           animationClasses
         )}
         onClick={onClick}
@@ -293,7 +256,7 @@ const AddSkinCard = memo(
               height: `${PREVIEW_HEIGHT}px`,
             }}
           >
-            <SkinStage dim />
+            <SkinStage seed="neu" dim />
             <SkinViewer
               skinUrl="/skins/default_skin_full.png"
               width={140}
@@ -695,7 +658,7 @@ export function SkinsTab() {
                   fullHeight={false}
                 />
               ) : (
-                <div className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-4">
+                <div className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-x-4 gap-y-8">
                   <AddSkinCard
                     index={0}
                     onClick={() => startEditSkin(null, undefined)}
