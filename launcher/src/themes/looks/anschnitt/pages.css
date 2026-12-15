@@ -801,10 +801,14 @@ html:root[data-look="anschnitt"] .look-settings-tab[data-active]::before {
 /* eigenes Profilbild rund mitten auf der Scheibe */
 :root[data-look="anschnitt"] .schnitt-cover {
   position: absolute;
-  inset: 24%;
+  top: 26%;
+  left: 13%;
+  width: 48%;
+  height: 48%;
   overflow: hidden;
   border: 5px solid var(--schnitt-gold);
   border-radius: 50%;
+  background: var(--schnitt-rind);
 }
 
 :root[data-look="anschnitt"] .schnitt-cover > * {

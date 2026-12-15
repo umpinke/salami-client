@@ -269,6 +269,19 @@ html:root[data-look="anschnitt"] .look-shell::after {
   }
 }
 
+/* Zurück/Vor-Pfeile nur, wo neben den Reitern Platz ist (mit „Clips“ unter Windows sind es acht) */
+@media (max-width: 1240px) {
+  :root[data-look="anschnitt"] .look-topbar > div:first-child > div {
+    display: none;
+  }
+}
+
+@media (max-width: 1420px) {
+  :root[data-look="anschnitt"] .look-topbar:has(.schnitt-nav-item:nth-child(8)) > div:first-child > div {
+    display: none;
+  }
+}
+
 /* ───────────────────────── 4 Startseite ───────────────────────── */
 
 :root[data-look="anschnitt"] .schnitt-ground {

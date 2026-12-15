@@ -126,7 +126,7 @@ const launcherConfig = {
   use_browser_based_login: false,
   cache_natives_extraction: true,
   last_played_profile: sampleProfiles[1].id,
-  clips: { enabled: false },
+  clips: { enabled: new URLSearchParams(location.search).get("clips") === "on" },
   log_level: "info",
   salami_theme: true,
   salami_app_sync: true,
@@ -593,8 +593,13 @@ mockIPC((cmd, args) => {
       return { data: (a.modIds as number[]).flatMap((id) => (curseforgeMods[id] ? [{ id, ...curseforgeMods[id] }] : [])) };
   }
   // ── Skins und Clips ── /design-preview.html?clips=on zeigt die Clip-Seite statt der Einschalt-Seite
-  if (new URLSearchParams(location.search).get("clips") === "on") launcherConfig.clips.enabled = true;
   switch (cmd) {
+    case "resolve_image_path":
+      return (a.imageSource as { url?: string }).url ?? "";
+    case "apply_skin_from_base64":
+      return null;
+    case "remove_skin":
+      return true;
     case "get_all_skins":
     case "get_user_skin_data":
       return fetch("/skins/steve.png")
