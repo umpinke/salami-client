@@ -9,6 +9,8 @@ import { LoadingState } from "../ui/LoadingState";
 import { EmptyState } from "../ui/EmptyState";
 import { Button } from "../ui/buttons/Button";
 
+import { GroundSlot, HeadSlot, placeProfileSlice, turnSlice } from "../../themes/looks/anschnitt/PageHead";
+import { ProfileIconV2 } from "../profiles/ProfileIconV2";
 import { ProfileCardV2 } from "../profiles/ProfileCardV2";
 import { toast } from "react-hot-toast";
 import { SearchWithFilters } from "../ui/SearchWithFilters";
@@ -40,19 +42,6 @@ const LAYOUT_OPTIONS: { mode: "list" | "grid" | "compact"; icon: string; titleKe
 type VirtualRow =
   | { type: "cards"; profiles: Profile[] }
   | { type: "header"; version: string };
-
-/** Ab dieser Fensterbreite passen drei der großen Profil-Kacheln nebeneinander. */
-const WIDE_QUERY = "(min-width: 1600px)";
-function useWideWindow(): boolean {
-  const [wide, setWide] = useState(() => window.matchMedia(WIDE_QUERY).matches);
-  useEffect(() => {
-    const query = window.matchMedia(WIDE_QUERY);
-    const update = () => setWide(query.matches);
-    query.addEventListener("change", update);
-    return () => query.removeEventListener("change", update);
-  }, []);
-  return wide;
-}
 
 export function ProfilesTabV2() {
   const { t } = useTranslation();
@@ -278,8 +267,7 @@ export function ProfilesTabV2() {
   };
 
   // Columns per layout mode (also used by the virtual grid).
-  const wide = useWideWindow();
-  const columnCount = layoutMode === "grid" ? (wide ? 3 : 2) : layoutMode === "compact" ? 3 : 1;
+  const columnCount = layoutMode === "compact" ? 3 : 1;
 
   // Filter -> sort (memoized; avoids re-running on unrelated re-renders like hover).
   const filteredProfiles = useMemo(
@@ -367,7 +355,17 @@ export function ProfilesTabV2() {
     return out;
   }, [sortedProfiles, selectedVersions, columnCount]);
 
-  const gridColsClass = columnCount === 3 ? "grid-cols-3" : columnCount === 2 ? "grid-cols-2" : "grid-cols-1";
+  const gridColsClass = columnCount === 3 ? "grid-cols-3" : "grid-cols-1";
+
+  // Speisekarte: ein Profil ist aufgeklappt, die Scheibe rechts dreht sich beim Wechsel mit
+  const menu = layoutMode === "grid";
+  const [pickedId, setPickedId] = useState<string | null>(null);
+  const picked = sortedProfiles.find((profile) => profile.id === pickedId) ?? sortedProfiles[0] ?? null;
+  const pickedIndex = picked ? sortedProfiles.indexOf(picked) : 0;
+  useEffect(() => {
+    placeProfileSlice(menu);
+    turnSlice(menu ? pickedIndex * -38 : 0);
+  }, [menu, pickedIndex]);
 
   if (loading) {
     return <LoadingState message={t('profiles.loadingProfiles')} />;
@@ -402,92 +400,84 @@ export function ProfilesTabV2() {
   }
 
   return (
-    <div className="h-full flex flex-col overflow-hidden p-4 relative">
-      {/* Group Tabs */}
-      <GroupTabs
-        groups={groups}
-        activeGroup={activeGroup}
-        onGroupChange={setProfilesTabActiveGroup}
-        showAddButton={false}
-      />
-
-      {/* Search & Filter Header */}
-      <div className="mb-5 pb-4 border-b" style={{ borderColor: SURFACE.line }}>
-        <div className="flex items-center gap-4">
-          <div className="flex items-center gap-2 flex-1">
-            <SearchWithFilters
-              placeholder={t('profiles.searchProfiles')}
-              searchValue={searchQuery}
-              onSearchChange={setSearchQuery}
-              sortOptions={[
-                { value: "name", label: t('profiles.sort.name'), icon: "solar:text-bold" },
-                { value: "last_played", label: t('profiles.sort.lastPlayed'), icon: "solar:clock-circle-bold" },
-                { value: "date_created", label: t('profiles.sort.dateCreated'), icon: "solar:calendar-add-bold" },
-                { value: "version_newest", label: t('profiles.sort.versionNewest'), icon: "solar:arrow-down-bold" },
-                { value: "version_oldest", label: t('profiles.sort.versionOldest'), icon: "solar:arrow-up-bold" },
-              ]}
-              sortValue={sortBy}
-              onSortChange={setProfilesTabSortBy}
-              dropdownSize="sm"
-              filterSlot={
-                <MultiVersionFilter
-                  options={getVersionFilterOptions()}
-                  selected={selectedVersions}
-                  onToggle={toggleProfilesTabVersionFilter}
-                  onClear={() => setProfilesTabVersionFilters([])}
-                  size="sm"
-                />
-              }
+    <div className={`h-full flex flex-col overflow-hidden p-4 relative ${menu ? "schnitt-menu" : ""}`}>
+      <HeadSlot>
+        <SearchWithFilters
+          placeholder={t('profiles.searchProfiles')}
+          searchValue={searchQuery}
+          onSearchChange={setSearchQuery}
+          sortOptions={[
+            { value: "name", label: t('profiles.sort.name'), icon: "solar:text-bold" },
+            { value: "last_played", label: t('profiles.sort.lastPlayed'), icon: "solar:clock-circle-bold" },
+            { value: "date_created", label: t('profiles.sort.dateCreated'), icon: "solar:calendar-add-bold" },
+            { value: "version_newest", label: t('profiles.sort.versionNewest'), icon: "solar:arrow-down-bold" },
+            { value: "version_oldest", label: t('profiles.sort.versionOldest'), icon: "solar:arrow-up-bold" },
+          ]}
+          sortValue={sortBy}
+          onSortChange={setProfilesTabSortBy}
+          dropdownSize="sm"
+          filterSlot={
+            <MultiVersionFilter
+              options={getVersionFilterOptions()}
+              selected={selectedVersions}
+              onToggle={toggleProfilesTabVersionFilter}
+              onClear={() => setProfilesTabVersionFilters([])}
+              size="sm"
             />
+          }
+        />
 
-            {/* Salami: Ansicht als drei Knöpfe (aktiv = Akzent mit Unterkante) statt eines Durchschalt-Knopfs */}
-            <div
-              className="flex flex-shrink-0 items-center gap-1 border p-1"
-              style={{ backgroundColor: SURFACE.base, borderColor: SURFACE.line, borderRadius: "var(--border-radius)" }}
-            >
-              {LAYOUT_OPTIONS.map((option) => {
-                const active = layoutMode === option.mode;
-                return (
-                  <button
-                    key={option.mode}
-                    type="button"
-                    onClick={() => setProfilesTabLayoutMode(option.mode)}
-                    aria-pressed={active}
-                    title={t(option.titleKey)}
-                    className={`flex h-9 w-10 items-center justify-center transition-[background-color,color,transform] duration-150 active:translate-y-px ${
-                      active ? "" : "text-white/55 hover:bg-white/[0.08] hover:text-white"
-                    }`}
-                    style={{
-                      borderRadius: "calc(var(--border-radius) * 0.7)",
-                      ...(active
-                        ? { backgroundColor: accentColor.value, color: readableOn(accentColor.value), boxShadow: kante(accentColor.value, 2) }
-                        : {}),
-                    }}
-                  >
-                    <Icon icon={option.icon} className="h-5 w-5" />
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={actionButtons[0].onClick}
-            title={actionButtons[0].tooltip}
-            className="flex h-11 flex-shrink-0 items-center gap-2 px-5 font-minecraft text-lg transition-[filter,transform] duration-150 hover:brightness-110 active:translate-y-px"
-            style={{
-              backgroundColor: accentColor.value,
-              color: readableOn(accentColor.value),
-              borderRadius: "var(--border-radius)",
-              boxShadow: kante(accentColor.value),
-            }}
-          >
-            <Icon icon="solar:add-circle-bold" className="h-5 w-5" />
-            {actionButtons[0].label}
-          </button>
+        {/* Salami: Ansicht als drei Knöpfe (aktiv = Akzent mit Unterkante) statt eines Durchschalt-Knopfs */}
+        <div
+          className="flex flex-shrink-0 items-center gap-1 border p-1"
+          style={{ backgroundColor: SURFACE.base, borderColor: SURFACE.line, borderRadius: "var(--border-radius)" }}
+        >
+          {LAYOUT_OPTIONS.map((option) => {
+            const active = layoutMode === option.mode;
+            return (
+              <button
+                key={option.mode}
+                type="button"
+                onClick={() => setProfilesTabLayoutMode(option.mode)}
+                aria-pressed={active}
+                title={t(option.titleKey)}
+                className={`flex h-9 w-10 items-center justify-center transition-[background-color,color,transform] duration-150 active:translate-y-px ${
+                  active ? "" : "text-white/55 hover:bg-white/[0.08] hover:text-white"
+                }`}
+                style={{
+                  borderRadius: "calc(var(--border-radius) * 0.7)",
+                  ...(active
+                    ? { backgroundColor: accentColor.value, color: readableOn(accentColor.value), boxShadow: kante(accentColor.value, 2) }
+                    : {}),
+                }}
+              >
+                <Icon icon={option.icon} className="h-5 w-5" />
+              </button>
+            );
+          })}
         </div>
-      </div>
+        <button type="button" onClick={actionButtons[0].onClick} title={actionButtons[0].tooltip} className="schnitt-pill">
+          <Icon icon="solar:add-circle-bold" />
+          {actionButtons[0].label}
+        </button>
+      </HeadSlot>
+
+      {menu && picked?.banner && (
+        <GroundSlot>
+          <div className="schnitt-cover">
+            <ProfileIconV2 profile={picked} size="lg" className="h-full w-full" />
+          </div>
+        </GroundSlot>
+      )}
+
+      {groups.length > 1 && (
+        <GroupTabs
+          groups={groups}
+          activeGroup={activeGroup}
+          onGroupChange={setProfilesTabActiveGroup}
+          showAddButton={false}
+        />
+      )}
 
       {/* Virtualized profile list. Version-divider headers appear only while a version filter is active. */}
       <div className="flex-1 min-h-0 h-full">
@@ -510,7 +500,7 @@ export function ProfilesTabV2() {
                 );
               }
               return (
-                <div className={`grid ${gridColsClass} gap-4 mb-4`}>
+                <div className={menu ? "" : `grid ${gridColsClass} gap-4 mb-4`}>
                   {row.profiles.map((profile) => (
                     <ProfileCardV2
                       key={profile.id}
@@ -520,6 +510,8 @@ export function ProfilesTabV2() {
                       onDelete={handleDeleteProfile}
                       onOpenFolder={handleOpenFolder}
                       layoutMode={layoutMode}
+                      selected={menu && profile.id === picked?.id}
+                      onSelect={(chosen) => setPickedId(chosen.id)}
                     />
                   ))}
                 </div>

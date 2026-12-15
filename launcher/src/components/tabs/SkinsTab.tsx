@@ -8,299 +8,66 @@ import type { MinecraftProfile, TexturesData } from "../../types/minecraft";
 import type { MinecraftSkin, SkinVariant } from "../../types/localSkin";
 import { useMinecraftAuthStore } from "../../store/minecraft-auth-store";
 import { MinecraftSkinService } from "../../services/minecraft-skin-service";
-import { Button } from "../ui/buttons/Button";
-import { IconButton } from "../ui/buttons/IconButton";
 import { Icon } from "@iconify/react";
 import { StatusMessage } from "../ui/StatusMessage";
-import { MiniSlice } from "../../themes/looks/anschnitt/MiniSlice";
+import { CosmeticsViewer } from "../../lib/skin3d/CosmeticsViewer";
+import { HeadSlot } from "../../themes/looks/anschnitt/PageHead";
+import { useConfirmDialog } from "../../hooks/useConfirmDialog";
 import { SignedOutState } from "../account/SignedOutState";
 import { SkinViewer } from "../launcher/SkinViewer";
 import { useDebounce } from "../../hooks/useDebounce";
-import { useThemeStore } from "../../store/useThemeStore";
 import { useSkinStore } from "../../store/useSkinStore";
 import { toast } from "react-hot-toast";
 import { SearchWithFilters } from "../ui/SearchWithFilters";
 import { useGlobalModal } from "../../hooks/useGlobalModal";
 import { AddSkinModal } from "../modals/AddSkinModal";
-import { cn } from "../../lib/utils";
 import { useSkinPreview } from "../../hooks/useSkinPreview";
 import { parseErrorMessage } from "../../utils/error-utils";
-import { KANTE_SOFT, SURFACE, hexAlpha, kante } from "../ui/design-system";
 import { LoadingSpinner } from "../ui/LoadingSpinner";
-import { EmptyState } from "../ui/EmptyState";
-import { DeliLabel } from "../../themes/salami/SalamiStage";
 
-function useDelayedFlag(active: boolean, delayMs: number): boolean {
-  const [shown, setShown] = useState(false);
+const THUMB_WIDTH = 112;
+const THUMB_HEIGHT = 179;
 
-  useEffect(() => {
-    if (!active) {
-      setShown(false);
-      return;
-    }
-    const id = setTimeout(() => setShown(true), delayMs);
-    return () => clearTimeout(id);
-  }, [active, delayMs]);
+/** Ein Skin in der Auswahl: nur die Figur mit Namen, ohne Kasten. */
+const SkinThumb = memo(function SkinThumb({
+  skin,
+  selected,
+  applied,
+  onPick,
+  onWear,
+}: {
+  skin: MinecraftSkin;
+  selected: boolean;
+  applied: boolean;
+  onPick: (skin: MinecraftSkin) => void;
+  onWear: (skin: MinecraftSkin) => void;
+}) {
+  const { t } = useTranslation();
+  const { url, loading } = useSkinPreview(true, {
+    textureUrl: skinUrl(skin),
+    variant: skin.variant,
+    width: THUMB_WIDTH,
+    height: THUMB_HEIGHT,
+  });
+  return (
+    <button
+      type="button"
+      className="schnitt-skin-thumb"
+      aria-pressed={selected}
+      title={skin.name}
+      onClick={() => onPick(skin)}
+      onDoubleClick={() => onWear(skin)}
+    >
+      <span className="schnitt-skin-figure">
+        {!loading && <SkinViewer skinUrl={url} width={THUMB_WIDTH} height={THUMB_HEIGHT} />}
+        {applied && <Icon icon="solar:check-circle-bold" aria-label={t("schnitt.skins.worn")} />}
+      </span>
+      <span className="schnitt-skin-name">{skin.name}</span>
+    </button>
+  );
+});
 
-  return shown;
-}
-
-const PREVIEW_WIDTH = 176;
-const PREVIEW_HEIGHT = 280;
-
-/** Salamischeibe hinter der Figur; jeder Skin hat seine eigene. */
-function SkinStage({ seed, dim = false }: { seed: string; dim?: boolean }) {
-  return <MiniSlice seed={seed} className={cn("schnitt-skin-slice", dim && "is-dim")} />;
-}
-
-const SkinPreview = memo(
-  ({
-    skin,
-    index,
-    loading,
-    localSkinsLoading,
-    selectedLocalSkin,
-    isApplied,
-    onClick,
-    onEditSkin,
-    onDeleteSkin,
-  }: {
-    skin: MinecraftSkin;
-    index: number;
-    loading: boolean;
-    localSkinsLoading: boolean;
-    selectedLocalSkin: MinecraftSkin | null;
-    isApplied?: boolean;
-    onClick: (skin: MinecraftSkin) => void;
-    onEditSkin?: (
-      skin: MinecraftSkin,
-      event: React.MouseEvent<HTMLButtonElement>,
-    ) => void;
-    onDeleteSkin?: (
-      skinId: string,
-      skinName: string,
-      event: React.MouseEvent<HTMLButtonElement>,
-    ) => void;
-  }) => {
-    const isBackgroundAnimationEnabled = useThemeStore(
-      (state) => state.isBackgroundAnimationEnabled,
-    );
-    const { t } = useTranslation();
-    const isSelected = selectedLocalSkin?.id === skin.id;
-    const isDisabled = loading && isSelected;
-
-    const { url: previewUrl, loading: isRenderLoading } = useSkinPreview(true, {
-      textureUrl: skin.base64_data
-        ? `data:image/png;base64,${skin.base64_data}`
-        : null,
-      variant: skin.variant,
-      width: PREVIEW_WIDTH,
-      height: PREVIEW_HEIGHT,
-    });
-    const canShowSpinner = useDelayedFlag(isRenderLoading, 500);
-
-    const animationStyle = isBackgroundAnimationEnabled
-      ? { animationDelay: `${index * 0.075}s` }
-      : {};
-    const animationClasses = isBackgroundAnimationEnabled
-      ? "animate-in fade-in duration-500 fill-mode-both"
-      : "";
-
-    return (
-      <div
-        key={skin.id}
-        style={animationStyle}
-        data-applied={isApplied || undefined}
-        className={cn(
-          "schnitt-skin group",
-          animationClasses,
-          isDisabled ? "opacity-60 pointer-events-none" : ""
-        )}
-        onClick={() => !isDisabled && onClick(skin)}
-      >
-        {/* Action buttons - top right */}
-        <div className="absolute top-2 right-2 z-20 flex flex-col gap-1">
-          {onEditSkin && (
-            <button
-              onClick={(event) => {
-                event.preventDefault();
-                event.stopPropagation();
-                onEditSkin(skin, event);
-              }}
-              className="w-7 h-7 flex items-center justify-center bg-black/30 hover:bg-black/50 text-white/70 hover:text-white transition-colors duration-150"
-              style={{ borderRadius: "calc(var(--border-radius) * 0.6)" }}
-              title={t('skins.editProperties')}
-              disabled={isDisabled}
-            >
-              <Icon icon="solar:pen-bold" className="w-4 h-4" />
-            </button>
-          )}
-
-          {onDeleteSkin && (
-            <button
-              onClick={(event) => {
-                event.preventDefault();
-                event.stopPropagation();
-                onDeleteSkin(skin.id, skin.name, event);
-              }}
-              className="w-7 h-7 flex items-center justify-center bg-black/30 hover:bg-red-700/80 text-white/70 hover:text-white transition-colors duration-150"
-              style={{ borderRadius: "calc(var(--border-radius) * 0.6)" }}
-              title={t('skins.deleteSkin')}
-              disabled={isDisabled}
-            >
-              <Icon
-                icon="solar:trash-bin-trash-bold"
-                className="w-4 h-4"
-              />
-            </button>
-          )}
-        </div>
-
-        {/* Skin content */}
-        <div className="flex flex-col items-center gap-3 relative z-10 w-full">
-          {/* Skin Image: die Figur steht auf einer Salamischeibe */}
-          <div
-            className="relative flex-shrink-0 flex items-center justify-center"
-            style={{
-              width: `${PREVIEW_WIDTH}px`,
-              height: `${PREVIEW_HEIGHT}px`,
-            }}
-          >
-            <SkinStage seed={skin.id} />
-            {isRenderLoading && canShowSpinner ? (
-              <LoadingSpinner size="sm" shadowDepth="none" message={t('skins.loading')} className="relative" />
-            ) : !isRenderLoading ? (
-              <SkinViewer
-                skinUrl={previewUrl}
-                width={PREVIEW_WIDTH}
-                height={PREVIEW_HEIGHT}
-                fill
-                className="relative rounded-sm block"
-              />
-            ) : null}
-
-            {/* Applying overlay */}
-            {isDisabled && (
-              <div
-                className="absolute inset-0 flex flex-col items-center justify-center"
-                style={{ backgroundColor: SURFACE.veil, borderRadius: "var(--border-radius)" }}
-              >
-                <LoadingSpinner size="sm" shadowDepth="none" message={t('skins.applying')} />
-              </div>
-            )}
-          </div>
-
-          {/* Skin Info */}
-          <div className="flex-grow min-w-0 w-full text-center">
-            {/* Skin Name */}
-            <h3
-              className="font-minecraft text-white text-lg leading-tight whitespace-nowrap overflow-hidden text-ellipsis max-w-full normal-case mb-2"
-              title={skin.name}
-            >
-              {skin.name}
-            </h3>
-
-            {/* Salami: Modell und Status als Etiketten */}
-            <div className="flex flex-wrap items-center justify-center gap-1.5">
-              <DeliLabel size="sm">
-                {skin.variant === "slim" ? t('skins.slim') : t('skins.classic')}
-              </DeliLabel>
-              {isApplied && (
-                <DeliLabel size="sm" tone="red">
-                  {t('skins.applied')}
-                </DeliLabel>
-              )}
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  },
-);
-
-const AddSkinCard = memo(
-  ({ index, onClick }: { index: number; onClick: () => void }) => {
-    const [isHovered, setIsHovered] = useState(false);
-    const { t } = useTranslation();
-    const isBackgroundAnimationEnabled = useThemeStore(
-      (state) => state.isBackgroundAnimationEnabled,
-    );
-    const accentColor = useThemeStore((state) => state.accentColor);
-
-    const animationStyle = isBackgroundAnimationEnabled
-      ? { animationDelay: `${index * 0.075}s` }
-      : {};
-    const animationClasses = isBackgroundAnimationEnabled
-      ? "animate-in fade-in duration-500 fill-mode-both"
-      : "";
-
-    return (
-      <div
-        key={`add-skin-${index}`}
-        style={animationStyle}
-        className={cn(
-          "schnitt-skin schnitt-skin--add group",
-          animationClasses
-        )}
-        onClick={onClick}
-        onMouseEnter={() => setIsHovered(true)}
-        onMouseLeave={() => setIsHovered(false)}
-      >
-        {/* Skin content */}
-        <div className="flex flex-col items-center gap-3 relative z-10 w-full">
-          {/* Skin Image: leere Bühne mit Schattenriss */}
-          <div
-            className="relative flex-shrink-0 flex items-center justify-center"
-            style={{
-              width: `${PREVIEW_WIDTH}px`,
-              height: `${PREVIEW_HEIGHT}px`,
-            }}
-          >
-            <SkinStage seed="neu" dim />
-            <SkinViewer
-              skinUrl="/skins/default_skin_full.png"
-              width={140}
-              height={280}
-              className="relative rounded-sm block opacity-50 group-hover:opacity-80 transition-opacity duration-200"
-            />
-
-            {/* Plus icon overlay */}
-            <div className="absolute inset-0 flex items-center justify-center">
-              <span
-                className="flex h-12 w-12 items-center justify-center text-white transition-[background-color] duration-200"
-                style={{
-                  backgroundColor: isHovered ? accentColor.value : SURFACE.raised,
-                  boxShadow: isHovered ? kante(accentColor.value) : KANTE_SOFT,
-                  borderRadius: "calc(var(--border-radius) * 0.8)",
-                }}
-              >
-                <Icon icon="solar:add-circle-bold" className="w-7 h-7" />
-              </span>
-            </div>
-          </div>
-
-          {/* Skin Info */}
-          <div className="flex-grow min-w-0 w-full text-center">
-            {/* Skin Name */}
-            <h3
-              className="font-minecraft text-white text-lg leading-tight whitespace-nowrap overflow-hidden text-ellipsis max-w-full normal-case mb-2"
-              title={t('skins.addNewSkin')}
-            >
-              {t('skins.addNewSkin')}
-            </h3>
-
-            {/* Description */}
-            <p className="text-xs leading-snug text-white/55">
-              <Icon icon="solar:upload-bold" className="mr-1 inline-block w-3.5 h-3.5 -mt-0.5 align-middle" />
-              {t('skins.uploadOrImport')}
-            </p>
-          </div>
-        </div>
-      </div>
-    );
-  },
-);
-
+const skinUrl = (skin: MinecraftSkin) => (skin.base64_data ? `data:image/png;base64,${skin.base64_data}` : null);
 
 export function SkinsTab() {
   const {
@@ -325,7 +92,7 @@ export function SkinsTab() {
   const [currentSkinId, setCurrentSkinId] = useState<string | null>(null);
 
   const debouncedSearch = useDebounce(search, 250);
-  const accentColor = useThemeStore((state) => state.accentColor);
+  const { confirm, confirmDialog } = useConfirmDialog();
 
   const filteredSkins = useMemo(() => {
     if (!debouncedSearch.trim()) return localSkins;
@@ -564,127 +331,124 @@ export function SkinsTab() {
     return skin.id === currentSkinId;
   };
 
-  // Add skin button
-  const addSkinButton = (
-    <Button
-      variant="3d"
-      size="xs"
-      onClick={() => startEditSkin(null)}
-      title={t('skins.addSkin')}
-      disabled={!activeAccount}
-      icon={<Icon icon="solar:add-circle-bold" className="w-4 h-4" />}
-      className="text-sm"
-    >
-      {t('skins.addSkin')}
-    </Button>
-  );
+  const chosen =
+    filteredSkins.find((skin) => skin.id === selectedLocalSkin?.id) ??
+    filteredSkins.find(isSkinApplied) ??
+    filteredSkins[0] ??
+    null;
+  const chosenApplied = !!chosen && isSkinApplied(chosen);
+
+  const askDelete = async (skin: MinecraftSkin) => {
+    const confirmed = await confirm({
+      title: t("skins.deleteSkin"),
+      message: t("schnitt.skins.delete_confirm", { name: skin.name }),
+      confirmText: t("skins.deleteSkin"),
+      type: "danger",
+    });
+    if (confirmed) await handleDeleteSkin(skin.id, skin.name);
+  };
+
+  if (accountLoading || (activeAccount && localSkinsLoading && localSkins.length === 0)) {
+    return (
+      <div className="flex h-full items-center justify-center">
+        <LoadingSpinner size="md" shadowDepth="none" message={t(accountLoading ? "skins.loadingAccount" : "skins.loadingSkins")} />
+      </div>
+    );
+  }
+
+  // Abgemeldet geht vor: eine Fehlermeldung steht darüber, der Anmelde-Knopf bleibt erreichbar
+  if (!activeAccount) {
+    return (
+      <div className="flex h-full flex-col">
+        {accountError && <StatusMessage type="error" message={t("skins.accountError", { error: accountError })} />}
+        <div className="flex-1">
+          <SignedOutState
+            icon="solar:emoji-funny-circle-bold"
+            title={t("skins.signedOut.title")}
+            description={t("skins.signedOut.description")}
+          />
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div className="h-full flex flex-col overflow-hidden p-4 relative">
-      <div className="flex-1 overflow-y-auto no-scrollbar">
-        {/* Search & Filters. Hidden while signed out: with no skins to search
-            and the add button already gated, the bar is a row of dead controls
-            above an empty page. */}
-        {activeAccount && (
-          <div className="mb-6 pb-4 border-b" style={{ borderColor: SURFACE.line }}>
-            <div className="flex items-center gap-4">
-              <div className="flex-1">
-                <SearchWithFilters
-                  placeholder={t('skins.searchPlaceholder')}
-                  searchValue={search}
-                  onSearchChange={setSearch}
-                  onSearchEnter={() => {}} // Optional: implement instant search
-                />
-              </div>
+    <div className="schnitt-wardrobe">
+      <HeadSlot>
+        <SearchWithFilters
+          placeholder={t("skins.searchPlaceholder")}
+          searchValue={search}
+          onSearchChange={setSearch}
+          onSearchEnter={() => {}}
+        />
+      </HeadSlot>
 
-              {/* Action Button */}
-              <div className="flex items-center gap-3">
-                {addSkinButton}
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Content */}
-        <div className={activeAccount ? "space-y-8" : "h-full"}>
-        {accountLoading ? (
-          <LoadingSpinner size="md" shadowDepth="none" message={t('skins.loadingAccount')} className="py-10" />
-        ) : !activeAccount ? (
-          // Signed out wins over the error banner, and any error rides along
-          // above it. The other way round the tab was a dead end: the banner
-          // hid the sign-in button, so a failed attempt left no way to try
-          // again without restarting the launcher.
-          <div className="h-full flex flex-col">
-            {accountError && (
-              <StatusMessage
-                type="error"
-                className="font-smallcaps text-xs"
-                message={t('skins.accountError', { error: accountError })}
-              />
-            )}
-            <div className="flex-1">
-              <SignedOutState
-                icon="solar:emoji-funny-circle-bold"
-                title={t('skins.signedOut.title')}
-                description={t('skins.signedOut.description')}
-              />
-            </div>
-          </div>
-        ) : accountError ? (
-          <StatusMessage
-            type="error"
-            className="font-smallcaps text-xs"
-            message={t('skins.accountError', { error: accountError })}
+      {/* links: der gewählte Skin groß vor der Scheibe, mit der Maus drehbar */}
+      <div className="schnitt-wardrobe-stage" title={t("schnitt.skins.turn")}>
+        {chosen && (
+          <CosmeticsViewer
+            key={chosen.id}
+            textureUrl={skinUrl(chosen)}
+            variant={chosen.variant}
+            className="h-full w-full"
+            unsupportedFallback={<SkinViewer skinUrl="/skins/default_skin_full.png" width={220} height={440} />}
           />
-        ) : (
-          <>
-            <div className="space-y-5 text-center">
-              {localSkinsLoading ? (
-                <LoadingSpinner size="md" shadowDepth="none" message={t('skins.loadingSkins')} className="py-10" />
-              ) : localSkinsError ? (
-                <StatusMessage
-                  type="error"
-                  className="font-smallcaps text-xs"
-                  message={localSkinsError}
-                />
-              ) : !localSkinsLoading &&
-                localSkins.length > 0 &&
-                filteredSkins.length === 0 &&
-                !localSkinsError ? (
-                <EmptyState
-                  icon="solar:magnifer-bold"
-                  message={t('skins.noSkinsMatchSearch')}
-                  compact
-                  fullHeight={false}
-                />
-              ) : (
-                <div className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-x-4 gap-y-8">
-                  <AddSkinCard
-                    index={0}
-                    onClick={() => startEditSkin(null, undefined)}
-                  />
-                  {filteredSkins.map((skin, index) => (
-                    <SkinPreview
-                      key={skin.id}
-                      skin={skin}
-                      index={index + 1}
-                      loading={loading}
-                      localSkinsLoading={localSkinsLoading}
-                      selectedLocalSkin={selectedLocalSkin}
-                      isApplied={isSkinApplied(skin)}
-                      onClick={(target) => startEditSkin(target)}
-                      onEditSkin={startEditSkin}
-                      onDeleteSkin={handleDeleteSkin}
-                    />
-                  ))}
-                </div>
-              )}
-            </div>
-          </>
         )}
-        </div>
-
       </div>
+
+      <div className="schnitt-wardrobe-side">
+        {accountError && <StatusMessage type="error" message={t("skins.accountError", { error: accountError })} />}
+        {localSkinsError && <StatusMessage type="error" message={localSkinsError} />}
+        {chosen ? (
+          <div className="schnitt-wardrobe-info">
+            <h2 title={chosen.name} data-long={chosen.name.length > 12 || undefined}>{chosen.name}</h2>
+            <p>{t(chosen.variant === "slim" ? "skins.slimAlex" : "skins.classicSteve")}</p>
+            <div className="schnitt-menu-actions">
+              {chosenApplied ? (
+                <span className="schnitt-worn">
+                  <Icon icon="solar:check-circle-bold" />
+                  {t("schnitt.skins.worn")}
+                </span>
+              ) : (
+                <button type="button" className="schnitt-pill schnitt-pill--lg" disabled={loading} onClick={() => void applyLocalSkin(chosen)}>
+                  {loading && <Icon icon="svg-spinners:ring-resize" />}
+                  {t("schnitt.skins.wear")}
+                </button>
+              )}
+              <span className="schnitt-tools">
+                <button type="button" title={t("skins.editProperties")} aria-label={t("skins.editProperties")} onClick={() => startEditSkin(chosen)}>
+                  <Icon icon="solar:pen-bold" />
+                </button>
+                <button type="button" title={t("skins.deleteSkin")} aria-label={t("skins.deleteSkin")} onClick={() => void askDelete(chosen)}>
+                  <Icon icon="solar:trash-bin-trash-bold" />
+                </button>
+              </span>
+            </div>
+          </div>
+        ) : (
+          localSkins.length > 0 && <p className="schnitt-wardrobe-empty">{t("skins.noSkinsMatchSearch")}</p>
+        )}
+
+        <div className="schnitt-skin-rack custom-scrollbar">
+          {filteredSkins.map((skin) => (
+            <SkinThumb
+              key={skin.id}
+              skin={skin}
+              selected={skin.id === chosen?.id}
+              applied={isSkinApplied(skin)}
+              onPick={setSelectedLocalSkin}
+              onWear={(target) => void applyLocalSkin(target)}
+            />
+          ))}
+          <button type="button" className="schnitt-skin-thumb schnitt-skin-thumb--add" onClick={() => startEditSkin(null)} title={t("skins.uploadOrImport")}>
+            <span className="schnitt-skin-figure">
+              <Icon icon="solar:add-circle-bold" />
+            </span>
+            <span className="schnitt-skin-name">{t("skins.addSkin")}</span>
+          </button>
+        </div>
+      </div>
+      {confirmDialog}
     </div>
   );
 }

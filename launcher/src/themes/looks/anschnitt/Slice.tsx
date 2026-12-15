@@ -48,10 +48,10 @@ function buildSlice() {
 
 const SLICE = buildSlice();
 
-/** Die große Salamischeibe der Startseite; `corner` = kleiner, oben rechts in der Ecke. Farben kommen aus `look.css` (`schnitt-s-*`). */
-export function Slice({ corner = false }: { corner?: boolean }) {
+/** Die große Salamischeibe der Startseite. Farben kommen aus `look.css` (`schnitt-s-*`). */
+export function Slice() {
   return (
-    <svg className={corner ? "schnitt-slice schnitt-slice--corner" : "schnitt-slice"} viewBox={`0 0 ${N} ${N}`} aria-hidden="true">
+    <svg className="schnitt-slice" viewBox={`0 0 ${N} ${N}`} aria-hidden="true">
       <defs>
         <radialGradient id="schnitt-meat" cx=".4" cy=".35" r=".75">
           <stop offset="0" className="schnitt-s-meat-in" />

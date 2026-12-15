@@ -280,23 +280,60 @@ html:root[data-look="anschnitt"] .look-shell::after {
 }
 
 /* Scheibe: ragt rechts, oben und unten aus dem Fenster und läuft hinter der Leiste durch */
-:root[data-look="anschnitt"] .schnitt-slice {
+/* Rahmen der Scheibe: Größe und Lage je Seite. --cx/--cy = Mitte der Scheibe im Fenster */
+:root[data-look="anschnitt"] .schnitt-disc {
   --d: max(82.8vw, 139.5vh);
+  --cx: calc(40.6vw + var(--d) / 2);
+  --cy: 50vh;
   position: absolute;
-  top: calc(50vh - var(--d) / 2);
-  left: 40.6vw;
+  top: calc(var(--cy) - var(--d) / 2);
+  left: calc(var(--cx) - var(--d) / 2);
   width: var(--d);
   height: var(--d);
-  overflow: visible;
   filter: drop-shadow(-18px 26px 30px rgba(61, 7, 10, 0.55));
 }
 
-/* auf den anderen Seiten: kleiner, oben rechts in der Ecke */
-:root[data-look="anschnitt"] .schnitt-slice--corner {
-  --d: clamp(330px, 30vw, 520px);
-  top: calc(var(--d) * -0.42);
-  right: calc(var(--d) * -0.2);
-  left: auto;
+:root[data-look="anschnitt"] .schnitt-disc[data-place="corner"],
+:root[data-look="anschnitt"][data-profiles="list"] .schnitt-disc[data-place="profiles"] {
+  --d: clamp(330px, 30vw, 440px);
+  --cx: calc(100vw - var(--d) * 0.3);
+  --cy: calc(var(--d) * 0.08);
+}
+
+:root[data-look="anschnitt"] .schnitt-disc[data-place="profiles"] {
+  --d: max(64vw, 108vh);
+  --cx: 89vw;
+  --cy: 55vh;
+}
+
+:root[data-look="anschnitt"] .schnitt-disc[data-place="skins"] {
+  --d: max(48vw, 82vh);
+  --cx: 21vw;
+  --cy: 60vh;
+}
+
+:root[data-look="anschnitt"] .schnitt-disc[data-place="shop"] {
+  --d: max(38vw, 66vh);
+  --cx: 90vw;
+  --cy: 56vh;
+}
+
+:root[data-look="anschnitt"] .schnitt-slice {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+:root[data-look="anschnitt"] .schnitt-disc[data-place="profiles"] .schnitt-slice {
+  transform: rotate(var(--schnitt-turn, 0deg));
+  transition: transform 520ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-look="anschnitt"] .schnitt-disc[data-place="profiles"] .schnitt-slice {
+    transition: none;
+  }
 }
 
 /* rollende Scheibe beim Wechsel des Reiters (SliceRoll.tsx) */
@@ -316,10 +353,7 @@ html:root[data-look="anschnitt"] .look-shell::after {
 }
 
 :root[data-look="anschnitt"] .schnitt-roll .schnitt-slice {
-  position: static;
   width: 100%;
-  height: 100%;
-  filter: none;
 }
 
 :root[data-look="anschnitt"] .schnitt-s-gold {
@@ -823,7 +857,7 @@ html:root[data-look="anschnitt"] body .schnitt-launch .look-play > div > div > *
   outline-offset: -4px;
 }
 
-:root[data-look="anschnitt"] [role="tablist"]:not(.look-tabs):not(.schnitt-tabs) > [role="tab"] {
+:root[data-look="anschnitt"] [role="tablist"]:not(.look-tabs):not(.schnitt-tabs):not(.schnitt-shop-tabs) > [role="tab"] {
   position: relative;
   border-radius: 0 !important;
   background-color: transparent !important;
@@ -833,7 +867,7 @@ html:root[data-look="anschnitt"] body .schnitt-launch .look-play > div > div > *
   color: var(--schnitt-muted) !important;
 }
 
-:root[data-look="anschnitt"] [role="tablist"]:not(.look-tabs):not(.schnitt-tabs) > [role="tab"]::after {
+:root[data-look="anschnitt"] [role="tablist"]:not(.look-tabs):not(.schnitt-tabs):not(.schnitt-shop-tabs) > [role="tab"]::after {
   content: "";
   position: absolute;
   left: 12px;
@@ -844,16 +878,16 @@ html:root[data-look="anschnitt"] body .schnitt-launch .look-play > div > div > *
   background: transparent;
 }
 
-:root[data-look="anschnitt"] [role="tablist"]:not(.look-tabs):not(.schnitt-tabs) > [role="tab"]:hover {
+:root[data-look="anschnitt"] [role="tablist"]:not(.look-tabs):not(.schnitt-tabs):not(.schnitt-shop-tabs) > [role="tab"]:hover {
   color: var(--schnitt-text) !important;
 }
 
-:root[data-look="anschnitt"] [role="tablist"]:not(.look-tabs):not(.schnitt-tabs) > [role="tab"][aria-selected="true"] {
+:root[data-look="anschnitt"] [role="tablist"]:not(.look-tabs):not(.schnitt-tabs):not(.schnitt-shop-tabs) > [role="tab"][aria-selected="true"] {
   background-color: transparent !important;
   color: var(--schnitt-text) !important;
 }
 
-:root[data-look="anschnitt"] [role="tablist"]:not(.look-tabs):not(.schnitt-tabs) > [role="tab"][aria-selected="true"]::after {
+:root[data-look="anschnitt"] [role="tablist"]:not(.look-tabs):not(.schnitt-tabs):not(.schnitt-shop-tabs) > [role="tab"][aria-selected="true"]::after {
   background: var(--schnitt-aktion);
 }
 

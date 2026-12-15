@@ -1,10 +1,8 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Icon } from "@iconify/react";
-import { cn } from "../../lib/utils";
 import { useActiveSkinTexture } from "../../hooks/useActiveSkinTexture";
-import { useThemeStore } from "../../store/useThemeStore";
-import { CosmeticsViewer, type CosmeticsViewerProps } from "../../lib/skin3d/CosmeticsViewer";
+import type { CosmeticsViewerProps } from "../../lib/skin3d/CosmeticsViewer";
 import { useCosmeticSnapshot, type CosmeticSnapshotRequest } from "../../lib/skin3d/cosmetic-snapshot";
 import { BUDDY_PLACES, MINI_ME_PLACES, type BuddyPlace, type MiniMePlace } from "../../lib/skin3d/cosmetics";
 import {
@@ -20,9 +18,8 @@ import {
 import "../salami-capes/i18n";
 import "../quests/i18n";
 import { REWARDS_CHANGED, emoteLocked, getRewards, type Rewards } from "../../services/salami-quest-service";
-import { KANTE_SOFT, SURFACE, kante } from "../ui/design-system";
 import { LoadingSpinner } from "../ui/LoadingSpinner";
-import { SHOP_CARD_CLASS, SHOP_WELL, ShopPreviewCard, shopCardStyle } from "../salami-capes/shop-style";
+import { HangingItem, ShopRail, ShopRoom } from "../salami-capes/shop-style";
 import { toast } from "react-hot-toast";
 import { DeliLabel } from "../../themes/salami/SalamiStage";
 import { errorText } from "../../utils/error-text";
@@ -31,11 +28,6 @@ import { CosmeticDetail } from "./CosmeticDetail";
 
 /** Vorschaubilder werden doppelt so groß gerendert, wie sie auf der Karte stehen. */
 const THUMB_PIXELS = 192;
-
-/** Heller Fleck hinter der Figur: so heben sich auch schwarze Hüte vom dunklen Launcher ab. */
-const SPOTLIGHT = {
-  background: "radial-gradient(ellipse at 50% 35%, rgba(255,255,255,0.22), rgba(255,255,255,0.05) 90%), rgba(0,0,0,0.3)",
-} as const;
 
 /** Katalog laden; `null`, solange er unterwegs ist. Ohne Server kommt die Liste aus dem Launcher. */
 function useCatalog<T>(load: () => Promise<CosmeticsCatalog<T>>): CosmeticsCatalog<T> | null {
@@ -122,31 +114,20 @@ interface CardProps {
 
 function Card({ label, note, active, icon, snapshot, equipped = false, onHover, onPick }: CardProps) {
   const { t } = useTranslation();
-  const accent = useThemeStore((s) => s.accentColor);
   const image = useCosmeticSnapshot(snapshot);
   return (
-    <button
-      type="button"
-      onClick={onPick}
-      onMouseEnter={() => onHover(true)}
-      onMouseLeave={() => onHover(false)}
-      onFocus={() => onHover(true)}
-      onBlur={() => onHover(false)}
-      aria-pressed={active}
-      className={cn("relative flex flex-col items-center gap-2 p-3 text-center focus:outline-none", SHOP_CARD_CLASS)}
-      style={shopCardStyle(accent.value, active || equipped)}
+    <HangingItem
+      shape="disc"
+      label={label}
+      note={note}
+      active={active}
+      worn={equipped}
+      badge={equipped ? equippedBadge(t("salami.detail.equipped")) : undefined}
+      onHover={onHover}
+      onPick={onPick}
     >
-      {equipped && <span className="pointer-events-none absolute right-1.5 top-1.5 z-10">{equippedBadge(t("salami.detail.equipped"))}</span>}
-      <div className="flex h-[104px] w-full items-center justify-center" style={{ borderRadius: SHOP_WELL.borderRadius, ...SPOTLIGHT }}>
-        {image ? (
-          <img src={image} alt="" className="h-24 w-24" draggable={false} />
-        ) : (
-          <Icon icon={icon} className="h-8 w-8 text-white/40" />
-        )}
-      </div>
-      <span className="max-w-full truncate font-minecraft text-sm text-white">{label}</span>
-      {note && <span className="-mt-1 max-w-full truncate text-xs text-white/50">{note}</span>}
-    </button>
+      {image ? <img src={image} alt="" draggable={false} /> : <Icon icon={icon} />}
+    </HangingItem>
   );
 }
 
@@ -165,54 +146,25 @@ interface LayoutProps {
   children: ReactNode;
 }
 
-/** Links die Figur mit dem gezeigten Cosmetic, rechts alle zur Auswahl – wie auf der Cape-Seite. */
+/** Links die Stangen mit der Ware, rechts die Figur mit dem gezeigten Cosmetic – wie auf der Cape-Seite. */
 function Layout({ viewer, title, details, subtitle, above, offline = false, loading = false, icon, children }: LayoutProps) {
   const { t } = useTranslation();
-  const skin = useActiveSkinTexture();
   return (
-    <div className="flex h-full gap-6 overflow-hidden p-6">
-      <aside className="custom-scrollbar flex w-[280px] shrink-0 flex-col gap-3 overflow-y-auto">
-        <ShopPreviewCard
-          viewerStyle={SPOTLIGHT}
-          viewer={
-            <CosmeticsViewer
-              textureUrl={skin.textureUrl}
-              variant={skin.variant}
-              className="h-full w-full"
-              unsupportedFallback={
-                <div className="flex h-full items-center justify-center text-white/40">
-                  <Icon icon={icon} className="h-12 w-12" />
-                </div>
-              }
-              {...viewer}
-            />
-          }
-        >
-          <div className="font-minecraft text-xl leading-tight text-white">{title}</div>
-          {details}
-          <p className="mt-2 text-xs leading-relaxed text-white/55">{t("salami.cosmetics.preview_hint")}</p>
-        </ShopPreviewCard>
-      </aside>
-
-      <section className="flex-1 overflow-y-auto pr-2 custom-scrollbar">
-        <p className="text-sm text-white/70">{subtitle}</p>
-        {offline && (
-          <p
-            className="mt-3 flex items-start gap-2 border px-3 py-2 text-xs leading-relaxed text-white/65"
-            style={{ backgroundColor: SURFACE.base, borderColor: SURFACE.line, borderRadius: "var(--border-radius)" }}
-          >
-            <Icon icon="solar:cloud-cross-bold" className="mt-0.5 h-4 w-4 shrink-0" />
-            {t("salami.cosmetics.offline")}
-          </p>
-        )}
-        {!loading && above}
-        {loading ? (
-          <LoadingSpinner size="md" shadowDepth="none" message={t("salami.cosmetics.loading")} className="mt-10" />
-        ) : (
-          <div className="mt-5 grid grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-3">{children}</div>
-        )}
-      </section>
-    </div>
+    <ShopRoom viewer={viewer} title={title} details={details} icon={icon}>
+      <p className="schnitt-shop-note">{subtitle}</p>
+      {offline && (
+        <p className="schnitt-shop-note schnitt-shop-note--offline">
+          <Icon icon="solar:cloud-cross-bold" />
+          {t("salami.cosmetics.offline")}
+        </p>
+      )}
+      {!loading && above}
+      {loading ? (
+        <LoadingSpinner size="md" shadowDepth="none" message={t("salami.cosmetics.loading")} className="mt-10" />
+      ) : (
+        <ShopRail row={214}>{children}</ShopRail>
+      )}
+    </ShopRoom>
   );
 }
 
@@ -301,7 +253,6 @@ export function HatsSection() {
  */
 export function BuddiesSection() {
   const { t, i18n } = useTranslation();
-  const accent = useThemeStore((s) => s.accentColor);
   const catalog = useCatalog<CatalogBuddy>(getBuddyCatalog);
   const { shown, picked, setHovered, open, detail, closeDetail } = useShown(catalog?.items);
   const [place, setPlace] = useState<BuddyPlace>("shoulder");
@@ -313,28 +264,12 @@ export function BuddiesSection() {
   const skin = useSnapshotSkin();
   const name = (buddy: CatalogBuddy) => cosmeticName(buddy, i18n.language);
   const places = (
-    <div className="mt-4 flex flex-wrap items-center gap-2" role="group" aria-label={t("salami.cosmetics.buddies.places")}>
-      {BUDDY_PLACES.map((item) => {
-        const active = item === place;
-        return (
-          <button
-            key={item}
-            type="button"
-            aria-pressed={active}
-            onClick={() => setPlace(item)}
-            className={cn(
-              "h-8 px-3 font-minecraft text-xs transition-[filter,color] duration-150 focus:outline-none active:translate-y-px",
-              active ? "text-white hover:brightness-110" : "text-white/75 hover:text-white",
-            )}
-            style={{
-              backgroundColor: active ? accent.value : SURFACE.hover,
-              boxShadow: active ? kante(accent.value, 2) : KANTE_SOFT,
-            }}
-          >
-            {t(`salami.cosmetics.buddies.place.${item}`)}
-          </button>
-        );
-      })}
+    <div className="schnitt-switch schnitt-switch--wrap" role="group" aria-label={t("salami.cosmetics.buddies.places")}>
+      {BUDDY_PLACES.map((item) => (
+        <button key={item} type="button" aria-pressed={item === place} onClick={() => setPlace(item)}>
+          {t(`salami.cosmetics.buddies.place.${item}`)}
+        </button>
+      ))}
     </div>
   );
   const wornHere = (buddy: CatalogBuddy) => worn.buddy === buddy.id && worn.place === place;

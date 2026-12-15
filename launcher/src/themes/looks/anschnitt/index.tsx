@@ -3,6 +3,7 @@ import { AnschnittContentItem } from "./AnschnittContentItem";
 import { AnschnittNav } from "./AnschnittNav";
 import { AnschnittPlayView } from "./AnschnittPlayView";
 import { AnschnittProfileDetail } from "./AnschnittProfileDetail";
+import { GROUND_SLOT } from "./PageHead";
 import { Slice } from "./Slice";
 import "./texts";
 import "./look.css";
@@ -12,11 +13,19 @@ import "./dialogs.css";
 import "./settings.css";
 import "./pages.css";
 
-/** Roter Grund des ganzen Fensters: Startseite mit der großen Scheibe, sonst ragt eine kleinere oben rechts herein. */
+/** Wo die Scheibe liegt: Profile rechts, Skins links hinter der Figur, Shop rechts hinter der Figur, sonst in der Ecke. */
+const SLICE_PLACE: Record<string, string> = { "": "home", play: "home", profiles: "profiles", skins: "skins", capes: "shop" };
+
+/** Roter Grund des ganzen Fensters mit der Salamischeibe. */
 function AnschnittBackdrop({ activeTab }: LookBackdropProps) {
-  return <div className="schnitt-ground">
-      <Slice corner={activeTab !== "play" && activeTab !== ""} />
-    </div>;
+  return (
+    <div className="schnitt-ground">
+      <div className="schnitt-disc" data-place={SLICE_PLACE[activeTab] ?? "corner"}>
+        <Slice />
+        <div id={GROUND_SLOT} />
+      </div>
+    </div>
+  );
 }
 
 /**

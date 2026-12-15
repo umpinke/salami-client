@@ -27,7 +27,6 @@ import { useResolvedLoaderVersion } from "../../hooks/useResolvedLoaderVersion";
 import { loaderIconSrc } from "../../lib/loader-icons";
 import { SURFACE, hexAlpha, kopfband, mixHex } from "../ui/design-system";
 import { DeliLabel } from "../../themes/salami/SalamiStage";
-import { MiniSlice } from "../../themes/looks/anschnitt/MiniSlice";
 
 // Custom JSX component for tooltip content
 function StandardVersionTooltipContent() {
@@ -58,6 +57,9 @@ interface ProfileCardV2Props {
   onOpenFolder?: (profile: Profile) => void;
   layoutMode?: "list" | "grid" | "compact";
   variant?: "default" | "3d";
+  /** Speisekarte (Ansicht „grid“): diese Zeile ist aufgeklappt. */
+  selected?: boolean;
+  onSelect?: (profile: Profile) => void;
 }
 
 export function ProfileCardV2({
@@ -69,6 +71,8 @@ export function ProfileCardV2({
   onOpenFolder,
   layoutMode = "list",
   variant = "default",
+  selected = false,
+  onSelect,
 }: ProfileCardV2Props) {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -401,23 +405,27 @@ export function ProfileCardV2({
     setContextMenuPosition({ x, y });
   };
 
-  // Salami: jede Kachel ist eine kleine Startseite – großer Name, Creme-Knopf, rechts die eigene Scheibe
+  // Salami: Zeile der Speisekarte – der gewählte Name ist riesig und klappt Infos und Knöpfe auf
   if (layoutMode === "grid" && variant === "default") {
     const loaderLabel =
       profile.loader === "vanilla"
         ? "Vanilla"
         : `${(profile.loader ?? "").charAt(0).toUpperCase()}${(profile.loader ?? "").slice(1)}`;
+    const openProfile = () => {
+      if (onMods) onMods(profile);
+      else navigate(`/profilesv2/${profile.id}`);
+    };
+    const tool = (label: string, icon: string, onClick: (event: React.MouseEvent<HTMLButtonElement>) => void, pressed?: boolean) => (
+      <button type="button" title={label} aria-label={label} aria-pressed={pressed} onClick={onClick}>
+        <Icon icon={icon} />
+      </button>
+    );
     return (
       <div
-        data-layout="grid"
-        data-launching={isLaunching || undefined}
-        className="look-profile-card schnitt-profile-tile group"
-        onClick={(e) => {
-          const target = e.target as Element;
-          if (target.closest("button")) return;
-          if (onMods) onMods(profile);
-          else navigate(`/profilesv2/${profile.id}`);
-        }}
+        data-selected={selected || undefined}
+        className="look-profile-card schnitt-menu-row group"
+        onClick={() => onSelect?.(profile)}
+        onDoubleClick={openProfile}
         onContextMenu={(e) => {
           e.preventDefault();
           e.stopPropagation();
@@ -425,91 +433,82 @@ export function ProfileCardV2({
           openContextMenuAt(e.clientX - cardRect.left, e.clientY - cardRect.top);
         }}
       >
-        {/* Scheibe des Profils, rechts angeschnitten (eigene Ebene, damit das Menü nicht mit abgeschnitten wird) */}
-        <div className="schnitt-tile-art" aria-hidden="true">
-          {profile.banner ? (
-            <span className="schnitt-tile-image">
-              <ProfileIconV2 profile={profile} size="lg" className="h-full w-full" />
-            </span>
-          ) : (
-            <MiniSlice seed={profile.id} />
-          )}
-        </div>
-
-        <div className="schnitt-tile-tools">
-          <button
-            type="button"
-            onClick={(e) => { e.preventDefault(); e.stopPropagation(); togglePin(profile.id); }}
-            aria-pressed={pinned}
-            title={pinned ? t('profiles.card.unpin') : t('profiles.card.pin')}
-            data-action="pin"
-          >
-            <Icon icon={pinned ? "solar:pin-bold" : "solar:pin-bold-duotone"} />
-          </button>
-          <button
-            type="button"
-            ref={settingsButtonRef}
-            onClick={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              if (isContextMenuOpen) {
-                setIsContextMenuOpen(false);
-                setOpenContextMenuId(null);
-                return;
-              }
-              const buttonRect = e.currentTarget.getBoundingClientRect();
-              const cardRect = e.currentTarget.closest(".group")?.getBoundingClientRect();
-              if (cardRect) openContextMenuAt(buttonRect.right - cardRect.left - 200, buttonRect.bottom - cardRect.top + 4);
-            }}
-            title={t('profiles.profileOptions')}
-            aria-label={t('profiles.profileOptions')}
-            data-action="settings"
-          >
-            <Icon icon="solar:menu-dots-bold" />
-          </button>
-        </div>
-
-        <div className="schnitt-tile-body">
-          <h3 title={profile.name}>
-            <span dangerouslySetInnerHTML={{ __html: parseMotdToHtml(profile.name) }} />
-          </h3>
-          <p className="schnitt-tile-meta">
-            {t("schnitt.play.version", { version: profile.game_version, loader: loaderLabel })}
-            {profile.is_standard_version && (
-              <Tooltip content={<StandardVersionTooltipContent />}>
-                <span className="schnitt-tile-mark">
-                  <Icon icon="solar:star-bold" />
-                  Salami
-                </span>
-              </Tooltip>
-            )}
-          </p>
-          {preferredAccount && (
-            <p className="schnitt-tile-meta">
-              {preferredAccountAvatarUrl && (
-                <img src={preferredAccountAvatarUrl} alt="" className="h-4 w-4 rounded-sm" style={{ imageRendering: "pixelated" }} />
-              )}
-              {preferredAccount.username}
-            </p>
-          )}
-          <div className="schnitt-tile-foot">
-            <button
-              type="button"
-              className="schnitt-pill"
-              onClick={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                if (onPlay) onPlay(profile);
-                else handleLaunch();
-              }}
-              title={isLaunching ? t('profiles.stopPlaying') : t('profiles.startPlaying')}
-            >
-              {isLaunching && <Icon icon="solar:stop-bold" />}
-              {isLaunching ? t('profiles.stop') : t('profiles.play')}
+        <div className="schnitt-menu-line">
+          <h3 data-size={profile.name.length <= 8 ? "l" : profile.name.length <= 16 ? "m" : "s"}>
+            <button type="button" aria-expanded={selected} title={profile.name}>
+              <span dangerouslySetInnerHTML={{ __html: parseMotdToHtml(profile.name) }} />
             </button>
-            <span>{isLaunching ? (statusMessage || t('profiles.card.starting')) : formatLastPlayed(profile.last_played)}</span>
-          </div>
+          </h3>
+          {!selected && (
+            <span className="schnitt-menu-side">
+              {pinned && <Icon icon="solar:pin-bold" />}
+              {isLaunching ? (statusMessage || t('profiles.card.starting')) : profile.game_version}
+            </span>
+          )}
         </div>
+
+        {selected && (
+          <div className="schnitt-menu-open" onClick={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()}>
+            <p>
+              {t("schnitt.play.version", { version: profile.game_version, loader: loaderLabel })}
+              {profile.is_standard_version && (
+                <Tooltip content={<StandardVersionTooltipContent />}>
+                  <span className="schnitt-menu-mark">
+                    <Icon icon="solar:star-bold" />
+                    Salami
+                  </span>
+                </Tooltip>
+              )}
+            </p>
+            <p>
+              {isLaunching ? (statusMessage || t('profiles.card.starting')) : formatLastPlayed(profile.last_played)}
+              {preferredAccount && (
+                <span className="schnitt-menu-account">
+                  {preferredAccountAvatarUrl && (
+                    <img src={preferredAccountAvatarUrl} alt="" className="h-4 w-4 rounded-sm" style={{ imageRendering: "pixelated" }} />
+                  )}
+                  {preferredAccount.username}
+                </span>
+              )}
+            </p>
+            <div className="schnitt-menu-actions">
+              <button
+                type="button"
+                className="schnitt-pill schnitt-pill--lg"
+                onClick={() => (onPlay ? onPlay(profile) : handleLaunch())}
+                title={isLaunching ? t('profiles.stopPlaying') : t('profiles.startPlaying')}
+              >
+                {isLaunching && <Icon icon="solar:stop-bold" />}
+                {isLaunching ? t('profiles.stop') : t('profiles.play')}
+              </button>
+              <button type="button" className="schnitt-pill schnitt-pill--lg schnitt-pill--dark" onClick={openProfile}>
+                {t("schnitt.profiles.open")}
+              </button>
+              <span className="schnitt-tools">
+                {tool(pinned ? t('profiles.card.unpin') : t('profiles.card.pin'), pinned ? "solar:pin-bold" : "solar:pin-bold-duotone", () => togglePin(profile.id), pinned)}
+                {tool(t('profiles.editProfile'), "solar:settings-bold", () => openModal(profile))}
+                <button
+                  type="button"
+                  ref={settingsButtonRef}
+                  onClick={(e) => {
+                    if (isContextMenuOpen) {
+                      setIsContextMenuOpen(false);
+                      setOpenContextMenuId(null);
+                      return;
+                    }
+                    const buttonRect = e.currentTarget.getBoundingClientRect();
+                    const cardRect = e.currentTarget.closest(".group")?.getBoundingClientRect();
+                    if (cardRect) openContextMenuAt(buttonRect.right - cardRect.left - 200, buttonRect.bottom - cardRect.top + 4);
+                  }}
+                  title={t('profiles.profileOptions')}
+                  aria-label={t('profiles.profileOptions')}
+                >
+                  <Icon icon="solar:menu-dots-bold" />
+                </button>
+              </span>
+            </div>
+          </div>
+        )}
 
         <SettingsContextMenu
           profile={profile}

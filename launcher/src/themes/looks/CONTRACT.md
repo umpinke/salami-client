@@ -9,6 +9,10 @@ Dialoge. Die Hauptaktion ist immer die Creme-Pille (`schnitt-pill`). Hauptseiten
 Überschrift von `PageHead` in `AppLayout`, der gemeinsame Seitenrand heißt `--rand` (`pages.css`). Beim
 Wechsel des Reiters rollt eine Scheibe durchs Fenster (`SliceRoll.tsx`); bei „Bewegung reduzieren“ nicht.
 
+Eigener Aufbau: Profile = Speisekarte (gewählte Zeile aufgeklappt, Scheibe dreht mit), Skins = Umkleide,
+Shop = Ware an goldenen Stangen (`ShopRail`/`HangingItem`, feste Reihenhöhe `row`). Lage der Scheibe je Seite:
+`SLICE_PLACE` in `index.tsx` + `.schnitt-disc[data-place]`; Suche und Knöpfe dort per `HeadSlot` neben der Überschrift.
+
 ## Was ein Look liefert (`themes/looks/<id>/`)
 
 - `index.tsx` exportiert `look: LookDefinition`:

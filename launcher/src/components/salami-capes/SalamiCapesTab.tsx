@@ -3,8 +3,6 @@ import { useTranslation } from "react-i18next";
 import { Icon } from "@iconify/react";
 import { toast } from "react-hot-toast";
 import { open, ask } from "@tauri-apps/plugin-dialog";
-import { cn } from "../../lib/utils";
-import { useThemeStore } from "../../store/useThemeStore";
 import {
   BUILTIN_PREFIX,
   adoptGalleryCape,
@@ -23,7 +21,6 @@ import {
   type SalamiCapeReview,
   type SalamiGalleryCape,
 } from "../../services/salami-cape-service";
-import { Cape3D } from "./Cape3D";
 import { CosmeticDetail, type DetailAction } from "../cosmetics/CosmeticDetail";
 import { CapeFace } from "./CapeFace";
 import { CapeEditor, type CapeEditorTarget } from "./CapeEditor";
@@ -38,7 +35,7 @@ import { EmptyState } from "../ui/EmptyState";
 import { LoadingSpinner } from "../ui/LoadingSpinner";
 import { SURFACE } from "../ui/design-system";
 import { DeliLabel } from "../../themes/salami/SalamiStage";
-import { SHOP_CARD_CLASS, SHOP_WELL, ShopHeading, ShopPreviewCard, shopCardStyle } from "./shop-style";
+import { HangingItem, ShopHeading, ShopRail, ShopRoom } from "./shop-style";
 
 /** Nummern der Cape-Regeln in i18n.ts (`salami.capes.rules.<n>`), wie in server/capes/README.md. */
 const RULES = [1, 2, 3, 4, 5, 6] as const;
@@ -87,6 +84,9 @@ const GALLERY_PREFIX = "gallery:";
 /** So viele Galerie-Capes auf einmal – die Bilder kommen einzeln vom Cape-Server. */
 const GALLERY_PAGE = 24;
 
+/** Breite eines Capes an der Stange; die Höhe folgt aus 10:16. */
+const CAPE_WIDTH = 104;
+
 interface CardOptions {
   extra?: React.ReactNode;
   /** Statt die Auswahl zu setzen (z. B. Galerie-Cape erst holen). */
@@ -105,7 +105,6 @@ type Reviews = Record<string, SalamiCapeReview>;
 export function SalamiCapesTab() {
   const { t, i18n } = useTranslation();
   const { confirm, confirmDialog } = useConfirmDialog();
-  const accent = useThemeStore((s) => s.accentColor);
   const [overview, setOverview] = useState<SalamiCapeOverview | null>(null);
   const [hovered, setHovered] = useState<string | null>(null);
   /** Karte, deren große Ansicht offen ist: Auswahl wie bei `selected`, dazu was „Ausrüsten“ tut. */
@@ -118,6 +117,7 @@ export function SalamiCapesTab() {
     window.addEventListener(REWARDS_CHANGED, load);
     return () => window.removeEventListener(REWARDS_CHANGED, load);
   }, []);
+  const [back, setBack] = useState<"cape" | "elytra">("cape");
   const [renaming, setRenaming] = useState<{ id: string; name: string } | null>(null);
   const [editor, setEditor] = useState<CapeEditorTarget | null>(null);
   /** Prüfstatus vom Cape-Server; `undefined` = lädt, `null` = Server aus oder nicht erreichbar. */
@@ -405,44 +405,29 @@ export function SalamiCapesTab() {
   ) => {
     const isSelected = selected === selection;
     return (
-      <div
+      <HangingItem
         key={key}
-        onMouseEnter={() => setHovered(selection)}
-        onMouseLeave={() => setHovered(null)}
-        className={cn("group relative flex flex-col items-center gap-2 p-3", SHOP_CARD_CLASS)}
-        style={shopCardStyle(accent.value, isSelected)}
-      >
-        <button
-          type="button"
-          onClick={
-            selection === null
-              ? () => void choose(null)
-              : () => setDetail({ selection, equip: onPick ?? (() => void choose(selection)), lockedHint })
-          }
-          className="flex w-full flex-col items-center gap-2 focus:outline-none"
-          aria-pressed={isSelected}
-        >
-          <div
-            className={cn("flex h-[120px] w-full items-center justify-center", locked && "opacity-45 grayscale")}
-            style={SHOP_WELL}
-          >
-            {image ? (
-              <CapeFace src={image} width={70} />
-            ) : (
-              <Icon icon={placeholder} className="h-8 w-8 text-white/40" />
-            )}
-          </div>
-          <span className="max-w-full truncate font-minecraft text-sm text-white">{label}</span>
-        </button>
-        {isSelected && (
-          <span className="pointer-events-none absolute right-1.5 top-1.5">
+        shape="cape"
+        label={label}
+        worn={isSelected}
+        locked={locked}
+        badge={
+          isSelected ? (
             <DeliLabel size="sm" tone="red">
               {t("salami.capes.selected")}
             </DeliLabel>
-          </span>
-        )}
-        {extra}
-      </div>
+          ) : undefined
+        }
+        onHover={(inside) => setHovered(inside ? selection : null)}
+        onPick={
+          selection === null
+            ? () => void choose(null)
+            : () => setDetail({ selection, equip: onPick ?? (() => void choose(selection)), lockedHint })
+        }
+        extra={extra}
+      >
+        {image ? <CapeFace src={image} width={CAPE_WIDTH} /> : <Icon icon={placeholder} />}
+      </HangingItem>
     );
   };
 
@@ -467,7 +452,7 @@ export function SalamiCapesTab() {
         />
       </form>
     ) : (
-      <div className="flex gap-1 opacity-70 transition-opacity group-hover:opacity-100">
+      <div className="schnitt-tools schnitt-tools--sm">
         {[
           { icon: "solar:pen-bold", label: t("salami.capes.edit"), onClick: () => setEditor({ cape }) },
           { icon: "solar:text-field-bold", label: t("salami.capes.rename"), onClick: () => setRenaming({ id: cape.id, name: cape.name }) },
@@ -479,8 +464,6 @@ export function SalamiCapesTab() {
             title={action.label}
             aria-label={action.label}
             onClick={action.onClick}
-            className="p-1.5 text-white/70 transition-colors duration-150 hover:text-white"
-            style={{ backgroundColor: SURFACE.hover, boxShadow: "0 1px 0 rgba(0, 0, 0, 0.32)" }}
           >
             <Icon icon={action.icon} className="h-4 w-4" />
           </button>
@@ -529,7 +512,36 @@ export function SalamiCapesTab() {
       ];
 
   return (
-    <div className="flex h-full gap-6 overflow-hidden p-6">
+    <ShopRoom
+      viewer={{ cape: previewImage, back }}
+      title={nameOf(previewSelection)}
+      badge={
+        previewSelection === selected ? (
+          <DeliLabel size="sm" tone="red">
+            {t("salami.capes.selected")}
+          </DeliLabel>
+        ) : undefined
+      }
+      details={
+        previewSelection?.startsWith(GALLERY_PREFIX) ? (
+          <p>{t("salami.capes.gallery.preview_hint")}</p>
+        ) : previewCape && reviews !== undefined ? (
+          <p>{reviewOf(previewCape) ? reviewHint(reviewOf(previewCape)!) : t("salami.capes.review.unknown_hint")}</p>
+        ) : undefined
+      }
+      switcher={
+        previewImage ? (
+          <div className="schnitt-switch">
+            {(["cape", "elytra"] as const).map((item) => (
+              <button key={item} type="button" aria-pressed={back === item} onClick={() => setBack(item)}>
+                {t(`salami.capes.preview.${item}`)}
+              </button>
+            ))}
+          </div>
+        ) : undefined
+      }
+      icon="solar:hanger-2-bold"
+    >
       {detail && (
         <CosmeticDetail
           title={nameOf(detailSelection)}
@@ -560,65 +572,9 @@ export function SalamiCapesTab() {
           <p className="mt-2 text-xs leading-relaxed text-white/55">{t("salami.detail.live_hint")}</p>
         </CosmeticDetail>
       )}
-      <aside className="custom-scrollbar flex w-[280px] shrink-0 flex-col gap-3 overflow-y-auto">
-        <ShopPreviewCard
-          viewerStyle={{ backgroundColor: "rgba(0, 0, 0, 0.28)" }}
-          viewer={
-            previewImage ? (
-              <Cape3D src={previewImage} className="h-full w-full" />
-            ) : (
-              <div className="flex h-full items-center justify-center text-white/40">
-                <Icon icon="solar:forbidden-circle-bold" className="h-12 w-12" />
-              </div>
-            )
-          }
-        >
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="font-minecraft text-xl leading-tight text-white">{nameOf(previewSelection)}</span>
-            {previewSelection === selected && (
-              <DeliLabel size="sm" tone="red">
-                {t("salami.capes.selected")}
-              </DeliLabel>
-            )}
-          </div>
-          {previewSelection?.startsWith(GALLERY_PREFIX) && (
-            <p className="mt-2 text-xs leading-relaxed text-white/70">{t("salami.capes.gallery.preview_hint")}</p>
-          )}
-          {previewCape && reviews !== undefined && (
-            <div className="mt-2 flex flex-col items-start gap-1.5">
-              {reviewBadge(previewCape)}
-              <p className="text-xs leading-relaxed text-white/70">
-                {reviewOf(previewCape) ? reviewHint(reviewOf(previewCape)!) : t("salami.capes.review.unknown_hint")}
-              </p>
-            </div>
-          )}
-          <p className="mt-2 text-xs leading-relaxed text-white/55">{t("salami.capes.preview_hint")}</p>
-        </ShopPreviewCard>
-      </aside>
-
-      <section className="flex-1 overflow-y-auto pr-2 custom-scrollbar">
-        <p className="text-sm text-white/70">{t("salami.capes.subtitle")}</p>
-        <div className="mt-4 flex flex-wrap gap-2">
-          {actionButton("solar:pen-new-square-bold", t("salami.capes.create"), () => void handleCreate(), true)}
-          {actionButton("solar:gallery-add-bold", t("salami.capes.import"), () => void handleImport())}
-          {actionButton("solar:download-minimalistic-bold", t("salami.capes.template"), () => void handleTemplate())}
-        </div>
-        <details
-          className="mt-4 border px-4 py-3 text-sm text-white/75"
-          style={{ backgroundColor: SURFACE.base, borderColor: SURFACE.line, borderRadius: "var(--border-radius)" }}
-        >
-          <summary className="cursor-pointer select-none font-minecraft text-white">{t("salami.capes.rules.title")}</summary>
-          <p className="mt-2">{t("salami.capes.rules.intro")}</p>
-          <ul className="mt-1 list-disc space-y-1 pl-5">
-            {RULES.map((n) => (
-              <li key={n}>{t(`salami.capes.rules.${n}`)}</li>
-            ))}
-          </ul>
-          <p className="mt-2 text-xs leading-relaxed text-white/55">{t("salami.capes.rules.outro")}</p>
-        </details>
-
-        <ShopHeading className="mb-3 mt-7">{t("salami.capes.builtin")}</ShopHeading>
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-3">
+        <ShopHeading>{t("salami.capes.builtin")}</ShopHeading>
+        <ShopRail row={264}>
+          {card("none", null, null, t("salami.capes.none"))}
           {(overview?.builtin ?? []).map((name) =>
             capeLocked(rewards, name)
               ? card(name, `${BUILTIN_PREFIX}${name}`, builtinCapeImage(name), t(`salami.capes.${name}`), {
@@ -635,13 +591,23 @@ export function SalamiCapesTab() {
                 })
               : card(name, `${BUILTIN_PREFIX}${name}`, builtinCapeImage(name), t(`salami.capes.${name}`)),
           )}
-          {card("none", null, null, t("salami.capes.none"))}
-        </div>
+        </ShopRail>
 
-        <ShopHeading className="mb-3 mt-7">{t("salami.capes.own")}</ShopHeading>
-        {overview && overview.capes.length > 0 ? (
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-3">
-            {overview.capes.map((cape) =>
+        <ShopHeading
+          actions={
+            <>
+              <button type="button" onClick={() => void handleImport()}>{t("salami.capes.import")}</button>
+              <button type="button" onClick={() => void handleTemplate()}>{t("salami.capes.template")}</button>
+            </>
+          }
+        >
+          {t("salami.capes.own")}
+        </ShopHeading>
+        <ShopRail row={overview && overview.capes.length > 0 ? 312 : 248}>
+          <HangingItem shape="cape" label={t("salami.capes.create")} onPick={() => void handleCreate()}>
+            <Icon icon="solar:add-circle-bold" />
+          </HangingItem>
+            {(overview?.capes ?? []).map((cape) =>
               card(cape.id, cape.id, cape.image, cape.name, {
                 onPick: () => pickOwn(cape),
                 locked: reviews !== undefined && reviewOf(cape)?.state !== "approved",
@@ -653,23 +619,20 @@ export function SalamiCapesTab() {
                 ),
               }),
             )}
-          </div>
-        ) : (
-          <div
-            className="border border-dashed p-5 text-sm text-white/75"
-            style={{ borderColor: SURFACE.lineStrong, borderRadius: "var(--border-radius)" }}
-          >
-            <div className="mb-2 font-minecraft text-white">{t("salami.capes.empty_title")}</div>
-            <ol className="list-decimal space-y-1 pl-5">
-              <li>{t("salami.capes.empty_step1")}</li>
-              <li>{t("salami.capes.empty_step2")}</li>
-              <li>{t("salami.capes.empty_step3")}</li>
-            </ol>
-          </div>
-        )}
+        </ShopRail>
+        <details className="schnitt-shop-rules">
+          <summary>{t("salami.capes.rules.title")}</summary>
+          <p>{t("salami.capes.rules.intro")}</p>
+          <ul>
+            {RULES.map((n) => (
+              <li key={n}>{t(`salami.capes.rules.${n}`)}</li>
+            ))}
+          </ul>
+          <p>{t("salami.capes.rules.outro")}</p>
+        </details>
 
-        <ShopHeading className="mt-7">{t("salami.capes.gallery.title")}</ShopHeading>
-        <p className="mb-3 mt-1 text-xs leading-relaxed text-white/55">{t("salami.capes.gallery.subtitle")}</p>
+        <ShopHeading>{t("salami.capes.gallery.title")}</ShopHeading>
+        <p className="schnitt-shop-note">{t("salami.capes.gallery.subtitle")}</p>
         {gallery === null ? (
           <LoadingSpinner size="sm" shadowDepth="none" message={t("salami.capes.gallery.loading")} className="items-start py-4" />
         ) : gallery === "error" ? (
@@ -684,7 +647,7 @@ export function SalamiCapesTab() {
           <EmptyState icon="solar:gallery-bold" message={t("salami.capes.gallery.empty")} compact fullHeight={false} />
         ) : (
           <>
-            <div className="grid grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-3">
+            <ShopRail row={288}>
               {visibleGallery.map((entry) => {
                 const own = ownByShareId.get(entry.id);
                 const image = own?.image ?? galleryImages[entry.id];
@@ -734,7 +697,7 @@ export function SalamiCapesTab() {
                   },
                 );
               })}
-            </div>
+            </ShopRail>
             {galleryList.length > galleryShown && (
               <div className="mt-3">
                 {actionButton(
@@ -746,7 +709,6 @@ export function SalamiCapesTab() {
             )}
           </>
         )}
-      </section>
 
       {editor && (
         <CapeEditor
@@ -769,6 +731,6 @@ export function SalamiCapesTab() {
         />
       )}
       {confirmDialog}
-    </div>
+    </ShopRoom>
   );
 }
