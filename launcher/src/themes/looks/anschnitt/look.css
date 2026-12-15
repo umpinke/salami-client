@@ -269,16 +269,37 @@ html:root[data-look="anschnitt"] .look-shell::after {
   }
 }
 
-/* Zurück/Vor-Pfeile nur, wo neben den Reitern Platz ist (mit „Clips“ unter Windows sind es acht) */
-@media (max-width: 1240px) {
+/* Zurück/Vor-Pfeile nur, wo neben den Reitern Platz ist */
+@media (max-width: 1560px) {
   :root[data-look="anschnitt"] .look-topbar > div:first-child > div {
     display: none;
   }
 }
 
-@media (max-width: 1420px) {
-  :root[data-look="anschnitt"] .look-topbar:has(.schnitt-nav-item:nth-child(8)) > div:first-child > div {
-    display: none;
+@media (min-width: 1241px) and (max-width: 1320px) {
+  :root[data-look="anschnitt"] .schnitt-nav {
+    gap: 18px;
+  }
+}
+
+/* Acht Reiter samt langer Salami-Namen („Wurstsorten“) müssen neben die rechte Leiste passen */
+@media (max-width: 1560px) {
+  :root[data-look="anschnitt"] .schnitt-nav:has(.schnitt-nav-item:nth-child(8)) {
+    gap: 16px;
+  }
+
+  :root[data-look="anschnitt"] .schnitt-nav:has(.schnitt-nav-item:nth-child(8)) .schnitt-nav-item {
+    font-size: 14.5px;
+  }
+}
+
+@media (max-width: 1240px) {
+  :root[data-look="anschnitt"] .schnitt-nav:has(.schnitt-nav-item:nth-child(8)) {
+    gap: 8px;
+  }
+
+  :root[data-look="anschnitt"] .schnitt-nav:has(.schnitt-nav-item:nth-child(8)) .schnitt-nav-item {
+    font-size: 12.5px;
   }
 }
 

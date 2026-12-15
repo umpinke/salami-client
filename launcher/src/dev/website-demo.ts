@@ -449,7 +449,7 @@ mockIPC(
       case "get_accounts":
         return [sampleAccount];
       case "get_active_skin":
-        return { uuid: sampleAccount.id, base64_data: await getSteveBase64(), variant: "classic", source: "demo", updated_at: now };
+        return { uuid: sampleAccount.id, base64_data: await getSteveBase64(), variant: "slim", source: "demo", updated_at: now };
       case "get_all_skins":
         return [{ id: "steve", name: "Steve", base64_data: await getSteveBase64(), variant: "classic", added_at: now }];
       case "get_face_avatar":
