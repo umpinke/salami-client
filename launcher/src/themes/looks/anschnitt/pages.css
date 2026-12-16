@@ -34,8 +34,8 @@
 :root[data-look="anschnitt"] .look-content .schnitt-head h1 {
   margin: 0 0 0 -0.045em;
   background: none;
-  color: #fff1e2;
-  -webkit-text-fill-color: #fff1e2;
+  color: var(--schnitt-aktion);
+  -webkit-text-fill-color: var(--schnitt-aktion);
   font-size: clamp(52px, 6vw, 92px);
   font-stretch: 118%;
   font-weight: 900;
@@ -148,7 +148,7 @@ html:root[data-look="anschnitt"] .look-mod-row:hover {
 }
 
 :root[data-look="anschnitt"] .look-mod-row p {
-  color: #ffe0cc !important;
+  color: #e8c8b3 !important;
   font-size: 14px;
 }
 
@@ -262,7 +262,7 @@ html:root[data-look="anschnitt"] .look-mod-row:hover {
   padding-bottom: 24px;
   overflow-y: auto;
   scrollbar-width: none;
-  color: #ffe0cc;
+  color: #e8c8b3;
   font-size: 15px;
   line-height: 1.5;
 }
@@ -275,7 +275,7 @@ html:root[data-look="anschnitt"] .look-mod-row:hover {
 
 :root[data-look="anschnitt"] .schnitt-level h2 {
   margin: 0;
-  color: #fff1e2;
+  color: var(--schnitt-aktion);
   font-size: 40px;
   font-weight: 900;
   letter-spacing: -0.04em;
@@ -325,7 +325,7 @@ html:root[data-look="anschnitt"] .look-mod-row:hover {
 
 :root[data-look="anschnitt"] .schnitt-quest-head h2 {
   margin: 0;
-  color: #fff1e2;
+  color: var(--schnitt-aktion);
   font-size: 28px;
   font-weight: 900;
   letter-spacing: -0.03em;
@@ -372,7 +372,7 @@ html:root[data-look="anschnitt"] .look-mod-row:hover {
 
 :root[data-look="anschnitt"] .schnitt-quest-text p {
   margin: 1px 0 0;
-  color: #ffe0cc;
+  color: #e8c8b3;
   font-size: 14px;
   line-height: 1.4;
 }
@@ -383,7 +383,7 @@ html:root[data-look="anschnitt"] .look-mod-row:hover {
 
 :root[data-look="anschnitt"] .schnitt-quest-progress {
   max-width: 150px;
-  color: #ffe0cc;
+  color: #e8c8b3;
   font-size: 14px;
   font-variant-numeric: tabular-nums;
   text-align: right;
@@ -396,7 +396,7 @@ html:root[data-look="anschnitt"] .look-mod-row:hover {
 }
 
 :root[data-look="anschnitt"] .schnitt-quest-end b {
-  color: #fff1e2;
+  color: var(--schnitt-aktion);
   font-size: 20px;
   font-weight: 800;
 }
@@ -409,7 +409,7 @@ html:root[data-look="anschnitt"] .look-mod-row:hover {
 
 :root[data-look="anschnitt"] .look-content .schnitt-profile-title h1 {
   background: none;
-  color: #fff1e2;
+  color: var(--schnitt-aktion);
   -webkit-text-fill-color: currentColor;
   font-size: clamp(34px, 4vw, 60px);
   font-stretch: 116%;
@@ -542,7 +542,7 @@ html:root[data-look="anschnitt"] body .look-profile-card[class*="transition"] .l
 /* ───────────── Einstellungen und Dialoge ───────────── */
 
 :root[data-look="anschnitt"] .look-modal h2.text-lg {
-  color: #fff1e2;
+  color: var(--schnitt-aktion);
   font-size: 30px;
   font-stretch: 114%;
   font-weight: 900;
@@ -621,7 +621,7 @@ html:root[data-look="anschnitt"] .look-settings-tab[data-active]::before {
 
 :root[data-look="anschnitt"] .schnitt-pill--dark {
   background: var(--schnitt-rind);
-  color: #fff1e2;
+  color: var(--schnitt-aktion);
   font-size: 16px;
   box-shadow: none;
 }
@@ -643,7 +643,7 @@ html:root[data-look="anschnitt"] .look-settings-tab[data-active]::before {
   height: 44px;
   border-radius: 50% !important;
   background: var(--schnitt-rind);
-  color: #ffe0cc;
+  color: #e8c8b3;
   font-size: 20px;
 }
 
@@ -678,7 +678,7 @@ html:root[data-look="anschnitt"] .look-settings-tab[data-active]::before {
   height: 30px;
   padding: 0 14px;
   border-radius: 999px !important;
-  color: #ffe0cc;
+  color: #e8c8b3;
   font-size: 14px;
   font-weight: 700;
 }
@@ -734,7 +734,7 @@ html:root[data-look="anschnitt"] .look-settings-tab[data-active]::before {
 }
 
 :root[data-look="anschnitt"] .schnitt-menu-row:not([data-selected]):hover h3 {
-  color: #fff1e2;
+  color: var(--schnitt-aktion);
   transform: translateX(8px);
 }
 
@@ -746,7 +746,7 @@ html:root[data-look="anschnitt"] .look-settings-tab[data-active]::before {
 
 :root[data-look="anschnitt"] .schnitt-menu-row[data-selected] h3 {
   margin-left: -0.045em;
-  color: #fff1e2;
+  color: var(--schnitt-aktion);
   font-size: clamp(48px, 5.6vw, 92px);
   font-stretch: 118%;
   letter-spacing: -0.05em;
@@ -778,7 +778,7 @@ html:root[data-look="anschnitt"] .look-settings-tab[data-active]::before {
   align-items: center;
   gap: 12px;
   margin: 0;
-  color: #ffe0cc;
+  color: #e8c8b3;
   font-size: 18px;
   font-weight: 500;
   line-height: 1.55;
@@ -848,7 +848,7 @@ html:root[data-look="anschnitt"] .look-settings-tab[data-active]::before {
   display: -webkit-box;
   margin: 0 0 8px -0.04em;
   overflow: hidden;
-  color: #fff1e2;
+  color: var(--schnitt-aktion);
   font-size: clamp(52px, 6.4vw, 104px);
   font-stretch: 118%;
   font-weight: 900;
@@ -866,7 +866,7 @@ html:root[data-look="anschnitt"] .look-settings-tab[data-active]::before {
 :root[data-look="anschnitt"] .schnitt-wardrobe-info p,
 :root[data-look="anschnitt"] .schnitt-wardrobe-empty {
   margin: 0;
-  color: #ffe0cc;
+  color: #e8c8b3;
   font-size: 18px;
   font-weight: 500;
 }
@@ -899,7 +899,7 @@ html:root[data-look="anschnitt"] .look-settings-tab[data-active]::before {
   align-items: center;
   gap: 6px;
   min-width: 0;
-  color: #ffe0cc;
+  color: #e8c8b3;
 }
 
 :root[data-look="anschnitt"] .schnitt-skin-figure {
@@ -942,7 +942,7 @@ html:root[data-look="anschnitt"] .look-settings-tab[data-active]::before {
 
 :root[data-look="anschnitt"] .schnitt-skin-thumb[aria-pressed="true"] .schnitt-skin-name {
   border-bottom-color: var(--schnitt-gold);
-  color: #fff1e2;
+  color: var(--schnitt-aktion);
 }
 
 :root[data-look="anschnitt"] .schnitt-skin-thumb--add .schnitt-skin-figure > svg {
@@ -967,7 +967,7 @@ html:root[data-look="anschnitt"] .look-settings-tab[data-active]::before {
   height: 38px;
   padding: 0 20px;
   border-radius: 999px !important;
-  color: #ffe0cc;
+  color: #e8c8b3;
   font-size: 16px;
   font-weight: 700;
 }
@@ -1011,7 +1011,7 @@ html:root[data-look="anschnitt"] .look-settings-tab[data-active]::before {
 
 :root[data-look="anschnitt"] .schnitt-shop-heading h3 {
   margin: 0;
-  color: #fff1e2;
+  color: var(--schnitt-aktion);
   font-size: 26px;
   font-stretch: 112%;
   font-weight: 900;
@@ -1019,7 +1019,7 @@ html:root[data-look="anschnitt"] .look-settings-tab[data-active]::before {
 }
 
 :root[data-look="anschnitt"] .schnitt-shop-heading button {
-  color: #ffe0cc;
+  color: #e8c8b3;
   font-size: 15px;
   font-weight: 600;
   text-decoration: underline;
@@ -1034,7 +1034,7 @@ html:root[data-look="anschnitt"] .look-settings-tab[data-active]::before {
 :root[data-look="anschnitt"] .schnitt-shop-note {
   max-width: 640px;
   margin: 0 0 16px;
-  color: #ffe0cc;
+  color: #e8c8b3;
   font-size: 15px;
   line-height: 1.5;
 }
@@ -1091,14 +1091,14 @@ html:root[data-look="anschnitt"] .look-settings-tab[data-active]::before {
   left: 50%;
   width: 2px;
   height: 26px;
-  background: #fff1e2;
+  background: var(--schnitt-aktion);
   content: "";
 }
 
 :root[data-look="anschnitt"] .schnitt-ware[data-shape="cape"] .schnitt-ware-hang::before {
   left: 12px;
   width: calc(100% - 24px);
-  border: solid #fff1e2;
+  border: solid var(--schnitt-aktion);
   border-width: 0 2px;
   background: none;
 }
@@ -1167,7 +1167,7 @@ html:root[data-look="anschnitt"] .look-settings-tab[data-active]::before {
   max-width: 100%;
   margin-top: 13px;
   overflow: hidden;
-  color: #fff1e2;
+  color: var(--schnitt-aktion);
   font-size: 15px;
   font-weight: 700;
   text-overflow: ellipsis;
@@ -1188,13 +1188,13 @@ html:root[data-look="anschnitt"] .look-settings-tab[data-active]::before {
 }
 
 :root[data-look="anschnitt"] .schnitt-shop-rules {
-  color: #ffe0cc;
+  color: #e8c8b3;
   font-size: 14px;
   line-height: 1.6;
 }
 
 :root[data-look="anschnitt"] .schnitt-shop-rules summary {
-  color: #fff1e2;
+  color: var(--schnitt-aktion);
   font-size: 15px;
   font-weight: 700;
   cursor: pointer;
@@ -1224,7 +1224,7 @@ html:root[data-look="anschnitt"] .look-settings-tab[data-active]::before {
   padding: 14px 18px 16px;
   border-radius: 20px;
   background: var(--schnitt-bar);
-  color: #ffe0cc;
+  color: #e8c8b3;
   font-size: 14px;
   line-height: 1.45;
 }
@@ -1235,7 +1235,7 @@ html:root[data-look="anschnitt"] .look-settings-tab[data-active]::before {
   align-items: center;
   gap: 10px;
   margin: 0;
-  color: #fff1e2;
+  color: var(--schnitt-aktion);
   font-size: 24px;
   font-weight: 900;
   letter-spacing: -0.03em;
@@ -1246,7 +1246,7 @@ html:root[data-look="anschnitt"] .look-settings-tab[data-active]::before {
 }
 
 :root[data-look="anschnitt"] .schnitt-shop-tag p {
-  color: #ffe0cc;
+  color: #e8c8b3;
   font-size: 13px;
 }
 

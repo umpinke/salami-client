@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { BRAND } from "../../config/salami";
-import { Virtuoso } from "react-virtuoso";
+import { Virtuoso, type VirtuosoHandle } from "react-virtuoso";
 import type { Profile } from "../../types/profile";
 import { useProfileStore } from "../../store/profile-store";
 import { LoadingState } from "../ui/LoadingState";
@@ -10,6 +10,7 @@ import { EmptyState } from "../ui/EmptyState";
 import { Button } from "../ui/buttons/Button";
 
 import { GroundSlot, HeadSlot, placeProfileSlice, turnSlice } from "../../themes/looks/anschnitt/PageHead";
+import { useWheelStep } from "../../themes/looks/anschnitt/useWheelStep";
 import { ProfileIconV2 } from "../profiles/ProfileIconV2";
 import { ProfileCardV2 } from "../profiles/ProfileCardV2";
 import { toast } from "react-hot-toast";
@@ -360,12 +361,34 @@ export function ProfilesTabV2() {
   // Speisekarte: ein Profil ist aufgeklappt, die Scheibe rechts dreht sich beim Wechsel mit
   const menu = layoutMode === "grid";
   const [pickedId, setPickedId] = useState<string | null>(null);
-  const picked = sortedProfiles.find((profile) => profile.id === pickedId) ?? sortedProfiles[0] ?? null;
-  const pickedIndex = picked ? sortedProfiles.indexOf(picked) : 0;
+  // Reihenfolge wie auf dem Bildschirm (mit Versionsfilter sind die Zeilen nach Version gruppiert)
+  const shownProfiles = useMemo(
+    () => virtualRows.flatMap((row) => (row.type === "cards" ? row.profiles : [])),
+    [virtualRows],
+  );
+  const picked = shownProfiles.find((profile) => profile.id === pickedId) ?? shownProfiles[0] ?? null;
+  const pickedIndex = picked ? shownProfiles.indexOf(picked) : 0;
   useEffect(() => {
     placeProfileSlice(menu);
     turnSlice(menu ? pickedIndex * -38 : 0);
   }, [menu, pickedIndex]);
+
+  // Mausrad wählt das nächste/vorige Profil; die gewählte Zeile bleibt in der Mitte der Liste
+  const listRef = useRef<VirtuosoHandle>(null);
+  const wheelArea = useWheelStep(menu, (direction) => {
+    const next = shownProfiles[pickedIndex + direction];
+    if (next) setPickedId(next.id);
+  });
+  useEffect(() => {
+    if (!menu || !pickedId) return;
+    const index = virtualRows.findIndex(
+      (row) => row.type === "cards" && row.profiles.some((profile) => profile.id === pickedId),
+    );
+    if (index < 0) return;
+    // erst nach dem Aufklappen: dann kennt die Liste die neue Höhe der Zeile
+    const timer = setTimeout(() => listRef.current?.scrollToIndex({ index, align: "center", behavior: "smooth" }), 60);
+    return () => clearTimeout(timer);
+  }, [menu, pickedId]);
 
   if (loading) {
     return <LoadingState message={t('profiles.loadingProfiles')} />;
@@ -400,7 +423,7 @@ export function ProfilesTabV2() {
   }
 
   return (
-    <div className={`h-full flex flex-col overflow-hidden p-4 relative ${menu ? "schnitt-menu" : ""}`}>
+    <div ref={wheelArea} className={`h-full flex flex-col overflow-hidden p-4 relative ${menu ? "schnitt-menu" : ""}`}>
       <HeadSlot>
         <SearchWithFilters
           placeholder={t('profiles.searchProfiles')}
@@ -485,6 +508,7 @@ export function ProfilesTabV2() {
           <EmptyState icon="solar:widget-bold" message={t('profiles.noProfilesFound')} />
         ) : (
           <Virtuoso
+            ref={listRef}
             data={virtualRows}
             className="custom-scrollbar"
             style={{ height: "100%" }}
