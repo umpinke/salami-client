@@ -161,12 +161,12 @@ export function AnschnittContentItem({
           aria-checked={enabled}
           aria-label={enabled ? t("schnitt.item.disable") : t("schnitt.item.enable")}
           title={enabled ? t("schnitt.item.disable") : t("schnitt.item.enable")}
-          className="schnitt-switch"
+          className="schnitt-toggle"
           data-busy={busy || undefined}
           disabled={busy}
           onClick={onToggle}
         >
-          <span className="schnitt-switch-knob" />
+          <span className="schnitt-toggle-knob" />
         </button>
 
         <button

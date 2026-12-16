@@ -12,6 +12,7 @@ import "./logs.css";
 import "./dialogs.css";
 import "./settings.css";
 import "./pages.css";
+import "./rang.css";
 
 /** Wo die Scheibe liegt: Profile rechts, Skins links hinter der Figur, Shop rechts hinter der Figur, sonst in der Ecke. */
 const SLICE_PLACE: Record<string, string> = { "": "home", play: "home", profiles: "profiles", skins: "skins", capes: "shop" };
@@ -29,9 +30,8 @@ function AnschnittBackdrop({ activeTab }: LookBackdropProps) {
 }
 
 /**
- * Look „Anschnitt“: die ganze Fläche in Salami-Rot, der Profilname riesig (Archivo, breit), rechts eine
- * große angeschnittene Scheibe. Hauptaktionen sind cremefarben mit Goldrand, weil Rot
- * hier schon der Grund ist. Wählt der Spieler einen anderen Akzent, färbt sich der ganze Launcher danach.
+ * Look „Anschnitt“: dunkler Grund im Salami-Ton, der Profilname riesig (Archivo, breit), rechts eine
+ * große angeschnittene Scheibe. Nur die Hauptaktion einer Seite ist golden gefüllt (rang.css). Wählt der Spieler einen anderen Akzent, färbt sich der ganze Launcher danach.
  */
 export const look: LookDefinition = {
   id: "anschnitt",

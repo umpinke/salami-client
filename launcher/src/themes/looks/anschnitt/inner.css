@@ -519,7 +519,7 @@
 }
 
 /* Schalter an/aus */
-:root[data-look="anschnitt"] .schnitt-switch {
+:root[data-look="anschnitt"] .schnitt-toggle {
   position: relative;
   flex-shrink: 0;
   width: 40px;
@@ -529,15 +529,15 @@
   transition: background-color 150ms ease;
 }
 
-:root[data-look="anschnitt"] .schnitt-switch[aria-checked="true"] {
-  background: var(--schnitt-aktion);
+:root[data-look="anschnitt"] .schnitt-toggle[aria-checked="true"] {
+  background: var(--schnitt-leise);
 }
 
-:root[data-look="anschnitt"] .schnitt-switch[data-busy] {
+:root[data-look="anschnitt"] .schnitt-toggle[data-busy] {
   opacity: 0.55;
 }
 
-:root[data-look="anschnitt"] .schnitt-switch-knob {
+:root[data-look="anschnitt"] .schnitt-toggle-knob {
   position: absolute;
   top: 3px;
   left: 3px;
@@ -549,11 +549,12 @@
   transition: transform 150ms ease;
 }
 
-:root[data-look="anschnitt"] .schnitt-switch[aria-checked="true"] .schnitt-switch-knob {
+:root[data-look="anschnitt"] .schnitt-toggle[aria-checked="true"] .schnitt-toggle-knob {
   transform: translateX(18px);
+  background: var(--schnitt-on-accent);
 }
 
-:root[data-look="anschnitt"] .schnitt-switch:focus-visible {
+:root[data-look="anschnitt"] .schnitt-toggle:focus-visible {
   outline: 2px solid rgba(var(--schnitt-aktion-rgb), 0.75);
   outline-offset: 2px;
 }

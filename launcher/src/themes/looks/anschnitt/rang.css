@@ -1,0 +1,244 @@
+/*
+ * Look „anschnitt“ – Rangfolge: was zuerst ins Auge fällt und was zurücktritt. Wird zuletzt geladen.
+ *
+ *   1  Die eine Hauptaktion der Seite: golden gefüllt. Sonst ist nichts golden gefüllt.
+ *   2  Worum es gerade geht (Profilname, Skin, gewähltes Cape): groß und hell in Creme.
+ *   3  Gewählt (Reiter, Umschalter): hellere rote Fläche oder Goldlinie, helle Schrift.
+ *   4  Alles andere: kleiner, gedämpft (--schnitt-leise); wird erst beim Überfahren hell.
+ */
+
+/* ───────────── 1 Hauptaktion ───────────── */
+
+html:root[data-look="anschnitt"] body .schnitt-launch .look-play > div > div > *:first-child:first-child:not(.look-btn--destructive) {
+  background: linear-gradient(var(--schnitt-haupt-hell), var(--schnitt-haupt)) !important;
+  color: var(--schnitt-on-haupt) !important;
+  box-shadow: 0 16px 44px rgba(239, 174, 62, 0.28) !important;
+}
+
+html:root[data-look="anschnitt"] body .schnitt-launch .look-play > div > div > *:first-child:first-child:not(.look-btn--destructive):hover {
+  box-shadow: 0 0 0 4px rgba(255, 197, 96, 0.35), 0 18px 52px rgba(239, 174, 62, 0.42) !important;
+}
+
+:root[data-look="anschnitt"] :is(.schnitt-pill--lg:not(.schnitt-pill--dark), .schnitt-quest[data-state="ready"] .schnitt-pill) {
+  background: linear-gradient(var(--schnitt-haupt-hell), var(--schnitt-haupt));
+  color: var(--schnitt-on-haupt);
+  box-shadow: 0 10px 28px rgba(239, 174, 62, 0.26);
+}
+
+:root[data-look="anschnitt"] :is(.schnitt-btn--accent, .schnitt-icon-btn--accent),
+html:root[data-look="anschnitt"] body .look-btn--primary {
+  background-color: var(--schnitt-haupt) !important;
+  color: var(--schnitt-on-haupt) !important;
+}
+
+/* in Listen bleibt sie ruhig, bis die Zeile unter dem Zeiger liegt */
+:root[data-look="anschnitt"] :is(.look-card[class*="transition"], .look-mod-row):not(:hover) .look-btn--primary:not(:focus-visible) {
+  background-color: var(--schnitt-s4) !important;
+  color: var(--schnitt-text) !important;
+}
+
+/* ───────────── 2 Worum es geht ───────────── */
+
+:root[data-look="anschnitt"] .schnitt-disc {
+  filter: drop-shadow(-14px 22px 36px rgba(0, 0, 0, 0.55));
+}
+
+/* Seitennamen stehen schon oben in der Leiste: auf Seiten mit eigener Hauptsache klein und leise */
+:root[data-look="anschnitt"] .look-content .schnitt-page .schnitt-head h1 {
+  font-size: 40px;
+}
+
+:root[data-look="anschnitt"] .look-content .schnitt-page:is([data-tab="profiles"], [data-tab="skins"], [data-tab="capes"]) .schnitt-head h1 {
+  color: var(--schnitt-leise);
+  -webkit-text-fill-color: var(--schnitt-leise);
+  font-size: 26px;
+  letter-spacing: -0.03em;
+}
+
+/* ───────────── 3 Gewählt ───────────── */
+
+html:root[data-look="anschnitt"] .schnitt-shop-tabs button[role="tab"][aria-selected="true"],
+html:root[data-look="anschnitt"] .schnitt-switch button[aria-pressed="true"],
+html:root[data-look="anschnitt"] body .look-settings-tab[data-active] {
+  background: var(--schnitt-s5) !important;
+  color: var(--schnitt-aktion) !important;
+}
+
+/* ───────────── 4 Nebensachen ───────────── */
+
+/* Leiste oben: nur der offene Reiter ist hell, die Fensterknöpfe verschwinden im Grund */
+:root[data-look="anschnitt"] .schnitt-nav-item:not(.is-active, :hover) {
+  color: var(--schnitt-leise);
+  font-weight: 500;
+}
+
+:root[data-look="anschnitt"] .schnitt-nav-item.is-active {
+  font-weight: 750;
+}
+
+/* Pillen ohne Hauptrolle („Erstellen“, „Handy koppeln“) */
+:root[data-look="anschnitt"] .schnitt-pill:not(.schnitt-pill--lg, .schnitt-quest .schnitt-pill),
+:root[data-look="anschnitt"] .schnitt-pill--dark {
+  background: var(--schnitt-s4);
+  color: var(--schnitt-text);
+  font-weight: 700;
+}
+
+:root[data-look="anschnitt"] #schnitt-head-slot .schnitt-pill:not(:hover, :focus-visible) {
+  box-shadow: none;
+}
+
+:root[data-look="anschnitt"] .schnitt-tools:not(.schnitt-tools--sm) button {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--schnitt-line-2);
+}
+
+/* Startseite: die anderen Profile */
+:root[data-look="anschnitt"] .schnitt-other:not(:hover, :focus-visible) b {
+  color: var(--schnitt-leise);
+}
+
+:root[data-look="anschnitt"] .schnitt-other {
+  color: var(--schnitt-faint);
+}
+
+:root[data-look="anschnitt"] .schnitt-other b {
+  font-size: 17px;
+}
+
+/* Profile: was nicht gewählt ist, tritt zurück */
+:root[data-look="anschnitt"] .schnitt-menu-row:not([data-selected]) h3 {
+  font-size: 25px;
+  font-weight: 750;
+}
+
+:root[data-look="anschnitt"] .schnitt-menu-row:not([data-selected], :hover) h3 {
+  color: rgba(var(--schnitt-aktion-rgb), 0.5);
+}
+
+:root[data-look="anschnitt"] .schnitt-menu-row:not([data-selected]) .schnitt-menu-side {
+  color: var(--schnitt-faint);
+  font-size: 14px;
+}
+
+/* Skins: die anderen Figuren */
+:root[data-look="anschnitt"] .schnitt-skin-figure {
+  opacity: 0.55;
+}
+
+/* Shop: Stange und Schnüre sind Beiwerk, das getragene Teil leuchtet */
+:root[data-look="anschnitt"] .schnitt-rail {
+  background: repeating-linear-gradient(
+    to bottom,
+    #a87a3a 0 1px,
+    #7d5423 1px 4px,
+    rgba(0, 0, 0, 0.25) 4px 7px,
+    transparent 7px var(--row)
+  );
+}
+
+:root[data-look="anschnitt"] .schnitt-ware-hang::before {
+  opacity: 0.35;
+}
+
+:root[data-look="anschnitt"] .schnitt-shop-heading h3 {
+  font-size: 21px;
+}
+
+:root[data-look="anschnitt"] .schnitt-ware:not(:hover, :focus-within, :has([data-worn])) .schnitt-ware-name {
+  color: var(--schnitt-leise);
+  font-weight: 600;
+}
+
+:root[data-look="anschnitt"] .schnitt-ware:not(:hover, :focus-within) .schnitt-ware-piece:not([data-worn]) {
+  filter: brightness(0.82) saturate(0.9);
+}
+
+:root[data-look="anschnitt"] .schnitt-ware:not(:hover, :focus-within) .schnitt-ware-piece.is-locked:not([data-worn]) {
+  filter: grayscale(0.9) brightness(0.6);
+}
+
+:root[data-look="anschnitt"] .schnitt-ware-piece[data-worn] {
+  box-shadow: 0 0 34px rgba(239, 174, 62, 0.45);
+}
+
+/* Quests: was man abholen kann, liegt auf einer eigenen Fläche; Erledigtes ist blass */
+:root[data-look="anschnitt"] .schnitt-quest {
+  margin: 0 -16px;
+  padding-right: 16px;
+  padding-left: 16px;
+}
+
+:root[data-look="anschnitt"] .schnitt-quest-lists {
+  padding-right: 18px;
+  padding-left: 16px;
+}
+
+:root[data-look="anschnitt"] .schnitt-quest + .schnitt-quest {
+  border-top-color: var(--schnitt-line);
+}
+
+:root[data-look="anschnitt"] .schnitt-quest[data-state="ready"] {
+  border-top-color: transparent;
+  border-radius: 20px;
+  background: var(--schnitt-s4);
+}
+
+:root[data-look="anschnitt"] .schnitt-quest[data-state="ready"] + .schnitt-quest {
+  border-top-color: transparent;
+}
+
+:root[data-look="anschnitt"] .schnitt-quest[data-state="ready"] h3 {
+  font-size: 22px;
+}
+
+:root[data-look="anschnitt"] .schnitt-quest:is([data-state="claimed"], [data-state="blocked"]) {
+  opacity: 0.74;
+}
+
+:root[data-look="anschnitt"] .schnitt-quest:not([data-state="ready"]) h3 {
+  color: var(--schnitt-text);
+  font-size: 18px;
+  font-weight: 700;
+}
+
+:root[data-look="anschnitt"] .schnitt-quest-head h2 {
+  color: var(--schnitt-leise);
+  font-size: 20px;
+  font-weight: 800;
+}
+
+:root[data-look="anschnitt"] .schnitt-level-phone {
+  color: var(--schnitt-faint);
+}
+
+/* Freunde: das leere Gespräch ist kein schwarzes Loch, „Hinzufügen“ keine Hauptaktion */
+:root[data-look="anschnitt"] .look-friends > :is(.look-chat, div) {
+  background: var(--schnitt-s2);
+}
+
+html:root[data-look="anschnitt"] .look-friends-side button[style*="var(--look-kante,"] {
+  background-color: var(--schnitt-s4) !important;
+  color: var(--schnitt-text) !important;
+}
+
+/* Was der Launcher sonst voll im Akzent füllt („Mods hinzufügen“, „Senden“), ist hier Rang 3 */
+:root[data-look="anschnitt"] :is(button, a, span)[style*="var(--look-kante,"]:not(.look-btn--primary, [role="tab"], .look-tabs > *) {
+  background-color: var(--schnitt-s5) !important;
+  color: var(--schnitt-aktion) !important;
+}
+
+/* eigene Nachrichten: hellere Pelle statt Creme */
+:root[data-look="anschnitt"] .look-chat-msg[data-own] {
+  background-color: var(--schnitt-s5) !important;
+}
+
+:root[data-look="anschnitt"] .look-content .look-chat-msg[data-own] :is(p, span, svg) {
+  color: var(--schnitt-text) !important;
+}
+
+/* Profilseite: dort ist „Spielen“ die Hauptaktion, nicht „Mods hinzufügen“ */
+html:root[data-look="anschnitt"] body .schnitt-profile-content .look-btn--primary {
+  background-color: var(--schnitt-s5) !important;
+  color: var(--schnitt-aktion) !important;
+}

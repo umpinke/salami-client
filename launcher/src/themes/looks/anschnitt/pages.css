@@ -148,7 +148,7 @@ html:root[data-look="anschnitt"] .look-mod-row:hover {
 }
 
 :root[data-look="anschnitt"] .look-mod-row p {
-  color: #e8c8b3 !important;
+  color: var(--schnitt-leise) !important;
   font-size: 14px;
 }
 
@@ -262,7 +262,7 @@ html:root[data-look="anschnitt"] .look-mod-row:hover {
   padding-bottom: 24px;
   overflow-y: auto;
   scrollbar-width: none;
-  color: #e8c8b3;
+  color: var(--schnitt-leise);
   font-size: 15px;
   line-height: 1.5;
 }
@@ -372,7 +372,7 @@ html:root[data-look="anschnitt"] .look-mod-row:hover {
 
 :root[data-look="anschnitt"] .schnitt-quest-text p {
   margin: 1px 0 0;
-  color: #e8c8b3;
+  color: var(--schnitt-leise);
   font-size: 14px;
   line-height: 1.4;
 }
@@ -383,7 +383,7 @@ html:root[data-look="anschnitt"] .look-mod-row:hover {
 
 :root[data-look="anschnitt"] .schnitt-quest-progress {
   max-width: 150px;
-  color: #e8c8b3;
+  color: var(--schnitt-leise);
   font-size: 14px;
   font-variant-numeric: tabular-nums;
   text-align: right;
@@ -643,7 +643,7 @@ html:root[data-look="anschnitt"] .look-settings-tab[data-active]::before {
   height: 44px;
   border-radius: 50% !important;
   background: var(--schnitt-rind);
-  color: #e8c8b3;
+  color: var(--schnitt-leise);
   font-size: 20px;
 }
 
@@ -678,7 +678,7 @@ html:root[data-look="anschnitt"] .look-settings-tab[data-active]::before {
   height: 30px;
   padding: 0 14px;
   border-radius: 999px !important;
-  color: #e8c8b3;
+  color: var(--schnitt-leise);
   font-size: 14px;
   font-weight: 700;
 }
@@ -778,7 +778,7 @@ html:root[data-look="anschnitt"] .look-settings-tab[data-active]::before {
   align-items: center;
   gap: 12px;
   margin: 0;
-  color: #e8c8b3;
+  color: var(--schnitt-leise);
   font-size: 18px;
   font-weight: 500;
   line-height: 1.55;
@@ -866,7 +866,7 @@ html:root[data-look="anschnitt"] .look-settings-tab[data-active]::before {
 :root[data-look="anschnitt"] .schnitt-wardrobe-info p,
 :root[data-look="anschnitt"] .schnitt-wardrobe-empty {
   margin: 0;
-  color: #e8c8b3;
+  color: var(--schnitt-leise);
   font-size: 18px;
   font-weight: 500;
 }
@@ -899,7 +899,7 @@ html:root[data-look="anschnitt"] .look-settings-tab[data-active]::before {
   align-items: center;
   gap: 6px;
   min-width: 0;
-  color: #e8c8b3;
+  color: var(--schnitt-leise);
 }
 
 :root[data-look="anschnitt"] .schnitt-skin-figure {
@@ -967,7 +967,7 @@ html:root[data-look="anschnitt"] .look-settings-tab[data-active]::before {
   height: 38px;
   padding: 0 20px;
   border-radius: 999px !important;
-  color: #e8c8b3;
+  color: var(--schnitt-leise);
   font-size: 16px;
   font-weight: 700;
 }
@@ -1019,7 +1019,7 @@ html:root[data-look="anschnitt"] .look-settings-tab[data-active]::before {
 }
 
 :root[data-look="anschnitt"] .schnitt-shop-heading button {
-  color: #e8c8b3;
+  color: var(--schnitt-leise);
   font-size: 15px;
   font-weight: 600;
   text-decoration: underline;
@@ -1034,7 +1034,7 @@ html:root[data-look="anschnitt"] .look-settings-tab[data-active]::before {
 :root[data-look="anschnitt"] .schnitt-shop-note {
   max-width: 640px;
   margin: 0 0 16px;
-  color: #e8c8b3;
+  color: var(--schnitt-leise);
   font-size: 15px;
   line-height: 1.5;
 }
@@ -1175,7 +1175,7 @@ html:root[data-look="anschnitt"] .look-settings-tab[data-active]::before {
 }
 
 :root[data-look="anschnitt"] .schnitt-ware-note {
-  color: #ffd9c2;
+  color: var(--schnitt-leise);
   font-size: 13px;
 }
 
@@ -1188,7 +1188,7 @@ html:root[data-look="anschnitt"] .look-settings-tab[data-active]::before {
 }
 
 :root[data-look="anschnitt"] .schnitt-shop-rules {
-  color: #e8c8b3;
+  color: var(--schnitt-leise);
   font-size: 14px;
   line-height: 1.6;
 }
@@ -1224,7 +1224,7 @@ html:root[data-look="anschnitt"] .look-settings-tab[data-active]::before {
   padding: 14px 18px 16px;
   border-radius: 20px;
   background: var(--schnitt-bar);
-  color: #e8c8b3;
+  color: var(--schnitt-leise);
   font-size: 14px;
   line-height: 1.45;
 }
@@ -1246,7 +1246,7 @@ html:root[data-look="anschnitt"] .look-settings-tab[data-active]::before {
 }
 
 :root[data-look="anschnitt"] .schnitt-shop-tag p {
-  color: #e8c8b3;
+  color: var(--schnitt-leise);
   font-size: 13px;
 }
 
