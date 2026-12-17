@@ -328,6 +328,7 @@ export function createCalls({ env, authToken, areFriends, nameOf, isOnline, isCa
     set.add(conn);
     byUser.set(me.uuid, set);
     conn.me = me;
+    conn.release.authenticated?.();
     clearTimeout(conn.timer);
     conn.timer = setTimeout(() => close(conn, 4408, "kein Anruf"), IDLE_MS);
     conn.timer.unref();

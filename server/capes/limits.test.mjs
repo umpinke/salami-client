@@ -10,8 +10,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { after, before, test } from "node:test";
-import { ipBucket, Slots } from "./limits.mjs";
-import { encodeRgba } from "./png.mjs";
+import { BodyBuffer, ipBucket, pushLine, Slots, STUCK_STREAM_BYTES } from "./limits.mjs";
+import { decodeCape, encodeRgba } from "./png.mjs";
 
 const PLAYERS = {
   Salamander: "0f1e2d3c4b5a69788796a5b4c3d2e1f0",
@@ -494,6 +494,76 @@ test("Online-Zähler: Lebenszeichen nur als JSON ohne Origin, CORS nur für GET 
     const online = await fetch(`${s.base}/v1/online`);
     assert.equal(online.headers.get("access-control-allow-origin"), "*");
     assert.deepEqual(await online.json(), { online: 1 });
+  } finally {
+    await s.stop();
+  }
+});
+
+// ------------------------------------------------------------------ Sicherheitsprüfung Dezember 2026
+
+test("BodyBuffer setzt viele kleine Stücke richtig zusammen", () => {
+  const body = new BodyBuffer();
+  for (let i = 0; i < 5000; i++) body.push(Buffer.from([i & 255]));
+  const all = body.done();
+  assert.equal(all.length, 5000);
+  assert.ok(all.every((v, i) => v === (i & 255)));
+  assert.equal(new BodyBuffer().done().length, 0);
+});
+
+test("Live-Verbindung, die nichts liest, wird getrennt", () => {
+  const seen = [];
+  const res = (writableLength) => ({ writableLength, write: () => seen.push("write"), destroy: () => seen.push("destroy") });
+  pushLine(res(0), "x");
+  pushLine(res(STUCK_STREAM_BYTES + 1), "x");
+  assert.deepEqual(seen, ["write", "destroy"]);
+});
+
+test("Prüfansicht zeigt ein Bild, das unter durchsichtigen Pixeln steckt; öffentlich bleibt das Original", async () => {
+  const token = "pruef-token-1234567890";
+  const s = await start({ ADMIN_TOKENS: `test:${token}` });
+  try {
+    const rgba = randomBytes(64 * 32 * 4);
+    for (let o = 3; o < rgba.length; o += 4) rgba[o] = 0;
+    const put = await setCapeWithHeaders(s, "Brotzeit", encodeRgba(64, 32, rgba).toString("base64"));
+    assert.equal(put.status, 200, JSON.stringify(put.body));
+    const auth = { Authorization: `Bearer ${token}` };
+    const { id } = (await call(s, "GET", "/v1/admin/capes?status=pending", undefined, auth)).body.capes[0];
+    const image = async (path, headers) => decodeCape(Buffer.from(await (await fetch(`${s.base}${path}`, { headers })).arrayBuffer())).rgba;
+    const review = await image(`/v1/admin/img/${id}.png`, auth);
+    for (let o = 0; o < rgba.length; o += 4) {
+      assert.equal(review[o + 3], 255);
+      assert.equal(review.readUIntBE(o, 3), rgba.readUIntBE(o, 3));
+    }
+    await call(s, "POST", `/v1/admin/capes/${id}/approve`, {}, auth);
+    assert.deepEqual(await image(`/v1/capes/img/${id}.png`), rgba);
+  } finally {
+    await s.stop();
+  }
+});
+
+test("Freunde: fällt die älteste Anmeldung weg, endet auch ihre Live-Verbindung", async () => {
+  const s = await start();
+  try {
+    const first = (await login(s, "Kaese", "/v1/friends/session")).body.token;
+    const events = await fetch(`${s.base}/v1/friends/events`, { headers: { Authorization: `Bearer ${first}` } });
+    const ended = (async () => { for await (const _ of events.body); return true; })();
+    for (let i = 0; i < 5; i++) await login(s, "Kaese", "/v1/friends/session");
+    assert.equal(await Promise.race([ended, sleep(3000).then(() => false)]), true);
+  } finally {
+    await s.stop();
+  }
+});
+
+test("Online-Zähler: ein IPv6-Anschluss zählt als eine Adresse, Unsinn in der Kopfzeile schadet nicht", async () => {
+  const s = await start({ TRUST_PROXY: "1", MAX_PER_IP: "2", RATE_PER_MINUTE: "1000" }, "../online-counter/server.mjs");
+  try {
+    let last;
+    const beat = async (ip) => (last = (await call(s, "POST", "/v1/heartbeat", { id: randomUUID() }, from(ip))).body.online);
+    for (let i = 1; i <= 5; i++) await beat(`2001:db8:1:2::${i}`);
+    assert.equal(last, 2);
+    assert.equal(await beat("2001:db8:1:3::1"), 3);
+    for (let i = 0; i < 4; i++) await beat("x".repeat(5000) + i);
+    assert.equal(last, 5);
   } finally {
     await s.stop();
   }

@@ -39,6 +39,36 @@ export function ipBucket(ip) {
   return `${ipv6Groups(address).slice(0, 4).join(":")}::/64`;
 }
 
+/** So viel darf sich in einer Live-Verbindung stauen; wer nicht liest, fliegt raus statt den Speicher zu füllen. */
+export const STUCK_STREAM_BYTES = 256 * 1024;
+
+/** Zeile an eine Live-Verbindung (SSE) schicken. */
+export function pushLine(res, line) {
+  if (res.writableLength > STUCK_STREAM_BYTES) return void res.destroy(); // → close → abgemeldet
+  res.write(line);
+}
+
+/** Sammelt einen Anfrage-Körper in einem mitwachsenden Puffer – auch bei tausenden Ein-Byte-Stücken sparsam. */
+export class BodyBuffer {
+  #data = Buffer.alloc(0);
+  size = 0;
+
+  push(chunk) {
+    const need = this.size + chunk.length;
+    if (need > this.#data.length) {
+      const bigger = Buffer.allocUnsafe(Math.max(need, this.#data.length * 2, 1024));
+      this.#data.copy(bigger, 0, 0, this.size);
+      this.#data = bigger;
+    }
+    chunk.copy(this.#data, this.size);
+    this.size = need;
+  }
+
+  done() {
+    return this.#data.subarray(0, this.size);
+  }
+}
+
 /**
  * Begrenzte Plätze: höchstens `max` gleichzeitig und `perKey` pro Schlüssel (IP oder Spieler).
  * acquire(key) → Freigabe-Funktion (mehrfacher Aufruf schadet nicht) oder null, wenn voll.

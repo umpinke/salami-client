@@ -17,6 +17,9 @@ Environment=DATA_DIR=/var/lib/salami-capes
 EnvironmentFile=/etc/salami-capes.env
 # legt /var/lib/salami-capes an (gehört dem Benutzer salami)
 StateDirectory=salami-capes
+# private Chats: nur für diesen Dienst lesbar
+StateDirectoryMode=0700
+UMask=0077
 Restart=always
 RestartSec=5
 

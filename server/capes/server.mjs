@@ -119,7 +119,8 @@
  * Node 18+, keine Abhängigkeiten. Einstellungen per Umgebungsvariable (siehe README.md).
  */
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
-import { mkdirSync, readFileSync, readdirSync, renameSync, statSync, unlinkSync, writeFileSync, existsSync } from "node:fs";
+import { pipeline } from "node:stream";
+import { createReadStream, mkdirSync, readFileSync, readdirSync, renameSync, statSync, unlinkSync, writeFileSync, existsSync } from "node:fs";
 import { createServer } from "node:http";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -128,7 +129,7 @@ import { parseCatalog } from "./emotes.mjs";
 import { refuseUpgrade } from "./calls.mjs";
 import { createFriends } from "./friends.mjs";
 import { parseHatCatalog } from "./hats.mjs";
-import { ipBucket, Slots } from "./limits.mjs";
+import { BodyBuffer, Slots, ipBucket, pushLine } from "./limits.mjs";
 import { parseOfficialCatalog } from "./official.mjs";
 import { capeId, decodeCape, encodeRgba, PngError } from "./png.mjs";
 
@@ -349,7 +350,9 @@ let exclusiveOwners = new Map();
 /** Darf dieser Spieler dieses Cape (Bild-ID) tragen? Nein nur bei exklusiven Capes ohne ihn als Besitzer. */
 function mayWear(uuid, id) {
   const owners = exclusiveOwners.get(id);
-  return !owners || owners.has(uuid);
+  // Als exklusiv gemerkt, aber die Besitzerliste ist (noch) nicht lesbar: lieber niemand als alle
+  if (!owners) return !db.capes[id]?.exclusive;
+  return owners.has(uuid);
 }
 
 /** Was andere Spieler von diesem Spieler (uuid) sehen (oder null). */
@@ -400,6 +403,11 @@ function clientIp(req) {
   }
   return req.socket.remoteAddress ?? "unknown";
 }
+
+/** So oft darf ein Spieler pro Minute ein Cape-Bild auspacken lassen. */
+const DECODES_PER_MINUTE = env("DECODES_PER_MINUTE", 20);
+/** Nimmt ein Empfänger so lange kein Byte ab, wird die Bild-Übertragung beendet. */
+const IMAGE_STALL_MS = env("IMAGE_STALL_MS", 30_000);
 
 /** bucket:ip → { windowStart, count } */
 const rate = new Map();
@@ -506,15 +514,14 @@ function readBody(req, limit) {
       req.resume();
       return;
     }
-    let size = 0;
-    let chunks = [];
+    let body = new BodyBuffer();
     let settled = false;
     const finish = (error, value) => {
       if (settled) return;
       settled = true;
       clearTimeout(timer);
       if (error) {
-        chunks = [];
+        body = null;
         reject(error);
       } else {
         resolve(value);
@@ -527,15 +534,14 @@ function readBody(req, limit) {
     }, BODY_TIMEOUT_MS);
     req.on("data", (chunk) => {
       if (settled) return;
-      size += chunk.length;
-      if (size > limit) {
+      if (body.size + chunk.length > limit) {
         finish(new HttpError(413, "Anfrage zu groß"));
         req.destroy();
         return;
       }
-      chunks.push(chunk);
+      body.push(chunk);
     });
-    req.on("end", () => finish(null, Buffer.concat(chunks)));
+    req.on("end", () => finish(null, body?.done()));
     req.on("error", () => finish(new HttpError(400, "Anfrage abgebrochen")));
     req.on("close", () => {
       if (!req.complete) finish(new HttpError(400, "Anfrage abgebrochen"));
@@ -634,6 +640,8 @@ async function verifyPlayer(name, serverId) {
 function storeCape(pngBase64, uuid, name, now) {
   const png = Buffer.from(pngBase64, "base64");
   if (png.length === 0 || png.length > MAX_PNG_BYTES) throw new HttpError(413, "Bild größer als 4 MiB");
+  // Auspacken kostet Rechenzeit, auch bei schon bekannten Bildern
+  if (rateLimited("decode", uuid, DECODES_PER_MINUTE)) throw new HttpError(429, "zu viele Anfragen, bitte kurz warten");
   let decoded;
   try {
     decoded = decodeCape(png);
@@ -836,7 +844,10 @@ async function handleReport(req, res) {
   const now = new Date().toISOString();
   cape.reports.push({ by: uuid, name, reason: body.reason, ...(note ? { note } : {}), at: now });
   console.log(`[salami-capes] Cape ${id.slice(0, 12)} gemeldet von ${name} (${body.reason}), ${cape.reports.length} offen`);
-  if (cape.status === "approved" && cape.reports.length >= REPORTS_TO_HIDE) {
+  // Wer schon einmal gemeldet hat, bevor ein Admin „Behalten“ wählte, landet wieder unter „Gemeldet“, versteckt
+  // das Cape aber nicht noch einmal – sonst hielten drei Accounts ein erlaubtes Cape dauerhaft unsichtbar.
+  const fresh = cape.reports.filter((report) => !cape.dismissedReporters?.includes(report.by)).length;
+  if (cape.status === "approved" && fresh >= REPORTS_TO_HIDE) {
     cape.approvedAt ??= cape.reviewedAt ?? cape.submittedAt;
     cape.status = "pending";
     cape.hiddenByReports = now;
@@ -920,7 +931,7 @@ function handleGallery(res, viewer) {
     .map((item) => ({ ...entry(item.cape, db.capes[item.cape]), official: true, names: item.names }));
   const shown = new Set(official.map((cape) => cape.id));
   const capes = Object.entries(db.capes)
-    .filter(([id, cape]) => cape.status === "approved" && !shown.has(id) && !exclusiveOwners.has(id))
+    .filter(([id, cape]) => cape.status === "approved" && !shown.has(id) && !exclusiveOwners.has(id) && !cape.exclusive)
     .map(([id, cape]) => entry(id, cape))
     .sort((a, b) => b.approvedAt.localeCompare(a.approvedAt));
   send(res, 200, { capes: [...official, ...capes].slice(0, MAX_GALLERY) });
@@ -929,14 +940,35 @@ function handleGallery(res, viewer) {
 function handleImage(res, id, admin) {
   const cape = db.capes[id];
   if (!cape || (!admin && cape.status !== "approved")) return send(res, 404, { error: "nicht gefunden" });
-  let data;
-  try {
-    data = readFileSync(imagePath(id));
-  } catch {
-    return send(res, 404, { error: "nicht gefunden" });
+  const file = imagePath(id);
+  if (admin) {
+    try {
+      return sendFile(res, reviewImage(readFileSync(file)), "image/png", "private, no-store");
+    } catch {
+      return send(res, 404, { error: "nicht gefunden" });
+    }
   }
+  const size = statSync(file, { throwIfNoEntry: false })?.size;
+  if (size === undefined) return send(res, 404, { error: "nicht gefunden" });
   // Freigegebene Bilder ändern sich nie (ID = Inhalt); Admin-Bilder nicht zwischenspeichern.
-  sendFile(res, data, "image/png", admin ? "private, no-store" : "public, max-age=86400");
+  // Von der Platte statt aus dem Speicher: wer langsam liest, hält so kein ganzes Bild im RAM fest.
+  res.writeHead(200, { ...SECURITY_HEADERS, "Content-Type": "image/png", "Cache-Control": "public, max-age=86400", "Content-Length": size });
+  res.setTimeout(IMAGE_STALL_MS, () => res.destroy());
+  pipeline(createReadStream(file), res, () => {});
+}
+
+/**
+ * Bild für die Prüfung: Minecraft zeichnet Capes ohne Durchsichtigkeit, unter „durchsichtigen“ Pixeln kann also
+ * ein zweites Bild stecken. Steht dort mehr als eine einfarbige Fläche, sieht der Prüfer alles deckend.
+ */
+function reviewImage(png) {
+  const { width, height, rgba } = decodeCape(png);
+  const hidden = new Set();
+  for (let o = 0; o < rgba.length && hidden.size <= 3; o += 4) if (rgba[o + 3] < 255) hidden.add(rgba.readUIntBE(o, 3));
+  if (hidden.size <= 3) return png;
+  const opaque = Buffer.from(rgba);
+  for (let o = 3; o < opaque.length; o += 4) opaque[o] = 255;
+  return encodeRgba(width, height, opaque);
 }
 
 // ------------------------------------------------------------------ Admin-API
@@ -1016,6 +1048,9 @@ async function handleReview(req, res, admin, id, action) {
     delete cape.reason;
   }
   // Entschieden: offene Meldungen sind erledigt (das Protokoll steht im Journal)
+  if (action === "approve" && reports) {
+    cape.dismissedReporters = [...new Set([...(cape.dismissedReporters ?? []), ...cape.reports.map((r) => r.by)])].slice(-500);
+  }
   delete cape.reports;
   delete cape.hiddenByReports;
   delete cape.formerExclusive;
@@ -1041,24 +1076,36 @@ const streamsPerIp = new Map();
 let anonStreams = 0;
 /** Offene Anruf-Verbindungen (WebSocket, calls.mjs) – zählen in MAX_STREAMS und MAX_STREAMS_PER_IP mit */
 let socketStreams = 0;
+/** Davon noch nicht angemeldet: nur wenige, damit sie niemandem den Platz wegnehmen. */
+let pendingSockets = 0;
+const MAX_PENDING_SOCKETS = env("MAX_PENDING_SOCKETS", 300);
 
 /**
  * Platz für eine Anruf-Verbindung (WebSocket) in denselben Grenzen wie die Live-Verbindungen.
  * → Freigabe-Funktion (mehrfacher Aufruf schadet nicht) oder null, wenn voll.
  */
 function reserveSocket(ip) {
+  if (pendingSockets >= MAX_PENDING_SOCKETS) return null;
   if (streams.size + socketStreams >= MAX_STREAMS || (streamsPerIp.get(ip) ?? 0) >= MAX_STREAMS_PER_IP) return null;
   socketStreams += 1;
+  pendingSockets += 1;
   streamsPerIp.set(ip, (streamsPerIp.get(ip) ?? 0) + 1);
   let released = false;
-  return () => {
+  let pending = true;
+  /** Nach der Anmeldung: den Warteplatz wieder hergeben. */
+  const authenticated = () => {
+    if (pending) pendingSockets -= 1;
+    pending = false;
+  };
+  return Object.assign(() => {
     if (released) return;
     released = true;
+    authenticated();
     socketStreams -= 1;
     const left = (streamsPerIp.get(ip) ?? 1) - 1;
     if (left > 0) streamsPerIp.set(ip, left);
     else streamsPerIp.delete(ip);
-  };
+  }, { authenticated });
 }
 
 /**
@@ -1103,11 +1150,11 @@ function openStream(req, res, ip, kind, onClose) {
 function broadcast(uuid, cape) {
   if (streams.size === 0) return;
   const event = `data: ${JSON.stringify({ uuid, cape })}\n\n`;
-  for (const [res, stream] of streams) if (stream.kind === "capes") res.write(event);
+  for (const [res, stream] of streams) if (stream.kind === "capes") pushLine(res, event);
 }
 
 setInterval(() => {
-  for (const res of streams.keys()) res.write(": ping\n\n");
+  for (const res of streams.keys()) pushLine(res, ": ping\n\n");
 }, HEARTBEAT_MS).unref();
 
 // ------------------------------------------------------------------ Kataloge (Emotes, Hüte, offizielle Capes)
@@ -1153,7 +1200,7 @@ function fileCatalog({ kind, label, file, parse, extraStamp, applied }) {
     applied?.(parsed.items);
     if (announce) {
       const event = `data: ${JSON.stringify({ catalog: version, kind })}\n\n`;
-      for (const [res, stream] of streams) if (stream.kind === "capes") res.write(event);
+      for (const [res, stream] of streams) if (stream.kind === "capes") pushLine(res, event);
     }
   };
   return catalog;
@@ -1385,7 +1432,7 @@ async function handleEmote(req, res) {
 function broadcastEmote(uuid, id) {
   if (streams.size === 0) return;
   const event = `data: ${JSON.stringify({ emote: { uuid, id } })}\n\n`;
-  for (const [res, stream] of streams) if (stream.kind === "capes") res.write(event);
+  for (const [res, stream] of streams) if (stream.kind === "capes") pushLine(res, event);
 }
 
 // ------------------------------------------------------------------ Admin-Webseite

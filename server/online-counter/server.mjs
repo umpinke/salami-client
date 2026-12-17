@@ -17,6 +17,7 @@
  * Node 18+, keine Abhängigkeiten. Einstellungen per Umgebungsvariable (siehe README.md).
  */
 import { createServer } from "node:http";
+import { isIP } from "node:net";
 
 const env = (name, fallback) => {
   const raw = process.env[name];
@@ -84,6 +85,19 @@ function heartbeat(id, ip, now = Date.now()) {
   if (sessions.size >= MAX_SESSIONS || (perIp.get(ip) ?? 0) >= MAX_PER_IP) return;
   sessions.set(id, { ip, lastSeen: now });
   addIp(ip, 1);
+}
+
+/** Schlüssel für die Grenzen: geprüfte Adresse als eigener, kurzer Text; IPv6 zählt je Anschluss (/64). */
+function ipKey(raw) {
+  const ip = String(raw).toLowerCase().replace(/%.*$/, "").replace(/^::ffff:(?=\d+\.)/, "");
+  const kind = ip.length > 45 ? 0 : isIP(ip);
+  if (!kind) return "unknown";
+  if (kind === 4) return Buffer.from(ip).toString();
+  const [head, tail] = ip.split("::");
+  const left = head ? head.split(":") : [];
+  const right = tail ? tail.split(":") : [];
+  const groups = tail === undefined ? left : [...left, ...Array(Math.max(0, 8 - left.length - right.length)).fill("0"), ...right];
+  return `${groups.slice(0, 4).map((g) => (parseInt(g, 16) || 0).toString(16)).join(":")}::/64`;
 }
 
 function clientIp(req) {
@@ -180,7 +194,7 @@ const server = createServer(async (req, res) => {
       req.resume();
       return send(res, 415, { error: "application/json required" });
     }
-    const ip = clientIp(req);
+    const ip = ipKey(clientIp(req));
     if (rateLimited(ip)) return send(res, 429, { error: "too many requests" });
     const id = await readId(req);
     if (!id) return send(res, 400, { error: "invalid id" });

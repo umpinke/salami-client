@@ -33,8 +33,9 @@ import {
   writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
+import { pipeline } from "node:stream";
 import { createCalls, refuseUpgrade } from "./calls.mjs";
-import { Slots } from "./limits.mjs";
+import { pushLine, Slots } from "./limits.mjs";
 
 const DAY_MS = 86_400_000;
 /** So lange gilt ein Token, danach meldet sich der Client neu an. */
@@ -145,6 +146,9 @@ export function createFriends({ dataDir, env, verifyPlayer, HttpError, send, rea
   const MEDIA_QUOTA_BYTES = Math.max(env("FRIENDS_MEDIA_QUOTA_MB", 500) * MB, MAX_CLIP_BYTES);
   /** Obergrenze für alle Bilder und Clips zusammen. */
   const MEDIA_TOTAL_BYTES = env("FRIENDS_MEDIA_TOTAL_MB", 20_000) * MB;
+  /** Nachrichtentexte stehen im Arbeitsspeicher und in einer Datei: Grenze für alle zusammen und je Spieler. */
+  const MAX_TEXT_BYTES = env("FRIENDS_TEXT_TOTAL_MB", 64) * MB;
+  const MAX_TEXT_BYTES_PER_PLAYER = env("FRIENDS_TEXT_MB", 4) * MB;
   /** Gleichzeitige Uploads von Bildern und Clips: insgesamt und pro Spieler. */
   const MAX_MEDIA_UPLOADS = env("FRIENDS_MAX_UPLOADS", 32);
   const MAX_MEDIA_UPLOADS_PER_PLAYER = env("FRIENDS_MAX_UPLOADS_PER_PLAYER", 2);
@@ -289,12 +293,21 @@ export function createFriends({ dataDir, env, verifyPlayer, HttpError, send, rea
   }
   const statusOf = (uuid) => (online.has(uuid) ? (shown.get(uuid) ?? "game") : null);
 
+  /** Live-Verbindung → Anmeldung (Hash), mit der sie geöffnet wurde */
+  const sessionOf = new WeakMap();
+  /** Anmeldung beenden und ihre offenen Live-Verbindungen gleich mit. */
+  function endSession(hash) {
+    const uuid = data.sessions[hash]?.uuid;
+    delete data.sessions[hash];
+    for (const res of [...(live.get(uuid) ?? [])]) if (sessionOf.get(res) === hash) res.end();
+  }
+
   /** Schickt allen offenen Live-Verbindungen dieses Spielers ein Ereignis. */
   function emit(uuid, event) {
     const set = live.get(uuid);
     if (!set) return;
     const line = `data: ${JSON.stringify(event)}\n\n`;
-    for (const res of set) res.write(line);
+    for (const res of set) pushLine(res, line);
   }
 
   /** Ereignis nur an die Verbindungen dieses Spielers, die Anrufe kennen (calls=1). */
@@ -302,7 +315,7 @@ export function createFriends({ dataDir, env, verifyPlayer, HttpError, send, rea
     const set = live.get(uuid);
     if (!set) return;
     const line = `data: ${JSON.stringify(event)}\n\n`;
-    for (const res of set) if (takesCalls.has(res)) res.write(line);
+    for (const res of set) if (takesCalls.has(res)) pushLine(res, line);
   }
 
   /**
@@ -317,7 +330,7 @@ export function createFriends({ dataDir, env, verifyPlayer, HttpError, send, rea
     else shownCallable.delete(uuid);
     const event = { type: "presence", uuid, name: nameOf(uuid), online: isOnline, status: statusOf(uuid), callable };
     const line = `data: ${JSON.stringify(event)}\n\n`;
-    for (const friend of friendsOf(uuid)) for (const res of live.get(friend) ?? []) res.write(line);
+    for (const friend of friendsOf(uuid)) for (const res of live.get(friend) ?? []) pushLine(res, line);
   }
 
   function openEvents(req, res, ip, me, url) {
@@ -329,6 +342,7 @@ export function createFriends({ dataDir, env, verifyPlayer, HttpError, send, rea
     const withCalls = url.searchParams.get("calls") === "1";
     if (withCalls) takesCalls.add(res);
     set.add(res);
+    sessionOf.set(res, me.session);
     live.set(me.uuid, set);
     res.write(`data: ${JSON.stringify({ type: "ready" })}\n\n`);
     // Klingelt es gerade bei mir (z. B. kurz neu verbunden), erfährt es auch dieses Gerät.
@@ -394,7 +408,7 @@ export function createFriends({ dataDir, env, verifyPlayer, HttpError, send, rea
     const mine = Object.entries(data.sessions)
       .filter(([, session]) => session.uuid === uuid)
       .sort((a, b) => a[1].expires - b[1].expires);
-    for (const [hash] of mine.slice(0, Math.max(0, mine.length - MAX_SESSIONS))) delete data.sessions[hash];
+    for (const [hash] of mine.slice(0, Math.max(0, mine.length - MAX_SESSIONS))) endSession(hash);
     data.users[uuid] = { name, lastSeen: new Date(now).toISOString() };
     scheduleSave();
     send(res, 200, { token, uuid, name });
@@ -405,7 +419,7 @@ export function createFriends({ dataDir, env, verifyPlayer, HttpError, send, rea
     const hash = token ? hashToken(token) : "";
     const session = hash && Object.hasOwn(data.sessions, hash) ? data.sessions[hash] : null;
     if (!session || session.expires <= Date.now() || !data.users[session.uuid]) return null;
-    return { uuid: session.uuid, name: data.users[session.uuid].name };
+    return { uuid: session.uuid, name: data.users[session.uuid].name, session: hash };
   }
 
   /** → { uuid, name } oder 401 */
@@ -601,12 +615,26 @@ export function createFriends({ dataDir, env, verifyPlayer, HttpError, send, rea
     send(res, 200, { messages: messages.slice(-MAX_MESSAGES) });
   }
 
+  /** Platz, den Nachrichten belegen: insgesamt und je Absender (alle 10 s neu gezählt, dazwischen mitgezählt). */
+  let usage = { at: 0, total: 0, from: new Map() };
+  function textUsage() {
+    if (Date.now() - usage.at < 10_000) return usage;
+    usage = { at: Date.now(), total: 0, from: new Map() };
+    for (const list of Object.values(data.messages)) for (const message of list) countText(message);
+    return usage;
+  }
+  function countText(message) {
+    const bytes = Buffer.byteLength(message.text) + 250; // Kennung, Namen und Zeit dazu
+    usage.total += bytes;
+    usage.from.set(message.from, (usage.from.get(message.from) ?? 0) + bytes);
+  }
+
   async function handleSend(req, res, me) {
     const body = await readJson(req, maxBody);
     const other = uuidParam(body.to, "to");
     if (!areFriends(me.uuid, other)) throw new HttpError(403, "ihr seid keine Freunde");
     if (typeof body.text !== "string") throw new HttpError(400, "text fehlt");
-    const text = body.text.replace(STRIP, "").trim();
+    const text = body.text.toWellFormed().replace(STRIP, "").trim();
     if (!text) throw new HttpError(400, "Nachricht ist leer");
     if (text.length > MAX_TEXT) throw new HttpError(400, `Nachricht ist zu lang (höchstens ${MAX_TEXT} Zeichen)`);
 
@@ -614,6 +642,9 @@ export function createFriends({ dataDir, env, verifyPlayer, HttpError, send, rea
     const recent = (sent.get(me.uuid) ?? []).filter((t) => now - t < MESSAGE_WINDOW_MS);
     sent.set(me.uuid, recent);
     if (recent.length >= MESSAGE_BURST) throw new HttpError(429, "zu schnell, kurz warten");
+    if (textUsage().total >= MAX_TEXT_BYTES || (textUsage().from.get(me.uuid) ?? 0) >= MAX_TEXT_BYTES_PER_PLAYER) {
+      throw new HttpError(507, "Nachrichtenspeicher ist voll, bitte später nochmal");
+    }
     recent.push(now);
 
     send(res, 200, { message: addMessage(me, other, text) });
@@ -634,6 +665,7 @@ export function createFriends({ dataDir, env, verifyPlayer, HttpError, send, rea
     const key = pairKey(me.uuid, other);
     const list = (data.messages[key] ??= []);
     list.push(message);
+    countText(message);
     if (list.length > MAX_MESSAGES) dropMedia(list.splice(0, list.length - MAX_MESSAGES));
     const counts = (data.unread[other] ??= {});
     counts[me.uuid] = Math.min((counts[me.uuid] ?? 0) + 1, MAX_MESSAGES);
@@ -847,9 +879,8 @@ export function createFriends({ dataDir, env, verifyPlayer, HttpError, send, rea
       "Content-Disposition": `attachment; filename="${id}.${MEDIA_TYPES[entry.mime].ext}"`,
       "Cache-Control": "private, max-age=86400",
     });
-    createReadStream(entry.file)
-      .on("error", () => res.destroy())
-      .pipe(res);
+    // pipeline schließt die Datei auch, wenn der Empfänger abbricht
+    pipeline(createReadStream(entry.file), res, () => {});
   }
 
   // ---------------------------------------------------------------- Aufräumen
@@ -859,7 +890,7 @@ export function createFriends({ dataDir, env, verifyPlayer, HttpError, send, rea
     let changed = false;
     for (const [hash, session] of Object.entries(data.sessions)) {
       if (session.expires <= now) {
-        delete data.sessions[hash];
+        endSession(hash);
         changed = true;
       }
     }
