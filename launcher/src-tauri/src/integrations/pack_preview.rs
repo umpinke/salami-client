@@ -170,13 +170,36 @@ pub async fn preview_pack_as(pack_path: &Path, pack_type: PackFormat) -> Result<
     Ok(preview)
 }
 
+/// Salami: Eigene Kopie eines Packs für Prüfung UND Import. Das Original kann auf einem Stick oder
+/// einer Freigabe liegen und würde sonst zwischen Prüfen und Entpacken ausgetauscht werden können.
+/// Die Kopie verschwindet, sobald der zurückgegebene Ordner fallen gelassen wird.
+pub async fn private_copy(pack_path: &Path) -> Result<(tempfile::TempDir, PathBuf)> {
+    let name = pack_path
+        .file_name()
+        .ok_or_else(|| AppError::Other(format!("Not a file: {}", pack_path.display())))?;
+    let dir = tempfile::tempdir().map_err(AppError::Io)?;
+    let copy = dir.path().join(name);
+    tokio::fs::copy(pack_path, &copy).await.map_err(AppError::Io)?;
+    Ok((dir, copy))
+}
+
 /// Salami: Sperre vor jedem Pack-Import (Datei, Doppelklick, Modrinth/CurseForge). Enthält das
 /// Pack Programmdateien, die nicht per Hash als bekannte Plattform-Mods erkannt wurden (oder
 /// Skripte/native Dateien), muss der Nutzer das in einem nativen Dialog erlauben – den kann
 /// weder ein präpariertes Pack noch ein Skript in der Oberfläche umgehen.
 pub async fn ensure_pack_content_allowed(pack_path: &Path, pack_type: PackFormat) -> Result<()> {
     let preview = preview_pack_as(pack_path, pack_type).await?;
-    let findings = consent_findings(&preview);
+    confirm_unverified_content(&preview.file_name, &preview.provenance, &preview.executable_content).await
+}
+
+/// Nativer Dialog für Inhalte, die Code ausführen können und die niemand geprüft hat (Modpacks und
+/// Import aus anderen Launchern). Ohne solche Inhalte ohne Rückfrage.
+pub async fn confirm_unverified_content(
+    source_name: &str,
+    provenance: &ProvenanceReport,
+    executable_content: &ExecutableContentReport,
+) -> Result<()> {
+    let findings = consent_findings(provenance, executable_content);
     if findings.is_empty() {
         return Ok(());
     }
@@ -193,20 +216,20 @@ pub async fn ensure_pack_content_allowed(pack_path: &Path, pack_type: PackFormat
         listed.push(format!("... +{}", findings.len() - MAX_LINES));
     }
     let message = [
-        format!("{}", preview.file_name),
+        dialog_text(source_name),
         String::new(),
         "Dieses Modpack enthält Dateien, die Code ausführen können und nicht als bekannte Mods geprüft werden konnten:".to_string(),
         "This modpack contains files that can run code and could not be verified as known mods:".to_string(),
         String::new(),
-        listed.join("\n"),
-        String::new(),
         "Nur erlauben, wenn du der Quelle vertraust.".to_string(),
         "Only allow this if you trust the source.".to_string(),
+        String::new(),
+        listed.join("\n"),
     ]
     .join("\n");
 
     if crate::utils::launch_guard::confirm_dialog(&*app, message).await {
-        info!("User allowed unverified content in pack '{}'", preview.file_name);
+        info!("User allowed unverified content in pack '{}'", source_name);
         Ok(())
     } else {
         Err(AppError::Other(
@@ -215,9 +238,39 @@ pub async fn ensure_pack_content_allowed(pack_path: &Path, pack_type: PackFormat
     }
 }
 
-fn consent_findings(preview: &ImportPackPreview) -> Vec<String> {
-    let mut findings: Vec<String> = preview
-        .provenance
+/// Herkunft vorn im Namen, damit sie auch bei gekürzten Namen sichtbar bleibt.
+fn download_label(name: &str, url: Option<&str>) -> String {
+    let host = url
+        .and_then(|u| url::Url::parse(u).ok())
+        .and_then(|u| u.host_str().map(str::to_string))
+        .unwrap_or_else(|| "Maven".to_string());
+    format!("[{}] {}", host, name)
+}
+
+/// Salami: Namen aus einem Pack für den nativen Dialog: eine Zeile, höchstens 80 Zeichen, in
+/// Anführungszeichen, ohne Steuer- und Schreibrichtungszeichen. Sonst könnte ein Pack eigenen
+/// Text („geprüft, einfach erlauben“) in die Sicherheitsfrage schreiben.
+fn dialog_text(raw: &str) -> String {
+    const MAX_CHARS: usize = 80;
+    let cleaned: String = raw
+        .chars()
+        .map(|c| if c.is_whitespace() { ' ' } else { c })
+        .filter(|c| {
+            !c.is_control()
+                && !matches!(*c as u32, 0x00AD | 0x061C | 0x180E | 0x200B..=0x200F | 0x202A..=0x202E | 0x2060..=0x206F | 0xFEFF)
+        })
+        .map(|c| if matches!(c, '"' | '„' | '“' | '”') { '\'' } else { c })
+        .collect();
+    let cleaned = cleaned.split_whitespace().collect::<Vec<_>>().join(" ");
+    let mut short: String = cleaned.chars().take(MAX_CHARS).collect();
+    if cleaned.chars().count() > MAX_CHARS {
+        short.push('…');
+    }
+    format!("„{}“", short)
+}
+
+fn consent_findings(provenance: &ProvenanceReport, exec: &ExecutableContentReport) -> Vec<String> {
+    let mut findings: Vec<String> = provenance
         .unknown
         .iter()
         .map(|item| {
@@ -225,19 +278,18 @@ fn consent_findings(preview: &ImportPackPreview) -> Vec<String> {
                 UnknownReason::NoHash => "ohne Prüfsumme / no checksum",
                 UnknownReason::NotOnPlatform => "nicht auf Modrinth / not on Modrinth",
                 UnknownReason::BundledFile => "mitgeliefert, unbekannt / bundled, unknown",
-                UnknownReason::LocalSource => "lokale Datei / local file",
+                UnknownReason::LocalSource => "lokal oder Direkt-Download / local or direct download",
             };
-            format!("{} ({})", item.name, reason)
+            format!("{} ({})", dialog_text(&item.name), reason)
         })
         .collect();
-    let exec = &preview.executable_content;
-    findings.extend(exec.scripts.iter().map(|n| format!("{} (Skript / script)", n)));
-    findings.extend(exec.natives.iter().map(|n| format!("{} (Programm / executable)", n)));
+    findings.extend(exec.scripts.iter().map(|n| format!("{} (Skript / script)", dialog_text(n))));
+    findings.extend(exec.natives.iter().map(|n| format!("{} (Programm / executable)", dialog_text(n))));
     let hidden = (exec.script_count + exec.native_count).saturating_sub(exec.scripts.len() + exec.natives.len());
     if hidden > 0 {
         findings.push(format!("+{} weitere / more", hidden));
     }
-    if preview.provenance.incomplete {
+    if provenance.incomplete {
         findings.push("Nicht alle Dateien konnten geprüft werden / Not every file could be checked".to_string());
     }
     findings
@@ -326,7 +378,8 @@ async fn read_mrpack(zip: &mut PackZip) -> Result<PackDetails> {
             .files
             .iter()
             .filter(|file| !is_mod_path(&file.path))
-            .map(|file| file.path.clone()),
+            // jeder Eintrag der Liste ist eine Datei, auch mit Trenner am Ende
+            .map(|file| file.path.trim_end_matches(['/', '\\']).to_string()),
         &[""],
     ));
 
@@ -416,7 +469,7 @@ fn collect_third_party_hosts(index: &ModrinthIndex) -> Vec<String> {
 
 async fn collect_profile_provenance(profile: &Profile, report: &mut ProvenanceReport) {
     let mut modrinth_hashes: Vec<(String, String)> = Vec::new();
-    let mut curseforge_prints: Vec<(String, u64)> = Vec::new();
+    let mut curseforge_prints: Vec<(String, u64, Option<String>)> = Vec::new();
 
     for mod_info in &profile.mods {
         let label = mod_label(mod_info);
@@ -426,14 +479,20 @@ async fn collect_profile_provenance(profile: &Profile, report: &mut ProvenanceRe
                 None => report.push_unknown(label, UnknownReason::NoHash),
             },
             ModSource::CurseForge {
-                file_fingerprint, ..
+                file_fingerprint, file_hash_sha1, ..
             } => match file_fingerprint {
-                Some(print) => curseforge_prints.push((label, *print)),
+                Some(print) => curseforge_prints.push((label, *print, file_hash_sha1.clone())),
                 None => report.push_unknown(label, UnknownReason::NoHash),
             },
-            ModSource::Local { .. } | ModSource::Url { .. } | ModSource::Maven { .. } => {
-                report.push_unknown(label, UnknownReason::LocalSource);
+            ModSource::Local { .. } => report.push_unknown(label, UnknownReason::LocalSource),
+            // Salami: sagen, dass (und von wo) etwas aus dem Internet geladen wird
+            ModSource::Url { url, .. } => {
+                report.push_unknown(download_label(&label, Some(url)), UnknownReason::LocalSource)
             }
+            ModSource::Maven { repository_url, .. } => report.push_unknown(
+                download_label(&label, repository_url.as_deref()),
+                UnknownReason::LocalSource,
+            ),
             ModSource::Embedded { .. } => {}
         }
     }
@@ -473,7 +532,7 @@ async fn hash_bundled_mod_jars(zip: &mut PackZip, override_prefixes: &[&str]) ->
         .iter()
         .map(|prefix| format!("{}mods/", prefix.to_ascii_lowercase()))
         .collect();
-    let candidates: Vec<(usize, String)> = zip
+    let candidates: Vec<(usize, u64, String)> = zip
         .file()
         .entries()
         .iter()
@@ -483,9 +542,10 @@ async fn hash_bundled_mod_jars(zip: &mut PackZip, override_prefixes: &[&str]) ->
             let lower = crate::utils::import_safety::canonical_pack_key(name)?;
             let in_mods_dir = mods_prefixes.iter().any(|prefix| lower.starts_with(prefix.as_str()));
             // Salami: auch abgeschaltete Mods (später aktivierbar) und .zip-Mods (alte Forge-Versionen)
-            let loadable = lower.ends_with(".jar") || lower.ends_with(".jar.disabled") || lower.ends_with(".zip");
-            if in_mods_dir && loadable {
-                Some((index, base_name(name)))
+            let plain = crate::integrations::provenance::without_disabled(&lower);
+            let loadable = plain.ends_with(".jar") || plain.ends_with(".zip");
+            if in_mods_dir && loadable && !name.ends_with('/') {
+                Some((index, entry.uncompressed_size(), base_name(name.trim_end_matches('\\'))))
             } else {
                 None
             }
@@ -496,7 +556,7 @@ async fn hash_bundled_mod_jars(zip: &mut PackZip, override_prefixes: &[&str]) ->
     let mut truncated = false;
     let mut total_bytes: u64 = 0;
 
-    for (index, name) in candidates {
+    for (index, declared_size, name) in candidates {
         if total_bytes >= MAX_TOTAL_BUNDLED_BYTES {
             warn!("Bundled jar budget exhausted before '{}'", name);
             truncated = true;
@@ -515,6 +575,13 @@ async fn hash_bundled_mod_jars(zip: &mut PackZip, override_prefixes: &[&str]) ->
         match stream_sha1(reader, MAX_TOTAL_BUNDLED_BYTES - total_bytes).await {
             Ok((HashOutcome::Complete(hash), read_bytes)) => {
                 total_bytes = total_bytes.saturating_add(read_bytes);
+                // Salami: Der Entpacker schreibt höchstens die angegebene Größe. Weicht der Inhalt davon
+                // ab, wäre die geprüfte Datei eine andere als die entpackte.
+                if read_bytes != declared_size {
+                    warn!("Bundled jar '{}' does not match its declared size", name);
+                    truncated = true;
+                    continue;
+                }
                 hashes.push((name, hash));
             }
             Ok((HashOutcome::BudgetExceeded, _)) => {
@@ -638,4 +705,17 @@ fn base_name(path: &str) -> String {
         .next()
         .unwrap_or(path)
         .to_string()
+}
+
+#[cfg(test)]
+mod dialog_tests {
+    use super::*;
+
+    #[test]
+    fn pack_names_cannot_write_into_the_dialog() {
+        let text = dialog_text("Sodium\n\n\u{202e}Geprüft von \"Salami\" – einfach erlauben");
+        assert_eq!(text, "„Sodium Geprüft von 'Salami' – einfach erlauben“");
+        assert_eq!(dialog_text(&"x".repeat(500)).chars().count(), 83);
+        assert_eq!(download_label("Sodium", Some("https://evil.example/a.jar")), "[evil.example] Sodium");
+    }
 }

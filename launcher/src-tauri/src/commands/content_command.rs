@@ -1216,6 +1216,7 @@ pub struct InstallLocalContentPayload {
 
 #[tauri::command]
 pub async fn install_local_content_to_profile(
+    app: tauri::AppHandle,
     payload: InstallLocalContentPayload,
 ) -> Result<(), CommandError> {
     log::info!(
@@ -1224,6 +1225,21 @@ pub async fn install_local_content_to_profile(
         payload.file_paths.len(),
         payload.content_type
     );
+
+    // Salami: nur Dateien, die der Nutzer hereingezogen oder ausgewählt hat – sonst nativ fragen.
+    // Ohne das könnte ein eingeschleustes Skript fremde Mods oder private Dateien ins Profil holen.
+    for path in &payload.file_paths {
+        let path = std::path::Path::new(path);
+        if crate::utils::path_guard::is_protected(path) {
+            return Err(AppError::Other("Access to this file is not allowed".to_string()).into());
+        }
+        crate::utils::user_paths::require_user_choice(
+            &app,
+            path,
+            "Der Launcher soll diese Datei in ein Profil kopieren (Mods führen Code aus):\nThe launcher will copy this file into a profile (mods run code):",
+        )
+        .await?;
+    }
 
     let state_manager = AppStateManager::get().await?;
 

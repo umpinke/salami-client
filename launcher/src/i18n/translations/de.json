@@ -2544,7 +2544,7 @@
   "portable.description": "Launcher mit Einstellungen, Profilen, Modpacks und Java auf einen Stick kopieren. An einem anderen PC reicht dann ein Doppelklick auf die exe auf dem Stick, installiert wird nichts.",
   "portable.password": "Stick-Passwort",
   "portable.password_repeat": "Passwort wiederholen",
-  "portable.password_short": "Mindestens 4 Zeichen",
+  "portable.password_short": "Mindestens 8 Zeichen",
   "portable.password_mismatch": "Die Passwörter sind nicht gleich",
   "portable.export.with_account": "Account mitnehmen",
   "portable.export.password_hint": "Der Account wird auf dem Stick mit diesem Passwort verschlüsselt. Geht der Stick verloren, kann niemand ohne das Passwort mit deinem Account spielen.",

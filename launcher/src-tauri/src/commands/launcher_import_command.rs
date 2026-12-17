@@ -6,8 +6,58 @@ use crate::integrations::launcher_import::model::{
 use crate::integrations::launcher_import::{control, detect, pipeline, preview};
 use crate::state::State;
 use serde::Deserialize;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use uuid::Uuid;
+
+/// Salami: Ordner eines anderen Launchers nur, wenn er automatisch gefunden wurde oder der Nutzer ihn
+/// gewählt hat – sonst nativ fragen (Netzwerkpfade nie).
+async fn approve_root(
+    app: &tauri::AppHandle,
+    launcher: Option<ExternalLauncher>,
+    root: &Path,
+) -> Result<(), CommandError> {
+    let same = |candidate: &Path| {
+        candidate == root
+            || (!crate::utils::path_guard::is_network_path(root)
+                && crate::sync::paths::same_location(candidate, root))
+    };
+    if let Some(launcher) = launcher {
+        let adapter = detect::adapter_for(launcher)?;
+        for candidate in adapter.candidate_roots() {
+            if same(&candidate) {
+                return Ok(());
+            }
+            if let Some(found) = adapter.probe(&candidate).await {
+                if same(&found.root) {
+                    return Ok(());
+                }
+            }
+        }
+    }
+    crate::utils::user_paths::require_user_choice(
+        app,
+        root,
+        "Der Launcher soll Profile aus diesem Ordner eines anderen Launchers lesen:\nThe launcher will read profiles from this folder of another launcher:",
+    )
+    .await?;
+    Ok(())
+}
+
+/// Salami: nur Instanzen, die dieser Launcher wirklich auflistet – kein beliebiger Ordner.
+async fn approve_instance(
+    app: &tauri::AppHandle,
+    launcher: ExternalLauncher,
+    root: &Path,
+    instance_dir: &Path,
+) -> Result<(), CommandError> {
+    approve_root(app, Some(launcher), root).await?;
+    let (adapter, resolved) = detect::open(launcher, root).await?;
+    let listed = adapter.list_instances(&resolved).await?;
+    if listed.iter().any(|instance| Path::new(&instance.instance_dir) == instance_dir) {
+        return Ok(());
+    }
+    Err(AppError::Other(format!("Not an instance of this launcher: {}", instance_dir.display())).into())
+}
 
 #[tauri::command]
 pub async fn scan_external_launchers() -> Result<Vec<DetectedLauncher>, CommandError> {
@@ -22,8 +72,10 @@ pub struct AddLauncherRootParams {
 
 #[tauri::command]
 pub async fn add_external_launcher_root(
+    app: tauri::AppHandle,
     params: AddLauncherRootParams,
 ) -> Result<Option<DetectedLauncher>, CommandError> {
+    approve_root(&app, None, Path::new(&params.path)).await?;
     Ok(detect::identify_launcher_at(&PathBuf::from(params.path)).await)
 }
 
@@ -39,6 +91,7 @@ pub async fn list_external_instances(
     app: tauri::AppHandle,
     params: ListExternalInstancesParams,
 ) -> Result<Vec<ExternalInstanceRef>, CommandError> {
+    approve_root(&app, Some(params.launcher), Path::new(&params.root)).await?;
     let (adapter, resolved) = detect::open(params.launcher, &PathBuf::from(params.root)).await?;
 
     let instances = adapter.list_instances(&resolved).await?;
@@ -69,8 +122,10 @@ pub struct PreviewExternalInstanceParams {
 
 #[tauri::command]
 pub async fn preview_external_instance(
+    app: tauri::AppHandle,
     params: PreviewExternalInstanceParams,
 ) -> Result<ExternalInstancePreview, CommandError> {
+    approve_instance(&app, params.launcher, Path::new(&params.root), Path::new(&params.instance_dir)).await?;
     Ok(preview::preview_instance(
         params.launcher,
         &PathBuf::from(params.root),
@@ -101,8 +156,10 @@ pub struct ImportExternalInstanceParams {
 
 #[tauri::command]
 pub async fn import_external_instance(
+    app: tauri::AppHandle,
     params: ImportExternalInstanceParams,
 ) -> Result<Uuid, CommandError> {
+    approve_instance(&app, params.launcher, Path::new(&params.root), Path::new(&params.instance_dir)).await?;
     let event_id = params
         .event_id
         .as_deref()

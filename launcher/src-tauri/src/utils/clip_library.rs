@@ -317,7 +317,10 @@ pub fn list(dir: &Path) -> Result<Vec<ClipEntry>> {
             let details = read_details(&path);
             let thumbnail = Some(thumbnail_path(&path)).filter(|thumb| thumb.exists());
             Some(ClipEntry {
-                managed: details.is_some() || thumbnail.is_some(),
+                // Salami: Nur Clips, deren Angaben der Recorder selbst geschrieben hat. Vorschaubild
+                // und Favoriten-Stern legt der Launcher auch für fremde Videos im Ordner an – die
+                // dürfen deshalb nicht hochgeladen oder beim Aufräumen gelöscht werden.
+                managed: details.as_ref().is_some_and(|d| d.duration_seconds > 0.0),
                 name: path.file_stem()?.to_string_lossy().into_owned(),
                 size_bytes: metadata.len(),
                 created_at: metadata
@@ -343,6 +346,8 @@ pub fn list(dir: &Path) -> Result<Vec<ClipEntry>> {
 }
 
 pub fn guard_inside(dir: &Path, path: &Path) -> Result<PathBuf> {
+    // Salami: vor dem Auflösen – das würde einen fremden Rechner schon ansprechen
+    crate::utils::path_guard::reject_network_path_outside(dir, path)?;
     let dir = dir
         .canonicalize()
         .map_err(|e| AppError::Other(format!("clip folder is unreadable: {e}")))?;

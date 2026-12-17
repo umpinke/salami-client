@@ -17,10 +17,6 @@ const MAX_DEPTH: usize = 32;
 const COPY_CONCURRENCY: usize = 8;
 const PROGRESS_INTERVAL_MS: u64 = 150;
 
-pub const DENY_EXTENSIONS: &[&str] = &[
-    "exe", "dll", "so", "dylib", "bat", "cmd", "ps1", "vbs", "msi", "scr", "sh", "com", "wsf",
-];
-
 #[derive(Debug, Clone)]
 pub struct PlannedFile {
     pub source: PathBuf,
@@ -61,11 +57,8 @@ struct Collected {
 }
 
 fn is_denied_extension(name: &str) -> bool {
-    Path::new(name)
-        .extension()
-        .and_then(|value| value.to_str())
-        .map(|value| DENY_EXTENSIONS.contains(&value.to_ascii_lowercase().as_str()))
-        .unwrap_or(false)
+    // Salami: dieselbe Liste wie bei Modpacks, auch für abgeschaltete Dateien (`x.exe.disabled`)
+    crate::integrations::provenance::is_program_file(name)
 }
 
 struct Walker<'a> {

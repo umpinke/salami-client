@@ -88,6 +88,7 @@ async fn guard_clip_output_dir(
     if !dir.is_absolute() {
         return Err(AppError::Other(format!("Clip folder must be an absolute path: {}", dir.display())).into());
     }
+    crate::utils::path_guard::reject_network_path(&dir)?;
     if dir.exists() && !dir.is_dir() {
         return Err(AppError::Other(format!("Clip folder is not a folder: {}", dir.display())).into());
     }

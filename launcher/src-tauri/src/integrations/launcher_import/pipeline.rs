@@ -352,6 +352,16 @@ pub async fn import_instance(request: ImportRequest) -> Result<Uuid> {
         Arc::new(ResolvedMods::default())
     };
 
+    // Salami: wie bei Modpacks – unbekannte Mods, Skripte und Programme nur nach nativer Bestätigung
+    crate::integrations::pack_preview::confirm_unverified_content(
+        &instance.reference.name,
+        &resolved.provenance,
+        &crate::integrations::provenance::classify_executable_entries(
+            plan.files.iter().map(|file| file.relative.to_string_lossy().replace('\\', "/")),
+            &[""],
+        ),
+    )
+    .await?;
     ensure_not_cancelled(&cancel)?;
 
     progress

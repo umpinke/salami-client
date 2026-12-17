@@ -36,6 +36,7 @@ pub mod import_safety; // Strips execution/path primitives out of untrusted impo
 pub mod java_detector; // Java detector to find Java installations
 pub mod log_archive; // Archives per-session game logs centrally
 pub mod legacy_cleanup; // Salami: NoRisk-Reste (Caches) beim Start entfernen
+pub mod nbt_guard; // Salami: NBT aus fremden Dateien mit begrenzter Verschachtelung lesen
 pub mod path_guard; // Salami: Datei-Befehle der Oberfläche auf Launcher-Ordner begrenzen
 pub mod user_paths; // Salami: vom Nutzer gewählte Pfade (Datei-Dialog, Drag & Drop) oder native Rückfrage
 pub mod asset_scope; // Salami: Asset-Protokoll nur für Launcher-Ordner freigeben

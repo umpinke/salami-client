@@ -328,7 +328,11 @@ pub async fn launch_profile(
     // Clone Quick Play parameters for the spawned task
     let quick_play_sp_clone = final_quick_play_sp.clone();
     let quick_play_mp_clone = final_quick_play_mp.clone();
-    let migration_info_clone = migration_info.clone();
+    // Salami: Ordner für den Umzug selbst bestimmen – von der Oberfläche nur das „Ja“ übernehmen
+    let migration_info_clone = match migration_info {
+        Some(_) => Some(profile_utils::check_for_group_migration(id).await?),
+        None => None,
+    };
 
     // Log if Quick Play is being used
     if final_quick_play_sp.is_some() {
@@ -1296,9 +1300,11 @@ pub async fn import_local_mods(
 
 #[tauri::command]
 pub async fn preview_import_pack(
+    app: tauri::AppHandle,
     file_path_str: String,
 ) -> Result<crate::integrations::pack_preview::ImportPackPreview, CommandError> {
     log::info!("Previewing modpack file: {}", file_path_str);
+    crate::utils::user_paths::require_user_choice(&app, std::path::Path::new(&file_path_str), PACK_PROMPT).await?;
     Ok(crate::integrations::pack_preview::preview_pack_at(PathBuf::from(file_path_str)).await?)
 }
 
@@ -1342,9 +1348,12 @@ async fn apply_import_overrides(
     }
 }
 
+const PACK_PROMPT: &str = "Der Launcher soll dieses Modpack öffnen:\nThe launcher will open this modpack:";
+
 /// Imports a profile from a specified file path.
 #[tauri::command]
 pub async fn import_profile(
+    app: tauri::AppHandle,
     file_path_str: String,
     event_id: Option<String>,
     name_override: Option<String>,
@@ -1358,6 +1367,7 @@ pub async fn import_profile(
     );
 
     let file_path_buf = PathBuf::from(file_path_str);
+    crate::utils::user_paths::require_user_choice(&app, &file_path_buf, PACK_PROMPT).await?;
 
     if !file_path_buf.exists() {
         log::error!("File path does not exist: {:?}", file_path_buf);
@@ -2256,15 +2266,17 @@ pub async fn check_world_lock_status(
     let instance_path = profile_manager
         .get_profile_instance_path(profile_id)
         .await?;
-    let world_path = instance_path.join("saves").join(&world_folder);
-
-    if !world_path.is_dir() {
-        return Err(AppError::WorldNotFound {
-            profile_id,
-            world_folder,
+    let saves_path = instance_path.join("saves");
+    let world_path = match crate::utils::path_guard::child_path(&saves_path, &world_folder) {
+        Ok(path) if path.is_dir() => path,
+        _ => {
+            return Err(AppError::WorldNotFound {
+                profile_id,
+                world_folder,
+            }
+            .into())
         }
-            .into());
-    }
+    };
 
     // Call the utility function
     match world_utils::check_world_session_lock(&world_path).await {

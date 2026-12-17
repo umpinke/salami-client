@@ -26,9 +26,15 @@ async fn require_trusted_java(app: &tauri::AppHandle, path: &Path) -> Result<(),
 
 async fn is_known_java(path: &Path) -> bool {
     let same = |a: &Path, b: &Path| crate::sync::paths::same_location(a, b);
-    // vom Launcher geladenes Java liegt in den Launcher-Ordnern
-    if crate::utils::path_guard::ensure_allowed(path).is_ok() {
-        return true;
+    // Vom Launcher geladenes Java liegt im Java-Ordner. Andere Launcher-Ordner zählen nicht: in
+    // einem Profil kann auch ein Modpack eine `java.exe` ablegen.
+    if let (Ok(real), Ok(java_dir)) = (
+        crate::utils::path_guard::ensure_allowed(path),
+        std::fs::canonicalize(crate::config::standard_meta_dir().join("java")),
+    ) {
+        if real.starts_with(java_dir) {
+            return true;
+        }
     }
     if let Ok(found) = detect_java_installations().await {
         if found.iter().any(|java| {

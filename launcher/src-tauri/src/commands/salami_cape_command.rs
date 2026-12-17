@@ -17,8 +17,17 @@ pub async fn salami_capes_overview() -> CommandResult<CapeOverview> {
 
 /// Eigenes Cape aus einer Bilddatei übernehmen.
 #[tauri::command]
-pub async fn salami_capes_import(path: String, name: String) -> CommandResult<CapeView> {
+pub async fn salami_capes_import(app: tauri::AppHandle, path: String, name: String) -> CommandResult<CapeView> {
     info!("Importing cape from {}", path);
+    crate::utils::user_paths::require_readable_choice(
+        &app,
+        std::path::Path::new(&path),
+        "Der Launcher soll dieses Bild als Cape übernehmen:\nThe launcher will import this image as a cape:",
+    )
+    .await?;
+    if tokio::fs::metadata(&path).await.map_err(AppError::Io)?.len() > 16 * 1024 * 1024 {
+        return Err(AppError::Other("Das Bild ist zu groß".to_string()).into());
+    }
     let bytes = tokio::fs::read(&path).await.map_err(AppError::Io)?;
     Ok(salami_capes::save_cape(&salami_capes::capes_dir(), None, &name, &bytes)?)
 }

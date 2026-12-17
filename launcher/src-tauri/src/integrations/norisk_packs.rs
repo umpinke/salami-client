@@ -231,6 +231,8 @@ pub fn get_norisk_pack_mod_filename(
 pub async fn import_noriskpack_as_profile(pack_path: PathBuf, event_id: Option<Uuid>) -> Result<Uuid> {
     info!("Starting import process for noriskpack: {:?}", pack_path);
 
+    // Salami: auf einer eigenen Kopie prüfen und importieren
+    let (_private_dir, pack_path) = crate::integrations::pack_preview::private_copy(&pack_path).await?;
     // Salami: unbekannte Programmdateien nur nach nativer Bestätigung
     crate::integrations::pack_preview::ensure_pack_content_allowed(
         &pack_path,
@@ -622,11 +624,8 @@ pub async fn import_noriskpack_as_profile(pack_path: PathBuf, event_id: Option<U
                                 e
                             ))
                         })?;
-                    // Salami: nie mehr als die angegebene Größe entpacken (Zip-Bomben)
-                    let mut entry_reader_tokio = tokio::io::AsyncReadExt::take(
-                        entry_reader_futures.compat(),
-                        entry_uncompressed_size,
-                    );
+                    // Salami: genau die angegebene Größe, sonst Abbruch (Zip-Bomben, andere Datei als geprüft)
+                    let mut entry_reader_tokio = entry_reader_futures.compat();
 
                     let mut file_writer =
                         fs::File::create(&task_final_dest_path).await.map_err(|e| {
@@ -637,7 +636,7 @@ pub async fn import_noriskpack_as_profile(pack_path: PathBuf, event_id: Option<U
                             AppError::Io(e)
                         })?;
 
-                    let bytes_copied = tokio::io::copy(&mut entry_reader_tokio, &mut file_writer)
+                    let bytes_copied = crate::utils::import_safety::copy_exact(&mut entry_reader_tokio, &mut file_writer, entry_uncompressed_size)
                         .await
                         .map_err(|e| {
                             error!(
@@ -790,6 +789,8 @@ pub async fn handle_noriskpack_file_paths<R: tauri::Runtime>(
         // dragged-in pack (rejected files, mod count) and imports from there.
         let path = file_path_to_import.to_string_lossy().into_owned();
         info!("Pack opened from outside, waiting for the UI to confirm: {}", path);
+        // vom Betriebssystem übergeben (Doppelklick) – gilt als Auswahl des Nutzers
+        crate::utils::user_paths::remember(&file_path_to_import);
         *PENDING_PACK.lock().unwrap_or_else(|e| e.into_inner()) = Some(path);
         if let Err(e) = tauri::Emitter::emit(app_handle, PACK_OPEN_EVENT, ()) {
             warn!("Failed to announce the opened pack: {}", e);

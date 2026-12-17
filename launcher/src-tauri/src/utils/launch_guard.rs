@@ -55,6 +55,16 @@ const DANGEROUS_JVM_PREFIXES: &[&str] = &[
     "-dorg.lwjgl.librarypath",
     "-dorg.lwjgl.system.",
     "-djna.",
+    // Fernsteuerung des Spiels ohne Anmeldung (JMX), Code über RMI/JNDI nachladen
+    "-dcom.sun.",
+    "-djava.rmi.",
+    "-djava.naming.",
+    "-dsun.",
+    "-djdk.",
+    "-dlog4j",
+    "-dorg.apache.logging.",
+    "-dfabric.",
+    "-dorg.lwjgl.",
     "-djava.ext.dirs",
     "-djava.endorsed.dirs",
 ];
@@ -86,6 +96,11 @@ fn is_dangerous_jvm_token(token: &str) -> bool {
     // Argument-Dateien (`@datei`) können beliebige Optionen enthalten.
     if lower.starts_with('@') {
         return true;
+    }
+    // Grafik-Schalter von Java sind die harmlose Ausnahme unter `-Dsun.`
+    let harmless_sun = lower.starts_with("-dsun.java2d.") && is_known_harmless_jvm_token(&lower);
+    if harmless_sun {
+        return false;
     }
     if DANGEROUS_JVM_PREFIXES.iter().any(|p| lower.starts_with(p))
         || DANGEROUS_JVM_FLAGS
@@ -283,6 +298,10 @@ mod tests {
     fn redirects_and_option_files_need_confirmation() {
         for arg in [
             "-Dminecraft.api.auth.host=https://evil.example",
+            "-Dcom.sun.management.jmxremote.port=9999",
+            "-Dcom.sun.management.jmxremote.authenticate=false",
+            "-Dcom.sun.jndi.ldap.object.trustURLCodebase=true",
+            "-Dfabric.classPathGroups=x",
             "-Dminecraft.api.services.host=https://evil.example",
             "-Djavax.net.ssl.trustStore=C:\\x.jks",
             "-XX:VMOptionsFile=C:\\x.txt",

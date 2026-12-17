@@ -21,7 +21,10 @@ const PROGRESS_EVENT: &str = "portable-export-progress";
 
 /// Wird nicht mitkopiert (oberste Ebene des Launcher-Ordners): Protokolle, Zwischenspeicher,
 /// Clips (oft viele GB), alte Exporte und die Account-Datei – die kommt verschlüsselt extra.
-const SKIP_TOP_LEVEL: &[&str] = &["logs", "cache", "clips", "exports", "webview", "trash", portable::DATA_DIR];
+const SKIP_TOP_LEVEL: &[&str] = &["logs", "cache", "clips", "exports", "webview", "trash", portable::DATA_DIR,
+    // Salami: Anmeldungen von Freunde-Chat und Handy-App – unverschlüsselt haben sie auf einem
+    // Stick, der verloren gehen kann, nichts zu suchen. Am Stick meldet man sich neu an.
+    "salami_friends", "salami_app.json"];
 
 #[derive(Serialize, Clone)]
 pub struct PortableStatus {
@@ -87,7 +90,15 @@ pub async fn portable_export(
     target_dir: String,
     password: Option<String>,
 ) -> CommandResult<ExportResult> {
-    let target = PathBuf::from(target_dir.trim()).join(STICK_FOLDER);
+    let chosen = PathBuf::from(target_dir.trim());
+    // Salami: Zielordner nur, wenn der Nutzer ihn gewählt hat (der Export enthält das Konto)
+    crate::utils::user_paths::require_user_choice(
+        &app,
+        &chosen,
+        "Der Launcher soll sich mit allen Profilen in diesen Ordner kopieren (mit Passwort auch das Konto):\nThe launcher will copy itself and all profiles to this folder (with a password also the account):",
+    )
+    .await?;
+    let target = chosen.join(STICK_FOLDER);
     let data = target.join(portable::DATA_DIR);
     let root = LAUNCHER_DIRECTORY.root_dir();
 
@@ -153,6 +164,7 @@ pub async fn portable_export(
         // sonst fragt der Stick beim Start weiter nach dem alten Passwort.
         None => remove_old_accounts(&data).map_err(AppError::Io)?,
     }
+    remove_old_sessions(&data);
     std::fs::write(target.join(portable::MARKER_FILE), marker_text(&exe_name.to_string_lossy()))
         .map_err(AppError::Io)?;
 
@@ -228,6 +240,12 @@ fn remove_old_accounts(data: &Path) -> std::io::Result<()> {
         }
     }
     Ok(())
+}
+
+/// Salami: Frühere Versionen haben die Anmeldungen von Freunde-Chat und Handy-App mitkopiert.
+fn remove_old_sessions(data: &Path) {
+    let _ = std::fs::remove_file(data.join("salami_app.json"));
+    let _ = std::fs::remove_dir_all(data.join("salami_friends"));
 }
 
 fn skipped(name: &str, skip: &[String]) -> bool {

@@ -84,6 +84,7 @@ impl FabricApi {
         &self,
         minecraft_version: &str,
     ) -> Result<Vec<FabricVersionInfo>> {
+        crate::utils::import_safety::require_version_like(minecraft_version)?;
         let cache_filename = format!("fabric_versions_{}.json", minecraft_version);
         let cache_path = self.cache_dir.join(&cache_filename);
 

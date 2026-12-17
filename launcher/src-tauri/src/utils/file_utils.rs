@@ -7,6 +7,9 @@ use std::io::Write;
 use std::path::Path;
 use tokio::fs::File;
 
+/// So viel eines gepackten Protokolls wird höchstens angezeigt.
+const MAX_LOG_BYTES: u64 = 64 * 1024 * 1024;
+
 /// Writes `contents` to `path` atomically: readers see either the previous file or the
 /// complete new one, never a half-written mix.
 ///
@@ -293,7 +296,11 @@ pub async fn read_log_file_content(log_path: &Path) -> Result<String> {
         match tokio::fs::File::open(log_path).await {
             Ok(file) => {
                 let buf_reader = tokio::io::BufReader::new(file);
-                let mut decoder = async_compression::tokio::bufread::GzipDecoder::new(buf_reader);
+                // Salami: Obergrenze gegen präparierte Protokolle, die riesig entpacken
+                let mut decoder = tokio::io::AsyncReadExt::take(
+                    async_compression::tokio::bufread::GzipDecoder::new(buf_reader),
+                    MAX_LOG_BYTES,
+                );
                 let mut decompressed_bytes = Vec::new();
                 match tokio::io::copy(&mut decoder, &mut decompressed_bytes).await {
                     Ok(bytes_copied) => {

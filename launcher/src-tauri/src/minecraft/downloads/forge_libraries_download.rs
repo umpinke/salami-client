@@ -243,6 +243,20 @@ impl ForgeLibrariesDownload {
                 .url
                 .as_deref()
                 .unwrap_or("https://libraries.minecraft.net/");
+            // Salami: alte Forge-Dateien nennen noch http-Adressen. Nur verschlüsselt laden – sonst
+            // könnte jemand im selben WLAN eine andere Datei unterschieben, die das Spiel ausführt.
+            let base_url = match base_url.split_once("://") {
+                Some((scheme, rest))
+                    if scheme.eq_ignore_ascii_case("http") || scheme.eq_ignore_ascii_case("https") =>
+                {
+                    format!("https://{}/", rest.trim_end_matches('/'))
+                }
+                _ => {
+                    info!("❌ Skipping library with unsupported address: {}", library.name);
+                    invalid += 1;
+                    continue;
+                }
+            };
             let url = format!("{}{}", base_url, maven_path);
 
             let target_path = self.base_path.join(&maven_path);

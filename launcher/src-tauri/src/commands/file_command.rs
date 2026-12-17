@@ -61,6 +61,16 @@ fn checked_launcher_entry(file_path: &str) -> Result<(PathBuf, String), CommandE
     Ok((parent_dir, base))
 }
 
+/// Salami: Windows kennt Dateien auch unter Kurznamen (`ACCOUN~1.JSO`). Deshalb den vorhandenen
+/// Eintrag auflösen und den echten Namen prüfen, nicht nur den eingetippten.
+fn ensure_not_protected_entry(path: &Path) -> Result<(), CommandError> {
+    let real = std::fs::canonicalize(path).map_err(AppError::Io)?;
+    if crate::utils::path_guard::is_protected(&real) {
+        return Err(CommandError::from(AppError::Other("Changing this file is not allowed".to_string())));
+    }
+    Ok(())
+}
+
 fn folder_entries_allowed(parent_dir: &Path) -> bool {
     parent_dir
         .file_name()
@@ -171,6 +181,8 @@ pub async fn set_file_enabled(file_path: String, enabled: bool) -> Result<(), Co
         new_path.display()
     );
 
+    ensure_not_protected_entry(&current_path)?;
+
     // Rename the file
     fs::rename(&current_path, &new_path).await.map_err(|e| {
         log::error!(
@@ -238,6 +250,8 @@ pub async fn delete_file(file_path: String) -> Result<(), CommandError> {
         log::error!("{}", error_message);
         return Err(CommandError::from(AppError::Other(error_message)));
     }
+
+    ensure_not_protected_entry(&actual_path_to_delete)?;
 
     // Check if it's a file or directory
     let metadata = fs::metadata(&actual_path_to_delete).await.map_err(|e| {
@@ -452,30 +466,18 @@ pub async fn get_icons_for_norisk_mods(
     Ok(results_map)
 }
 
-/// Reads the content of a file as raw bytes.
+/// Salami: Datei im Explorer/Finder zeigen. Ersetzt den Befehl des Opener-Plugins, der jeden Pfad
+/// annahm, auch auf fremden Rechnern im Netz.
 #[tauri::command]
-pub async fn read_file_bytes(file_path: String) -> Result<Vec<u8>, CommandError> {
-    // Salami: nur innerhalb der Launcher-Ordner, nie geschützte Dateien
-    let path = crate::utils::path_guard::ensure_allowed(Path::new(&file_path))?;
-    debug!("Reading bytes from file: {}", path.display());
-
-    if !path.exists() {
-        error!("File not found for reading bytes: {}", path.display());
-        return Err(CommandError::from(AppError::FileNotFound(path)));
+pub async fn reveal_path(app: tauri::AppHandle, path: PathBuf) -> Result<(), CommandError> {
+    use tauri_plugin_opener::OpenerExt;
+    if crate::utils::path_guard::ensure_allowed(&path).is_err() {
+        crate::utils::path_guard::reject_network_path(&path)?;
     }
-    if !path.is_file() {
-        error!("Path is not a file for reading bytes: {}", path.display());
-        return Err(CommandError::from(AppError::Other(format!(
-            "Path is not a file: {}",
-            path.display()
-        ))));
-    }
-
-    // Read the file content into a vector of bytes
-    fs::read(&path).await.map_err(|e| {
-        error!("Failed to read file bytes {}: {}", path.display(), e);
-        CommandError::from(AppError::Io(e))
-    })
+    app.opener()
+        .reveal_item_in_dir(&path)
+        .map_err(|e| AppError::Other(format!("Could not show the file: {e}")))?;
+    Ok(())
 }
 
 #[derive(Debug, Deserialize, Serialize)]

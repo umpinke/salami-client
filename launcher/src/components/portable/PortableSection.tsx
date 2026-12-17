@@ -37,7 +37,7 @@ export function PortableSection({ keywords }: { keywords: string[] }) {
   }, []);
 
   const passwordProblem =
-    password.length > 0 && password.length < 4
+    password.length > 0 && password.length < 8
       ? t("portable.password_short")
       : repeat.length > 0 && repeat !== password
         ? t("portable.password_mismatch")

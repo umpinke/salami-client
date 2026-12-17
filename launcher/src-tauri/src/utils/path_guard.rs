@@ -14,18 +14,35 @@ use std::path::{Component, Path, PathBuf};
 pub fn is_network_path(path: &Path) -> bool {
     #[cfg(windows)]
     {
-        let text = path.to_string_lossy().replace('/', "\\");
-        if let Some(rest) = text.strip_prefix(r"\\?\") {
-            let bytes = rest.as_bytes();
-            return !(bytes.len() >= 2 && bytes[0].is_ascii_alphabetic() && bytes[1] == b':');
-        }
-        text.starts_with(r"\\")
+        is_network_text(&path.to_string_lossy())
     }
     #[cfg(not(windows))]
     {
         let _ = path;
         false
     }
+}
+
+#[cfg_attr(not(windows), allow(dead_code))]
+fn is_network_text(text: &str) -> bool {
+    let text = text.replace('/', "\\");
+    // `\\?\C:\…` und die NT-Schreibweise `\??\C:\…` sind nur mit Laufwerk lokal
+    for prefix in [r"\\?\", r"\??\"] {
+        if let Some(rest) = text.strip_prefix(prefix) {
+            let bytes = rest.as_bytes();
+            return !(bytes.len() >= 2 && bytes[0].is_ascii_alphabetic() && bytes[1] == b':');
+        }
+    }
+    text.starts_with(r"\\") || text.starts_with(r"\??")
+}
+
+/// Wie [`reject_network_path`], aber erlaubt, wenn der Ordner, um den es geht, selbst im Netz liegt
+/// (z. B. „Videos“ auf einem Schulserver). Prüft nur den Text, löst nichts auf.
+pub fn reject_network_path_outside(dir: &Path, path: &Path) -> Result<()> {
+    if is_network_path(path) && !is_network_path(dir) {
+        return reject_network_path(path);
+    }
+    Ok(())
 }
 
 /// Fehler für Netzwerk-/Gerätepfade ([`is_network_path`]), auch wenn erst der aufgelöste Pfad
@@ -110,7 +127,9 @@ pub fn ensure_direct_child_of_any(path: &Path, dirs: &[PathBuf]) -> Result<PathB
 }
 
 /// Dateien, die nie über Oberflächen-Befehle gelesen oder gelöscht werden dürfen.
-const PROTECTED_FILE_NAMES: &[&str] = &["accounts.json"];
+/// Neben den Konten auch die Anmeldungen von Freunde-Chat und Handy-App.
+const PROTECTED_FILE_NAMES: &[&str] = &["accounts.json", "friends_session.key", "salami_app.json"];
+const PROTECTED_EXTENSIONS: &[&str] = &[".key", ".pem"];
 
 fn allowed_roots() -> Vec<PathBuf> {
     let mut roots = vec![
@@ -133,6 +152,7 @@ pub fn is_protected(path: &Path) -> bool {
             PROTECTED_FILE_NAMES
                 .iter()
                 .any(|p| lower == *p || lower.starts_with(&format!("{p}.")))
+                || PROTECTED_EXTENSIONS.iter().any(|ext| lower.ends_with(ext))
         })
         .unwrap_or(false)
 }
@@ -177,6 +197,27 @@ fn ensure_allowed_in(path: &Path, roots: &[PathBuf]) -> Result<PathBuf> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn network_spellings_are_recognised() {
+        for bad in [
+            r"\\server\share", "//server/share", r"\\?\UNC\server\share", r"\??\UNC\server\share",
+            r"/??/UNC/server/share", r"\\.\pipe\x", r"\\host@SSL\dav",
+        ] {
+            assert!(is_network_text(bad), "{bad}");
+        }
+        for good in [r"C:\Users\a", r"\\?\C:\Users\a", r"\??\C:\x", "mods/a.jar", "/home/a", r"\Users\a"] {
+            assert!(!is_network_text(good), "{good}");
+        }
+    }
+
+    #[test]
+    fn session_files_are_protected() {
+        for name in ["accounts.json", "Accounts.JSON.bak", "friends_session.key", "salami_app.json.tmp", "x.pem"] {
+            assert!(is_protected(Path::new(name)), "{name}");
+        }
+        assert!(!is_protected(Path::new("options.txt")));
+    }
 
     #[test]
     fn only_inside_roots_and_never_accounts() {

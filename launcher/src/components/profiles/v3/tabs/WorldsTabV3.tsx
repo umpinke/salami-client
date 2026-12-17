@@ -15,7 +15,7 @@ import { useTranslation } from "react-i18next";
 import { toast } from "react-hot-toast";
 import { convertFileSrc } from "@tauri-apps/api/core";
 import { open as openDialog } from "@tauri-apps/plugin-dialog";
-import { revealItemInDir } from "@tauri-apps/plugin-opener";
+import { revealItemInDir } from "../../../../utils/opener-utils";
 
 import type { Profile } from "../../../../types/profile";
 import type { WorldInfo, ServerInfo, ServerPingInfo } from "../../../../types/minecraft";

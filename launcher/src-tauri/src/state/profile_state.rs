@@ -587,6 +587,13 @@ fn apply_unified_version_to_mod(
         .or_else(|| v.files.first())
         .ok_or_else(|| AppError::Other(format!("Unified version {} has no file", v.id)))?;
 
+    // Salami: Die Angaben kommen aus der Oberfläche – nur Downloads von Modrinth/CurseForge. Eine
+    // leere Adresse gibt es bei CurseForge-Mods, die man von Hand laden muss.
+    if !(primary_file.url.trim().is_empty() && matches!(v.source, ModPlatform::CurseForge)) {
+        crate::utils::import_safety::require_platform_download(&primary_file.url)?;
+    }
+    crate::utils::import_safety::check_content_file_name(&primary_file.filename).map_err(AppError::Other)?;
+
     m.source = match v.source {
         ModPlatform::Modrinth => ModSource::Modrinth {
             project_id: v.project_id.clone(),
@@ -2147,6 +2154,9 @@ impl ProfileManager {
 
                 match new_version_details.files.iter().find(|f| f.primary) {
                     Some(primary_file) => {
+                        crate::utils::import_safety::require_platform_download(&primary_file.url)?;
+                        crate::utils::import_safety::check_content_file_name(&primary_file.filename)
+                            .map_err(AppError::Other)?;
                         info!(
                             "Updating mod instance {} from version {} to {} using file '{}'",
                             mod_id,
@@ -3947,8 +3957,11 @@ mod group_name_tests {
         for ok in ["PvP", "Modpacks 2", " leading", "a.b"] {
             assert!(ProfileManager::is_valid_group_name(ok), "{ok:?}");
         }
-        for bad in ["", " ", ".", "..", "...", "/", "\\", "con", "?"] {
+        for bad in ["", " ", ".", "..", "...", "/", "\\", "?"] {
             assert!(!ProfileManager::is_valid_group_name(bad), "{bad:?}");
         }
+        // reservierte Gerätenamen gibt es nur unter Windows
+        #[cfg(windows)]
+        assert!(!ProfileManager::is_valid_group_name("con"));
     }
 }

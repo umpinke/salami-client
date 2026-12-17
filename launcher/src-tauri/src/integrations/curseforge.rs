@@ -2031,11 +2031,8 @@ pub async fn extract_curseforge_overrides(
                                 e
                             ))
                         })?;
-                    // Salami: nie mehr als die angegebene Größe entpacken (Zip-Bomben)
-                    let mut entry_reader_tokio = tokio::io::AsyncReadExt::take(
-                        entry_reader_futures.compat(),
-                        entry_uncompressed_size,
-                    );
+                    // Salami: genau die angegebene Größe, sonst Abbruch (Zip-Bomben, andere Datei als geprüft)
+                    let mut entry_reader_tokio = entry_reader_futures.compat();
 
                     let mut file_writer =
                         fs::File::create(&task_final_dest_path).await.map_err(|e| {
@@ -2046,7 +2043,7 @@ pub async fn extract_curseforge_overrides(
                             AppError::Io(e)
                         })?;
 
-                    let bytes_copied = tokio::io::copy(&mut entry_reader_tokio, &mut file_writer)
+                    let bytes_copied = crate::utils::import_safety::copy_exact(&mut entry_reader_tokio, &mut file_writer, entry_uncompressed_size)
                         .await
                         .map_err(|e| {
                             error!(
@@ -2122,6 +2119,14 @@ pub async fn import_curseforge_pack_as_profile(
 ) -> Result<Uuid> {
     info!("Starting full import process for CurseForge pack: {:?}", pack_path);
 
+    // Salami: auf einer eigenen Kopie prüfen und importieren (Downloads liegen schon im eigenen
+    // Temp-Ordner)
+    let (_private_dir, pack_path) = if project_id.is_none() {
+        let (dir, copy) = crate::integrations::pack_preview::private_copy(&pack_path).await?;
+        (Some(dir), copy)
+    } else {
+        (None, pack_path)
+    };
     // Salami: unbekannte Programmdateien nur nach nativer Bestätigung
     crate::integrations::pack_preview::ensure_pack_content_allowed(
         &pack_path,
@@ -2470,20 +2475,21 @@ async fn post_fingerprints(fingerprints: Vec<u64>) -> Result<CurseForgeFingerpri
     Ok(parsed.data)
 }
 
+/// Bekannte Fingerabdrücke mit den SHA1-Summen, die CurseForge für diese Dateien nennt.
 pub async fn fingerprints_known(
     fingerprints: Vec<u64>,
-) -> Result<std::collections::HashSet<u64>> {
-    use std::collections::HashSet;
-
+) -> Result<HashMap<u64, Vec<String>>> {
     if fingerprints.is_empty() {
-        return Ok(HashSet::new());
+        return Ok(HashMap::new());
     }
 
     let data = post_fingerprints(fingerprints).await?;
 
-    let mut known: HashSet<u64> = data.exact_fingerprints.into_iter().collect();
+    let mut known: HashMap<u64, Vec<String>> =
+        data.exact_fingerprints.into_iter().map(|print| (print, Vec::new())).collect();
     for m in data.exact_matches {
-        known.insert(m.file.file_fingerprint);
+        let sha1s = m.file.hashes.iter().filter(|h| h.algo == 1).map(|h| h.value.clone());
+        known.entry(m.file.file_fingerprint).or_default().extend(sha1s);
     }
     Ok(known)
 }

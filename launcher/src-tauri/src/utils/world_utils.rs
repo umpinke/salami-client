@@ -1,6 +1,6 @@
 use crate::error::{AppError, Result};
 use crate::state::State;
-use fastnbt::{from_bytes, to_bytes, Value};
+use fastnbt::{to_bytes, Value};
 use flate2::read::GzDecoder;
 use flate2::write::GzEncoder;
 use flate2::Compression;
@@ -518,7 +518,7 @@ async fn modify_level_dat_name(level_dat_path: &Path, new_level_name: &str) -> R
     }
 
     // 3. Parse NBT
-    let mut nbt_value: Value = from_bytes(&decompressed_bytes).map_err(|e| {
+    let mut nbt_value: Value = crate::utils::nbt_guard::from_bytes(&decompressed_bytes).map_err(|e| {
         error!(
             "Failed to parse NBT from decompressed level.dat '{}': {}",
             level_dat_path.display(),

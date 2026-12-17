@@ -247,6 +247,10 @@ pub async fn add_sync_pack_target(
     if let Some(seed) = params.seed_from.as_deref() {
         if params.external_path.is_none() {
             let source = std::path::Path::new(seed);
+            crate::utils::path_guard::reject_network_path(source)?;
+            if crate::utils::path_guard::is_protected(source) {
+                return Err(AppError::Other("Access to this file is not allowed".to_string()).into());
+            }
             if source.exists() {
                 approve_outside_path(&app, &params.path, source, SEED_PROMPT).await?;
             }
@@ -412,7 +416,7 @@ pub async fn count_sync_pack_target_users(
     let mut users = 0usize;
 
     for subscriber in subscribers::of_pack(&state, pack_id).await {
-        let link = subscriber.instance_dir.join(&target_path);
+        let link = paths::instance_path_for(&subscriber.instance_dir, &target_path)?;
         if crate::utils::symlink_utils::is_symlink(&link)
             .await
             .unwrap_or(false)

@@ -103,6 +103,25 @@ pub fn safe_relative_path(path: &str) -> Result<PathBuf> {
     Ok(normalized)
 }
 
+/// Kopiert einen Archiv-Eintrag, der genau `declared` Bytes haben muss. Ist er länger oder kürzer,
+/// passt das Archiv nicht zu seinem Verzeichnis – dann Fehler statt einer abgeschnittenen Datei,
+/// die niemand geprüft hat.
+pub async fn copy_exact<R, W>(reader: &mut R, writer: &mut W, declared: u64) -> std::io::Result<u64>
+where
+    R: tokio::io::AsyncRead + Unpin,
+    W: tokio::io::AsyncWrite + Unpin,
+{
+    let mut limited = tokio::io::AsyncReadExt::take(reader, declared.saturating_add(1));
+    let copied = tokio::io::copy(&mut limited, writer).await?;
+    if copied != declared {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::InvalidData,
+            "archive entry does not match its declared size",
+        ));
+    }
+    Ok(copied)
+}
+
 /// Salami: Kanonischer relativer Pfad für Dateien aus Packs (Zip-Einträge, Manifest-Pfade).
 /// Lehnt ab statt zu bereinigen, damit Vorschau, Prüfung und Entpacken garantiert dieselbe Datei
 /// meinen (sonst würde z. B. aus `evil.ja:r` beim Entpacken still `evil.jar`): kein Wurzel- oder
@@ -332,6 +351,12 @@ pub(crate) fn strip_profile_flags(profile: &mut Profile, report: &mut ImportSecu
             .stripped_profile_flags
             .push("sync_pack_ids".to_string());
     }
+    // Salami: sonst hielte der Launcher das Pack für die eigene Kopie des offiziellen Profils
+    if profile.source_standard_profile_id.take().is_some() {
+        report
+            .stripped_profile_flags
+            .push("source_standard_profile_id".to_string());
+    }
     profile.playtime_seconds = 0;
 
     if strip_unsafe_banner(&mut profile.banner) {
@@ -448,6 +473,27 @@ fn inspect_mod(mod_info: &Mod, report: &mut ImportSecurityReport) -> std::result
     }
 
     Ok(())
+}
+
+/// Salami: Bilder nur per https von Adressen im Internet laden, nie von diesem PC oder aus dem
+/// Heimnetz (Router-Oberfläche usw.).
+pub fn require_public_https(url: &str) -> Result<()> {
+    let parsed = url::Url::parse(url).map_err(|_| AppError::Other("Invalid image address".to_string()))?;
+    let public = match parsed.host() {
+        Some(url::Host::Domain(host)) => {
+            let host = host.trim_end_matches('.').to_ascii_lowercase();
+            host.contains('.')
+                && ![".local", ".localhost", ".lan", ".internal", ".home", ".box", ".home.arpa"]
+                    .iter()
+                    .any(|suffix| host.ends_with(suffix))
+        }
+        _ => false,
+    };
+    if parsed.scheme() == "https" && public {
+        Ok(())
+    } else {
+        Err(AppError::Other(format!("Image address is not allowed: {}", url)))
+    }
 }
 
 /// Salami: Inhalte und Modpack-Archive nur per https von den CDNs von Modrinth/CurseForge laden.
@@ -623,6 +669,25 @@ pub fn is_version_like(value: &str) -> bool {
 #[cfg(test)]
 mod canonical_pack_path_tests {
     use super::*;
+
+    #[test]
+    fn images_only_from_the_internet() {
+        assert!(require_public_https("https://cdn.modrinth.com/data/x/icon.png").is_ok());
+        for bad in [
+            "http://cdn.modrinth.com/a.png", "https://localhost/a", "https://127.0.0.1/a", "https://2130706433/a",
+            "https://[::1]/a", "https://fritz.box/", "https://router/", "file:///etc/passwd",
+        ] {
+            assert!(require_public_https(bad).is_err(), "{bad}");
+        }
+    }
+
+    #[tokio::test]
+    async fn entries_must_have_their_declared_size() {
+        let mut out = Vec::new();
+        assert_eq!(copy_exact(&mut &b"hallo"[..], &mut out, 5).await.unwrap(), 5);
+        assert!(copy_exact(&mut &b"hallo"[..], &mut Vec::new(), 3).await.is_err());
+        assert!(copy_exact(&mut &b"hallo"[..], &mut Vec::new(), 9).await.is_err());
+    }
 
     #[test]
     fn curseforge_overrides_must_be_a_plain_folder() {

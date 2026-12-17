@@ -184,7 +184,7 @@ pub mod stick {
 
     pub const FORMAT: &str = "salami-stick-v1";
     const ROUNDS: u32 = 600_000;
-    pub const MIN_PASSWORD_LEN: usize = 4;
+    pub const MIN_PASSWORD_LEN: usize = 8;
 
     #[derive(Serialize, Deserialize)]
     struct StickFile {

@@ -93,7 +93,7 @@ pub async fn resolve_image_path(
         // RelativePath: Relative to launcher directory
         ImageSource::RelativePath { path } => {
             let launcher_dir = LAUNCHER_DIRECTORY.root_dir();
-            let full_path = launcher_dir.join(path);
+            let full_path = launcher_dir.join(crate::utils::import_safety::safe_relative_path(&path)?);
 
             debug!("Resolved relative path to: {:?}", full_path);
             if !full_path.exists() {
@@ -275,6 +275,7 @@ pub async fn store_profile_image(payload: UploadProfileImagesPayload) -> Result<
         Some(PathBuf::from(local_path_str))
     } else if let Some(url_str) = payload.icon_url {
         info!("Downloading image from URL: {}", url_str);
+        crate::utils::import_safety::require_public_https(&url_str)?;
         let response = HTTP_CLIENT.get(&url_str).send().await.map_err(|e| {
             error!("Failed to download image from URL {}: {}", url_str, e);
             AppError::RequestError(e.to_string())

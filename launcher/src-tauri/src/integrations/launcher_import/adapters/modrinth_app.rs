@@ -184,6 +184,10 @@ impl ModrinthAppAdapter {
             .as_deref()
             .filter(|value| !value.trim().is_empty())?;
         let declared_path = PathBuf::from(declared);
+        // Salami: Die Angabe steht in einer fremden Datenbank – keine Netzwerkpfade ansprechen
+        if crate::utils::path_guard::is_network_path(&declared_path) {
+            return None;
+        }
 
         let mut candidates = Vec::new();
         if declared_path.is_absolute() && declared_path.starts_with(root) {
@@ -196,7 +200,11 @@ impl ModrinthAppAdapter {
             }
         }
 
-        first_existing(candidates).await.map(IconRef::File)
+        // … und nur Bilder aus dem Ordner dieses Launchers
+        let found = first_existing(candidates).await?;
+        let real = tokio::fs::canonicalize(&found).await.ok()?;
+        let root = tokio::fs::canonicalize(root).await.ok()?;
+        real.starts_with(root).then_some(IconRef::File(found))
     }
 }
 

@@ -441,6 +441,15 @@ async fn handle_update(
         bytes.len()
     );
 
+    // Salami: Die Versionsnummer in latest.json ist nicht unterschrieben, der Dateiname in der
+    // Signatur schon. Passen beide nicht zusammen, schiebt jemand eine alte Version als Update unter.
+    if !signed_for_version(&update.signature, &update.version) {
+        error!("Signature does not belong to version {}", update.version);
+        return Err(AppError::Other(
+            "The update does not belong to the announced version".to_string(),
+        ));
+    }
+
     // --- Debug Delay 2 ---
     #[cfg(debug_assertions)]
     {
@@ -710,5 +719,50 @@ mod update_manifest_tests {
             update_manifest_url("https://updates.example.org", "{{target}}"),
             "https://updates.example.org/{{target}}/{{arch}}/{{current_version}}"
         );
+    }
+}
+
+/// Nennt der (mit unterschriebene) Kommentar der Update-Signatur genau diese Version, z. B.
+/// `file:Salami-Client_2.1.1_x64-setup.exe`? Die Signatur selbst prüft der Updater beim Download.
+fn signed_for_version(signature: &str, version: &str) -> bool {
+    use base64::Engine;
+    let Some(text) = base64::engine::general_purpose::STANDARD
+        .decode(signature.trim())
+        .ok()
+        .and_then(|bytes| String::from_utf8(bytes).ok())
+    else {
+        return false;
+    };
+    // Nur Zeile 3 ist unterschrieben, Zeile 1 („untrusted comment“) nicht
+    text.lines()
+        .nth(2)
+        .and_then(|line| line.strip_prefix("trusted comment:"))
+        .and_then(|comment| comment.split_once("file:"))
+        .is_some_and(|(_, file)| file.contains(&format!("_{}_", version)))
+}
+
+#[cfg(test)]
+mod signed_version_tests {
+    use super::signed_for_version;
+    use base64::Engine;
+
+    fn signature(first: &str, file: &str) -> String {
+        base64::engine::general_purpose::STANDARD.encode(format!(
+            "untrusted comment: {first}\nRUabc\ntrusted comment: timestamp:1797417643\tfile:{file}\nxyz\n"
+        ))
+    }
+
+    #[test]
+    fn version_must_match_the_signed_file_name() {
+        let ok = signature("x", "Salami-Client_2.1.1_x64-setup.exe");
+        assert!(signed_for_version(&ok, "2.1.1"));
+        assert!(!signed_for_version(&ok, "2.1.10"));
+        assert!(!signed_for_version(&ok, "9.9.9"));
+        let beta = signature("x", "Salami-Client_2.1.2-beta.1_Linux.AppImage");
+        assert!(signed_for_version(&beta, "2.1.2-beta.1"));
+        assert!(!signed_for_version(&beta, "2.1.2"));
+        let forged = signature("file:Salami-Client_9.9.9_x64-setup.exe", "Salami-Client_1.0.0_x64-setup.exe");
+        assert!(!signed_for_version(&forged, "9.9.9"));
+        assert!(!signed_for_version("kein base64!", "2.1.1"));
     }
 }

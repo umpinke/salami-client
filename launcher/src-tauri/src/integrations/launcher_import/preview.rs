@@ -131,7 +131,14 @@ pub async fn preview_instance(
             None => None,
         },
         security: security_report_for(&instance),
-        executable_content: classify_executable_entries(plan.executable_paths.clone(), &[""]),
+        executable_content: classify_executable_entries(
+            plan.executable_paths
+                .iter()
+                .cloned()
+                .chain(plan.files.iter().map(|file| file.relative.display().to_string()))
+                .collect::<std::collections::BTreeSet<String>>(),
+            &[""],
+        ),
         managed_pack: instance.managed_pack.as_ref().map(ManagedPackRef::label),
         norisk_pack: NoriskPackOffer::default(),
         warnings: collect_warnings(&instance, &plan),

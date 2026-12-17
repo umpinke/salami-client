@@ -26,11 +26,12 @@ pub async fn find_unique_profile_segment(
     );
 
     // Problematische Character durch '_' ersetzen
-    let sanitized_segment = desired_segment.replace(
+    // Salami: erst in ASCII umschreiben, dann ersetzen – sonst würde z. B. aus einem breiten
+    // Schrägstrich `／` nachträglich ein echter `/` und das Profil läge außerhalb des Ordners
+    let sanitized_segment = to_launchable_ascii(desired_segment).replace(
         ['/', '\\', '?', '!', '<', '>', '*', ':', '\'', '\"', '|'],
         "_",
     );
-    let sanitized_segment = to_launchable_ascii(&sanitized_segment);
 
     // Bereinigen und sicherstellen, dass der Segmentname nicht leer ist
     let clean_segment = sanitized_segment.trim();
@@ -41,6 +42,8 @@ pub async fn find_unique_profile_segment(
             "Desired profile segment name is empty".to_string(),
         ));
     }
+    let clean_segment = clean_segment.trim_end_matches(['.', ' ']);
+    crate::utils::import_safety::safe_file_component(clean_segment)?;
 
     let initial_path = base_profiles_dir.join(clean_segment);
 
@@ -682,6 +685,8 @@ pub fn get_norisk_mod_cache_path(
     // Ermittle den Dateinamen mit der vorhandenen Hilfsfunktion
     let filename =
         get_norisk_pack_mod_filename(&mod_entry.source, &compatibility_target, &mod_entry.id)?;
+    // Salami: Die Angaben kommen aus der Oberfläche – nur ein schlichter Dateiname im Cache
+    let filename = crate::utils::import_safety::safe_file_component(&filename)?;
 
     // Erstelle den vollständigen Pfad zum Cache-Verzeichnis
     let mod_cache_dir = LAUNCHER_DIRECTORY.meta_dir().join(MOD_CACHE_DIR_NAME);
@@ -996,4 +1001,27 @@ pub fn to_launchable_ascii(segment: &str) -> String {
         hash = hash.wrapping_mul(0x100000001b3);
     }
     format!("profile-{:06x}", hash & 0xffffff)
+}
+
+#[cfg(test)]
+mod profile_segment_tests {
+    use super::find_unique_profile_segment;
+
+    #[tokio::test]
+    async fn folder_name_never_leaves_the_profiles_folder() {
+        let base = std::env::temp_dir().join(format!("salami-segment-{}", std::process::id()));
+        for name in ["a／b", "．．／．．／Autostart", "..", "x⧵..⧵y", "‥／evil", "Mein Pack…", "C：／Windows"] {
+            match find_unique_profile_segment(&base, name).await {
+                Ok(segment) => {
+                    let parts: Vec<_> = std::path::Path::new(&segment).components().collect();
+                    assert!(
+                        matches!(parts.as_slice(), [std::path::Component::Normal(_)]) && !segment.contains('\\'),
+                        "{name} -> {segment}"
+                    );
+                }
+                Err(_) => assert_ne!(name, "Mein Pack…"),
+            }
+        }
+        assert_eq!(find_unique_profile_segment(&base, "Café Pack 1.21").await.unwrap(), "Cafe Pack 1.21");
+    }
 }

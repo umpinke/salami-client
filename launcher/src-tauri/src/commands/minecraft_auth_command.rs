@@ -101,6 +101,9 @@ fn open_signin_window<R: Runtime>(
     .title("Salami Client · Login")
     .always_on_top(true)
     .center()
+    // Salami: am USB-Stick sitzt man oft an einem fremden PC – dort keine Microsoft-Anmeldung
+    // im Browserspeicher zurücklassen
+    .incognito(crate::portable::is_portable())
     .build()
     .map_err(|e| AppError::Other(e.to_string()))?;
 

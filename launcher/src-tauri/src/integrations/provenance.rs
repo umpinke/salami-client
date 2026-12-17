@@ -6,7 +6,7 @@ use std::collections::HashSet;
 
 const MAX_LISTED_EXECUTABLE_FILES: usize = 40;
 
-const SCRIPT_EXTENSIONS: &[&str] = &["js", "zs", "groovy", "lua", "py", "rhai", "kts"];
+const SCRIPT_EXTENSIONS: &[&str] = &["js", "zs", "groovy", "lua", "py", "rhai", "kts", "ts", "mjs", "cjs", "ktx", "gvy", "gy", "gsh", "clj", "rb"];
 
 const NATIVE_EXTENSIONS: &[&str] = &[
     "exe", "bat", "cmd", "com", "scr", "msi", "ps1", "psm1", "vbs", "vbe", "wsf", "wsh",
@@ -73,6 +73,24 @@ impl ExecutableContentReport {
     }
 }
 
+/// Programm, Skriptdatei des Betriebssystems, Verknüpfung oder Java-Archiv (auch abgeschaltet)?
+pub fn is_program_file(name: &str) -> bool {
+    let lower = name.to_ascii_lowercase();
+    without_disabled(&lower)
+        .rsplit_once('.')
+        .is_some_and(|(_, extension)| NATIVE_EXTENSIONS.contains(&extension))
+}
+
+/// Salami: Name ohne (auch mehrfaches) `.disabled` – abgeschaltete Dateien lassen sich später mit
+/// einem Klick einschalten und werden deshalb genauso geprüft.
+pub fn without_disabled(lower: &str) -> &str {
+    let mut name = lower;
+    while let Some(rest) = name.strip_suffix(".disabled") {
+        name = rest;
+    }
+    name
+}
+
 pub fn classify_executable_entries<I>(names: I, override_prefixes: &[&str]) -> ExecutableContentReport
 where
     I: IntoIterator<Item = String>,
@@ -85,7 +103,9 @@ where
     let mut report = ExecutableContentReport::default();
 
     for name in names {
-        if name.ends_with('/') || name.ends_with('\\') {
+        // Salami: nur `/` am Ende ist ein Ordner – genau wie beim Entpacken. Einen Namen mit `\` am
+        // Ende legt der Entpacker als Datei an, er muss also auch geprüft werden.
+        if name.ends_with('/') {
             continue;
         }
         // Salami: dieselben Pfadregeln wie beim Entpacken – was dort abgelehnt wird, landet nie
@@ -100,7 +120,7 @@ where
             continue;
         };
 
-        let Some(extension) = lower.rsplit_once('.').map(|(_, ext)| ext) else {
+        let Some(extension) = without_disabled(&lower).rsplit_once('.').map(|(_, ext)| ext) else {
             continue;
         };
         let in_mods_dir = lower.starts_with(&format!("{}mods/", prefix));
@@ -163,7 +183,7 @@ pub async fn classify_by_modrinth_hash(
 }
 
 pub async fn classify_by_curseforge_fingerprint(
-    items: Vec<(String, u64)>,
+    items: Vec<(String, u64, Option<String>)>,
     report: &mut ProvenanceReport,
 ) {
     if items.is_empty() {
@@ -171,11 +191,19 @@ pub async fn classify_by_curseforge_fingerprint(
     }
 
     for chunk in items.chunks(CURSEFORGE_FINGERPRINT_BATCH) {
-        let prints: Vec<u64> = chunk.iter().map(|(_, print)| *print).collect();
+        let prints: Vec<u64> = chunk.iter().map(|(_, print, _)| *print).collect();
         match crate::integrations::curseforge::fingerprints_known(prints).await {
             Ok(known) => {
-                for (name, print) in chunk {
-                    if known.contains(print) {
+                for (name, print, sha1) in chunk {
+                    // Salami: Der Fingerabdruck hat nur 32 Bit und lässt sich nachbauen. Nennt das Pack
+                    // eine SHA1 (gegen die der Download geprüft wird), muss sie zu CurseForge passen.
+                    let matches = known.get(print).is_some_and(|platform| match sha1 {
+                        Some(claimed) if !platform.is_empty() => {
+                            platform.iter().any(|real| real.eq_ignore_ascii_case(claimed))
+                        }
+                        _ => true,
+                    });
+                    if matches {
                         report.verified_count += 1;
                     } else {
                         report.push_unknown(name.clone(), UnknownReason::NotOnPlatform);
@@ -187,5 +215,25 @@ pub async fn classify_by_curseforge_fingerprint(
                 report.incomplete = true;
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod hidden_content_tests {
+    use super::*;
+
+    fn natives(names: &[&str]) -> usize {
+        classify_executable_entries(names.iter().map(|n| n.to_string()), &["overrides/"]).native_count
+    }
+
+    #[test]
+    fn tricks_with_names_are_still_reported() {
+        assert_eq!(natives(&["overrides/custom_mods/evil.jar\\"]), 1);
+        assert_eq!(natives(&["overrides/custom_mods/evil.jar.disabled"]), 1);
+        assert_eq!(natives(&["overrides/java.exe.disabled.DISABLED"]), 1);
+        assert_eq!(natives(&["overrides/config/", "overrides/config/a.toml", "overrides/mods/a.jar"]), 0);
+        let scripts = classify_executable_entries(["overrides/kubejs/server_scripts/a.ts".to_string()], &["overrides/"]);
+        assert_eq!(scripts.script_count, 1);
+        assert!(is_program_file("start.BAT.disabled") && !is_program_file("options.txt"));
     }
 }

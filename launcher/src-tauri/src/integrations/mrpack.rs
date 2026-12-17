@@ -246,6 +246,9 @@ pub(crate) fn is_manifest_mod_path(path: &str) -> bool {
 
 fn sanitize_manifest_relative_path(path: &str) -> Option<PathBuf> {
     // Salami: ablehnen statt bereinigen (siehe import_safety::canonical_pack_path)
+    if path.ends_with(['/', '\\']) {
+        return None;
+    }
     crate::utils::import_safety::canonical_pack_path(path).ok()
 }
 
@@ -374,8 +377,11 @@ pub async fn resolve_manifest_files(manifest: &ModrinthIndex) -> Result<Vec<Mod>
 
         if let Some(hash) = file_data.hashes.get("sha1") {
             if hash.len() == 40 {
+                // Salami: klein geschrieben wie in der Vorschau – sonst gälte eine groß geschriebene Summe
+                // dort als geprüft, hier aber als unbekannt und käme ungeprüft aus dem Manifest
+                let hash = hash.to_ascii_lowercase();
                 hashes_to_lookup.push(hash.clone());
-                file_info_map.insert(hash.clone(), file_data);
+                file_info_map.insert(hash, file_data);
             } else {
                 warn!("Invalid sha1 hash found for {}: {}", file_data.path, hash);
             }
@@ -803,11 +809,8 @@ pub async fn extract_mrpack_overrides(
                                 e
                             ))
                         })?;
-                    // Salami: nie mehr als die angegebene Größe entpacken (Zip-Bomben)
-                    let mut entry_reader_tokio = tokio::io::AsyncReadExt::take(
-                        entry_reader_futures.compat(),
-                        entry_uncompressed_size,
-                    );
+                    // Salami: genau die angegebene Größe, sonst Abbruch (Zip-Bomben, andere Datei als geprüft)
+                    let mut entry_reader_tokio = entry_reader_futures.compat();
 
                     let mut file_writer =
                         fs::File::create(&task_final_dest_path).await.map_err(|e| {
@@ -818,7 +821,7 @@ pub async fn extract_mrpack_overrides(
                             AppError::Io(e)
                         })?;
 
-                    let bytes_copied = tokio::io::copy(&mut entry_reader_tokio, &mut file_writer)
+                    let bytes_copied = crate::utils::import_safety::copy_exact(&mut entry_reader_tokio, &mut file_writer, entry_uncompressed_size)
                         .await
                         .map_err(|e| {
                             error!(
@@ -976,6 +979,14 @@ pub async fn import_mrpack_as_profile(
 ) -> Result<Uuid> {
     info!("Starting full import process for mrpack: {:?}", pack_path);
 
+    // Salami: auf einer eigenen Kopie prüfen und importieren (Downloads liegen schon im eigenen
+    // Temp-Ordner)
+    let (_private_dir, pack_path) = if project_id.is_none() {
+        let (dir, copy) = crate::integrations::pack_preview::private_copy(&pack_path).await?;
+        (Some(dir), copy)
+    } else {
+        (None, pack_path)
+    };
     // Salami: unbekannte Programmdateien nur nach nativer Bestätigung
     crate::integrations::pack_preview::ensure_pack_content_allowed(
         &pack_path,

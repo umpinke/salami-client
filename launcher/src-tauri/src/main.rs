@@ -80,7 +80,7 @@ use commands::modrinth_commands::{
 use commands::file_command::{
     delete_file, get_icons_for_archives, get_icons_for_norisk_mods, list_all_mc_logs,
     list_crash_reports, list_launcher_logs, list_process_logs, open_file_directory,
-    read_file_bytes,
+    reveal_path,
     set_file_enabled,
 };
 
@@ -774,7 +774,7 @@ async fn main() {
             list_all_mc_logs,
             list_process_logs,
 
-            read_file_bytes,
+            reveal_path,
             get_app_version,
             check_update_available_command,
             download_and_install_update_command,

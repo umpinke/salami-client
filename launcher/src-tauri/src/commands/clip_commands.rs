@@ -276,6 +276,7 @@ pub async fn clip_reveal(app: tauri::AppHandle, path: std::path::PathBuf) -> Res
     use tauri_plugin_opener::OpenerExt;
 
     let dir = clip_dir().await?;
+    crate::utils::path_guard::reject_network_path_outside(&dir, &path)?;
     let canonical = path
         .canonicalize()
         .map_err(|e| crate::error::AppError::Other(format!("that clip no longer exists: {e}")))?;

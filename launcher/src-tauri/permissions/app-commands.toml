@@ -137,7 +137,7 @@ permissions = [
   "allow-list-crash-reports",
   "allow-list-all-mc-logs",
   "allow-list-process-logs",
-  "allow-read-file-bytes",
+  "allow-reveal-path",
   "allow-get-app-version",
   "allow-check-update-available-command",
   "allow-download-and-install-update-command",

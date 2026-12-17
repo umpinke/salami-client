@@ -218,10 +218,8 @@ impl AppStore {
             std::fs::create_dir_all(dir)?;
         }
         let sealed = secret_store::seal(&serde_json::to_string(self)?)?;
-        let tmp = path.with_extension("json.tmp");
-        std::fs::write(&tmp, sealed)?;
-        std::fs::rename(tmp, path)?;
-        Ok(())
+        // Salami: entsteht als Datei, die nur der eigene Benutzer lesen darf (Linux/macOS)
+        crate::utils::file_utils::write_atomic_sync(path, sealed.as_bytes())
     }
 }
 

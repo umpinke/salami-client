@@ -111,16 +111,25 @@ fn media_dir() -> PathBuf {
 }
 
 fn load() -> Store {
-    std::fs::read(dir().join(STORE_FILE))
-        .ok()
-        .and_then(|bytes| serde_json::from_slice(&bytes).ok())
-        .unwrap_or_default()
+    use crate::utils::secret_store::{open, Opened};
+    let Ok(contents) = std::fs::read_to_string(dir().join(STORE_FILE)) else {
+        return Store::default();
+    };
+    // Auf einem anderen PC nicht lesbar: dann meldet sich der Launcher einfach neu an
+    let json = match open(&contents) {
+        Ok(Opened::Protected(json)) => json,
+        Ok(Opened::Plain) => contents,
+        Err(_) => return Store::default(),
+    };
+    serde_json::from_str(&json).unwrap_or_default()
 }
 
 fn save(store: &Store) -> Result<()> {
     std::fs::create_dir_all(dir()).map_err(AppError::Io)?;
-    let bytes = serde_json::to_vec(store).map_err(|e| AppError::Other(format!("Freunde: {e}")))?;
-    std::fs::write(dir().join(STORE_FILE), bytes).map_err(AppError::Io)
+    // Salami: wie die Konten verschlüsselt (Windows) bzw. nur für den eigenen Benutzer lesbar
+    let json = serde_json::to_string(store).map_err(|e| AppError::Other(format!("Freunde: {e}")))?;
+    let sealed = crate::utils::secret_store::seal(&json)?;
+    crate::utils::file_utils::write_atomic_sync(&dir().join(STORE_FILE), sealed.as_bytes())
 }
 
 fn base_url() -> Result<String> {

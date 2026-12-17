@@ -80,6 +80,7 @@ impl QuiltApi {
         &self,
         minecraft_version: &str,
     ) -> Result<Vec<QuiltVersionInfo>> {
+        crate::utils::import_safety::require_version_like(minecraft_version)?;
         let cache_filename = format!("quilt_versions_{}.json", minecraft_version);
         let cache_path = self.cache_dir.join(&cache_filename);
 

@@ -7,7 +7,6 @@ use crate::state::State;
 use async_compression::tokio::bufread::GzipDecoder;
 // Import the Engine trait for encode/decode methods
 // Corrected import
-use fastnbt::from_bytes; // NBT deserialization
                          // Access NBT values
                          // GZip decompression
 use log::{debug, error, info, warn};
@@ -1131,7 +1130,7 @@ pub async fn get_profile_worlds(profile_id: Uuid) -> Result<Vec<WorldInfo>> {
                                 match decoder.read_to_end(&mut decompressed_bytes).await {
                                     Ok(_) => {
                                         // Now parse the decompressed bytes
-                                        match from_bytes::<LevelDat>(&decompressed_bytes) {
+                                        match crate::utils::nbt_guard::from_bytes::<LevelDat>(&decompressed_bytes) {
                                             Ok(level_dat) => {
                                                 info!(
                                                     "[Worlds] Parsed level.dat for '{}': Name={:?}, LastPlayed={:?}, GameType={:?}",
@@ -1380,6 +1379,12 @@ pub async fn get_profile_servers(profile_id: Uuid) -> Result<Vec<ServerInfo>> {
         return Ok(Vec::new()); // No servers.dat means no servers saved
     }
 
+    // Salami: Eine Serverliste ist wenige KB groß; alles darüber ist kaputt oder präpariert
+    const MAX_SERVERS_DAT_BYTES: u64 = 8 * 1024 * 1024;
+    if fs::metadata(&servers_dat_path).await.is_ok_and(|m| m.len() > MAX_SERVERS_DAT_BYTES) {
+        return Err(AppError::Other("servers.dat is too large".to_string()));
+    }
+
     // Read the servers.dat file
     let servers_dat_bytes = match fs::read(&servers_dat_path).await {
         Ok(bytes) => bytes,
@@ -1395,7 +1400,7 @@ pub async fn get_profile_servers(profile_id: Uuid) -> Result<Vec<ServerInfo>> {
     };
 
     // Parse the NBT data (servers.dat is typically *not* GZipped)
-    let server_list_nbt: ServerListNbt = match from_bytes(&servers_dat_bytes) {
+    let server_list_nbt: ServerListNbt = match crate::utils::nbt_guard::from_bytes(&servers_dat_bytes) {
         Ok(data) => data,
         Err(e) => {
             // Try parsing with GZip decompression asynchronously as a fallback (less common)
@@ -1405,12 +1410,13 @@ pub async fn get_profile_servers(profile_id: Uuid) -> Result<Vec<ServerInfo>> {
                 e
             );
             let reader = BufReader::new(Cursor::new(&servers_dat_bytes)); // Create async reader from bytes
-            let mut decoder = GzipDecoder::new(reader);
+            let mut decoder =
+                tokio::io::AsyncReadExt::take(GzipDecoder::new(reader), MAX_SERVERS_DAT_BYTES);
             let mut decompressed_bytes = Vec::new();
 
             match decoder.read_to_end(&mut decompressed_bytes).await {
                 Ok(_) => {
-                    match from_bytes::<ServerListNbt>(&decompressed_bytes) {
+                    match crate::utils::nbt_guard::from_bytes::<ServerListNbt>(&decompressed_bytes) {
                         Ok(decompressed_data) => {
                             warn!(
                                 "[Servers] Successfully parsed servers.dat for '{}' after async GZip fallback.",

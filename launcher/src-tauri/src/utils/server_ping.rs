@@ -7,6 +7,9 @@ use tokio::select;
 use tokio::time;
 use url::Url;
 
+/// Größer wird keine Status-Antwort (Minecraft erlaubt 32767 Zeichen, dazu das Server-Bild).
+const MAX_STATUS_BYTES: i32 = 1024 * 1024;
+
 #[derive(Deserialize, Serialize, Debug, Clone)]
 #[serde(rename_all = "camelCase")]
 pub struct ServerStatus {
@@ -59,7 +62,7 @@ pub async fn get_server_status(
 }
 
 mod modern {
-    use super::ServerStatus;
+    use super::{ServerStatus, MAX_STATUS_BYTES};
     use crate::error::{AppError, Result};
     use std::time::Instant;
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
@@ -117,7 +120,8 @@ mod modern {
         stream.flush().await?;
 
         let packet_length = varint::read(stream).await?;
-        if packet_length < 0 {
+        // Salami: Längen kommen vom fremden Server – ohne Grenze stürzt der Launcher ab
+        if !(0..=MAX_STATUS_BYTES).contains(&packet_length) {
             return Err(AppError::Other(
                 "Invalid status response packet length".to_string(),
             ));
@@ -129,6 +133,9 @@ mod modern {
             return Err(AppError::Other("Unexpected status response".to_string()));
         }
         let response_length = varint::read(&mut packet_stream).await?;
+        if response_length < 0 || response_length as u64 > packet_stream.limit() {
+            return Err(AppError::Other("Invalid status response length".to_string()));
+        }
         let mut json_response = vec![0_u8; response_length as usize];
         packet_stream.read_exact(&mut json_response).await?;
 

@@ -841,8 +841,12 @@ pub async fn get_face_avatar(
     use crate::utils::hash_utils::calculate_sha1_from_bytes;
 
     let overlay = overlay.unwrap_or(true);
-    let out_size = size.unwrap_or(64).max(8);
+    let out_size = size.unwrap_or(64).clamp(8, 512);
     let norm = normalize_uuid(&uuid);
+    // Salami: wird Teil eines Dateinamens und einer Adresse
+    if norm.len() != 32 || !norm.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return Err(AppError::Other("Invalid player id".to_string()).into());
+    }
 
     let state = State::get().await?;
 

@@ -77,6 +77,11 @@ async fn collect_jars_in(dir: &Path, out: &mut Vec<DiscoveredJar>, recurse: bool
             .await
             .map(|kind| kind.is_dir())
             .unwrap_or(false);
+        // Salami: Verknüpfungen nicht folgen – sie könnten auf private Dateien zeigen
+        if entry.file_type().await.map_or(true, |kind| kind.is_symlink()) {
+            warn!("Skipping linked jar '{}'", raw_name);
+            continue;
+        }
 
         if is_dir {
             if recurse && !SKIPPED_DIRS.contains(&raw_name.as_str()) {
@@ -302,12 +307,14 @@ async fn resolve_uncached(
             Some(mut entry) => {
                 entry.enabled = jar.enabled;
                 pin_to_profile(&mut entry, instance.loader(), game_version);
-                // Salami: nur als geprüft zählen, wenn der lokale Jar wirklich die angegebene
-                // Prüfsumme hat – Metadaten allein kann jeder schreiben.
+                // Salami: Die Prüfsumme in den Metadaten hat derselbe geschrieben wie die Datei – sie
+                // beweist nichts. Passt sie, Modrinth/CurseForge nach genau dieser Datei fragen;
+                // passt sie nicht, lädt der Launcher die Datei später frisch von der Plattform.
                 if local_jar_matches(&entry, &jar.path).await {
-                    resolved.provenance.verified_count += 1;
+                    unresolved.push(jar);
+                } else {
+                    resolved.managed.push(entry);
                 }
-                resolved.managed.push(entry);
             }
             None => match (declared.curseforge, declared.sha1.clone()) {
                 (Some((_, file_id)), _) => pending_curseforge.push((jar, file_id)),

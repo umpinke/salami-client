@@ -136,7 +136,8 @@ pub async fn select_export_files(
         relative_zip_path(instance_path, file_path).is_some_and(|rel_path| {
             include_paths_str
                 .iter()
-                .any(|include_str| rel_path.starts_with(include_str))
+                // Salami: ganze Ordnernamen vergleichen – „saves/Welt“ darf „saves/Welt 2“ nicht mitnehmen
+                .any(|include_str| Path::new(&rel_path).starts_with(include_str))
         })
     });
 

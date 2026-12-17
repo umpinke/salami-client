@@ -238,6 +238,10 @@ pub async fn add_content(
         )));
     }
 
+    // Salami: wie beim Installieren ins Profil nur Downloads von Modrinth/CurseForge
+    crate::utils::import_safety::require_platform_download(&payload.download_url)?;
+    crate::utils::import_safety::check_content_file_name(&payload.file_name).map_err(AppError::Other)?;
+
     let state = State::get().await?;
     let pack = state.sync_pack_manager.require_pack(pack_id).await?;
 
