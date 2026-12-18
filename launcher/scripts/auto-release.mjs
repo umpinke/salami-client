@@ -98,11 +98,27 @@ function setVersion(version, message) {
   }
   sh("git", ["push", "--quiet", "origin", "main"]);
 }
+// Scheitert derselbe Stand zweimal, wird er nicht alle 15 Minuten neu gebaut – erst ein neuer Commit versucht es wieder.
+const MAX_TRIES = 2;
+const failFile = join(outDir, "fehlversuche.json");
+const fails = () => { try { return JSON.parse(readFileSync(failFile, "utf8")); } catch { return {}; } };
+/** Stand ohne die eigenen Versions-Commits: der letzte Commit, der nicht "release: …" heißt. */
+const workHead = () => sh("git", ["log", "-1", "--format=%H", "--invert-grep", "--grep=^release: "]);
+function givenUp() {
+  const f = fails();
+  return f.commit === workHead() && f.count >= MAX_TRIES;
+}
 function publish(version, notes, extra) {
   const notesFile = join(outDir, `notes-${version}.md`);
   writeFileSync(notesFile, `${notes}\n`);
   const rel = spawnSync(process.execPath, ["scripts/release.mjs", ...extra, "--notes-file", notesFile], { cwd: launcher, stdio: "inherit" });
-  if (rel.status !== 0) { log(`release.mjs ist mit ${rel.status} gescheitert – ein neuer Lauf setzt den Build fort.`); process.exit(1); }
+  if (rel.status !== 0) {
+    const f = fails(), commit = workHead();
+    const count = f.commit === commit ? f.count + 1 : 1;
+    writeFileSync(failFile, JSON.stringify({ commit, count, version, at: new Date().toISOString() }));
+    log(`release.mjs ist mit ${rel.status} gescheitert (Versuch ${count} von ${MAX_TRIES} für diesen Stand).`);
+    process.exit(1);
+  }
 }
 
 // ---------------------------------------------------------------- 1. Normales Release, alle zwei Tage
@@ -110,6 +126,7 @@ const stableChanges = changedSince(stable.tag);
 const stableAge = (Date.now() - stable.at) / 86400_000;
 if (stableChanges.length && afterDailyHour && stableAge >= STABLE_EVERY_DAYS - 0.1) {
   if (building()) quiet("normales Release fällig, aber auf GitHub läuft gerade ein Build");
+  if (givenUp()) quiet("normales Release fällig, aber dieser Stand ist schon zweimal gescheitert (siehe Protokoll)");
   const notes = notesSince(stable.tag);
   log(`Normales Release: ${stable.tag} (${stableAge.toFixed(1)} Tage alt) → ${next}, ${stableChanges.length} geänderte Dateien\n${notes}`);
   if (dryRun) process.exit(0);
@@ -146,6 +163,7 @@ if (afterDailyHour && (!existsSync(marker) || readFileSync(marker, "utf8").trim(
 const ownerChanges = changedSince(newest.tag);
 if (!ownerChanges.length) quiet(`nichts Neues seit ${newest.tag}`);
 if (building()) quiet("Owner-Build fällig, aber auf GitHub läuft gerade ein Build");
+if (givenUp()) quiet("Owner-Build fällig, aber dieser Stand ist schon zweimal gescheitert (siehe Protokoll)");
 const betaCount = releases.filter((r) => r.version.startsWith(`${next}-beta.`)).length;
 const version = `${next}-beta.${betaCount + 1}`;
 const notes = notesSince(newest.tag);

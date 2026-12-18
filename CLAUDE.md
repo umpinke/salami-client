@@ -61,11 +61,13 @@ Die Version steht an drei Stellen: `launcher/src-tauri/tauri.conf.json`, `Cargo.
 
 Releases laufen über `launcher/scripts/release.mjs`, entweder vom Windows-PC oder vom Linux-Server der
 „salami“-Session (dort baut GitHub Actions auch Windows, siehe README). Von Hand ein Release nur, wenn der Nutzer
-es ausdrücklich will. Zusätzlich veröffentlicht der Server alle zwei Tage von selbst, was auf `main` liegt
-(`launcher/scripts/auto-release.mjs`, systemd-User-Timer `salami-auto-release`, Protokoll
-`~/.salami-client/auto-release/log.txt`): Auf `main` gehört deshalb nur Fertiges, das der Nutzer gesehen hat –
-Entwürfe auf einen Branch. Beta-Updates bekommen nur Spieler auf der Liste des Cape-Servers
-(`server/capes/beta-testers.mjs`, im Launcher `integrations/beta_access.rs`). Vorher `gh release list` und laufende Workflow-Läufe prüfen, damit nicht PC und Server
+es ausdrücklich will. Zusätzlich veröffentlicht der Server von selbst, was auf `main` liegt
+(`launcher/scripts/auto-release.mjs`, systemd-User-Timer `salami-auto-release` alle 15 Minuten, Protokoll
+`~/.salami-client/auto-release/log.txt`): jeder neue Stand sofort als Vorab-Version in den Owner-Kanal, einmal
+am Tag in den Beta-Kanal, alle zwei Tage als normales Release für alle. Auf `main` gehört deshalb nur Fertiges –
+Entwürfe auf einen Branch. Wer Beta- und Owner-Updates bekommt, steht auf der Liste des Cape-Servers
+(`server/capes/beta-testers.mjs`, im Launcher `integrations/beta_access.rs`). Scheitert ein Stand zweimal,
+wartet das Skript auf einen neuen Commit (`fehlversuche.json` neben dem Protokoll). Vorher `gh release list` und laufende Workflow-Läufe prüfen, damit nicht PC und Server
 dieselbe Version veröffentlichen. `release.mjs` hat kein `--help`: Jeder Aufruf außer `--dry-run`,
 `--check-signing` und `--setup-ci` startet ein echtes Release.
 
