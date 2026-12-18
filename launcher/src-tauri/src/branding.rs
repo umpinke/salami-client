@@ -35,6 +35,11 @@ pub const UPDATE_BASE_URL: Option<&str> =
 /// `release.mjs --beta` und bei jedem normalen Release aktualisiert). Fehlt sie, gilt die normale.
 pub const UPDATE_BASE_URL_BETA: Option<&str> =
     Some("https://github.com/umpinke/salami-client/releases/download/beta/latest.json");
+/// Owner-Kanal: jeder Build sofort (festes GitHub-Release `owner`, `release.mjs --beta --owner-only`).
+/// Nur für Accounts, die der Cape-Server als Owner meldet (`integrations::beta_access`); der
+/// Beta-Kanal bekommt denselben Build einmal am Tag (`auto-release.mjs`).
+pub const UPDATE_BASE_URL_OWNER: Option<&str> =
+    Some("https://github.com/umpinke/salami-client/releases/download/owner/latest.json");
 
 /// Mod-Updates ohne Launcher-Release (`integrations::mod_hotupdate`): signiertes Mod-Manifest im
 /// festen GitHub-Release `mod-latest` (Beta-Kanal zusätzlich `mod-beta`), erstellt von

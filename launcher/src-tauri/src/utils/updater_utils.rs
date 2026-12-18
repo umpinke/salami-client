@@ -77,11 +77,20 @@ fn update_manifest_url(base: &str, platform_specific_target: &str) -> String {
 /// Der Beta-Kanal fragt zuerst die Beta-Updatedatei ab und fällt auf die normale zurück, falls
 /// sie fehlt oder nicht erreichbar ist (der Tauri-Updater probiert die Adressen der Reihe nach).
 fn configured_update_bases(is_beta_channel: bool) -> Vec<&'static str> {
-    pick_update_bases(
-        is_beta_channel,
-        crate::branding::UPDATE_BASE_URL,
-        crate::branding::UPDATE_BASE_URL_BETA,
-    )
+    let owner = if is_beta_channel && crate::integrations::beta_access::is_owner() {
+        crate::branding::UPDATE_BASE_URL_OWNER
+    } else {
+        None
+    };
+    // Owner: zuerst der Owner-Kanal (jeder Build), dann wie alle Beta-Tester
+    owner
+        .into_iter()
+        .chain(pick_update_bases(
+            is_beta_channel,
+            crate::branding::UPDATE_BASE_URL,
+            crate::branding::UPDATE_BASE_URL_BETA,
+        ))
+        .collect()
 }
 
 fn pick_update_bases(

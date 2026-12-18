@@ -478,32 +478,38 @@ const SECURITY_HEADERS = {
 };
 
 // ------------------------------------------------------------------ Beta-Tester
-// Wer Beta-Updates des Launchers bekommen darf: DATA_DIR/beta-testers.json, {"testers": {"<uuid>": "Name"}}.
+// Wer Beta-Updates des Launchers bekommen darf: DATA_DIR/beta-testers.json,
+// {"testers": {"<uuid>": "Name"}, "owners": {"<uuid>": "Name"}}. Owner bekommen jeden Build sofort
+// (Kanal `owner`), Tester einmal am Tag (Kanal `beta`); Owner sind immer auch Tester.
 // Die Datei pflegt der Betreiber (scripts/beta-testers.mjs); sie wird bei Änderung neu gelesen.
 // Der Launcher fragt nur „darf diese UUID?“ – die Liste selbst gibt der Server nicht heraus.
 const BETA_FILE = join(DATA_DIR, "beta-testers.json");
-let betaTesters = { mtime: -1, uuids: new Set() };
-function isBetaTester(uuid) {
+let betaTesters = { mtime: -1, uuids: new Set(), owners: new Set() };
+function betaAccess(uuid) {
   let mtime = 0;
   try {
     mtime = statSync(BETA_FILE).mtimeMs;
   } catch {
-    return false; // keine Datei = niemand
+    return { beta: false, owner: false }; // keine Datei = niemand
   }
   if (mtime !== betaTesters.mtime) {
     const uuids = new Set();
+    const owners = new Set();
     try {
-      const list = JSON.parse(readFileSync(BETA_FILE, "utf8")).testers;
-      for (const key of Object.keys(list && typeof list === "object" ? list : {})) {
-        const id = key.toLowerCase();
-        if (UUID.test(id)) uuids.add(id);
+      const file = JSON.parse(readFileSync(BETA_FILE, "utf8"));
+      for (const [list, into] of [[file.testers, uuids], [file.owners, owners]]) {
+        for (const key of Object.keys(list && typeof list === "object" ? list : {})) {
+          const id = key.toLowerCase();
+          if (UUID.test(id)) into.add(id);
+        }
       }
     } catch (e) {
       console.error(`[salami-capes] beta-testers.json unlesbar: ${e.message}`);
     }
-    betaTesters = { mtime, uuids };
+    betaTesters = { mtime, uuids, owners };
   }
-  return betaTesters.uuids.has(uuid);
+  const owner = betaTesters.owners.has(uuid);
+  return { beta: owner || betaTesters.uuids.has(uuid), owner };
 }
 
 function send(res, status, body) {
@@ -1539,7 +1545,7 @@ async function route(req, res) {
   if (req.method === "GET" && beta) {
     if (rateLimited("lookup", ip, LOOKUP_RATE_PER_MINUTE)) throw new HttpError(429, "zu viele Anfragen");
     const uuid = beta[1].toLowerCase();
-    return send(res, 200, { beta: UUID.test(uuid) && isBetaTester(uuid) });
+    return send(res, 200, UUID.test(uuid) ? betaAccess(uuid) : { beta: false, owner: false });
   }
 
   if (path === "/v1/friends" || path.startsWith("/v1/friends/")) return friends.route(req, res, url, ip);

@@ -4,8 +4,10 @@
 //! `{"beta": true}`; die Liste pflegt der Betreiber dort in `beta-testers.json`). Der Schalter
 //! „Beta Updates“ in den Einstellungen wirkt nur, wenn der angemeldete Account freigeschaltet ist.
 //! Die letzte Antwort merkt sich der Launcher, damit ein Tester offline nicht aus dem Kanal fällt;
-//! ohne Antwort und ohne Merker gilt: keine Beta.
+//! ohne Antwort und ohne Merker gilt: keine Beta. Meldet der Server zusätzlich `"owner": true`,
+//! fragt der Updater zuerst den Owner-Kanal (jeder Build sofort) – Tester bekommen ihn einmal am Tag.
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 use log::{debug, info};
@@ -16,32 +18,52 @@ use crate::config::{ProjectDirsExt, HTTP_CLIENT, LAUNCHER_DIRECTORY};
 use crate::integrations::salami_capes;
 use crate::state::state_manager::State;
 
+#[derive(Serialize, Deserialize, Default, Clone, Copy, PartialEq, Debug)]
+struct Access {
+    #[serde(default)]
+    beta: bool,
+    #[serde(default)]
+    owner: bool,
+}
+
 #[derive(Serialize, Deserialize, Default)]
 struct Remembered {
     uuid: String,
     allowed: bool,
+    #[serde(default)]
+    owner: bool,
+}
+
+/// Zuletzt bekannte Antwort für den Updater (der fragt synchron beim Zusammenstellen der Adressen).
+static OWNER: AtomicBool = AtomicBool::new(false);
+
+/// Bekommt dieser Account den Owner-Kanal? Gilt erst nach [`allowed`]/[`effective`].
+pub fn is_owner() -> bool {
+    OWNER.load(Ordering::Relaxed)
 }
 
 fn file() -> PathBuf {
     LAUNCHER_DIRECTORY.meta_dir().join("beta-access.json")
 }
 
-fn remembered(uuid: &Uuid) -> bool {
+fn remembered(uuid: &Uuid) -> Access {
     std::fs::read(file())
         .ok()
         .and_then(|bytes| serde_json::from_slice::<Remembered>(&bytes).ok())
-        .is_some_and(|r| r.allowed && r.uuid == uuid.to_string())
+        .filter(|r| r.uuid == uuid.to_string())
+        .map(|r| Access { beta: r.allowed, owner: r.allowed && r.owner })
+        .unwrap_or_default()
 }
 
-/// Antwort des Servers lesen: nur ein ausdrückliches `"beta": true` schaltet frei.
-fn parse(body: &[u8]) -> bool {
-    serde_json::from_slice::<serde_json::Value>(body)
-        .ok()
-        .and_then(|v| v.get("beta").and_then(|b| b.as_bool()))
-        .unwrap_or(false)
+/// Antwort des Servers lesen: nur ein ausdrückliches `true` schaltet frei, Owner nur mit Beta.
+fn parse(body: &[u8]) -> Access {
+    let value = serde_json::from_slice::<serde_json::Value>(body).unwrap_or_default();
+    let flag = |key: &str| value.get(key).and_then(|b| b.as_bool()).unwrap_or(false);
+    let beta = flag("beta");
+    Access { beta, owner: beta && flag("owner") }
 }
 
-async fn ask(uuid: &Uuid) -> Option<bool> {
+async fn ask(uuid: &Uuid) -> Option<Access> {
     let base = salami_capes::server_url()?;
     let response = HTTP_CLIENT
         .get(format!("{base}/v1/beta/{uuid}"))
@@ -61,14 +83,20 @@ async fn ask(uuid: &Uuid) -> Option<bool> {
 
 /// Darf der angemeldete Account Beta-Updates bekommen?
 pub async fn allowed() -> bool {
-    let Ok(state) = State::get().await else { return false };
+    let access = access().await;
+    OWNER.store(access.owner, Ordering::Relaxed);
+    access.beta
+}
+
+async fn access() -> Access {
+    let Ok(state) = State::get().await else { return Access::default() };
     let Ok(Some(account)) = state.minecraft_account_manager_v2.get_active_account().await else {
-        return false;
+        return Access::default();
     };
     let uuid = account.id;
     match ask(&uuid).await {
         Some(answer) => {
-            let known = Remembered { uuid: uuid.to_string(), allowed: answer };
+            let known = Remembered { uuid: uuid.to_string(), allowed: answer.beta, owner: answer.owner };
             if let Ok(json) = serde_json::to_vec(&known) {
                 let _ = std::fs::create_dir_all(LAUNCHER_DIRECTORY.meta_dir());
                 let _ = std::fs::write(file(), json);
@@ -77,7 +105,7 @@ pub async fn allowed() -> bool {
         }
         None => {
             let kept = remembered(&uuid);
-            debug!("Beta access: server not reachable, using remembered answer ({kept})");
+            debug!("Beta access: server not reachable, using remembered answer ({kept:?})");
             kept
         }
     }
@@ -86,6 +114,7 @@ pub async fn allowed() -> bool {
 /// Der Beta-Schalter aus den Einstellungen, aber nur für freigeschaltete Spieler.
 pub async fn effective(wanted: bool) -> bool {
     if !wanted {
+        OWNER.store(false, Ordering::Relaxed);
         return false;
     }
     let ok = allowed().await;
@@ -97,15 +126,16 @@ pub async fn effective(wanted: bool) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::parse;
+    use super::{parse, Access};
 
     #[test]
     fn only_explicit_true_unlocks() {
-        assert!(parse(br#"{"beta":true}"#));
-        assert!(!parse(br#"{"beta":false}"#));
-        assert!(!parse(br#"{"beta":"true"}"#));
-        assert!(!parse(br#"{"beta":1}"#));
-        assert!(!parse(br#"{}"#));
-        assert!(!parse(b"kaputt"));
+        assert_eq!(parse(br#"{"beta":true}"#), Access { beta: true, owner: false });
+        assert_eq!(parse(br#"{"beta":true,"owner":true}"#), Access { beta: true, owner: true });
+        assert_eq!(parse(br#"{"beta":false,"owner":true}"#), Access::default(), "Owner nur mit Beta");
+        assert_eq!(parse(br#"{"beta":"true"}"#), Access::default());
+        assert_eq!(parse(br#"{"beta":1}"#), Access::default());
+        assert_eq!(parse(br#"{}"#), Access::default());
+        assert_eq!(parse(b"kaputt"), Access::default());
     }
 }

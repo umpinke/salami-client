@@ -8,6 +8,7 @@
 //   node scripts/release.mjs --notes "..." --windows-from-ci  (Windows auch auf GitHub bauen, nicht lokal)
 //   node scripts/release.mjs --dry-run                        (nur bauen + latest.json schreiben)
 //   node scripts/release.mjs --beta --notes "..."             (Beta, Version z. B. 1.1.0-beta.1)
+//   node scripts/release.mjs --beta --owner-only --notes "…"  (Beta nur für den Owner-Kanal, siehe auto-release.mjs)
 //   node scripts/release.mjs --setup-ci                       (CurseForge-Key einmalig als GitHub-Secret)
 //   node scripts/release.mjs --check-signing                  (nur Updater-Schlüssel + Passwort prüfen)
 //   node scripts/release.mjs ... --allow-version-jump         (nur auf ausdrückliche Ansage des Nutzers)
@@ -455,31 +456,33 @@ run("gh", [
 console.log(`Veröffentlicht: https://github.com/${repo}/releases/tag/${tag}`);
 for (const file of assets) console.log(`  ${releaseUrl(file.split(/[\\/]/).pop())}`);
 
-// Beta-Kanal: Updatedatei im festen Release `beta` (Vorab-Version, nie „latest“)
-if (!capture(`gh release view ${BETA_CHANNEL_TAG} --json tagName`)) {
-  const channelNotes = join(outDir, "beta-channel.md");
-  writeFileSync(
-    channelNotes,
-    "Updatedatei für den Beta-Kanal (Einstellungen → Beta Updates). Die Installer stehen bei den Vorab-Versionen.\n",
-  );
-  run("gh", [
-    "release", "create", BETA_CHANNEL_TAG,
-    "--prerelease", "--target", "main",
-    "--title", "Beta-Kanal",
-    "--notes-file", channelNotes,
-  ]);
-}
-const channelManifest = capture(`gh release download ${BETA_CHANNEL_TAG} --pattern latest.json --output -`);
-const channelVersion = (() => {
-  try {
-    return channelManifest ? JSON.parse(channelManifest).version : null;
-  } catch {
-    return null;
+// Kanäle: Updatedatei in festen Releases (Vorab-Versionen, nie „latest“).
+//   owner – jeder Build sofort (nur Accounts, die der Cape-Server als Owner meldet)
+//   beta  – freigeschaltete Beta-Tester; `--owner-only` lässt ihn aus, dann zieht ihn
+//           `auto-release.mjs` einmal am Tag auf den neuesten Owner-Build nach.
+const CHANNELS = {
+  [BETA_CHANNEL_TAG]: ["Beta-Kanal", "Updatedatei für den Beta-Kanal (Einstellungen → Beta Updates, nur freigeschaltete Spieler). Die Installer stehen bei den Vorab-Versionen.\n"],
+  owner: ["Owner-Kanal", "Updatedatei für den Owner-Kanal: jeder Build sofort. Die Installer stehen bei den Vorab-Versionen.\n"],
+};
+for (const channel of flag("--owner-only") ? ["owner"] : [BETA_CHANNEL_TAG, "owner"]) {
+  const [title, text] = CHANNELS[channel];
+  if (!capture(`gh release view ${channel} --json tagName`)) {
+    const channelNotes = join(outDir, `${channel}-channel.md`);
+    writeFileSync(channelNotes, text);
+    run("gh", ["release", "create", channel, "--prerelease", "--target", "main", "--title", title, "--notes-file", channelNotes]);
   }
-})();
-if (!channelVersion || compareVersions(version, channelVersion) >= 0) {
-  run("gh", ["release", "upload", BETA_CHANNEL_TAG, manifestFile, "--clobber"]);
-  console.log(`Beta-Kanal zeigt jetzt auf ${version}.`);
-} else {
-  console.log(`Beta-Kanal bleibt bei ${channelVersion} (neuer als ${version}).`);
+  const channelManifest = capture(`gh release download ${channel} --pattern latest.json --output -`);
+  const channelVersion = (() => {
+    try {
+      return channelManifest ? JSON.parse(channelManifest).version : null;
+    } catch {
+      return null;
+    }
+  })();
+  if (!channelVersion || compareVersions(version, channelVersion) >= 0) {
+    run("gh", ["release", "upload", channel, manifestFile, "--clobber"]);
+    console.log(`${title} zeigt jetzt auf ${version}.`);
+  } else {
+    console.log(`${title} bleibt bei ${channelVersion} (neuer als ${version}).`);
+  }
 }
