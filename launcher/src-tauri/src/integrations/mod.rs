@@ -1,3 +1,4 @@
+pub mod beta_access;
 pub mod curseforge;
 pub mod curseforge_export;
 pub mod curseforge_manual;

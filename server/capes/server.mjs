@@ -477,6 +477,35 @@ const SECURITY_HEADERS = {
   "X-Frame-Options": "DENY",
 };
 
+// ------------------------------------------------------------------ Beta-Tester
+// Wer Beta-Updates des Launchers bekommen darf: DATA_DIR/beta-testers.json, {"testers": {"<uuid>": "Name"}}.
+// Die Datei pflegt der Betreiber (scripts/beta-testers.mjs); sie wird bei Änderung neu gelesen.
+// Der Launcher fragt nur „darf diese UUID?“ – die Liste selbst gibt der Server nicht heraus.
+const BETA_FILE = join(DATA_DIR, "beta-testers.json");
+let betaTesters = { mtime: -1, uuids: new Set() };
+function isBetaTester(uuid) {
+  let mtime = 0;
+  try {
+    mtime = statSync(BETA_FILE).mtimeMs;
+  } catch {
+    return false; // keine Datei = niemand
+  }
+  if (mtime !== betaTesters.mtime) {
+    const uuids = new Set();
+    try {
+      const list = JSON.parse(readFileSync(BETA_FILE, "utf8")).testers;
+      for (const key of Object.keys(list && typeof list === "object" ? list : {})) {
+        const id = key.toLowerCase();
+        if (UUID.test(id)) uuids.add(id);
+      }
+    } catch (e) {
+      console.error(`[salami-capes] beta-testers.json unlesbar: ${e.message}`);
+    }
+    betaTesters = { mtime, uuids };
+  }
+  return betaTesters.uuids.has(uuid);
+}
+
 function send(res, status, body) {
   const json = JSON.stringify(body);
   res.writeHead(status, {
@@ -1504,6 +1533,13 @@ async function route(req, res) {
   if (req.method === "GET" && path === "/v1/capes/events") {
     if (rateLimited("events", ip, RATE_PER_MINUTE)) throw new HttpError(429, "zu viele Anfragen");
     return openStream(req, res, ip, "capes");
+  }
+
+  const beta = /^\/v1\/beta\/([0-9a-fA-F-]{36})$/.exec(path);
+  if (req.method === "GET" && beta) {
+    if (rateLimited("lookup", ip, LOOKUP_RATE_PER_MINUTE)) throw new HttpError(429, "zu viele Anfragen");
+    const uuid = beta[1].toLowerCase();
+    return send(res, 200, { beta: UUID.test(uuid) && isBetaTester(uuid) });
   }
 
   if (path === "/v1/friends" || path.startsWith("/v1/friends/")) return friends.route(req, res, url, ip);

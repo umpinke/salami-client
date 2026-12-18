@@ -18,6 +18,7 @@ import { useSettingsConfig, useSettingsKeywords } from "./settings-context";
 import { SalamiAppSettings } from "../../salami-app/SalamiAppSettings";
 import { isWindows } from "../../../utils/platform";
 import { useEffect, useRef, useState } from "react";
+import { invoke } from "@tauri-apps/api/core";
 import { UI_SCALE_MAX, UI_SCALE_MIN, UI_SCALE_STEP, useUiScaleStore } from "../../../store/ui-scale-store";
 
 export function GeneralTab() {
@@ -34,6 +35,13 @@ export function GeneralTab() {
   const resetUiScale = useUiScaleStore((s) => s.reset);
   // Beim Ziehen erst loslassen, dann zoomen – sonst rutscht der Regler unter der Maus weg.
   const [uiScaleDraft, setUiScaleDraft] = useState<number | null>(null);
+  // Beta-Updates gibt es nur für freigeschaltete Spieler (Liste auf dem Server) – alle anderen sehen den Schalter nicht
+  const [betaAllowed, setBetaAllowed] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    invoke<boolean>("salami_beta_allowed").then((ok) => alive && setBetaAllowed(ok === true)).catch(() => {});
+    return () => { alive = false; };
+  }, []);
   const uiScaleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const commitUiScale = (percent: number) => {
     if (uiScaleTimer.current) clearTimeout(uiScaleTimer.current);
@@ -202,6 +210,7 @@ export function GeneralTab() {
             size="md"
           />
         </SettingRow>
+        {betaAllowed && (
         <SettingRow
           label={t("settings.beta_updates")}
           help={t("settings.help.settings.beta_updates")}
@@ -216,6 +225,7 @@ export function GeneralTab() {
             size="md"
           />
         </SettingRow>
+        )}
         <SettingRow
           label={t("settings.open_logs")}
           help={t("settings.help.settings.open_logs")}

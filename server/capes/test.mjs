@@ -1079,3 +1079,19 @@ test("Admin-Sperre nach 10 falschen Schlüsseln", async () => {
   assert.equal((await call("GET", "/v1/admin/me", undefined, { Authorization: "Bearer falsch" })).status, 429);
   assert.equal((await admin("GET", "/v1/admin/me")).status, 429);
 });
+
+test("Beta-Tester: nur wer in beta-testers.json steht, Änderungen wirken ohne Neustart", async () => {
+  const get = async (id) => (await fetch(`${base}/v1/beta/${id}`)).json();
+  const a = "0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0";
+  const b = "11111111-2222-3333-4444-555555555555";
+  assert.deepEqual(await get(a), { beta: false }, "ohne Datei niemand");
+  writeFileSync(join(dataDir, "beta-testers.json"), JSON.stringify({ testers: { [a.toUpperCase()]: "Salamander", "kein-uuid": "x" } }));
+  assert.deepEqual(await get(a), { beta: true });
+  assert.deepEqual(await get(a.toUpperCase()), { beta: true }, "Großschreibung egal");
+  assert.deepEqual(await get(b), { beta: false });
+  assert.equal((await fetch(`${base}/v1/beta/`)).status, 404);
+  assert.equal((await fetch(`${base}/v1/beta/kaputt`)).status, 404);
+  await new Promise((r) => setTimeout(r, 30));
+  writeFileSync(join(dataDir, "beta-testers.json"), "kaputt");
+  assert.deepEqual(await get(a), { beta: false }, "kaputte Datei = niemand");
+});

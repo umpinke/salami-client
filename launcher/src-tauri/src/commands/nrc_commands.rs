@@ -23,7 +23,7 @@ pub async fn check_update_available_command(app: AppHandle) -> Result<Option<cra
 
     let state = State::get().await?;
     let config = state.config_manager.get_config().await;
-    let is_beta_channel = config.check_beta_channel;
+    let is_beta_channel = crate::integrations::beta_access::effective(config.check_beta_channel).await;
 
     debug!("Using beta channel setting from config: {}", is_beta_channel);
     Ok(updater_utils::check_update_available(&app, is_beta_channel).await?)
@@ -35,9 +35,15 @@ pub async fn download_and_install_update_command(app: AppHandle) -> Result<(), C
 
     let state = State::get().await?;
     let config = state.config_manager.get_config().await;
-    let is_beta_channel = config.check_beta_channel;
+    let is_beta_channel = crate::integrations::beta_access::effective(config.check_beta_channel).await;
 
     debug!("Using beta channel setting from config: {}", is_beta_channel);
     updater_utils::download_and_install_update(&app, is_beta_channel).await?;
     Ok(())
+}
+
+/// Salami: Darf der angemeldete Account Beta-Updates bekommen? (Schalter in den Einstellungen)
+#[tauri::command]
+pub async fn salami_beta_allowed() -> Result<bool, CommandError> {
+    Ok(crate::integrations::beta_access::allowed().await)
 }

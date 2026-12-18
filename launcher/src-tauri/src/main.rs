@@ -127,7 +127,7 @@ use commands::vanilla_cape_command::{
 };
 
 // Import NRC commands
-use commands::nrc_commands::{check_update_available_command, download_and_install_update_command};
+use commands::nrc_commands::{check_update_available_command, download_and_install_update_command, salami_beta_allowed};
 
 // Import Content commands
 use commands::content_command::{
@@ -500,7 +500,8 @@ async fn main() {
                 match state::state_manager::State::get().await {
                     Ok(state_manager_instance) => {
                         let config = state_manager_instance.config_manager.get_config().await;
-                        let check_beta_channel = config.check_beta_channel;
+                        // Salami: Beta nur für freigeschaltete Spieler (Liste auf dem Cape-Server)
+                        let check_beta_channel = integrations::beta_access::effective(config.check_beta_channel).await;
                         let mut auto_check_updates_enabled = config.auto_check_updates;
 
                         // Salami: Die Stick-Version aktualisiert sich nicht selbst (der Installer
@@ -777,6 +778,7 @@ async fn main() {
             reveal_path,
             get_app_version,
             check_update_available_command,
+            salami_beta_allowed,
             download_and_install_update_command,
             get_modrinth_tags_command,
             clear_content_cache_command,

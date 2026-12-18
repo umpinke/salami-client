@@ -635,7 +635,7 @@ pub async fn install_minecraft_version(
         // Salami: Mod-Updates ohne Launcher-Release abgleichen (gedrosselt, wartet höchstens kurz,
         // Fehler/offline = zuletzt geprüfte bzw. mitgelieferte salami-core-Jar)
         crate::integrations::mod_hotupdate::refresh_before_launch(
-            launcher_config.check_beta_channel,
+            crate::integrations::beta_access::effective(launcher_config.check_beta_channel).await,
             launcher_config.auto_check_updates,
         )
         .await;

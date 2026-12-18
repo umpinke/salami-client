@@ -140,6 +140,7 @@ permissions = [
   "allow-reveal-path",
   "allow-get-app-version",
   "allow-check-update-available-command",
+  "allow-salami-beta-allowed",
   "allow-download-and-install-update-command",
   "allow-get-modrinth-tags-command",
   "allow-clear-content-cache-command",
