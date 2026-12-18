@@ -678,7 +678,7 @@
 	"salami.module.friends.setting.messages": "Nachrichten im Chat",
 	"salami.module.friends.setting.messages.desc": "Nachrichten von Freunden im Chat anzeigen. Klick darauf: antworten.",
 	"salami.module.friends.setting.online": "Online-Meldungen",
-	"salami.module.friends.setting.online.desc": "Im Chat melden, wenn ein Freund online oder offline geht.",
+	"salami.module.friends.setting.online.desc": "Melden, wenn ein Freund online oder offline geht.",
 	"salami.module.friends.setting.sound": "Ton",
 	"salami.module.friends.setting.sound.desc": "Kurzer Ton bei neuen Nachrichten und Anfragen.",
 	"salami.friends.status.off": "Aus",
@@ -1075,5 +1075,9 @@
 	"salami.crosshair_editor.undo.desc": "Rückgängig (Strg+Z)",
 	"salami.crosshair_editor.redo.desc": "Wiederholen (Strg+Y)",
 	"salami.clickgui.all_settings": "Alle Einstellungen …",
-	"salami.clickgui.all_settings.desc": "Öffnet das Einstellungsfenster mit Vorschau, Suche, Zahl-Eingabe und Editoren (Fadenkreuz, Farbeffekte)"
+	"salami.clickgui.all_settings.desc": "Öffnet das Einstellungsfenster mit Vorschau, Suche, Zahl-Eingabe und Editoren (Fadenkreuz, Farbeffekte)",
+	"salami.module.popups": "Meldungen als Popup",
+	"salami.module.popups.desc": "Meldungen von Salami (Hinweise, Fehler, Freunde, Anrufe) erscheinen als kleine Karte oben rechts statt im Chat. Aus: wie früher im Chat. Nachrichten von Freunden stehen immer im Chat.",
+	"salami.module.popups.setting.duration": "Anzeigedauer",
+	"salami.module.popups.setting.duration.desc": "So lange bleibt eine Meldung stehen. Wichtige Hinweise (z. B. ein Anruf) bleiben doppelt so lange."
 }

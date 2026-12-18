@@ -315,7 +315,7 @@ public final class SharedCapes {
 				boolean visible = remote != null && ownId.equals(remote.id());
 				if (visible && !"approved".equals(ownStatus)) {
 					ownStatus = "approved";
-					Chat.info("salami.capes.shared.approved");
+					Chat.success("salami.capes.shared.approved");
 				} else if (!visible && "approved".equals(ownStatus)) {
 					ownStatus = null;
 				}

@@ -333,9 +333,9 @@ public final class Calls {
 			}
 			if (mc.screen == null) {
 				if (module.acceptKey().isBound() && module.declineKey().isBound()) {
-					Chat.info("salami.calls.chat.incoming_keys", friend.name(), module.acceptKey().label(), module.declineKey().label());
+					Chat.infoLong("salami.calls.chat.incoming_keys", friend.name(), module.acceptKey().label(), module.declineKey().label());
 				} else {
-					Chat.info("salami.calls.chat.incoming", friend.name(), SalamiClient.menuKeyName());
+					Chat.infoLong("salami.calls.chat.incoming", friend.name(), SalamiClient.menuKeyName());
 				}
 			}
 		}

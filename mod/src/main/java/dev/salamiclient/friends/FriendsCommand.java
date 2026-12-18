@@ -54,12 +54,12 @@ public final class FriendsCommand {
 		String name = StringArgumentType.getString(ctx, "friend");
 		String text = StringArgumentType.getString(ctx, "text");
 		if (Friends.status() != Friends.Status.ONLINE) {
-			source.sendError(Chat.prefixed(Component.translatable("salami.friends.notice.not_connected")));
+			Chat.error(Component.translatable("salami.friends.notice.not_connected"));
 			return 0;
 		}
 		Friends.Friend friend = Friends.friendNamed(name);
 		if (friend == null) {
-			source.sendError(Chat.prefixed(Component.translatable("salami.friends.command.unknown", ChatSafe.clean(name, ChatSafe.MAX_NAME))));
+			Chat.error(Component.translatable("salami.friends.command.unknown", ChatSafe.clean(name, ChatSafe.MAX_NAME)));
 			return 0;
 		}
 		Friends.send(friend.uuid(), text, sent -> {
@@ -69,7 +69,7 @@ public final class FriendsCommand {
 					.append(Component.literal(": ").withStyle(ChatFormatting.DARK_GRAY))
 					.append(Component.literal(ChatSafe.clean(text, Friends.MAX_MESSAGE)).withStyle(ChatFormatting.GRAY))));
 			} else if (Friends.notice() != null) {
-				source.sendError(Chat.prefixed(Friends.notice().copy()));
+				Chat.error(Friends.notice().copy());
 			}
 		});
 		return 1;
@@ -83,12 +83,11 @@ public final class FriendsCommand {
 		Minecraft mc = source.getClient();
 		if (mc.screen instanceof ChatScreen chat) {
 			chat.insertText("/" + input, true);
-			source.sendFeedback(Chat.prefixed(Component.translatableWithFallback("salami.friends.command.click_prefilled",
-				"Not sent: messages from links never go out on their own. Check the text in the chat box and press Enter to send it.")
-				.withStyle(ChatFormatting.GOLD)));
+			Chat.warn(Component.translatableWithFallback("salami.friends.command.click_prefilled",
+				"Not sent: messages from links never go out on their own. Check the text in the chat box and press Enter to send it."));
 		} else {
-			source.sendError(Chat.prefixed(Component.translatableWithFallback("salami.friends.command.click_refused",
-				"Not sent: friend messages can't be sent from links. Type the command yourself.")));
+			Chat.error(Component.translatableWithFallback("salami.friends.command.click_refused",
+				"Not sent: friend messages can't be sent from links. Type the command yourself."));
 		}
 		return 0;
 	}

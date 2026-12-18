@@ -522,7 +522,7 @@ public final class Friends {
 				refresh(mc);
 				String name = FriendsApi.name(event, "name");
 				if (name != null) {
-					Chat.info("salami.friends.chat.accepted", name);
+					Chat.success("salami.friends.chat.accepted", name);
 				}
 			}
 			case "call" -> Calls.onEvent(mc, event);

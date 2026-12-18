@@ -258,7 +258,7 @@ public final class ConfigsScreen extends Screen {
 			Component.translatable("salami.configs.reset.question")));
 	}
 
-	/** Meldung im Menü und im Chat (falls das Menü inzwischen zu ist). */
+	/** Meldung im Menü und als Popup bzw. im Chat (falls das Menü inzwischen zu ist). */
 	private void report(String key, boolean error, Object... args) {
 		status = Component.translatable(key, args);
 		statusError = error;
