@@ -1,10 +1,11 @@
-# Salami Client – Helfer für das Modul „Musik“ (Quelle „Läuft auf dem PC“).
-# Liest über die Mediensteuerung von Windows, was gerade läuft, und schickt Pause/Weiter/Nächster/Zurück.
-# Spricht nur mit Windows selbst – kein Netz, keine Dateien. Das Spiel schreibt ein Wort pro Zeile
+# Salami Client - Helfer fuer das Modul "Musik" (Quelle "Laeuft auf dem PC").
+# Liest ueber die Mediensteuerung von Windows, was gerade laeuft, und schickt Pause/Weiter/Naechster/Zurueck.
+# Spricht nur mit Windows selbst - kein Netz, keine Dateien. Das Spiel schreibt ein Wort pro Zeile
 # (poll, toggle, next, prev, quit) und liest eine Zeile Antwort.
+# Nur ASCII: Windows PowerShell liest Dateien ohne BOM nicht als UTF-8.
 $ErrorActionPreference = 'Stop'
 
-# Medientasten als Rückfall, wenn Windows keine Mediensitzung herausgibt
+# Medientasten als Rueckfall, wenn Windows keine Mediensitzung herausgibt
 $keys = $null
 try {
 	$keys = Add-Type -Name SalamiMediaKeys -Namespace Salami -PassThru -MemberDefinition '[DllImport("user32.dll")] public static extern void keybd_event(byte vk, byte scan, uint flags, System.UIntPtr extra);'

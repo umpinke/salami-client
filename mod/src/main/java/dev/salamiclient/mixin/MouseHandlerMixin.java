@@ -34,7 +34,7 @@ public abstract class MouseHandlerMixin {
 	/** Musik: bei offenem Chat lassen sich die Knöpfe des HUD-Elements anklicken – der Klick geht dann nicht an den Chat. */
 	@Inject(method = "onButton", at = @At("HEAD"), cancellable = true)
 	private void salami$musicClick(long window, MouseButtonInfo info, int action, CallbackInfo ci) {
-		if (action == 1 && info.button() == 0 && minecraft.screen != null && window == minecraft.getWindow().handle() && MusicModule.clickHud()) {
+		if (action == 1 && info.button() == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT && minecraft.screen != null && window == minecraft.getWindow().handle() && MusicModule.clickHud()) {
 			ci.cancel();
 		}
 	}
