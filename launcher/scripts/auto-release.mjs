@@ -74,7 +74,7 @@ const [ma, mi, pa] = stable.version.split(".").map(Number);
 const next = `${ma}.${mi}.${pa + 1}`;
 const changedSince = (tag) => sh("git", ["diff", "--name-only", `${tag}..HEAD`, "--", ...RELEASE_PATHS]).split("\n").filter((f) => f && !VERSION_FILES.includes(f));
 const notesSince = (tag) => {
-  const subjects = sh("git", ["log", "--no-merges", "--format=%s", `${tag}..HEAD`, "--", ...RELEASE_PATHS]).split("\n").filter((s) => s && !/^release:/i.test(s));
+  const subjects = sh("git", ["log", "--no-merges", "--format=%s", `${tag}..HEAD`, "--", ...RELEASE_PATHS]).split("\n").filter((s) => s && !/^(release|wip):/i.test(s));
   return subjects.map((s) => `- ${s.replace(/^(fix|feat|chore|refactor)(\([^)]*\))?:\s*/i, "").replace(/^./, (ch) => ch.toUpperCase())}`).join("\n") || "- Kleine Verbesserungen";
 };
 const building = () => JSON.parse(sh("gh", ["run", "list", "--limit", "20", "--json", "status"])).some((r) => r.status !== "completed");
