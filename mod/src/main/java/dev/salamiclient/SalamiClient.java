@@ -27,6 +27,8 @@ import dev.salamiclient.modules.hud.DayCounterModule;
 import dev.salamiclient.modules.hud.TpsModule;
 import dev.salamiclient.modules.hud.ResourcePackDisplayModule;
 import dev.salamiclient.modules.hud.JumpResetModule;
+import dev.salamiclient.modules.hud.MusicModule;
+import dev.salamiclient.music.Music;
 import dev.salamiclient.modules.misc.AutoTextModule;
 import dev.salamiclient.modules.misc.StreamerModeModule;
 import dev.salamiclient.modules.misc.NoAdvancementModule;
@@ -195,6 +197,8 @@ public final class SalamiClient implements ClientModInitializer {
 		dev.salamiclient.config.PerformanceDefaults.registerIfFirstStart();
 
 		modules = new ModuleManager();
+		// Musik-Player (Modul „Musik“): Playlists und eigene Dateien liegen im Config-Ordner der Mod
+		Music.init(FabricLoader.getInstance().getConfigDir().resolve(MOD_ID));
 		registerModules();
 
 		config = new ConfigManager(FabricLoader.getInstance().getConfigDir().resolve(MOD_ID), modules);
@@ -281,6 +285,7 @@ public final class SalamiClient implements ClientModInitializer {
 		modules.register(new TpsModule());
 		modules.register(new ResourcePackDisplayModule());
 		modules.register(new JumpResetModule());
+		modules.register(new MusicModule());
 		// Misc
 		modules.register(new KitsModule());
 		modules.register(new ToggleSprintModule());
@@ -338,7 +343,10 @@ public final class SalamiClient implements ClientModInitializer {
 			modules.get(KitsModule.class).cancel();
 			Emotes.clear();
 		});
-		ClientLifecycleEvents.CLIENT_STOPPING.register(client -> config.saveNow());
+		ClientLifecycleEvents.CLIENT_STOPPING.register(client -> {
+			config.saveNow();
+			Music.get().shutdown();
+		});
 		// Freunde: /salami friends und /salami msg <freund> <text>
 		ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> {
 			FriendsCommand.register(dispatcher);
@@ -430,6 +438,7 @@ public final class SalamiClient implements ClientModInitializer {
 			|| (screen instanceof FriendsScreen friends && friends.isTyping())
 			|| (screen instanceof CosmeticsScreen cosmetics && cosmetics.isTyping())
 			|| (screen instanceof dev.salamiclient.gui.ProfilesScreen profiles && profiles.isTyping())
+			|| (screen instanceof dev.salamiclient.gui.MusicScreen player && player.isTyping())
 			// Minispiele: während eines Spiels gehören alle Tasten dem Spiel
 			|| (screen instanceof MinigamesScreen games && games.isPlaying());
 	}

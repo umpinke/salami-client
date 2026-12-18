@@ -23,7 +23,7 @@ ICONS = {
     "item_model": "hand", "light_level": "lightbulb", "health_indicators": "heart", "color_saturation": "palette",
     "motion_blur": "wind", "old_animations": "history", "scoreboard": "list-ordered", "titles": "heading", "clock": "clock",
     "speedometer": "gauge", "uptime": "hourglass", "day_counter": "calendar-days", "tps": "activity",
-    "resource_pack_display": "package", "jump_reset": "chevrons-up", "auto_text": "message-square-quote",
+    "resource_pack_display": "package", "jump_reset": "chevrons-up", "music": "music", "auto_text": "message-square-quote",
     "streamer_mode": "cast", "no_advancement": "bell-off", "auto_reconnect": "refresh-cw", "confirm_disconnect": "log-out",
     "panic_disconnect": "siren", "chat_tweaks": "message-square", "tab_tweaks": "table-2", "borderless_fullscreen": "maximize",
     "friends": "users", "emotes": "smile", "hats": "hat-glasses", "buddy": "paw-print", "minime": "person-standing",
