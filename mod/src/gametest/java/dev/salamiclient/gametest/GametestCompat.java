@@ -42,6 +42,15 @@ final class GametestCompat {
 		world.getClientWorld().waitForChunksRender();
 	}
 
+	/** Minecrafts GUI-Größe setzen (0 = automatisch) und sofort anwenden. */
+	static void guiScale(Minecraft client, int scale) {
+		client.options.guiScale().set(scale);
+		//? if >=26.1 {
+		/*client.resizeGui();
+		*///?} else
+		client.resizeDisplay();
+	}
+
 	/** HUD ausblenden wie mit F1 (für Screenshots). Ab 26.2 gehört das zum Hud und bleibt hier, wie es ist. */
 	static void hideHud(Minecraft client, boolean hidden) {
 		//? if <26.2 {
