@@ -266,7 +266,15 @@ final class CapeServer {
 	 * {@code capes}) – so kommt Neues ohne Update an.
 	 */
 	CompletableFuture<JsonObject> catalog(String kind) {
-		return send(HttpRequest.newBuilder(base.resolve("v1/" + kind + "/catalog")).timeout(TIMEOUT).GET().build());
+		String query = "";
+		if ("capes".equals(kind)) {
+			// Exklusive Capes zeigt der Server nur ihren Besitzern – dafür muss er wissen, wer fragt.
+			var user = net.minecraft.client.Minecraft.getInstance().getUser();
+			if (user != null && user.getProfileId() != null) {
+				query = "?uuid=" + user.getProfileId();
+			}
+		}
+		return send(HttpRequest.newBuilder(base.resolve("v1/" + kind + "/catalog" + query)).timeout(TIMEOUT).GET().build());
 	}
 
 	/** Spielt ein Emote für alle Mitspieler ab ({@code v1/emotes}); 401 = Token abgelaufen. */
