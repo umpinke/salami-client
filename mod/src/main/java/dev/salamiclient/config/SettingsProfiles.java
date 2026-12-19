@@ -298,6 +298,18 @@ public final class SettingsProfiles {
 		writeShared(shared);
 	}
 
+	/** Stand der gemeinsamen Look-Wahl (siehe {@code LookChoice#GENERATION}); 0 = von vor „Anschnitt“. */
+	public static int sharedLookGeneration() {
+		JsonObject shared = sharedJson();
+		return shared.has("lookGeneration") && shared.get("lookGeneration").isJsonPrimitive() ? shared.get("lookGeneration").getAsInt() : 0;
+	}
+
+	public static void setSharedLookGeneration(int generation) {
+		JsonObject shared = sharedJson();
+		shared.addProperty("lookGeneration", generation);
+		writeShared(shared);
+	}
+
 	// ------------------------------------------------------------------ Abgleich
 
 	/**

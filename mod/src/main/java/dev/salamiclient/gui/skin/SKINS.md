@@ -1,21 +1,53 @@
 # Looks der Salami-Menüs im Spiel
 
-Die Menüs im Spiel folgen dem Look, den der Spieler im Launcher gewählt hat. Der Launcher startet das
-Spiel mit `-Dsalami.look=klar|regal|panorama|klassik`; `Skins.current()` lädt per Klassenname aus
-`Skins.CLASSES` (neue Looks dort eintragen). Ohne Angabe oder bei Fehlern gilt `klar`.
+Standard ist **Anschnitt** (`gui/skin/anschnitt`). `Skins.current()` lädt per Klassenname aus `Skins.CLASSES`
+(neue Looks dort eintragen). Den Look aus `-Dsalami.look` (Launcher) liest die Mod nicht mehr – der Launcher
+hat nur noch „Anschnitt“.
 
-Beim ersten Öffnen des Salami-Menüs wählt der Spieler das Design selbst (`gui/LookChoiceScreen`, vier
-Karten mit dem echten Startmenü jedes Looks als Vorschau); später über Configs → „Design des Menüs“.
-Die Wahl steht als `"look"` im `gui`-Teil der Config (`gui/LookChoice`) und gilt vor `-Dsalami.look`.
-Gametests überspringen die Auswahl (`-Dsalami.lookchoice=skip`, mit `-PsalamiLookChoice=ask` an).
+Unter Configs → „Design des Menüs“ wählt der Spieler einen anderen Look (`gui/LookChoiceScreen`, Karten mit
+dem echten Startmenü jedes Looks als Vorschau). Die Wahl steht als `"look"` im `gui`-Teil der Config
+(`gui/LookChoice`). Wer vor „Anschnitt“ schon gewählt hatte, wird einmal auf den neuen Standard umgestellt
+(`look_generation`). Gametests: `-PsalamiLook=<id>` (`-Dsalami.testlook`), `-PsalamiLookChoice=ask` zeigt die
+Auswahl beim ersten Öffnen.
 
 | Look | Paket | Stand |
 |---|---|---|
-| Klar, Regal, Panorama, Klassik | `gui/skin/clean` + je ein Paket mit der Skin-Klasse | aktuell (wie im Launcher) |
-| Feinkost-Theke | `gui/skin/theke` | fertig – Vorbild |
-| Pixel-Werkbank | `gui/skin/werkbank` | fertig |
-| Salumeria | `gui/skin/salumeria` | fertig |
+| Anschnitt | `gui/skin/anschnitt` | Standard |
+| Klar, Regal, Panorama, Klassik | `gui/skin/clean` + je ein Paket mit der Skin-Klasse | wählbar |
+| Feinkost-Theke, Pixel-Werkbank, Salumeria | `gui/skin/theke`, `werkbank`, `salumeria` | alt, nicht mehr wählbar (nur `-PsalamiLook`) |
 
+## Größe: kompakt, das Spiel bleibt sichtbar
+
+Die Größe ist keine Look-Frage. Alle Menüs rechnen in UI-Pixeln = Minecrafts GUI-Pixel × Menügröße (Modul
+„Oberfläche“, Lupen in der Panel-Ansicht, Strg + Mausrad) und strecken sich **nicht** mit dem Fenster:
+
+- Startmenü und Mod-Liste bekommen von ihrem Bildschirm eine feste Fläche `SalamiWindow.COMPACT_W × COMPACT_H`
+  (364 × 228) mittig (`SalamiWindow.canvas`); der View rechnet nur darin (0,0 … w,h). Passt sie nicht ins
+  Fenster, wird sie als Ganzes verkleinert. Looks ohne eigenes Fenster (`Skin.ownWindow() == false`, die alten)
+  bekommen ihren `backdrop` als Grund in diese Fläche.
+- Unterseiten: `SalamiWindow.frame` ist nie größer als diese Fläche (`frameUpTo` für Ausnahmen: Minispiele im Spiel).
+- Hintergrund: in der Welt keine Unschärfe und keine Abdunklung von Minecraft (`SalamiWindow.seeThrough()`),
+  nur ein leichter Schleier (`SalamiWindow.backdrop`); ohne Welt das Panorama mit etwas dichterem Schleier.
+  `Skin.backdrop` zeichnet nur noch die Vorschau der Design-Auswahl und den Grund der alten Looks.
+- Bilder in echten Größen (1920 × 1080 bei GUI 3 und 2, 854 × 480): `-PsalamiTests=MenuShots` unter
+  `xvfb-run -s "-screen 0 1920x1080x24"` → `menue-<größe>-<n>-….png`.
+
+## Anschnitt
+
+Formsprache wie der gleichnamige Look von Launcher und App, aber ohne Gold und ohne rot-braunen Grund (im Spiel
+wirkte das matschig): neutral dunkle Flächen (Anthrazit), klares warmes Weiß, **allein Salami-Rot als Akzent**.
+
+- `Schnitt.java`: Farben und Formen – `cut`/`cutOutline` (Rechteck mit angeschnittener Ecke oben rechts),
+  `slice` (die Salamischeibe, in dreifacher Auflösung gezeichnet), fette Überschrift.
+- `AnschnittSkin.java`: Fenster = Anthrazit mit dunklem Rand; Kopfband (`Skin.windowHeader`) etwas heller mit
+  roter Linie; Hauptknopf rot, Nebenknopf grau, Schalter kantig (an: rot mit weißem Griff rechts, aus: dunkel
+  mit grauem Griff links), Hover = heller Rand bzw. rote Kante, Fokus rot.
+- `AnschnittMenuView.java`: Kopfband mit „SALAMI“ und der angeschnittenen Scheibe, roter Mods-Knopf,
+  3 × 2 Kacheln (roter Streifen wächst beim Hover zum Symbolfeld), Schnellschalter (an = rot), Tasten-Hinweis.
+- `AnschnittModsView.java`: Kopfband (Scheibe, Titel, Werkzeuge, Suche, Esc), Kategorien, Kacheln in fünf
+  Spalten (an = rot mit heller Unterkante, aus = dunkel); Klick schaltet, Zahnrad/Rechtsklick → Einstellungen,
+  Stern = Favorit, Beschreibung im Tooltip.
+- Bewegung: Fenster gleitet beim Öffnen herein, die Scheibe rollt ins Band, Hover blendet weich (`gui/Anim`).
 
 ## Der Vertrag
 
@@ -25,9 +57,9 @@ Cape-Vorschauen, Farbwähler-Felder, Spielgrafik der Minispiele, Online-Grün in
 Zeichenfeld des Fadenkreuz-Editors: bleibt in jedem Look neutral dunkel, damit weiße und helle
 Fadenkreuze sichtbar sind; nur Hilfslinien und Radierer nehmen `ink.accent()`).
 
-- **Hintergrund:** `backdrop(g, w, h)` über Minecrafts eigenem Hintergrund (Unschärfe in der Welt,
-  Panorama ohne Welt). Deckt Chat/Hotbar ab. `backdropTop()` = Höhe der Deko oben (Theke: Markise 17);
-  Fenster und Leisten beginnen darunter. **Ohne** Hintergrund: HUD-Editor und Emote-Rad.
+- **Hintergrund:** siehe „Größe“ oben – `backdrop(g, w, h)` ist nur noch der Grund der alten Looks in der
+  kompakten Fläche und die Vorschau der Design-Auswahl; `backdropTop()` wird von den Bildschirmen nicht mehr
+  benutzt. `windowHeader` (freiwillig): eigenes Kopfband der Fenster. **Ohne** Hintergrund: HUD-Editor und Emote-Rad.
 - **Flächen:** `surface(kind, …)` + `ink(kind)` für `WINDOW` (Hauptfenster), `SIDE` (Seitenleiste,
   Panel-Kopf), `CARD` (Kasten im Fenster, Notizzettel), `POPUP` (Farbwähler, Leisten, Overlays),
   `INPUT`. `Ink` = text, dim, accent, onAccent, line, warning.
@@ -158,7 +190,8 @@ Ein gemeinsamer Baukasten in `gui/skin/clean`, jeder Look ist nur eine `Palette`
 - `Palette`: Farben (Schleier, Fenster, Seite, Karte, Schrift, Linie, Akzent, zweite Akzentfarbe für den
   Verlauf), Radien, Reiterstil (`FILL` Klar, `PILL` Regal, `UNDERLINE` Panorama/Klassik) und Aufbau des
   Startmenüs (`GRID` Klar, `LIST` Regal, `HERO` Panorama/Klassik).
-- `CleanSkin`: alle Bausteine – flache Flächen mit runden Ecken (`GuiDraw.rounded`), feine Ränder,
+- `CleanSkin`: alle Bausteine – flache Flächen mit runden Ecken (`GuiDraw.rounded`), feine neutrale Ränder
+  (der frühere Goldschimmer ist weg: er gab über den dunklen Flächen einen gelblichen Stich),
   Schalter als Pille (17 × 9), Überschriften fett; Akzent bei Klassik als Verlauf.
 - `CleanMenuView`: drei Aufbauten in einer natürlichen Größe, die bei kleinen Fenstern als Ganzes
   verkleinert wird (Klicks rechnen zurück); Schnellschalter als Chips darunter.

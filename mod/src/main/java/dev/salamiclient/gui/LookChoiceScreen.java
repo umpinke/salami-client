@@ -69,9 +69,9 @@ public final class LookChoiceScreen extends Screen {
 	private Layout layout() {
 		int w = uiW();
 		int h = uiH();
-		int cols = w >= 560 ? 4 : 2;
+		int cols = w >= 600 ? ids.size() : 3;
 		int rows = ids.size() / cols + (ids.size() % cols == 0 ? 0 : 1);
-		int maxW = cols == 4 ? 640 : 380;
+		int maxW = cols > 3 ? 760 : 420;
 		int areaW = Math.min(maxW, w - 24);
 		int cardW = (areaW - GAP * (cols - 1)) / cols;
 		int previewH = cardW * PREVIEW_H / PREVIEW_W;
@@ -88,7 +88,9 @@ public final class LookChoiceScreen extends Screen {
 		int left = (w - (cardW * cols + GAP * (cols - 1))) / 2;
 		int[][] cards = new int[ids.size()][];
 		for (int i = 0; i < ids.size(); i++) {
-			int x = left + (i % cols) * (cardW + GAP);
+			// eine nicht volle letzte Reihe steht mittig
+			int inRow = i / cols == rows - 1 ? ids.size() - (rows - 1) * cols : cols;
+			int x = left + (cols - inRow) * (cardW + GAP) / 2 + (i % cols) * (cardW + GAP);
 			int y = top + 34 + (i / cols) * (cardH + GAP);
 			cards[i] = new int[] {x, y, cardW, cardH, previewH};
 		}
@@ -106,10 +108,10 @@ public final class LookChoiceScreen extends Screen {
 	@Override
 	//? if >=26.1 {
 	/*public void extractBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-		super.extractBackground(graphics, mouseX, mouseY, partialTick);
+		if (!SalamiWindow.seeThrough()) super.extractBackground(graphics, mouseX, mouseY, partialTick);
 	*///?} else {
 	public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-		super.renderBackground(graphics, mouseX, mouseY, partialTick);
+		if (!SalamiWindow.seeThrough()) super.renderBackground(graphics, mouseX, mouseY, partialTick);
 	//?}
 		SalamiWindow.backdrop(graphics, width, height, uiScale);
 	}

@@ -6,21 +6,22 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Welcher {@link Skin} gilt. Der Launcher übergibt den im Launcher gewählten Look beim Start als
- * {@code -Dsalami.look=klar|regal|panorama|klassik} (alte Launcher: theke|werkbank|salumeria); ohne Angabe
- * (anderer Launcher, Entwicklung) gilt Klar. Wählt der Spieler im Spiel einen Look (Auswahl beim ersten
- * Öffnen des Salami-Menüs, {@code LookChoiceScreen}), gilt dieser ({@link #use}). Die Gametests setzen den Look über {@code -PsalamiLook=…}.
+ * Welcher {@link Skin} gilt. Standard ist „Anschnitt“ (wie Launcher und App); der Spieler kann unter
+ * Configs → „Design des Menüs“ einen anderen wählen ({@code LookChoiceScreen}, {@link #use}). Den Look aus
+ * {@code -Dsalami.look} (ältere Launcher) liest die Mod nicht mehr – der Launcher hat nur noch „Anschnitt“.
+ * Die Gametests setzen den Look über {@code -PsalamiLook=…} ({@code -Dsalami.testlook}).
  *
- * <p>Jeder Look liegt in seinem eigenen Paket ({@code gui.skin.theke.ThekeSkin} usw.) und wird hier
+ * <p>Jeder Look liegt in seinem eigenen Paket ({@code gui.skin.anschnitt.AnschnittSkin} usw.) und wird hier
  * nur über den Klassennamen aus {@link #CLASSES} geladen – ein neuer Look braucht dort einen Eintrag.
  */
 public final class Skins {
-	public static final String DEFAULT = "klar";
+	public static final String DEFAULT = "anschnitt";
 
 	/** Die Looks, die die Auswahl im Spiel anbietet (wie im Launcher), in dieser Reihenfolge. */
-	public static final List<String> CHOOSABLE = List.of("klar", "regal", "panorama", "klassik");
+	public static final List<String> CHOOSABLE = List.of("anschnitt", "klar", "regal", "panorama", "klassik");
 
 	private static final Map<String, String> CLASSES = Map.of(
+		"anschnitt", "dev.salamiclient.gui.skin.anschnitt.AnschnittSkin",
 		"klar", "dev.salamiclient.gui.skin.klar.KlarSkin",
 		"regal", "dev.salamiclient.gui.skin.regal.RegalSkin",
 		"panorama", "dev.salamiclient.gui.skin.panorama.PanoramaSkin",
@@ -37,7 +38,7 @@ public final class Skins {
 	/** Der Look dieser Sitzung. */
 	public static Skin current() {
 		if (current == null) {
-			current = create(System.getProperty("salami.look", DEFAULT));
+			current = create(System.getProperty("salami.testlook", DEFAULT));
 		}
 		return current;
 	}
