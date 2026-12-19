@@ -8,6 +8,8 @@
 //
 //   node scripts/auto-release.mjs            (prüfen und bei Bedarf veröffentlichen)
 //   node scripts/auto-release.mjs --dry-run  (nur sagen, was passieren würde)
+//   node scripts/auto-release.mjs --stable-now (normales Release jetzt, nur auf Ansage des Nutzers)
+//   touch ~/.salami-client/auto-release/pause-fuer-alle  (neue Stände nur noch an den Owner, bis die Datei weg ist)
 //
 // Es veröffentlicht nur, was auf `main` committet ist. Bei offenen (nicht committeten) Änderungen,
 // einem laufenden Build oder fehlgeschlagener Prüfung passiert nichts – dann beim nächsten Lauf wieder.
@@ -78,6 +80,11 @@ const notesSince = (tag) => {
   return subjects.map((s) => `- ${s.replace(/^(fix|feat|chore|refactor)(\([^)]*\))?:\s*/i, "").replace(/^./, (ch) => ch.toUpperCase())}`).join("\n") || "- Kleine Verbesserungen";
 };
 const building = () => JSON.parse(sh("gh", ["run", "list", "--limit", "20", "--json", "status"])).some((r) => r.status !== "completed");
+// `--stable-now`: das normale Release sofort (ohne Uhrzeit und Zwei-Tage-Abstand), nur auf Ansage des Nutzers.
+const stableNow = process.argv.includes("--stable-now");
+// Liegt die Datei `pause-fuer-alle` neben dem Protokoll, gehen neue Stände nur an den Owner
+// (kein normales Release, kein Nachziehen des Beta-Kanals) – z. B. solange der Nutzer etwas erst selbst testet.
+const paused = existsSync(join(outDir, "pause-fuer-alle"));
 const afterDailyHour = new Date().getHours() >= DAILY_HOUR;
 const today = new Date().toLocaleDateString("sv");
 
@@ -124,7 +131,7 @@ function publish(version, notes, extra) {
 // ---------------------------------------------------------------- 1. Normales Release, alle zwei Tage
 const stableChanges = changedSince(stable.tag);
 const stableAge = (Date.now() - stable.at) / 86400_000;
-if (stableChanges.length && afterDailyHour && stableAge >= STABLE_EVERY_DAYS - 0.1) {
+if (stableChanges.length && (stableNow || (!paused && afterDailyHour && stableAge >= STABLE_EVERY_DAYS - 0.1))) {
   if (building()) quiet("normales Release fällig, aber auf GitHub läuft gerade ein Build");
   if (givenUp()) quiet("normales Release fällig, aber dieser Stand ist schon zweimal gescheitert (siehe Protokoll)");
   const notes = notesSince(stable.tag);
@@ -144,7 +151,7 @@ if (stableChanges.length && afterDailyHour && stableAge >= STABLE_EVERY_DAYS - 0
 
 // ---------------------------------------------------------------- 2. Beta-Kanal, einmal am Tag
 const marker = join(outDir, "beta-kanal-tag.txt");
-if (afterDailyHour && (!existsSync(marker) || readFileSync(marker, "utf8").trim() !== today)) {
+if (!paused && afterDailyHour && (!existsSync(marker) || readFileSync(marker, "utf8").trim() !== today)) {
   const owner = channelVersion("owner"), beta = channelVersion("beta");
   if (owner && (!beta || compareVersions(owner, beta) > 0)) {
     log(`Beta-Kanal: ${beta ?? "leer"} → ${owner}`);
