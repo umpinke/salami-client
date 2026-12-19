@@ -2,6 +2,7 @@ package dev.salamiclient.mixin;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import dev.salamiclient.modules.hud.MusicModule;
 import dev.salamiclient.modules.visual.FreeLookModule;
 import dev.salamiclient.modules.visual.ZoomModule;
 import dev.salamiclient.util.ClickTracker;
@@ -16,7 +17,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Klicks zählen (CPS/Keystrokes), Mausrad beim Zoomen abfangen, Free Look. */
+/** Klicks zählen (CPS/Keystrokes), Klicks auf das Musik-Element, Mausrad beim Zoomen abfangen, Free Look. */
 @Mixin(MouseHandler.class)
 public abstract class MouseHandlerMixin {
 	@Shadow
@@ -27,6 +28,14 @@ public abstract class MouseHandlerMixin {
 	private void salami$countClicks(long window, MouseButtonInfo info, int action, CallbackInfo ci) {
 		if (action == 1 && minecraft.screen == null && window == minecraft.getWindow().handle()) {
 			ClickTracker.press(info.button());
+		}
+	}
+
+	/** Musik: bei offenem Chat lassen sich die Knöpfe des HUD-Elements anklicken – der Klick geht dann nicht an den Chat. */
+	@Inject(method = "onButton", at = @At("HEAD"), cancellable = true)
+	private void salami$musicClick(long window, MouseButtonInfo info, int action, CallbackInfo ci) {
+		if (action == 1 && info.button() == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT && minecraft.screen != null && window == minecraft.getWindow().handle() && MusicModule.clickHud()) {
+			ci.cancel();
 		}
 	}
 
