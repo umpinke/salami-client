@@ -110,6 +110,8 @@ public final class SalamiMusicGameTest implements FabricClientGameTest {
 		equal(ref("https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M?si=abc"), "spotify:playlist:37i9dQZF1DXcBWIGoYBM5M", "Spotify link");
 		equal(ref("https://open.spotify.com/intl-de/album/4aawyAB9vmqN3uQ7FjRGTy"), "spotify:album:4aawyAB9vmqN3uQ7FjRGTy", "Spotify intl link");
 		equal(ref("spotify:playlist:37i9dQZF1DXcBWIGoYBM5M"), "spotify:playlist:37i9dQZF1DXcBWIGoYBM5M", "Spotify app link");
+		equal(ref("https://link.tryliner.fun/playlist?id=72781f46-6b6a-4ffc-87bc-b4e7aa7b05b5"), "liner:playlist:72781f466b6a4ffc87bcb4e7aa7b05b5", "Liner link");
+		equal(ref("https://link.tryliner.fun/playlist"), null, "Liner link without id");
 		for (String bad : List.of("", "hallo", "file:///etc/passwd", "javascript:alert(1)", "https://music.apple.com/de/playlist/x/pl.1",
 			"https://www.deezer.com/playlist/12 34", "https://www.deezer.com/playlist/../../x")) {
 			equal(ref(bad), null, "link should be unknown: " + bad);
@@ -157,6 +159,18 @@ public final class SalamiMusicGameTest implements FabricClientGameTest {
 		equal(errorOf("https://www.deezer.com/playlist/1", "<html>"), "salami.music.error.bad_answer", "Deezer: no JSON");
 		equal(errorOf("https://www.deezer.com/playlist/1", "{\"title\":\"leer\",\"tracks\":{\"data\":[]}}"), "salami.music.error.empty", "Deezer: empty playlist");
 		equal(errorOf("https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M", "<html>Anmelden</html>"), "salami.music.error.spotify", "Spotify: page without data");
+		try {
+			Playlist liner = fetch("https://link.tryliner.fun/playlist?id=72781f46-6b6a-4ffc-87bc-b4e7aa7b05b5",
+				"<title>Gaming &amp; Chill</title><ol><li><a class=\"row\" href=\"liner://track?id=ody7TekJjL4\"><span class=\"n\">1</span><img class=\"thumb\" src=\"x\">"
+					+ "<span><span class=\"name\"><span class=\"e\" title=\"Explicit\">E</span>Espresso</span><span class=\"by\">Crystal Rock &amp; Co</span></span><span class=\"dur\">2:09</span></a></li></ol>");
+			equal(liner.title(), "Gaming & Chill", "Liner: title");
+			equal(liner.tracks(), List.of(new Track("ody7TekJjL4", "Espresso", "Crystal Rock & Co", 129, "")), "Liner: tracks");
+			equal(liner.link(), "https://link.tryliner.fun/playlist?id=72781f46-6b6a-4ffc-87bc-b4e7aa7b05b5", "Liner: link");
+			check(!liner.previews(), "Liner: must not offer audio");
+		} catch (java.io.IOException e) {
+			throw new AssertionError("Liner import failed", e);
+		}
+		equal(errorOf("https://link.tryliner.fun/playlist?id=72781f46-6b6a-4ffc-87bc-b4e7aa7b05b5", "<html>leer</html>"), "salami.music.error.liner", "Liner: page without list");
 	}
 
 	private static void testSystemParsing() {
