@@ -9,8 +9,16 @@
  *   {
  *     "id": "frost",                                   a–z, 0–9, _ (höchstens 24 Zeichen) = Dateiname
  *     "names": { "en_us": "Frost", "de_de": "Frost" }, Anzeigename je Sprache (en_us ist der Rückfall)
- *     "owners": ["0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0"] optional: nur diese Spieler (Minecraft-UUID mit
- *   }                                                  Bindestrichen, 1–50, keine doppelten) dürfen es tragen
+ *     "owners": ["0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0"], optional: nur diese Spieler (Minecraft-UUID mit
+ *                                                      Bindestrichen, 1–50, keine doppelten) dürfen es tragen
+ *     "anim": { "frames": 16, "ms": 90 }               optional: Animation aus official-capes/<id>.anim.png
+ *   }
+ *
+ * Animation: <id>.anim.png ist ein Streifen aus "frames" Bildern untereinander (2–64), jedes zeigt nur den
+ * Cape-Teil des Layouts (die linken oberen 22 × 17 von 64 × 32 Einheiten, also Breite × 22/64 und
+ * Höhe × 17/32 des Cape-Bildes); "ms" ist die Dauer eines Bildes (20–2000). Das Cape-Bild selbst bleibt
+ * das Standbild für ältere Spiele, Launcher und App; der Elytra-Teil ist nie animiert. Passt der Streifen
+ * nicht, gilt das Cape ohne Animation.
  *
  * Offizielle Capes gelten als freigegeben, solange sie in der Liste stehen: Jeder kann sie tragen
  * (Spiel: Cosmetics → Capes, Launcher: Galerie) und alle sehen sie sofort.
@@ -25,6 +33,10 @@ import { CatalogError, object, parseId, parseList, parseNames } from "./catalog.
 
 export const MAX_OFFICIAL_CAPES = 64;
 export const MAX_OWNERS = 50;
+export const MAX_ANIM_FRAMES = 64;
+/** Cape-Teil des Layouts in Einheiten (das ganze Bild hat 64 × 32). */
+export const ANIM_UNITS_W = 22;
+export const ANIM_UNITS_H = 17;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 /** Besitzer eines exklusiven Capes: 1–MAX_OWNERS UUIDs mit Bindestrichen, kleingeschrieben, ohne doppelte. */
@@ -42,10 +54,22 @@ export function parseOwners(raw) {
   return owners;
 }
 
+/** Animation eines Capes: {frames, ms}. */
+export function parseAnim(raw) {
+  object(raw, "anim");
+  const { frames, ms } = raw;
+  if (!Number.isInteger(frames) || frames < 2 || frames > MAX_ANIM_FRAMES) {
+    throw new CatalogError(`anim.frames muss eine ganze Zahl von 2 bis ${MAX_ANIM_FRAMES} sein`);
+  }
+  if (!Number.isInteger(ms) || ms < 20 || ms > 2000) throw new CatalogError("anim.ms muss eine ganze Zahl von 20 bis 2000 sein");
+  return { frames, ms };
+}
+
 export function parseOfficialCape(raw) {
   object(raw, "Cape");
   const cape = { id: parseId(raw.id), names: parseNames(raw.names) };
   if (raw.owners !== undefined) cape.owners = parseOwners(raw.owners);
+  if (raw.anim !== undefined) cape.anim = parseAnim(raw.anim);
   return cape;
 }
 

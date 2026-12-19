@@ -278,7 +278,8 @@ Gut zu wissen:
 
 - Ein neues Bild unter demselben Namen ersetzt das Cape im Menü. Wer das alte schon trägt, behält es (es bleibt freigegeben).
 - Offizielle Capes lassen sich nicht melden und auf der Prüf-Webseite nicht sperren. Zum Entfernen den Eintrag aus `official-capes.json` nehmen: Das Cape verschwindet aus dem Menü, bleibt aber als gewöhnliches freigegebenes Cape bestehen, bis ein Admin es auf der Prüf-Webseite sperrt.
-- Die mitgelieferten Salami-Capes (Salami, Aurora, Drache …) sind im Spiel gemalt und animiert; sie stehen fest in der Mod. Capes vom Server sind Bilder ohne Animation.
+- Die mitgelieferten Salami-Capes (Salami, Aurora, Drache …) sind im Spiel gemalt und animiert; sie stehen fest in der Mod.
+- **Animation**: Ein offizielles Cape kann eine Animation mitbringen – ohne Update. Dazu im Eintrag `"anim": { "frames": 24, "ms": 70 }` ergänzen und die Einzelbilder als Streifen `official-capes/<id>.anim.png` daneben legen: `frames` Bilder untereinander (2–64), jedes zeigt nur den Cape-Teil des Layouts, also die linken oberen 22 × 17 von 64 × 32 Einheiten (bei einem 1664 × 832 großen Cape-Bild 572 × 442 Pixel je Bild); `ms` ist die Dauer eines Bildes (20–2000), der Streifen darf höchstens 8 MiB groß sein. Das Cape-Bild selbst bleibt das Standbild – für ältere Spiele, Launcher, App und den Elytra-Teil. Passt der Streifen nicht (Größe, kein PNG, fehlt), gilt das Cape ohne Animation und der Server schreibt es ins Log. Ein neuer Streifen kommt wie alles andere nach spätestens einer halben Minute bei allen an. Die Animation hängt am Bild: Jeder, der dieses Bild trägt, hat sie, und alle Mitspieler sehen sie.
 
 ## Cape-Regeln
 
@@ -359,7 +360,8 @@ Startet den Server mit einem nachgebauten Mojang-Dienst und prüft Anmeldung, Wa
 | `POST /v1/capes/lookup` mit `{"uuids":[…]}` (max. 200) | `{"capes":{"<uuid>":{"builtin":"salami"}\|{"id":"<capeId>"}}}` – nur sichtbare Capes. Trägt der Spieler einen Hut, steht zusätzlich `"hat":"santa"` darin (auch ohne Cape: `{"hat":"santa"}`), ebenso sein Mini Me als `"minime":{"name","place"}` und sein Buddy als `"buddy":{"id","place"}` |
 | `GET /v1/capes/img/<capeId>.png` | freigegebenes Cape-Bild |
 | `GET /v1/capes/gallery` | `{"capes":[{"id","approvedAt","wearers","official"?,"names"?}]}` – alle freigegebenen Capes (höchstens 500): zuerst die offiziellen (`"official":true` und `names`), dann die eigenen der Spieler, neueste zuerst – für die Galerie im Launcher |
-| `GET /v1/capes/catalog` | `{"version":"<16 Hex-Zeichen>","capes":[{"id","names","cape","width","height"}]}` – die offiziellen Capes aus `official-capes.json`; `cape` ist die Bild-ID für `/v1/capes/img/<cape>.png` |
+| `GET /v1/capes/catalog` | `{"version":"<16 Hex-Zeichen>","capes":[{"id","names","cape","width","height","anim"?}],"anims":{"<Bild-ID>":{"frames","ms","v"}}}` – die offiziellen Capes aus `official-capes.json`; `cape` ist die Bild-ID für `/v1/capes/img/<cape>.png`. `anims` nennt alle Bilder mit Animation (auch exklusive Capes, damit Mitspieler sie sehen); `v` ändert sich mit dem Streifen |
+| `GET /v1/capes/anim/<Bild-ID>.png` | Streifen mit den Einzelbildern eines animierten Capes (PNG), `404` ohne Animation |
 | `GET /v1/hats/catalog` | `{"version":"<16 Hex-Zeichen>","hats":[…]}` – alle Hüte aus `hats.json`, geprüft und bereinigt |
 | `GET /v1/buddies/catalog` | `{"version":"<16 Hex-Zeichen>","buddies":[…]}` – alle Buddys aus `buddies.json`, geprüft und bereinigt |
 | `GET /v1/capes/events` | Server-Sent Events: `data: {"uuid":"…","cape":{…}\|null}` bei jeder sichtbaren Änderung, `data: {"emote":{"uuid":"…","id":"wave"}}` bei jedem Emote (ohne `uuid` oben, damit ältere Spiele die Zeile überspringen), `: ping` alle 20 s |

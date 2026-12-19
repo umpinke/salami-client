@@ -862,6 +862,56 @@ test("Offizielle Capes: Bild und Eintrag auf dem Server genügen, jeder kann sie
   }
 });
 
+test("Offizielle Capes: Animation als Streifen neben dem Bild, kaputte Streifen lassen das Cape stehen", async () => {
+  const catalog = async () => (await call("GET", "/v1/capes/catalog")).body;
+  const pixels = capePixels(64, 120);
+  const id = capeId(64, 32, pixels.rgba);
+  // Streifen: Cape-Teil (22 × 17 bei einem 64er-Bild) mal Zahl der Bilder
+  const strip = (frames, seed) => encodeRgba(22, 17 * frames, Buffer.alloc(22 * 17 * frames * 4, seed));
+  const entry = (anim) => JSON.stringify({ capes: [{ id: "glut", names: { en_us: "Glow" }, anim }] });
+  const live = await openEvents();
+  try {
+    writeFileSync(join(officialDir, "glut.png"), encodeRgba(64, 32, pixels.rgba));
+    writeFileSync(join(officialDir, "glut.anim.png"), strip(3, 200));
+    writeFileSync(officialFile, entry({ frames: 3, ms: 100 }));
+    await live.next((e) => e.kind === "capes");
+    const first = await catalog();
+    assert.match(first.capes[0].anim.v, /^[0-9a-f]{16}$/);
+    assert.deepEqual(first.capes, [
+      { id: "glut", names: { en_us: "Glow" }, cape: id, width: 64, height: 32, anim: { frames: 3, ms: 100, v: first.capes[0].anim.v } },
+    ]);
+    assert.deepEqual(first.anims, { [id]: first.capes[0].anim });
+    const served = await call("GET", `/v1/capes/anim/${id}.png`);
+    assert.equal(served.status, 200);
+    assert.ok(served.body.equals(strip(3, 200)));
+    // das Cape-Bild bleibt das Standbild
+    assert.equal((await call("GET", `/v1/capes/img/${id}.png`)).status, 200);
+
+    // neuer Streifen, gleiche Angaben: neuer Stand, die Spiele laden neu
+    writeFileSync(join(officialDir, "glut.anim.png"), strip(3, 90));
+    const changed = await live.next((e) => e.kind === "capes");
+    assert.notEqual(changed.catalog, first.version);
+    assert.notEqual((await catalog()).anims[id].v, first.capes[0].anim.v);
+
+    // Streifen passt nicht zur Zahl der Bilder: Cape bleibt, ohne Animation
+    writeFileSync(officialFile, entry({ frames: 4, ms: 100 }));
+    await live.next((e) => e.kind === "capes");
+    const broken = await catalog();
+    assert.deepEqual(broken.capes, [{ id: "glut", names: { en_us: "Glow" }, cape: id, width: 64, height: 32 }]);
+    assert.deepEqual(broken.anims, {});
+    assert.equal((await call("GET", `/v1/capes/anim/${id}.png`)).status, 404);
+
+    // ungültige Angaben überspringen den Eintrag wie jeder andere Fehler
+    writeFileSync(officialFile, entry({ frames: 1, ms: 100 }));
+    await live.next((e) => e.kind === "capes");
+    assert.deepEqual((await catalog()).capes, []);
+  } finally {
+    live.close();
+    writeFileSync(officialFile, JSON.stringify({ capes: [] }));
+    await admin("POST", `/v1/admin/capes/${id}/reject`, {});
+  }
+});
+
 test("Mini Me: Name und Platz werden mit dem Cape geteilt, Ungültiges ignoriert", async () => {
   const live = await openEvents();
   try {

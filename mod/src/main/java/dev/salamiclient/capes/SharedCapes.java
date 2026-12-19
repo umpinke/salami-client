@@ -157,7 +157,7 @@ public final class SharedCapes {
 			return builtin.apply(entry.remote().builtin());
 		}
 		String id = entry.remote().id();
-		return id != null && CAPE_ID.matcher(id).matches() ? image(cs, id, now) : null;
+		return id != null && CAPE_ID.matcher(id).matches() ? CapeAnimations.animate(id, image(cs, id, now)) : null;
 	}
 
 	/**
@@ -229,6 +229,14 @@ public final class SharedCapes {
 			return true;
 		}
 		return share.key().equals(ownKey) && "approved".equals(ownStatus);
+	}
+
+	/**
+	 * Bild-ID des eigenen, freigegebenen Capes auf dem Server – oder {@code null}, solange es nicht
+	 * geteilt oder nicht freigegeben ist. Daran hängt eine Animation ({@link CapeAnimations}).
+	 */
+	public static @Nullable String ownApprovedId(CapeShare share) {
+		return share.png() != null && share.key().equals(ownKey) && "approved".equals(ownStatus) ? ownId : null;
 	}
 
 	private static void forgetOwn() {

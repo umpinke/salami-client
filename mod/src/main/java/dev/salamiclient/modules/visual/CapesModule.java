@@ -4,6 +4,7 @@ import dev.salamiclient.render.Textures;
 import com.mojang.blaze3d.platform.NativeImage;
 import dev.salamiclient.SalamiClient;
 import dev.salamiclient.capes.AnimatedCapes;
+import dev.salamiclient.capes.CapeAnimations;
 import dev.salamiclient.capes.CapeShare;
 import dev.salamiclient.capes.LauncherCapes;
 import dev.salamiclient.capes.Rewards;
@@ -111,6 +112,12 @@ public final class CapesModule extends Module {
 	@Override
 	public void openScreen() {
 		mc().setScreen(new CosmeticsScreen(mc().screen));
+	}
+
+	/** Ob Capes animiert gezeigt werden (Einstellung „animiert“); ohne Modul ja. */
+	public static boolean animationsOn() {
+		CapesModule module = instance;
+		return module == null || module.animated.isOn();
 	}
 
 	public static @Nullable CapesModule instance() {
@@ -229,7 +236,11 @@ public final class CapesModule extends Module {
 			texture = own(selected);
 		}
 		// Eigenes Bild: geteilt (= eingereicht) wird es sofort, angezeigt erst nach der Freigabe
-		return texture != null && SharedCapes.ownApproved(share) ? texture : null;
+		if (texture == null || !SharedCapes.ownApproved(share)) {
+			return null;
+		}
+		// Hat der Server zu diesem Bild eine Animation (offizielle Capes), läuft sie auch bei einem selbst
+		return CapeAnimations.animateOwn(share, texture);
 	}
 
 	/** Live-Auswahl aus dem Launcher-Ordner, sonst {@code -Dsalami.cape} vom Spielstart. */

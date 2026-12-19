@@ -40,6 +40,9 @@
  *        kommen die dazu, deren Besitzer diese UUID ist (nur Anzeige – getragen werden dürfen sie nur von
  *        den Besitzern, das prüft der Server beim Anziehen und Einreichen). "version" ist für alle gleich
  *        und ändert sich auch, wenn sich Besitzer ändern. Die Besitzerlisten selbst stehen nie darin.
+ *        Hat ein Cape eine Animation (official.mjs, "anim"), steht sie als "anim":{"frames","ms","v"} im
+ *        Eintrag und zusätzlich für alle – auch bei exklusiven Capes – unter "anims":{"<Bild-ID>":{…}}.
+ *   GET  /v1/capes/anim/<capeId>.png                → Streifen mit den Einzelbildern der Animation (PNG)
  *        Anziehen/Einreichen eines exklusiven Capes (gleiches Bild = gleiche ID) durch andere Spieler:
  *        403 {"error":"Dieses Cape gehört anderen Spielern"} (bei PUT /v1/capes/me bleibt alles, wie es war).
  *        Trägt es jemand ohne Besitzer zu sein, sehen die anderen ihn ohne Cape (lookup/events).
@@ -130,7 +133,7 @@ import { refuseUpgrade } from "./calls.mjs";
 import { createFriends } from "./friends.mjs";
 import { parseHatCatalog } from "./hats.mjs";
 import { BodyBuffer, Slots, ipBucket, pushLine } from "./limits.mjs";
-import { parseOfficialCatalog } from "./official.mjs";
+import { ANIM_UNITS_H, ANIM_UNITS_W, parseOfficialCatalog } from "./official.mjs";
 import { capeId, decodeCape, encodeRgba, PngError } from "./png.mjs";
 
 const env = (name, fallback) => {
@@ -346,6 +349,36 @@ function dropIfOrphanedPending(id) {
  * Wird bei jedem Laden des Cape-Katalogs neu gebaut (applyOfficialCapes).
  */
 let exclusiveOwners = new Map();
+
+/**
+ * Bild-ID → { frames, ms, v, file }: Animationen offizieller Capes (official.mjs, "anim"). `file` ist der
+ * Streifen official-capes/<id>.anim.png, `v` sein Stand (Hash) – ändert sich der Streifen, laden die
+ * Spiele ihn neu. Wird bei jedem Laden des Cape-Katalogs neu gebaut (applyOfficialCapes).
+ */
+let capeAnims = new Map();
+/** Ein Streifen darf größer sein als ein Cape-Bild (viele Bilder untereinander). */
+const MAX_ANIM_BYTES = 8 * 1024 * 1024;
+const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+
+/** Prüft den Streifen einer Animation gegen das Cape-Bild; Rückgabe: sein Stand (Hash). */
+function checkAnimStrip(file, anim, width, height) {
+  let png;
+  try {
+    png = readFileSync(file);
+  } catch {
+    throw new PngError("Animation: Streifen fehlt");
+  }
+  if (png.length < 33 || png.length > MAX_ANIM_BYTES) throw new PngError("Animation: Streifen leer oder größer als 8 MiB");
+  if (!png.subarray(0, 8).equals(PNG_SIGNATURE) || png.toString("latin1", 12, 16) !== "IHDR") {
+    throw new PngError("Animation: Streifen ist kein PNG");
+  }
+  const wantWidth = (width / 64) * ANIM_UNITS_W;
+  const wantHeight = (height / 32) * ANIM_UNITS_H * anim.frames;
+  if (png.readUInt32BE(16) !== wantWidth || png.readUInt32BE(20) !== wantHeight) {
+    throw new PngError(`Animation: Streifen muss ${wantWidth} × ${wantHeight} Pixel haben`);
+  }
+  return createHash("sha256").update(png).digest("hex").slice(0, 16);
+}
 
 /** Darf dieser Spieler dieses Cape (Bild-ID) tragen? Nein nur bei exklusiven Capes ohne ihn als Besitzer. */
 function mayWear(uuid, id) {
@@ -972,6 +1005,19 @@ function handleGallery(res, viewer) {
   send(res, 200, { capes: [...official, ...capes].slice(0, MAX_GALLERY) });
 }
 
+/** Streifen der Animation eines freigegebenen Capes (official.mjs). */
+function handleAnim(res, id) {
+  const anim = capeAnims.get(id);
+  if (!anim || db.capes[id]?.status !== "approved") return send(res, 404, { error: "nicht gefunden" });
+  const size = statSync(anim.file, { throwIfNoEntry: false })?.size;
+  if (size === undefined) return send(res, 404, { error: "nicht gefunden" });
+  // Der Streifen kann sich ändern (anders als ein Cape-Bild): nicht zwischenspeichern, die Spiele laden
+  // ihn nur bei neuem Stand ("v" im Katalog)
+  res.writeHead(200, { ...SECURITY_HEADERS, "Content-Type": "image/png", "Cache-Control": "no-cache", "Content-Length": size });
+  res.setTimeout(IMAGE_STALL_MS, () => res.destroy());
+  pipeline(createReadStream(anim.file), res, () => {});
+}
+
 function handleImage(res, id, admin) {
   const cape = db.capes[id];
   if (!cape || (!admin && cape.status !== "approved")) return send(res, 404, { error: "nicht gefunden" });
@@ -1291,6 +1337,8 @@ function officialImagesStamp() {
  * Liest zu jedem Eintrag das Bild official-capes/<id>.png, prüft es wie ein eigenes Cape und legt es
  * unter seiner Bild-ID ab. Einträge ohne gültiges Bild werden übersprungen.
  */
+const animStripPath = (officialId) => join(OFFICIAL_CAPES_DIR, `${officialId}.anim.png`);
+
 function parseOfficialCapes(root) {
   const { capes, skipped } = parseOfficialCatalog(root);
   const items = [];
@@ -1301,7 +1349,17 @@ function parseOfficialCapes(root) {
       const decoded = decodeCape(png);
       const id = capeId(decoded.width, decoded.height, decoded.rgba);
       if (!existsSync(imagePath(id))) writeFileSync(imagePath(id), encodeRgba(decoded.width, decoded.height, decoded.rgba));
-      items.push({ ...cape, cape: id, width: decoded.width, height: decoded.height });
+      const item = { ...cape, cape: id, width: decoded.width, height: decoded.height };
+      if (cape.anim) {
+        try {
+          item.anim = { ...cape.anim, v: checkAnimStrip(animStripPath(cape.id), cape.anim, decoded.width, decoded.height) };
+        } catch (e) {
+          // kaputter Streifen: das Cape bleibt, nur ohne Animation
+          delete item.anim;
+          skipped.push(`${cape.id}: ${e instanceof PngError ? e.message : "Animation nicht lesbar"} – ohne Animation`);
+        }
+      }
+      items.push(item);
     } catch (e) {
       skipped.push(`${cape.id}: ${e instanceof PngError ? e.message : `Bild ${cape.id}.png nicht lesbar`}`);
     }
@@ -1335,6 +1393,11 @@ function applyOfficialCapes(items) {
   }
   for (const id of open) owners.delete(id);
   exclusiveOwners = owners;
+  const anims = new Map();
+  for (const item of items) {
+    if (item.anim && !anims.has(item.cape)) anims.set(item.cape, { ...item.anim, file: animStripPath(item.id) });
+  }
+  capeAnims = anims;
   for (const [id, cape] of Object.entries(db.capes)) {
     if (!cape.official || wanted.has(id)) continue;
     delete cape.official;
@@ -1536,6 +1599,12 @@ async function route(req, res) {
     return handleImage(res, image[2], false);
   }
 
+  const anim = /^\/v1\/capes\/anim\/([0-9a-f]{64})\.png$/.exec(path);
+  if (req.method === "GET" && anim) {
+    if (rateLimited("lookup", ip, LOOKUP_RATE_PER_MINUTE)) throw new HttpError(429, "zu viele Anfragen");
+    return handleAnim(res, anim[1]);
+  }
+
   if (req.method === "GET" && path === "/v1/capes/events") {
     if (rateLimited("events", ip, RATE_PER_MINUTE)) throw new HttpError(429, "zu viele Anfragen");
     return openStream(req, res, ip, "capes");
@@ -1590,7 +1659,9 @@ async function route(req, res) {
 
   if (req.method === "GET" && path === "/v1/capes/catalog") {
     if (rateLimited("lookup", ip, LOOKUP_RATE_PER_MINUTE)) throw new HttpError(429, "zu viele Anfragen");
-    return send(res, 200, { version: officialCatalog.version, capes: officialCatalogFor(viewerParam(url)) });
+    // "anims" nennt alle animierten Bilder, auch exklusive: Mitspieler sollen die Animation am Besitzer sehen
+    const anims = Object.fromEntries([...capeAnims].map(([id, { frames, ms, v }]) => [id, { frames, ms, v }]));
+    return send(res, 200, { version: officialCatalog.version, capes: officialCatalogFor(viewerParam(url)), anims });
   }
 
   if (req.method === "POST" && path === "/v1/app/rewards" && APP_SUBMIT_DIGEST) {
