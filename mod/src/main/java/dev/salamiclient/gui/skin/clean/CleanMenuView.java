@@ -1,6 +1,5 @@
 package dev.salamiclient.gui.skin.clean;
 
-import dev.salamiclient.gui.SalamiWindow;
 import dev.salamiclient.gui.skin.Icons;
 import dev.salamiclient.gui.skin.MenuView;
 import dev.salamiclient.gui.skin.Skin.UiState;
@@ -19,7 +18,7 @@ import java.util.List;
  * Bildschirm, wird das ganze Menü verkleinert. Zeichnen und Klicken nutzen dieselbe {@link #layout}.
  */
 final class CleanMenuView implements MenuView {
-	private static final int MARGIN = 12;
+	private static final int MARGIN = 10;
 
 	private final CleanSkin skin;
 
@@ -59,9 +58,9 @@ final class CleanMenuView implements MenuView {
 	private Layout layout(Font font, Model model, int uiW, int uiH, boolean withQuick) {
 		Palette.MenuLayout kind = skin.palette().menu();
 		int maxW = switch (kind) {
-			case GRID -> 430;
-			case LIST -> 360;
-			case HERO -> 460;
+			case GRID -> 344;
+			case LIST -> 300;
+			case HERO -> 344;
 		};
 		int width = Math.max(220, Math.min(maxW, uiW - MARGIN * 2));
 		List<Rect> entries = new ArrayList<>();
@@ -119,7 +118,11 @@ final class CleanMenuView implements MenuView {
 			y += rows(model.quick().size(), cols) * (20 + gap);
 		}
 		int height = y;
-		int hint = model.hint() == null || model.hint().isEmpty() ? 0 : SalamiWindow.hintHeight(font, model.hint(), uiW) + 6;
+		// der Tasten-Hinweis steht nur, wenn er ohne Verkleinern unter das Menü ins Fenster passt
+		int hint = model.hint() == null || model.hint().isEmpty() ? 0 : 13;
+		if (height + hint > uiH - MARGIN * 2) {
+			hint = 0;
+		}
 		float scale = Math.min(1F, Math.min((uiW - MARGIN * 2F) / width, (uiH - MARGIN * 2F - hint) / height));
 		float ox = (uiW - width * scale) / 2F;
 		float oy = Math.max(MARGIN, (uiH - hint - height * scale) / 2F);
@@ -138,6 +141,13 @@ final class CleanMenuView implements MenuView {
 		double mx = l.lx(mouseX);
 		double my = l.ly(mouseY);
 		Palette p = skin.palette();
+
+		// Fenster um das Menü: der Hintergrund ist nur noch ein leichter Schleier
+		int pad = MARGIN - 2;
+		int wx = Math.max(0, Math.round(l.ox()) - pad);
+		int wy = Math.max(0, Math.round(l.oy()) - pad);
+		int wh = Math.min(uiH - wy, Math.round(l.height() * l.scale()) + pad * 2 + (hintShown(model, l, uiH) ? 13 : 0));
+		skin.surface(g, dev.salamiclient.gui.skin.Skin.Surface.WINDOW, wx, wy, uiW - wx * 2, wh);
 
 		g.pose().pushMatrix();
 		g.pose().translate(l.ox(), l.oy());
@@ -163,9 +173,13 @@ final class CleanMenuView implements MenuView {
 		}
 		g.pose().popMatrix();
 
-		if (model.hint() != null && !model.hint().isEmpty()) {
-			SalamiWindow.hint(g, font, model.hint(), uiW, uiH);
+		if (hintShown(model, l, uiH)) {
+			TextFit.drawCentered(g, font, model.hint(), uiW / 2, Math.round(l.oy() + l.height() * l.scale()) + 3, uiW - 20, CleanSkin.alpha(p.dim(), 0xC0));
 		}
+	}
+
+	private static boolean hintShown(Model model, Layout l, int uiH) {
+		return model.hint() != null && !model.hint().isEmpty() && l.scale() == 1F && l.oy() + l.height() + 13 <= uiH - MARGIN + 2;
 	}
 
 	private void header(GuiGraphics g, Font font, Model model, Layout l, Palette p) {

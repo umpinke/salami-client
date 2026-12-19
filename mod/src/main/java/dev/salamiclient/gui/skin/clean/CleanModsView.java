@@ -23,14 +23,14 @@ import java.util.List;
  * Beschreibung steht im Tooltip. Zeichnen, Klicken und Scrollen nutzen {@link #layout}.
  */
 final class CleanModsView implements ModsView {
-	private static final int MARGIN = 12;
+	private static final int MARGIN = 0;
 	private static final int PAD = 10;
 	private static final int TAB_H = 16;
 	private static final int GAP = 5;
 	private static final int BAR_H = 18;
 	/** Balken „An“/„Aus“ unten in der Kachel. */
 	private static final int STATE_H = 13;
-	private static final int MIN_TILE_W = 70;
+	private static final int MIN_TILE_W = 62;
 	private static final int MAX_COLS = 6;
 
 	private final CleanSkin skin;

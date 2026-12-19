@@ -321,10 +321,10 @@ public final class MinigamesScreen extends Screen {
 	@Override
 	//? if >=26.1 {
 	/*public void extractBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-		super.extractBackground(g, mouseX, mouseY, partialTick);
+		if (!SalamiWindow.seeThrough()) super.extractBackground(g, mouseX, mouseY, partialTick);
 	*///?} else {
 	public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-		super.renderBackground(g, mouseX, mouseY, partialTick);
+		if (!SalamiWindow.seeThrough()) super.renderBackground(g, mouseX, mouseY, partialTick);
 	//?}
 		SalamiWindow.backdrop(g, width, height, uiScale);
 	}
@@ -369,9 +369,9 @@ public final class MinigamesScreen extends Screen {
 		return Math.round(height / uiScale);
 	}
 
-	/** Fenster der Minispiele: fast der ganze Bildschirm unter der Deko des Looks. */
+	/** Fenster der Minispiele: Auswahl und Bestenliste kompakt, im Spiel fast der ganze Bildschirm (das Spielfeld braucht Platz). */
 	private int[] frame() {
-		return SalamiWindow.frame(uiW(), uiH(), 4000, 4000);
+		return view == View.GAME ? SalamiWindow.frameUpTo(uiW(), uiH(), 4000, 4000) : SalamiWindow.frameUpTo(uiW(), uiH(), 420, 250);
 	}
 
 	/** Bildschirmpixel pro UI-Einheit. */

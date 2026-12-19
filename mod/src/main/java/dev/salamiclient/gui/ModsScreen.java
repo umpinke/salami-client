@@ -102,12 +102,17 @@ public final class ModsScreen extends Screen {
 
 	// ------------------------------------------------------------------ Inhalt
 
+	/** Die kompakte Fläche, in der der Look das Menü rechnet und zeichnet. */
+	private SalamiWindow.Canvas canvas() {
+		return SalamiWindow.canvas(width, height);
+	}
+
 	private int uiWidth() {
-		return Math.round(width / uiScale);
+		return canvas().w();
 	}
 
 	private int uiHeight() {
-		return Math.round(height / uiScale);
+		return canvas().h();
 	}
 
 	/** Reiter: {@code null} (Alle), alle Kategorien mit Modulen und ggf. {@link #EXTRAS}. */
@@ -245,10 +250,10 @@ public final class ModsScreen extends Screen {
 	@Override
 	//? if >=26.1 {
 	/*public void extractBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-		super.extractBackground(graphics, mouseX, mouseY, partialTick);
+		if (!SalamiWindow.seeThrough()) super.extractBackground(graphics, mouseX, mouseY, partialTick);
 	*///?} else {
 	public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-		super.renderBackground(graphics, mouseX, mouseY, partialTick);
+		if (!SalamiWindow.seeThrough()) super.renderBackground(graphics, mouseX, mouseY, partialTick);
 	//?}
 		SalamiWindow.backdrop(graphics, width, height, uiScale);
 	}
@@ -265,11 +270,19 @@ public final class ModsScreen extends Screen {
 		TextInput.sync(this, true);
 		ModsView view = Skins.current().modsView();
 		ModsView.Model model = model();
-		int mx = (int) (mouseX / uiScale);
-		int my = (int) (mouseY / uiScale);
+		SalamiWindow.Canvas canvas = canvas();
+		int mx = (int) Math.floor(canvas.x(mouseX));
+		int my = (int) Math.floor(canvas.y(mouseY));
 
 		g.pose().pushMatrix();
-		g.pose().scale(uiScale, uiScale);
+		g.pose().translate(canvas.ox(), canvas.oy());
+		g.pose().scale(canvas.scale(), canvas.scale());
+		if (!Skins.current().ownWindow()) {
+			// ältere Looks zeichnen direkt auf ihren Hintergrund: der liegt als Grund in der kompakten Fläche
+			g.enableScissor(0, 0, canvas.w(), canvas.h());
+			Skins.current().backdrop(g, canvas.w(), canvas.h());
+			g.disableScissor();
+		}
 		view.render(g, font, model, uiWidth(), uiHeight(), mx, my);
 		g.pose().popMatrix();
 
@@ -309,7 +322,7 @@ public final class ModsScreen extends Screen {
 				}
 			}
 		}
-		return x1 < 0 ? null : new double[] {(x0 + x1) / 2.0 * uiScale, (y0 + y1) / 2.0 * uiScale};
+		return x1 < 0 ? null : new double[] {canvas().guiX((x0 + x1) / 2.0), canvas().guiY((y0 + y1) / 2.0)};
 	}
 
 	// ------------------------------------------------------------------ Eingabe
@@ -326,8 +339,8 @@ public final class ModsScreen extends Screen {
 
 	@Override
 	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-		double x = event.x() / uiScale;
-		double y = event.y() / uiScale;
+		double x = canvas().x(event.x());
+		double y = canvas().y(event.y());
 		int button = event.button();
 		ModsView.Model model = model();
 		ModsView.Hit hit = Skins.current().modsView().hit(font, model, uiWidth(), uiHeight(), x, y);

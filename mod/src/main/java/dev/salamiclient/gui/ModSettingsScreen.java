@@ -320,7 +320,7 @@ public final class ModSettingsScreen extends Screen {
 
 	/** Die Seitenleiste {x0, y0, x1, y1}. */
 	private int[] frame() {
-		int top = minecraft.level == null ? SalamiWindow.skin().backdropTop() : 0;
+		int top = 0;
 		return new int[] {0, top, Math.min(uiW(), Math.max(MIN_W, Math.min(MAX_W, uiW() * 36 / 100))), uiH()};
 	}
 

@@ -130,12 +130,17 @@ public final class SalamiMenuScreen extends Screen {
 
 	// ------------------------------------------------------------------ Inhalt
 
+	/** Die kompakte Fläche, in der der Look das Menü rechnet und zeichnet. */
+	private SalamiWindow.Canvas canvas() {
+		return SalamiWindow.canvas(width, height);
+	}
+
 	private int uiWidth() {
-		return Math.round(width / uiScale);
+		return canvas().w();
 	}
 
 	private int uiHeight() {
-		return Math.round(height / uiScale);
+		return canvas().h();
 	}
 
 	/** Inhalt des Salami-Menüs für Vorschauen (Auswahl des Designs aus Configs). */
@@ -227,10 +232,10 @@ public final class SalamiMenuScreen extends Screen {
 	@Override
 	//? if >=26.1 {
 	/*public void extractBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-		super.extractBackground(graphics, mouseX, mouseY, partialTick);
+		if (!SalamiWindow.seeThrough()) super.extractBackground(graphics, mouseX, mouseY, partialTick);
 	*///?} else {
 	public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-		super.renderBackground(graphics, mouseX, mouseY, partialTick);
+		if (!SalamiWindow.seeThrough()) super.renderBackground(graphics, mouseX, mouseY, partialTick);
 	//?}
 		SalamiWindow.backdrop(graphics, width, height, uiScale);
 	}
@@ -245,10 +250,18 @@ public final class SalamiMenuScreen extends Screen {
 	//?}
 		MenuView view = Skins.current().menuView();
 		MenuView.Model model = model();
-		int mx = (int) (mouseX / uiScale);
-		int my = (int) (mouseY / uiScale);
+		SalamiWindow.Canvas canvas = canvas();
+		int mx = (int) Math.floor(canvas.x(mouseX));
+		int my = (int) Math.floor(canvas.y(mouseY));
 		g.pose().pushMatrix();
-		g.pose().scale(uiScale, uiScale);
+		g.pose().translate(canvas.ox(), canvas.oy());
+		g.pose().scale(canvas.scale(), canvas.scale());
+		if (!Skins.current().ownWindow()) {
+			// ältere Looks zeichnen direkt auf ihren Hintergrund: der liegt als Grund in der kompakten Fläche
+			g.enableScissor(0, 0, canvas.w(), canvas.h());
+			Skins.current().backdrop(g, canvas.w(), canvas.h());
+			g.disableScissor();
+		}
 		view.render(g, font, model, uiWidth(), uiHeight(), mx, my);
 		g.pose().popMatrix();
 
@@ -297,7 +310,7 @@ public final class SalamiMenuScreen extends Screen {
 				}
 			}
 		}
-		return x1 < 0 ? null : new double[] {(x0 + x1) / 2.0 * uiScale, (y0 + y1) / 2.0 * uiScale};
+		return x1 < 0 ? null : new double[] {canvas().guiX((x0 + x1) / 2.0), canvas().guiY((y0 + y1) / 2.0)};
 	}
 
 	// ------------------------------------------------------------------ Eingabe
@@ -319,8 +332,8 @@ public final class SalamiMenuScreen extends Screen {
 	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
 		MenuView view = Skins.current().menuView();
 		MenuView.Model model = model();
-		double x = event.x() / uiScale;
-		double y = event.y() / uiScale;
+		double x = canvas().x(event.x());
+		double y = canvas().y(event.y());
 		if (event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
 			MenuView.Entry entry = view.hit(model, uiWidth(), uiHeight(), x, y);
 			if (entry != null) {

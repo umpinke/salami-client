@@ -47,11 +47,14 @@ public abstract class CleanSkin implements Skin {
 
 	// ------------------------------------------------------------------ Goldschein
 
-	/** Gold der feinen Lichtkanten (wie {@code themes/looks/gold.css} im Launcher). */
-	public static final int GOLD = 0xFFE8C074;
-	private static final int GOLD_LIGHT = 0xFFFFE4AA;
-	/** Ränder: die Linienfarbe des Looks mit einem Hauch Gold. */
-	private static final int GOLD_LINE = alpha(GOLD, 0x38);
+	/**
+	 * Farbe der feinen Lichtkanten. Früher Gold (wie {@code themes/looks/gold.css}); das wirkte über den dunklen
+	 * Flächen gelblich-matschig – jetzt neutrales Weiß, deutlich zurückgenommen.
+	 */
+	public static final int GOLD = 0xFFFFFFFF;
+	private static final int GOLD_LIGHT = 0xFFFFFFFF;
+	/** Ränder: fein und neutral. */
+	private static final int GOLD_LINE = alpha(GOLD, 0x22);
 
 	/**
 	 * Licht von oben: eine feine goldene Kante auf der Oberseite, in der Mitte am hellsten und zu den
@@ -63,8 +66,9 @@ public abstract class CleanSkin implements Skin {
 		if (span <= 0 || h < 6) {
 			return;
 		}
+		strength = strength * 2 / 5; // neutral statt Gold: dezenter
 		int step = Math.max(2, span / 48);
-		int depth = Math.min(wash, h - 2);
+		int depth = 0; // kein Schimmer mehr über der Fläche (gab Farbstich und Streifen)
 		for (int i = 0; i < span; i += step) {
 			int end = Math.min(i + step, span);
 			float t = (i + end) * 0.5F / span * 2F - 1F;
@@ -80,7 +84,7 @@ public abstract class CleanSkin implements Skin {
 
 	/** Überschriften: die Schriftfarbe, leicht ins Goldene. */
 	public int titleColor() {
-		return mix(p.text(), GOLD, 0.3F);
+		return p.text();
 	}
 
 	// ------------------------------------------------------------------ Hilfen
@@ -156,7 +160,11 @@ public abstract class CleanSkin implements Skin {
 	@Override
 	public void backdrop(GuiGraphics g, int width, int height) {
 		g.fillGradient(0, 0, width, height, p.veilTop(), p.veilBottom());
-		g.fillGradient(0, 0, width, height / 3, alpha(GOLD, 0x12), alpha(GOLD, 0));
+	}
+
+	@Override
+	public boolean ownWindow() {
+		return true;
 	}
 
 	@Override
@@ -217,7 +225,7 @@ public abstract class CleanSkin implements Skin {
 
 	/** Rand und Glanz einer Akzentfläche (Haupt-Knopf). */
 	public void goldRim(GuiGraphics g, int x, int y, int w, int h, int radius, boolean hover) {
-		GuiDraw.roundedOutline(g, x, y, w, h, radius, alpha(GOLD, hover ? 0xA0 : 0x60));
+		GuiDraw.roundedOutline(g, x, y, w, h, radius, alpha(GOLD, hover ? 0x90 : 0x30));
 		goldLight(g, x, y, w, h, hover ? 0xD0 : 0x90, h / 2);
 	}
 
@@ -276,7 +284,7 @@ public abstract class CleanSkin implements Skin {
 		int track = on ? (hover ? p.accentHover() : p.accent()) : (hover ? mix(p.raised(), 0xFFFFFFFF, 0.1F) : p.raised());
 		GuiDraw.rounded(g, x, y, 17, 9, 4, track);
 		if (on) {
-			GuiDraw.roundedOutline(g, x, y, 17, 9, 4, alpha(GOLD, 0x58));
+			GuiDraw.roundedOutline(g, x, y, 17, 9, 4, alpha(GOLD, 0x30));
 		}
 		int knobX = on ? x + 9 : x + 1;
 		GuiDraw.rounded(g, knobX, y + 1, 7, 7, 3, on ? 0xFFFFFFFF : mix(p.dim(), 0xFFFFFFFF, 0.3F));
@@ -361,7 +369,7 @@ public abstract class CleanSkin implements Skin {
 		boolean hover = state == UiState.HOVER || state == UiState.PRESSED;
 		if (height > 24) {
 			int fill = hover ? p.cardHover() : p.card();
-			box(g, x, y, width, height, p.radius(), fill, selected ? alpha(p.accent(), 0xD0) : hover ? alpha(GOLD, 0x70) : alpha(GOLD, 0x18));
+			box(g, x, y, width, height, p.radius(), fill, selected ? alpha(p.accent(), 0xD0) : hover ? alpha(GOLD, 0x50) : alpha(GOLD, 0x14));
 			goldLight(g, x, y, width, height, hover ? 0x90 : 0x48, hover ? 16 : 0);
 			if (state == UiState.DISABLED) {
 				GuiDraw.rounded(g, x, y, width, height, p.radius(), alpha(p.window(), 0x80));
@@ -434,7 +442,7 @@ public abstract class CleanSkin implements Skin {
 
 	@Override
 	public void divider(GuiGraphics g, int x, int y, int width, Surface on) {
-		g.fill(x, y, x + width, y + 1, alpha(GOLD, 0x28));
+		g.fill(x, y, x + width, y + 1, alpha(GOLD, 0x1C));
 	}
 
 	// ------------------------------------------------------------------ Schrift

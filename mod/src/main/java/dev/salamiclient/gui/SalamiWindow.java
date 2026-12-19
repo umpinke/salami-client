@@ -26,15 +26,28 @@ public final class SalamiWindow {
 		return Skins.current();
 	}
 
+	/** Kompaktes Fenster der Salami-Menüs in UI-Pixeln (folgt Minecrafts GUI-Größe statt der Fenstergröße). */
+	public static final int COMPACT_W = 364;
+	public static final int COMPACT_H = 228;
+
 	/**
-	 * Hintergrund hinter einem Salami-Bildschirm (nach Minecrafts eigenem Hintergrund aufrufen): der
-	 * {@link Skin#backdrop} in UI-Koordinaten.
+	 * In der Welt bleibt das Spiel hinter den Salami-Menüs sichtbar: keine Unschärfe und keine Abdunklung von
+	 * Minecraft (die Bildschirme lassen dann {@code super.renderBackground} weg), nur ein leichter Schleier.
+	 */
+	public static boolean seeThrough() {
+		return net.minecraft.client.Minecraft.getInstance().level != null;
+	}
+
+	/**
+	 * Hintergrund hinter einem Salami-Bildschirm: in der Welt nur ein sehr leichter Schleier (man sieht das
+	 * Spiel weiter), ohne Welt etwas dichter über dem Panorama. Die Fenster bringen ihre Fläche selbst mit.
 	 */
 	public static void backdrop(GuiGraphics g, int width, int height, float uiScale) {
-		g.pose().pushMatrix();
-		g.pose().scale(uiScale, uiScale);
-		skin().backdrop(g, Math.round(width / uiScale), Math.round(height / uiScale));
-		g.pose().popMatrix();
+		if (seeThrough()) {
+			g.fill(0, 0, width, height, 0x24000000);
+		} else {
+			g.fillGradient(0, 0, width, height, 0x70000000, 0x90000000);
+		}
 	}
 
 	/**
@@ -47,13 +60,55 @@ public final class SalamiWindow {
 		return Math.max(0.5F, Math.min(wanted, Math.max(fit, Math.min(1F, wanted))));
 	}
 
-	/** Fenster {x0, y0, x1, y1}: höchstens {@code maxW × maxH}, mittig unter der Deko des Hintergrunds. */
+	/**
+	 * Die Fläche eines kompakten Menüs (Startmenü, Mod-Liste): {@code w × h} UI-Pixel mittig auf dem Bildschirm.
+	 * Der Look rechnet und zeichnet nur in dieser Fläche (0,0 … w,h); {@link #x}/{@link #y} rechnen die Maus um.
+	 * Passt die Fläche nicht auf den Bildschirm (kleines Fenster, große Menügröße), wird sie verkleinert.
+	 *
+	 * @param scale GUI-Pixel pro UI-Pixel
+	 * @param ox    linke Kante in GUI-Pixeln
+	 * @param oy    obere Kante in GUI-Pixeln
+	 */
+	public record Canvas(float scale, float ox, float oy, int w, int h) {
+		public double x(double guiX) {
+			return (guiX - ox) / scale;
+		}
+
+		public double y(double guiY) {
+			return (guiY - oy) / scale;
+		}
+
+		public double guiX(double uiX) {
+			return ox + uiX * scale;
+		}
+
+		public double guiY(double uiY) {
+			return oy + uiY * scale;
+		}
+	}
+
+	/** {@link Canvas} in der kompakten Größe für einen Bildschirm von {@code width × height} GUI-Pixeln. */
+	public static Canvas canvas(int width, int height) {
+		float wanted = dev.salamiclient.modules.client.GuiScaleModule.clickGuiScale();
+		float fit = Math.min((width - 8) / (float) COMPACT_W, (height - 8) / (float) COMPACT_H);
+		float scale = Math.max(0.4F, Math.min(wanted, fit));
+		return new Canvas(scale, (width - COMPACT_W * scale) / 2F, (height - COMPACT_H * scale) / 2F, COMPACT_W, COMPACT_H);
+	}
+
+	/**
+	 * Fenster {x0, y0, x1, y1}: höchstens {@code maxW × maxH} und nie größer als das kompakte Fenster
+	 * ({@link #COMPACT_W} × {@link #COMPACT_H}), mittig auf dem Bildschirm.
+	 */
 	public static int[] frame(int uiW, int uiH, int maxW, int maxH) {
-		int top = skin().backdropTop() + 4;
-		int w = Math.min(uiW - 16, maxW);
-		int h = Math.min(uiH - top - 6, maxH);
+		return frameUpTo(uiW, uiH, Math.min(maxW, COMPACT_W), Math.min(maxH, COMPACT_H));
+	}
+
+	/** Wie {@link #frame}, aber ohne die kompakte Obergrenze (Minispiele: das Spielfeld braucht Platz). */
+	public static int[] frameUpTo(int uiW, int uiH, int maxW, int maxH) {
+		int w = Math.min(uiW - 8, maxW);
+		int h = Math.min(uiH - 8, maxH);
 		int x0 = (uiW - w) / 2;
-		int y0 = top + Math.max(0, (uiH - top - 6 - h) / 2);
+		int y0 = Math.max(4, (uiH - h) / 2);
 		return new int[] {x0, y0, x0 + w, y0 + h};
 	}
 
@@ -75,6 +130,7 @@ public final class SalamiWindow {
 	public static void draw(GuiGraphics g, Font font, int[] frame, String title, int mx, int my, int rightReserve) {
 		Skin skin = skin();
 		skin.surface(g, Skin.Surface.WINDOW, frame[0], frame[1], frame[2] - frame[0], frame[3] - frame[1]);
+		boolean band = skin.windowHeader(g, frame[0], frame[1], frame[2] - frame[0], HEADER);
 		Skin.Ink ink = skin.ink(Skin.Surface.WINDOW);
 		int[] back = backButton(font, frame);
 		skin.button(g, font, back[0], back[1], back[2] - back[0], back[3] - back[1], I18n.get("salami.mods.back"),
@@ -86,7 +142,9 @@ public final class SalamiWindow {
 		skin.heading(g, font, title, center - w / 2, frame[1] + (scale > 1 ? 7 : 8), ink.text(), scale);
 		// die cleanen Looks: feine Linie statt der kräftigen in Schriftfarbe
 		int line = skin instanceof dev.salamiclient.gui.skin.clean.CleanSkin ? ink.line() : ink.text();
-		g.fill(frame[0] + PAD - 2, frame[1] + HEADER, frame[2] - PAD + 2, frame[1] + HEADER + 1, line);
+		if (!band) {
+			g.fill(frame[0] + PAD - 2, frame[1] + HEADER, frame[2] - PAD + 2, frame[1] + HEADER + 1, line);
+		}
 	}
 
 	/**

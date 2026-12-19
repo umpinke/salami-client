@@ -45,6 +45,22 @@ public interface Skin {
 	/** Eine Fläche der Art {@code kind}. */
 	void surface(GuiGraphics g, Surface kind, int x, int y, int width, int height);
 
+	/**
+	 * Kopfband eines Fensters (Zurück, Titel) über {@link Surface#WINDOW}: {@code height} hoch ab der Oberkante.
+	 * {@code true}: der Look hat es gezeichnet, die Trennlinie unter der Kopfzeile entfällt. Standard: keins.
+	 */
+	default boolean windowHeader(GuiGraphics g, int x, int y, int width, int height) {
+		return false;
+	}
+
+	/**
+	 * Zeichnen Startmenü und Mod-Liste dieses Looks ihr Fenster selbst? Sonst legt der Bildschirm den
+	 * {@link #backdrop} des Looks als Grund in die kompakte Fläche (ältere Looks, die direkt auf ihn zeichnen).
+	 */
+	default boolean ownWindow() {
+		return false;
+	}
+
 	/** Text- und Linienfarben, die auf einer Fläche der Art {@code kind} lesbar sind. */
 	Ink ink(Surface kind);
 

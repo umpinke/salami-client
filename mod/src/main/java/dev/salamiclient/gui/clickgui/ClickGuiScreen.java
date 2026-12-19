@@ -195,10 +195,10 @@ public final class ClickGuiScreen extends Screen {
 	@Override
 	//? if >=26.1 {
 	/*public void extractBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-		super.extractBackground(graphics, mouseX, mouseY, partialTick);
+		if (!SalamiWindow.seeThrough()) super.extractBackground(graphics, mouseX, mouseY, partialTick);
 	*///?} else {
 	public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-		super.renderBackground(graphics, mouseX, mouseY, partialTick);
+		if (!SalamiWindow.seeThrough()) super.renderBackground(graphics, mouseX, mouseY, partialTick);
 	//?}
 		SalamiWindow.backdrop(graphics, width, height, uiScale);
 	}
@@ -227,6 +227,8 @@ public final class ClickGuiScreen extends Screen {
 		SalamiWindow.hint(graphics, font, I18n.get("salami.clickgui.hint"), uiWidth(), uiHeight());
 		boolean overPicker = picker != null && picker.contains(mx, my);
 		int bx = overPicker ? -1 : mx;
+		// dunkler Streifen hinter der Knopfleiste: das HUD (Wasserzeichen oben links) scheint sonst durch die Knöpfe
+		graphics.fill(0, 0, uiWidth(), controlBottom() + 3, 0xA0101012);
 		topButton(graphics, skin, modsButton(), I18n.get("salami.clickgui.mods"), bx, my, Skin.ButtonKind.PRIMARY);
 		topButton(graphics, skin, configsButton(), I18n.get("salami.clickgui.configs"), bx, my, Skin.ButtonKind.SECONDARY);
 		topButton(graphics, skin, cosmeticsButton(), I18n.get("salami.clickgui.cosmetics"), bx, my, Skin.ButtonKind.SECONDARY);
@@ -325,7 +327,7 @@ public final class ClickGuiScreen extends Screen {
 
 	/** Oberkante der Knopfleiste (unter der Deko des Hintergrunds); auch für Tests. */
 	public static int barTop() {
-		return Skins.current().backdropTop() + 3;
+		return 3;
 	}
 
 	/** Oberkante des Standard-Layouts der Panels; auch für Tests. */
@@ -732,6 +734,9 @@ public final class ClickGuiScreen extends Screen {
 	 * Sichtbare Unterkante: der Inhalt, höchstens bis über die Hinweiszeile und bis kurz vor ein Panel,
 	 * das darunter in derselben Spalte liegt – der Rest ist per Mausrad erreichbar.
 	 */
+	/** So viele Modulzeilen zeigt ein Panel höchstens auf einmal. */
+	private static final int MAX_ROWS = 10;
+
 	private int bottom(Panel panel, List<Row> rows) {
 		int natural = naturalBottom(panel, rows);
 		if (!panel.open) {
@@ -744,6 +749,8 @@ public final class ClickGuiScreen extends Screen {
 				limit = Math.min(limit, other.y - 4);
 			}
 		}
+		// kompakt: höchstens MAX_ROWS Zeilen hoch, der Rest scrollt – darunter bleibt das Spiel sichtbar
+		limit = Math.min(limit, panel.y + HEADER_HEIGHT + MAX_ROWS * MODULE_HEIGHT + 4);
 		// Mindestens zwei Zeilen, auch wenn das Panel darunter sehr dicht folgt
 		limit = Math.max(limit, panel.y + HEADER_HEIGHT + 2 * MODULE_HEIGHT + 2);
 		if (natural <= limit) {
@@ -1242,7 +1249,7 @@ public final class ClickGuiScreen extends Screen {
 		panel.scroll = 0;
 		int height = naturalBottom(panel, rows(panel)) - panel.y;
 		panel.scroll = scroll;
-		return height;
+		return Math.min(height, HEADER_HEIGHT + MAX_ROWS * MODULE_HEIGHT + 4);
 	}
 
 	/**
