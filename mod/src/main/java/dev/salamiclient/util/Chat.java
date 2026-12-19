@@ -1,23 +1,48 @@
 package dev.salamiclient.util;
 
+import dev.salamiclient.gui.Popups;
+import dev.salamiclient.modules.client.PopupsModule;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 
-/** Client-seitige Chat-Meldungen mit Salami-Präfix (werden nie an den Server gesendet). */
+/**
+ * Meldungen der Mod an den Spieler (gehen nie an den Server). Mit dem Modul „Meldungen als Popup“ (Standard)
+ * erscheinen sie als Karte oben rechts ({@link Popups}), sonst wie früher mit Salami-Präfix im Chat.
+ * Nur {@link #raw} schreibt immer in den Chat – das ist für Unterhaltung (Nachrichten von Freunden).
+ */
 public final class Chat {
 	private Chat() {}
 
 	public static void info(String key, Object... args) {
-		send(Component.translatable(key, args).withStyle(ChatFormatting.GRAY));
+		show(Popups.Kind.INFO, Component.translatable(key, args), 1);
+	}
+
+	/** Hinweis, der doppelt so lange stehen bleibt (z. B. ein Anruf, der gerade klingelt). */
+	public static void infoLong(String key, Object... args) {
+		show(Popups.Kind.INFO, Component.translatable(key, args), 2);
+	}
+
+	/** Etwas hat geklappt (im Chat wie {@link #info}). */
+	public static void success(String key, Object... args) {
+		show(Popups.Kind.SUCCESS, Component.translatable(key, args), 1);
 	}
 
 	public static void warn(String key, Object... args) {
-		send(Component.translatable(key, args).withStyle(ChatFormatting.GOLD));
+		show(Popups.Kind.WARN, Component.translatable(key, args), 1);
 	}
 
-	/** Fertige Zeile mit Salami-Präfix (z. B. Nachrichten von Freunden). */
+	/** Fehlermeldung, z. B. als Antwort auf einen Chat-Befehl. */
+	public static void error(Component message) {
+		show(Popups.Kind.ERROR, message, 1);
+	}
+
+	public static void warn(Component message) {
+		show(Popups.Kind.WARN, message, 1);
+	}
+
+	/** Fertige Zeile mit Salami-Präfix, immer im Chat (z. B. Nachrichten von Freunden – anklickbar zum Antworten). */
 	public static void raw(Component message) {
 		send(message);
 	}
@@ -33,6 +58,19 @@ public final class Chat {
 			.append(Component.literal("Salami").withStyle(ChatFormatting.RED))
 			.append(Component.literal("] ").withStyle(ChatFormatting.DARK_GRAY))
 			.append(message);
+	}
+
+	private static void show(Popups.Kind kind, Component message, int durationFactor) {
+		if (PopupsModule.on()) {
+			Popups.push(kind, message, PopupsModule.durationMs() * durationFactor);
+			return;
+		}
+		ChatFormatting color = switch (kind) {
+			case INFO, SUCCESS -> ChatFormatting.GRAY;
+			case WARN -> ChatFormatting.GOLD;
+			case ERROR -> ChatFormatting.RED;
+		};
+		send(message.copy().withStyle(color));
 	}
 
 	private static void send(Component message) {

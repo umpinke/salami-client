@@ -217,6 +217,7 @@ public final class SalamiClient implements ClientModInitializer {
 		modules.register(new SalamiThemeModule());
 		modules.register(new GuiScaleModule());
 		modules.register(new BorderlessFullscreenModule());
+		modules.register(new dev.salamiclient.modules.client.PopupsModule());
 		// Visual (Overlay-System: alle HudModule sind im HUD-Editor verschiebbar)
 		modules.register(new WatermarkModule());
 		modules.register(new LiveTrackerModule());
@@ -401,7 +402,7 @@ public final class SalamiClient implements ClientModInitializer {
 	}
 
 	/**
-	 * Beim ersten Betreten einer Welt überhaupt: ein Hinweis im Chat, wie das Salami-Menü aufgeht –
+	 * Beim ersten Betreten einer Welt überhaupt: ein Hinweis (Popup oder Chat), wie das Salami-Menü aufgeht –
 	 * mit der tatsächlich belegten Taste. Danach nie wieder (Merker in der Config).
 	 */
 	private void showMenuHintOnce() {
@@ -411,9 +412,9 @@ public final class SalamiClient implements ClientModInitializer {
 		config.gui().addProperty(MENU_HINT_SHOWN, true);
 		config.markDirty();
 		if (clickGuiKey.isUnbound()) {
-			Chat.info("salami.menu.first_hint.unbound");
+			Chat.infoLong("salami.menu.first_hint.unbound");
 		} else {
-			Chat.info("salami.menu.first_hint", clickGuiKey.getTranslatedKeyMessage().copy().withStyle(ChatFormatting.WHITE));
+			Chat.infoLong("salami.menu.first_hint", clickGuiKey.getTranslatedKeyMessage().copy().withStyle(ChatFormatting.WHITE));
 		}
 	}
 

@@ -23,7 +23,7 @@ public final class EmoteCommand {
 					.executes(ctx -> {
 						Emote emote = EmoteCatalog.get(StringArgumentType.getString(ctx, "emote"));
 						if (emote == null) {
-							ctx.getSource().sendError(Chat.prefixed(Component.translatable("salami.emotes.unknown")));
+							Chat.error(Component.translatable("salami.emotes.unknown"));
 							return 0;
 						}
 						Minecraft mc = Minecraft.getInstance();

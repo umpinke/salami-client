@@ -98,6 +98,8 @@ public final class SalamiClientGameTest implements FabricClientGameTest {
 			GametestCompat.waitForChunksRender(world);
 			context.takeScreenshot("salami-01-hud");
 
+			testPopups(context, modules);
+
 			// --- Eigenes Fadenkreuz behält Minecrafts Angriffsanzeige (Option „Fadenkreuz“) ---
 			CrosshairModule crosshair = modules.get(CrosshairModule.class);
 			AttackIndicatorStatus indicatorBefore = context.computeOnClient(c -> c.options.attackIndicator().get());
@@ -308,6 +310,51 @@ public final class SalamiClientGameTest implements FabricClientGameTest {
 			context.waitTicks(2);
 			check(context.computeOnClient(c -> c.screen instanceof SalamiMenuScreen), "menu key did not reopen the Salami menu after " + hub);
 		}
+	}
+
+	/** Meldungen der Mod: als Karten oben rechts (höchstens vier, lange Texte gekürzt), mit Modul aus im Chat. */
+	private static void testPopups(ClientGameTestContext context, ModuleManager modules) {
+		dev.salamiclient.modules.client.PopupsModule popups = modules.get(dev.salamiclient.modules.client.PopupsModule.class);
+		check(context.computeOnClient(c -> popups.isEnabled()), "Popups: not on by default");
+		context.runOnClient(c -> {
+			// lange Anzeigedauer: der Test hängt nicht daran, wie schnell der Rechner zeichnet
+			((NumberSetting) setting(popups, "duration")).set(15.0);
+			dev.salamiclient.gui.Popups.clear();
+			c.gui.getChat().clearMessages(false);
+			dev.salamiclient.util.Chat.info("salami.friends.chat.online", "Leo");
+			dev.salamiclient.util.Chat.success("salami.kits.applied", "PvP", 12);
+			dev.salamiclient.util.Chat.warn("salami.capes.custom_invalid");
+			dev.salamiclient.util.Chat.error(net.minecraft.network.chat.Component.translatable("salami.friends.notice.not_connected"));
+			// dieselbe Meldung noch einmal: keine zweite Karte
+			dev.salamiclient.util.Chat.warn("salami.capes.custom_invalid");
+		});
+		context.waitTicks(15);
+		List<String> shown = context.computeOnClient(c -> dev.salamiclient.gui.Popups.visible());
+		check(shown.size() == 4, "Popups: expected 4 cards, got " + shown);
+		check(context.computeOnClient(c -> ((dev.salamiclient.util.ChatLines) c.gui.getChat()).salami$messages()).isEmpty(),
+			"Popups: message went to chat although popups are on");
+		context.takeScreenshot("salami-01c-popups");
+		// fünfte Karte mit langem Text: die älteste geht
+		context.runOnClient(c -> dev.salamiclient.util.Chat.infoLong("salami.menu.first_hint.unbound"));
+		context.waitTicks(15);
+		shown = context.computeOnClient(c -> dev.salamiclient.gui.Popups.visible());
+		check(shown.size() == 4 && shown.stream().noneMatch(s -> s.contains("Leo")), "Popups: oldest card did not leave: " + shown);
+		context.takeScreenshot("salami-01d-popups-long");
+		// Modul aus: wie früher im Chat
+		context.runOnClient(c -> {
+			dev.salamiclient.gui.Popups.clear();
+			modules.setEnabled(popups, false);
+			dev.salamiclient.util.Chat.info("salami.friends.chat.online", "Leo");
+		});
+		context.waitTicks(2);
+		List<String> chat = context.computeOnClient(c -> ((dev.salamiclient.util.ChatLines) c.gui.getChat()).salami$messages());
+		check(chat.size() == 1 && chat.get(0).contains("Leo") && context.computeOnClient(c -> dev.salamiclient.gui.Popups.visible()).isEmpty(),
+			"Popups: with the module off the message did not go to chat: " + chat);
+		context.runOnClient(c -> {
+			modules.setEnabled(popups, true);
+			c.gui.getChat().clearMessages(false);
+			setting(popups, "duration").reset();
+		});
 	}
 
 	private static void setLanguage(ClientGameTestContext context, String code) {

@@ -678,7 +678,7 @@
 	"salami.module.friends.setting.messages": "Messages in chat",
 	"salami.module.friends.setting.messages.desc": "Show messages from friends in chat. Click one to reply.",
 	"salami.module.friends.setting.online": "Online notices",
-	"salami.module.friends.setting.online.desc": "Tell you in chat when a friend comes online or goes offline.",
+	"salami.module.friends.setting.online.desc": "Tell you when a friend comes online or goes offline.",
 	"salami.module.friends.setting.sound": "Sound",
 	"salami.module.friends.setting.sound.desc": "Short sound for new messages and requests.",
 	"salami.friends.status.off": "Off",
@@ -1075,5 +1075,9 @@
 	"salami.crosshair_editor.undo.desc": "Undo (Ctrl+Z)",
 	"salami.crosshair_editor.redo.desc": "Redo (Ctrl+Y)",
 	"salami.clickgui.all_settings": "All settings …",
-	"salami.clickgui.all_settings.desc": "Opens the settings window with preview, search, number input and editors (crosshair, color effects)"
+	"salami.clickgui.all_settings.desc": "Opens the settings window with preview, search, number input and editors (crosshair, color effects)",
+	"salami.module.popups": "Pop-up Messages",
+	"salami.module.popups.desc": "Messages from Salami (hints, errors, friends, calls) appear as a small card in the top right instead of in chat. Off: in chat as before. Messages from friends always stay in chat.",
+	"salami.module.popups.setting.duration": "Display time",
+	"salami.module.popups.setting.duration.desc": "How long a message stays. Important hints (e.g. an incoming call) stay twice as long."
 }

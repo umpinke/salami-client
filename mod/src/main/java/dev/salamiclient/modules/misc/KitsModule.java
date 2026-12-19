@@ -137,7 +137,7 @@ public final class KitsModule extends Module {
 			cooldown = delay.intValue();
 		} else {
 			applying = false;
-			Chat.info("salami.kits.applied", label(kit.get()), moves);
+			Chat.success("salami.kits.applied", label(kit.get()), moves);
 		}
 	}
 
@@ -303,7 +303,7 @@ public final class KitsModule extends Module {
 			default -> custom1.set(ids);
 		}
 		kit.set(target);
-		Chat.info("salami.kits.saved", label(target));
+		Chat.success("salami.kits.saved", label(target));
 	}
 
 	private static String label(Kit kit) {
