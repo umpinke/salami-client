@@ -323,6 +323,8 @@ public final class SalamiClient implements ClientModInitializer {
 		// (Das eigene Fadenkreuz ersetzt nur das Kreuz-Bild in Minecrafts Fadenkreuz, siehe GuiMixin.)
 		// Salami-Knopf im Titelbildschirm und im Pausemenü
 		MenuButtons.register();
+		// Anrufe von Freunden auch über offenen Bildschirmen (Hauptmenü, Inventar …)
+		dev.salamiclient.gui.CallOverlay.register();
 		//? if >=26.4 {
 		/*// ab 26.4 wird nur noch in den Einreich-Ereignissen gesammelt; BEFORE_GIZMOS ist das letzte davon
 		LevelRenderEvents.BEFORE_BLOCK_OUTLINE.register((context, state) -> modules.get(BlockOutlineModule.class).render(worldContext(context), state));

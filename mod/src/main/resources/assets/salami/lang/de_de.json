@@ -573,7 +573,7 @@
 	"salami.module.auto_text.setting.key_5": "Taste 5",
 	"salami.module.auto_text.setting.text_5": "Text 5",
 	"salami.module.streamer_mode": "Streamer-Modus",
-	"salami.module.streamer_mode.desc": "Ersetzt deinen Namen in Chat, Tab-Liste und über deinem Kopf und blendet Koordinaten im Salami-HUD aus. Nur auf deinem Bildschirm.",
+	"salami.module.streamer_mode.desc": "Ersetzt deinen Namen in Chat, Tab-Liste, Seitenleiste, Titeln und über deinem Kopf und blendet Koordinaten im Salami-HUD aus. Nur auf deinem Bildschirm.",
 	"salami.module.streamer_mode.setting.alias": "Ersatzname",
 	"salami.module.streamer_mode.setting.hide_coords": "Koordinaten ausblenden",
 	"salami.module.no_advancement": "Keine Fortschritte",

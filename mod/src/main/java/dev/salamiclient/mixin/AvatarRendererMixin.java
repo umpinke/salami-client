@@ -1,6 +1,11 @@
 package dev.salamiclient.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
+//? if <26.1 {
+import com.llamalad7.mixinextras.sugar.Local;
+import dev.salamiclient.modules.visual.NameTagsModule;
+import org.spongepowered.asm.mixin.injection.ModifyArg;
+//?}
 import dev.salamiclient.emotes.Emotes;
 import net.minecraft.client.renderer.entity.player.AvatarRenderer;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
@@ -18,4 +23,15 @@ public abstract class AvatarRendererMixin {
 	private boolean salami$noLayersWhenTransformed(boolean render, AvatarRenderState state) {
 		return render && !Emotes.transformed(state);
 	}
+
+	// NameTags: Unter dem Namen kann eine zweite Zeile stehen (Punktestand, z. B. Leben). Beide Zeilen wachsen
+	// mit der eingestellten Größe nach oben – der Abstand dazwischen muss mitwachsen, sonst überdecken sie sich.
+	// (Ab 26.1 steht das für alle Wesen in EntityRenderer, siehe EntityRendererMixin.)
+	//? if <26.1 {
+	@ModifyArg(method = "submitNameTag(Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/state/CameraRenderState;)V",
+		at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vertex/PoseStack;translate(FFF)V"), index = 1)
+	private float salami$scoreLineGap(float gap, @Local(argsOnly = true) AvatarRenderState state) {
+		return gap * NameTagsModule.scale(state.distanceToCameraSq);
+	}
+	//?}
 }

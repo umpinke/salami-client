@@ -9,8 +9,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 
 /**
- * Streamer Mode: dein Name wird in Chat, Tab-Liste und über deinem Kopf durch einen eigenen
- * ersetzt, optional verschwinden die Koordinaten aus dem Salami-HUD. Nur auf deinem Bildschirm –
+ * Streamer Mode: dein Name wird in Chat, Tab-Liste, Seitenleiste, Titeln, Aktionsleiste und über
+ * deinem Kopf durch einen eigenen ersetzt, optional verschwinden die Koordinaten aus dem Salami-HUD. Nur auf deinem Bildschirm –
  * gedacht für Streams und Aufnahmen.
  */
 public final class StreamerModeModule extends Module {

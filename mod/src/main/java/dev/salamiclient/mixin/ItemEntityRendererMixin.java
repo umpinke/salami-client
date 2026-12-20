@@ -1,6 +1,8 @@
 package dev.salamiclient.mixin;
 
 import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
@@ -28,8 +30,24 @@ public abstract class ItemEntityRendererMixin {
 
 	@ModifyArg(method = "submit",
 		at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vertex/PoseStack;translate(FFF)V"), index = 1)
-	private float salami$restOnGround(float y, @Local AABB box) {
-		return ItemPhysicsModule.active() ? ItemPhysicsModule.restingHeight(box) : y;
+	private float salami$restOnGround(float y, @Local AABB box, @Local(argsOnly = true) ItemEntityRenderState state) {
+		return ItemPhysicsModule.active() ? ItemPhysicsModule.restingHeight(box, state.count) : y;
+	}
+
+	// Stapel aus Blöcken (und allem, was Minecraft wie einen Block stapelt): die weiteren Exemplare streut
+	// Minecraft zufällig um das erste – auch nach unten. Auf dem Boden liegend dürfen sie nur nach oben.
+	@WrapOperation(method = "submitMultipleFromCount(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;ILnet/minecraft/client/renderer/entity/state/ItemClusterRenderState;Lnet/minecraft/util/RandomSource;Lnet/minecraft/world/phys/AABB;)V",
+		at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vertex/PoseStack;translate(FFF)V", ordinal = 0))
+	private static void salami$pileUp(PoseStack poseStack, float x, float y, float z, Operation<Void> original,
+		@Local(argsOnly = true) AABB box) {
+		if (ItemPhysicsModule.active()) {
+			if (ItemPhysicsModule.isFlat(box)) {
+				z = -Math.abs(z); // flach hingelegt zeigt die Tiefe nach unten
+			} else {
+				y = Math.abs(y);
+			}
+		}
+		original.call(poseStack, x, y, z);
 	}
 
 	// Die Vanilla-Drehung um die Hochachse (ab 26.3 als rotate(Axis, Winkel) statt mit Quaternion)

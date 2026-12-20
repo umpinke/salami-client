@@ -7,6 +7,10 @@ import dev.salamiclient.modules.visual.HealthIndicatorsModule;
 import dev.salamiclient.modules.visual.NameTagsModule;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.entity.EntityRenderer;
+//? if >=26.1 {
+/*import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import org.spongepowered.asm.mixin.injection.ModifyArg;
+*///?}
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Entity;
 import org.spongepowered.asm.mixin.Mixin;
@@ -28,4 +32,14 @@ public abstract class EntityRendererMixin {
 		Component shown = entity == Minecraft.getInstance().player ? StreamerModeModule.hideName(name) : name;
 		return NameTagsModule.decorate(HealthIndicatorsModule.decorate(shown, entity), entity);
 	}
+
+	// NameTags: Abstand zwischen der Zeile unter dem Namen (Punktestand) und dem Namen wächst mit der Größe
+	// der Schilder mit (bis 1.21.11 steht das in AvatarRenderer, siehe AvatarRendererMixin).
+	//? if >=26.1 {
+	/*@ModifyArg(method = "submitNameDisplay(Lnet/minecraft/client/renderer/entity/state/EntityRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/state/level/CameraRenderState;I)V",
+		at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vertex/PoseStack;translate(FFF)V"), index = 1)
+	private float salami$scoreLineGap(float gap, @Local(argsOnly = true) EntityRenderState state) {
+		return gap * NameTagsModule.scale(state.distanceToCameraSq);
+	}
+	*///?}
 }

@@ -8,10 +8,12 @@ import com.mojang.blaze3d.pipeline.RenderPipeline;
 import dev.salamiclient.modules.hud.PotionStatusModule;
 import dev.salamiclient.modules.hud.ScoreboardModule;
 import dev.salamiclient.modules.hud.TitlesModule;
+import dev.salamiclient.modules.misc.StreamerModeModule;
 import dev.salamiclient.modules.visual.CrosshairModule;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.numbers.NumberFormat;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.scores.Objective;
@@ -19,6 +21,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
@@ -132,5 +135,28 @@ public abstract class GuiMixin {
 			graphics.pose().popMatrix();
 			salami$actionBarMoved = false;
 		}
+	}
+
+	// Streamer Mode: der eigene Name auch in Titeln, der Aktionsleiste und der Überschrift der Seitenleiste
+	// (ihre Zeilen ersetzt PlayerScoreEntryMixin). Ersetzt wird beim Setzen, nicht in jedem Bild.
+	@ModifyVariable(method = "setTitle", at = @At("HEAD"), argsOnly = true)
+	private Component salami$streamerTitle(Component text) {
+		return StreamerModeModule.hideName(text);
+	}
+
+	@ModifyVariable(method = "setSubtitle", at = @At("HEAD"), argsOnly = true)
+	private Component salami$streamerSubtitle(Component text) {
+		return StreamerModeModule.hideName(text);
+	}
+
+	@ModifyVariable(method = "setOverlayMessage", at = @At("HEAD"), argsOnly = true)
+	private Component salami$streamerActionBar(Component text) {
+		return StreamerModeModule.hideName(text);
+	}
+
+	@ModifyExpressionValue(method = "displayScoreboardSidebar",
+		at = @At(value = "INVOKE", target = "Lnet/minecraft/world/scores/Objective;getDisplayName()Lnet/minecraft/network/chat/Component;"))
+	private Component salami$streamerSidebarTitle(Component title) {
+		return StreamerModeModule.hideName(title);
 	}
 }
