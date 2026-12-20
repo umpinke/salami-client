@@ -89,13 +89,15 @@ public final class CapesModule extends Module {
 	private boolean customTried;
 	/** Bild des eigenen Capes fürs Teilen ({@code NONE}, wenn es nicht geladen werden konnte). */
 	private CapeShare customShare = CapeShare.NONE;
-	/** Was andere vom eigenen Cape sehen sollen – gesetzt von {@link #texture()}. */
+	/** Was andere vom eigenen Cape sehen sollen – gesetzt von {@link #texture}. */
 	private CapeShare share = CapeShare.NONE;
 	private final Map<Cape, ClientAsset.Texture> builtIn = new EnumMap<>(Cape.class);
 	/** getSkin() läuft jedes Frame für jeden Spieler – Ergebnis je Spieler wiederverwenden. */
 	private final Map<UUID, SkinCache> skins = new HashMap<>();
-	/** Zuletzt übernommene Launcher-Auswahl (siehe {@link #texture()}). */
+	/** Zuletzt übernommene Launcher-Auswahl (siehe {@link #texture}). */
 	private String appliedLauncherSelection;
+	/** Ob das eigene Cape gerade zu sehen ist – nur dann läuft seine Animation weiter (siehe {@link #texture}). */
+	private boolean ownSeen = true;
 
 	public CapesModule() {
 		super("capes", Category.VISUAL, true);
@@ -163,7 +165,7 @@ public final class CapesModule extends Module {
 		}
 		ClientAsset.Texture texture;
 		if (isSelf(player)) {
-			texture = module.texture();
+			texture = module.texture(selfDrawn());
 		} else if (module.others.isOn()) {
 			// Andere Salami-Spieler: Cape vom Cape-Server (nur mitgelieferte und freigegebene)
 			texture = SharedCapes.capeOf(player, module::builtInNamed);
@@ -207,11 +209,26 @@ public final class CapesModule extends Module {
 		if (!module.isEnabled()) {
 			return CapeShare.NONE;
 		}
-		module.texture();
+		// nur bestimmen, was geteilt wird – die Animation treibt allein der Zeichenpfad
+		module.texture(false);
 		return module.share;
 	}
 
-	private ClientAsset.Texture texture() {
+	/**
+	 * Ob die eigene Figur gerade gezeichnet wird. In der Ich-Sicht ohne offenen Bildschirm sieht
+	 * niemand das eigene Cape; getSkin() läuft dort trotzdem jedes Frame.
+	 */
+	private static boolean selfDrawn() {
+		Minecraft mc = mc();
+		return mc.screen != null || mc.player == null || !mc.options.getCameraType().isFirstPerson() || mc.getCameraEntity() != mc.player;
+	}
+
+	/**
+	 * @param seen ob das Cape gerade zu sehen ist; sonst bleibt seine Animation stehen und es wird
+	 *             nichts auf die Grafikkarte geladen (bei QHD sind das 4 MB je Bild)
+	 */
+	private ClientAsset.Texture texture(boolean seen) {
+		ownSeen = seen;
 		// Aus dem Launcher gestartet: dessen Auswahl gilt – auch wenn in der Config noch ein
 		// anderes Cape steht (sonst sieht man immer z. B. das Salami-Cape). Wählt man im
 		// Launcher ein anderes Cape, während das Spiel läuft, gilt es sofort (LauncherCapes).
@@ -240,7 +257,7 @@ public final class CapesModule extends Module {
 			return null;
 		}
 		// Hat der Server zu diesem Bild eine Animation (offizielle Capes), läuft sie auch bei einem selbst
-		return CapeAnimations.animateOwn(share, texture);
+		return CapeAnimations.animateOwn(share, texture, seen);
 	}
 
 	/** Live-Auswahl aus dem Launcher-Ordner, sonst {@code -Dsalami.cape} vom Spielstart. */
@@ -283,7 +300,7 @@ public final class CapesModule extends Module {
 		String name = selected.name().toLowerCase(Locale.ROOT);
 		if (AnimatedCapes.has(name)) {
 			int scale = own ? quality.get().scale : Math.min(quality.get().scale, AnimatedCapes.SCALE_HD);
-			ClientAsset.Texture painted = AnimatedCapes.texture(name, scale, animated.isOn());
+			ClientAsset.Texture painted = AnimatedCapes.texture(name, scale, animated.isOn(), !own || ownSeen);
 			if (painted != null || !STATIC.contains(selected)) {
 				return painted;
 			}

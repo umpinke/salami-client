@@ -180,15 +180,22 @@ public final class LightLevelModule extends Module implements WorldRenderListene
 		return 0;
 	}
 
-	/** Für Tests: Zahl der gezeichneten Markierungen. */
+	/** Für Tests: Zahl der gefundenen Markierungen. */
 	public int markCount() {
 		return marks.size();
 	}
 
+	/** Für Tests: wie viele davon im letzten Frame wirklich gezeichnet wurden (im Sichtkegel lagen). */
+	public int drawnCount() {
+		return drawn;
+	}
+
+	private volatile int drawn;
+
 	/**
 	 * Direkt in einen Linienpuffer – ohne Form-Berechnung und ohne Objekte pro Linie (bei Tausenden
-	 * Markierungen spürbar schneller). Markierungen hinter der Kamera werden gar nicht erst gezeichnet
-	 * (etwa die Hälfte).
+	 * Markierungen spürbar schneller). Markierungen außerhalb des Sichtkegels werden gar nicht erst
+	 * gezeichnet (auf freier Fläche und geradeaus geschaut gut die Hälfte, siehe SalamiFpsGameTest).
 	 */
 	@Override
 	public void renderWorld(WorldContext context) {
@@ -206,18 +213,24 @@ public final class LightLevelModule extends Module implements WorldRenderListene
 		boolean cross = style.get() == Style.CROSS;
 		float inset = cross ? 0.15f : 0.2f;
 		float diagonal = 0.70710678f;
+		float cone = ZoomModule.viewConeCos();
 		List<Mark> snapshot = marks; // ab 26.2 erst später im Frame gezeichnet; die Liste wird nur ersetzt, nie geändert
 		WorldLines.lines(context, type, 2f, (lines, pose) -> {
+			int count = 0;
 			for (Mark mark : snapshot) {
 				float x0 = (float) (mark.x() + inset - cam.x);
 				float x1 = (float) (mark.x() + 1 - inset - cam.x);
 				float y = (float) (mark.top() - cam.y);
 				float z0 = (float) (mark.z() + inset - cam.z);
 				float z1 = (float) (mark.z() + 1 - inset - cam.z);
-				// mehr als einen Block hinter der Kamera: bei jedem Sichtfeld unsichtbar
-				if ((x0 + 0.3f) * lx + y * ly + (z0 + 0.3f) * lz < -1f) {
+				// sicher außerhalb des Bildes (Kegel bis in die Bildecken, einen Block Rand um die Markierung)
+				float cx = x0 + 0.3f;
+				float cz = z0 + 0.3f;
+				float ahead = cx * lx + y * ly + cz * lz;
+				if (ahead + 1f < cone * ((float) Math.sqrt(cx * cx + y * y + cz * cz) - 1f)) {
 					continue;
 				}
+				count++;
 				int color = mark.alwaysDark() ? dark : night;
 				if (cross) {
 					WorldLines.line(lines, pose, x0, y, z0, x1, y, z1, diagonal, 0, diagonal, color, 2f);
@@ -229,6 +242,7 @@ public final class LightLevelModule extends Module implements WorldRenderListene
 					WorldLines.line(lines, pose, x1, y, z0, x1, y, z1, 0, 0, 1, color, 2f);
 				}
 			}
+			drawn = count;
 		});
 		WorldLines.flush(context, type);
 	}

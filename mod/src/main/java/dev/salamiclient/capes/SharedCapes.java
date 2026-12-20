@@ -393,8 +393,12 @@ public final class SharedCapes {
 		image.loading = true;
 		int gen = generation;
 		Minecraft mc = Minecraft.getInstance();
-		cs.image(id).whenComplete((data, error) -> mc.execute(() -> {
+		// Dekodieren im Hintergrund (bis 2048 × 1024 px), auf dem Spiel-Thread nur noch hochladen
+		cs.image(id).thenApplyAsync(SharedCapes::decode, CapeAnimations.DECODER).whenComplete((decoded, error) -> mc.execute(() -> {
 			if (gen != generation) {
+				if (decoded != null) {
+					decoded.close();
+				}
 				return;
 			}
 			image.loading = false;
@@ -403,39 +407,48 @@ public final class SharedCapes {
 				SalamiClient.LOG.debug("Cape {} konnte nicht geladen werden: {}", id, CapeServer.unwrap(error).getMessage());
 				return;
 			}
-			Identifier texture = Identifier.fromNamespaceAndPath(SalamiClient.MOD_ID, "cape/shared/" + id);
-			if (register(mc, texture, data)) {
-				image.id = texture;
-				image.texture = new ClientAsset.ResourceTexture(texture, texture);
-			} else {
+			if (decoded == null) {
 				image.retryAt = Long.MAX_VALUE; // kaputtes Bild nicht immer wieder laden
+				return;
 			}
+			Identifier texture = Identifier.fromNamespaceAndPath(SalamiClient.MOD_ID, "cape/shared/" + id);
+			Textures.register(texture, () -> "salami shared cape", decoded); // gehört jetzt der Textur
+			image.id = texture;
+			image.texture = new ClientAsset.ResourceTexture(texture, texture);
 		}));
 	}
 
-	static boolean register(Minecraft mc, Identifier texture, byte[] data) {
+	/** Cape-Bild prüfen und dekodieren (beliebiger Thread); {@code null}, wenn es kein gültiges Cape ist. */
+	static @Nullable NativeImage decode(byte[] data) {
 		NativeImage image = null;
 		try {
 			// Maße aus dem PNG-Kopf prüfen, bevor das Bild dekodiert wird
 			PngInfo info = PngInfo.fromBytes(data);
 			if (!CapesModule.validCapeSize(info.width(), info.height())) {
-				return false;
+				return null;
 			}
 			image = NativeImage.read(data);
 			if (!CapesModule.validCapeSize(image.getWidth(), image.getHeight())) {
-				return false;
+				image.close();
+				return null;
 			}
-			Textures.register(texture, () -> "salami shared cape", image);
-			image = null; // gehört jetzt der Textur
-			return true;
+			return image;
 		} catch (Exception e) {
-			SalamiClient.LOG.warn("Geteiltes Cape ist kein gültiges Bild: {}", e.toString());
-			return false;
-		} finally {
 			if (image != null) {
 				image.close();
 			}
+			SalamiClient.LOG.warn("Geteiltes Cape ist kein gültiges Bild: {}", e.toString());
+			return null;
 		}
+	}
+
+	static boolean register(Minecraft mc, Identifier texture, byte[] data) {
+		NativeImage image = decode(data);
+		if (image == null) {
+			return false;
+		}
+		Textures.register(texture, () -> "salami shared cape", image); // gehört jetzt der Textur
+		return true;
 	}
 
 	private static void clear(Minecraft mc) {

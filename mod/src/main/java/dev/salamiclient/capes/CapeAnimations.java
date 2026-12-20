@@ -55,7 +55,7 @@ public final class CapeAnimations {
 
 	private static Map<String, Info> known = Map.of();
 	private static final Map<String, Entry> ENTRIES = new HashMap<>();
-	private static final ExecutorService DECODER = Executors.newSingleThreadExecutor(task -> {
+	static final ExecutorService DECODER = Executors.newSingleThreadExecutor(task -> {
 		Thread thread = new Thread(task, "Salami Cape Frames");
 		thread.setDaemon(true);
 		thread.setPriority(Thread.MIN_PRIORITY);
@@ -111,14 +111,14 @@ public final class CapeAnimations {
 			shown = -1;
 		}
 
-		ClientAsset.@Nullable Texture current() {
+		ClientAsset.@Nullable Texture current(boolean advance) {
 			ByteBuffer[] all = slices;
 			if (id == null || all == null) {
 				return null;
 			}
 			int frozenAt = frozen;
 			int wanted = frozenAt >= 0 ? frozenAt % all.length : (int) (System.currentTimeMillis() / info.frameMs() % all.length);
-			if (wanted != shown) {
+			if (wanted != shown && (advance || shown < 0)) {
 				Textures.write(id, all[wanted], frameWidth, frameHeight);
 				shown = wanted;
 			}
@@ -197,6 +197,11 @@ public final class CapeAnimations {
 	 * noch lädt oder Animationen ausgeschaltet sind. Nur im Render-Thread aufrufen, jedes Frame.
 	 */
 	public static ClientAsset.@Nullable Texture animate(@Nullable String capeId, ClientAsset.@Nullable Texture still) {
+		return animate(capeId, still, true);
+	}
+
+	/** Mit {@code advance = false} bleibt die Animation beim gezeigten Bild stehen (niemand sieht das Cape). */
+	public static ClientAsset.@Nullable Texture animate(@Nullable String capeId, ClientAsset.@Nullable Texture still, boolean advance) {
 		if (still == null || capeId == null || known.isEmpty()) {
 			return still;
 		}
@@ -206,7 +211,7 @@ public final class CapeAnimations {
 		}
 		Entry entry = ENTRIES.computeIfAbsent(capeId, id -> new Entry(info));
 		entry.usedAt = System.nanoTime();
-		ClientAsset.Texture animated = entry.current();
+		ClientAsset.Texture animated = entry.current(advance);
 		if (animated != null) {
 			return animated;
 		}
@@ -221,9 +226,9 @@ public final class CapeAnimations {
 	 * Wie {@link #animate} fürs eigene Cape: Die Bild-ID kennt das Spiel erst, wenn der Server das
 	 * geteilte Bild als freigegeben gemeldet hat.
 	 */
-	public static ClientAsset.@Nullable Texture animateOwn(CapeShare share, ClientAsset.@Nullable Texture still) {
+	public static ClientAsset.@Nullable Texture animateOwn(CapeShare share, ClientAsset.@Nullable Texture still, boolean advance) {
 		String test = testOwnId;
-		return animate(test != null ? test : SharedCapes.ownApprovedId(share), still);
+		return animate(test != null ? test : SharedCapes.ownApprovedId(share), still, advance);
 	}
 
 	private static void download(String capeId, Entry entry) {

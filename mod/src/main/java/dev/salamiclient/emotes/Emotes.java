@@ -133,6 +133,10 @@ public final class Emotes {
 			|| (mc.player != null && mc.player.getUUID().equals(player))) {
 			return;
 		}
+		// Der Server meldet Emotes aller Spieler weltweit; nur wer hier in der Welt steht, zählt
+		if (mc.level == null || mc.level.getPlayerByUUID(player) == null) {
+			return;
+		}
 		others.put(player, new Playing(emote, System.currentTimeMillis()));
 	}
 

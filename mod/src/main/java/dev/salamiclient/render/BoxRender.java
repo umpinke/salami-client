@@ -3,6 +3,8 @@ package dev.salamiclient.render;
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.salamiclient.SalamiClient;
 import dev.salamiclient.cosmetics.BoxModel;
+import dev.salamiclient.modules.visual.ZoomModule;
+import net.minecraft.client.Minecraft;
 //? if <26.2
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -32,6 +34,10 @@ public final class BoxRender {
 	/*private static final RenderType TYPE = RenderType.entityCutoutNoCull(TEXTURE);*/
 	/** Volle Helligkeit (leuchtende Modelle, auch im Dunkeln). */
 	public static final int FULL_BRIGHT = 0xF000F0;
+	/** Ab hier (in Blöcken) ist ein Hut nur noch ein paar Bildpunkte groß und wird weggelassen. */
+	public static final double FAR_HAT = 96;
+	/** Dasselbe für Buddys, Mini Mes und Emote-Requisiten – sie sind kleiner oder nur kurz da. */
+	public static final double FAR_SMALL = 64;
 
 	private BoxRender() {}
 
@@ -40,12 +46,39 @@ public final class BoxRender {
 		collector.submitCustomGeometry(poseStack, TYPE, (pose, buffer) -> model.emit(pose, buffer, mirror, light));
 	}
 
-	/** In der Welt (siehe {@link WorldContext}): das Modell mit der aktuellen Matrix zeichnen. */
+	/**
+	 * Ob etwas in dieser Entfernung (im Quadrat) weggelassen werden kann. Beim Zoomen und durchs
+	 * Fernrohr rückt alles näher – dann zählt die Entfernung entsprechend weniger.
+	 */
+	public static boolean tooFar(double distanceSq, double blocks) {
+		if (distanceSq <= blocks * blocks) {
+			return false;
+		}
+		double zoom = ZoomModule.factor();
+		Minecraft mc = Minecraft.getInstance();
+		if (mc.player != null && mc.player.isScoping()) {
+			zoom = Math.max(zoom, 10);
+		}
+		return distanceSq > blocks * blocks * zoom * zoom;
+	}
+
+	/**
+	 * In der Welt (siehe {@link WorldContext}): das Modell mit der aktuellen Matrix zeichnen. Bis
+	 * 26.1 landet es nur im Puffer – gezeichnet wird alles zusammen in {@link #flush}.
+	 */
 	public static void world(WorldContext context, BoxModel model, int light) {
 		//? if >=26.2 {
 		/*context.submits().submitCustomGeometry(context.matrices(), TYPE, (pose, buffer) -> model.emit(pose, buffer, false, light));
-		*///?} else {
+		*///?} else
 		model.emit(context.matrices().last(), context.consumers().getBuffer(TYPE), false, light);
+	}
+
+	/**
+	 * Nach allen Modulen eines Frames: die mit {@link #world} gesammelten Modelle in einem
+	 * Zeichenaufruf abschicken (statt einem je Buddy, Wurf und Kostümteil).
+	 */
+	public static void flush(WorldContext context) {
+		//? if <26.2 {
 		if (context.consumers() instanceof MultiBufferSource.BufferSource source) {
 			source.endBatch(TYPE);
 		}

@@ -22,6 +22,7 @@ import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ForkJoinPool;
+import java.util.concurrent.ForkJoinWorkerThread;
 import java.util.stream.IntStream;
 
 /**
@@ -41,13 +42,27 @@ public final class AnimatedCapes {
 	/** Erster, sofort fertiger Durchgang. */
 	private static final int SCALE_PREVIEW = 8;
 	/** Nicht mehr benutzte Capes nach dieser Zeit wieder freigeben. */
-	private static final long IDLE_NANOS = 20_000_000_000L;
+	private static final long IDLE_NANOS = 120_000_000_000L;
+	/**
+	 * Wird der Arbeitsspeicher für die gemalten Bilder knapp, gehen ungesehene Capes schon nach
+	 * dieser Zeit. Sonst bleiben sie länger: Neu malen kostet Sekunden auf mehreren Kernen, und auf
+	 * vollen Servern dreht man sich ständig von Capes weg und wieder hin.
+	 */
+	private static final long IDLE_TIGHT_NANOS = 20_000_000_000L;
+	private static final long FRAME_BUDGET = Math.min(160L << 20, Runtime.getRuntime().maxMemory() / 16);
 
 	private static final Map<String, Entry> ENTRIES = new HashMap<>();
 	private static final ExecutorService PAINTER = daemon("Salami Cape Painter");
 	private static final ExecutorService PLAYER = daemon("Salami Cape Player");
 	/** Malt die Zeilen eines Frames nebeneinander, lässt dem Spiel aber die Hälfte der Kerne. */
-	private static final ForkJoinPool ROWS = new ForkJoinPool(Math.max(1, Math.min(6, Runtime.getRuntime().availableProcessors() / 2)));
+	private static final ForkJoinPool ROWS = new ForkJoinPool(Math.max(1, Math.min(6, Runtime.getRuntime().availableProcessors() / 2)),
+		pool -> {
+			// hinter dem Spiel anstellen: Malen darf dauern, Ruckeln nicht
+			ForkJoinWorkerThread thread = ForkJoinPool.defaultForkJoinWorkerThreadFactory.newThread(pool);
+			thread.setName("Salami Cape Rows " + thread.getPoolIndex());
+			thread.setPriority(Thread.MIN_PRIORITY);
+			return thread;
+		}, null, false);
 	/** 16-Bit-Farbe → Pixel im Format von {@link NativeImage} (ABGR). */
 	private static final int[] ABGR = new int[1 << 16];
 
@@ -81,6 +96,15 @@ public final class AnimatedCapes {
 	 * @return {@code null}, solange noch nichts gemalt ist (wenige Zehntelsekunden) oder das Motiv unbekannt ist
 	 */
 	public static ClientAsset.@Nullable Texture texture(String name, int scale, boolean animated) {
+		return texture(name, scale, animated, true);
+	}
+
+	/**
+	 * Wie {@link #texture(String, int, boolean)}. Mit {@code advance = false} bleibt das Cape beim
+	 * gezeigten Bild stehen: Niemand sieht es gerade (Ich-Sicht), also wird auch nichts
+	 * vorbereitet oder hochgeladen. Gemalt und einmal gezeigt wird es trotzdem.
+	 */
+	public static ClientAsset.@Nullable Texture texture(String name, int scale, boolean animated, boolean advance) {
 		Entry entry = ENTRIES.get(name);
 		if (entry == null) {
 			CapeDesign design = CapeDesigns.byName(name);
@@ -90,7 +114,7 @@ public final class AnimatedCapes {
 			entry = new Entry(design);
 			ENTRIES.put(name, entry);
 		}
-		return entry.texture(scale, animated);
+		return entry.texture(scale, animated, advance);
 	}
 
 	/** Jeden Client-Tick: Capes freigeben, die niemand mehr trägt. */
@@ -99,9 +123,10 @@ public final class AnimatedCapes {
 			return;
 		}
 		long now = System.nanoTime();
+		long idle = frameBytes() > FRAME_BUDGET ? IDLE_TIGHT_NANOS : IDLE_NANOS;
 		for (Iterator<Entry> it = ENTRIES.values().iterator(); it.hasNext(); ) {
 			Entry entry = it.next();
-			if (now - entry.usedAt > IDLE_NANOS) {
+			if (now - entry.usedAt > idle) {
 				entry.close();
 				it.remove();
 			} else {
@@ -188,7 +213,7 @@ public final class AnimatedCapes {
 			}
 		}
 
-		ClientAsset.@Nullable Texture texture(int scale, boolean animated) {
+		ClientAsset.@Nullable Texture texture(int scale, boolean animated, boolean advance) {
 			usedAt = System.nanoTime();
 			wantNext = Math.max(wantNext, scale);
 			wantAnimated = animated;
@@ -230,7 +255,9 @@ public final class AnimatedCapes {
 					incoming = null;
 				}
 			}
-			if (!target.busy && !target.ready && target.shown != wanted) {
+			// ungesehen: beim gezeigten Bild bleiben (ein Wechsel der Auflösung läuft trotzdem durch)
+			boolean hold = !advance && target == screen && target.shown >= 0;
+			if (!hold && !target.busy && !target.ready && target.shown != wanted) {
 				target.busy = true;
 				Screen fill = target;
 				PLAYER.execute(() -> fill.fill(wanted));

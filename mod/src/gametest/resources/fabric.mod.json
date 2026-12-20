@@ -25,7 +25,8 @@
 			"dev.salamiclient.gametest.SalamiMusicGameTest",
 			"dev.salamiclient.gametest.SalamiModMenuGameTest",
 			"dev.salamiclient.gametest.SalamiModFixesGameTest",
-			"dev.salamiclient.gametest.SalamiLooseEndsGameTest"
+			"dev.salamiclient.gametest.SalamiLooseEndsGameTest",
+			"dev.salamiclient.gametest.SalamiFpsGameTest"
 		]
 	},
 	"mixins": [

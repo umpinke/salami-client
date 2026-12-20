@@ -3,6 +3,7 @@ package dev.salamiclient.minime;
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.salamiclient.cosmetics.FollowerSim;
 import dev.salamiclient.modules.visual.MiniMeModule;
+import dev.salamiclient.render.BoxRender;
 import dev.salamiclient.render.WorldContext;
 import dev.salamiclient.render.WorldModels;
 import net.minecraft.client.Minecraft;
@@ -109,6 +110,9 @@ public final class MiniMeFollowers {
 			double x = f.prevX + (f.x - f.prevX) * partial;
 			double y = f.prevY + (f.y - f.prevY) * partial;
 			double z = f.prevZ + (f.z - f.prevZ) * partial;
+			if (BoxRender.tooFar(cam.distanceToSqr(x, y, z), BoxRender.FAR_SMALL)) {
+				continue;
+			}
 			float yaw = f.prevYaw + (((f.yaw - f.prevYaw) % 360f + 540f) % 360f - 180f) * partial;
 			// Phase und Stärke der Schritte überblenden, sonst ruckeln die Beine im Takt der Ticks
 			model.pose(MiniMeModel.Pose.WALK, f.walk(partial), f.amount(partial), mc.level.getGameTime() + partial);
