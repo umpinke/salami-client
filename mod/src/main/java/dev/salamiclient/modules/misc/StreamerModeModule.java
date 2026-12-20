@@ -49,6 +49,14 @@ public final class StreamerModeModule extends Module {
 		return ComponentText.replace(text, name, alias, uuid);
 	}
 
+	/** Der Name, unter dem du gerade im Chat stehst ({@code null} = dein echter). Für die Erwähnungen der Chat-Tweaks. */
+	public static String shownName() {
+		if (!on()) {
+			return null;
+		}
+		return instance.alias.get().isBlank() ? "Salami" : instance.alias.get();
+	}
+
 	/** Für das Info-HUD: Koordinaten ausblenden. */
 	public static boolean hidesCoords() {
 		return on() && instance.hideCoords.isOn();

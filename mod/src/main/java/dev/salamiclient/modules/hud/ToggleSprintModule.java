@@ -23,12 +23,19 @@ public final class ToggleSprintModule extends HudModule {
 	private final ModeSetting<Mode> mode = add(new ModeSetting<>("mode", Mode.TOGGLE));
 	private final BoolSetting showText = add(new BoolSetting("show_text", true));
 
-	/** Vanilla-Option „Sprinten: Umschalten“ vor dem Einschalten (wird beim Ausschalten zurückgesetzt). */
-	private Boolean toggleOptionBefore;
+	/**
+	 * Vanilla-Option „Sprinten: Umschalten“, wie sie vor dem Modul stand. Gespeichert und nicht nur im
+	 * Speicher gemerkt: Minecraft schreibt den vom Modul gesetzten Wert in die options.txt, nach einem
+	 * Neustart hielte das Modul ihn sonst für deinen eigenen.
+	 */
+	private final BoolSetting optionSaved = add(new BoolSetting("vanilla_option_saved", false));
+	private final BoolSetting optionBefore = add(new BoolSetting("vanilla_option_before", false));
 	private boolean forcedDown;
 
 	public ToggleSprintModule() {
 		super("toggle_sprint", Category.MISC, false, 0.005, 0.95);
+		optionSaved.hide();
+		optionBefore.hide();
 	}
 
 	@Override
@@ -36,14 +43,10 @@ public final class ToggleSprintModule extends HudModule {
 		var options = mc().options;
 		if (mode.get() == Mode.TOGGLE) {
 			releaseForced();
-			if (toggleOptionBefore == null) {
-				toggleOptionBefore = options.toggleSprint().get();
-			}
-			if (!options.toggleSprint().get()) {
-				options.toggleSprint().set(true);
-			}
+			forceOption(true);
 		} else {
-			restoreOption();
+			// Mit „Umschalten“ würde jedes setDown(true) die Taste kippen statt halten: der Sprint flackerte
+			forceOption(false);
 			boolean moving = options.keyUp.isDown() && !options.keyShift.isDown();
 			if (moving) {
 				options.keySprint.setDown(true);
@@ -68,10 +71,32 @@ public final class ToggleSprintModule extends HudModule {
 		}
 	}
 
+	private void forceOption(boolean wanted) {
+		var option = mc().options.toggleSprint();
+		if (!optionSaved.isOn()) {
+			optionBefore.set(option.get());
+			optionSaved.set(true);
+		}
+		if (option.get() != wanted) {
+			option.set(wanted);
+			if (!wanted) {
+				// eine umgeschaltete Taste bliebe sonst „gedrückt“, bis man sie einmal antippt
+				mc().options.keySprint.setDown(false);
+			}
+		}
+	}
+
 	private void restoreOption() {
-		if (toggleOptionBefore != null) {
-			mc().options.toggleSprint().set(toggleOptionBefore);
-			toggleOptionBefore = null;
+		if (optionSaved.isOn()) {
+			var option = mc().options.toggleSprint();
+			boolean before = optionBefore.isOn();
+			if (option.get() != before) {
+				option.set(before);
+				if (!before) {
+					mc().options.keySprint.setDown(false);
+				}
+			}
+			optionSaved.set(false);
 		}
 	}
 

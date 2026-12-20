@@ -26,12 +26,16 @@ public final class JumpResetModule extends TextHudModule {
 	public void onTick() {
 		tick++;
 		var player = mc().player;
-		// neuer Treffer: hurtTime springt hoch
-		if (player.hurtTime > lastHurtTime && player.hurtTime == player.hurtDuration) {
+		// Neuer Treffer: hurtTime springt hoch. Module laufen am Ende des Ticks, da hat der Spieler-Tick
+		// den frischen Wert (hurtDuration) schon um eins gesenkt – deshalb zählt jeder Anstieg.
+		if (player.hurtTime > lastHurtTime) {
 			hurtTick = tick;
 		}
 		lastHurtTime = player.hurtTime;
-		boolean jumped = wasOnGround && !player.onGround() && player.getDeltaMovement().y > 0.2;
+		// Abgesprungen heißt: Boden verlassen und dabei die Sprungtaste gedrückt. Die Höhe allein reicht
+		// nicht, weil schon der Rückstoß eines Treffers den Spieler vom Boden hebt.
+		boolean jumped = wasOnGround && !player.onGround() && mc().options.keyJump.isDown()
+			&& player.getDeltaMovement().y > 0;
 		wasOnGround = player.onGround();
 		if (jumped && hurtTick >= 0 && tick - hurtTick <= 10) {
 			delay = (int) (tick - hurtTick);
@@ -39,6 +43,11 @@ public final class JumpResetModule extends TextHudModule {
 			hurtTick = -1;
 		}
 		super.onTick();
+	}
+
+	/** Für Tests: Ticks zwischen dem letzten Treffer und dem Absprung, {@code -1} = nichts gemessen. */
+	public int lastDelay() {
+		return delay == Integer.MIN_VALUE ? -1 : delay;
 	}
 
 	@Override

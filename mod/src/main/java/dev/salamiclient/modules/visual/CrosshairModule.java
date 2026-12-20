@@ -343,8 +343,10 @@ public final class CrosshairModule extends Module {
 			case DOT -> m.rect(-half - 1, -half - 1, -half + t + 1, -half + t + 1);
 			case CIRCLE -> {
 				int rr = s + gp;
-				for (int i = 0; i < 48; i++) {
-					double a = Math.PI * 2 * i / 48;
+				// so viele Punkte, dass sie sich auch beim größten Kreis berühren (sonst wird er zur Punktreihe)
+				int points = Math.max(48, (int) Math.ceil(Math.PI * 2 * rr * 1.5));
+				for (int i = 0; i < points; i++) {
+					double a = Math.PI * 2 * i / points;
 					int px = (int) Math.round(Math.cos(a) * rr);
 					int py = (int) Math.round(Math.sin(a) * rr);
 					m.rect(px - half, py - half, px - half + t, py - half + t);

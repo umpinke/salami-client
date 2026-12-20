@@ -23,7 +23,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /** Borderless Fullscreen: statt echtem Vollbild ein randloses Fenster über den ganzen Bildschirm. */
 @Mixin(Window.class)
-public abstract class WindowMixin {
+//? if >=26.3 {
+/*public abstract class WindowMixin {
+*///?} else
+public abstract class WindowMixin implements dev.salamiclient.util.BorderlessWindow {
 	//? if >=26.3 {
 	/*// Ab 26.3 kann Minecraft selbst randlos (statt exklusivem Vollbild) – das Modul schaltet nur darauf um.
 	@ModifyReturnValue(method = "useBorderlessFullscreenWindow", at = @At("RETURN"))
@@ -61,6 +64,28 @@ public abstract class WindowMixin {
 
 	@Unique
 	private boolean salami$borderless;
+
+	@Shadow
+	private void setMode() {
+		throw new AssertionError();
+	}
+
+	/**
+	 * Modul an oder aus, während das Spiel schon im Vollbild läuft: einmal sauber durchs Fenster und
+	 * zurück. Minecrafts {@code toggleFullScreen} kippt nur einen Merker, der erst am Ende des Bilds
+	 * angewendet wird – zweimal kippen hieße also: nichts tun. Der Umweg übers Fenster sorgt dafür, dass
+	 * die gemerkte Fenstergröße in beide Richtungen stimmt.
+	 */
+	@Override
+	public void salami$reapplyFullscreen() {
+		if (!fullscreen) {
+			return;
+		}
+		fullscreen = false;
+		setMode();
+		fullscreen = true;
+		setMode();
+	}
 
 	@Inject(method = "setMode", at = @At("HEAD"), cancellable = true)
 	private void salami$borderlessMode(CallbackInfo ci) {

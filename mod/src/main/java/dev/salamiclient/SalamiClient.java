@@ -335,8 +335,11 @@ public final class SalamiClient implements ClientModInitializer {
 		WorldRenderEvents.END_MAIN.register(context -> modules.renderWorld(worldContext(context)));
 		//?}
 		WorldLines.init();
+		//? if >=26.2
+		/*LevelRenderEvents.START_MAIN.register(context -> WorldLines.frameStart());*/
 		ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
 			TpsModule.reset();
+			UptimeModule.onJoin(handler.getConnection());
 			AutoReconnectModule.onJoin(client.getCurrentServer());
 		});
 		// Kits: ein halb angewendetes Kit nicht in die nächste Verbindung/Welt mitnehmen

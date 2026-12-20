@@ -111,9 +111,37 @@ public final class WorldLines {
 	/** Viele Linien eines Typs in derselben Breite, z. B. Markierungen auf dem Boden. */
 	public static void lines(WorldContext context, RenderType type, float width, LineDrawer drawer) {
 		//? if >=26.2 {
-		/*context.submits().submitCustomGeometry(context.matrices(), type, (pose, lines) -> drawer.draw(lines, pose));
+		/*long submitted = frame;
+		context.submits().submitCustomGeometry(context.matrices(), type, (pose, lines) -> {
+			if (frame != submitted) {
+				lateDraws++;
+			}
+			drawer.draw(lines, pose);
+		});
 		*///?} else
 		drawer.draw(buffer(context.consumers(), type, width), context.matrices().last());
+	}
+
+	/** Laufende Nummer des Weltbilds (ab 26.2 gezählt, siehe {@link #frameStart()}). */
+	private static long frame;
+	private static int lateDraws;
+
+	/** Beginn eines Weltbilds (aus {@code SalamiClient}). */
+	public static void frameStart() {
+		frame++;
+	}
+
+	/**
+	 * Für Tests: wie oft eingereichte Linien erst in einem späteren Bild gezeichnet wurden. Das darf nicht
+	 * vorkommen – die Koordinaten sind relativ zur Kamera und lägen beim Laufen neben ihrem Block.
+	 */
+	public static int lateDraws() {
+		return lateDraws;
+	}
+
+	/** Für Tests: gezählte Weltbilder (bleibt bis 26.1 bei 0). */
+	public static long frames() {
+		return frame;
 	}
 
 	/** Zeichnet den Umriss einer Form an einer Blockposition. */

@@ -50,9 +50,8 @@ public final class BorderlessFullscreenModule extends Module {
 			mc.getWindow().updateFullscreenIfChanged();
 		}
 		*///?} else {
-		if (mc.getWindow() != null && mc.getWindow().isFullscreen()) {
-			mc.getWindow().toggleFullScreen();
-			mc.getWindow().toggleFullScreen();
+		if ((Object) mc.getWindow() instanceof dev.salamiclient.util.BorderlessWindow window) {
+			window.salami$reapplyFullscreen();
 		}
 		//?}
 	}

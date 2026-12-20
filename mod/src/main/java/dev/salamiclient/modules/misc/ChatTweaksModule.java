@@ -183,17 +183,50 @@ public final class ChatTweaksModule extends Module {
 		}
 		Minecraft mc = Minecraft.getInstance();
 		String name = mc.getUser() != null ? mc.getUser().getName() : null;
+		if (mentions(plain, name)) {
+			return true;
+		}
+		// Im Streamer-Modus steht im Chat schon der Ersatzname – nach dem muss gesucht werden
+		return mentions(plain, StreamerModeModule.shownName());
+	}
+
+	/**
+	 * Der Name im Text, aber nicht als Absender. Absender ist alles vor dem ersten „:“, „>“ oder „»“:
+	 * „&lt;Name&gt; hallo“, „Name: hallo“ und auch „[VIP] Name » hallo“ sind eigene Nachrichten, erst ein
+	 * Vorkommen danach ist eine Erwähnung. Ohne solches Zeichen (Systemmeldungen) zählt jedes Vorkommen,
+	 * das nicht ganz vorn steht.
+	 */
+	public static boolean mentions(String plain, String name) {
 		if (name == null || name.length() < 3) {
 			return false;
 		}
 		String text = plain.toLowerCase(Locale.ROOT);
 		String own = name.toLowerCase(Locale.ROOT);
 		int at = text.indexOf(own);
-		// „<Name> hallo“ und „Name: hallo“ sind die eigenen Nachrichten: erst ein Vorkommen danach zählt
-		if (at >= 0 && at <= 1) {
-			at = text.indexOf(own, at + own.length());
+		if (at < 0) {
+			return false;
+		}
+		int head = senderEnd(text);
+		if (head >= 0 ? at < head : at <= 1) {
+			at = text.indexOf(own, Math.max(at + own.length(), head));
 		}
 		return at >= 0;
+	}
+
+	/** Ende des Absenders: Stelle nach dem ersten Trennzeichen in den ersten 60 Zeichen, sonst -1. */
+	private static int senderEnd(String text) {
+		int limit = Math.min(text.length(), 60);
+		for (int i = 0; i < limit; i++) {
+			char c = text.charAt(i);
+			if (c == ':' || c == '>' || c == '»' || c == '➜' || c == '→') {
+				// „12:34“ einer Uhrzeit vor dem Namen ist kein Absender-Ende
+				if (c == ':' && i > 0 && i + 1 < text.length() && Character.isDigit(text.charAt(i - 1)) && Character.isDigit(text.charAt(i + 1))) {
+					continue;
+				}
+				return i + 1;
+			}
+		}
+		return -1;
 	}
 
 	private static boolean containsAny(String plain, List<String> words) {

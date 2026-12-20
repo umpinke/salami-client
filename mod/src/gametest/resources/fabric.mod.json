@@ -23,7 +23,8 @@
 			"dev.salamiclient.gametest.SalamiFluidsGameTest",
 			"dev.salamiclient.gametest.SalamiCallsGameTest",
 			"dev.salamiclient.gametest.SalamiMusicGameTest",
-			"dev.salamiclient.gametest.SalamiModMenuGameTest"
+			"dev.salamiclient.gametest.SalamiModMenuGameTest",
+			"dev.salamiclient.gametest.SalamiModFixesGameTest"
 		]
 	},
 	"mixins": [

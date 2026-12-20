@@ -30,19 +30,46 @@ public final class ComboCounterModule extends HudModule implements AttackListene
 	@Override
 	protected void onEnable() {
 		combo = 0;
+		pending = null;
 	}
 
+	/** Ziel des letzten Schlags, solange noch offen ist, ob der Server ihn als Treffer wertet. */
+	private LivingEntity pending;
+	private int pendingHurtTime;
+	private int pendingTicks;
+	/** So lange (Ticks) darf die Antwort des Servers brauchen – reicht für etwa 500 ms Ping. */
+	private static final int CONFIRM_TICKS = 12;
+
+	/**
+	 * Ein Schlag allein zählt noch nicht: Schild, Schutzzeit, Teamschutz oder Schutzzonen lassen ihn
+	 * verpuffen. Gezählt wird erst, wenn das Ziel danach wirklich aufleuchtet (siehe {@link #onTick()}).
+	 */
 	@Override
 	public void beforeAttack(Entity target) {
-		if (target instanceof LivingEntity living && living.isAlive() && living.hurtTime == 0) {
-			combo++;
-			best = Math.max(best, combo);
-			lastHitMillis = System.currentTimeMillis();
+		if (target instanceof LivingEntity living && living.isAlive()) {
+			if (pending != living) {
+				pending = living;
+				pendingHurtTime = living.hurtTime;
+			}
+			pendingTicks = CONFIRM_TICKS;
 		}
 	}
 
 	@Override
 	public void onTick() {
+		if (pending != null) {
+			if (pending.hurtTime > pendingHurtTime) {
+				// das Aufleuchten hat neu begonnen: der Server hat den Treffer angenommen
+				combo++;
+				best = Math.max(best, combo);
+				lastHitMillis = System.currentTimeMillis();
+				pending = null;
+			} else if (--pendingTicks <= 0 || pending.isRemoved()) {
+				pending = null;
+			} else {
+				pendingHurtTime = pending.hurtTime;
+			}
+		}
 		boolean gotHit = mc().player.hurtTime > 0;
 		boolean expired = System.currentTimeMillis() - lastHitMillis > timeout.get() * 1000;
 		if (combo > 0 && (gotHit || expired)) {
