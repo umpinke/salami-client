@@ -214,10 +214,7 @@ final class AnschnittModsView implements ModsView {
 		Schnitt.cut(g, x, y, w, h, 6, fill);
 		if (on) {
 			// helle Kante unten: „an“ auch ohne Farbe lesbar
-			g.fill(x, y + h - 3, x + w, y + h, Schnitt.FAT);
-		} else {
-			g.fill(x, y + h - 3, x + w, y + h, 0x50000000);
-			Schnitt.cutOutline(g, x, y, w, h, 6, Schnitt.LINE);
+			g.fill(x, y + h - 1, x + w, y + h, Schnitt.FAT);
 		}
 		if (over) {
 			Schnitt.cutOutline(g, x, y, w, h, 6, 0xFFFFFFFF);

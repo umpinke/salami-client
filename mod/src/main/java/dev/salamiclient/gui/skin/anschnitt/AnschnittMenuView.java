@@ -145,7 +145,7 @@ final class AnschnittMenuView implements MenuView {
 	private void header(GuiGraphics g, Font font, Model model, float in) {
 		AnschnittSkin.band(g, 0, 0, W, BAND);
 		// die angeschnittene Scheibe: ragt über den rechten Rand des Bands hinaus und rollt beim Öffnen herein
-		g.enableScissor(1, 1, W - 1, BAND - 2);
+		g.enableScissor(1, 1, W - 1, BAND - 1);
 		Schnitt.slice(g, W - 30 + (1F - in) * 40F, BAND / 2F + 5, 34);
 		g.disableScissor();
 		// roter Balken vor dem Titel
@@ -158,9 +158,7 @@ final class AnschnittMenuView implements MenuView {
 	/** Der Mods-Knopf: die eine Hauptaktion, in Salami-Rot. */
 	private void mods(GuiGraphics g, Font font, Entry entry, Rect r, boolean over, float t) {
 		int x = r.x();
-		Schnitt.cut(g, x + 1, r.y() + 2, r.w(), r.h(), 6, 0x60000000);
 		Schnitt.cut(g, x, r.y(), r.w(), r.h(), 6, Schnitt.mix(Schnitt.MEAT, Schnitt.MEAT_HI, t));
-		g.fill(x, r.y() + r.h() - 2, x + r.w(), r.y() + r.h(), 0x38000000);
 		// dunkles Feld links mit dem Symbol
 		g.fill(x, r.y(), x + 28, r.y() + r.h(), Schnitt.MEAT_DARK);
 		Icons.draw(g, Kind.MODS, x + 8, r.y() + 8, Schnitt.WHITE);
@@ -179,10 +177,10 @@ final class AnschnittMenuView implements MenuView {
 	private void tile(GuiGraphics g, Font font, Entry entry, Rect r, boolean over, float t) {
 		int lift = Math.round(t);
 		int y = r.y() - lift;
-		Schnitt.box(g, r.x(), y, r.w(), r.h(), 5, Schnitt.mix(Schnitt.S2, Schnitt.S3, t), over ? Schnitt.WHITE : Schnitt.LINE);
+		Schnitt.box(g, r.x(), y, r.w(), r.h(), 5, Schnitt.mix(Schnitt.S2, Schnitt.S3, t), over ? Schnitt.WHITE : 0);
 		// roter Streifen links, wächst beim Hover zum Symbolfeld
-		int bar = 3 + Math.round(t * 20);
-		g.fill(r.x() + 1, y + 1, r.x() + 1 + bar, y + r.h() - 1, Schnitt.mix(Schnitt.MEAT, Schnitt.MEAT_HI, t));
+		int bar = 2 + Math.round(t * 21);
+		g.fill(r.x(), y, r.x() + bar, y + r.h(), Schnitt.mix(Schnitt.MEAT, Schnitt.MEAT_HI, t));
 		Icons.draw(g, entry.kind(), r.x() + 8, y + 7, over ? 0xFFFFFFFF : Schnitt.CREAM);
 		int textW = r.w() - 32;
 		TextFit.draw(g, font, entry.label(), r.x() + 28, y + (entry.detail() == null ? 9 : 4), textW, over ? 0xFFFFFFFF : Schnitt.CREAM);
@@ -203,7 +201,7 @@ final class AnschnittMenuView implements MenuView {
 			Schnitt.cut(g, r.x(), r.y(), r.w(), r.h(), 4, over ? Schnitt.MEAT_HI : Schnitt.MEAT);
 			g.fill(r.x() + 5, r.y() + 5, r.x() + 10, r.y() + 10, Schnitt.WHITE);
 		} else {
-			Schnitt.box(g, r.x(), r.y(), r.w(), r.h(), 4, over ? Schnitt.S3 : Schnitt.S1, Schnitt.LINE);
+			Schnitt.cut(g, r.x(), r.y(), r.w(), r.h(), 4, over ? Schnitt.S3 : Schnitt.S1);
 			GuiDraw.outline(g, r.x() + 5, r.y() + 5, 5, 5, over ? Schnitt.CREAM : Schnitt.FAINT);
 		}
 		if (over) {

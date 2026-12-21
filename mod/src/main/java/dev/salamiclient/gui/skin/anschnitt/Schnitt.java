@@ -11,19 +11,25 @@ import net.minecraft.network.chat.Component;
  * dunkler Grund (Anthrazit), klares warmes Weiß als Schrift und <b>allein Salami-Rot als Akzent</b> – für die
  * Hauptaktion, „an“ und Gewähltes. Kein Gold: Ränder sind dezent hell, beim Hover weiß bzw. rot. Alle Flächen
  * sind kantig und oben rechts „angeschnitten“ ({@link #cut}); die Scheibe ({@link #slice}) ist das Motiv.
+ *
+ * <p>Der Grund ist durchscheinend: Fenster und die Flächen darin lassen das Spiel etwas durch (die Flächen
+ * liegen auf dem Fenstergrund, zusammen decken sie stärker). Was allein über der Welt steht oder über anderem
+ * Text aufklappt (Panels, Popups), nimmt {@link #SOLID}. Rot bleibt deckend.
  */
 public final class Schnitt {
-	/** Fenstergrund: Anthrazit, fast deckend. */
-	public static final int PELLE = 0xF2131315;
-	public static final int RIND = 0xFF060607;
-	/** Kopfband der Fenster. */
-	public static final int BAND = 0xFF1D1D20;
-	/** Flächen im Fenster, von dunkel nach hell. */
-	public static final int S1 = 0xFF1F1F23;
-	public static final int S2 = 0xFF292A2E;
-	public static final int S3 = 0xFF35363B;
-	public static final int S4 = 0xFF46474D;
-	public static final int INPUT = 0xFF0B0B0D;
+	/** Fenstergrund: Anthrazit, durchscheinend. */
+	public static final int PELLE = 0xB8131315;
+	/** Deckender Grund für alles, was nicht durchscheinen darf (Popups, Panels über der Welt). */
+	public static final int SOLID = 0xF4131315;
+	public static final int RIND = 0xC0060607;
+	/** Kopfband der Fenster (liegt auf dem Fenstergrund). */
+	public static final int BAND = 0x5C26262A;
+	/** Flächen im Fenster, von dunkel nach hell (liegen auf dem Fenstergrund). */
+	public static final int S1 = 0x66303035;
+	public static final int S2 = 0x7A3A3B40;
+	public static final int S3 = 0x9E46474D;
+	public static final int S4 = 0xB85A5B62;
+	public static final int INPUT = 0xA60B0B0D;
 	/** Salami-Rot: Hauptaktion, an, gewählt. */
 	public static final int MEAT = 0xFFD0362F;
 	public static final int MEAT_HI = 0xFFEA4A3F;
