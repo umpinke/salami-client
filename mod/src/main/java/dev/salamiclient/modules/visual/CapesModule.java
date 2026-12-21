@@ -83,6 +83,7 @@ public final class CapesModule extends Module {
 	private final BoolSetting animated = add(new BoolSetting("animated", true));
 	private final BoolSetting elytra = add(new BoolSetting("elytra", true));
 	private final BoolSetting others = add(new BoolSetting("others", true));
+	private final BoolSetting invisible = add(new BoolSetting("invisible", true));
 
 	/** Geladenes eigenes Cape ({@code null} = keins oder Fehler). */
 	private ClientAsset.Texture custom;
@@ -156,6 +157,19 @@ public final class CapesModule extends Module {
 	}
 
 	private record SkinCache(PlayerSkin base, PlayerSkin result) {}
+
+	/**
+	 * Für {@code CapeLayerMixin}: ob das Cape dieser Figur trotz Unsichtbarkeit gezeichnet wird. Nur die eigene
+	 * Figur – unsichtbare Mitspieler bleiben unsichtbar.
+	 */
+	public static boolean showWhenInvisible(net.minecraft.client.renderer.entity.state.AvatarRenderState state) {
+		CapesModule module = instance;
+		if (module == null || !module.isEnabled() || !module.invisible.isOn()) {
+			return false;
+		}
+		Minecraft mc = mc();
+		return mc.player != null && state.id == mc.player.getId();
+	}
 
 	/** Für {@code AbstractClientPlayerMixin}: Skin des Spielers, ggf. mit Salami-Cape. */
 	public static PlayerSkin apply(UUID player, PlayerSkin skin) {

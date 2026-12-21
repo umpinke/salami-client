@@ -7,6 +7,7 @@
 		"AbstractClientPlayerMixin",
 		"AvatarRendererMixin",
 		"CameraMixin",
+		"CapeLayerMixin",
 		"ChatComponentMixin",
 		"ChatScreenMixin",
 		"ClientLevelDataMixin",
