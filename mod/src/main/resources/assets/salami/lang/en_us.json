@@ -73,6 +73,8 @@
 	"salami.module.capes.setting.animated": "Animated",
 	"salami.module.capes.setting.animated.desc": "Off = Salami capes as a still image (saves memory).",
 	"salami.module.capes.setting.elytra": "Also on elytra",
+	"salami.module.capes.setting.invisible": "Also when invisible",
+	"salami.module.capes.setting.invisible.desc": "Your cape stays visible while you are invisible. Only you see it – others still can't see you at all.",
 	"salami.module.capes.setting.others": "Other Salami players' capes",
 	"salami.module.capes.setting.others.desc": "Shows the capes of other players who also use Salami Client.",
 	"salami.capes.custom_missing": "No custom cape found. Put it here: %s",
