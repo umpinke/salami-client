@@ -67,6 +67,13 @@ Unbekannte `type`-Werte ignorieren beide Seiten (Erweiterbarkeit).
   kaputten Daten nie abstürzen.
 - Der Server pingt alle 20 s (WebSocket-Ping); antwortet ein Client 45 s nicht, gilt er als weg.
 
+## Handy-App
+
+Die Salami-App (Android) telefoniert mit demselben Vertrag, aber nur mit Ton: Sie schickt nie `cam`/`pose` und zeigt
+vom anderen das Kopfbild (dessen `pose` ignoriert sie). Sie meldet sich am WebSocket mit ihrem Freunde-Token an
+(`{"type":"auth","token"}`) und nimmt Anrufe über `GET /v1/friends/events?client=app&calls=1` an – nur solange die App
+offen ist. Dann ist der Spieler online mit `status: "app"` (Einzelheiten in `server/capes/README.md`, „Handy-App“).
+
 ## Datenschutz
 
 Ton und Haltung laufen über den Salami-Server zum Freund und werden dort nicht gespeichert. Protokolliert

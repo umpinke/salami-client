@@ -267,18 +267,23 @@ export function createFriends({ dataDir, env, verifyPlayer, HttpError, send, rea
   /** uuid → Set offener Live-Verbindungen (res) */
   const live = new Map();
   /**
-   * uuid → Set der Live-Verbindungen der Handy-App (?client=app). Sie bekommen dieselben Ereignisse, machen
-   * den Spieler aber nicht „online“: Freunde sollen nur sehen, wer am PC sitzt (anrufen, mitspielen).
+   * uuid → Set der Live-Verbindungen der Handy-App ohne calls=1 (?client=app). Sie bekommen dieselben
+   * Ereignisse, machen den Spieler aber nicht „online“: Wer am Handy keine Anrufe annimmt, liest nur mit.
    */
   const watching = new Map();
   /** Wer für Freunde als online gilt – auch noch in der Gnadenfrist nach der letzten Verbindung. */
   const online = new Set();
   /** uuid → Timer, der „offline“ meldet, wenn bis dahin keine neue Verbindung kommt */
   const leaving = new Map();
-  /** Verbindung → "game" (salami-core) oder "launcher" */
+  /** Verbindung → "game" (salami-core), "launcher" oder "app" (Handy-App, die Anrufe annimmt) */
   const clientOf = new WeakMap();
-  /** uuid → "game" | "launcher": was Freunde zuletzt gesehen haben, solange der Spieler online ist */
+  /** uuid → "game" | "launcher" | "app": was Freunde zuletzt gesehen haben, solange der Spieler online ist */
   const shown = new Map();
+  /**
+   * Verbindungen, deren Client den Status "app" (am Handy) kennt: die Handy-App und Clients mit ?app=1.
+   * Alle anderen (ältere Launcher) bekommen dafür "launcher" – „online, aber nicht im Spiel“.
+   */
+  const knowsApp = new WeakSet();
   /** Verbindungen mit ?calls=1: dieser Client kann und will Anrufe annehmen. Nur sie bekommen „call“-Ereignisse. */
   const takesCalls = new WeakSet();
   /** Wen Freunde zuletzt als anrufbar gesehen haben */
@@ -291,16 +296,23 @@ export function createFriends({ dataDir, env, verifyPlayer, HttpError, send, rea
     return false;
   }
 
-  /** Im Spiel schlägt Launcher: wer beides offen hat, gilt als „im Spiel“. */
+  /** Im Spiel schlägt Launcher, Launcher schlägt Handy: wer mehreres offen hat, gilt als das „Größte“. */
   function whereIs(uuid) {
     let where = null;
     for (const res of live.get(uuid) ?? []) {
-      if (clientOf.get(res) === "game") return "game";
-      where = "launcher";
+      const client = clientOf.get(res);
+      if (client === "game") return "game";
+      if (client === "launcher") where = "launcher";
+      else where ??= "app";
     }
     return where;
   }
-  const statusOf = (uuid) => (online.has(uuid) ? (shown.get(uuid) ?? "game") : null);
+  /** Status für einen Empfänger: "app" nur für Clients, die ihn kennen (siehe knowsApp). */
+  const statusOf = (uuid, app = false) => {
+    if (!online.has(uuid)) return null;
+    const status = shown.get(uuid) ?? "game";
+    return status === "app" && !app ? "launcher" : status;
+  };
 
   /** Live-Verbindung → Anmeldung (Hash), mit der sie geöffnet wurde */
   const sessionOf = new WeakMap();
@@ -339,11 +351,18 @@ export function createFriends({ dataDir, env, verifyPlayer, HttpError, send, rea
     const callable = isCallable(uuid);
     if (callable) shownCallable.add(uuid);
     else shownCallable.delete(uuid);
-    const event = { type: "presence", uuid, name: nameOf(uuid), online: isOnline, status: statusOf(uuid), callable };
-    const line = `data: ${JSON.stringify(event)}\n\n`;
     for (const friend of friendsOf(uuid)) {
-      for (const res of live.get(friend) ?? []) pushLine(res, line);
-      for (const res of watching.get(friend) ?? []) pushLine(res, line);
+      emitEach(friend, (app) => ({ type: "presence", uuid, name: nameOf(uuid), online: isOnline, status: statusOf(uuid, app), callable }));
+    }
+  }
+
+  /** Wie emit, aber das Ereignis hängt davon ab, ob die Verbindung den Status "app" kennt: make(kenntApp). */
+  function emitEach(uuid, make) {
+    const lines = [null, null];
+    for (const res of [...(live.get(uuid) ?? []), ...(watching.get(uuid) ?? [])]) {
+      const app = knowsApp.has(res);
+      lines[Number(app)] ??= `data: ${JSON.stringify(make(app))}\n\n`;
+      pushLine(res, lines[Number(app)]);
     }
   }
 
@@ -355,19 +374,23 @@ export function createFriends({ dataDir, env, verifyPlayer, HttpError, send, rea
       if (set.delete(res) && set.size === 0 && watching.get(me.uuid) === set) watching.delete(me.uuid);
     });
     set.add(res);
+    knowsApp.add(res);
     sessionOf.set(res, me.session);
     watching.set(me.uuid, set);
     res.write(`data: ${JSON.stringify({ type: "ready" })}\n\n`);
   }
 
   function openEvents(req, res, ip, me, url) {
-    if (url.searchParams.get("client") === "app") return openAppEvents(req, res, ip, me);
+    const client = url.searchParams.get("client");
+    const withCalls = url.searchParams.get("calls") === "1";
+    // Die Handy-App liest ohne calls=1 nur mit; mit calls=1 ist der Spieler am Handy erreichbar und damit online.
+    if (client === "app" && !withCalls) return openAppEvents(req, res, ip, me);
     const set = live.get(me.uuid) ?? new Set();
     if (set.size >= MAX_USER_STREAMS) throw new HttpError(503, "zu viele Verbindungen");
     openStream(req, res, ip, "friends", () => closed(me.uuid, res));
-    // ?client=launcher kommt vom Launcher; alles andere ist das Spiel (auch ältere Versionen ohne Angabe)
-    clientOf.set(res, url.searchParams.get("client") === "launcher" ? "launcher" : "game");
-    const withCalls = url.searchParams.get("calls") === "1";
+    // ?client=launcher kommt vom Launcher, ?client=app vom Handy; alles andere ist das Spiel (auch ältere Versionen ohne Angabe)
+    clientOf.set(res, client === "launcher" || client === "app" ? client : "game");
+    if (client === "app" || url.searchParams.get("app") === "1") knowsApp.add(res);
     if (withCalls) takesCalls.add(res);
     set.add(res);
     sessionOf.set(res, me.session);
@@ -450,7 +473,7 @@ export function createFriends({ dataDir, env, verifyPlayer, HttpError, send, rea
   /**
    * Anmeldung für die Handy-App. Wer der Spieler ist, verbürgt der App-Server (server.mjs prüft dessen
    * Schlüssel, bevor es hier ankommt): das Handy ist über den Launcher gekoppelt und kann sich nicht selbst
-   * bei Mojang ausweisen. Solche Tokens können alles außer Anrufen und zählen nicht zu den fünf des PCs.
+   * bei Mojang ausweisen. Solche Tokens zählen nicht zu den fünf des PCs.
    */
   function appSession(uuid, name) {
     const token = randomBytes(32).toString("base64url");
@@ -470,11 +493,6 @@ export function createFriends({ dataDir, env, verifyPlayer, HttpError, send, rea
     if (!session || session.expires <= Date.now() || !data.users[session.uuid]) return null;
     return { uuid: session.uuid, name: data.users[session.uuid].name, session: hash, app: Boolean(session.app) };
   }
-  /** Für Anrufe: Tokens der Handy-App gelten dort nicht (die App kann nicht telefonieren). */
-  const authCallToken = (token) => {
-    const me = authToken(token);
-    return me?.app ? null : me;
-  };
 
   /** → { uuid, name } oder 401 */
   function authenticate(req) {
@@ -488,7 +506,7 @@ export function createFriends({ dataDir, env, verifyPlayer, HttpError, send, rea
 
   const calls = createCalls({
     env,
-    authToken: authCallToken,
+    authToken,
     areFriends,
     nameOf,
     isOnline: (uuid) => online.has(uuid),
@@ -504,16 +522,11 @@ export function createFriends({ dataDir, env, verifyPlayer, HttpError, send, rea
   /** POST /v1/friends/call/ticket → {"ticket"}: einmal benutzbar, 30 s gültig, statt des Tokens am WebSocket. */
   function handleCallTicket(req, res, me) {
     req.resume();
-    if (me.app) throw new HttpError(403, "Anrufe gehen nur am PC");
     send(res, 200, { ticket: calls.createTicket(me) });
   }
 
   /** POST /v1/friends/call/decline {"callId"} → {"ok":true}, auch wenn der Anruf schon vorbei ist. */
   async function handleCallDecline(req, res, me) {
-    if (me.app) {
-      req.resume();
-      throw new HttpError(403, "Anrufe gehen nur am PC");
-    }
     const callId = (await readJson(req, maxBody)).callId;
     if (typeof callId !== "string" || !calls.CALL_ID.test(callId)) throw new HttpError(400, "callId fehlt oder ungültig");
     calls.decline(me, callId);
@@ -528,13 +541,13 @@ export function createFriends({ dataDir, env, verifyPlayer, HttpError, send, rea
 
   // ---------------------------------------------------------------- Freundschaften
 
-  function overview(me) {
+  function overview(me, app = false) {
     const friends = [...friendsOf(me.uuid)]
       .map((uuid) => ({
         uuid,
         name: nameOf(uuid),
         online: online.has(uuid),
-        status: statusOf(uuid),
+        status: statusOf(uuid, app),
         callable: isCallable(uuid),
         since: data.friendships[pairKey(me.uuid, uuid)].since,
       }))
@@ -562,8 +575,8 @@ export function createFriends({ dataDir, env, verifyPlayer, HttpError, send, rea
     data.friendships[pairKey(me, other)] = { since: new Date().toISOString() };
     indexAdd(me, other);
     scheduleSave();
-    emit(me, { type: "friends", uuid: other, name: nameOf(other), online: online.has(other), status: statusOf(other) });
-    emit(other, { type: "friends", uuid: me, name: nameOf(me), online: online.has(me), status: statusOf(me) });
+    emitEach(me, (app) => ({ type: "friends", uuid: other, name: nameOf(other), online: online.has(other), status: statusOf(other, app) }));
+    emitEach(other, (app) => ({ type: "friends", uuid: me, name: nameOf(me), online: online.has(me), status: statusOf(me, app) }));
     return { status: "friends", uuid: other, name: nameOf(other) };
   }
 
@@ -992,7 +1005,7 @@ export function createFriends({ dataDir, env, verifyPlayer, HttpError, send, rea
 
   /** Handler bekommen (req, res, me, url, ip); me = { uuid, name } des angemeldeten Spielers. */
   const routes = new Map([
-    ["GET /v1/friends", (req, res, me) => send(res, 200, overview(me))],
+    ["GET /v1/friends", (req, res, me, url) => send(res, 200, overview(me, me.app || url.searchParams.get("app") === "1"))],
     ["POST /v1/friends/request", handleRequest],
     ["POST /v1/friends/accept", handleAccept],
     ["POST /v1/friends/deny", handleDeny],

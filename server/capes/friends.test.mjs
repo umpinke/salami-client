@@ -731,7 +731,7 @@ test("Bilder und Clips überstehen einen Neustart; Entfernen löscht sie mit dem
   assert.equal(mediaFiles().length, 1, "nur das Bild von Brotzeit bleibt");
 });
 
-test("Handy-App: Anmeldung über den App-Server, liest live mit, gilt nicht als online, kann nicht anrufen", async () => {
+test("Handy-App: Anmeldung über den App-Server; ohne calls=1 liest sie nur mit, mit calls=1 ist man „am Handy“ erreichbar", async () => {
   const appLogin = (uuid, name, key = APP_KEY) => call("POST", "/v1/app/friends/session", { uuid, name }, key);
   const brotzeit = await player("Brotzeit");
   const kaese = await player("Kaese");
@@ -769,8 +769,37 @@ test("Handy-App: Anmeldung über den App-Server, liest live mit, gilt nicht als 
     brotLive.close();
     assert.equal((await appLive.next(presenceOf(brotzeit.uuid))).online, false);
 
-    // Anrufe gehen mit dem App-Token nicht
-    assert.deepEqual(await call("POST", "/v1/friends/call/ticket", {}, app), { status: 403, body: { error: "Anrufe gehen nur am PC" } });
+    // Mit calls=1 nimmt das Handy Anrufe an: Freunde sehen den Spieler online. Den Status "app" bekommt nur,
+    // wer ihn kennt (die App selbst oder ?app=1) – ältere Launcher sehen "launcher".
+    const brotOld = await brotzeit.events();
+    const brotNew = await openEvents(brotzeit.token, "?client=launcher&app=1");
+    await brotOld.next(ofType("ready"));
+    await brotNew.next(ofType("ready"));
+    const appCalls = await openEvents(app, "?client=app&calls=1");
+    try {
+      await appCalls.next(ofType("ready"));
+      const seenOld = await brotOld.next(presenceOf(kaese.uuid));
+      const seenNew = await brotNew.next(presenceOf(kaese.uuid));
+      assert.deepEqual({ online: seenOld.online, status: seenOld.status, callable: seenOld.callable }, { online: true, status: "launcher", callable: true });
+      assert.deepEqual({ online: seenNew.online, status: seenNew.status, callable: seenNew.callable }, { online: true, status: "app", callable: true });
+      const find = (r) => r.body.friends.find((f) => f.uuid === kaese.uuid).status;
+      assert.equal(find(await brotzeit.get("/v1/friends")), "launcher");
+      assert.equal(find(await brotzeit.get("/v1/friends?app=1")), "app");
+      // Startet am PC das Spiel, gilt das (im Spiel schlägt Handy)
+      const game = await kaese.events();
+      assert.equal((await brotNew.next(presenceOf(kaese.uuid))).status, "game");
+      game.close();
+      assert.equal((await brotNew.next(presenceOf(kaese.uuid))).status, "app");
+      // Das App-Token darf Anruf-Tickets holen
+      assert.equal((await call("POST", "/v1/friends/call/ticket", {}, app)).status, 200);
+    } finally {
+      appCalls.close();
+      // erst „nicht mehr anrufbar“, nach der Gnadenfrist offline
+      assert.equal((await brotNew.next((e) => presenceOf(kaese.uuid)(e) && !e.online, GRACE_MS + 2_000)).status, null);
+      brotOld.close();
+      brotNew.close();
+      await sleep(GRACE_MS + 300);
+    }
 
     // Drei Handys pro Spieler: das vierte wirft das älteste raus, die Anmeldung am PC bleibt
     for (let i = 0; i < 3; i++) assert.equal((await appLogin(kaese.uuid, "Kaese")).status, 200);
