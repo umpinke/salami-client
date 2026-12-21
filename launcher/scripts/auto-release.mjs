@@ -10,12 +10,14 @@
 //   node scripts/auto-release.mjs --dry-run  (nur sagen, was passieren würde)
 //   node scripts/auto-release.mjs --stable-now (normales Release jetzt, nur auf Ansage des Nutzers)
 //   touch ~/.salami-client/auto-release/pause-fuer-alle  (neue Stände nur noch an den Owner, bis die Datei weg ist)
+//   ~/.salami-client/auto-release/notes-next.md          (eigener Text fürs nächste normale Release statt der
+//                                                         Commit-Überschriften; steht so im Launcher und im Discord)
 //
 // Es veröffentlicht nur, was auf `main` committet ist. Bei offenen (nicht committeten) Änderungen,
 // einem laufenden Build oder fehlgeschlagener Prüfung passiert nichts – dann beim nächsten Lauf wieder.
 // Deshalb gehört nur Fertiges auf main (Entwürfe, die der Nutzer noch nicht gesehen hat, auf einen Branch).
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -134,12 +136,16 @@ const stableAge = (Date.now() - stable.at) / 86400_000;
 if (stableChanges.length && (stableNow || (!paused && afterDailyHour && stableAge >= STABLE_EVERY_DAYS - 0.1))) {
   if (building()) quiet("normales Release fällig, aber auf GitHub läuft gerade ein Build");
   if (givenUp()) quiet("normales Release fällig, aber dieser Stand ist schon zweimal gescheitert (siehe Protokoll)");
-  const notes = notesSince(stable.tag);
+  // Eigener Text (für Spieler geschrieben) geht vor; sonst die Commit-Überschriften seit dem letzten Release.
+  const ownNotesFile = join(outDir, "notes-next.md");
+  const ownNotes = existsSync(ownNotesFile) ? readFileSync(ownNotesFile, "utf8").trim() : "";
+  const notes = ownNotes || notesSince(stable.tag);
   log(`Normales Release: ${stable.tag} (${stableAge.toFixed(1)} Tage alt) → ${next}, ${stableChanges.length} geänderte Dateien\n${notes}`);
   if (dryRun) process.exit(0);
   sh("npx", ["tsc", "--noEmit", "-p", "."], { cwd: launcher });
   setVersion(next, "Automatisches Release (alle zwei Tage, falls es Änderungen gab).");
   publish(next, notes, []);
+  if (ownNotes) renameSync(ownNotesFile, join(outDir, `notes-next-benutzt-${next}.md`)); // gilt nur für dieses eine Release
   if (existsSync(WEBSITE)) {
     const html = readFileSync(WEBSITE, "utf8");
     const updated = html.split(stable.version).join(next);
