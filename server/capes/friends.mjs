@@ -14,7 +14,7 @@
  *   messages:    "<a>|<b>" → [{ id, from, to, text, at, media? }]  älteste zuerst, höchstens 100;
  *                media = { id, kind: "image"|"clip", mime, size, name, expired? }
  *   unread:      uuid → { vonUuid: Anzahl }
- *   sessions:    sha256(token) → { uuid, expires }          expires in ms seit 1970
+ *   sessions:    sha256(token) → { uuid, expires, app? }    expires in ms seit 1970; app = Handy-App
  * Bilder und Clips liegen als Dateien in DATA_DIR/friends-media/<id>.<Endung>.
  *
  * Anrufe (calls.mjs, Vertrag in docs/CALLS.md) hängen hier nur an: Token-Prüfung, Freundschaft,
@@ -42,11 +42,15 @@ const DAY_MS = 86_400_000;
 const SESSION_TTL_MS = 30 * DAY_MS;
 /** Gültige Tokens pro Spieler (Spiel, Launcher, zweiter PC …) – beim nächsten fällt das älteste weg. */
 const MAX_SESSIONS = 5;
+/** Anmeldungen der Handy-App zählen getrennt (appSession): höchstens so viele pro Spieler. */
+const MAX_APP_SESSIONS = 3;
 const MAX_FRIENDS = 100;
 const MAX_OUTGOING = 50;
 const MAX_INCOMING = 100;
 /** Live-Verbindungen pro Spieler. */
 const MAX_USER_STREAMS = 5;
+/** Live-Verbindungen der Handy-App pro Spieler (lesen nur mit, zählen nicht als online) */
+const MAX_APP_STREAMS = 3;
 /** Nachrichten pro Gespräch (die neuesten bleiben). */
 const MAX_MESSAGES = 100;
 const MAX_TEXT = 256;
@@ -262,6 +266,11 @@ export function createFriends({ dataDir, env, verifyPlayer, HttpError, send, rea
 
   /** uuid → Set offener Live-Verbindungen (res) */
   const live = new Map();
+  /**
+   * uuid → Set der Live-Verbindungen der Handy-App (?client=app). Sie bekommen dieselben Ereignisse, machen
+   * den Spieler aber nicht „online“: Freunde sollen nur sehen, wer am PC sitzt (anrufen, mitspielen).
+   */
+  const watching = new Map();
   /** Wer für Freunde als online gilt – auch noch in der Gnadenfrist nach der letzten Verbindung. */
   const online = new Set();
   /** uuid → Timer, der „offline“ meldet, wenn bis dahin keine neue Verbindung kommt */
@@ -299,15 +308,17 @@ export function createFriends({ dataDir, env, verifyPlayer, HttpError, send, rea
   function endSession(hash) {
     const uuid = data.sessions[hash]?.uuid;
     delete data.sessions[hash];
-    for (const res of [...(live.get(uuid) ?? [])]) if (sessionOf.get(res) === hash) res.end();
+    for (const res of [...(live.get(uuid) ?? []), ...(watching.get(uuid) ?? [])]) if (sessionOf.get(res) === hash) res.end();
   }
 
-  /** Schickt allen offenen Live-Verbindungen dieses Spielers ein Ereignis. */
+  /** Schickt allen offenen Live-Verbindungen dieses Spielers ein Ereignis – auch seiner Handy-App. */
   function emit(uuid, event) {
     const set = live.get(uuid);
-    if (!set) return;
+    const apps = watching.get(uuid);
+    if (!set && !apps) return;
     const line = `data: ${JSON.stringify(event)}\n\n`;
-    for (const res of set) pushLine(res, line);
+    for (const res of set ?? []) pushLine(res, line);
+    for (const res of apps ?? []) pushLine(res, line);
   }
 
   /** Ereignis nur an die Verbindungen dieses Spielers, die Anrufe kennen (calls=1). */
@@ -330,10 +341,27 @@ export function createFriends({ dataDir, env, verifyPlayer, HttpError, send, rea
     else shownCallable.delete(uuid);
     const event = { type: "presence", uuid, name: nameOf(uuid), online: isOnline, status: statusOf(uuid), callable };
     const line = `data: ${JSON.stringify(event)}\n\n`;
-    for (const friend of friendsOf(uuid)) for (const res of live.get(friend) ?? []) pushLine(res, line);
+    for (const friend of friendsOf(uuid)) {
+      for (const res of live.get(friend) ?? []) pushLine(res, line);
+      for (const res of watching.get(friend) ?? []) pushLine(res, line);
+    }
+  }
+
+  /** Live-Verbindung der Handy-App: liest mit, ändert aber nicht, was Freunde über den Spieler sehen. */
+  function openAppEvents(req, res, ip, me) {
+    const set = watching.get(me.uuid) ?? new Set();
+    if (set.size >= MAX_APP_STREAMS) throw new HttpError(503, "zu viele Verbindungen");
+    openStream(req, res, ip, "friends", () => {
+      if (set.delete(res) && set.size === 0 && watching.get(me.uuid) === set) watching.delete(me.uuid);
+    });
+    set.add(res);
+    sessionOf.set(res, me.session);
+    watching.set(me.uuid, set);
+    res.write(`data: ${JSON.stringify({ type: "ready" })}\n\n`);
   }
 
   function openEvents(req, res, ip, me, url) {
+    if (url.searchParams.get("client") === "app") return openAppEvents(req, res, ip, me);
     const set = live.get(me.uuid) ?? new Set();
     if (set.size >= MAX_USER_STREAMS) throw new HttpError(503, "zu viele Verbindungen");
     openStream(req, res, ip, "friends", () => closed(me.uuid, res));
@@ -404,14 +432,35 @@ export function createFriends({ dataDir, env, verifyPlayer, HttpError, send, rea
     const token = randomBytes(32).toString("base64url");
     const now = Date.now();
     data.sessions[hashToken(token)] = { uuid, expires: now + SESSION_TTL_MS };
-    // älteste zuerst (stabil sortiert: bei Gleichstand die zuerst angelegte)
-    const mine = Object.entries(data.sessions)
-      .filter(([, session]) => session.uuid === uuid)
-      .sort((a, b) => a[1].expires - b[1].expires);
-    for (const [hash] of mine.slice(0, Math.max(0, mine.length - MAX_SESSIONS))) endSession(hash);
+    trimSessions(uuid, false, MAX_SESSIONS);
     data.users[uuid] = { name, lastSeen: new Date(now).toISOString() };
     scheduleSave();
     send(res, 200, { token, uuid, name });
+  }
+
+  /** Lässt von den Anmeldungen eines Spielers (PC oder Handy-App) nur die neuesten `keep` übrig. */
+  function trimSessions(uuid, app, keep) {
+    // älteste zuerst (stabil sortiert: bei Gleichstand die zuerst angelegte)
+    const mine = Object.entries(data.sessions)
+      .filter(([, session]) => session.uuid === uuid && Boolean(session.app) === app)
+      .sort((a, b) => a[1].expires - b[1].expires);
+    for (const [hash] of mine.slice(0, Math.max(0, mine.length - keep))) endSession(hash);
+  }
+
+  /**
+   * Anmeldung für die Handy-App. Wer der Spieler ist, verbürgt der App-Server (server.mjs prüft dessen
+   * Schlüssel, bevor es hier ankommt): das Handy ist über den Launcher gekoppelt und kann sich nicht selbst
+   * bei Mojang ausweisen. Solche Tokens können alles außer Anrufen und zählen nicht zu den fünf des PCs.
+   */
+  function appSession(uuid, name) {
+    const token = randomBytes(32).toString("base64url");
+    const now = Date.now();
+    data.sessions[hashToken(token)] = { uuid, expires: now + SESSION_TTL_MS, app: true };
+    trimSessions(uuid, true, MAX_APP_SESSIONS);
+    // Den Namen kennt der Launcher aktueller; die App legt den Spieler nur an, falls es ihn hier noch nicht gibt.
+    if (!data.users[uuid]) data.users[uuid] = { name, lastSeen: new Date(now).toISOString() };
+    scheduleSave();
+    return { token, uuid, name: data.users[uuid].name };
   }
 
   /** Token → { uuid, name } oder null (auch für die Anmeldung am Anruf-WebSocket) */
@@ -419,8 +468,13 @@ export function createFriends({ dataDir, env, verifyPlayer, HttpError, send, rea
     const hash = token ? hashToken(token) : "";
     const session = hash && Object.hasOwn(data.sessions, hash) ? data.sessions[hash] : null;
     if (!session || session.expires <= Date.now() || !data.users[session.uuid]) return null;
-    return { uuid: session.uuid, name: data.users[session.uuid].name, session: hash };
+    return { uuid: session.uuid, name: data.users[session.uuid].name, session: hash, app: Boolean(session.app) };
   }
+  /** Für Anrufe: Tokens der Handy-App gelten dort nicht (die App kann nicht telefonieren). */
+  const authCallToken = (token) => {
+    const me = authToken(token);
+    return me?.app ? null : me;
+  };
 
   /** → { uuid, name } oder 401 */
   function authenticate(req) {
@@ -434,7 +488,7 @@ export function createFriends({ dataDir, env, verifyPlayer, HttpError, send, rea
 
   const calls = createCalls({
     env,
-    authToken,
+    authToken: authCallToken,
     areFriends,
     nameOf,
     isOnline: (uuid) => online.has(uuid),
@@ -450,11 +504,16 @@ export function createFriends({ dataDir, env, verifyPlayer, HttpError, send, rea
   /** POST /v1/friends/call/ticket → {"ticket"}: einmal benutzbar, 30 s gültig, statt des Tokens am WebSocket. */
   function handleCallTicket(req, res, me) {
     req.resume();
+    if (me.app) throw new HttpError(403, "Anrufe gehen nur am PC");
     send(res, 200, { ticket: calls.createTicket(me) });
   }
 
   /** POST /v1/friends/call/decline {"callId"} → {"ok":true}, auch wenn der Anruf schon vorbei ist. */
   async function handleCallDecline(req, res, me) {
+    if (me.app) {
+      req.resume();
+      throw new HttpError(403, "Anrufe gehen nur am PC");
+    }
     const callId = (await readJson(req, maxBody)).callId;
     if (typeof callId !== "string" || !calls.CALL_ID.test(callId)) throw new HttpError(400, "callId fehlt oder ungültig");
     calls.decline(me, callId);
@@ -971,5 +1030,5 @@ export function createFriends({ dataDir, env, verifyPlayer, HttpError, send, rea
     calls.closeAll();
   }
 
-  return { route, upgrade, sweep, flush, close };
+  return { route, upgrade, sweep, flush, close, appSession };
 }

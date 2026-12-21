@@ -109,6 +109,8 @@
  *   POST /v1/friends/call/ticket                    → {"ticket"}   30 s, einmal benutzbar, statt des Tokens
  *   POST /v1/friends/call/decline {"callId"}        → {"ok":true}
  *   GET  /v1/friends/events?calls=1                 → zusätzlich {"type":"call", …} und "callable" in presence
+ *   GET  /v1/friends/events?client=app              → Handy-App: liest mit, gilt aber nicht als online
+ *   POST /v1/app/friends/session {"uuid","name"}    → {"token","uuid","name"}   nur der App-Server (APP_SUBMIT_TOKEN)
  * Admins (Authorization: Bearer <token>, siehe ADMIN_TOKENS):
  *   GET  /admin/                                    → Prüf-Webseite
  *   GET  /v1/admin/me                               → {"name":"…"}
@@ -850,6 +852,21 @@ async function handleAppReward(req, res, ip) {
     console.log(`[salami-capes] Belohnung ${body.reward} für ${uuid} freigeschaltet`);
   }
   send(res, 200, { rewards: list });
+}
+
+/** Salami-App: der App-Server meldet einen gekoppelten Spieler bei Freunde und Chat an (uuid/name verbürgt er). */
+async function handleAppFriendsSession(req, res, ip) {
+  try {
+    authenticateApp(req, ip);
+  } catch (e) {
+    req.resume();
+    throw e;
+  }
+  const body = await readJson(req, MAX_SMALL_BODY);
+  const uuid = typeof body.uuid === "string" ? body.uuid.toLowerCase() : "";
+  if (!UUID.test(uuid)) throw new HttpError(400, "uuid fehlt oder ist ungültig");
+  if (typeof body.name !== "string" || !PLAYER_NAME.test(body.name)) throw new HttpError(400, "name fehlt oder ist ungültig");
+  send(res, 200, friends.appSession(uuid, body.name));
 }
 
 /** Salami-App: der App-Server reicht ein Cape für einen gekoppelten Spieler ein (uuid/name verbürgt er). */
@@ -1674,6 +1691,11 @@ async function route(req, res) {
     const uuid = (url.searchParams.get("uuid") || "").toLowerCase();
     if (!UUID.test(uuid)) throw new HttpError(400, "uuid fehlt oder ist ungültig");
     return send(res, 200, { rewards: db.rewards[uuid] ?? [], capes: BUILTIN_REWARDS });
+  }
+
+  if (req.method === "POST" && path === "/v1/app/friends/session" && APP_SUBMIT_DIGEST) {
+    if (rateLimited("app", ip, APP_RATE_PER_MINUTE)) throw new HttpError(429, "zu viele Anfragen");
+    return handleAppFriendsSession(req, res, ip);
   }
 
   if (req.method === "POST" && path === "/v1/app/capes/submit" && APP_SUBMIT_DIGEST) {
