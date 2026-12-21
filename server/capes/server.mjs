@@ -515,7 +515,7 @@ const SECURITY_HEADERS = {
 // ------------------------------------------------------------------ Beta-Tester
 // Wer Beta-Updates des Launchers bekommen darf: DATA_DIR/beta-testers.json,
 // {"testers": {"<uuid>": "Name"}, "owners": {"<uuid>": "Name"}}. Owner bekommen jeden Build sofort
-// (Kanal `owner`), Tester einmal am Tag (Kanal `beta`); Owner sind immer auch Tester.
+// (Kanal `owner`), Tester einmal pro Stunde (Kanal `beta`); Owner sind immer auch Tester.
 // Die Datei pflegt der Betreiber (scripts/beta-testers.mjs); sie wird bei Änderung neu gelesen.
 // Der Launcher fragt nur „darf diese UUID?“ – die Liste selbst gibt der Server nicht heraus.
 const BETA_FILE = join(DATA_DIR, "beta-testers.json");

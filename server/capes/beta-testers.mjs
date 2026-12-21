@@ -2,7 +2,7 @@
 //   sudo -u salami node /opt/salami-capes/beta-testers.mjs list
 //   sudo -u salami node /opt/salami-capes/beta-testers.mjs add <uuid> <Name>
 //   sudo -u salami node /opt/salami-capes/beta-testers.mjs remove <uuid|Name>
-//   … add-owner <uuid> <Name>   (Owner bekommen jeden Build sofort, Tester einmal am Tag)
+//   … add-owner <uuid> <Name>   (Owner bekommen jeden Build sofort, Tester einmal pro Stunde)
 // Datei: $DATA_DIR/beta-testers.json (Standard /var/lib/salami-capes). Der Cape-Server liest sie von selbst neu.
 import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";

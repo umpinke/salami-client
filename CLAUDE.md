@@ -64,7 +64,7 @@ Releases laufen über `launcher/scripts/release.mjs`, entweder vom Windows-PC od
 es ausdrücklich will. Zusätzlich veröffentlicht der Server von selbst, was auf `main` liegt
 (`launcher/scripts/auto-release.mjs`, systemd-User-Timer `salami-auto-release` alle 15 Minuten, Protokoll
 `~/.salami-client/auto-release/log.txt`): jeder neue Stand sofort als Vorab-Version in den Owner-Kanal, einmal
-am Tag in den Beta-Kanal, alle zwei Tage als normales Release für alle. Auf `main` gehört deshalb nur Fertiges –
+pro Stunde in den Beta-Kanal, einmal am Tag (ab 15 Uhr) als normales Release für alle. Auf `main` gehört deshalb nur Fertiges –
 Entwürfe auf einen Branch. Wer Beta- und Owner-Updates bekommt, steht auf der Liste des Cape-Servers
 (`server/capes/beta-testers.mjs`, im Launcher `integrations/beta_access.rs`). Scheitert ein Stand zweimal,
 wartet das Skript auf einen neuen Commit (`fehlversuche.json` neben dem Protokoll). Vorher `gh release list` und laufende Workflow-Läufe prüfen, damit nicht PC und Server

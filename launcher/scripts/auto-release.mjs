@@ -1,8 +1,9 @@
-// Automatische Releases auf dem Linux-Server (Wunsch des Nutzers vom 18.12.2026). Der systemd-Timer
+// Automatische Releases auf dem Linux-Server (Wunsch des Nutzers vom 18.12.2026; Takt seit 21.12.2026: normales
+// Release täglich statt alle zwei Tage, Beta-Kanal stündlich statt täglich). Der systemd-Timer
 // `salami-auto-release` ruft das Skript alle 15 Minuten auf; es macht höchstens eine Sache pro Lauf:
 //
-//   1. Normales Release  – alle zwei Tage (ab 15 Uhr), falls es seit dem letzten Änderungen gab.
-//   2. Beta-Kanal        – einmal am Tag (ab 15 Uhr) auf den neuesten Owner-Build stellen (kein neuer Build).
+//   1. Normales Release  – einmal am Tag (ab 15 Uhr), falls es seit dem letzten Änderungen gab.
+//   2. Beta-Kanal        – einmal pro Stunde auf den neuesten Owner-Build stellen (kein neuer Build).
 //   3. Owner-Build       – sofort, sobald auf main etwas Neues an Launcher, Mod oder Packs liegt
 //                          (Vorab-Version X.Y.Z-beta.N, nur im Owner-Kanal).
 //
@@ -25,8 +26,7 @@ import { fileURLToPath } from "node:url";
 const launcher = join(dirname(fileURLToPath(import.meta.url)), "..");
 const repo = join(launcher, "..");
 const dryRun = process.argv.includes("--dry-run");
-const STABLE_EVERY_DAYS = 2;
-const DAILY_HOUR = 15; // ab dieser Stunde (Ortszeit des Servers) laufen Release und Beta-Kanal
+const DAILY_HOUR = 15; // ab dieser Stunde (Ortszeit des Servers) kommt das normale Release
 /** Nur Änderungen hier brauchen ein Launcher-Release (Server und Website laufen ohne). */
 const RELEASE_PATHS = ["launcher", "mod", "packs"];
 /** Die Versionsstellen ändert das Skript selbst – sie zählen nicht als Änderung. */
@@ -82,13 +82,14 @@ const notesSince = (tag) => {
   return subjects.map((s) => `- ${s.replace(/^(fix|feat|chore|refactor)(\([^)]*\))?:\s*/i, "").replace(/^./, (ch) => ch.toUpperCase())}`).join("\n") || "- Kleine Verbesserungen";
 };
 const building = () => JSON.parse(sh("gh", ["run", "list", "--limit", "20", "--json", "status"])).some((r) => r.status !== "completed");
-// `--stable-now`: das normale Release sofort (ohne Uhrzeit und Zwei-Tage-Abstand), nur auf Ansage des Nutzers.
+// `--stable-now`: das normale Release sofort (ohne Uhrzeit, auch ein zweites am selben Tag), nur auf Ansage des Nutzers.
 const stableNow = process.argv.includes("--stable-now");
 // Liegt die Datei `pause-fuer-alle` neben dem Protokoll, gehen neue Stände nur an den Owner
 // (kein normales Release, kein Nachziehen des Beta-Kanals) – z. B. solange der Nutzer etwas erst selbst testet.
 const paused = existsSync(join(outDir, "pause-fuer-alle"));
 const afterDailyHour = new Date().getHours() >= DAILY_HOUR;
 const today = new Date().toLocaleDateString("sv");
+const thisHour = `${today} ${String(new Date().getHours()).padStart(2, "0")}`;
 
 const conf = join(launcher, "src-tauri", "tauri.conf.json");
 const current = JSON.parse(readFileSync(conf, "utf8")).version;
@@ -130,10 +131,13 @@ function publish(version, notes, extra) {
   }
 }
 
-// ---------------------------------------------------------------- 1. Normales Release, alle zwei Tage
+// ---------------------------------------------------------------- 1. Normales Release, einmal am Tag
 const stableChanges = changedSince(stable.tag);
 const stableAge = (Date.now() - stable.at) / 86400_000;
-if (stableChanges.length && (stableNow || (!paused && afterDailyHour && stableAge >= STABLE_EVERY_DAYS - 0.1))) {
+// Höchstens eins pro Kalendertag: zählt der Tag, an dem das letzte erschienen ist (Ortszeit) – so rutscht die
+// Uhrzeit nicht jeden Tag nach hinten, wenn ein Build einmal länger braucht.
+const stableToday = new Date(stable.at).toLocaleDateString("sv") === today;
+if (stableChanges.length && (stableNow || (!paused && afterDailyHour && !stableToday))) {
   if (building()) quiet("normales Release fällig, aber auf GitHub läuft gerade ein Build");
   if (givenUp()) quiet("normales Release fällig, aber dieser Stand ist schon zweimal gescheitert (siehe Protokoll)");
   // Eigener Text (für Spieler geschrieben) geht vor; sonst die Commit-Überschriften seit dem letzten Release.
@@ -143,7 +147,7 @@ if (stableChanges.length && (stableNow || (!paused && afterDailyHour && stableAg
   log(`Normales Release: ${stable.tag} (${stableAge.toFixed(1)} Tage alt) → ${next}, ${stableChanges.length} geänderte Dateien\n${notes}`);
   if (dryRun) process.exit(0);
   sh("npx", ["tsc", "--noEmit", "-p", "."], { cwd: launcher });
-  setVersion(next, "Automatisches Release (alle zwei Tage, falls es Änderungen gab).");
+  setVersion(next, "Automatisches Release (täglich, falls es Änderungen gab).");
   publish(next, notes, []);
   if (ownNotes) renameSync(ownNotesFile, join(outDir, `notes-next-benutzt-${next}.md`)); // gilt nur für dieses eine Release
   if (existsSync(WEBSITE)) {
@@ -160,9 +164,9 @@ if (stableChanges.length && (stableNow || (!paused && afterDailyHour && stableAg
   process.exit(0);
 }
 
-// ---------------------------------------------------------------- 2. Beta-Kanal, einmal am Tag
-const marker = join(outDir, "beta-kanal-tag.txt");
-if (!paused && afterDailyHour && (!existsSync(marker) || readFileSync(marker, "utf8").trim() !== today)) {
+// ---------------------------------------------------------------- 2. Beta-Kanal, einmal pro Stunde
+const marker = join(outDir, "beta-kanal-stunde.txt");
+if (!paused && (!existsSync(marker) || readFileSync(marker, "utf8").trim() !== thisHour)) {
   const owner = channelVersion("owner"), beta = channelVersion("beta");
   if (owner && (!beta || compareVersions(owner, beta) > 0)) {
     log(`Beta-Kanal: ${beta ?? "leer"} → ${owner}`);
@@ -170,11 +174,11 @@ if (!paused && afterDailyHour && (!existsSync(marker) || readFileSync(marker, "u
     const file = join(outDir, "latest.json");
     writeFileSync(file, sh("gh", ["release", "download", "owner", "--pattern", "latest.json", "--output", "-"]));
     sh("gh", ["release", "upload", "beta", file, "--clobber"]);
-    writeFileSync(marker, `${today}\n`);
+    writeFileSync(marker, `${thisHour}\n`);
     log(`Beta-Tester bekommen jetzt ${owner}.`);
     process.exit(0);
   }
-  if (!dryRun) writeFileSync(marker, `${today}\n`); // heute geprüft, nichts Neues
+  if (!dryRun) writeFileSync(marker, `${thisHour}\n`); // in dieser Stunde geprüft, nichts Neues
 }
 
 // ---------------------------------------------------------------- 3. Owner-Build, sofort bei Änderungen

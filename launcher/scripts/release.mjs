@@ -459,7 +459,7 @@ for (const file of assets) console.log(`  ${releaseUrl(file.split(/[\\/]/).pop()
 // Kanäle: Updatedatei in festen Releases (Vorab-Versionen, nie „latest“).
 //   owner – jeder Build sofort (nur Accounts, die der Cape-Server als Owner meldet)
 //   beta  – freigeschaltete Beta-Tester; `--owner-only` lässt ihn aus, dann zieht ihn
-//           `auto-release.mjs` einmal am Tag auf den neuesten Owner-Build nach.
+//           `auto-release.mjs` einmal pro Stunde auf den neuesten Owner-Build nach.
 const CHANNELS = {
   [BETA_CHANNEL_TAG]: ["Beta-Kanal", "Updatedatei für den Beta-Kanal (Einstellungen → Beta Updates, nur freigeschaltete Spieler). Die Installer stehen bei den Vorab-Versionen.\n"],
   owner: ["Owner-Kanal", "Updatedatei für den Owner-Kanal: jeder Build sofort. Die Installer stehen bei den Vorab-Versionen.\n"],
