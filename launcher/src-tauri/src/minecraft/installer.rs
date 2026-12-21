@@ -362,6 +362,18 @@ pub async fn install_minecraft_version(
     };
     summary.record_phase("java", step_start.elapsed().as_millis());
 
+    // Windows mit zwei Grafikkarten: dem Spiel die starke geben (siehe utils::gpu_preference).
+    // Kurz und unkritisch – geht es schief, startet das Spiel wie bisher.
+    {
+        let enabled = launcher_config.prefer_high_performance_gpu;
+        let exe = java_path.clone();
+        let marker = LAUNCHER_DIRECTORY.meta_dir().join("gpu-preference.txt");
+        let _ = tokio::task::spawn_blocking(move || {
+            crate::utils::gpu_preference::apply(enabled, &exe, &marker)
+        })
+        .await;
+    }
+
     // Create game directory
     let game_directory = state
         .profile_manager
