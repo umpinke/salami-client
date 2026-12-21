@@ -147,9 +147,14 @@ if (stableChanges.length && (stableNow || (!paused && afterDailyHour && stableAg
   publish(next, notes, []);
   if (ownNotes) renameSync(ownNotesFile, join(outDir, `notes-next-benutzt-${next}.md`)); // gilt nur für dieses eine Release
   if (existsSync(WEBSITE)) {
-    const html = readFileSync(WEBSITE, "utf8");
-    const updated = html.split(stable.version).join(next);
-    if (updated !== html) { writeFileSync(WEBSITE, updated); log("Website zeigt die neue Version."); }
+    // Das Release ist schon draußen: an der Website darf der Lauf nicht mehr scheitern (21.12.2026: Datei gehörte root).
+    try {
+      const html = readFileSync(WEBSITE, "utf8");
+      const updated = html.split(stable.version).join(next);
+      if (updated !== html) { writeFileSync(WEBSITE, updated); log("Website zeigt die neue Version."); }
+    } catch (e) {
+      log(`Website NICHT aktualisiert (${e.code ?? e.message}) – ${WEBSITE} von Hand auf ${next} stellen.`);
+    }
   }
   log(`Salami Client ${next} ist veröffentlicht.`);
   process.exit(0);
