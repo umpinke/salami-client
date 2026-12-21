@@ -41,6 +41,10 @@ public final class FreeLookModule extends Module {
 	@Override
 	public void onTick() {
 		Minecraft mc = mc();
+		if (active && mc.level != startedIn) {
+			// neue Welt oder neuer Server: nicht in der Rundumsicht der alten ankommen
+			stop(mc);
+		}
 		boolean down = mc.screen == null && lookKey.isBound() && Keys.isDown(lookKey.key());
 		boolean wanted = toggle.isOn() ? (down && !keyWasDown ? !active : active) : down;
 		keyWasDown = down;
@@ -58,8 +62,12 @@ public final class FreeLookModule extends Module {
 		}
 	}
 
+	/** Welt, in der die Rundumsicht begonnen hat. */
+	private Object startedIn;
+
 	private void start(Minecraft mc) {
 		active = true;
+		startedIn = mc.level;
 		yaw = mc.player.getYRot();
 		pitch = mc.player.getXRot();
 		previousCamera = mc.options.getCameraType();

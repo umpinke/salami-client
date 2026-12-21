@@ -659,8 +659,16 @@ pub async fn gallery() -> Result<Vec<GalleryCape>> {
     let Some(base) = server_url() else {
         return Ok(Vec::new());
     };
+    // Exklusive Capes zeigt der Server nur ihren Besitzern – dafür muss er wissen, wer fragt.
+    let me = match crate::state::state_manager::State::get().await {
+        Ok(state) => match state.minecraft_account_manager_v2.get_active_account().await {
+            Ok(Some(account)) => format!("?uuid={}", account.id),
+            _ => String::new(),
+        },
+        Err(_) => String::new(),
+    };
     let response = HTTP_CLIENT
-        .get(format!("{base}/v1/capes/gallery"))
+        .get(format!("{base}/v1/capes/gallery{me}"))
         .timeout(Duration::from_secs(10))
         .send()
         .await

@@ -2,6 +2,7 @@ package dev.salamiclient;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.salamiclient.capes.AnimatedCapes;
+import dev.salamiclient.capes.CapeAnimations;
 import dev.salamiclient.capes.LauncherCosmetics;
 import dev.salamiclient.capes.SharedCapes;
 import dev.salamiclient.config.ConfigManager;
@@ -322,6 +323,8 @@ public final class SalamiClient implements ClientModInitializer {
 		// (Das eigene Fadenkreuz ersetzt nur das Kreuz-Bild in Minecrafts Fadenkreuz, siehe GuiMixin.)
 		// Salami-Knopf im Titelbildschirm und im Pausemenü
 		MenuButtons.register();
+		// Anrufe von Freunden auch über offenen Bildschirmen (Hauptmenü, Inventar …)
+		dev.salamiclient.gui.CallOverlay.register();
 		//? if >=26.4 {
 		/*// ab 26.4 wird nur noch in den Einreich-Ereignissen gesammelt; BEFORE_GIZMOS ist das letzte davon
 		LevelRenderEvents.BEFORE_BLOCK_OUTLINE.register((context, state) -> modules.get(BlockOutlineModule.class).render(worldContext(context), state));
@@ -334,8 +337,11 @@ public final class SalamiClient implements ClientModInitializer {
 		WorldRenderEvents.END_MAIN.register(context -> modules.renderWorld(worldContext(context)));
 		//?}
 		WorldLines.init();
+		//? if >=26.2
+		/*LevelRenderEvents.START_MAIN.register(context -> WorldLines.frameStart());*/
 		ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
 			TpsModule.reset();
+			UptimeModule.onJoin(handler.getConnection());
 			AutoReconnectModule.onJoin(client.getCurrentServer());
 		});
 		// Kits: ein halb angewendetes Kit nicht in die nächste Verbindung/Welt mitnehmen
@@ -404,6 +410,7 @@ public final class SalamiClient implements ClientModInitializer {
 		Catalogs.tick(client);
 		Friends.tick(client);
 		AnimatedCapes.tick();
+		CapeAnimations.tick();
 		LauncherCosmetics.tick();
 		OverlayModule.tick();
 		config.tick();

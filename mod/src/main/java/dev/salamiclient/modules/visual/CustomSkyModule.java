@@ -130,6 +130,9 @@ public final class CustomSkyModule extends Module {
 		if (!active() || !instance.fog.isOn() || type != FogType.ATMOSPHERIC || Minecraft.getInstance().level.dimension() != Level.OVERWORLD) {
 			return;
 		}
+		if (NoFogModule.effectFog()) {
+			return; // Blindheit und Dunkelheit bleiben schwarz
+		}
 		float[] day;
 		float[] night;
 		if (instance.sky.get() == Sky.CUSTOM && CustomSkyImage.loaded()) {
@@ -139,7 +142,9 @@ public final class CustomSkyModule extends Module {
 			day = shown().dayFog;
 			night = shown().nightFog;
 		}
-		float amount = instance.sky.get() == Sky.CUSTOM ? 1.0F : dayAmount();
+		// Das eigene Bild ist immer gleich hell. Fehlt es, steht der Ersatzhimmel nach Tageszeit da –
+		// dann auch der Nebel nach Tageszeit.
+		float amount = instance.sky.get() == Sky.CUSTOM && CustomSkyImage.loaded() ? 1.0F : dayAmount();
 		// Regen und Gewitter dunkeln Minecrafts Nebel ab – das Verhältnis übernehmen
 		float rain = 1.0F - Minecraft.getInstance().level.getRainLevel(1.0F) * 0.45F;
 		color.x = Mth.lerp(amount, night[0], day[0]) * rain;

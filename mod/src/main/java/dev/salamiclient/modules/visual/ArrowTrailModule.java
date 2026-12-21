@@ -35,6 +35,10 @@ public final class ArrowTrailModule extends Module {
 		color.showIf(() -> particle.get() == Particle.COLOR);
 	}
 
+	/** Abstand der Partikel entlang der Flugbahn und Obergrenze pro Pfeil und Tick. */
+	private static final double STEP = 0.4;
+	private static final int MAX_STEPS = 10;
+
 	public ArrowTrailModule() {
 		super("arrow_trail", Category.VISUAL);
 	}
@@ -53,7 +57,16 @@ public final class ArrowTrailModule extends Module {
 			if (arrow.getDeltaMovement().lengthSqr() < 1.0E-4) {
 				continue;
 			}
-			level.addParticle(type, arrow.getX(), arrow.getY(), arrow.getZ(), 0.0, 0.0, 0.0);
+			// Ein Pfeil fliegt bis zu drei Blöcke pro Tick: die Strecke seit dem letzten Tick füllen,
+			// sonst besteht die Spur aus einzelnen, weit auseinanderliegenden Punkten.
+			double dx = arrow.getX() - arrow.xo;
+			double dy = arrow.getY() - arrow.yo;
+			double dz = arrow.getZ() - arrow.zo;
+			int steps = Math.max(1, Math.min(MAX_STEPS, (int) Math.ceil(Math.sqrt(dx * dx + dy * dy + dz * dz) / STEP)));
+			for (int i = 0; i < steps; i++) {
+				double t = (double) i / steps;
+				level.addParticle(type, arrow.getX() - dx * t, arrow.getY() - dy * t, arrow.getZ() - dz * t, 0.0, 0.0, 0.0);
+			}
 		}
 	}
 

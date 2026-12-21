@@ -129,6 +129,7 @@ const launcherConfig = {
   enable_analytics: false,
   use_browser_based_login: false,
   cache_natives_extraction: true,
+  prefer_high_performance_gpu: true,
   referral_state: null,
   last_played_profile: sampleProfiles[0].id,
   pack_rollout_override: "auto",

@@ -145,6 +145,8 @@ export interface LauncherConfig {
   salami_app_sync?: boolean;
   /** Clips zur Salami-App hochladen; wirkt nur zusammen mit salami_app_sync (Standard: an). */
   salami_app_clips?: boolean;
+  /** Windows: für das Spiel die starke Grafikkarte wählen, falls dort noch nichts eingestellt ist (Standard: an). */
+  prefer_high_performance_gpu?: boolean;
 }
 
 export type LogLevel = "error" | "warn" | "info" | "debug" | "trace";

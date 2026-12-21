@@ -37,6 +37,7 @@
 		"ParticleEngineMixin",
 		"PauseScreenMixin",
 		"PlayerModelMixin",
+		"PlayerScoreEntryMixin",
 		"PlayerTabOverlayMixin",
 		"RealmsConnectMixin",
 		"RecipeBookComponentAccessor",

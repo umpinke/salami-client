@@ -9,8 +9,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 
 /**
- * Streamer Mode: dein Name wird in Chat, Tab-Liste und über deinem Kopf durch einen eigenen
- * ersetzt, optional verschwinden die Koordinaten aus dem Salami-HUD. Nur auf deinem Bildschirm –
+ * Streamer Mode: dein Name wird in Chat, Tab-Liste, Seitenleiste, Titeln, Aktionsleiste und über
+ * deinem Kopf durch einen eigenen ersetzt, optional verschwinden die Koordinaten aus dem Salami-HUD. Nur auf deinem Bildschirm –
  * gedacht für Streams und Aufnahmen.
  */
 public final class StreamerModeModule extends Module {
@@ -47,6 +47,14 @@ public final class StreamerModeModule extends Module {
 		Minecraft mc = Minecraft.getInstance();
 		String uuid = mc.getUser() != null && mc.getUser().getProfileId() != null ? mc.getUser().getProfileId().toString() : null;
 		return ComponentText.replace(text, name, alias, uuid);
+	}
+
+	/** Der Name, unter dem du gerade im Chat stehst ({@code null} = dein echter). Für die Erwähnungen der Chat-Tweaks. */
+	public static String shownName() {
+		if (!on()) {
+			return null;
+		}
+		return instance.alias.get().isBlank() ? "Salami" : instance.alias.get();
 	}
 
 	/** Für das Info-HUD: Koordinaten ausblenden. */

@@ -76,13 +76,13 @@
           "source": { "type": "modrinth", "projectId": "5ZwdcRci", "projectSlug": "immediatelyfast" },
           "compatibility": {
             "1.21.9": { "fabric": { "identifier": "9hztj0xA", "filename": null, "source": null } },
-            "1.21.10": { "fabric": { "identifier": "9hztj0xA", "filename": null, "source": null } },
-            "1.21.11": { "fabric": { "identifier": "4EwhsTu7", "filename": null, "source": null } },
+            "1.21.10": { "fabric": { "identifier": "3y7bkspf", "filename": null, "source": null } },
+            "1.21.11": { "fabric": { "identifier": "H6kGSQ5g", "filename": null, "source": null } },
             "26.1": { "fabric": { "identifier": "xOA9hbpf", "filename": null, "source": null } },
             "26.1.1": { "fabric": { "identifier": "xOA9hbpf", "filename": null, "source": null } },
-            "26.1.2": { "fabric": { "identifier": "xOA9hbpf", "filename": null, "source": null } },
-            "26.2": { "fabric": { "identifier": "pMWERcSu", "filename": null, "source": null } },
-            "26.3": { "fabric": { "identifier": "3MP9UR23", "filename": null, "source": null } },
+            "26.1.2": { "fabric": { "identifier": "5zROBArX", "filename": null, "source": null } },
+            "26.2": { "fabric": { "identifier": "PzdmDwx6", "filename": null, "source": null } },
+            "26.3": { "fabric": { "identifier": "T5V2fmpY", "filename": null, "source": null } },
             "26.4": { "fabric": { "identifier": "VMPIPJjH", "filename": null, "source": null } }
           }
         },
@@ -92,13 +92,13 @@
           "source": { "type": "modrinth", "projectId": "NNAgCjsB", "projectSlug": "entityculling" },
           "compatibility": {
             "1.21.9": { "fabric": { "identifier": "YkqoVa13", "filename": null, "source": null } },
-            "1.21.10": { "fabric": { "identifier": "1EFDjmh5", "filename": null, "source": null } },
-            "1.21.11": { "fabric": { "identifier": "CTabrwB1", "filename": null, "source": null } },
+            "1.21.10": { "fabric": { "identifier": "wNoOoPMA", "filename": null, "source": null } },
+            "1.21.11": { "fabric": { "identifier": "TEVSrwME", "filename": null, "source": null } },
             "26.1": { "fabric": { "identifier": "VhQ51u7a", "filename": null, "source": null } },
             "26.1.1": { "fabric": { "identifier": "VhQ51u7a", "filename": null, "source": null } },
-            "26.1.2": { "fabric": { "identifier": "VhQ51u7a", "filename": null, "source": null } },
-            "26.2": { "fabric": { "identifier": "uXe0pIaz", "filename": null, "source": null } },
-            "26.3": { "fabric": { "identifier": "X1g3VhTx", "filename": null, "source": null } },
+            "26.1.2": { "fabric": { "identifier": "kqX6zOWX", "filename": null, "source": null } },
+            "26.2": { "fabric": { "identifier": "Ninn8CgH", "filename": null, "source": null } },
+            "26.3": { "fabric": { "identifier": "GhNW7PQ9", "filename": null, "source": null } },
             "26.4": { "fabric": { "identifier": "kPeEL9g4", "filename": null, "source": null } }
           }
         },
@@ -114,7 +114,8 @@
             "26.1.1": { "fabric": { "identifier": "d5ddUdiB", "filename": null, "source": null } },
             "26.1.2": { "fabric": { "identifier": "d5ddUdiB", "filename": null, "source": null } },
             "26.2": { "fabric": { "identifier": "d5ddUdiB", "filename": null, "source": null } },
-            "26.3": { "fabric": { "identifier": "d5ddUdiB", "filename": null, "source": null } }
+            "26.3": { "fabric": { "identifier": "d5ddUdiB", "filename": null, "source": null } },
+            "26.4": { "fabric": { "identifier": "d5ddUdiB", "filename": null, "source": null } }
           }
         },
         {
@@ -129,7 +130,8 @@
             "26.1.1": { "fabric": { "identifier": "GFM8zh9J", "filename": null, "source": null } },
             "26.1.2": { "fabric": { "identifier": "GFM8zh9J", "filename": null, "source": null } },
             "26.2": { "fabric": { "identifier": "Nv3xnWXd", "filename": null, "source": null } },
-            "26.3": { "fabric": { "identifier": "fg2uyxOW", "filename": null, "source": null } }
+            "26.3": { "fabric": { "identifier": "fg2uyxOW", "filename": null, "source": null } },
+            "26.4": { "fabric": { "identifier": "FFM7lJli", "filename": null, "source": null } }
           }
         },
         {
@@ -144,7 +146,8 @@
             "26.1.1": { "fabric": { "identifier": "b3IPAHgB", "filename": null, "source": null } },
             "26.1.2": { "fabric": { "identifier": "b3IPAHgB", "filename": null, "source": null } },
             "26.2": { "fabric": { "identifier": "NDqH16LT", "filename": null, "source": null } },
-            "26.3": { "fabric": { "identifier": "lXytLqWj", "filename": null, "source": null } }
+            "26.3": { "fabric": { "identifier": "lXytLqWj", "filename": null, "source": null } },
+            "26.4": { "fabric": { "identifier": "JQNA7QrS", "filename": null, "source": null } }
           }
         },
         {
@@ -159,7 +162,8 @@
             "26.1.1": { "fabric": { "identifier": "ZJ6YTrMY", "filename": null, "source": null } },
             "26.1.2": { "fabric": { "identifier": "ZJ6YTrMY", "filename": null, "source": null } },
             "26.2": { "fabric": { "identifier": "iRo7AZXf", "filename": null, "source": null } },
-            "26.3": { "fabric": { "identifier": "kyy7dbrZ", "filename": null, "source": null } }
+            "26.3": { "fabric": { "identifier": "kyy7dbrZ", "filename": null, "source": null } },
+            "26.4": { "fabric": { "identifier": "YGfRZrvk", "filename": null, "source": null } }
           }
         },
         {
@@ -189,7 +193,8 @@
             "26.1.1": { "fabric": { "identifier": "hIowUmVK", "filename": null, "source": null } },
             "26.1.2": { "fabric": { "identifier": "hIowUmVK", "filename": null, "source": null } },
             "26.2": { "fabric": { "identifier": "w5Ondgft", "filename": null, "source": null } },
-            "26.3": { "fabric": { "identifier": "gjM2TO0L", "filename": null, "source": null } }
+            "26.3": { "fabric": { "identifier": "gjM2TO0L", "filename": null, "source": null } },
+            "26.4": { "fabric": { "identifier": "FkP6Rsat", "filename": null, "source": null } }
           }
         },
         {
@@ -204,7 +209,8 @@
             "26.1.1": { "fabric": { "identifier": "zLlqqiTA", "filename": null, "source": null } },
             "26.1.2": { "fabric": { "identifier": "zLlqqiTA", "filename": null, "source": null } },
             "26.2": { "fabric": { "identifier": "uo5bAN1Y", "filename": null, "source": null } },
-            "26.3": { "fabric": { "identifier": "PHjDtQay", "filename": null, "source": null } }
+            "26.3": { "fabric": { "identifier": "PHjDtQay", "filename": null, "source": null } },
+            "26.4": { "fabric": { "identifier": "isur8gjV", "filename": null, "source": null } }
           }
         },
         {
@@ -219,7 +225,8 @@
             "26.1.1": { "fabric": { "identifier": "cCQDtoFu", "filename": null, "source": null } },
             "26.1.2": { "fabric": { "identifier": "cCQDtoFu", "filename": null, "source": null } },
             "26.2": { "fabric": { "identifier": "woHKruB1", "filename": null, "source": null } },
-            "26.3": { "fabric": { "identifier": "60krd8u8", "filename": null, "source": null } }
+            "26.3": { "fabric": { "identifier": "60krd8u8", "filename": null, "source": null } },
+            "26.4": { "fabric": { "identifier": "KdyofmCJ", "filename": null, "source": null } }
           }
         },
         {
@@ -234,7 +241,8 @@
             "26.1.1": { "fabric": { "identifier": "PX8FzP3c", "filename": null, "source": null } },
             "26.1.2": { "fabric": { "identifier": "PX8FzP3c", "filename": null, "source": null } },
             "26.2": { "fabric": { "identifier": "D5oVCouK", "filename": null, "source": null } },
-            "26.3": { "fabric": { "identifier": "t7vAlfgO", "filename": null, "source": null } }
+            "26.3": { "fabric": { "identifier": "t7vAlfgO", "filename": null, "source": null } },
+            "26.4": { "fabric": { "identifier": "cBIRPdu5", "filename": null, "source": null } }
           }
         },
         {
@@ -278,8 +286,8 @@
             "26.1": { "fabric": { "identifier": "HV67Kt1R", "filename": null, "source": null } },
             "26.1.1": { "fabric": { "identifier": "HV67Kt1R", "filename": null, "source": null } },
             "26.1.2": { "fabric": { "identifier": "HV67Kt1R", "filename": null, "source": null } },
-            "26.2": { "fabric": { "identifier": "pC2JjFw1", "filename": null, "source": null } },
-            "26.3": { "fabric": { "identifier": "Jwq069rR", "filename": null, "source": null } },
+            "26.2": { "fabric": { "identifier": "Sv2umZQf", "filename": null, "source": null } },
+            "26.3": { "fabric": { "identifier": "czyFT0J7", "filename": null, "source": null } },
             "26.4": { "fabric": { "identifier": "OmooUgIq", "filename": null, "source": null } }
           }
         },

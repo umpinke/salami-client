@@ -40,7 +40,9 @@ public final class OfficialCapes {
 	/** Eigene Capes, die von hier geholt wurden, heißen so – daran erkennt das Menü sie wieder. */
 	private static final String OWN_PREFIX = "official-";
 	private static final RemoteCatalog<Cape> CATALOG =
-		new RemoteCatalog<>("capes", "Cape", MAX_CAPES, null, true, OfficialCapes::parse, Cape::id);
+		new RemoteCatalog<>("capes", "Cape", MAX_CAPES, null, true, OfficialCapes::parse, Cape::id)
+			// neben der Liste: welche Cape-Bilder eine Animation haben (auch exklusive Capes anderer Spieler)
+			.onRoot(CapeAnimations::applyCatalog);
 
 	private static final class Preview {
 		@Nullable Identifier texture;

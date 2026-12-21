@@ -49,10 +49,29 @@ public final class ZoomModule extends Module {
 
 	/** Für {@code GameRendererTweaksMixin}: Sichtfeld pro Frame. */
 	public static float applyFov(float fov, float partialTick) {
-		if (instance == null || !instance.isEnabled()) {
-			return fov;
-		}
-		return (float) (fov / instance.frameZoom());
+		float result = instance == null || !instance.isEnabled() ? fov : (float) (fov / instance.frameZoom());
+		worldFov = result;
+		return result;
+	}
+
+	private static float worldFov;
+
+	/**
+	 * Kosinus des halben Sichtkegels: Alles, was die Kamera in diesem Frame sieht, liegt höchstens
+	 * so weit neben der Blickrichtung (bis in die Bildecken, mit etwas Rand fürs Kamerawackeln).
+	 * Zum Weglassen von Dingen, die sicher nicht im Bild sind.
+	 */
+	public static float viewConeCos() {
+		Minecraft mc = Minecraft.getInstance();
+		float fov = worldFov <= 0f ? 170f : Math.min(worldFov, 170f);
+		double aspect = (double) mc.getWindow().getWidth() / Math.max(1, mc.getWindow().getHeight());
+		double tan = Math.tan(Math.toRadians(fov / 2.0)) * Math.sqrt(1.0 + aspect * aspect) * 1.15;
+		return (float) (1.0 / Math.sqrt(1.0 + tan * tan));
+	}
+
+	/** Wie stark gerade gezoomt wird (1 = gar nicht) – weit Entferntes erscheint so viel näher. */
+	public static double factor() {
+		return instance == null || !instance.isEnabled() ? 1.0 : Math.max(1.0, instance.currentZoom);
 	}
 
 	/** Für {@code MouseHandlerMixin}: Maus beim Zoomen langsamer, damit man nicht übers Ziel schwenkt. */

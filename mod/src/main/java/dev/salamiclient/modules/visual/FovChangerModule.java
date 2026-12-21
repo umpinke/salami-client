@@ -31,8 +31,14 @@ public final class FovChangerModule extends Module {
 		}
 		float base = Minecraft.getInstance().options.fov().get().floatValue();
 		float wanted = instance.fov.get().floatValue();
-		if (instance.staticFov.isOn() || base <= 0) {
+		if (base <= 0) {
 			return wanted;
+		}
+		if (instance.staticFov.isOn()) {
+			// Fest heißt: kein Zoomen durch Sprint, Speed oder Bogen. Das Fernrohr vergrößert über
+			// denselben Faktor und muss weiter gehen – sonst sieht man nur den Rahmen.
+			var player = Minecraft.getInstance().player;
+			return player != null && player.isScoping() ? wanted * Math.min(1f, fov / base) : wanted;
 		}
 		// Sprint-, Speed- und Unterwasser-Effekte bleiben anteilig erhalten
 		return wanted * (fov / base);

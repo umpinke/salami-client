@@ -1,5 +1,7 @@
 package dev.salamiclient.modules.visual;
 
+import java.util.ArrayList;
+import java.util.List;
 import dev.salamiclient.SalamiClient;
 import dev.salamiclient.module.Category;
 import dev.salamiclient.module.HudModule;
@@ -27,20 +29,42 @@ public final class ArmorHudModule extends HudModule {
 		return percent.isOn() ? 16 + 4 + mc().font.width("100%") : 16;
 	}
 
+	/** Was gerade angezeigt wird (einmal pro Tick gesammelt): leere Plätze bekommen keine Zeile. */
+	private final List<ItemStack> rows = new ArrayList<>();
+
+	@Override
+	public void onTick() {
+		rows.clear();
+		if (mainHand.isOn()) {
+			addRow(mc().player.getMainHandItem());
+		}
+		for (EquipmentSlot slot : SLOTS) {
+			addRow(mc().player.getItemBySlot(slot));
+		}
+	}
+
+	private void addRow(ItemStack stack) {
+		if (!stack.isEmpty()) {
+			rows.add(stack);
+		}
+	}
+
+	/** Ohne Rüstung und mit leerer Hand gibt es nichts zu zeigen – auch keinen leeren Kasten. */
+	@Override
+	public boolean hasContent() {
+		return !rows.isEmpty();
+	}
+
 	@Override
 	public int height() {
-		return ROW * (SLOTS.length + (mainHand.isOn() ? 1 : 0));
+		return ROW * Math.max(1, rows.size());
 	}
 
 	@Override
 	protected void render(GuiGraphics graphics, DeltaTracker delta) {
 		int y = 0;
-		if (mainHand.isOn()) {
-			drawRow(graphics, mc().player.getMainHandItem(), y);
-			y += ROW;
-		}
-		for (EquipmentSlot slot : SLOTS) {
-			drawRow(graphics, mc().player.getItemBySlot(slot), y);
+		for (ItemStack stack : rows) {
+			drawRow(graphics, stack, y);
 			y += ROW;
 		}
 	}

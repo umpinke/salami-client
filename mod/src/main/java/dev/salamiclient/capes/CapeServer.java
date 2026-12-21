@@ -198,6 +198,25 @@ final class CapeServer {
 		});
 	}
 
+	/** Streifen mit den Einzelbildern eines animierten Capes ({@link CapeAnimations}). */
+	CompletableFuture<byte[]> anim(String id) {
+		HttpRequest request = HttpRequest.newBuilder(base.resolve("v1/capes/anim/" + id + ".png")).timeout(TIMEOUT).GET().build();
+		return http.sendAsync(request, HttpResponse.BodyHandlers.ofInputStream()).thenApply(response -> {
+			try (InputStream in = response.body()) {
+				if (response.statusCode() != 200) {
+					throw new ServerException(response.statusCode(), "Animation nicht verfügbar");
+				}
+				byte[] data = in.readNBytes(CapeAnimations.MAX_STRIP_BYTES + 1);
+				if (data.length > CapeAnimations.MAX_STRIP_BYTES) {
+					throw new ServerException(413, "Animation zu groß");
+				}
+				return data;
+			} catch (IOException e) {
+				throw new java.io.UncheckedIOException(e);
+			}
+		});
+	}
+
 	/** Teilt das eigene Cape: anmelden (Mojang) und setzen. Läuft im Hintergrund. */
 	//? if >=26.3 {
 	/*CompletableFuture<Published> publish(User user, SessionService session, CapeShare share, @Nullable String hat, @Nullable JsonObject miniMe, @Nullable JsonObject buddy) {
@@ -266,7 +285,15 @@ final class CapeServer {
 	 * {@code capes}) – so kommt Neues ohne Update an.
 	 */
 	CompletableFuture<JsonObject> catalog(String kind) {
-		return send(HttpRequest.newBuilder(base.resolve("v1/" + kind + "/catalog")).timeout(TIMEOUT).GET().build());
+		String query = "";
+		if ("capes".equals(kind)) {
+			// Exklusive Capes zeigt der Server nur ihren Besitzern – dafür muss er wissen, wer fragt.
+			var user = net.minecraft.client.Minecraft.getInstance().getUser();
+			if (user != null && user.getProfileId() != null) {
+				query = "?uuid=" + user.getProfileId();
+			}
+		}
+		return send(HttpRequest.newBuilder(base.resolve("v1/" + kind + "/catalog" + query)).timeout(TIMEOUT).GET().build());
 	}
 
 	/** Spielt ein Emote für alle Mitspieler ab ({@code v1/emotes}); 401 = Token abgelaufen. */

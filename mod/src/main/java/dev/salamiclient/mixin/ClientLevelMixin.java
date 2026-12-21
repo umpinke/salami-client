@@ -20,6 +20,17 @@ public abstract class ClientLevelMixin {
 		}
 	}
 
+	/**
+	 * Seit 1.21.9 wirft jede Explosion zusätzlich eine Wolke aus Rauch und Staub. Die Partikel selbst
+	 * sind gewöhnlicher Rauch – ausblenden lässt sich die Wolke nur hier, wo die Explosion gemeldet wird.
+	 */
+	@Inject(method = "trackExplosionEffects", at = @At("HEAD"), cancellable = true)
+	private void salami$filterExplosionCloud(CallbackInfo ci) {
+		if (ParticlesModule.hides(ParticlesModule.Kind.EXPLOSIONS)) {
+			ci.cancel();
+		}
+	}
+
 	@Inject(method = "addBreakingBlockEffect", at = @At("HEAD"), cancellable = true)
 	private void salami$filterBreakingEffect(CallbackInfo ci) {
 		if (ParticlesModule.hides(ParticlesModule.Kind.BLOCK_BREAK)) {

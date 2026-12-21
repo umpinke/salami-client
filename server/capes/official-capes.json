@@ -6,6 +6,34 @@
         "en_us": "Monster (by ZockerBS)",
         "de_de": "Monster (von ZockerBS)"
       }
+    },
+    {
+      "id": "umpinke_question",
+      "names": {
+        "en_us": "Question Mark (Umpinke)",
+        "de_de": "Fragezeichen (Umpinke)"
+      },
+      "owners": [
+        "a1723f38-dbe0-4138-bc3e-5950fac96da2"
+      ],
+      "anim": {
+        "frames": 24,
+        "ms": 70
+      }
+    },
+    {
+      "id": "umpinke_question_elytra",
+      "names": {
+        "en_us": "Question Mark + Elytra",
+        "de_de": "Fragezeichen + Elytra"
+      },
+      "owners": [
+        "a1723f38-dbe0-4138-bc3e-5950fac96da2"
+      ],
+      "anim": {
+        "frames": 24,
+        "ms": 70
+      }
     }
   ]
 }

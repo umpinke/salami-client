@@ -91,13 +91,40 @@ public final class AutoReconnectModule extends Module {
 		return new ReconnectButton(lastServer, deadline);
 	}
 
-	/** Gründe, bei denen automatisches Neu-Verbinden nur schadet. */
-	static boolean refusesAutomatic(Component reason) {
-		if (reason != null && reason.getContents() instanceof TranslatableContents translatable) {
+	/** Wörter, an denen ein Rauswurf zu erkennen ist, wenn der Server eigenen Text schickt. */
+	private static final String[] REFUSED_WORDS = {
+		"kick", "gekickt", "rausgeworfen", "ban", "bann", "gebannt", "gesperrt", "whitelist", "white-list",
+		"blacklist", "gemutet", "tempban", "wartung", "maintenance", "anticheat", "anti-cheat", "cheat", "hack",
+	};
+
+	/**
+	 * Gründe, bei denen automatisches Neu-Verbinden nur schadet. Vanilla schickt dafür feste Schlüssel;
+	 * {@code /kick Spieler Grund}, Bann-Plugins und Proxys schicken freien Text – der wird nach
+	 * typischen Wörtern durchsucht. Den Knopf zum Neu-Verbinden von Hand gibt es weiterhin.
+	 */
+	public static boolean refusesAutomatic(Component reason) {
+		if (reason == null) {
+			return false;
+		}
+		if (reason.getContents() instanceof TranslatableContents translatable) {
 			String key = translatable.getKey();
-			return key.startsWith("multiplayer.disconnect.banned")
+			if (key.startsWith("multiplayer.disconnect.banned")
 				|| key.equals("multiplayer.disconnect.duplicate_login")
-				|| key.equals("multiplayer.disconnect.kicked");
+				|| key.equals("multiplayer.disconnect.not_whitelisted")
+				|| key.equals("multiplayer.disconnect.kicked")) {
+				return true;
+			}
+		}
+		String text = reason.getString().toLowerCase(java.util.Locale.ROOT);
+		for (String word : REFUSED_WORDS) {
+			int at = text.indexOf(word);
+			while (at >= 0) {
+				// als eigenes Wort oder Wortanfang („banned“, „Bannzeit“), nicht mitten im Wort („Urban“, „Verbindung“)
+				if (at == 0 || !Character.isLetter(text.charAt(at - 1))) {
+					return true;
+				}
+				at = text.indexOf(word, at + 1);
+			}
 		}
 		return false;
 	}

@@ -58,6 +58,10 @@ public final class HealthIndicatorsModule extends Module {
 		if (!(living instanceof Player) && !instance.mobs.isOn()) {
 			return name;
 		}
+		// Rüstungsständer sind keine Mobs: Server bauen daraus schwebende Texte, die kein Herz brauchen
+		if (living instanceof net.minecraft.world.entity.decoration.ArmorStand) {
+			return name;
+		}
 		return Component.empty().append(name).append(instance.suffix(living));
 	}
 

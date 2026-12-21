@@ -18,6 +18,7 @@ pub mod download_utils; // Central download utility for robust file downloads
 pub mod mod_cache_cleanup; // mod_cache keep-set + debounced startup orphan cleanup (trash)
 pub mod file_utils; // Utilities for file operations like reading archives
 pub mod export_utils;
+pub mod gpu_preference; // Salami: starke Grafikkarte für das Spiel wählen (Windows)
 pub mod hash_utils;
 pub mod capture_runtime;
 pub mod clip_library;

@@ -37,7 +37,7 @@ public final class MiniMeLayer extends RenderLayer<AvatarRenderState, PlayerMode
 
 	@Override
 	public void submit(PoseStack poseStack, SubmitNodeCollector collector, int light, AvatarRenderState state, float yRot, float xRot) {
-		if (state.isInvisible) {
+		if (state.isInvisible || BoxRender.tooFar(state.distanceToCameraSq, BoxRender.FAR_SMALL)) {
 			return;
 		}
 		Minecraft mc = Minecraft.getInstance();

@@ -319,6 +319,9 @@ public final class MusicModule extends HudModule {
 		if (module == null || !module.isEnabled() || mc.player == null || !(mc.screen instanceof ChatScreen)) {
 			return false;
 		}
+		if (module.hidesInChat()) {
+			return false; // bei offenem Chat nicht gezeichnet: unsichtbare Knöpfe schlucken keine Klicks
+		}
 		double[] mouse = mouse();
 		return module.click(mouse[0], mouse[1]);
 	}

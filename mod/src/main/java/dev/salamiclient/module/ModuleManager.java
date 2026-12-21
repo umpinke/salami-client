@@ -1,6 +1,7 @@
 package dev.salamiclient.module;
 
 import dev.salamiclient.SalamiClient;
+import dev.salamiclient.render.BoxRender;
 import dev.salamiclient.render.WorldContext;
 import dev.salamiclient.util.Chat;
 import com.mojang.blaze3d.platform.InputConstants;
@@ -176,6 +177,7 @@ public final class ModuleManager {
 	public void renderWorld(WorldContext context) {
 		long start = System.nanoTime();
 		renderWorldListeners(context);
+		BoxRender.flush(context);
 		worldNanos += System.nanoTime() - start;
 		worldFrames++;
 	}

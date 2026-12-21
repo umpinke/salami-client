@@ -10,6 +10,8 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { after, before, test } from "node:test";
 
+/** Schlüssel des App-Servers (Handy-App) */
+const APP_KEY = "test-app-submit-token-1234567890";
 /** Gnadenfrist bis „offline“, im Test kurz. */
 const GRACE_MS = 400;
 const PLAYERS = {
@@ -59,6 +61,7 @@ async function startServer(port, mojangPort) {
       HOST: "127.0.0.1",
       DATA_DIR: dataDir,
       ADMIN_TOKENS: "leo:test-admin-token-1234567890",
+      APP_SUBMIT_TOKEN: APP_KEY,
       MOJANG_SESSION_URL: `http://127.0.0.1:${mojangPort}`,
       RATE_PER_MINUTE: "1000",
       FRIENDS_RATE_PER_MINUTE: "10000",
@@ -142,9 +145,9 @@ async function player(name) {
 }
 
 /** Live-Verbindung wie salami-core: sammelt die Ereignisse, `next` wartet auf ein passendes. */
-async function openEvents(token) {
+async function openEvents(token, query = "") {
   const controller = new AbortController();
-  const response = await fetch(`${base}/v1/friends/events`, {
+  const response = await fetch(`${base}/v1/friends/events${query}`, {
     headers: token ? { Authorization: `Bearer ${token}` } : {},
     signal: controller.signal,
   });
@@ -726,4 +729,84 @@ test("Bilder und Clips überstehen einen Neustart; Entfernen löscht sie mit dem
   await pep.post("/v1/friends/remove", { uuid: sal.uuid });
   assert.equal((await download(pep, image.media.id)).status, 404);
   assert.equal(mediaFiles().length, 1, "nur das Bild von Brotzeit bleibt");
+});
+
+test("Handy-App: Anmeldung über den App-Server; ohne calls=1 liest sie nur mit, mit calls=1 ist man „am Handy“ erreichbar", async () => {
+  const appLogin = (uuid, name, key = APP_KEY) => call("POST", "/v1/app/friends/session", { uuid, name }, key);
+  const brotzeit = await player("Brotzeit");
+  const kaese = await player("Kaese");
+  await brotzeit.post("/v1/friends/request", { name: "Kaese" });
+  await kaese.post("/v1/friends/request", { name: "Brotzeit" });
+  assert.ok((await kaese.get("/v1/friends")).body.friends.some((f) => f.uuid === brotzeit.uuid));
+
+  assert.equal((await appLogin(kaese.uuid, "Kaese", "falscher-schluessel-0123456789")).status, 401);
+  assert.equal((await appLogin("kein-uuid", "Kaese")).status, 400);
+  const session = await appLogin(kaese.uuid, "Kaese");
+  assert.equal(session.status, 200);
+  assert.deepEqual({ uuid: session.body.uuid, name: session.body.name }, { uuid: kaese.uuid, name: "Kaese" });
+  const app = session.body.token;
+  assert.equal((await call("GET", "/v1/friends", undefined, app)).body.me.uuid, kaese.uuid);
+
+  const brotLive = await brotzeit.events();
+  await brotLive.next(ofType("ready"));
+  const appLive = await openEvents(app, "?client=app");
+  try {
+    await appLive.next(ofType("ready"));
+    // Die App sieht den Freund online, der Freund die App aber nicht
+    assert.equal((await call("GET", "/v1/friends", undefined, app)).body.friends.find((f) => f.uuid === brotzeit.uuid).online, true);
+    await sleep(150);
+    assert.equal(brotLive.events.some(presenceOf(kaese.uuid)), false, "App-Verbindung meldet niemanden online");
+    assert.equal((await brotzeit.get("/v1/friends")).body.friends.find((f) => f.uuid === kaese.uuid).online, false);
+
+    // Nachrichten in beide Richtungen, live
+    await brotzeit.post("/v1/friends/messages", { to: kaese.uuid, text: "Bist du am Handy?" });
+    assert.equal((await appLive.next(ofType("message"))).message.text, "Bist du am Handy?");
+    assert.equal((await call("POST", "/v1/friends/messages", { to: brotzeit.uuid, text: "Ja!" }, app)).status, 200);
+    assert.equal((await brotLive.next((e) => e.type === "message" && e.message.from === kaese.uuid)).message.text, "Ja!");
+    assert.equal((await appLive.next(ofType("message"))).message.text, "Ja!", "eigene Nachricht kommt auch in der App an");
+
+    // Geht der Freund offline, erfährt es die App
+    brotLive.close();
+    assert.equal((await appLive.next(presenceOf(brotzeit.uuid))).online, false);
+
+    // Mit calls=1 nimmt das Handy Anrufe an: Freunde sehen den Spieler online. Den Status "app" bekommt nur,
+    // wer ihn kennt (die App selbst oder ?app=1) – ältere Launcher sehen "launcher".
+    const brotOld = await brotzeit.events();
+    const brotNew = await openEvents(brotzeit.token, "?client=launcher&app=1");
+    await brotOld.next(ofType("ready"));
+    await brotNew.next(ofType("ready"));
+    const appCalls = await openEvents(app, "?client=app&calls=1");
+    try {
+      await appCalls.next(ofType("ready"));
+      const seenOld = await brotOld.next(presenceOf(kaese.uuid));
+      const seenNew = await brotNew.next(presenceOf(kaese.uuid));
+      assert.deepEqual({ online: seenOld.online, status: seenOld.status, callable: seenOld.callable }, { online: true, status: "launcher", callable: true });
+      assert.deepEqual({ online: seenNew.online, status: seenNew.status, callable: seenNew.callable }, { online: true, status: "app", callable: true });
+      const find = (r) => r.body.friends.find((f) => f.uuid === kaese.uuid).status;
+      assert.equal(find(await brotzeit.get("/v1/friends")), "launcher");
+      assert.equal(find(await brotzeit.get("/v1/friends?app=1")), "app");
+      // Startet am PC das Spiel, gilt das (im Spiel schlägt Handy)
+      const game = await kaese.events();
+      assert.equal((await brotNew.next(presenceOf(kaese.uuid))).status, "game");
+      game.close();
+      assert.equal((await brotNew.next(presenceOf(kaese.uuid))).status, "app");
+      // Das App-Token darf Anruf-Tickets holen
+      assert.equal((await call("POST", "/v1/friends/call/ticket", {}, app)).status, 200);
+    } finally {
+      appCalls.close();
+      // erst „nicht mehr anrufbar“, nach der Gnadenfrist offline
+      assert.equal((await brotNew.next((e) => presenceOf(kaese.uuid)(e) && !e.online, GRACE_MS + 2_000)).status, null);
+      brotOld.close();
+      brotNew.close();
+      await sleep(GRACE_MS + 300);
+    }
+
+    // Drei Handys pro Spieler: das vierte wirft das älteste raus, die Anmeldung am PC bleibt
+    for (let i = 0; i < 3; i++) assert.equal((await appLogin(kaese.uuid, "Kaese")).status, 200);
+    assert.deepEqual(await call("GET", "/v1/friends", undefined, app), NOT_LOGGED_IN);
+    assert.equal((await kaese.get("/v1/friends")).status, 200);
+  } finally {
+    brotLive.close();
+    appLive.close();
+  }
 });

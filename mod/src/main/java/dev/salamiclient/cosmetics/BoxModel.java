@@ -68,19 +68,28 @@ public final class BoxModel {
 	 */
 	public void emit(PoseStack.Pose pose, VertexConsumer buffer, boolean mirror, int light) {
 		float flip = mirror ? -1f : 1f;
+		// Läuft für jeden Träger in jedem Frame: die Matrix einmal auslesen, die Normale einmal je
+		// Fläche umrechnen und jede Ecke in einem Aufruf schreiben (der schnelle Weg des Puffers).
+		Matrix4f m = pose.pose();
+		float m00 = m.m00(), m01 = m.m01(), m02 = m.m02();
+		float m10 = m.m10(), m11 = m.m11(), m12 = m.m12();
+		float m20 = m.m20(), m21 = m.m21(), m22 = m.m22();
+		float m30 = m.m30(), m31 = m.m31(), m32 = m.m32();
+		Vector3f normal = new Vector3f();
 		for (int i = 0; i < colors.length; i++) {
 			int o = i * QUAD;
-			float nx = quads[o + 12] * flip;
-			float ny = quads[o + 13];
-			float nz = quads[o + 14];
+			pose.transformNormal(quads[o + 12] * flip, quads[o + 13], quads[o + 14], normal);
+			float nx = normal.x;
+			float ny = normal.y;
+			float nz = normal.z;
+			int color = colors[i];
 			for (int corner = 0; corner < 4; corner++) {
 				int c = o + corner * 3;
-				buffer.addVertex(pose, quads[c] * flip, quads[c + 1], quads[c + 2])
-					.setColor(colors[i])
-					.setUv(0.5f, 0.5f)
-					.setOverlay(OverlayTexture.NO_OVERLAY)
-					.setLight(light)
-					.setNormal(pose, nx, ny, nz);
+				float x = quads[c] * flip;
+				float y = quads[c + 1];
+				float z = quads[c + 2];
+				buffer.addVertex(m00 * x + m10 * y + m20 * z + m30, m01 * x + m11 * y + m21 * z + m31, m02 * x + m12 * y + m22 * z + m32,
+					color, 0.5f, 0.5f, OverlayTexture.NO_OVERLAY, light, nx, ny, nz);
 			}
 		}
 	}

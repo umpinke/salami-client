@@ -30,7 +30,7 @@ public final class EmotePropLayer extends RenderLayer<AvatarRenderState, PlayerM
 
 	@Override
 	public void submit(PoseStack poseStack, SubmitNodeCollector collector, int light, AvatarRenderState state, float yRot, float xRot) {
-		if (state.isInvisible || !Emotes.anyPlaying()) {
+		if (state.isInvisible || !Emotes.anyPlaying() || BoxRender.tooFar(state.distanceToCameraSq, BoxRender.FAR_SMALL)) {
 			return;
 		}
 		Minecraft mc = Minecraft.getInstance();

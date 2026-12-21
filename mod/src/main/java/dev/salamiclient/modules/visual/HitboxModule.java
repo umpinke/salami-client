@@ -20,12 +20,17 @@ public final class HitboxModule extends Module {
 	private final BoolSetting lookLine = add(new BoolSetting("look_line", true));
 	private final ColorSetting lookColor = add(new ColorSetting("look_color", 0xFF0000FF));
 
-	/** Ob wir die Anzeige eingeschaltet haben (dann schalten wir sie beim Ausschalten wieder aus). */
-	private boolean turnedOn;
+	/**
+	 * Ob wir die Anzeige eingeschaltet haben (dann schalten wir sie beim Ausschalten wieder aus).
+	 * Gespeichert: Minecraft schreibt den Debug-Eintrag sofort auf die Platte, nach einem Neustart
+	 * wüsste das Modul sonst nicht mehr, dass er von ihm stammt, und die Hitboxen blieben an.
+	 */
+	private final BoolSetting turnedOn = add(new BoolSetting("turned_on", false));
 
 	public HitboxModule() {
 		super("hitbox", Category.VISUAL);
 		instance = this;
+		turnedOn.hide();
 		eyeColor.showIf(eyeLine::isOn);
 		lookColor.showIf(lookLine::isOn);
 	}
@@ -56,28 +61,23 @@ public final class HitboxModule extends Module {
 	}
 
 	@Override
-	protected void onEnable() {
-		turnedOn = false;
-	}
-
-	@Override
 	public void onTick() {
 		boolean allowed = !mc().player.isReducedDebugInfo();
 		boolean shown = mc().debugEntries.isCurrentlyEnabled(DebugScreenEntries.ENTITY_HITBOXES);
 		if (allowed && !shown) {
 			mc().debugEntries.toggleStatus(DebugScreenEntries.ENTITY_HITBOXES);
-			turnedOn = true;
-		} else if (!allowed && shown && turnedOn) {
+			turnedOn.set(true);
+		} else if (!allowed && shown && turnedOn.isOn()) {
 			mc().debugEntries.toggleStatus(DebugScreenEntries.ENTITY_HITBOXES);
-			turnedOn = false;
+			turnedOn.set(false);
 		}
 	}
 
 	@Override
 	protected void onDisable() {
-		if (turnedOn && mc().debugEntries.isCurrentlyEnabled(DebugScreenEntries.ENTITY_HITBOXES)) {
+		if (turnedOn.isOn() && mc().debugEntries.isCurrentlyEnabled(DebugScreenEntries.ENTITY_HITBOXES)) {
 			mc().debugEntries.toggleStatus(DebugScreenEntries.ENTITY_HITBOXES);
 		}
-		turnedOn = false;
+		turnedOn.set(false);
 	}
 }

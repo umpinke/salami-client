@@ -43,7 +43,7 @@ public final class Emotes {
 	/** Weiches Ein- und Ausblenden. */
 	private static final float BLEND_IN_S = 0.18f;
 	private static final long BLEND_OUT_MS = 220L;
-	/** So weit (Blöcke, waagerecht) darf sich ein anderer Spieler bewegen, ohne dass sein Emote endet. */
+	/** So weit (Blöcke, waagerecht oder nach oben) darf sich ein anderer Spieler bewegen, ohne dass sein Emote endet. */
 	private static final double REMOTE_MOVE = 0.3;
 
 	/** Ein laufendes Emote; {@code stopAt} = Beginn des Ausblendens oder -1. */
@@ -131,6 +131,10 @@ public final class Emotes {
 		}
 		if (module == null || !module.isEnabled() || !module.showsOthers()
 			|| (mc.player != null && mc.player.getUUID().equals(player))) {
+			return;
+		}
+		// Der Server meldet Emotes aller Spieler weltweit; nur wer hier in der Welt steht, zählt
+		if (mc.level == null || mc.level.getPlayerByUUID(player) == null) {
 			return;
 		}
 		others.put(player, new Playing(emote, System.currentTimeMillis()));
@@ -245,7 +249,8 @@ public final class Emotes {
 				Vec3 position = player.position();
 				if (other.origin == null) {
 					other.origin = position;
-				} else if (position.subtract(other.origin).horizontalDistance() > REMOTE_MOVE) {
+				}
+				if (cancelled(player, other.origin)) {
 					other.stop(now);
 				}
 			}
@@ -253,6 +258,21 @@ public final class Emotes {
 				effects(mc, player, other, now);
 			}
 		}
+	}
+
+	/**
+	 * Hat der andere Spieler sein Emote abgebrochen? Der Abbruch selbst wird nicht übertragen – man sieht ihn
+	 * aber an dem, was ihn auslöst: laufen, springen, schleichen, schlagen, etwas benutzen, getroffen werden.
+	 * Ein Schlag zählt nur frisch (er kann beim Start des Emotes noch vom Schlag davor ausschwingen).
+	 */
+	public static boolean cancelled(Player player, Vec3 origin) {
+		Vec3 moved = player.position().subtract(origin);
+		//? if >=26.3 {
+		/*boolean freshSwing = player.isSwinging() && player.getSwingAnimation(1f) <= 0.34f;
+		*///?} else
+		boolean freshSwing = player.swinging && player.swingTime <= 1;
+		return moved.horizontalDistance() > REMOTE_MOVE || moved.y > REMOTE_MOVE
+			|| player.isCrouching() || player.isUsingItem() || player.hurtTime > 0 || freshSwing;
 	}
 
 	private static boolean movementInput(Options options) {

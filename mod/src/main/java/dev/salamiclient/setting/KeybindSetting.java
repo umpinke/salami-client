@@ -44,17 +44,43 @@ public final class KeybindSetting extends Setting<Integer> {
 		return Keys.isValid(raw) ? raw : NONE;
 	}
 
+	/**
+	 * Gespeichert wird der Name der Taste („key.keyboard.k“) und nicht ihre Nummer: die Nummern sind bis
+	 * 26.2 GLFW-Codes und ab 26.3 SDL-Scancodes. Mit Nummern läge eine Taste nach dem Wechsel der
+	 * Minecraft-Version (oder über ein Profil für alle Versionen) plötzlich auf einer anderen.
+	 */
 	@Override
 	public JsonElement toJson() {
-		return new JsonPrimitive(get());
+		if (!isBound()) {
+			return new JsonPrimitive(UNBOUND);
+		}
+		return new JsonPrimitive(InputConstants.Type.KEYSYM.getOrCreate(get()).getName());
 	}
+
+	private static final String UNBOUND = "none";
 
 	@Override
 	public void fromJson(JsonElement json) {
-		if (json != null && json.isJsonPrimitive() && json.getAsJsonPrimitive().isNumber()) {
+		if (json == null || !json.isJsonPrimitive()) {
+			return;
+		}
+		if (json.getAsJsonPrimitive().isNumber()) {
+			// alte Dateien: die Nummer, wie sie die Version kannte, die sie geschrieben hat
 			double raw = json.getAsDouble();
 			// Kommazahlen/NaN -> keine Taste; zu große Werte landen über sanitize() ebenfalls bei NONE
 			set(raw == Math.rint(raw) ? (int) raw : NONE);
+			return;
+		}
+		String name = json.getAsString();
+		if (name.equals(UNBOUND)) {
+			set(NONE);
+			return;
+		}
+		try {
+			InputConstants.Key key = InputConstants.getKey(name);
+			set(key.getType() == InputConstants.Type.KEYSYM ? key.getValue() : NONE);
+		} catch (RuntimeException unknown) {
+			// unbekannter Name: Standard behalten
 		}
 	}
 }

@@ -103,6 +103,11 @@ public abstract class HudModule extends Module {
 		hideInChat.appearance();
 	}
 
+	/** Bei offenem Chat ausblenden? */
+	public final boolean hidesInChat() {
+		return hideInChat.isOn();
+	}
+
 	/** Bei offener F3-Anzeige ausblenden? (Vor dem Update immer.) */
 	public final boolean hidesInF3() {
 		return hideInF3.isOn();

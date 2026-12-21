@@ -50,6 +50,8 @@ public final class RemoteCatalog<T> {
 	private boolean fetching;
 	private long nextFetchAt;
 	private long lastFetchAt;
+	/** Bekommt jede Antwort des Servers im Ganzen – für Angaben neben der Liste. */
+	private @Nullable java.util.function.Consumer<JsonObject> rootListener;
 
 	/**
 	 * @param kind       Name beim Server und Schlüssel der Liste im JSON ({@code emotes}, {@code hats}, {@code capes})
@@ -68,6 +70,12 @@ public final class RemoteCatalog<T> {
 		this.mayBeEmpty = mayBeEmpty;
 		this.parser = parser;
 		this.idOf = idOf;
+	}
+
+	/** Jede Antwort des Servers zusätzlich im Ganzen weitergeben (Angaben neben der Liste, z. B. {@code anims}). */
+	public RemoteCatalog<T> onRoot(java.util.function.Consumer<JsonObject> listener) {
+		rootListener = listener;
+		return this;
 	}
 
 	/** Alle Einträge in Anzeige-Reihenfolge: die vom Server, sonst die mitgelieferten. */
@@ -152,6 +160,9 @@ public final class RemoteCatalog<T> {
 	 * bleiben die bisherigen Einträge; dasselbe gilt für einen leeren, wenn leer hier nicht vorkommt.
 	 */
 	public boolean applyRemote(JsonObject root) {
+		if (rootListener != null) {
+			rootListener.accept(root);
+		}
 		JsonElement rawVersion = root.get("version");
 		String version = rawVersion != null && rawVersion.isJsonPrimitive() ? rawVersion.getAsString() : null;
 		if (version != null && version.equals(remoteVersion) && remote != null) {

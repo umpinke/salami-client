@@ -9,7 +9,7 @@ import java.util.Locale;
 /** Erkennt aus einem eingefügten Link den Dienst und die Playlist. Reine Logik ohne Netz. */
 public final class MusicLinks {
 	/** Alle Dienste, deren Links der Import versteht. */
-	public static final List<PlaylistSource> SOURCES = List.of(new DeezerSource(), new SpotifySource());
+	public static final List<PlaylistSource> SOURCES = List.of(new DeezerSource(), new SpotifySource(), new LinerSource());
 
 	private MusicLinks() {}
 

@@ -92,6 +92,9 @@ public final class BuddyFollowers {
 			double x = f.prevX + (f.x - f.prevX) * partial;
 			double y = f.prevY + (f.y - f.prevY) * partial;
 			double z = f.prevZ + (f.z - f.prevZ) * partial;
+			if (BoxRender.tooFar(cam.distanceToSqr(x, y, z), BoxRender.FAR_SMALL)) {
+				continue;
+			}
 			float yaw = f.prevYaw + (((f.yaw - f.prevYaw) % 360f + 540f) % 360f - 180f) * partial;
 			// alle Größen zwischen zwei Ticks überblenden – sonst springen Höhe und Wackeln 20-mal pro Sekunde
 			float amount = f.amount(partial);

@@ -41,7 +41,7 @@ public final class HatLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
 
 	@Override
 	public void submit(PoseStack poseStack, SubmitNodeCollector collector, int light, AvatarRenderState state, float yRot, float xRot) {
-		if (state.isInvisible) {
+		if (state.isInvisible || BoxRender.tooFar(state.distanceToCameraSq, BoxRender.FAR_HAT)) {
 			return;
 		}
 		Hat hat = HatsModule.hatOf(state.id);

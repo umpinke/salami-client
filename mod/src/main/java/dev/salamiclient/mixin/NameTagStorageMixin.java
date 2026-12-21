@@ -33,6 +33,11 @@ public abstract class NameTagStorageMixin {
 		double distanceSq = pose.m30() * pose.m30() + pose.m31() * pose.m31() + pose.m32() * pose.m32();
 		float factor = NameTagsModule.scale(distanceSq);
 		original.call(poseStack, x * factor, y * factor, z * factor);
+		// Die Unterkante bleibt, wo sie war: das Schild wächst nach oben und nicht in den Kopf hinein
+		// (eine Zeile ist 9 Pixel hoch, der Anker liegt an ihrer Oberkante).
+		if (factor != 1F) {
+			poseStack.translate(0F, -9F * (factor - 1F) / factor, 0F);
+		}
 	}
 }
 *///?} else {
@@ -50,6 +55,11 @@ public abstract class NameTagStorageMixin {
 		@Local(argsOnly = true) double distanceSq) {
 		float factor = NameTagsModule.scale(distanceSq);
 		original.call(poseStack, x * factor, y * factor, z * factor);
+		// Die Unterkante bleibt, wo sie war: das Schild wächst nach oben und nicht in den Kopf hinein
+		// (eine Zeile ist 9 Pixel hoch, der Anker liegt an ihrer Oberkante).
+		if (factor != 1F) {
+			poseStack.translate(0F, -9F * (factor - 1F) / factor, 0F);
+		}
 	}
 }
 //?}

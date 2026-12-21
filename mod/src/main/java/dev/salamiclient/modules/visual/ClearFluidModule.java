@@ -17,18 +17,24 @@ import net.minecraft.world.level.material.FogType;
  * steckt in den Texturen (so gilt sie auch mit Sodium); Änderungen laden sie neu, siehe {@link OverlayModule#tick()}.
  */
 public abstract class ClearFluidModule extends Module {
-	/** Dunst in Prozent auf {@link #HAZE_DISTANCE} Blöcke; 0 = gar kein Nebel. */
+	/** Dunst in Prozent auf {@link #hazeDistance} Blöcke; 0 = gar kein Nebel. */
 	private final NumberSetting fog = add(new NumberSetting("fog", 15, 0, 50, 5));
 	/** Deckkraft von außen in Prozent; 100 = wie in Minecraft. */
 	private final NumberSetting opacity;
 	private final String texture;
 
-	private static final float HAZE_DISTANCE = 16.0F;
+	/**
+	 * Sichtweite bei 100 % Dunst. Der Regler darf nie dichter machen als Minecraft selbst – deshalb muss sein
+	 * oberes Ende (50 %) bei Minecrafts eigener Sichtweite liegen, sonst tut der obere Teil des Reglers nichts:
+	 * Wasser 96 Blöcke (also 48), Lava höchstens ein paar Blöcke (da reichen 16).
+	 */
+	private final float hazeDistance;
 	private static final float FAR = 1.0e6F;
 
-	private ClearFluidModule(String id, String texture, double opacity) {
+	private ClearFluidModule(String id, String texture, double opacity, float hazeDistance) {
 		super(id, Category.VISUAL);
 		this.texture = texture;
+		this.hazeDistance = hazeDistance;
 		this.opacity = add(new NumberSetting("opacity", opacity, 10, 100, 5));
 	}
 
@@ -38,7 +44,7 @@ public abstract class ClearFluidModule extends Module {
 		private final BoolSetting overlay = add(new BoolSetting("overlay", true));
 
 		public Water() {
-			super("clear_water", "block/water_", 40);
+			super("clear_water", "block/water_", 40, 48.0F);
 			instance = this;
 		}
 
@@ -54,7 +60,7 @@ public abstract class ClearFluidModule extends Module {
 		private final BoolSetting fire = add(new BoolSetting("fire", true));
 
 		public Lava() {
-			super("clear_lava", "block/lava_", 50);
+			super("clear_lava", "block/lava_", 50, 16.0F);
 			instance = this;
 		}
 
@@ -81,10 +87,15 @@ public abstract class ClearFluidModule extends Module {
 			return;
 		}
 		float haze = m.fog.get().floatValue() / 100.0F;
-		// nie dichter als in Minecraft
-		float end = haze <= 0.0F ? FAR : Math.max(HAZE_DISTANCE / haze, fog.environmentalEnd);
 		fog.environmentalStart = haze <= 0.0F ? FAR : 0.0F;
-		fog.environmentalEnd = end;
+		fog.environmentalEnd = m.fogEnd(fog.environmentalEnd);
+	}
+
+	/** Für Gametests: Sichtweite (Blöcke) in dieser Flüssigkeit bei der eingestellten Dunst-Stärke, wenn Minecraft {@code vanillaEnd} hätte. */
+	public float fogEnd(float vanillaEnd) {
+		float haze = fog.get().floatValue() / 100.0F;
+		// nie dichter als in Minecraft
+		return haze <= 0.0F ? FAR : Math.max(hazeDistance / haze, vanillaEnd);
 	}
 
 	/** Stand der Texturen: ändert er sich, müssen sie neu geladen werden (0 = wie in Minecraft). */

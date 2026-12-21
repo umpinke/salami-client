@@ -125,6 +125,7 @@ const launcherConfig = {
   custom_game_directory: null,
   use_browser_based_login: false,
   cache_natives_extraction: true,
+  prefer_high_performance_gpu: true,
   last_played_profile: sampleProfiles[1].id,
   clips: { enabled: new URLSearchParams(location.search).get("clips") === "on" },
   log_level: "info",

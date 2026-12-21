@@ -73,6 +73,20 @@ export function AdvancedTab() {
             size="md"
           />
         </SettingRow>
+        <SettingRow
+          label={t("settings.prefer_gpu")}
+          help={t("settings.help.settings.prefer_gpu")}
+          description={t("settings.prefer_gpu.tooltip")}
+          searchKeywords={kw("settings.prefer_gpu", "gpu", "grafikkarte", "graphics", "fps", "laptop", "nvidia", "amd", "performance", "leistung")}
+          disabled={saving}
+        >
+          <ToggleSwitch
+            checked={tempConfig?.prefer_high_performance_gpu ?? true}
+            onChange={(checked) => tempConfig && setTempConfig({ ...tempConfig, prefer_high_performance_gpu: checked })}
+            disabled={saving}
+            size="md"
+          />
+        </SettingRow>
       </SettingsSection>
 
       <SettingsSection
