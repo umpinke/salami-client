@@ -1,6 +1,7 @@
 package dev.salamiclient.modules.visual;
 
 import dev.salamiclient.SalamiClient;
+import dev.salamiclient.capes.Rewards;
 import dev.salamiclient.capes.SharedCapes;
 import dev.salamiclient.cosmetics.BuddyCatalog;
 import dev.salamiclient.cosmetics.BuddyFollowers;
@@ -67,6 +68,12 @@ public final class BuddyModule extends Module implements WorldRenderListener {
 		return BuddyCatalog.get(buddy.get());
 	}
 
+	/** Was der Spieler davon wirklich dabeihat: nur, was er (schon) verdient hat – siehe {@link HatsModule#worn}. */
+	public @Nullable Hat worn() {
+		Hat selected = selected();
+		return selected != null && Rewards.has(selected.reward()) ? selected : null;
+	}
+
 	/** Name des gewählten Buddys oder leer. */
 	public String selectedId() {
 		return buddy.get().toLowerCase(java.util.Locale.ROOT);
@@ -105,14 +112,14 @@ public final class BuddyModule extends Module implements WorldRenderListener {
 		return true;
 	}
 
-	/** Eigener Buddy oder {@code null}. */
+	/** Eigener Buddy oder {@code null} (keiner, oder noch nicht verdient). */
 	public static @Nullable Wish own() {
 		BuddyModule module = instance;
 		if (module == null || !module.isEnabled()) {
 			return null;
 		}
-		Hat selected = module.selected();
-		return selected == null ? null : new Wish(selected, module.place.get());
+		Hat worn = module.worn();
+		return worn == null ? null : new Wish(worn, module.place.get());
 	}
 
 	/** Buddy eines Spielers: deiner nach deiner Auswahl, andere laut Cape-Server. Nur im Render-/Client-Thread. */

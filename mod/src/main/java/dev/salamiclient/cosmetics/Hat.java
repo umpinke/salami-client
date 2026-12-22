@@ -3,6 +3,7 @@ package dev.salamiclient.cosmetics;
 import com.google.gson.JsonObject;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.Map;
 
@@ -32,9 +33,10 @@ public final class Hat {
 	private final float bob;
 	private final float sway;
 	private final BoxModel model;
+	private final @Nullable String reward;
 
 	private Hat(String id, Map<String, String> names, Anchor anchor, float scale, boolean glow, float bob, float sway,
-			BoxModel model) {
+			BoxModel model, @Nullable String reward) {
 		this.id = id;
 		this.names = names;
 		this.anchor = anchor;
@@ -43,11 +45,17 @@ public final class Hat {
 		this.bob = bob;
 		this.sway = sway;
 		this.model = model;
+		this.reward = reward;
 	}
 
 	/** Name für Server und Auswahl ({@code top_hat}). */
 	public String id() {
 		return id;
+	}
+
+	/** Belohnung (aus einem Bundle), die der Hut oder Buddy braucht ({@code japan_kabuto}), sonst {@code null}. */
+	public @Nullable String reward() {
+		return reward;
 	}
 
 	public Anchor anchor() {
@@ -119,6 +127,7 @@ public final class Hat {
 		boolean glow = json.has("glow") && json.get("glow").isJsonPrimitive() && json.get("glow").getAsBoolean();
 		float bob = json.has("bob") ? CatalogEntry.number(json.get("bob"), 0f, 4f, id + ": bob") : 0f;
 		float sway = json.has("sway") ? (float) Math.toRadians(CatalogEntry.number(json.get("sway"), 0f, 45f, id + ": sway")) : 0f;
-		return new Hat(id, names, anchor, scale, glow, bob, sway, BoxModel.parseEntry(json, id));
+		return new Hat(id, names, anchor, scale, glow, bob, sway, BoxModel.parseEntry(json, id),
+			CatalogEntry.reward(json, id));
 	}
 }

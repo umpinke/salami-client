@@ -490,7 +490,8 @@ public final class SharedCapes {
 		if (wanted == null || publishing) {
 			return;
 		}
-		// Hut, Gürtel und Mini Me (Cosmetics) werden mit dem Cape geteilt; der Schlüssel umfasst alles
+		// Hut, Gürtel und Mini Me (Cosmetics) werden mit dem Cape geteilt; der Schlüssel umfasst alles.
+		// Nicht verdiente Teile fehlen darin – nach dem Abholen ändert sich der Schlüssel, und es wird neu geteilt
 		String hat = HatsModule.sharedHat();
 		String belt = BeltsModule.sharedBelt();
 		MiniMeModule.Wish mini = MiniMeModule.own();
@@ -506,6 +507,9 @@ public final class SharedCapes {
 			buddy = new JsonObject();
 			buddy.addProperty("id", pal.buddy().id());
 			buddy.addProperty("place", pal.place().name().toLowerCase(java.util.Locale.ROOT));
+		}
+		if (Rewards.waiting()) {
+			return; // gleich steht fest, ob ein Teil mit Belohnung dabei ist – nicht erst ohne es melden
 		}
 		JsonObject sharedBuddy = buddy;
 		String key = wanted.key() + "|hat:" + hat + "|belt:" + belt + "|minime:" + miniMe + "|buddy:" + buddy;

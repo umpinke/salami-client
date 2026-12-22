@@ -2,6 +2,7 @@ package dev.salamiclient.emotes;
 
 import dev.salamiclient.capes.EmoteSync;
 import dev.salamiclient.capes.Rewards;
+import dev.salamiclient.cosmetics.BundleCatalog;
 import dev.salamiclient.modules.social.EmotesModule;
 import dev.salamiclient.util.Chat;
 //? if >=1.21.11 {
@@ -14,6 +15,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.Options;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
@@ -98,9 +100,9 @@ public final class Emotes {
 			return;
 		}
 		if (!Rewards.has(emote.reward())) {
-			// Special-Quest-Emote: erst nach dem Abholen der Quest
+			// Emote aus Special Quest oder Bundle: erst nach dem Abholen
 			Rewards.refresh(true);
-			Chat.warn("salami.emotes.locked", emote.displayName());
+			Chat.warn(Component.literal(emote.displayName() + ": ").append(BundleCatalog.lockedHint(emote.reward())));
 			return;
 		}
 		own = new Playing(emote, System.currentTimeMillis());

@@ -313,7 +313,7 @@ final class CapeServer {
 	 * Verbindung, {@code onEnd} ihr Ende ({@code null} = mit {@link EventStream#close()} beendet).
 	 * Emotes anderer Spieler kommen auf derselben Verbindung an {@code onEmote} (Spieler, Emote-Name);
 	 * {@code onCatalog} meldet, dass sich ein Katalog auf dem Server geändert hat ({@code emotes},
-	 * {@code hats}, {@code belts}, {@code capes} oder {@code null}, wenn der Server es nicht sagt).
+	 * {@code hats}, {@code belts}, {@code bundles}, {@code capes} oder {@code null}, wenn der Server es nicht sagt).
 	 * Alle Rückrufe kommen aus einem Hintergrund-Thread.
 	 */
 	void events(EventStream stream, BiConsumer<UUID, @Nullable Remote> onEvent, BiConsumer<UUID, String> onEmote,
@@ -363,7 +363,7 @@ final class CapeServer {
 			Consumer<@Nullable String> onCatalog) {
 		try {
 			JsonObject json = JsonParser.parseString(data).getAsJsonObject();
-			// Katalog geändert: {"catalog":"<version>","kind":"emotes"|"hats"|"belts"|"capes"}
+			// Katalog geändert: {"catalog":"<version>","kind":"emotes"|"hats"|"belts"|"bundles"|"capes"}
 			if (json.has("catalog")) {
 				onCatalog.accept(string(json, "kind"));
 				return;

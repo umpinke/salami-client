@@ -60,6 +60,21 @@ public final class CatalogEntry {
 		return name != null ? name : id;
 	}
 
+	/**
+	 * Belohnung, ohne die der Spieler den Eintrag nicht benutzen darf ({@code "reward": "japan_kabuto"}, siehe
+	 * {@link dev.salamiclient.capes.Rewards}), oder {@code null}: für alle frei.
+	 */
+	public static @Nullable String reward(JsonObject json, String id) {
+		if (!json.has("reward")) {
+			return null;
+		}
+		String reward = string(json, "reward");
+		if (reward == null || !ID.matcher(reward).matches()) {
+			throw new IllegalArgumentException(id + ": reward ungültig");
+		}
+		return reward;
+	}
+
 	public static @Nullable String string(JsonObject json, String key) {
 		JsonElement value = json.get(key);
 		return value != null && value.isJsonPrimitive() && value.getAsJsonPrimitive().isString() ? value.getAsString() : null;

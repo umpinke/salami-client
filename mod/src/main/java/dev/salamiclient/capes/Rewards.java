@@ -14,13 +14,14 @@ import java.util.UUID;
 import java.util.regex.Pattern;
 
 /**
- * Belohnungen aus Special Quests (z. B. die Weihnachts-Quest in der Salami-App): Manche
- * mitgelieferten Capes und Emotes gibt es erst, wenn der Spieler die Quest abgeholt hat. Der
- * Cape-Server weiß, was freigeschaltet ist ({@code GET /v1/rewards}), und lehnt Gesperrtes ab;
- * hier fragt das Spiel nach, damit es Gesperrtes gar nicht erst trägt oder abspielt.
+ * Belohnungen aus Special Quests (z. B. die Weihnachts-Quest in der Salami-App) und Bundles
+ * ({@link dev.salamiclient.cosmetics.BundleCatalog}): Manche Capes, Emotes, Hüte, Gürtel und Buddys gibt
+ * es erst, wenn der Spieler sie im Launcher oder in der App abgeholt hat. Der Cape-Server weiß, was
+ * freigeschaltet ist ({@code GET /v1/rewards}), und lehnt Gesperrtes ab; hier fragt das Spiel nach, damit
+ * es Gesperrtes gar nicht erst trägt oder abspielt.
  *
- * <p>Solange die Antwort fehlt (offline, Start ohne Launcher), gilt alles mit Belohnung als
- * gesperrt. Alles auf dem Client-Thread.
+ * <p>Solange die Antwort fehlt (offline, Start ohne Launcher), gilt alles mit Belohnung als gesperrt – die
+ * Auswahl des Spielers bleibt dabei stehen und gilt, sobald die Antwort da ist. Alles auf dem Client-Thread.
  */
 public final class Rewards {
 	/** Capes mit Belohnung, falls der Server (noch) nichts gemeldet hat. Wie {@code BUILTIN_REWARDS} im Cape-Server. */
@@ -31,7 +32,10 @@ public final class Rewards {
 
 	private static final Set<String> owned = new HashSet<>();
 	private static final Map<String, String> capes = new HashMap<>(DEFAULT_CAPES);
+	/** Konto, zu dem {@link #owned} gehört. */
 	private static @Nullable UUID loadedFor;
+	/** Konto der letzten Anfrage – auch einer gescheiterten, sonst fragte ein gesperrter Hut jedes Bild neu. */
+	private static @Nullable UUID askedFor;
 	private static long fetchedAt;
 	private static boolean loading;
 	private static int revision;
@@ -49,13 +53,27 @@ public final class Rewards {
 		return has(capes.get(name));
 	}
 
-	/** Ist die Belohnung freigeschaltet? {@code null} (keine nötig) → immer. */
+	/**
+	 * Ist die Belohnung freigeschaltet? {@code null} (keine nötig) → immer. Darf jedes Bild gefragt werden:
+	 * Beim Server fragt das Spiel nur nach, solange sie fehlt, und höchstens einmal pro Minute.
+	 */
 	public static boolean has(@Nullable String reward) {
 		if (reward == null || unlockedForTests) {
 			return true;
 		}
-		refresh(false);
-		return owned.contains(reward);
+		if (!owned(reward)) {
+			refresh(false);
+		}
+		return owned(reward);
+	}
+
+	private static boolean owned(String reward) {
+		return owned.contains(reward) && Minecraft.getInstance().getUser().getProfileId().equals(loadedFor);
+	}
+
+	/** Die erste Antwort steht noch aus: gleich kann sich ändern, was der Spieler tragen darf. */
+	static boolean waiting() {
+		return loading && loadedFor == null;
 	}
 
 	/** Nur für Gametests: alle Belohnungen gelten als abgeholt (der Testspieler hat keine). */
@@ -76,17 +94,20 @@ public final class Rewards {
 		Minecraft mc = Minecraft.getInstance();
 		UUID player = mc.getUser().getProfileId();
 		long now = System.currentTimeMillis();
-		if (player == null || loading || (!force && player.equals(loadedFor) && now - fetchedAt < REFRESH_MS)) {
+		if (player == null || loading || (!force && player.equals(askedFor) && now - fetchedAt < REFRESH_MS)) {
 			return;
 		}
 		CapeServer server = SharedCapes.currentServer();
 		if (server == null) {
 			return;
 		}
-		if (!player.equals(loadedFor)) {
+		if (loadedFor != null && !player.equals(loadedFor)) {
 			owned.clear(); // anderes Konto
+			loadedFor = null;
+			revision++;
 		}
 		loading = true;
+		askedFor = player;
 		fetchedAt = now;
 		server.rewards(player).whenComplete((json, error) -> mc.execute(() -> {
 			loading = false;

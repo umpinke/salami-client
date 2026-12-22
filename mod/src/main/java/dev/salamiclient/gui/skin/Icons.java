@@ -151,6 +151,14 @@ public final class Icons {
 		}
 	}
 
+	/** Schloss (7 × 9) – noch nicht verdient. */
+	public static void lock(GuiGraphics g, int x, int y, int color) {
+		g.fill(x + 2, y, x + 5, y + 1, color);
+		g.fill(x + 1, y + 1, x + 2, y + 4, color);
+		g.fill(x + 5, y + 1, x + 6, y + 4, color);
+		g.fill(x, y + 4, x + 7, y + 9, color);
+	}
+
 	/** Päckchen (7 × 7) – mitgelieferte Mod ohne An/Aus. */
 	public static void parcel(GuiGraphics g, int x, int y, int color) {
 		outline(g, x, y + 1, 7, 6, color);

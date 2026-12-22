@@ -4,14 +4,18 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.authlib.GameProfile;
 import com.mojang.blaze3d.platform.NativeImage;
+import com.sun.net.httpserver.HttpServer;
 import dev.salamiclient.SalamiClient;
 import dev.salamiclient.capes.CapeLibrary;
 import dev.salamiclient.capes.OfficialCapes;
+import dev.salamiclient.capes.Rewards;
 import dev.salamiclient.cosmetics.Belt;
 import dev.salamiclient.cosmetics.BeltCatalog;
 import dev.salamiclient.cosmetics.BoxModel;
 import dev.salamiclient.cosmetics.BuddyCatalog;
 import dev.salamiclient.cosmetics.BuddyFollowers;
+import dev.salamiclient.cosmetics.BundleCatalog;
+import dev.salamiclient.cosmetics.Catalogs;
 import dev.salamiclient.cosmetics.Hat;
 import dev.salamiclient.cosmetics.HatCatalog;
 import dev.salamiclient.emotes.Emote;
@@ -34,11 +38,18 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.RemotePlayer;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Function;
 
 /**
  * Cosmetics und Emotes: jeder Hut aus dem Katalog (Screenshot von vorn), jeder Buddy an jedem Platz
@@ -61,11 +72,18 @@ public final class SalamiCosmeticsGameTest implements FabricClientGameTest {
 			world.getServer().runCommand("time set noon");
 			world.getServer().runCommand("tp @p 0.5 -60 0.5 0 0");
 			context.waitTicks(10);
-			testHats(context, world, modules);
-			testBuddies(context, world, modules);
-			context.runOnClient(c -> testTextures()); // BoxRender gehört in den Render-Thread
-			testBelts(context, world, modules);
-			testMenu(context);
+			// der Testspieler hat nichts verdient: für die Fotos aller Teile gilt alles als abgeholt
+			context.runOnClient(c -> Rewards.unlockAllForTests(true));
+			try {
+				testHats(context, world, modules);
+				testBuddies(context, world, modules);
+				context.runOnClient(c -> testTextures()); // BoxRender gehört in den Render-Thread
+				testBelts(context, world, modules);
+				testMenu(context);
+			} finally {
+				context.runOnClient(c -> Rewards.unlockAllForTests(false));
+			}
+			testLocked(context, modules);
 			testOwnEmotes(context, modules);
 			testEmoteExtras(context, world);
 			testServerCatalog(context);
@@ -370,6 +388,201 @@ public final class SalamiCosmeticsGameTest implements FabricClientGameTest {
 	}
 
 	/**
+	 * Teile aus Bundles: Solange sie nicht abgeholt sind, trägt und meldet der Spieler sie nicht, die Auswahl
+	 * bleibt aber stehen und gilt nach dem Abholen von selbst. Belohnungen und Bundles kommen wie im Betrieb
+	 * vom Cape-Server (hier ein kleiner nachgebauter).
+	 */
+	private static void testLocked(ClientGameTestContext context, ModuleManager modules) {
+		HatsModule hats = modules.get(HatsModule.class);
+		BeltsModule belts = modules.get(BeltsModule.class);
+		BuddyModule buddies = modules.get(BuddyModule.class);
+		check("japan_kabuto".equals(HatCatalog.get("kabuto").reward()) && "japan_katana".equals(BeltCatalog.get("katana").reward())
+			&& "dino_dino_buddy".equals(BuddyCatalog.get("dino_buddy").reward()) && HatCatalog.get("crown").reward() == null,
+			"Locked: rewards read wrong");
+		String part = "\"names\":{\"en_us\":\"x\"},\"parts\":[{\"color\":\"#ffffff\",\"boxes\":[[0,0,0,1,1,1]]}]}";
+		for (String broken : List.of("\"Kabuto\"", "\"\"", "7", "\"" + "a".repeat(25) + "\"")) {
+			JsonObject json = JsonParser.parseString("{\"id\":\"x\",\"reward\":" + broken + "," + part).getAsJsonObject();
+			for (Function<JsonObject, Object> parser : List.<Function<JsonObject, Object>>of(Hat::parse, Belt::parse)) {
+				boolean rejected;
+				try {
+					parser.apply(json);
+					rejected = false;
+				} catch (IllegalArgumentException expected) {
+					rejected = true;
+				}
+				check(rejected, "Locked: accepted reward " + broken);
+			}
+		}
+
+		// ohne Server: nichts davon ist zu sehen oder wird gemeldet, gewählt bleibt es
+		context.runOnClient(c -> {
+			modules.setEnabled(hats, true);
+			modules.setEnabled(belts, true);
+			modules.setEnabled(buddies, true);
+			hats.choose("kabuto");
+			belts.choose("katana");
+			buddies.choose("dino_buddy");
+			buddies.setPlace(BuddyModule.Place.SHOULDER);
+			c.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+		});
+		context.waitTicks(3);
+		context.runOnClient(c -> {
+			int me = c.player.getId();
+			check(HatsModule.hatOf(me) == null && BeltsModule.beltOf(me) == null && BuddyModule.of(c.player) == null, "Locked: worn without earning it");
+			check(HatsModule.sharedHat() == null && BeltsModule.sharedBelt() == null && BuddyModule.own() == null, "Locked: shared without earning it");
+			check(hats.selectedId().equals("kabuto") && belts.selectedId().equals("katana") && buddies.selectedId().equals("dino_buddy"),
+				"Locked: the choice was forgotten");
+			check(BundleCatalog.running() == null && BundleCatalog.lockedHint("japan_kabuto").getString().startsWith("Not earned yet")
+				&& BundleCatalog.lockedHint("xmas2026").getString().contains("Christmas"), "Locked: hint without a bundle wrong");
+		});
+		context.takeScreenshot("salami-97-locked-not-worn");
+
+		Instant now = Instant.now();
+		String bundles = "{\"version\":\"b1\",\"bundles\":["
+			+ bundle("japan", "Japan", now.minus(Duration.ofDays(4)), now.plus(Duration.ofHours(9 * 24 + 5)),
+				"{\"type\":\"hat\",\"id\":\"kasa_hat\",\"minutes\":60,\"reward\":\"japan_kasa_hat\"},{\"type\":\"hat\",\"id\":\"kitsune_mask\",\"minutes\":90,\"reward\":\"japan_kitsune_mask\"},"
+				+ "{\"type\":\"hat\",\"id\":\"kabuto\",\"minutes\":240,\"reward\":\"japan_kabuto\"},{\"type\":\"belt\",\"id\":\"katana\",\"minutes\":360,\"reward\":\"japan_katana\"}") + ","
+			+ bundle("dino", "Dino", now.plus(Duration.ofDays(17)), now.plus(Duration.ofDays(30)),
+				"{\"type\":\"buddy\",\"id\":\"dino_buddy\",\"minutes\":360,\"reward\":\"dino_dino_buddy\"}") + ","
+			+ bundle("mystery", "Mystery", now.minus(Duration.ofDays(20)), now.minus(Duration.ofHours(5 * 24 + 5)),
+				"{\"type\":\"hat\",\"id\":\"void_hood\",\"minutes\":240,\"reward\":\"mystery_void_hood\"}") + ","
+			+ bundle("china", "China", now.minus(Duration.ofDays(60)), now.minus(Duration.ofDays(40)),
+				"{\"type\":\"hat\",\"id\":\"lion_dance\",\"minutes\":240,\"reward\":\"china_lion_dance\"}") + ","
+			+ "{\"id\":\"kaputt\",\"names\":{\"en_us\":\"x\"},\"startsAt\":\"gestern\",\"items\":[]}]}";
+		AtomicReference<String> owned = new AtomicReference<>("");
+		AtomicInteger asked = new AtomicInteger();
+		HttpServer http;
+		try {
+			http = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+		} catch (IOException e) {
+			throw new UncheckedIOException(e);
+		}
+		http.createContext("/", exchange -> {
+			String path = exchange.getRequestURI().getPath();
+			if (path.equals("/v1/rewards")) {
+				asked.incrementAndGet();
+			}
+			String answer = path.equals("/v1/rewards") ? "{\"rewards\":[" + owned.get() + "],\"capes\":{}}" : path.equals("/v1/bundles/catalog") ? bundles : null;
+			byte[] bytes = (answer == null ? "{}" : answer).getBytes(StandardCharsets.UTF_8);
+			exchange.sendResponseHeaders(answer == null ? 404 : 200, bytes.length);
+			exchange.getResponseBody().write(bytes);
+			exchange.close();
+		});
+		http.start();
+		System.setProperty("salami.capes.url", "http://127.0.0.1:" + http.getAddress().getPort());
+		try {
+			context.runOnClient(c -> Catalogs.refreshSoon("bundles"));
+			check(waitFor(context, 200, c -> BundleCatalog.all().size() == 4), "Locked: bundles not loaded from the server");
+			context.runOnClient(c -> {
+				check(hint("japan_kabuto").equals("Japan bundle: claim it in the launcher shop after 4 hours of playtime (9 days left)"), "Locked: " + hint("japan_kabuto"));
+				check(hint("japan_kasa_hat").contains("after 1 hour of playtime"), "Locked: " + hint("japan_kasa_hat"));
+				check(hint("japan_kitsune_mask").contains("after 90 minutes of playtime"), "Locked: " + hint("japan_kitsune_mask"));
+				check(hint("dino_dino_buddy").startsWith("Comes with the Dino bundle on "), "Locked: " + hint("dino_dino_buddy"));
+				check(hint("mystery_void_hood").equals("Mystery bundle: playtime no longer counts, claim only in the launcher shop (1 day left)"), "Locked: " + hint("mystery_void_hood"));
+				check(hint("china_lion_dance").equals("The China bundle is not available right now"), "Locked: " + hint("china_lion_dance"));
+				check(BundleCatalog.running() != null && BundleCatalog.running().id().equals("japan"), "Locked: wrong bundle is running");
+			});
+			// gezeichnet wird jedes Bild – gefragt wird der Server trotzdem höchstens einmal pro Minute
+			context.waitTicks(20);
+			check(asked.get() == 1, "Locked: server asked " + asked.get() + " times for the rewards");
+
+			// Menü: Gesperrtes hinten mit Schloss, ein Klick sagt, woher es kommt, und ändert nichts
+			context.runOnClient(c -> hats.choose("crown"));
+			lockedMenu(context, CosmeticsScreen.Tab.HATS, "hat:kabuto", "salami-97b-cosmetics-hats");
+			check(hats.selectedId().equals("crown"), "Locked: a locked hat can be picked in the menu");
+			context.runOnClient(c -> belts.choose(null));
+			lockedMenu(context, CosmeticsScreen.Tab.BELTS, "belt:katana", "salami-97c-cosmetics-belts");
+			check(belts.selectedId().isEmpty(), "Locked: a locked belt can be picked in the menu");
+			context.runOnClient(c -> buddies.choose(null));
+			lockedMenu(context, CosmeticsScreen.Tab.BUDDIES, "buddy:dino_buddy", "salami-97d-cosmetics-buddies");
+			check(buddies.selectedId().isEmpty(), "Locked: a locked buddy can be picked in the menu");
+			language(context, "de_de");
+			lockedMenu(context, CosmeticsScreen.Tab.HATS, "hat:kabuto", "salami-97e-cosmetics-hats-de");
+			lockedMenu(context, CosmeticsScreen.Tab.BELTS, "belt:katana", "salami-97f-cosmetics-belts-de");
+			language(context, "en_us");
+
+			// gewählt und dann im Launcher abgeholt: beides erscheint von selbst, der Buddy bleibt gesperrt
+			context.runOnClient(c -> {
+				hats.choose("kabuto");
+				belts.choose("katana");
+				buddies.choose("dino_buddy");
+			});
+			check(context.computeOnClient(c -> HatsModule.sharedHat()) == null, "Locked: shared before claiming it");
+			owned.set("\"japan_kabuto\",\"japan_katana\"");
+			context.runOnClient(c -> Rewards.refresh(true));
+			check(waitFor(context, 100, c -> "kabuto".equals(HatsModule.sharedHat()) && "katana".equals(BeltsModule.sharedBelt())),
+				"Locked: claimed items are not shared");
+			context.runOnClient(c -> {
+				check(HatsModule.hatOf(c.player.getId()) == HatCatalog.get("kabuto") && BeltsModule.beltOf(c.player.getId()) == BeltCatalog.get("katana"),
+					"Locked: claimed items are not worn");
+				check(BuddyModule.own() == null, "Locked: claiming one item unlocked another");
+			});
+			context.waitTicks(3);
+			context.takeScreenshot("salami-97g-claimed-worn");
+			lockedMenu(context, CosmeticsScreen.Tab.HATS, "hat:kitsune_mask", "salami-97h-cosmetics-hats-claimed");
+		} finally {
+			// der Testspieler hat danach wieder nichts
+			owned.set("");
+			context.runOnClient(c -> Rewards.refresh(true));
+			boolean reset = waitFor(context, 100, c -> !Rewards.has("japan_kabuto"));
+			System.clearProperty("salami.capes.url");
+			http.stop(0);
+			context.runOnClient(c -> {
+				BundleCatalog.clearRemote();
+				hats.choose(null);
+				belts.choose(null);
+				buddies.choose(null);
+				c.options.setCameraType(CameraType.FIRST_PERSON);
+			});
+			check(reset, "Locked: rewards not reset");
+		}
+	}
+
+	private static String hint(String reward) {
+		return BundleCatalog.lockedHint(reward).getString();
+	}
+
+	/** Ein Bundle, wie der Server es ausliefert; abholen geht noch eine Woche nach dem Ende. */
+	private static String bundle(String id, String name, Instant from, Instant to, String items) {
+		return "{\"id\":\"" + id + "\",\"names\":{\"en_us\":\"" + name + " bundle\",\"de_de\":\"" + name + "-Bundle\"},\"startsAt\":\"" + from
+			+ "\",\"endsAt\":\"" + to + "\",\"claimEndsAt\":\"" + to.plus(Duration.ofDays(7)) + "\",\"items\":[" + items + "]}";
+	}
+
+	/** Fotos eines Reiters: oben mit der Zeile zum laufenden Bundle, dann ganz unten nach einem Klick auf Gesperrtes. */
+	private static void lockedMenu(ClientGameTestContext context, CosmeticsScreen.Tab tab, String locked, String shot) {
+		CosmeticsScreen screen = context.computeOnClient(c -> new CosmeticsScreen(null, tab));
+		context.setScreen(() -> screen);
+		context.runOnClient(c -> c.getToastManager().clear());
+		context.waitTicks(5);
+		context.takeScreenshot(shot);
+		for (int i = 0; i < 20; i++) {
+			context.getInput().scroll(-1);
+		}
+		context.runOnClient(c -> screen.pick(locked));
+		context.waitTicks(5);
+		context.takeScreenshot(shot + "-hint");
+		context.setScreen(() -> null);
+	}
+
+	private static void language(ClientGameTestContext context, String code) {
+		context.runOnClient(c -> {
+			c.options.languageCode = code;
+			c.getLanguageManager().setSelected(code);
+			c.getLanguageManager().onResourceManagerReload(c.getResourceManager());
+		});
+	}
+
+	private static boolean waitFor(ClientGameTestContext context, int ticks, Function<Minecraft, Boolean> condition) {
+		for (int i = 0; i < ticks; i++) {
+			if (context.computeOnClient(condition::apply)) {
+				return true;
+			}
+			context.waitTick();
+		}
+		return context.computeOnClient(condition::apply);
+	}
+
+	/**
 	 * Was Emotes mitbringen: der Schneeball liegt erst in der Hand und fliegt dann wirklich los (nur
 	 * Optik), die Glocke hängt in der Hand, und beim Rentier steht eine Figur anstelle des Spielers.
 	 */
@@ -628,7 +841,7 @@ public final class SalamiCosmeticsGameTest implements FabricClientGameTest {
 		EmotesModule module = modules.get(EmotesModule.class);
 		context.runOnClient(c -> modules.setEnabled(module, true));
 		// Belohnungs-Emotes (Weihnachten) spielt das Spiel sonst erst nach der Quest ab
-		dev.salamiclient.capes.Rewards.unlockAllForTests(true);
+		Rewards.unlockAllForTests(true);
 		try {
 		for (Emote emote : context.computeOnClient(c -> EmoteCatalog.all())) {
 			long before = Emotes.posedCount();
@@ -642,7 +855,7 @@ public final class SalamiCosmeticsGameTest implements FabricClientGameTest {
 			context.takeScreenshot("salami-85-emote-" + emote.id());
 		}
 		} finally {
-			dev.salamiclient.capes.Rewards.unlockAllForTests(false);
+			Rewards.unlockAllForTests(false);
 		}
 		// Bewegen beendet das Emote, die Kamera kommt zurück
 		context.runOnClient(c -> Emotes.play(EmoteCatalog.get("dance")));

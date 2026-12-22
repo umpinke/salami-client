@@ -1,5 +1,6 @@
 package dev.salamiclient.modules.visual;
 
+import dev.salamiclient.capes.Rewards;
 import dev.salamiclient.capes.SharedCapes;
 import dev.salamiclient.cosmetics.Belt;
 import dev.salamiclient.cosmetics.BeltCatalog;
@@ -61,6 +62,12 @@ public final class BeltsModule extends Module {
 		return BeltCatalog.get(selectedId());
 	}
 
+	/** Was der Spieler davon wirklich trägt: nur, was er (schon) verdient hat – siehe {@link HatsModule#worn}. */
+	public @Nullable Belt worn() {
+		Belt selected = selected();
+		return selected != null && Rewards.has(selected.reward()) ? selected : null;
+	}
+
 	/** Gürtel anlegen; {@code null} oder leer nimmt ihn ab. */
 	public void choose(@Nullable String id) {
 		belt.set(id == null ? "" : id);
@@ -69,7 +76,7 @@ public final class BeltsModule extends Module {
 	/** Was andere Salami-Spieler von dir sehen sollen ({@code "katana"}) oder {@code null}. */
 	public static @Nullable String sharedBelt() {
 		BeltsModule module = instance;
-		Belt selected = module == null || !module.isEnabled() ? null : module.selected();
+		Belt selected = module == null || !module.isEnabled() ? null : module.worn();
 		return selected == null ? null : selected.id();
 	}
 
@@ -88,7 +95,7 @@ public final class BeltsModule extends Module {
 			return null;
 		}
 		if (player == mc.player) {
-			return module.selected();
+			return module.worn();
 		}
 		if (!module.others.isOn()) {
 			return null;

@@ -298,13 +298,7 @@ public final class Emote {
 		}
 		Costume costume = json.has("costume") ? costume(id, json.get("costume")) : null;
 		// nur mit Belohnung aus einer Special Quest (wie im Cape-Server: emotes.mjs)
-		String reward = null;
-		if (json.has("reward")) {
-			reward = string(json, "reward");
-			if (reward == null || !reward.matches("[a-z0-9_]{1,24}")) {
-				throw new IllegalArgumentException(id + ": reward ungültig");
-			}
-		}
+		String reward = CatalogEntry.reward(json, id);
 		return new Emote(id, names, durationMs, loops, iconTime, List.copyOf(tracks), List.copyOf(props), thrown, List.copyOf(sounds), costume, reward);
 	}
 

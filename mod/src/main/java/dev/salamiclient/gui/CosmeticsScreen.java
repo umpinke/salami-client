@@ -16,6 +16,7 @@ import dev.salamiclient.capes.Rewards;
 import dev.salamiclient.cosmetics.Belt;
 import dev.salamiclient.cosmetics.BeltCatalog;
 import dev.salamiclient.cosmetics.BuddyCatalog;
+import dev.salamiclient.cosmetics.BundleCatalog;
 import dev.salamiclient.cosmetics.Hat;
 import dev.salamiclient.cosmetics.HatCatalog;
 import dev.salamiclient.cosmetics.HatIcons;
@@ -50,6 +51,7 @@ import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
@@ -61,6 +63,8 @@ import java.util.concurrent.CompletableFuture;
  *
  * <p>Hüte, Gürtel, Buddys, Emotes und die offiziellen Capes kommen als Listen vom Salami-Server
  * ({@link dev.salamiclient.cosmetics.Catalogs}) – kommt dort etwas dazu, baut sich das Menü neu auf.
+ * Was der Spieler noch nicht verdient hat ({@link Rewards}), steht hinten und trägt ein Schloss; ein Klick
+ * darauf sagt, woher es kommt.
  */
 public final class CosmeticsScreen extends Screen {
 	private static final int TABS = 18;
@@ -74,6 +78,8 @@ public final class CosmeticsScreen extends Screen {
 	private static final int PREVIEW_H = 32;
 	/** Abstand der Vorschau vom oberen Kartenrand; darunter Name (bis zwei Zeilen) und Kennzeichen. */
 	private static final int PREVIEW_Y = 4;
+	/** Höhe der Zeile zum laufenden Bundle über dem Hinweis. */
+	private static final int BUNDLE_H = 10;
 	/** Breite der festen Cape-Bilder in der Jar (Peperoni, Schneidebrett). */
 	private static final int STATIC_SIZE = 256;
 
@@ -128,6 +134,8 @@ public final class CosmeticsScreen extends Screen {
 	private int beltRevision;
 	private int buddyRevision;
 	private int capeRevision;
+	/** Stand der Belohnungen: danach richtet sich, welche Kacheln hinten stehen. */
+	private int rewardRevision;
 	private long currentReadAt;
 
 	public CosmeticsScreen(@Nullable Screen parent) {
@@ -163,6 +171,7 @@ public final class CosmeticsScreen extends Screen {
 	private void reload() {
 		releasePreviews();
 		cards.clear();
+		rewardRevision = Rewards.revision();
 		if (tab == Tab.MINIME) {
 			MiniMeModule mini = MiniMeModule.instance();
 			if (!nameFocused) { // init() läuft auch beim Ändern der Fenstergröße: Getipptes behalten
@@ -185,6 +194,7 @@ public final class CosmeticsScreen extends Screen {
 				}
 				cards.add(new Card("hat:" + hat.id(), hat.displayName(), null, 0));
 			}
+			lockedLast();
 			return;
 		}
 		if (tab == Tab.BELTS) {
@@ -194,6 +204,7 @@ public final class CosmeticsScreen extends Screen {
 			for (Belt belt : BeltCatalog.all()) {
 				cards.add(new Card("belt:" + belt.id(), belt.displayName(), null, 0));
 			}
+			lockedLast();
 			return;
 		}
 		if (tab == Tab.BUDDIES) {
@@ -203,6 +214,7 @@ public final class CosmeticsScreen extends Screen {
 			for (Hat buddy : BuddyCatalog.all()) {
 				cards.add(new Card("buddy:" + buddy.id(), buddy.displayName(), null, 0));
 			}
+			lockedLast();
 			return;
 		}
 		if (tab == Tab.EMOTES) {
@@ -238,6 +250,11 @@ public final class CosmeticsScreen extends Screen {
 			addOwn("custom", I18n.get("salami.module.capes.setting.cape.custom"), CapesModule.customCapeFile());
 		}
 		cards.add(new Card("upload", I18n.get("salami.cosmetics.upload"), null, 0));
+	}
+
+	/** Erst, was der Spieler tragen kann, dann das Gesperrte – sonst bleibt die Reihenfolge des Katalogs. */
+	private void lockedLast() {
+		cards.sort(Comparator.comparing(card -> locked(card.key())));
 	}
 
 	/** Vorschau eines eigenen Capes laden (kaputte Bilder bekommen eine leere Kachel). */
@@ -276,15 +293,18 @@ public final class CosmeticsScreen extends Screen {
 	private String current() {
 		if (tab == Tab.HATS) {
 			HatsModule hats = HatsModule.instance();
-			return hats == null || !hats.isEnabled() || hats.selected() == null ? "hat:none" : "hat:" + hats.selected().id();
+			Hat hat = hats == null || !hats.isEnabled() ? null : hats.worn();
+			return hat == null ? "hat:none" : "hat:" + hat.id();
 		}
 		if (tab == Tab.BELTS) {
 			BeltsModule belts = BeltsModule.instance();
-			return belts == null || !belts.isEnabled() || belts.selected() == null ? "belt:none" : "belt:" + belts.selected().id();
+			Belt belt = belts == null || !belts.isEnabled() ? null : belts.worn();
+			return belt == null ? "belt:none" : "belt:" + belt.id();
 		}
 		if (tab == Tab.BUDDIES) {
 			BuddyModule buddies = BuddyModule.instance();
-			return buddies == null || !buddies.isEnabled() || buddies.selected() == null ? "buddy:none" : "buddy:" + buddies.selected().id();
+			Hat buddy = buddies == null || !buddies.isEnabled() ? null : buddies.worn();
+			return buddy == null ? "buddy:none" : "buddy:" + buddy.id();
 		}
 		if (tab == Tab.MINIME) {
 			MiniMeModule mini = MiniMeModule.instance();
@@ -367,7 +387,7 @@ public final class CosmeticsScreen extends Screen {
 	/** Buddy mitnehmen ({@code buddy:tree_buddy}) oder wegpacken ({@code buddy:none}); der Platz steht in der Zeile darüber. */
 	private void chooseBuddy(String key) {
 		BuddyModule buddies = BuddyModule.instance();
-		if (buddies == null) {
+		if (buddies == null || refused(key)) {
 			return;
 		}
 		if (!buddies.isEnabled()) {
@@ -388,7 +408,7 @@ public final class CosmeticsScreen extends Screen {
 			return;
 		}
 		buddies.setPlace(place);
-		Hat buddy = buddies.selected();
+		Hat buddy = buddies.worn();
 		setNotice(buddy == null ? Component.translatable("salami.cosmetics.buddy.place_set", placeLabel(place))
 			: Component.translatable("salami.cosmetics.buddy.equipped", buddy.displayName(), placeLabel(place), perspectiveKey()), false);
 		SalamiClient.get().config().markDirty();
@@ -401,7 +421,7 @@ public final class CosmeticsScreen extends Screen {
 	/** Hut aufsetzen ({@code hat:santa}) oder abnehmen ({@code hat:none}). */
 	private void chooseHat(String key) {
 		HatsModule hats = HatsModule.instance();
-		if (hats == null) {
+		if (hats == null || refused(key)) {
 			return;
 		}
 		if (!hats.isEnabled()) {
@@ -418,7 +438,7 @@ public final class CosmeticsScreen extends Screen {
 	/** Gürtel anlegen ({@code belt:katana}) oder abnehmen ({@code belt:none}). */
 	private void chooseBelt(String key) {
 		BeltsModule belts = BeltsModule.instance();
-		if (belts == null) {
+		if (belts == null || refused(key)) {
 			return;
 		}
 		if (!belts.isEnabled()) {
@@ -436,11 +456,7 @@ public final class CosmeticsScreen extends Screen {
 	private void playEmote(String key) {
 		Emote emote = EmoteCatalog.get(key.substring("emote:".length()));
 		EmotesModule module = EmotesModule.instance();
-		if (emote == null || module == null) {
-			return;
-		}
-		if (locked(key)) {
-			setNotice(Component.translatable("salami.cosmetics.locked"), true);
+		if (emote == null || module == null || refused(key)) {
 			return;
 		}
 		if (minecraft.player == null) {
@@ -454,26 +470,51 @@ public final class CosmeticsScreen extends Screen {
 		Emotes.play(emote);
 	}
 
-	/** Belohnung einer Special Quest, die noch nicht abgeholt ist ({@code builtin:winter}, {@code emote:merry_christmas}). */
-	private static boolean locked(String key) {
+	/** Belohnung, die diese Kachel braucht ({@code builtin:winter}, {@code hat:kabuto}, {@code emote:merry_christmas}), sonst {@code null}. */
+	private static @Nullable String reward(String key) {
+		String id = key.substring(key.indexOf(':') + 1);
 		if (key.startsWith("builtin:")) {
-			return !Rewards.capeUnlocked(key.substring("builtin:".length()));
+			return Rewards.capeReward(id);
+		}
+		if (key.startsWith("hat:")) {
+			Hat hat = HatCatalog.get(id);
+			return hat == null ? null : hat.reward();
+		}
+		if (key.startsWith("belt:")) {
+			Belt belt = BeltCatalog.get(id);
+			return belt == null ? null : belt.reward();
+		}
+		if (key.startsWith("buddy:")) {
+			Hat buddy = BuddyCatalog.get(id);
+			return buddy == null ? null : buddy.reward();
 		}
 		if (key.startsWith("emote:")) {
-			Emote emote = EmoteCatalog.get(key.substring("emote:".length()));
-			return emote != null && !Rewards.has(emote.reward());
+			Emote emote = EmoteCatalog.get(id);
+			return emote == null ? null : emote.reward();
 		}
-		return false;
+		return null;
+	}
+
+	/** Braucht die Kachel eine Belohnung, die noch nicht abgeholt ist? */
+	private static boolean locked(String key) {
+		return !Rewards.has(reward(key));
+	}
+
+	/** Gesperrt: sagt, woher es das Teil gibt, und sieht nach, ob es gerade abgeholt wurde. */
+	private boolean refused(String key) {
+		String reward = reward(key);
+		if (Rewards.has(reward)) {
+			return false;
+		}
+		Rewards.refresh(true);
+		setNotice(BundleCatalog.lockedHint(reward), true);
+		return true;
 	}
 
 	/** Cape anlegen. Mit Launcher wird dessen Auswahl geändert, damit beide dasselbe zeigen. */
 	private void choose(String key) {
 		CapesModule module = CapesModule.instance();
-		if (module == null) {
-			return;
-		}
-		if (locked(key)) {
-			setNotice(Component.translatable("salami.cosmetics.locked"), true);
+		if (module == null || refused(key)) {
 			return;
 		}
 		if (!module.isEnabled()) {
@@ -753,7 +794,11 @@ public final class CosmeticsScreen extends Screen {
 			|| tab == Tab.HATS && (hatRevision != HatCatalog.revision() || buddyRevision != BuddyCatalog.revision())
 			|| tab == Tab.BELTS && beltRevision != BeltCatalog.revision()
 			|| tab == Tab.BUDDIES && buddyRevision != BuddyCatalog.revision()
-			|| tab == Tab.CAPES && capeRevision != OfficialCapes.revision()) {
+			|| tab == Tab.CAPES && capeRevision != OfficialCapes.revision()
+			|| rewardRevision != Rewards.revision()) {
+			if (rewardRevision != Rewards.revision() && noticeError) {
+				notice = null; // „gesperrt“ stimmt vielleicht nicht mehr
+			}
 			reload(); // Neues vom Server, während das Menü offen ist
 		}
 		int[] c = content();
@@ -785,7 +830,16 @@ public final class CosmeticsScreen extends Screen {
 		}, emoteKey());
 		// ganz zeigen: zwei Zeilen, sonst kleiner; was dann noch fehlt, steht im Tooltip
 		int noticeTop = f[3] - PAD - NOTICE_H + 3;
-		TextFit.Wrapped wrapped = TextFit.wrapBlock(font, line, f[2] - f[0] - 2 * PAD, NOTICE_H + 2);
+		int noticeH = NOTICE_H + 2;
+		BundleCatalog.Bundle bundle = notice == null && (tab == Tab.HATS || tab == Tab.BELTS || tab == Tab.BUDDIES) ? BundleCatalog.running() : null;
+		if (bundle != null) {
+			// läuft gerade ein Bundle, steht es in der ersten Zeile; der Hinweis rückt darunter zusammen
+			TextFit.draw(g, font, I18n.get("salami.cosmetics.bundle.running", bundle.displayName(), BundleCatalog.timeLeft(bundle.endsAt()).getString()),
+				f[0] + PAD, noticeTop, f[2] - f[0] - 2 * PAD, ink.text());
+			noticeTop += BUNDLE_H;
+			noticeH -= BUNDLE_H;
+		}
+		TextFit.Wrapped wrapped = TextFit.wrapBlock(font, line, f[2] - f[0] - 2 * PAD, noticeH);
 		wrapped.draw(g, font, f[0] + PAD, noticeTop, notice != null && noticeError ? ink.warning() : ink.dim());
 		g.pose().popMatrix();
 		if (wrapped.cut() && my >= noticeTop && my < f[3] - 4 && mx >= f[0] && mx < f[2]) {
@@ -896,12 +950,16 @@ public final class CosmeticsScreen extends Screen {
 			int[] size = skin.toggleSize();
 			skin.toggle(g, x + CARD_W - size[0] - 3, y + 3, true, Skin.UiState.NORMAL);
 		}
-		// Name in bis zu zwei Zeilen; passt er in eine, steht darunter „Eigenes“ bzw. „Offiziell“
+		boolean locked = locked(card.key());
+		if (locked && !equipped) {
+			Icons.lock(g, x + CARD_W - 12, y + 5, ink.dim());
+		}
+		// Name in bis zu zwei Zeilen; passt er in eine, steht darunter „Eigenes“, „Offiziell“ oder woher Gesperrtes kommt
 		int labelY = py + PREVIEW_H + 3;
 		List<String> lines = TextFit.wrap(font, card.label(), CARD_W - 6, 2);
 		String badge = card.key().startsWith("own:") || card.key().equals("custom") ? I18n.get("salami.cosmetics.own_badge")
 			: card.key().startsWith("official:") ? I18n.get("salami.cosmetics.official_badge")
-			: locked(card.key()) ? I18n.get("salami.cosmetics.locked_badge") : null;
+			: locked ? BundleCatalog.lockedBadge(reward(card.key())) : null;
 		for (int i = 0; i < lines.size(); i++) {
 			TextFit.drawCentered(g, font, lines.get(i), x + CARD_W / 2, labelY + i * 9, CARD_W - 6, equipped ? ink.accent() : ink.text());
 		}

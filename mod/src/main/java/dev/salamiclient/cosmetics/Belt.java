@@ -44,19 +44,27 @@ public final class Belt {
 	private final boolean glow;
 	private final BoxModel model;
 	private final List<Piece> pieces;
+	private final @Nullable String reward;
 
-	private Belt(String id, Map<String, String> names, float scale, boolean glow, BoxModel model, List<Piece> pieces) {
+	private Belt(String id, Map<String, String> names, float scale, boolean glow, BoxModel model, List<Piece> pieces,
+			@Nullable String reward) {
 		this.id = id;
 		this.names = names;
 		this.scale = scale;
 		this.glow = glow;
 		this.model = model;
 		this.pieces = pieces;
+		this.reward = reward;
 	}
 
 	/** Name für Server und Auswahl ({@code katana}). */
 	public String id() {
 		return id;
+	}
+
+	/** Belohnung (aus einem Bundle), die der Gürtel braucht ({@code japan_katana}), sonst {@code null}. */
+	public @Nullable String reward() {
+		return reward;
 	}
 
 	/** Größe gegenüber dem Modell in Spieler-Pixeln. */
@@ -139,7 +147,8 @@ public final class Belt {
 			pieces.add(new Piece(BoxModel.merge(side.models), new float[3], new float[3], null, side.x, side.z));
 		}
 		pieces.addAll(swinging);
-		return new Belt(id, names, scale, glow, BoxModel.merge(resting), List.copyOf(pieces));
+		return new Belt(id, names, scale, glow, BoxModel.merge(resting), List.copyOf(pieces),
+			CatalogEntry.reward(json, id));
 	}
 
 	/** Auf welcher Seite des Körpers ein Teil liegt, und alles, was dort fest hängt. */

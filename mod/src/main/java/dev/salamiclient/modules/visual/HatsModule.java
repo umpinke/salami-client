@@ -1,5 +1,6 @@
 package dev.salamiclient.modules.visual;
 
+import dev.salamiclient.capes.Rewards;
 import dev.salamiclient.capes.SharedCapes;
 import dev.salamiclient.cosmetics.BuddyCatalog;
 import dev.salamiclient.cosmetics.Hat;
@@ -74,6 +75,15 @@ public final class HatsModule extends Module {
 		return HatCatalog.get(id);
 	}
 
+	/**
+	 * Was der Spieler davon wirklich trägt: der gewählte Hut, wenn er ihn (schon) verdient hat. Die Auswahl
+	 * bleibt sonst stehen – die Belohnungen kommen erst nach dem Start vom Server.
+	 */
+	public @Nullable Hat worn() {
+		Hat selected = selected();
+		return selected != null && Rewards.has(selected.reward()) ? selected : null;
+	}
+
 	/** Hut aufsetzen; {@code null} oder leer nimmt ihn ab. */
 	public void choose(@Nullable String id) {
 		hat.set(id == null ? "" : id);
@@ -86,7 +96,7 @@ public final class HatsModule extends Module {
 	 */
 	public static @Nullable String sharedHat() {
 		HatsModule module = instance;
-		Hat selected = module == null || !module.isEnabled() ? null : module.selected();
+		Hat selected = module == null || !module.isEnabled() ? null : module.worn();
 		if (selected != null) {
 			return selected.id();
 		}
@@ -110,7 +120,7 @@ public final class HatsModule extends Module {
 			return null;
 		}
 		if (player == mc.player) {
-			return module.selected();
+			return module.worn();
 		}
 		if (!module.others.isOn()) {
 			return null;

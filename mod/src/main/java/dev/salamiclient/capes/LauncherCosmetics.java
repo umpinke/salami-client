@@ -107,6 +107,8 @@ public final class LauncherCosmetics {
 				client.modules().setEnabled(belts, true);
 			}
 		}
+		// vielleicht gerade erst im Shop abgeholt: gleich nachsehen, nicht erst in einer Minute
+		Rewards.refresh(true);
 		client.config().markDirty();
 	}
 
