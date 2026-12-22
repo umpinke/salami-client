@@ -7,16 +7,16 @@ from piper import PiperVoice, SynthesisConfig
 SR = 44100
 # (Beginn, spätestes Ende, Text) – englische Wörter stehen als Lautschrift in [[…]]
 LINES = [
- (.45, 2.6, "Dein [[mˈaɪnkraft]]."), (3.0, 5.4, "Frisch aufgeschnitten."), (6.0, 9.8, "Das ist der Salami [[klˈaɪənt]], mit eigenem [[lˈɔːntʃɜ]]."),
- (10.4, 13.8, "Profile, Mods, Skins und [[kˈeːps]]: alles an einem Ort."), (14.2, 17.8, "Mods legst du in den Korb. Der Rest kommt automatisch mit."),
- (18.2, 21.8, "Version wählen, auf Spielen drücken, los."), (22.6, 27.8, "Neun Performance-Mods sind schon dabei. Für mehr Leistung, beim gleichen Aussehen."),
+ (.45, 2.6, "Dein [[mˈaɪnkraft.]]"), (3.0, 5.4, "Frisch aufgeschnitten."), (6.0, 9.8, "Das ist der Salami [[klˈaɪənt, ]]mit eigenem [[lˈɔːntʃɜ.]]"),
+ (10.4, 13.8, "Profile, [[mˈɔds, skˈɪns ]]und [[kˈeːps: ]]alles an einem Ort."), (14.2, 17.8, "[[mˈɔds ]]legst du in den Korb. Der Rest kommt automatisch mit."),
+ (18.2, 21.8, "Version wählen, auf Spielen drücken, los."), (22.6, 27.8, "Neun Performance [[mˈɔds ]]sind schon dabei. Für mehr Leistung, beim gleichen Aussehen."),
  (28.5, 31.8, "Im Spiel hast du alles im Blick,"), (32.2, 35.8, "und schiebst es, wohin du willst."),
- (36.3, 38.1, "Volle Helligkeit."), (38.3, 40.1, "Kein Nebel."), (40.3, 42.1, "Eigener Himmel."), (42.3, 44.1, "Und [[zˈuːm]]."),
+ (36.3, 38.1, "Volle Helligkeit."), (38.3, 40.1, "Kein Nebel."), (40.3, 42.1, "Eigener Himmel."), (42.3, 44.1, "Und [[zˈuːm.]]"),
  (44.5, 47.9, "Fünfundsiebzig Module, jedes einzeln einstellbar."), (48.4, 51.9, "Dazu Hüte, die auch andere Spieler sehen."),
- (52.4, 55.9, "Animierte [[kˈeːps]], oder dein eigenes Bild."), (56.5, 61.8, "Baddis und Mini Mies begleiten dich auf Schritt und Tritt."),
+ (52.4, 55.9, "Animierte [[kˈeːps, ]]oder dein eigenes Bild."), (56.5, 61.8, "Baddis und Mini Mies begleiten dich auf Schritt und Tritt."),
  (62.6, 67.8, "Und mit achtundzwanzig [[ˈiːmoːts]] wird getanzt."), (68.5, 73.8, "Mit Freunden schreibst und telefonierst du direkt im Spiel."),
  (74.5, 79.8, "F acht drücken, und die letzten dreißig Sekunden sind gespeichert."), (80.5, 83.9, "Fair, quelloffen, und immer aktuell."),
- (84.6, 89.6, "Salami [[klˈaɪənt]]. Hol dir deine Scheibe. Kostenlos."),
+ (84.6, 89.6, "Salami [[klˈaɪənt. ]]Hol dir deine Scheibe. Kostenlos."),
 ]
 v = PiperVoice.load(sys.argv[1])
 with wave.open("out/musik.wav") as w: music = np.frombuffer(w.readframes(w.getnframes()), "<i2").reshape(-1, 2) / 32768
