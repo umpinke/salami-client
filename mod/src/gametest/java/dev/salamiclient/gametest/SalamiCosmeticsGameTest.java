@@ -276,7 +276,7 @@ public final class SalamiCosmeticsGameTest implements FabricClientGameTest {
 
 	/**
 	 * Gürtel: aus dem Katalog des Servers im Menü gewählt, geteilt, neben Hut und Buddy getragen, auch über
-	 * Rüstung und beim Gehen. Dazu jeder mitgelieferte Gürtel einmal von vorn.
+	 * Rüstung und beim Gehen. Dazu jeder mitgelieferte Gürtel von vorn und hinten.
 	 */
 	private static void testBelts(ClientGameTestContext context, TestSingleplayerContext world, ModuleManager modules) {
 		BeltsModule belts = modules.get(BeltsModule.class);
@@ -292,6 +292,14 @@ public final class SalamiCosmeticsGameTest implements FabricClientGameTest {
 			check(context.computeOnClient(c -> BeltsModule.beltOf(c.player.getId())) == belt, "Belts: own player does not wear " + belt.id());
 			context.waitTicks(3);
 			context.takeScreenshot("salami-95-belt-" + belt.id());
+			// von hinten (Schwänze) und über einem Brustpanzer: dort rückt alles nach außen, ohne sich zu verziehen
+			context.runOnClient(c -> c.options.setCameraType(CameraType.THIRD_PERSON_BACK));
+			world.getServer().runCommand("item replace entity @p armor.chest with minecraft:diamond_chestplate");
+			context.waitTicks(5);
+			context.takeScreenshot("salami-95b-belt-armor-back-" + belt.id());
+			world.getServer().runCommand("item replace entity @p armor.chest with minecraft:air");
+			context.runOnClient(c -> c.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
+			context.waitTicks(3);
 		}
 
 		JsonObject fromServer = JsonParser.parseString("""
