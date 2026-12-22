@@ -34,6 +34,20 @@
         "frames": 24,
         "ms": 70
       }
+    },
+    {
+      "id": "umpinke_deepdark",
+      "names": {
+        "en_us": "Deep Dark (Umpinke)",
+        "de_de": "Tiefdunkel (Umpinke)"
+      },
+      "owners": [
+        "a1723f38-dbe0-4138-bc3e-5950fac96da2"
+      ],
+      "anim": {
+        "frames": 48,
+        "ms": 70
+      }
     }
   ]
 }
