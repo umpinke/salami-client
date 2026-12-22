@@ -1,1 +1,585 @@
-{"belts": []}
+{"belts": [
+    {
+      "id": "katana",
+      "names": { "en_us": "Katana", "de_de": "Katana" },
+      "textures": {
+        "tsuka": { "palette": { "b": "#2c2a3c", "a": "#454160", "k": "#1b1a27", "w": "#f3ead2", "h": "#cdbd98" }, "fit": true, "rows": [
+            "bbwbbabbwbbabbwbbabbwbb",
+            "bwwwbabwwwbabwwwbabwwwb",
+            "wwwwwbwwwwwbwwwwwbwwwww",
+            "bwwwbkbwwwbkbwwwbkbwwwb",
+            "bbhbbkbbhbbkbbhbbkbbhbb"
+        ] },
+        "tsuka_oben": { "palette": { "b": "#2c2a3c", "a": "#454160", "w": "#e6dabb" }, "fit": true, "rows": [
+            "bwb",
+            "aba",
+            "aba",
+            "aba",
+            "bwb",
+            "www",
+            "bwb",
+            "aba",
+            "aba",
+            "aba",
+            "bwb",
+            "www",
+            "bwb",
+            "aba",
+            "aba",
+            "aba",
+            "bwb",
+            "www",
+            "bwb",
+            "aba",
+            "aba",
+            "aba",
+            "bwb"
+        ] },
+        "saya_mitte": { "palette": { "k": "#4d0c18", "d": "#6e1322", "m": "#8e1c2a", "l": "#ab2b38", "g": "#e88a80", "z": "#c8963c", "p": "#f2a9bd", "w": "#ffe2ea", "c": "#f4cf5a" }, "fit": true, "rows": [
+            "llllllllllllllllllllllllllllllll",
+            "gggggggggggggggggggggggggggggggg",
+            "mmmmmmmmmwmwmmmmmzmmwmwmmmwpmmmm",
+            "mmmmmmmmwwpwwmmmzmmwwpwwmmzmmmmm",
+            "mmmmmmmmwpcpwmzzzmmwpcpwzzmmmmmm",
+            "mmmmmmzzmpppzzmmmzzmpppmmmmmmmmm",
+            "kkkkzzkkkkwkkkwpkkkkkwkkkkkkkkkk"
+        ] },
+        "saya_vorn": { "palette": { "k": "#4d0c18", "d": "#6e1322", "m": "#8e1c2a", "l": "#ab2b38", "g": "#e88a80", "z": "#c8963c", "p": "#f2a9bd", "w": "#ffe2ea", "c": "#f4cf5a" }, "fit": true, "rows": [
+            "llllllllllllllllllll",
+            "gggggggggggggggggggg",
+            "mmmmmmmwmwmmmmmmmmmm",
+            "mmmmmmwwpwwmmmzmmmmm",
+            "mmmmmmwpcpwmzzmmmmmm",
+            "mmmmmzmpppmzmwpmmmmm",
+            "kkkzzkkkwkkkkkkkkkkk"
+        ] },
+        "saya_hinten": { "palette": { "k": "#4d0c18", "d": "#6e1322", "m": "#8e1c2a", "l": "#ab2b38", "g": "#e88a80", "z": "#c8963c", "p": "#f2a9bd", "w": "#ffe2ea", "c": "#f4cf5a" }, "fit": true, "rows": [
+            "llllllllllllllllllllllllllllllll",
+            "gggggggggggggggggggggggggggggggg",
+            "mmmmmmmmwmwmmmmmmmmmmmmmmmmmmmmm",
+            "mmmmmmmwwpwwmzmmmmmwpmmmmmmmmmmm",
+            "mmmmzzmwpcpwzmmmmmmmmmmmmmmmmmmm",
+            "mmmmmmzmpppmmmmmmmmmmmmmmmmmmmmm",
+            "kkkkkkkkkwkkkkkkkkkkkkkkkkkkkkkk"
+        ] },
+        "saya_glatt": { "palette": { "k": "#4d0c18", "d": "#6e1322", "m": "#8e1c2a", "l": "#ab2b38", "g": "#e88a80", "z": "#c8963c", "p": "#f2a9bd", "w": "#ffe2ea", "c": "#f4cf5a" }, "fit": true, "rows": [
+            "l",
+            "g",
+            "m",
+            "m",
+            "m",
+            "m",
+            "k"
+        ] },
+        "saya_oben": { "palette": { "k": "#4d0c18", "d": "#6e1322", "m": "#8e1c2a", "l": "#ab2b38", "g": "#e88a80", "z": "#c8963c", "p": "#f2a9bd", "w": "#ffe2ea", "c": "#f4cf5a" }, "fit": true, "rows": [
+            "mlglm"
+        ] },
+        "gold": { "palette": { "k": "#7a551c", "d": "#a87a2c", "m": "#cfa349", "l": "#edcb6b", "h": "#fff1b8" }, "fit": true, "rows": [
+            "hhhl",
+            "lmmd",
+            "lmmd",
+            "dddk"
+        ] },
+        "gold_mon": { "palette": { "k": "#7a551c", "d": "#a87a2c", "m": "#cfa349", "l": "#edcb6b", "h": "#fff1b8", "r": "#8e1c2a", "p": "#f2a9bd", "w": "#ffe2ea", "c": "#f4cf5a" }, "fit": true, "rows": [
+            "hhhhhhl",
+            "lrwrwrd",
+            "lwwpwwd",
+            "lwpcpwd",
+            "lrppprd",
+            "lrrwrrd",
+            "dddddkk"
+        ] },
+        "tsuba": { "palette": { "k": "#26242d", "m": "#3c3a44", "l": "#5a5766", "d": "#a87a2c", "g": "#dcb04f", "h": "#fbe08c" }, "fit": true, "rows": [
+            "dhhhd",
+            "glmlg",
+            "gmhmg",
+            "lmmmm",
+            "lmmmm",
+            "lmmmm",
+            "lmmmm",
+            "lmmmm",
+            "lmmmm",
+            "lmmmm",
+            "lmmmm",
+            "gmdmg",
+            "gkmkg",
+            "ddgdd"
+        ] },
+        "obi": { "palette": { "k": "#1d2044", "m": "#2d3158", "b": "#5464b0", "w": "#dfe3f2", "g": "#d9ae52", "r": "#c23b3f" }, "fit": true, "rows": [
+            "ggggggggggggggggggggg",
+            "mmbmmmbmmmbmmmbmmmbmm",
+            "mbbbmbbbmbbbmbbbmbbbm",
+            "mbbbmbbbmbbbmbbbmbbbm",
+            "mbbbmbbbmbbbmbbbmbbbm",
+            "mbbbmbbbmbbbmbbbmbbbm",
+            "mmbmmmbmmmbmmmbmmmbmm",
+            "ggggggggggggggggggggg"
+        ] },
+        "obi_seite": { "palette": { "k": "#1d2044", "m": "#2d3158", "b": "#5464b0", "w": "#dfe3f2", "g": "#d9ae52", "r": "#c23b3f" }, "fit": true, "rows": [
+            "g",
+            "b",
+            "m",
+            "m",
+            "m",
+            "m",
+            "k",
+            "g"
+        ] },
+        "obi_ende": { "palette": { "k": "#1d2044", "m": "#2d3158", "b": "#5464b0", "w": "#dfe3f2", "g": "#d9ae52", "r": "#c23b3f" }, "fit": true, "rows": [
+            "kkkkk",
+            "mmmmm",
+            "mmmmm",
+            "mmbmm",
+            "mbwbm",
+            "mbwbm",
+            "mmbmm",
+            "mmmmm",
+            "rrrrr",
+            "ggggg",
+            "ggggg"
+        ] },
+        "kordel": { "palette": { "l": "#f2e0ab", "m": "#dfc78a", "d": "#a88b50" }, "texel": 0.4, "rows": [
+            "l",
+            "d"
+        ] },
+        "straehnen": { "palette": { "l": "#f7e8b9", "m": "#dfc78a", "d": "#a88b50" }, "fit": true, "rows": [
+            "lllll",
+            "mdmdm",
+            "mdmdm",
+            "dmdmd"
+        ] },
+        "kordel_rot": { "palette": { "l": "#e0605c", "m": "#c23b3f", "d": "#8a2230" }, "fit": true, "rows": [
+            "l",
+            "m",
+            "d"
+        ] }
+      },
+      "parts": [
+        {
+          "color": "#2d3158",
+          "texture": { "front": "obi", "back": "obi", "left": "obi_seite", "right": "obi_seite" },
+          "boxes": [[-4.34, 9.4, -2.36, 8.68, 2.5, 4.72]]
+        },
+        {
+          "color": "#2d3158",
+          "texture": { "front": "obi_seite", "left": "obi_seite", "right": "obi_seite" },
+          "boxes": [[-1.2, 9.55, -3.3, 2.4, 2.2, 1]]
+        },
+        {
+          "color": "#c23b3f",
+          "texture": { "front": "kordel_rot" },
+          "boxes": [[-0.4, 9.48, -3.42, 0.8, 2.34, 1.22]]
+        },
+        {
+          "color": "#c23b3f",
+          "texture": { "front": "kordel_rot", "back": "kordel_rot" },
+          "boxes": [[-4.44, 10.35, -2.48, 8.88, 0.6, 4.96]]
+        },
+        {
+          "color": "#dfc78a",
+          "texture": "kordel",
+          "boxes": [[4.02, 10.05, -2.92, 0.7, 1.2, 0.64], [4.02, 10.05, 2.28, 0.7, 1.2, 0.64]]
+        },
+        {
+          "at": [-0.55, 11.4, -2.66],
+          "rot": [-4, 0, 14],
+          "color": "#2d3158",
+          "texture": { "front": "obi_ende" },
+          "boxes": [[-0.62, 0, -0.17, 1.24, 3.4, 0.34]]
+        },
+        {
+          "at": [0.55, 11.4, -2.78],
+          "rot": [-4, 0, -14],
+          "color": "#2d3158",
+          "texture": { "front": "obi_ende" },
+          "boxes": [[-0.62, 0, -0.17, 1.24, 2.8, 0.34]]
+        },
+        {
+          "swing": [6, 0, 3],
+          "at": [4.6, 10.5, 0],
+          "parts": [
+            {
+              "color": "#dfc78a",
+              "texture": { "front": "straehnen", "back": "straehnen", "left": "straehnen", "right": "straehnen" },
+              "boxes": [[1.32, 3.942, -2.901, 0.51, 1.55, 0.54]]
+            },
+            {
+              "color": "#dfc78a",
+              "texture": "kordel",
+              "boxes": [[1.4, 2.242, -2.981, 0.35, 0.7, 0.7], [1.47, 2.592, -2.761, 0.21, 1.4, 0.26]]
+            },
+            {
+              "at": [0.8, 3.55, 0],
+              "rot": [-20, 0, 0],
+              "parts": [
+                {
+                  "color": "#dfc78a",
+                  "texture": { "left": "straehnen", "right": "kordel", "top": "kordel", "bottom": "kordel" },
+                  "boxes": [[-0.7, -0.88, -3.22, 1.4, 1.76, 0.84], [-0.7, -0.88, 2.38, 1.4, 1.76, 0.84]]
+                },
+                {
+                  "color": "#8e1c2a",
+                  "texture": { "left": "saya_mitte", "top": "saya_oben", "right": "saya_glatt" },
+                  "boxes": [[-0.5, -0.68, -2.8, 1, 1.36, 5.6]]
+                }
+              ]
+            },
+            {
+              "at": [0.8, 2.592, -2.631],
+              "rot": [-25, 0, 0],
+              "parts": [
+                {
+                  "color": "#cfa349",
+                  "texture": { "left": "gold", "right": "gold", "top": "gold" },
+                  "boxes": [[-0.68, -0.86, -3.9, 1.36, 1.72, 0.8]]
+                },
+                {
+                  "color": "#8e1c2a",
+                  "texture": { "left": "saya_vorn", "top": "saya_oben", "right": "saya_glatt" },
+                  "boxes": [[-0.56, -0.74, -3.6, 1.12, 1.48, 3.8]]
+                }
+              ]
+            },
+            {
+              "at": [0.8, 4.508, 2.631],
+              "rot": [-14, 0, 0],
+              "parts": [
+                {
+                  "color": "#cfa349",
+                  "texture": { "left": "gold", "right": "gold", "top": "gold", "back": "gold_mon" },
+                  "boxes": [[-0.55, -0.72, 5, 1.1, 1.44, 1.2]]
+                },
+                {
+                  "color": "#8e1c2a",
+                  "texture": { "left": "saya_hinten", "top": "saya_oben", "right": "saya_glatt" },
+                  "boxes": [[-0.45, -0.62, -0.2, 0.9, 1.24, 5.9]]
+                },
+                {
+                  "color": "#8e1c2a",
+                  "texture": { "left": "gold", "right": "gold", "top": "gold" },
+                  "boxes": [[-0.53, -0.7, 2.5, 1.06, 1.4, 0.35]]
+                }
+              ]
+            },
+            {
+              "at": [0.8, 0.944, -6.166],
+              "rot": [-30, 0, 0],
+              "parts": [
+                {
+                  "color": "#cfa349",
+                  "texture": { "left": "gold", "right": "gold", "top": "gold" },
+                  "boxes": [[-0.62, -0.8, -0.95, 1.24, 1.6, 1.15]]
+                },
+                {
+                  "color": "#cfa349",
+                  "texture": { "left": "gold", "right": "gold", "top": "gold", "front": "gold_mon" },
+                  "boxes": [[-0.56, -0.74, -6.35, 1.12, 1.48, 0.75]]
+                },
+                {
+                  "color": "#3c3a44",
+                  "texture": { "front": "tsuba", "back": "tsuba" },
+                  "boxes": [[-1.1, -1, -0.42, 2.2, 2, 0.34], [-0.75, -1.45, -0.47, 1.5, 2.9, 0.44]]
+                },
+                {
+                  "color": "#3a3748",
+                  "texture": { "left": "tsuka", "right": "tsuka", "top": "tsuka_oben" },
+                  "boxes": [[-0.46, -0.63, -5.65, 0.92, 1.26, 4.75]]
+                }
+              ]
+            },
+            {
+              "at": [-0.1, -0.1, -2.62],
+              "rot": [0, 0, -20.616],
+              "color": "#dfc78a",
+              "texture": "kordel",
+              "boxes": [[-0.2, 0, -0.2, 0.4, 2.556, 0.4]]
+            },
+            {
+              "at": [-0.1, -0.1, 2.62],
+              "rot": [0, 0, -11.801],
+              "color": "#dfc78a",
+              "texture": "kordel",
+              "boxes": [[-0.2, 0, -0.2, 0.4, 4.401, 0.4]]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dino_tail",
+      "names": { "en_us": "Dino tail", "de_de": "Dino-Schwanz" },
+      "textures": {
+        "seite_gross_l": { "palette": { "k": "#2f6424", "d": "#3f7f2c", "e": "#4f9434", "m": "#5fa83c", "l": "#76bc49", "h": "#8fcf5a", "b": "#bcd977" }, "fit": true, "rows": [
+            "eeeekkeekke",
+            "mmmmkkmmkkm",
+            "mmmmdkmmdkm",
+            "mmmlddmlmdm",
+            "mmmmmdmmmdl",
+            "mmmmldlmlmm",
+            "llllllhllhl",
+            "hhhhbhhbhhb"
+        ] },
+        "seite_gross_r": { "palette": { "k": "#2f6424", "d": "#3f7f2c", "e": "#4f9434", "m": "#5fa83c", "l": "#76bc49", "h": "#8fcf5a", "b": "#bcd977" }, "fit": true, "rows": [
+            "ekkeekkeeee",
+            "mkkmmkkmmmm",
+            "mkdmmkdmmmm",
+            "mdmlmddlmmm",
+            "ldmmmdmmmmm",
+            "mmlmldlmmmm",
+            "lhllhllllll",
+            "bhhbhhbhhhh"
+        ] },
+        "seite_klein_l": { "palette": { "k": "#2f6424", "d": "#3f7f2c", "e": "#4f9434", "m": "#5fa83c", "l": "#76bc49", "h": "#8fcf5a", "b": "#bcd977" }, "fit": true, "rows": [
+            "eeekkeeke",
+            "mmmkkmmkm",
+            "mmmdkmmdm",
+            "mmlmdmlmm",
+            "llllhllhl",
+            "hhbhhbhhb"
+        ] },
+        "seite_klein_r": { "palette": { "k": "#2f6424", "d": "#3f7f2c", "e": "#4f9434", "m": "#5fa83c", "l": "#76bc49", "h": "#8fcf5a", "b": "#bcd977" }, "fit": true, "rows": [
+            "ekeekkeee",
+            "mkmmkkmmm",
+            "mdmmkdmmm",
+            "mmlmdmlmm",
+            "lhllhllll",
+            "bhhbhhbhh"
+        ] },
+        "oben_gross": { "palette": { "k": "#2f6424", "d": "#3f7f2c", "e": "#4f9434", "m": "#5fa83c", "l": "#76bc49", "h": "#8fcf5a", "b": "#bcd977" }, "fit": true, "rows": [
+            "meedddeem",
+            "kkkkkkkkk",
+            "kkkkkkkkk",
+            "meedddeem",
+            "eemdddmee",
+            "kkkkkkkkk",
+            "kkkkkkkkk",
+            "eemdddmee",
+            "emedddeme",
+            "eeedddeee",
+            "eeedddeee"
+        ] },
+        "oben_klein": { "palette": { "k": "#2f6424", "d": "#3f7f2c", "e": "#4f9434", "m": "#5fa83c", "l": "#76bc49", "h": "#8fcf5a", "b": "#bcd977" }, "fit": true, "rows": [
+            "medddem",
+            "kkkkkkk",
+            "emdddme",
+            "medddem",
+            "kkkkkkk",
+            "kkkkkkk",
+            "medddem",
+            "eedddee",
+            "eedddee"
+        ] },
+        "stufe": { "palette": { "k": "#2f6424", "d": "#3f7f2c", "e": "#4f9434", "m": "#5fa83c", "l": "#76bc49", "h": "#8fcf5a", "b": "#bcd977" }, "fit": true, "rows": [
+            "d",
+            "e",
+            "m"
+        ] },
+        "bauch": { "palette": { "r": "#c4a963", "m": "#efe3a4", "h": "#fbf3c6" }, "fit": true, "rows": [
+            "m",
+            "h",
+            "r",
+            "m",
+            "h",
+            "r",
+            "m",
+            "h",
+            "r"
+        ] },
+        "bauch_rand": { "palette": { "r": "#c4a963", "m": "#efe3a4", "h": "#fbf3c6" }, "fit": true, "rows": [
+            "mmrmmrmmr"
+        ] },
+        "zacke_l": { "palette": { "d": "#cf641c", "m": "#f08a2c", "l": "#ffae4a", "h": "#ffd98a" }, "fit": true, "rows": [
+            "mlh",
+            "mml",
+            "dmm"
+        ] },
+        "zacke_r": { "palette": { "d": "#cf641c", "m": "#f08a2c", "l": "#ffae4a", "h": "#ffd98a" }, "fit": true, "rows": [
+            "hlm",
+            "lmm",
+            "mmd"
+        ] },
+        "zacke_kante": { "palette": { "d": "#cf641c", "m": "#f08a2c", "l": "#ffae4a", "h": "#ffd98a" }, "fit": true, "rows": [
+            "l",
+            "m",
+            "d"
+        ] },
+        "leder": { "palette": { "k": "#4a2a18", "d": "#643a21", "m": "#7f4e2d", "l": "#9c6640", "s": "#c99c62", "n": "#54311c" }, "texel": 0.3372, "rows": [
+            "lllll",
+            "mmmmm",
+            "nssss",
+            "mmmmm",
+            "kkkkk"
+        ] },
+        "platte": { "palette": { "k": "#4a2a18", "d": "#643a21", "m": "#7f4e2d", "l": "#9c6640", "s": "#c99c62", "n": "#54311c" }, "fit": true, "rows": [
+            "lllllllllllllll",
+            "mdnnnnnnnnnnndm",
+            "msnnnnnnnnnnnsm",
+            "msnnnnnnnnnnnsm",
+            "mdnnnnnnnnnnndm",
+            "msnnnnnnnnnnnsm",
+            "msnnnnnnnnnnnsm",
+            "mdnnnnnnnnnnndm",
+            "msnnnnnnnnnnnsm",
+            "msnnnnnnnnnnnsm",
+            "mdnnnnnnnnnnndm",
+            "msnnnnnnnnnnnsm",
+            "msnnnnnnnnnnnsm",
+            "ddddddddddddddd"
+        ] },
+        "metall": { "palette": { "d": "#a8742a", "m": "#e0b040", "l": "#f3cf68", "h": "#fff0b0" }, "fit": true, "rows": [
+            "h",
+            "l",
+            "m",
+            "d"
+        ] }
+      },
+      "parts": [
+        {
+          "color": "#7f4e2d",
+          "texture": { "front": "leder", "left": "leder", "right": "leder", "back": "leder" },
+          "boxes": [[-4.34, 10.2, -2.36, 8.68, 1.6, 4.72]]
+        },
+        {
+          "color": "#7f4e2d",
+          "texture": { "back": "platte" },
+          "boxes": [[-2.75, 8.7, 1.9, 5.5, 4.2, 0.76]]
+        },
+        {
+          "color": "#e0b040",
+          "texture": { "back": "metall" },
+          "boxes": [[-2.62, 8.85, 2.5, 0.4, 0.4, 0.34], [2.22, 8.85, 2.5, 0.4, 0.4, 0.34]]
+        },
+        {
+          "color": "#e0b040",
+          "texture": { "front": "metall" },
+          "boxes": [[-1.05, 10, -2.74, 0.4, 2, 0.44], [0.65, 10, -2.74, 0.4, 2, 0.44], [-0.7, 11.55, -2.69, 1.4, 0.4, 0.38], [-0.7, 10.05, -2.69, 1.4, 0.4, 0.38], [-0.9, 10.83, -2.8, 1.75, 0.34, 0.48]]
+        },
+        {
+          "swing": [3, 14, 0],
+          "at": [0, 11, 2],
+          "parts": [
+            {
+              "at": [0, 0, 0],
+              "rot": [-26, 0, 0],
+              "parts": [
+                {
+                  "color": "#e6d896",
+                  "texture": { "bottom": "bauch", "left": "bauch_rand", "right": "bauch_rand" },
+                  "boxes": [[-1.428, 1.6, -1.3, 2.856, 0.46, 4.68]]
+                },
+                {
+                  "color": "#5fa83c",
+                  "texture": { "left": "seite_gross_l", "right": "seite_gross_r", "top": "oben_gross", "back": "stufe" },
+                  "boxes": [[-2.1, -1.9, -1.4, 4.2, 3.8, 4.9]]
+                },
+                {
+                  "at": [0, -1.9, 0],
+                  "rot": [45, 0, 0],
+                  "color": "#ee8a30",
+                  "texture": { "left": "zacke_l", "right": "zacke_r", "top": "zacke_kante", "back": "zacke_kante" },
+                  "boxes": [[-0.625, -0.131, -0.131, 1.25, 2.1, 2.1], [-0.575, 1.39, 1.39, 1.15, 2.1, 2.1]]
+                }
+              ]
+            },
+            {
+              "at": [0, 1.534, 3.146],
+              "rot": [-46, 0, 0],
+              "parts": [
+                {
+                  "color": "#e6d896",
+                  "texture": { "bottom": "bauch", "left": "bauch_rand", "right": "bauch_rand" },
+                  "boxes": [[-1.224, 1.35, -0.9, 2.448, 0.46, 4.38]]
+                },
+                {
+                  "color": "#5fa83c",
+                  "texture": { "left": "seite_gross_l", "right": "seite_gross_r", "top": "oben_gross", "back": "stufe" },
+                  "boxes": [[-1.8, -1.65, -1, 3.6, 3.3, 4.6]]
+                },
+                {
+                  "at": [0, -1.65, 0],
+                  "rot": [45, 0, 0],
+                  "color": "#ee8a30",
+                  "texture": { "left": "zacke_l", "right": "zacke_r", "top": "zacke_kante", "back": "zacke_kante" },
+                  "boxes": [[-0.525, 0.262, 0.262, 1.05, 1.95, 1.95], [-0.475, 1.504, 1.504, 0.95, 1.8, 1.8]]
+                }
+              ]
+            },
+            {
+              "at": [0, 4.124, 5.647],
+              "rot": [-24, 0, 0],
+              "parts": [
+                {
+                  "color": "#e6d896",
+                  "texture": { "bottom": "bauch", "left": "bauch_rand", "right": "bauch_rand" },
+                  "boxes": [[-1.02, 1.05, -0.8, 2.04, 0.46, 3.98]]
+                },
+                {
+                  "color": "#5fa83c",
+                  "texture": { "left": "seite_klein_l", "right": "seite_klein_r", "top": "oben_klein", "back": "stufe" },
+                  "boxes": [[-1.5, -1.35, -0.9, 3, 2.7, 4.2]]
+                },
+                {
+                  "at": [0, -1.35, 0],
+                  "rot": [45, 0, 0],
+                  "color": "#ee8a30",
+                  "texture": { "left": "zacke_l", "right": "zacke_r", "top": "zacke_kante", "back": "zacke_kante" },
+                  "boxes": [[-0.425, 0.059, 0.059, 0.85, 1.65, 1.65], [-0.375, 1.149, 1.149, 0.75, 1.45, 1.45]]
+                }
+              ]
+            },
+            {
+              "at": [0, 5.466, 8.661],
+              "rot": [12, 0, 0],
+              "parts": [
+                {
+                  "color": "#e6d896",
+                  "texture": { "bottom": "bauch", "left": "bauch_rand", "right": "bauch_rand" },
+                  "boxes": [[-0.782, 0.75, -0.7, 1.564, 0.46, 3.58]]
+                },
+                {
+                  "color": "#5fa83c",
+                  "texture": { "left": "seite_klein_l", "right": "seite_klein_r", "top": "oben_klein", "back": "stufe" },
+                  "boxes": [[-1.15, -1.05, -0.8, 2.3, 2.1, 3.8]]
+                },
+                {
+                  "at": [0, -1.05, 0],
+                  "rot": [45, 0, 0],
+                  "color": "#ee8a30",
+                  "texture": { "left": "zacke_l", "right": "zacke_r", "top": "zacke_kante", "back": "zacke_kante" },
+                  "boxes": [[-0.325, 0.199, 0.199, 0.65, 1.3, 1.3], [-0.275, 1.112, 1.112, 0.55, 1.1, 1.1]]
+                }
+              ]
+            },
+            {
+              "at": [0, 4.842, 11.596],
+              "rot": [46, 0, 0],
+              "parts": [
+                {
+                  "color": "#e6d896",
+                  "texture": { "bottom": "bauch", "left": "bauch_rand", "right": "bauch_rand" },
+                  "boxes": [[-0.544, 0.45, -0.6, 1.088, 0.46, 3.48]]
+                },
+                {
+                  "color": "#5fa83c",
+                  "texture": { "left": "seite_klein_l", "right": "seite_klein_r", "top": "oben_klein", "back": "stufe" },
+                  "boxes": [[-0.8, -0.75, -0.7, 1.6, 1.5, 3.7]]
+                },
+                {
+                  "color": "#5fa83c",
+                  "texture": { "left": "stufe", "right": "stufe", "back": "stufe" },
+                  "boxes": [[-0.45, -0.42, 2.7, 0.9, 0.84, 1.3]]
+                },
+                {
+                  "at": [0, -0.75, 0],
+                  "rot": [45, 0, 0],
+                  "color": "#ee8a30",
+                  "texture": { "left": "zacke_l", "right": "zacke_r", "top": "zacke_kante", "back": "zacke_kante" },
+                  "boxes": [[-0.225, 0.409, 0.409, 0.45, 0.95, 0.95], [-0.175, 1.191, 1.191, 0.35, 0.8, 0.8]]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]}
