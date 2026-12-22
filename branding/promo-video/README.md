@@ -11,7 +11,8 @@ node render.mjs --at 12,33.2              # einzelne Standbilder nach out/stills
 node render.mjs                           # alle Bilder nach out/frames (braucht Playwright mit Chromium)
 python3 music.py out/musik.wav            # Musik (braucht numpy und scipy)
 ffmpeg -framerate 60 -i out/frames/%05d.jpg -i out/musik.wav -c:v libx264 -crf 17 -preset medium \
-  -pix_fmt yuv420p -c:a aac -b:a 256k -shortest -movflags +faststart out/salami-werbevideo.mp4
+  -vf "scale=in_color_matrix=bt601:in_range=pc:out_color_matrix=bt709:out_range=tv,format=yuv420p" \
+  -colorspace bt709 -color_primaries bt709 -color_trc bt709 -c:a aac -b:a 256k -shortest -movflags +faststart out/salami-werbevideo.mp4
 ```
 
 Vorhandene Bilder überspringt `render.mjs`; nach einer Änderung also die betroffenen in `out/frames` löschen.

@@ -32,7 +32,7 @@ scene(0, "dark", "none", (el) => {
   const blade = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 0.16, bevelEnabled: false }), new THREE.MeshStandardMaterial({ color: "#e9e2da", metalness: 0.35, roughness: 0.3 })); blade.rotation.y = -Math.PI / 2; knife.add(blade);
   const grip = new THREE.Mesh(new THREE.BoxGeometry(1.1, 2, 9), new THREE.MeshStandardMaterial({ color: "#2b1d1a" })); grip.position.set(0, 4.4, 13.4); knife.add(grip);
   const a = words(el, "hl", "Dein Minecraft."), b = words(el, "hl", "Frisch\naufgeschnitten.");
-  for (const q of [a, b]) q.el.style.fontSize = "134px"; at(a.el, 1110, 110); at(b.el, 1110, 110);
+  for (const q of [a, b]) q.el.style.fontSize = "112px"; at(a.el, 1175, 110); at(b.el, 1175, 110);
   const X0 = 6;
   return (t) => {
     const n = CHOPS.filter((c) => t >= c).length;
