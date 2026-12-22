@@ -9,7 +9,7 @@ Adresse: **https://salami-client-zaehler.umpinke.de/capes** – derselbe nginx u
 - **Mitgelieferte Capes** (Salami, Peperoni, Schneidebrett) sehen alle Salami-Spieler sofort.
 - **Live**: Jedes laufende Spiel hält eine Verbindung zu `/v1/capes/events` (Server-Sent Events). Wechselt jemand sein Cape oder gibt ein Admin eines frei, sehen es alle Mitspieler sofort. Gesendet werden nur UUID und sichtbares Cape, alle 20 s kommt ein Lebenszeichen.
 - **Emotes** (Winken, Tanzen …): Das Spiel meldet sich einmal an (`POST /v1/emotes/session`, wie beim Cape über Mojang) und schickt Emotes mit dem Token an `POST /v1/emotes`. Der Server gibt sie sofort über `/v1/capes/events` an alle weiter und speichert nichts. Das Token liegt nur im Speicher (12 h), nach einem Neustart meldet sich das Spiel neu an. Höchstens 20 Emotes pro Spieler und Minute (`EMOTES_PER_MINUTE`).
-- **Neue Cosmetics ohne Update**: Welche Emotes, Hüte, Buddys und offiziellen Capes es gibt, steht als Daten neben `server.mjs` – in [`emotes.json`](emotes.json), [`hats.json`](hats.json), [`buddies.json`](buddies.json) und [`official-capes.json`](official-capes.json) (dazu die Cape-Bilder im Ordner `official-capes/`). Das Spiel holt die Listen beim Start (`GET /v1/emotes/catalog`, `/v1/hats/catalog`, `/v1/buddies/catalog`, `/v1/capes/catalog`). Der Server sieht alle 30 s nach, ob sich eine Datei geändert hat, lädt sie dann neu und meldet es allen offenen Spielen – ein neues Emote, ein neuer Hut, ein neuer Buddy oder ein neues Cape ist nach spätestens einer halben Minute bei allen, ohne Neustart und ohne Launcher-Update. Auch der Launcher holt die Hut-, die Buddy- und die Emote-Liste: Sein Shop zeigt unter „Hüte“, „Buddys“ und „Emotes“ alles, was es gibt, an der eigenen Figur. Siehe [Emotes hinzufügen](#emotes-hinzufügen), [Hüte hinzufügen](#hüte-hinzufügen), [Buddys hinzufügen](#buddys-hinzufügen) und [Offizielle Capes hinzufügen](#offizielle-capes-hinzufügen).
+- **Neue Cosmetics ohne Update**: Welche Emotes, Hüte, Buddys, Gürtel und offiziellen Capes es gibt, steht als Daten neben `server.mjs` – in [`emotes.json`](emotes.json), [`hats.json`](hats.json), [`buddies.json`](buddies.json), [`belts.json`](belts.json) und [`official-capes.json`](official-capes.json) (dazu die Cape-Bilder im Ordner `official-capes/`). Das Spiel holt die Listen beim Start (`GET /v1/emotes/catalog`, `/v1/hats/catalog`, `/v1/buddies/catalog`, `/v1/belts/catalog`, `/v1/capes/catalog`). Der Server sieht alle 30 s nach, ob sich eine Datei geändert hat, lädt sie dann neu und meldet es allen offenen Spielen – ein neues Emote, ein neuer Hut, ein neuer Buddy, ein neuer Gürtel oder ein neues Cape ist nach spätestens einer halben Minute bei allen, ohne Neustart und ohne Launcher-Update. Auch der Launcher holt die Hut-, die Buddy- und die Emote-Liste: Sein Shop zeigt unter „Hüte“, „Buddys“ und „Emotes“ alles, was es gibt, an der eigenen Figur. Siehe [Emotes hinzufügen](#emotes-hinzufügen), [Hüte hinzufügen](#hüte-hinzufügen), [Buddys hinzufügen](#buddys-hinzufügen), [Gürtel hinzufügen](#gürtel-hinzufügen) und [Offizielle Capes hinzufügen](#offizielle-capes-hinzufügen).
 - **Eigene Capes** reicht der Launcher (ab 1.3.4) gleich nach dem Hinzufügen ein (`/v1/capes/submit`), ohne das getragene Cape zu ändern. Ältere Versionen schicken sie erst beim Spielen mit dem Cape (salami-core). Sie landen in der Warteschlange. Bis ein Admin sie freigibt, sieht sie nur der Spieler selbst. Lehnt ein Admin ab, bekommt der Spieler den Grund im Spiel und im Launcher angezeigt.
 - **Anmeldung** wie beim Betreten eines Minecraft-Servers: Das Spiel meldet eine zufällige `serverId` bei Mojang an, der Cape-Server fragt bei Mojang nach (`hasJoined`). Das Zugangstoken des Spielers sieht der Cape-Server nie. So kann niemand ein Cape für einen fremden Account setzen.
 - **Bilder** werden vollständig dekodiert und als schlichtes PNG neu gespeichert (keine Metadaten, nichts Kaputtes). Die Cape-ID ist ein Hash über die Pixel: dasselbe Bild muss nur einmal geprüft werden, egal wer es hochlädt.
@@ -99,7 +99,7 @@ Spieler können ein Profil per Code weitergeben: ein Launcher-Profil (Minecraft-
 
    ```bash
    sudo mkdir -p /opt/salami-capes
-   sudo cp -r /tmp/salami-capes/*.mjs /tmp/salami-capes/emotes.json /tmp/salami-capes/hats.json /tmp/salami-capes/buddies.json /tmp/salami-capes/official-capes.json /tmp/salami-capes/official-capes /tmp/salami-capes/admin /opt/salami-capes/
+   sudo cp -r /tmp/salami-capes/*.mjs /tmp/salami-capes/emotes.json /tmp/salami-capes/hats.json /tmp/salami-capes/buddies.json /tmp/salami-capes/belts.json /tmp/salami-capes/official-capes.json /tmp/salami-capes/official-capes /tmp/salami-capes/admin /opt/salami-capes/
    sudo cp /tmp/salami-capes/salami-capes.service /etc/systemd/system/
    ```
 
@@ -162,7 +162,7 @@ Spieler können ein Profil per Code weitergeben: ein Launcher-Profil (Minecraft-
 
 6. **Adresse in den Launcher eintragen**: `CAPE_SERVER_URL` in `launcher/src-tauri/src/branding.rs`. Der Launcher gibt sie beim Spielstart als `-Dsalami.capes.url` an salami-core weiter. Danach ein Update veröffentlichen.
 
-Logs: `journalctl -u salami-capes -f`. Nach einem Update der Dateien: `sudo systemctl restart salami-capes`. Zum Dienst gehören alle `.mjs`-Dateien aus `server/capes` (`server.mjs`, `friends.mjs`, `calls.mjs`, `limits.mjs`, `png.mjs`, `catalog.mjs`, `emotes.mjs`, `hats.mjs`, `buddies.mjs`, `official.mjs`, `shares.mjs`) – fehlt eine, startet er nicht. Dazu kommen die Kataloge `emotes.json`, `hats.json`, `buddies.json`, `official-capes.json` und der Ordner `official-capes/` (Schritt 2); ohne einen Katalog gibt es die Emotes, Hüte, Buddys oder offiziellen Capes einfach nicht. Die Daten liegen in `/var/lib/salami-capes` (`capes.json`, `friends.json`, `shares.json`, `shares/` und `images/`) – diesen Ordner ins Backup aufnehmen.
+Logs: `journalctl -u salami-capes -f`. Nach einem Update der Dateien: `sudo systemctl restart salami-capes`. Zum Dienst gehören alle `.mjs`-Dateien aus `server/capes` (`server.mjs`, `friends.mjs`, `calls.mjs`, `limits.mjs`, `png.mjs`, `catalog.mjs`, `emotes.mjs`, `hats.mjs`, `buddies.mjs`, `belts.mjs`, `official.mjs`, `shares.mjs`) – fehlt eine, startet er nicht. Dazu kommen die Kataloge `emotes.json`, `hats.json`, `buddies.json`, `belts.json`, `official-capes.json` und der Ordner `official-capes/` (Schritt 2); ohne einen Katalog gibt es die Emotes, Hüte, Buddys, Gürtel oder offiziellen Capes einfach nicht. Die Daten liegen in `/var/lib/salami-capes` (`capes.json`, `friends.json`, `shares.json`, `shares/` und `images/`) – diesen Ordner ins Backup aufnehmen.
 
 ## Capes prüfen
 
@@ -249,6 +249,7 @@ Ein Hut ist ein kleines Modell aus farbigen Würfeln. Bild und Symbol braucht er
    - `parts` in einem Teil: Unterteile, die an diesem Teil hängen und sich mitdrehen (höchstens 3 Ebenen).
    - `anchor`: `head` (Standard, sitzt auf dem Kopf, rutscht über einen Helm) oder `shoulder` (schwebt über der Schulter wie die Weihnachtsmütze; y = 0 ist dann die Unterkante).
    - Optional: `scale` (Größe, 0.1–3), `glow` (`true` = leuchtet im Dunkeln), `bob` (schwebt so viele Pixel auf und ab), `sway` (pendelt so viele Grad).
+   - `textures` und `texture`: Pixelbilder auf den Würfeln, siehe [Texturen](#texturen).
    - Grenzen: höchstens 64 Hüte, je Hut 64 Würfel und 32 Teile.
 
    Statt die Zahlen von Hand zu schreiben, kann man den Hut in Blender bauen: In [`scripts/hats/hats.blend`](../../scripts/hats/hats.blend) stehen alle Hüte als Würfel an einer Figur (1 Einheit = 1 Pixel). Jeder Hut ist eine Sammlung `hat:<id>`, die Farbe eines Würfels ist der Name seines Materials, ein Empty ist ein Drehpunkt. [`blender_hats.py`](../../scripts/hats/blender_hats.py) schreibt die Hüte der Szene in diese Datei (`write_hats_json`) – die Anleitung steht oben im Skript und in Blender im Text „Anleitung“.
@@ -256,6 +257,28 @@ Ein Hut ist ein kleines Modell aus farbigen Würfeln. Bild und Symbol braucht er
 3. Fertig. Im Spiel steht der Hut unter Cosmetics → Hüte, andere Salami-Spieler sehen ihn, sobald ihn jemand trägt.
 
 Entfernt man einen Hut aus der Datei, ist er bei allen weg, die ihn tragen.
+
+### Texturen
+
+Hüte, Buddys und Gürtel (nicht Emotes) können statt einer Farbe je Teil auch Pixelbilder zeigen. Die Bilder stehen als Text im Eintrag, `texture` am Teil sagt, wo sie hinkommen:
+
+```json
+{
+  "id": "witch",
+  "names": { "en_us": "Witch hat", "de_de": "Hexenhut" },
+  "textures": {
+    "stoff": { "palette": { "a": "#4b2a9e", "b": "#5a35b8" }, "rows": ["aab", "aba"], "texel": 0.5 }
+  },
+  "parts": [{ "color": "#4b2a9e", "texture": "stoff", "boxes": [[-6, -8.75, -6, 12, 0.75, 12]] }]
+}
+```
+
+- `texture` ist ein Name für alle Flächen oder je Fläche einer: `{ "all": "stoff", "front": "gesicht" }` (`front`, `back`, `left`, `right`, `top`, `bottom`).
+- `color` bleibt Pflicht und soll der mittlere Farbton sein: Ältere Spiele kennen Texturen nicht und zeigen nur diese Farbe.
+- Ein Bild wird gekachelt (`texel` = Kantenlänge eines Bildpunkts) oder mit `"fit": true` einmal auf die Fläche gezogen; `.` ist durchsichtig.
+- Grenzen: 16 Texturen je Eintrag, 24 Farben und 32 × 32 Zeichen je Textur, alle texturierten Flächen zusammen 6000 Bildpunkte.
+
+Das genaue Format steht in [`scripts/cosmetics/FORMAT.md`](../../scripts/cosmetics/FORMAT.md), die Referenz dazu ist [`baker.py`](../../scripts/cosmetics/baker.py).
 
 ## Buddys hinzufügen
 
@@ -275,11 +298,35 @@ Buddys sind kleine Begleiter (Salami-Kumpel, Tannenbaum, Schneemann …). Wie be
 
    - Der Nullpunkt liegt unten in der Mitte des Buddys: x 0 ist die Mitte, y 0 der Boden unter ihm, oben ist negativ, vorn ist −z. Ein Buddy ist etwa 4 Pixel breit und 7 hoch; beim Hinterherlaufen zeigt ihn das Spiel 1,6-mal so groß.
    - `bob` und `sway` gelten über der Schulter (Schweben und Pendeln), `glow` und `scale` überall.
-   - Grenzen wie bei Hüten: höchstens 64 Buddys, je Buddy 64 Würfel und 32 Teile.
+   - [Texturen](#texturen) und Grenzen wie bei Hüten: höchstens 64 Buddys, je Buddy 64 Würfel und 32 Teile.
 2. Denselben Eintrag mit `"anchor": "shoulder"` auch in `hats.json` aufnehmen. Spiele vor 1.8.5 kennen Buddys nur als Schulter-Hut; neuere zeigen solche Hüte nur noch unter Buddys. Der Server-Test prüft, dass beide Einträge zusammenpassen.
 3. Beide Dateien auf den Server legen. In Blender geht beides in einem Schritt: Ein Schulter-Hut mit der Eigenschaft `buddy` wird von `write_hats_json` und `write_buddies_json` geschrieben.
 
 Entfernt man einen Buddy aus der Datei, ist er bei allen weg, die ihn haben.
+
+## Gürtel hinzufügen
+
+Gürtel sitzen am Oberkörper (z. B. ein Gürtel, an dem ein Schwert hängt) und haben einen eigenen Platz: Man trägt sie zusammen mit Hut und Buddy. Sie stehen in [`belts.json`](belts.json).
+
+1. Einen Eintrag ergänzen. Ein Gürtel hat dasselbe Format wie ein Hut (auch mit [Texturen](#texturen)), nur ohne `anchor`, `bob` und `sway`:
+
+   ```json
+   {
+     "id": "katana_belt",
+     "names": { "en_us": "Katana belt", "de_de": "Katana-Gürtel" },
+     "parts": [
+       { "color": "#7a1420", "boxes": [[-4.3, 9, -2.3, 8.6, 1.6, 4.6]] },
+       { "color": "#1c1c22", "at": [4.6, 10, 0], "rot": [35, 0, 0], "swing": [10, 0, 3], "boxes": [[0, -0.5, -4, 0.8, 1, 14]] }
+     ]
+   }
+   ```
+
+   - Der Nullpunkt liegt mitten im Hals: Der Körper reicht von x −4 bis 4 (x+ ist links vom Spieler), von y 0 (Schultern) bis 12 (Hüfte) und von z −2 (vorn) bis 2, die Beine darunter bis y 24.
+   - `swing`: Das Teil schwingt beim Gehen um seinen Drehpunkt `at`, höchstens so viele Grad um x, y, z (je 0–45). Nur in der obersten Ebene und an höchstens 4 Teilen.
+   - Grenzen wie bei Hüten: höchstens 64 Gürtel, je Gürtel 64 Würfel und 32 Teile.
+2. Datei auf den Server legen, der Server lädt sie von selbst (Log: `Gürtel-Katalog geladen: 1 Einträge`).
+
+Ältere Spiele kennen Gürtel nicht und zeigen sie einfach nicht. Entfernt man einen Gürtel aus der Datei, ist er bei allen weg, die ihn tragen. Wie man Texturen und Gürtel baut, steht in [`scripts/cosmetics`](../../scripts/cosmetics).
 
 ## Offizielle Capes hinzufügen
 
@@ -345,6 +392,7 @@ Verstößt ein freigegebenes Cape doch dagegen und jemand meldet es: schnell pr�
 | `EMOTES_FILE` | `emotes.json` neben `server.mjs` | Emote-Katalog |
 | `HATS_FILE` | `hats.json` neben `server.mjs` | Hut-Katalog |
 | `BUDDIES_FILE` | `buddies.json` neben `server.mjs` | Buddy-Katalog |
+| `BELTS_FILE` | `belts.json` neben `server.mjs` | Gürtel-Katalog |
 | `OFFICIAL_CAPES_FILE` | `official-capes.json` neben `server.mjs` | Liste der offiziellen Capes |
 | `OFFICIAL_CAPES_DIR` | `official-capes` neben der Liste | Ordner mit den Bildern (`<id>.png`) |
 | `CATALOG_RELOAD_MS` | `30000` | So oft (ms) wird nachgesehen, ob sich ein Katalog geändert hat |
@@ -376,18 +424,19 @@ Startet den Server mit einem nachgebauten Mojang-Dienst und prüft Anmeldung, Wa
 | Anfrage | Antwort |
 |---|---|
 | `POST /v1/auth/challenge` | `{"serverId":"salami-<32 Hex-Zeichen>"}`, 60 s gültig, nur einmal verwendbar, höchstens 20 offene pro IP (`429`). Das Präfix `salami-` hat kein echter Minecraft-Server-Hash: Launcher und Spiel melden nur solche serverIds bei Mojang an (`^salami-[0-9a-f]{32,64}$`), damit ein übernommener Server sie nie die Anmeldung für einen fremden Minecraft-Server unterschreiben lässt. Clients ab dieser Version lehnen andere serverIds ab |
-| `PUT /v1/capes/me` mit `{"name","serverId","cape","hat"?,"minime"?,"buddy"?}` | `{"status":"approved"\|"pending"\|"rejected","id"?,"reason"?}` – neuere Clients schicken `name` und `serverId` zusätzlich als Kopfzeilen `X-Salami-Name` und `X-Salami-Server-Id`: dann prüft der Server die Anmeldung, bevor er das Bild liest (ohne diese Kopfzeilen gibt es für große Anfragen nur wenige Plätze, sonst `503`; der Körper muss in 30 s da sein) – `cape`: `{"builtin":"salami"}`, `{"png":"<base64>"}` oder `null` – `hat`: ein Hut aus dem Katalog (`"santa"`, `"crown"` …, Cosmetics → Hüte) oder weglassen; unbekannte Hüte werden ignoriert – `minime`: `{"name":"<Minecraft-Name>","place":"hand"\|"shoulder"\|"head"\|"follow"}` (Cosmetics → Mini Me) oder weglassen; Ungültiges wird ignoriert – `buddy`: `{"id":"tree_buddy","place":"hand"\|"shoulder"\|"head"\|"follow"}` (Cosmetics → Buddys, ein Buddy aus dem Katalog) oder weglassen; Unbekanntes wird ignoriert |
-| `POST /v1/capes/lookup` mit `{"uuids":[…]}` (max. 200) | `{"capes":{"<uuid>":{"builtin":"salami"}\|{"id":"<capeId>"}}}` – nur sichtbare Capes. Trägt der Spieler einen Hut, steht zusätzlich `"hat":"santa"` darin (auch ohne Cape: `{"hat":"santa"}`), ebenso sein Mini Me als `"minime":{"name","place"}` und sein Buddy als `"buddy":{"id","place"}` |
+| `PUT /v1/capes/me` mit `{"name","serverId","cape","hat"?,"belt"?,"minime"?,"buddy"?}` | `{"status":"approved"\|"pending"\|"rejected","id"?,"reason"?}` – neuere Clients schicken `name` und `serverId` zusätzlich als Kopfzeilen `X-Salami-Name` und `X-Salami-Server-Id`: dann prüft der Server die Anmeldung, bevor er das Bild liest (ohne diese Kopfzeilen gibt es für große Anfragen nur wenige Plätze, sonst `503`; der Körper muss in 30 s da sein) – `cape`: `{"builtin":"salami"}`, `{"png":"<base64>"}` oder `null` – `hat`: ein Hut aus dem Katalog (`"santa"`, `"crown"` …, Cosmetics → Hüte) oder weglassen; unbekannte Hüte werden ignoriert – `belt`: ein Gürtel aus dem Katalog (Cosmetics → Gürtel), genau wie `hat` – `minime`: `{"name":"<Minecraft-Name>","place":"hand"\|"shoulder"\|"head"\|"follow"}` (Cosmetics → Mini Me) oder weglassen; Ungültiges wird ignoriert – `buddy`: `{"id":"tree_buddy","place":"hand"\|"shoulder"\|"head"\|"follow"}` (Cosmetics → Buddys, ein Buddy aus dem Katalog) oder weglassen; Unbekanntes wird ignoriert |
+| `POST /v1/capes/lookup` mit `{"uuids":[…]}` (max. 200) | `{"capes":{"<uuid>":{"builtin":"salami"}\|{"id":"<capeId>"}}}` – nur sichtbare Capes. Trägt der Spieler einen Hut, steht zusätzlich `"hat":"santa"` darin (auch ohne Cape: `{"hat":"santa"}`), ebenso sein Gürtel als `"belt":"<id>"`, sein Mini Me als `"minime":{"name","place"}` und sein Buddy als `"buddy":{"id","place"}` |
 | `GET /v1/capes/img/<capeId>.png` | freigegebenes Cape-Bild |
 | `GET /v1/capes/gallery` | `{"capes":[{"id","approvedAt","wearers","official"?,"names"?}]}` – alle freigegebenen Capes (höchstens 500): zuerst die offiziellen (`"official":true` und `names`), dann die eigenen der Spieler, neueste zuerst – für die Galerie im Launcher |
 | `GET /v1/capes/catalog` | `{"version":"<16 Hex-Zeichen>","capes":[{"id","names","cape","width","height","anim"?}],"anims":{"<Bild-ID>":{"frames","ms","v"}}}` – die offiziellen Capes aus `official-capes.json`; `cape` ist die Bild-ID für `/v1/capes/img/<cape>.png`. `anims` nennt alle Bilder mit Animation (auch exklusive Capes, damit Mitspieler sie sehen); `v` ändert sich mit dem Streifen |
 | `GET /v1/capes/anim/<Bild-ID>.png` | Streifen mit den Einzelbildern eines animierten Capes (PNG), `404` ohne Animation |
 | `GET /v1/hats/catalog` | `{"version":"<16 Hex-Zeichen>","hats":[…]}` – alle Hüte aus `hats.json`, geprüft und bereinigt |
 | `GET /v1/buddies/catalog` | `{"version":"<16 Hex-Zeichen>","buddies":[…]}` – alle Buddys aus `buddies.json`, geprüft und bereinigt |
+| `GET /v1/belts/catalog` | `{"version":"<16 Hex-Zeichen>","belts":[…]}` – alle Gürtel aus `belts.json`, geprüft und bereinigt |
 | `GET /v1/capes/events` | Server-Sent Events: `data: {"uuid":"…","cape":{…}\|null}` bei jeder sichtbaren Änderung, `data: {"emote":{"uuid":"…","id":"wave"}}` bei jedem Emote (ohne `uuid` oben, damit ältere Spiele die Zeile überspringen), `: ping` alle 20 s |
 | `POST /v1/emotes/session` mit `{"name","serverId"}` | `{"token","uuid","name"}` – Anmeldung wie bei `PUT /v1/capes/me`, Token 12 h gültig, nur im Speicher; höchstens 5 pro Spieler, bei der nächsten Anmeldung fällt seine älteste weg |
 | `POST /v1/emotes` mit `{"emote":"wave"}` und `Authorization: Bearer <token>` | `{"ok":true}` – erlaubt sind die Emotes aus dem Katalog; unbekannte → 400, ohne gültiges Token → 401, mehr als 20 pro Minute → 429 |
-| `GET /v1/emotes/catalog` | `{"version":"<16 Hex-Zeichen>","emotes":[…]}` – alle Emotes aus `emotes.json`, geprüft und bereinigt. Ändert sich einer der vier Kataloge, kommt auf `/v1/capes/events` zusätzlich `data: {"catalog":"<version>","kind":"emotes"\|"hats"\|"buddies"\|"capes"}` |
+| `GET /v1/emotes/catalog` | `{"version":"<16 Hex-Zeichen>","emotes":[…]}` – alle Emotes aus `emotes.json`, geprüft und bereinigt. Ändert sich einer der fünf Kataloge, kommt auf `/v1/capes/events` zusätzlich `data: {"catalog":"<version>","kind":"emotes"\|"hats"\|"buddies"\|"belts"\|"capes"}` |
 | `POST /v1/capes/status` mit `{"ids":[…]}` (max. 100) | `{"status":{"<capeId>":{"status":"pending",…}}}` – für den Launcher |
 | `POST /v1/capes/submit` mit `{"name","serverId","png"}` | `{"status":"approved"\|"pending"\|"rejected","id","reason"?}` – Launcher reicht ein eigenes Cape zur Prüfung ein, das getragene Cape bleibt. Anmeldung zusätzlich als Kopfzeilen wie bei `PUT /v1/capes/me` |
 | `POST /v1/capes/report` mit `{"name","serverId","id","reason","note"?}` | `{"status":"reported"\|"already_reported"}` – freigegebenes Cape melden; `reason`: `logo`, `hate`, `sexual`, `person` oder `other`, `note` höchstens 200 Zeichen |

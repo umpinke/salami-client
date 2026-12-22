@@ -13,7 +13,7 @@
 //! die Cape-Regeln, kann man es melden ([`report_cape`]); ab einigen Meldungen versteckt der
 //! Cape-Server es, bis ein Admin entscheidet.
 //!
-//! Hüte und Emotes sind Listen auf dem Cape-Server ([`cosmetics_catalog`]). Der Shop zeigt sie,
+//! Hüte, Gürtel, Buddys und Emotes sind Listen auf dem Cape-Server ([`cosmetics_catalog`]). Der Shop zeigt sie,
 //! damit Neues dort ohne Launcher-Update erscheint.
 
 use crate::config::{ProjectDirsExt, HTTP_CLIENT, LAUNCHER_DIRECTORY};
@@ -142,7 +142,7 @@ pub fn capes_dir() -> PathBuf {
     LAUNCHER_DIRECTORY.root_dir().join("salami_capes")
 }
 
-/// Datei neben `capes.json`: welchen Hut und Buddy der Spieler trägt. Launcher und Mod schreiben
+/// Datei neben `capes.json`: welchen Hut, Gürtel und Buddy der Spieler trägt. Launcher und Mod schreiben
 /// sie beide (`LauncherCosmetics` in der Mod) – wer zuletzt ändert, gilt.
 const WORN_FILE: &str = "cosmetics.json";
 const BUDDY_PLACES: &[&str] = &["hand", "shoulder", "head", "follow"];
@@ -156,6 +156,10 @@ pub struct Worn {
     pub buddy: String,
     #[serde(default = "default_place")]
     pub place: String,
+    /// `None`: die Datei nennt keinen Gürtel (ältere Mod oder Launcher). Dann bleibt das Feld auch beim
+    /// Schreiben weg – die Mod lässt den Gürtel in dem Fall, wie er ist, statt ihn abzulegen.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub belt: Option<String>,
 }
 
 fn default_place() -> String {
@@ -164,7 +168,16 @@ fn default_place() -> String {
 
 impl Default for Worn {
     fn default() -> Self {
-        Self { hat: String::new(), buddy: String::new(), place: default_place() }
+        Self { hat: String::new(), buddy: String::new(), place: default_place(), belt: None }
+    }
+}
+
+impl Worn {
+    fn is_valid(&self) -> bool {
+        is_valid_cosmetic_id(&self.hat)
+            && is_valid_cosmetic_id(&self.buddy)
+            && self.belt.as_deref().map_or(true, is_valid_cosmetic_id)
+            && BUDDY_PLACES.contains(&self.place.as_str())
     }
 }
 
@@ -178,15 +191,15 @@ pub fn worn(dir: &Path) -> Worn {
         .ok()
         .and_then(|bytes| serde_json::from_slice(&bytes).ok())
         .unwrap_or_default();
-    if is_valid_cosmetic_id(&worn.hat) && is_valid_cosmetic_id(&worn.buddy) && BUDDY_PLACES.contains(&worn.place.as_str()) {
+    if worn.is_valid() {
         worn
     } else {
         Worn::default()
     }
 }
 
-/// Hut, Buddy oder Platz ändern; `None` lässt den Wert, wie er ist, ein leerer Name legt ab.
-pub fn set_worn(dir: &Path, hat: Option<&str>, buddy: Option<&str>, place: Option<&str>) -> Result<Worn> {
+/// Hut, Buddy, Platz oder Gürtel ändern; `None` lässt den Wert, wie er ist, ein leerer Name legt ab.
+pub fn set_worn(dir: &Path, hat: Option<&str>, buddy: Option<&str>, place: Option<&str>, belt: Option<&str>) -> Result<Worn> {
     let mut next = worn(dir);
     if let Some(hat) = hat {
         next.hat = hat.to_string();
@@ -197,7 +210,10 @@ pub fn set_worn(dir: &Path, hat: Option<&str>, buddy: Option<&str>, place: Optio
     if let Some(place) = place {
         next.place = place.to_string();
     }
-    if !is_valid_cosmetic_id(&next.hat) || !is_valid_cosmetic_id(&next.buddy) || !BUDDY_PLACES.contains(&next.place.as_str()) {
+    if let Some(belt) = belt {
+        next.belt = Some(belt.to_string());
+    }
+    if !next.is_valid() {
         return Err(AppError::Other("Unbekanntes Cosmetic".into()));
     }
     std::fs::create_dir_all(dir)?;
@@ -756,11 +772,12 @@ pub async fn adopt_gallery_cape(dir: &Path, id: &str, name: &str) -> Result<Cape
 }
 
 /// Kataloge des Cape-Servers, die der Shop zeigt (`/v1/<name>/catalog`).
-pub const COSMETIC_CATALOGS: [&str; 3] = ["hats", "buddies", "emotes"];
-/// Größer wird kein Katalog (der Server begrenzt Anzahl und Umfang der Einträge).
+pub const COSMETIC_CATALOGS: [&str; 4] = ["hats", "belts", "buddies", "emotes"];
+/// Größer wird kein Katalog (der Server begrenzt Anzahl und Umfang der Einträge); auch `hats` mit Texturen
+/// bleibt mit rund 150 KB weit darunter.
 const MAX_CATALOG_BYTES: usize = 1024 * 1024;
 
-/// Katalog `hats`, `buddies` oder `emotes`, so wie ihn der Cape-Server ausliefert
+/// Katalog `hats`, `belts`, `buddies` oder `emotes`, so wie ihn der Cape-Server ausliefert
 /// (`{"version": "…", "hats": […]}`). Die Einträge prüft das Frontend; ist der Server nicht
 /// erreichbar, zeigt es die Liste, die im Launcher steckt.
 pub async fn cosmetics_catalog(kind: &str) -> Result<serde_json::Value> {
@@ -825,13 +842,13 @@ mod tests {
     fn worn_cosmetics_are_validated_and_kept() {
         let dir = temp_dir("worn");
         assert_eq!(worn(&dir), Worn::default());
-        let next = set_worn(&dir, Some("top_hat"), None, None).unwrap();
+        let next = set_worn(&dir, Some("top_hat"), None, None, None).unwrap();
         assert_eq!(next.hat, "top_hat");
-        let next = set_worn(&dir, None, Some("tree_buddy"), Some("head")).unwrap();
+        let next = set_worn(&dir, None, Some("tree_buddy"), Some("head"), None).unwrap();
         assert_eq!((next.hat.as_str(), next.buddy.as_str(), next.place.as_str()), ("top_hat", "tree_buddy", "head"));
-        assert!(set_worn(&dir, Some("../x"), None, None).is_err());
-        assert!(set_worn(&dir, None, None, Some("moon")).is_err());
-        assert_eq!(set_worn(&dir, Some(""), None, None).unwrap().hat, "");
+        assert!(set_worn(&dir, Some("../x"), None, None, None).is_err());
+        assert!(set_worn(&dir, None, None, Some("moon"), None).is_err());
+        assert_eq!(set_worn(&dir, Some(""), None, None, None).unwrap().hat, "");
         assert_eq!(worn(&dir).buddy, "tree_buddy");
         std::fs::write(dir.join(WORN_FILE), "{kaputt").unwrap();
         assert_eq!(worn(&dir), Worn::default());
@@ -904,6 +921,26 @@ mod tests {
     }
 
     #[test]
+    fn worn_belt_stays_unknown_until_someone_names_it() {
+        let dir = temp_dir("worn-belt");
+        std::fs::create_dir_all(&dir).unwrap();
+        // Datei einer älteren Mod: kein Gürtel genannt, und beim Schreiben kommt auch keiner dazu
+        std::fs::write(dir.join(WORN_FILE), r#"{"hat":"crown","buddy":"","place":"head"}"#).unwrap();
+        assert_eq!(worn(&dir).belt, None);
+        assert_eq!(set_worn(&dir, Some("top_hat"), None, None, None).unwrap().belt, None);
+        assert!(!std::fs::read_to_string(dir.join(WORN_FILE)).unwrap().contains("belt"));
+        // angelegt: bleibt neben Hut und Buddy, bis er abgelegt wird
+        assert_eq!(set_worn(&dir, None, None, None, Some("katana")).unwrap().belt.as_deref(), Some("katana"));
+        let next = set_worn(&dir, Some(""), None, None, None).unwrap();
+        assert_eq!((next.hat.as_str(), next.belt.as_deref()), ("", Some("katana")));
+        assert!(set_worn(&dir, None, None, None, Some("../x")).is_err());
+        // abgelegt steht ausdrücklich in der Datei, damit das Spiel ihn auch abnimmt
+        assert_eq!(set_worn(&dir, None, None, None, Some("")).unwrap().belt.as_deref(), Some(""));
+        assert_eq!(worn(&dir).belt.as_deref(), Some(""));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
     fn catalog_needs_its_list() {
         let hats = br#"{"version":"abc","hats":[{"id":"crown"}]}"#;
         assert_eq!(parse_catalog("hats", hats).unwrap()["hats"][0]["id"], "crown");
@@ -916,11 +953,13 @@ mod tests {
         let buddies = br#"{"version":"abc","buddies":[{"id":"tree_buddy"}]}"#;
         assert_eq!(parse_catalog("buddies", buddies).unwrap()["buddies"][0]["id"], "tree_buddy");
         assert!(parse_catalog("buddies", hats).is_err());
+        let belts = br#"{"version":"abc","belts":[{"id":"katana"}]}"#;
+        assert_eq!(parse_catalog("belts", belts).unwrap()["belts"][0]["id"], "katana");
     }
 
     #[test]
     fn shop_asks_only_for_known_catalogs() {
-        assert_eq!(COSMETIC_CATALOGS, ["hats", "buddies", "emotes"]);
+        assert_eq!(COSMETIC_CATALOGS, ["hats", "belts", "buddies", "emotes"]);
         // alles andere lehnt cosmetics_catalog ab, bevor es den Server fragt
         assert!(!COSMETIC_CATALOGS.contains(&"capes"));
         assert!(!COSMETIC_CATALOGS.contains(&"../admin"));

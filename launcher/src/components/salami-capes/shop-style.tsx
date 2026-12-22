@@ -71,7 +71,7 @@ export function HangingItem({ label, note, shape, worn, active, locked, badge, o
 
 interface ShopRoomProps {
   /** Was die Figur gerade anprobiert. */
-  viewer: Pick<CosmeticsViewerProps, "hat" | "buddy" | "buddyPlace" | "emote" | "miniMe" | "cape" | "back">;
+  viewer: Pick<CosmeticsViewerProps, "hat" | "belt" | "buddy" | "buddyPlace" | "emote" | "miniMe" | "cape" | "back">;
   title: string;
   badge?: React.ReactNode;
   details?: React.ReactNode;

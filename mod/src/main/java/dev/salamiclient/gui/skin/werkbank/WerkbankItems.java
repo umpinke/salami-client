@@ -170,6 +170,7 @@ final class WerkbankItems {
 			case "friends" -> Items.PLAYER_HEAD;
 			// Optik
 			case "arrow_trail" -> Items.SPECTRAL_ARROW;
+			case "belts" -> Items.LEATHER_LEGGINGS;
 			case "block_outline" -> Items.GLASS;
 			case "buddy" -> Items.PARROT_SPAWN_EGG;
 			case "capes" -> Items.ELYTRA;

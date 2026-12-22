@@ -7,6 +7,8 @@ import com.mojang.blaze3d.platform.NativeImage;
 import dev.salamiclient.SalamiClient;
 import dev.salamiclient.capes.CapeLibrary;
 import dev.salamiclient.capes.OfficialCapes;
+import dev.salamiclient.cosmetics.Belt;
+import dev.salamiclient.cosmetics.BeltCatalog;
 import dev.salamiclient.cosmetics.BoxModel;
 import dev.salamiclient.cosmetics.BuddyCatalog;
 import dev.salamiclient.cosmetics.BuddyFollowers;
@@ -20,8 +22,10 @@ import dev.salamiclient.gui.CosmeticsScreen;
 import dev.salamiclient.gui.EmoteWheelScreen;
 import dev.salamiclient.module.ModuleManager;
 import dev.salamiclient.modules.social.EmotesModule;
+import dev.salamiclient.modules.visual.BeltsModule;
 import dev.salamiclient.modules.visual.BuddyModule;
 import dev.salamiclient.modules.visual.HatsModule;
+import dev.salamiclient.render.BoxRender;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
@@ -38,7 +42,7 @@ import java.util.UUID;
 
 /**
  * Cosmetics und Emotes: jeder Hut aus dem Katalog (Screenshot von vorn), jeder Buddy an jedem Platz
- * (Hand, Schulter, Kopf, läuft hinterher), Cosmetics-Menü mit Hüten, Buddys und Emotes, Emote-Rad mit
+ * (Hand, Schulter, Kopf, läuft hinterher), Texturen, Gürtel (auch über Rüstung), Cosmetics-Menü mit Hüten, Buddys und Emotes, Emote-Rad mit
  * Seiten, alle Emotes aus dem Katalog (Haltung wird gezeichnet, Bewegen beendet sie, Kamera kommt
  * zurück), was Emotes mitbringen (der Schneeball fliegt los, die Verwandlung zum Rentier), Kataloge
  * vom Server mit einem neuen Emote, einem neuen Hut und einem offiziellen Cape (kein Update nötig)
@@ -59,6 +63,8 @@ public final class SalamiCosmeticsGameTest implements FabricClientGameTest {
 			context.waitTicks(10);
 			testHats(context, world, modules);
 			testBuddies(context, world, modules);
+			context.runOnClient(c -> testTextures()); // BoxRender gehört in den Render-Thread
+			testBelts(context, world, modules);
 			testMenu(context);
 			testOwnEmotes(context, modules);
 			testEmoteExtras(context, world);
@@ -198,6 +204,159 @@ public final class SalamiCosmeticsGameTest implements FabricClientGameTest {
 		context.setScreen(() -> null);
 		context.runOnClient(c -> {
 			buddies.setPlace(BuddyModule.Place.SHOULDER);
+			c.options.setCameraType(CameraType.FIRST_PERSON);
+		});
+	}
+
+	/**
+	 * Texturen: Zahl, Lage und Farbe der Flächen gegen von Hand gerechnete Beispiele (Format:
+	 * scripts/cosmetics/FORMAT.md), das einfache Modell für weit weg, und was ungültig ist.
+	 */
+	private static void testTextures() {
+		String muster = "\"m\":{\"palette\":{\"a\":\"#110000\",\"b\":\"#002200\"},\"rows\":[\"aab\",\"aba\"]}";
+		// Würfel 3 × 2 × 1, Bildpunkte 1 groß. Vorn und hinten 3 Spalten × 2 Zeilen, nichts gleich: je 6 Flächen.
+		// Links und rechts 1 × 2: beide Zeilen „a“, zusammengefasst: je 1. Oben und unten 3 × 1: „aa“ und „b“: je 2.
+		Hat all = textured(muster, "\"m\"", "[0,0,0,3,2,1]");
+		check(all.colors().length == 6 + 6 + 1 + 1 + 2 + 2, "Textures: wrong number of quads: " + all.colors().length);
+		check(all.model().plain().colors().length == 6 && all.model().plain().colors()[0] == 0xFF808080,
+			"Textures: the simple model is not the bare box");
+		check(all.model().top() == 0f && all.model().plain().plain() == all.model().plain(), "Textures: simple model wrong");
+		check(BoxRender.detail(all.model(), 23 * 23) == all.model() && BoxRender.detail(all.model(), 25 * 25) == all.model().plain(),
+			"Textures: the simple model is not used from far away");
+
+		// ungerade Breite, nur vorn: Spalten a, b, a – die letzte nur 0.5 breit; x läuft nach links vom Spieler
+		String streifen = "\"s\":{\"palette\":{\"a\":\"#110000\",\"b\":\"#002200\"},\"rows\":[\"ab\"]}";
+		Hat front = textured(streifen, "{\"front\":\"s\"}", "[0,0,0,2.5,1,1]");
+		check(front.colors().length == 5 + 3, "Textures: front only: " + front.colors().length + " quads");
+		int found = 0;
+		for (int i = 0; i < front.colors().length; i++) {
+			int o = i * BoxModel.QUAD;
+			if (front.quads()[o + 14] != -1f) {
+				check(front.colors()[i] == 0xFF808080, "Textures: a side without texture lost its color");
+				continue;
+			}
+			float x = front.quads()[o + 3];
+			check(front.colors()[i] == (x == 1f ? 0xFF002200 : 0xFF110000) && front.quads()[o] == (x == 2f ? 2.5f : x + 1f),
+				"Textures: front column at " + x + " is wrong");
+			found++;
+		}
+		check(found == 3, "Textures: front has " + found + " columns");
+
+		// fit: das Bild einmal auf die ganze Fläche, durchsichtige Zellen fehlen
+		String halb = "\"h\":{\"palette\":{\"a\":\"#110000\"},\"rows\":[\"a.\",\"a.\"],\"fit\":true}";
+		check(textured(halb, "{\"all\":\"h\"}", "[0,0,0,8,8,8]").colors().length == 6, "Textures: fit or transparent cells wrong");
+
+		// kaputt: der ganze Eintrag fällt weg – genau 6000 Bildpunkte gehen noch
+		String fein = "\"f\":{\"palette\":{\"a\":\"#110000\"},\"rows\":[\"a\"],\"texel\":%s}";
+		check(textured(fein.formatted("0.25"), "{\"front\":\"f\"}", "[0,0,0,25,15,1]").colors().length == 6, "Textures: 6000 texels rejected");
+		for (String[] broken : new String[][] {
+			{muster, "\"gibt_es_nicht\"", "[0,0,0,1,1,1]"},
+			{muster, "{\"vorn\":\"m\"}", "[0,0,0,1,1,1]"},
+			{fein.formatted("0.25"), "{\"front\":\"f\"}", "[0,0,0,25,15.25,1]"},
+			{fein.formatted("0.1"), "\"f\"", "[0,0,0,1,1,1]"},
+			{"\"m\":{\"palette\":{\"a\":\"#110000\"},\"rows\":[\"ab\"]}", "\"m\"", "[0,0,0,1,1,1]"},
+			{"\"m\":{\"palette\":{\"a\":\"#110000\"},\"rows\":[\"a\",\"aa\"]}", "\"m\"", "[0,0,0,1,1,1]"},
+			{"\"m\":{\"palette\":{\".\":\"#110000\"},\"rows\":[\".\"]}", "\"m\"", "[0,0,0,1,1,1]"}}) {
+			boolean rejected;
+			try {
+				textured(broken[0], broken[1], broken[2]);
+				rejected = false;
+			} catch (IllegalArgumentException expected) {
+				rejected = true;
+			}
+			check(rejected, "Textures: accepted " + String.join(" ", broken));
+		}
+	}
+
+	/** Ein Hut aus einem grauen Würfel mit Textur. */
+	private static Hat textured(String textures, String use, String box) {
+		return Hat.parse(JsonParser.parseString("{\"id\":\"x\",\"names\":{\"en_us\":\"x\"},\"textures\":{" + textures
+			+ "},\"parts\":[{\"color\":\"#808080\",\"texture\":" + use + ",\"boxes\":[" + box + "]}]}").getAsJsonObject());
+	}
+
+	/**
+	 * Gürtel: aus dem Katalog des Servers im Menü gewählt, geteilt, neben Hut und Buddy getragen, auch über
+	 * Rüstung und beim Gehen. Dazu jeder mitgelieferte Gürtel einmal von vorn.
+	 */
+	private static void testBelts(ClientGameTestContext context, TestSingleplayerContext world, ModuleManager modules) {
+		BeltsModule belts = modules.get(BeltsModule.class);
+		context.runOnClient(c -> {
+			modules.setEnabled(belts, true);
+			belts.choose(null);
+			c.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+		});
+		check(BeltsModule.sharedBelt() == null, "Belts: a belt without choosing one");
+		List<Belt> bundled = context.computeOnClient(c -> BeltCatalog.all());
+		for (Belt belt : bundled) {
+			context.runOnClient(c -> belts.choose(belt.id()));
+			check(context.computeOnClient(c -> BeltsModule.beltOf(c.player.getId())) == belt, "Belts: own player does not wear " + belt.id());
+			context.waitTicks(3);
+			context.takeScreenshot("salami-95-belt-" + belt.id());
+		}
+
+		JsonObject fromServer = JsonParser.parseString("""
+			{"version":"belts1","belts":[
+			  {"id":"test_obi","names":{"en_us":"Test obi","de_de":"Test-Obi"},
+			   "textures":{"stoff":{"palette":{"a":"#7a1420","b":"#c03040"},"rows":["ab","ba"]}},
+			   "parts":[
+			     {"color":"#9a2230","texture":"stoff","boxes":[[-4.3,9,-2.3,8.6,2.5,4.6]]},
+			     {"color":"#d8c060","boxes":[[-1,8.8,-3,2,3,0.8]]},
+			     {"color":"#202028","at":[5,10,0],"rot":[20,0,0],"swing":[10,0,4],"boxes":[[-0.5,-0.5,-8,1,1,18]]}
+			   ]},
+			  {"id":"zu_weit","names":{"en_us":"x"},"parts":[{"swing":[46,0,0],"color":"#ffffff","boxes":[[0,0,0,1,1,1]]}]},
+			  {"id":"zu_tief","names":{"en_us":"x"},"parts":[{"parts":[{"swing":[5,0,0],"color":"#ffffff","boxes":[[0,0,0,1,1,1]]}]}]},
+			  {"id":"none","names":{"en_us":"x"},"parts":[{"color":"#ffffff","boxes":[[0,0,0,1,1,1]]}]}
+			]}""").getAsJsonObject();
+		check(context.computeOnClient(c -> BeltCatalog.applyRemote(fromServer)) && context.computeOnClient(c -> BeltCatalog.all().size()) == 1,
+			"Belts: server catalog not applied");
+		Belt obi = BeltCatalog.get("test_obi");
+		// drei Stücke: der Stoff um den Körper, die Schnalle davor, das Schwert links – nur das schwingt
+		check(obi != null && obi.pieces().size() == 3 && obi.pieces().get(0).sideX() == 0 && obi.pieces().get(0).sideZ() == 0
+			&& obi.pieces().get(1).sideZ() == -1 && obi.pieces().get(2).sideX() == 1 && obi.pieces().get(2).swing() != null
+			&& obi.pieces().get(1).swing() == null, "Belts: read wrong");
+		check(obi.model().plain().colors().length == 3 * 6, "Belts: the icon does not show the whole belt");
+		// ein Schwanz, dessen Ansatz im Körper steckt, hängt hinten – er wird über Rüstung nicht länger
+		Belt tail = Belt.parse(JsonParser.parseString("{\"id\":\"x\",\"names\":{\"en_us\":\"x\"},\"parts\":[{\"color\":\"#ffffff\",\"at\":[0,11,2],\"swing\":[3,14,0],\"boxes\":[[-2,-2,-2,4,4,16]]}]}").getAsJsonObject());
+		check(tail.pieces().get(0).sideX() == 0 && tail.pieces().get(0).sideZ() == 1, "Belts: a tail counts as wrapped around the body");
+		check(Belt.swingAngle(1f, 0f, 1f) == 0f && Math.abs(Belt.swingAngle(1f, 10f, 0f) - 0.35 * Math.sin(0.7)) < 1e-5
+			&& Math.abs(Belt.swingAngle(1f, 10f, 1f) - 0.35 * Math.sin(0.7) - 0.65 * Math.sin(3.5)) < 1e-5, "Belts: swinging is wrong");
+		try {
+			Hat.parse(JsonParser.parseString("{\"id\":\"x\",\"names\":{\"en_us\":\"x\"},\"parts\":[{\"swing\":[1,0,0],\"color\":\"#ffffff\",\"boxes\":[[0,0,0,1,1,1]]}]}").getAsJsonObject());
+			throw new AssertionError("Belts: a hat may swing");
+		} catch (IllegalArgumentException expected) {
+			// swing gibt es nur bei Gürteln
+		}
+
+		CosmeticsScreen screen = context.computeOnClient(c -> new CosmeticsScreen(null, CosmeticsScreen.Tab.BELTS));
+		context.setScreen(() -> screen);
+		context.runOnClient(c -> screen.pick("belt:test_obi"));
+		context.waitTicks(2);
+		context.takeScreenshot("salami-96-cosmetics-belts");
+		context.setScreen(() -> null);
+		check(context.computeOnClient(c -> BeltsModule.beltOf(c.player.getId())) == obi && "test_obi".equals(BeltsModule.sharedBelt()),
+			"Belts: picking in the menu did nothing");
+		HatsModule hats = modules.get(HatsModule.class);
+		context.runOnClient(c -> hats.choose("crown"));
+		check("crown".equals(HatsModule.sharedHat()) && "test_obi".equals(BeltsModule.sharedBelt()), "Belts: hat and belt exclude each other");
+		context.waitTicks(3);
+		context.takeScreenshot("salami-96b-belt-with-hat");
+		world.getServer().runCommand("item replace entity @p armor.legs with minecraft:iron_leggings");
+		context.waitTicks(5);
+		context.takeScreenshot("salami-96c-belt-over-leggings");
+		world.getServer().runCommand("item replace entity @p armor.chest with minecraft:diamond_chestplate");
+		context.waitTicks(5);
+		context.takeScreenshot("salami-96d-belt-over-chestplate");
+		world.getServer().runCommand("item replace entity @p armor.legs with minecraft:air");
+		world.getServer().runCommand("item replace entity @p armor.chest with minecraft:air");
+
+		CosmeticsScreen again = context.computeOnClient(c -> new CosmeticsScreen(null, CosmeticsScreen.Tab.BELTS));
+		context.setScreen(() -> again);
+		context.runOnClient(c -> again.pick("belt:none"));
+		check(BeltsModule.sharedBelt() == null, "Belts: taking the belt off did nothing");
+		context.setScreen(() -> null);
+		context.runOnClient(c -> {
+			hats.choose(null);
+			BeltCatalog.clearRemote();
 			c.options.setCameraType(CameraType.FIRST_PERSON);
 		});
 	}

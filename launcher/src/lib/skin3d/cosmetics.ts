@@ -1,5 +1,5 @@
 /**
- * Cosmetics an der 3D-Figur (skinview3d): Hüte und Buddys aus ihren Katalogen, Emotes als Haltung –
+ * Cosmetics an der 3D-Figur (skinview3d): Hüte, Gürtel und Buddys aus ihren Katalogen, Emotes als Haltung –
  * samt dem, was sie mitbringen (Requisiten, Verwandlung) – und das Mini Me. Alles so wie im Spiel
  * (`HatLayer`, `BuddyLayer`, `BuddyFollowers`, `EmotePoses`, `EmotePropLayer`, `EmoteEffects`,
  * `MiniMeLayer` in salami-core), damit der Shop zeigt, was man dort bekommt.
@@ -8,10 +8,25 @@
  * nach oben und das Gesicht bei +z – eine halbe Drehung um x. Drehungen um x bleiben dabei gleich,
  * Drehungen um y und z kehren sich um.
  */
-import { Box3, BoxGeometry, Group, Mesh, MeshStandardMaterial, type Material, type Object3D } from "three";
+import {
+  Box3,
+  BoxGeometry,
+  BufferGeometry,
+  Color,
+  DoubleSide,
+  Float32BufferAttribute,
+  Group,
+  Matrix4,
+  Mesh,
+  MeshStandardMaterial,
+  Vector3,
+  type Material,
+  type Object3D,
+} from "three";
 import { SkinObject, type PlayerObject, type SkinViewer } from "skinview3d";
 import {
   sampleTrack,
+  type CatalogBelt,
   type CatalogBuddy,
   type CatalogEmote,
   type CatalogHat,
@@ -19,21 +34,23 @@ import {
   type EmotePart,
   type EmoteTrack,
   type HatPart,
+  type Vec3,
 } from "../../services/salami-cosmetics-service";
+import { boxQuads } from "./box-quads";
 
 const radians = (degrees: number) => (degrees * Math.PI) / 180;
-/** Hüte, Buddys und Mini Me bewegen sich im Takt des Spiels (20 Ticks pro Sekunde). */
+/** Hüte, Gürtel, Buddys und Mini Me bewegen sich im Takt des Spiels (20 Ticks pro Sekunde). */
 const TICKS_PER_SECOND = 20;
 
 // ------------------------------------------------------------------ Würfel
 
 /**
- * Baut Teile aus einem Katalog: farbige Würfel in Spieler-Pixeln, Teile mit Drehpunkt und Drehung.
+ * Baut Teile aus einem Katalog: farbige oder texturierte Würfel in Spieler-Pixeln, Teile mit Drehpunkt und Drehung.
  * Was `build` liefert, steht im Modellraum von Minecraft – die Gruppe darüber dreht ihn in den der Figur
  * ({@link minecraftSpace}).
  */
 class BoxBuilder {
-  private readonly geometries: BoxGeometry[] = [];
+  private readonly geometries: BufferGeometry[] = [];
   private readonly materials = new Map<string, Material>();
 
   private materialOf(color: string): Material {
@@ -47,13 +64,46 @@ class BoxBuilder {
     return material;
   }
 
+  /** Texturierte Teile: ein Netz für alle Würfel, die Farbe steht an den Ecken jeder Fläche. */
+  private texturedMesh(part: HatPart): Mesh {
+    const quads = boxQuads(part);
+    const color = new Color();
+    const positions: number[] = [];
+    const normals: number[] = [];
+    const colors: number[] = [];
+    const index: number[] = [];
+    quads.forEach((quad, i) => {
+      color.set(quad.color);
+      for (const corner of quad.corners) {
+        positions.push(...corner);
+        normals.push(...quad.normal);
+        colors.push(color.r, color.g, color.b);
+      }
+      index.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3);
+    });
+    const geometry = new BufferGeometry();
+    geometry.setAttribute("position", new Float32BufferAttribute(positions, 3));
+    geometry.setAttribute("normal", new Float32BufferAttribute(normals, 3));
+    geometry.setAttribute("color", new Float32BufferAttribute(colors, 3));
+    geometry.setIndex(index);
+    this.geometries.push(geometry);
+    let material = this.materials.get("texture");
+    if (!material) {
+      // beidseitig wie im Spiel: durch durchsichtige Bildpunkte sieht man die Rückseite von innen
+      material = new MeshStandardMaterial({ vertexColors: true, side: DoubleSide });
+      this.materials.set("texture", material);
+    }
+    return new Mesh(geometry, material);
+  }
+
   /** `bare`: ohne das eigene `at` und `rot` des Teils – es liegt dann um seinen Drehpunkt. */
   build(part: HatPart, bare = false): Group {
     const group = new Group();
     if (part.at && !bare) group.position.set(...part.at);
     // wie ein Modellteil in Minecraft: erst zum Drehpunkt, dann um z, y, x drehen
     if (part.rot && !bare) group.rotation.set(radians(part.rot[0]), radians(part.rot[1]), radians(part.rot[2]), "ZYX");
-    for (const [x, y, z, w, h, d] of part.boxes) {
+    if (part.texture && part.boxes.length > 0) group.add(this.texturedMesh(part));
+    else for (const [x, y, z, w, h, d] of part.boxes) {
       const geometry = new BoxGeometry(w, h, d);
       this.geometries.push(geometry);
       const mesh = new Mesh(geometry, this.materialOf(part.color ?? "#ffffff"));
@@ -125,6 +175,59 @@ export function buildHat(hat: CatalogHat): HatObject {
 /** Setzt der Figur den Hut auf (an den Kopf, Schulter-Hüte an den Körper). */
 export function attachHat(player: PlayerObject, hat: CatalogHat, object: HatObject): void {
   (hat.anchor === "shoulder" ? player.skin : player.skin.head).add(object.root);
+}
+
+// ------------------------------------------------------------------ Gürtel
+
+/** Anteil des Schwingens, den man auch im Stehen sieht; den Rest gibt es im Spiel nur beim Gehen. */
+const BELT_IDLE_SWING = 0.35;
+
+export interface BeltObject {
+  /** Schwingen zur Zeit `seconds`. */
+  animate(seconds: number): void;
+  dispose(): void;
+}
+
+/** Legt der Figur einen Gürtel an: fest am Oberkörper, der Nullpunkt liegt mitten im Hals. */
+export function attachBelt(player: PlayerObject, belt: CatalogBelt): BeltObject {
+  const builder = new BoxBuilder();
+  const root = minecraftSpace();
+  const model = new Group();
+  model.scale.setScalar(belt.scale);
+  const swinging: { pivot: Group; swing: Vec3 }[] = [];
+  for (const part of belt.parts) {
+    if (!part.swing) {
+      model.add(builder.build(part));
+      continue;
+    }
+    // schwingt im schon gedrehten Teil um dessen Drehpunkt: at, rot, dann die Bewegung
+    const own = new Group();
+    if (part.at) own.position.set(...part.at);
+    if (part.rot) own.rotation.set(radians(part.rot[0]), radians(part.rot[1]), radians(part.rot[2]), "ZYX");
+    const pivot = builder.build(part, true);
+    own.add(pivot);
+    model.add(own);
+    swinging.push({ pivot, swing: part.swing });
+  }
+  root.add(model);
+  // der Rumpf der Figur dreht sich nicht, sein Gelenk ist der Hals
+  player.skin.add(root);
+
+  const animate = (seconds: number) => {
+    const wave = BELT_IDLE_SWING * Math.sin(seconds * TICKS_PER_SECOND * 0.07);
+    for (const { pivot, swing } of swinging) {
+      pivot.rotation.set(radians(swing[0]) * wave, radians(swing[1]) * wave, radians(swing[2]) * wave, "ZYX");
+    }
+  };
+  animate(0);
+
+  return {
+    animate,
+    dispose() {
+      root.removeFromParent();
+      builder.dispose();
+    },
+  };
 }
 
 // ------------------------------------------------------------------ Buddys
@@ -457,9 +560,10 @@ export interface CosmeticsView {
   /**
    * `body`: die ganze Figur. `head`: Kopf und Schultern, für Hüte. `top`: Kopf mit Platz darüber, für
    * das, was auf ihm steht. `wide`: mit Platz neben der Figur. `tall`: mit Platz über dem Kopf, für
-   * Requisiten, die hoch über die Figur ragen (das Schild bei „Frohe Weihnachten“).
+   * Requisiten, die hoch über die Figur ragen (das Schild bei „Frohe Weihnachten“). `hip`: die Hüfte,
+   * für Gürtel.
    */
-  focus: "body" | "head" | "top" | "wide" | "tall";
+  focus: "body" | "head" | "top" | "wide" | "tall" | "hip";
   /** Näher heran als üblich (Cape am Rücken). */
   close?: boolean;
   /** Drehung um die Hochachse (Radiant): positiv holt die rechte Seite der Figur nach vorn, negativ die linke. */
@@ -472,6 +576,7 @@ const TILT = 0.1;
 /** Ausschnitt, in dem man das gezeigte Cosmetic gut sieht (ohne Cosmetic: die ganze Figur). */
 export function viewOf(shown: {
   hat?: CatalogHat | null;
+  belt?: CatalogBelt | null;
   buddy?: BuddyPlace | null;
   emote?: CatalogEmote | null;
   miniMe?: MiniMePlace | null;
@@ -482,6 +587,7 @@ export function viewOf(shown: {
   if (shown.back) return { focus: shown.back === "elytra" ? "wide" : "body", rotation: Math.PI - 0.5, close: shown.back === "cape" };
   // Schulter-Hüte schweben links, das Mini Me sitzt rechts oder hängt an der linken Hand
   if (shown.hat) return { focus: "head", rotation: shown.hat.anchor === "shoulder" ? -0.5 : -0.35 };
+  if (shown.belt) return beltView(shown.belt);
   // Buddys sind immer links: über der Schulter, unter der Hand oder schräg hinter der Figur
   if (shown.buddy === "shoulder") return { focus: "head", rotation: -0.5 };
   if (shown.buddy === "head") return { focus: "top", rotation: -0.35 };
@@ -492,6 +598,47 @@ export function viewOf(shown: {
   if (shown.emote?.costume) return { focus: "wide", rotation: 0.6 };
   if (shown.emote && reachesHigh(shown.emote)) return { focus: "tall", rotation: 0.2 };
   return { focus: "body", rotation: 0.35 };
+}
+
+/**
+ * Blick auf einen Gürtel: von der Seite, an der das meiste hängt (Schwert links, Schwanz hinten). Was den
+ * Körper nur umschließt (Obi), zählt dafür nicht.
+ */
+function beltView(belt: CatalogBelt): CosmeticsView {
+  const weight = { left: 0, right: 0, back: 0 };
+  let reach = 0;
+  const visit = (parts: HatPart[], parent: Matrix4) => {
+    for (const part of parts) {
+      const place = new Group();
+      if (part.at) place.position.set(...part.at);
+      if (part.rot) place.rotation.set(radians(part.rot[0]), radians(part.rot[1]), radians(part.rot[2]), "ZYX");
+      place.updateMatrix();
+      const matrix = parent.clone().multiply(place.matrix);
+      for (const [x, y, z, w, h, d] of part.boxes) {
+        const center = new Vector3(x + w / 2, y + h / 2, z + d / 2).applyMatrix4(matrix);
+        const volume = w * h * d;
+        // der Körper reicht von x −4 bis 4 und z −2 bis 2
+        if (center.x > 4) weight.left += volume;
+        else if (center.x < -4) weight.right += volume;
+        else if (center.z > 2) weight.back += volume;
+        for (const cornerX of [x, x + w]) {
+          for (const cornerY of [y, y + h]) {
+            for (const cornerZ of [z, z + d]) {
+              const corner = new Vector3(cornerX, cornerY, cornerZ).applyMatrix4(matrix);
+              reach = Math.max(reach, Math.hypot(corner.x, corner.z), Math.abs(corner.y - 12));
+            }
+          }
+        }
+      }
+      visit(part.parts, matrix);
+    }
+  };
+  visit(belt.parts, new Matrix4().makeScale(belt.scale, belt.scale, belt.scale));
+  // was sehr weit absteht (langer Schwanz), braucht die ganze Figur im Bild
+  const focus = reach > 15 ? "body" : "hip";
+  if (weight.back > Math.max(weight.left, weight.right)) return { focus, rotation: Math.PI - 0.7 };
+  if (weight.left > 0 || weight.right > 0) return { focus, rotation: weight.right > weight.left ? 0.9 : -0.9 };
+  return { focus, rotation: -0.35 };
 }
 
 /** Ragt eine Requisite am Körper oder Kopf weit über den Kopf hinaus (y unter −14 Pixel)? */
@@ -510,7 +657,7 @@ function reachesHigh(emote: CatalogEmote): boolean {
 /** Stellt Abstand, Höhe und Drehung der Figur ein. */
 export function frameFigure(viewer: SkinViewer, view: CosmeticsView): void {
   // die Kamera schaut auf die Mitte der Figur – für den Kopf rückt die Figur nach unten
-  viewer.playerWrapper.position.y = view.focus === "head" ? -13.5 : view.focus === "top" ? -16 : view.focus === "tall" ? -7 : 0;
+  viewer.playerWrapper.position.y = view.focus === "head" ? -13.5 : view.focus === "top" ? -16 : view.focus === "tall" ? -7 : view.focus === "hip" ? 4 : 0;
   viewer.playerWrapper.rotation.set(TILT, view.rotation, 0);
-  viewer.zoom = view.close ? 0.95 : view.focus === "head" ? 1.35 : view.focus === "top" ? 1.1 : view.focus === "wide" ? 0.72 : view.focus === "tall" ? 0.6 : 0.8;
+  viewer.zoom = view.close ? 0.95 : view.focus === "head" ? 1.35 : view.focus === "top" || view.focus === "hip" ? 1.1 : view.focus === "wide" ? 0.72 : view.focus === "tall" ? 0.6 : 0.8;
 }

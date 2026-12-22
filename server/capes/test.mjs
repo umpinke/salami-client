@@ -9,8 +9,11 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { after, before, test } from "node:test";
 import zlib from "node:zlib";
+import { parseBelt, parseBeltCatalog } from "./belts.mjs";
+import { parseBuddy, parseBuddyCatalog } from "./buddies.mjs";
 import { CatalogError } from "./catalog.mjs";
 import { parseEmote } from "./emotes.mjs";
+import { parseHat, parseHatCatalog } from "./hats.mjs";
 import { capeId, decodeCape, encodeRgba } from "./png.mjs";
 
 const ADMIN = "test-admin-token-1234567890";
@@ -49,6 +52,9 @@ copyFileSync(fileURLToPath(new URL("./hats.json", import.meta.url)), hatsFile);
 /** Und die Buddys. */
 const buddiesFile = join(dataDir, "buddies-test.json");
 copyFileSync(fileURLToPath(new URL("./buddies.json", import.meta.url)), buddiesFile);
+/** Die Gürtel beginnen leer. */
+const beltsFile = join(dataDir, "belts-test.json");
+writeFileSync(beltsFile, JSON.stringify({ belts: [] }));
 const officialFile = join(dataDir, "official-capes.json");
 const officialDir = join(dataDir, "official-capes");
 mkdirSync(officialDir);
@@ -81,6 +87,7 @@ async function startServer(port, mojangPort) {
       EMOTES_FILE: emotesFile,
       HATS_FILE: hatsFile,
       BUDDIES_FILE: buddiesFile,
+      BELTS_FILE: beltsFile,
       OFFICIAL_CAPES_FILE: officialFile,
       CATALOG_RELOAD_MS: "100",
     },
@@ -132,7 +139,7 @@ async function call(method, path, body, headers = {}) {
 const admin = (method, path, body) => call(method, path, body, { Authorization: `Bearer ${ADMIN}` });
 
 /** Wie salami-core: Challenge holen, bei „Mojang“ anmelden, Cape setzen. */
-async function setCape(name, cape, { join = true, hat, minime, buddy } = {}) {
+async function setCape(name, cape, { join = true, hat, belt, minime, buddy } = {}) {
   const { body } = await call("POST", "/v1/auth/challenge");
   if (join) joined.add(`${name}|${body.serverId}`);
   return call("PUT", "/v1/capes/me", {
@@ -140,6 +147,7 @@ async function setCape(name, cape, { join = true, hat, minime, buddy } = {}) {
     serverId: body.serverId,
     cape,
     ...(hat !== undefined ? { hat } : {}),
+    ...(belt !== undefined ? { belt } : {}),
     ...(minime !== undefined ? { minime } : {}),
     ...(buddy !== undefined ? { buddy } : {}),
   });
@@ -1031,6 +1039,172 @@ test("Buddys: Katalog wird ausgeliefert, Buddy und Platz werden geteilt, neue ko
   }
 });
 
+test("Gürtel: eigener Platz neben Hut und Buddy, neue kommen ohne Neustart, alte Clients merken nichts", async () => {
+  const catalog = async () => (await call("GET", "/v1/belts/catalog")).body;
+  const before = await catalog();
+  assert.match(before.version, /^[0-9a-f]{16}$/);
+  assert.deepEqual(before.belts, []);
+
+  const live = await openEvents();
+  try {
+    const uuid = uuidOf("Brotzeit");
+    const mine = (e) => e.uuid === uuid;
+    const lookup = async () => (await call("POST", "/v1/capes/lookup", { uuids: [uuid] })).body.capes[uuid];
+
+    // den Gürtel gibt es noch nicht: wird ignoriert, nicht abgelehnt
+    for (const belt of ["katana", { id: "katana" }, 1, null]) {
+      assert.equal((await setCape("Brotzeit", { builtin: "board" }, { belt })).status, 200);
+      assert.deepEqual(await lookup(), { builtin: "board" });
+    }
+    assert.deepEqual(await live.next(mine), { uuid, cape: { builtin: "board" } });
+
+    const lack = { palette: { a: "#7A1420", b: "#96202c" }, rows: ["aab", "aba"], texel: 0.5 };
+    const parts = [
+      { color: "#7a1420", texture: "lack", boxes: [[-4.3, 9, -2.3, 8.6, 1.6, 4.6]] },
+      { color: "#1c1c22", at: [4.6, 10, 0], rot: [35, 0, 0], swing: [10, 0, 3], boxes: [[0, -0.5, -4, 0.8, 1, 14]] },
+    ];
+    const names = { en_us: "Katana belt", de_de: "Katana-Gürtel" };
+    writeFileSync(
+      beltsFile,
+      JSON.stringify({
+        belts: [
+          { id: "katana", names, anchor: "shoulder", bob: 1, sway: 5, glow: true, scale: 1.1, textures: { lack }, parts },
+          { id: "kaputt", names, parts: [{ ...parts[0], texture: "gibts_nicht" }] },
+          { id: "none", names, parts: [parts[1]] },
+        ],
+      }),
+    );
+    const changed = await live.next((e) => e.kind === "belts");
+    const after = await catalog();
+    assert.equal(changed.catalog, after.version);
+    // anchor, bob und sway gibt es bei Gürteln nicht und fallen weg
+    assert.deepEqual(after.belts, [
+      { id: "katana", names, scale: 1.1, glow: true, textures: { lack: { ...lack, palette: { a: "#7a1420", b: "#96202c" } } }, parts },
+    ]);
+
+    // nur ein Gürtel, kein Cape: der Spieler bleibt gespeichert
+    await setCape("Brotzeit", null, { belt: "katana" });
+    assert.deepEqual(await lookup(), { belt: "katana" });
+    assert.deepEqual(await live.next(mine), { uuid, cape: { belt: "katana" } });
+
+    // zusammen mit Cape, Hut und Buddy
+    const buddy = { id: "salami_buddy", place: "hand" };
+    await setCape("Brotzeit", { builtin: "board" }, { hat: "crown", belt: "katana", buddy });
+    assert.deepEqual(await lookup(), { builtin: "board", hat: "crown", belt: "katana", buddy });
+    assert.deepEqual(await live.next(mine), { uuid, cape: { builtin: "board", hat: "crown", belt: "katana", buddy } });
+
+    // älterer Client: schickt kein "belt" und bekommt genau das, was er vor den Gürteln bekam
+    assert.equal((await setCape("Brotzeit", { builtin: "board" }, { hat: "crown" })).status, 200);
+    assert.deepEqual(await lookup(), { builtin: "board", hat: "crown" });
+    assert.deepEqual(await live.next(mine), { uuid, cape: { builtin: "board", hat: "crown" } });
+    await setCape("Brotzeit", null);
+    assert.equal(await lookup(), undefined);
+  } finally {
+    live.close();
+  }
+});
+
+test("Kataloge im Repo: jeder Hut, Buddy und Gürtel ist gültig", () => {
+  const read = (name) => JSON.parse(readFileSync(fileURLToPath(new URL(name, import.meta.url)), "utf8"));
+  assert.deepEqual(parseHatCatalog(read("./hats.json")).skipped, []);
+  assert.deepEqual(parseBuddyCatalog(read("./buddies.json")).skipped, []);
+  assert.deepEqual(parseBeltCatalog(read("./belts.json")).skipped, []);
+});
+
+test("Texturen und Schwingen: werden wie in scripts/cosmetics geprüft und bereinigt", () => {
+  const names = { en_us: "Test" };
+  const lack = { palette: { a: "#7a1420" }, rows: ["a."] };
+  const entry = (texture, textures = { lack }, boxes = [[0, 0, 0, 2, 2, 2]]) => ({
+    id: "test",
+    names,
+    textures,
+    parts: [{ color: "#7a1420", texture, boxes }],
+  });
+  const parsers = [parseHat, parseBuddy, parseBelt];
+
+  for (const parse of parsers) {
+    // Grundform und je Fläche kommen unverändert an, Unbekanntes fällt weg
+    assert.deepEqual(parse(entry("lack")), entry("lack"));
+    const faces = { all: "lack", front: "gesicht" };
+    const gesicht = { palette: { "!": "#000000", "~": "#ffffff" }, rows: ["!~", "~!"], fit: true };
+    assert.deepEqual(parse(entry(faces, { lack: { ...lack, texel: 1, fit: false, extra: 1 }, gesicht })), entry(faces, { lack, gesicht }));
+    // ohne Texturen steht auch kein leeres Feld da
+    assert.equal("textures" in parse({ ...entry("lack"), textures: {}, parts: [{ color: "#7a1420", boxes: [[0, 0, 0, 1, 1, 1]] }] }), false);
+    // Unterteile dürfen Texturen haben
+    const nested = { ...entry("lack"), parts: [{ parts: entry("lack").parts }] };
+    assert.deepEqual(parse(nested), nested);
+
+    const wrong = [
+      entry("fehlt"),
+      { ...entry("lack"), textures: undefined },
+      entry("constructor"),
+      entry({ vorn: "lack" }),
+      entry({ front: "fehlt" }),
+      entry(1),
+      entry(null),
+      entry(["lack"]),
+      entry("lack", [lack]),
+      entry("lack", { lack, Groß: lack }),
+      entry("lack", { lack: null }),
+      entry("lack", { lack: { rows: ["a"] } }),
+      entry("lack", { lack: { palette: {}, rows: ["."] } }),
+      entry("lack", { lack: { palette: { ".": "#000000" }, rows: ["."] } }),
+      entry("lack", { lack: { palette: { " ": "#000000" }, rows: [" "] } }),
+      entry("lack", { lack: { palette: { ab: "#000000" }, rows: ["."] } }),
+      entry("lack", { lack: { palette: { ä: "#000000" }, rows: ["ä"] } }),
+      entry("lack", { lack: { palette: { a: "rot" }, rows: ["a"] } }),
+      entry("lack", { lack: { ...lack, palette: Object.fromEntries([..."abcdefghijklmnopqrstuvwxy"].map((c) => [c, "#000000"])) } }),
+      entry("lack", { lack: { ...lack, rows: [] } }),
+      entry("lack", { lack: { ...lack, rows: [""] } }),
+      entry("lack", { lack: { ...lack, rows: "a" } }),
+      entry("lack", { lack: { ...lack, rows: ["aa", "a"] } }),
+      entry("lack", { lack: { ...lack, rows: ["ab"] } }),
+      entry("lack", { lack: { ...lack, rows: Array(33).fill("a") } }),
+      entry("lack", { lack: { ...lack, rows: ["a".repeat(33)] } }),
+      entry("lack", { lack: { ...lack, texel: 0.2 } }),
+      entry("lack", { lack: { ...lack, texel: 9 } }),
+      entry("lack", { lack: { ...lack, texel: "1" } }),
+      entry("lack", { lack: { ...lack, fit: 1 } }),
+      entry("lack", Object.fromEntries(["lack", ...Array(16).keys()].map((n) => [String(n), lack]))),
+    ];
+    wrong.forEach((raw, i) => assert.throws(() => parse(raw), CatalogError, `Eintrag ${i} müsste ungültig sein`));
+  }
+
+  // höchstens 6000 Bildpunkte: ein Würfel 5 × 5 × 5 mit texel 0.25 hat 6 × 20 × 20 = 2400
+  const fine = { lack: { ...lack, texel: 0.25 } };
+  const cube = [0, 0, 0, 5, 5, 5];
+  assert.ok(parseHat(entry("lack", fine, [cube, cube])));
+  assert.throws(() => parseHat(entry("lack", fine, [cube, cube, cube])), CatalogError);
+  assert.ok(parseHat(entry({ front: "lack" }, fine, Array(15).fill(cube))), "genau 6000");
+  assert.throws(() => parseHat(entry({ front: "lack" }, fine, [...Array(15).fill(cube), [0, 0, 0, 0.1, 0.1, 1]])), CatalogError);
+  // mit fit zählt das Bild, nicht die Fläche
+  const fit = { lack: { ...lack, texel: 0.25, fit: true } };
+  assert.ok(parseHat(entry("lack", fit, Array(64).fill([0, 0, 0, 32, 32, 32]))));
+  // texel wird nicht gerundet: 8 / (1/3) = 24 Spalten, nicht 25 (10 × 24 × 24 = 5760, 10 × 25 × 25 = 6250)
+  assert.ok(parseHat(entry({ front: "lack" }, { lack: { ...lack, texel: 1 / 3 } }, Array(10).fill([0, 0, 0, 8, 8, 8]))));
+
+  // swing: nur bei Gürteln, oberste Ebene, je 0 bis 45 Grad, höchstens 4 Teile
+  const swinging = (swing) => ({ color: "#7a1420", swing, boxes: [[0, 0, 0, 1, 1, 1]] });
+  const model = (...parts) => ({ id: "test", names, parts });
+  assert.deepEqual(parseBelt(model(swinging([0, 45, 4.5]))), model(swinging([0, 45, 4.5])));
+  assert.ok(parseBelt(model(...Array(4).fill(swinging([1, 1, 1])))));
+  assert.throws(() => parseBelt(model(...Array(5).fill(swinging([1, 1, 1])))), CatalogError);
+  for (const swing of [[46, 0, 0], [-1, 0, 0], [1, 1], 5, null]) assert.throws(() => parseBelt(model(swinging(swing))), CatalogError);
+  assert.throws(() => parseBelt(model({ parts: [swinging([1, 1, 1])] })), CatalogError);
+  assert.throws(() => parseHat(model(swinging([1, 1, 1]))), CatalogError);
+  assert.throws(() => parseBuddy(model(swinging([1, 1, 1]))), CatalogError);
+
+  // Emotes kennen beides nicht: die Felder fallen weg wie bisher
+  const emote = {
+    id: "test",
+    names,
+    duration: 2,
+    tracks: { right_arm: { keys: [{ t: 0, rot: [-90, 0, 0] }] } },
+    props: [{ on: "right_arm", parts: [{ ...swinging([1, 1, 1]), texture: "lack" }] }],
+  };
+  assert.deepEqual(parseEmote(emote).props[0].parts, [{ color: "#7a1420", boxes: [[0, 0, 0, 1, 1, 1]] }]);
+});
+
 test("Emotes: Requisiten, Wurf, Geräusche und Verwandlung werden geprüft und bereinigt", () => {
   const ball = [{ color: "#FFFFFF", boxes: [[-1, -1, -1, 2, 2, 2]] }];
   const base = {
@@ -1090,12 +1264,12 @@ test("Emotes: Requisiten, Wurf, Geräusche und Verwandlung werden geprüft und b
 });
 
 test("Daten überstehen einen Neustart", async () => {
-  await setCape("Salamander", { builtin: "salami" });
+  await setCape("Salamander", { builtin: "salami" }, { belt: "katana" });
   await new Promise((r) => setTimeout(r, 700)); // Speichern ist um 500 ms verzögert
   await stopServer();
   await startServer(serverPort, mojangPort);
   assert.deepEqual((await call("POST", "/v1/capes/lookup", { uuids: [uuidOf("Salamander")] })).body.capes, {
-    [uuidOf("Salamander")]: { builtin: "salami" },
+    [uuidOf("Salamander")]: { builtin: "salami", belt: "katana" },
   });
 });
 

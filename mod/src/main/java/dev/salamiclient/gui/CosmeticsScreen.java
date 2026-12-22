@@ -13,11 +13,14 @@ import dev.salamiclient.capes.AnimatedCapes;
 import dev.salamiclient.capes.CapeLibrary;
 import dev.salamiclient.capes.OfficialCapes;
 import dev.salamiclient.capes.Rewards;
+import dev.salamiclient.cosmetics.Belt;
+import dev.salamiclient.cosmetics.BeltCatalog;
 import dev.salamiclient.cosmetics.BuddyCatalog;
 import dev.salamiclient.cosmetics.Hat;
 import dev.salamiclient.cosmetics.HatCatalog;
 import dev.salamiclient.cosmetics.HatIcons;
 import dev.salamiclient.modules.client.GuiScaleModule;
+import dev.salamiclient.modules.visual.BeltsModule;
 import dev.salamiclient.modules.visual.CapesModule;
 import dev.salamiclient.modules.visual.HatsModule;
 import dev.salamiclient.modules.visual.BuddyModule;
@@ -52,11 +55,11 @@ import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
 
 /**
- * Cosmetics: Reiter „Capes“, „Hüte“, „Mini Me“ und „Emotes“. Ein Klick auf ein Cape legt es an (mit
+ * Cosmetics: Reiter „Capes“, „Hüte“, „Gürtel“, „Buddys“, „Mini Me“ und „Emotes“. Ein Klick auf ein Cape legt es an (mit
  * dem Launcher: dieselbe Auswahl wie dort), „Hochladen“ fügt ein eigenes PNG hinzu und legt es
  * gleich an. Eigene Bilder sehen andere Salami-Spieler erst nach der Freigabe durch einen Admin.
  *
- * <p>Hüte, Emotes und die offiziellen Capes kommen als Listen vom Salami-Server
+ * <p>Hüte, Gürtel, Buddys, Emotes und die offiziellen Capes kommen als Listen vom Salami-Server
  * ({@link dev.salamiclient.cosmetics.Catalogs}) – kommt dort etwas dazu, baut sich das Menü neu auf.
  */
 public final class CosmeticsScreen extends Screen {
@@ -89,6 +92,7 @@ public final class CosmeticsScreen extends Screen {
 	public enum Tab {
 		CAPES("salami.cosmetics.tab.capes"),
 		HATS("salami.cosmetics.tab.hats"),
+		BELTS("salami.cosmetics.tab.belts"),
 		BUDDIES("salami.cosmetics.tab.buddies"),
 		MINIME("salami.cosmetics.tab.minime"),
 		EMOTES("salami.cosmetics.tab.emotes");
@@ -118,9 +122,10 @@ public final class CosmeticsScreen extends Screen {
 	private boolean noticeError;
 	/** Angelegtes Cape ({@link #current()}), höchstens einmal pro Sekunde neu gelesen – es steht in einer Datei. */
 	private String currentKey = "none";
-	/** Stand der Kataloge (Emotes, Hüte, offizielle Capes), mit dem die Kacheln gebaut wurden. */
+	/** Stand der Kataloge (Emotes, Hüte, Gürtel, offizielle Capes), mit dem die Kacheln gebaut wurden. */
 	private int emoteRevision;
 	private int hatRevision;
+	private int beltRevision;
 	private int buddyRevision;
 	private int capeRevision;
 	private long currentReadAt;
@@ -179,6 +184,15 @@ public final class CosmeticsScreen extends Screen {
 					continue; // steht im Reiter Buddys (als Hut nur noch für ältere Versionen im Katalog)
 				}
 				cards.add(new Card("hat:" + hat.id(), hat.displayName(), null, 0));
+			}
+			return;
+		}
+		if (tab == Tab.BELTS) {
+			// auch hier: Symbole aus dem Modell, die Liste kommt vom Server
+			beltRevision = BeltCatalog.revision();
+			cards.add(new Card("belt:none", I18n.get("salami.cosmetics.belt.none"), null, 0));
+			for (Belt belt : BeltCatalog.all()) {
+				cards.add(new Card("belt:" + belt.id(), belt.displayName(), null, 0));
 			}
 			return;
 		}
@@ -263,6 +277,10 @@ public final class CosmeticsScreen extends Screen {
 		if (tab == Tab.HATS) {
 			HatsModule hats = HatsModule.instance();
 			return hats == null || !hats.isEnabled() || hats.selected() == null ? "hat:none" : "hat:" + hats.selected().id();
+		}
+		if (tab == Tab.BELTS) {
+			BeltsModule belts = BeltsModule.instance();
+			return belts == null || !belts.isEnabled() || belts.selected() == null ? "belt:none" : "belt:" + belts.selected().id();
 		}
 		if (tab == Tab.BUDDIES) {
 			BuddyModule buddies = BuddyModule.instance();
@@ -393,6 +411,23 @@ public final class CosmeticsScreen extends Screen {
 		hats.choose(hat == null ? null : hat.id());
 		setNotice(hat == null ? Component.translatable("salami.cosmetics.hat.removed")
 			: Component.translatable("salami.cosmetics.hat.equipped", hat.displayName(), perspectiveKey()), false);
+		currentReadAt = 0;
+		SalamiClient.get().config().markDirty();
+	}
+
+	/** Gürtel anlegen ({@code belt:katana}) oder abnehmen ({@code belt:none}). */
+	private void chooseBelt(String key) {
+		BeltsModule belts = BeltsModule.instance();
+		if (belts == null) {
+			return;
+		}
+		if (!belts.isEnabled()) {
+			SalamiClient.get().modules().setEnabled(belts, true);
+		}
+		Belt belt = BeltCatalog.get(key.substring("belt:".length()));
+		belts.choose(belt == null ? null : belt.id());
+		setNotice(belt == null ? Component.translatable("salami.cosmetics.belt.removed")
+			: Component.translatable("salami.cosmetics.belt.equipped", belt.displayName(), perspectiveKey()), false);
 		currentReadAt = 0;
 		SalamiClient.get().config().markDirty();
 	}
@@ -555,17 +590,36 @@ public final class CosmeticsScreen extends Screen {
 		return SalamiWindow.contentTop(frame());
 	}
 
-	/** Reiter oben, nebeneinander: {x0, y0, x1, y1}. */
+	/**
+	 * Reiter oben, nebeneinander: {x0, y0, x1, y1}. Wird das Fenster dafür zu schmal (großes Menü in
+	 * kleinem Fenster), rücken sie erst zusammen und werden dann alle im selben Maß schmaler – der Look
+	 * passt die Schrift ein.
+	 */
 	private int[] tabRect(Tab which) {
 		int[] f = frame();
-		int x = f[0] + PAD;
+		Tab[] tabs = Tab.values();
+		int room = f[2] - f[0] - 2 * PAD;
+		int text = 0;
+		for (Tab t : tabs) {
+			text += font.width(I18n.get(t.key));
+		}
+		int gap = 4;
+		int padding = 14;
+		if (text + tabs.length * padding + (tabs.length - 1) * gap > room) {
+			gap = 2;
+			padding = Math.max(6, Math.min(14, (room - text - (tabs.length - 1) * gap) / tabs.length));
+		}
+		int wanted = text + tabs.length * padding;
+		float shrink = Math.min(1f, (room - (tabs.length - 1) * gap) / (float) wanted);
+		int before = 0;
 		int y = tabsTop();
-		for (Tab t : Tab.values()) {
-			int w = font.width(I18n.get(t.key)) + 14;
+		for (Tab t : tabs) {
+			int w = font.width(I18n.get(t.key)) + padding;
 			if (t == which) {
-				return new int[] {x, y, x + w, y + TABS - 2};
+				int x = f[0] + PAD + t.ordinal() * gap;
+				return new int[] {x + (int) (before * shrink), y, x + (int) ((before + w) * shrink), y + TABS - 2};
 			}
-			x += w + 4;
+			before += w;
 		}
 		throw new IllegalArgumentException(String.valueOf(which));
 	}
@@ -682,7 +736,7 @@ public final class CosmeticsScreen extends Screen {
 		int[] f = frame();
 		SalamiWindow.draw(g, font, f, I18n.get("salami.cosmetics.title"), mx, my, 0);
 
-		// Reiter: Capes, Hüte, Buddys, Mini Me, Emotes
+		// Reiter: Capes, Hüte, Gürtel, Buddys, Mini Me, Emotes
 		for (Tab t : Tab.values()) {
 			int[] r = tabRect(t);
 			skin.tab(g, font, r[0], r[1], r[2] - r[0], r[3] - r[1], I18n.get(t.key), null, t == tab, false,
@@ -697,6 +751,7 @@ public final class CosmeticsScreen extends Screen {
 		}
 		if (tab == Tab.EMOTES && emoteRevision != EmoteCatalog.revision()
 			|| tab == Tab.HATS && (hatRevision != HatCatalog.revision() || buddyRevision != BuddyCatalog.revision())
+			|| tab == Tab.BELTS && beltRevision != BeltCatalog.revision()
 			|| tab == Tab.BUDDIES && buddyRevision != BuddyCatalog.revision()
 			|| tab == Tab.CAPES && capeRevision != OfficialCapes.revision()) {
 			reload(); // Neues vom Server, während das Menü offen ist
@@ -722,6 +777,7 @@ public final class CosmeticsScreen extends Screen {
 
 		Component line = notice != null ? notice : Component.translatable(switch (tab) {
 			case HATS -> "salami.cosmetics.hat.info";
+			case BELTS -> "salami.cosmetics.belt.info";
 			case BUDDIES -> "salami.cosmetics.buddy.info";
 			case EMOTES -> "salami.cosmetics.emote.info";
 			case MINIME -> "salami.cosmetics.minime.info";
@@ -755,7 +811,7 @@ public final class CosmeticsScreen extends Screen {
 		int px = x + (CARD_W - PREVIEW_W) / 2;
 		int py = y + PREVIEW_Y;
 		switch (card.key()) {
-			case "none", "hat:none", "buddy:none", "minime:none" -> {
+			case "none", "hat:none", "belt:none", "buddy:none", "minime:none" -> {
 				GuiDraw.outline(g, px, py, PREVIEW_W, PREVIEW_H, ink.line());
 				Icons.cross(g, px + PREVIEW_W / 2 - 2, py + PREVIEW_H / 2 - 2, ink.dim());
 			}
@@ -785,6 +841,14 @@ public final class CosmeticsScreen extends Screen {
 					int size = PREVIEW_H - 2;
 					int ix = x + (CARD_W - size) / 2;
 					g.blit(GuiDraw.TEXTURED, HatIcons.texture(hat), ix, py + 1, 0f, 0f, size, size,
+						HatIcons.SIZE, HatIcons.SIZE, HatIcons.SIZE, HatIcons.SIZE);
+					break;
+				}
+				Belt belt = card.key().startsWith("belt:") ? BeltCatalog.get(card.key().substring("belt:".length())) : null;
+				if (belt != null) {
+					int size = PREVIEW_H - 2;
+					int ix = x + (CARD_W - size) / 2;
+					g.blit(GuiDraw.TEXTURED, HatIcons.texture(belt), ix, py + 1, 0f, 0f, size, size,
 						HatIcons.SIZE, HatIcons.SIZE, HatIcons.SIZE, HatIcons.SIZE);
 					break;
 				}
@@ -981,8 +1045,8 @@ public final class CosmeticsScreen extends Screen {
 
 	/**
 	 * Kachel wählen, als hätte man sie angeklickt: {@code builtin:board}, {@code official:frost},
-	 * {@code own:<id>}, {@code hat:crown}, {@code buddy:tree_buddy}, {@code buddyplace:follow},
-	 * {@code emote:wave}, {@code minime:head}, {@code upload} …
+	 * {@code own:<id>}, {@code hat:crown}, {@code belt:katana}, {@code buddy:tree_buddy},
+	 * {@code buddyplace:follow}, {@code emote:wave}, {@code minime:head}, {@code upload} …
 	 */
 	public void pick(String key) {
 		if (key.equals("upload")) {
@@ -991,6 +1055,8 @@ public final class CosmeticsScreen extends Screen {
 			chooseOfficial(key);
 		} else if (key.startsWith("hat:")) {
 			chooseHat(key);
+		} else if (key.startsWith("belt:")) {
+			chooseBelt(key);
 		} else if (key.startsWith("buddyplace:")) {
 			chooseBuddyPlace(BuddyModule.Place.valueOf(key.substring("buddyplace:".length()).toUpperCase(Locale.ROOT)));
 		} else if (key.startsWith("buddy:")) {

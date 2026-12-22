@@ -58,16 +58,16 @@ final class CapeServer {
 	private static final int MAX_ERROR = 200;
 
 	/** Antwort auf {@code lookup}: mitgeliefertes Cape ({@code builtin}) oder freigegebenes eigenes ({@code id}). */
-	record Remote(@Nullable String builtin, @Nullable String id, @Nullable String hat,
+	record Remote(@Nullable String builtin, @Nullable String id, @Nullable String hat, @Nullable String belt,
 		@Nullable String miniMeName, @Nullable String miniMePlace, @Nullable String buddyId, @Nullable String buddyPlace) {}
 
-	/** Cape, Hut, Mini Me und Buddy aus einem Objekt von lookup oder events. */
+	/** Cape, Hut, Gürtel, Mini Me und Buddy aus einem Objekt von lookup oder events. */
 	private static Remote remote(JsonObject cape) {
 		JsonElement miniMe = cape.get("minime");
 		JsonObject mini = miniMe != null && miniMe.isJsonObject() ? miniMe.getAsJsonObject() : null;
 		JsonElement rawBuddy = cape.get("buddy");
 		JsonObject buddy = rawBuddy != null && rawBuddy.isJsonObject() ? rawBuddy.getAsJsonObject() : null;
-		return new Remote(string(cape, "builtin"), string(cape, "id"), string(cape, "hat"),
+		return new Remote(string(cape, "builtin"), string(cape, "id"), string(cape, "hat"), string(cape, "belt"),
 			mini == null ? null : string(mini, "name"), mini == null ? null : string(mini, "place"),
 			buddy == null ? null : string(buddy, "id"), buddy == null ? null : string(buddy, "place"));
 	}
@@ -219,9 +219,9 @@ final class CapeServer {
 
 	/** Teilt das eigene Cape: anmelden (Mojang) und setzen. Läuft im Hintergrund. */
 	//? if >=26.3 {
-	/*CompletableFuture<Published> publish(User user, SessionService session, CapeShare share, @Nullable String hat, @Nullable JsonObject miniMe, @Nullable JsonObject buddy) {
+	/*CompletableFuture<Published> publish(User user, SessionService session, CapeShare share, @Nullable String hat, @Nullable String belt, @Nullable JsonObject miniMe, @Nullable JsonObject buddy) {
 	*///?} else
-	CompletableFuture<Published> publish(User user, MinecraftSessionService session, CapeShare share, @Nullable String hat, @Nullable JsonObject miniMe, @Nullable JsonObject buddy) {
+	CompletableFuture<Published> publish(User user, MinecraftSessionService session, CapeShare share, @Nullable String hat, @Nullable String belt, @Nullable JsonObject miniMe, @Nullable JsonObject buddy) {
 		return send(post("v1/auth/challenge", new JsonObject())).thenApplyAsync(challenge -> {
 			// Nur eine serverId im Salami-Format unterschreiben, nie den Hash eines echten Minecraft-Servers
 			String serverId = AuthChallenge.require(string(challenge, "serverId"));
@@ -234,9 +234,12 @@ final class CapeServer {
 			body.addProperty("name", user.getName());
 			body.addProperty("serverId", serverId);
 			body.add("cape", share.toJson());
-			// Hut, Mini Me und Buddy (Cosmetics); ältere Cape-Server ignorieren die Felder
+			// Hut, Gürtel, Mini Me und Buddy (Cosmetics); ältere Cape-Server ignorieren die Felder
 			if (hat != null) {
 				body.addProperty("hat", hat);
+			}
+			if (belt != null) {
+				body.addProperty("belt", belt);
 			}
 			if (miniMe != null) {
 				body.add("minime", miniMe);
@@ -281,8 +284,8 @@ final class CapeServer {
 	}
 
 	/**
-	 * Ein Cosmetics-Katalog als Daten ({@code v1/<kind>/catalog} mit {@code emotes}, {@code hats} oder
-	 * {@code capes}) – so kommt Neues ohne Update an.
+	 * Ein Cosmetics-Katalog als Daten ({@code v1/<kind>/catalog} mit {@code emotes}, {@code hats}, {@code belts}
+	 * …) – so kommt Neues ohne Update an.
 	 */
 	CompletableFuture<JsonObject> catalog(String kind) {
 		String query = "";
@@ -310,7 +313,7 @@ final class CapeServer {
 	 * Verbindung, {@code onEnd} ihr Ende ({@code null} = mit {@link EventStream#close()} beendet).
 	 * Emotes anderer Spieler kommen auf derselben Verbindung an {@code onEmote} (Spieler, Emote-Name);
 	 * {@code onCatalog} meldet, dass sich ein Katalog auf dem Server geändert hat ({@code emotes},
-	 * {@code hats}, {@code capes} oder {@code null}, wenn der Server es nicht sagt).
+	 * {@code hats}, {@code belts}, {@code capes} oder {@code null}, wenn der Server es nicht sagt).
 	 * Alle Rückrufe kommen aus einem Hintergrund-Thread.
 	 */
 	void events(EventStream stream, BiConsumer<UUID, @Nullable Remote> onEvent, BiConsumer<UUID, String> onEmote,
@@ -360,7 +363,7 @@ final class CapeServer {
 			Consumer<@Nullable String> onCatalog) {
 		try {
 			JsonObject json = JsonParser.parseString(data).getAsJsonObject();
-			// Katalog geändert: {"catalog":"<version>","kind":"emotes"|"hats"|"capes"}
+			// Katalog geändert: {"catalog":"<version>","kind":"emotes"|"hats"|"belts"|"capes"}
 			if (json.has("catalog")) {
 				onCatalog.accept(string(json, "kind"));
 				return;

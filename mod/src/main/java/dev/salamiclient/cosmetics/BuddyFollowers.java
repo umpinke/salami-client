@@ -92,7 +92,8 @@ public final class BuddyFollowers {
 			double x = f.prevX + (f.x - f.prevX) * partial;
 			double y = f.prevY + (f.y - f.prevY) * partial;
 			double z = f.prevZ + (f.z - f.prevZ) * partial;
-			if (BoxRender.tooFar(cam.distanceToSqr(x, y, z), BoxRender.FAR_SMALL)) {
+			double distanceSq = cam.distanceToSqr(x, y, z);
+			if (BoxRender.tooFar(distanceSq, BoxRender.FAR_SMALL)) {
 				continue;
 			}
 			float yaw = f.prevYaw + (((f.yaw - f.prevYaw) % 360f + 540f) % 360f - 180f) * partial;
@@ -111,7 +112,7 @@ public final class BuddyFollowers {
 			poseStack.mulPose(new Quaternionf().rotationY((float) Math.toRadians(180f - yaw)));
 			poseStack.mulPose(new Quaternionf().rotationZ(wobble));
 			poseStack.scale(-scale, -scale, scale);
-			BoxRender.world(context, buddy.model(), light);
+			BoxRender.world(context, BoxRender.detail(buddy.model(), distanceSq), light);
 			poseStack.popPose();
 		}
 	}

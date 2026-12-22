@@ -1,6 +1,6 @@
 /**
- * Hüte, Buddys und Emotes für den Shop. Alle drei sind Listen auf dem Cape-Server
- * (`server/capes/hats.json`, `buddies.json`, `emotes.json`) – der Launcher holt sie von dort, damit
+ * Hüte, Gürtel, Buddys und Emotes für den Shop. Alle vier sind Listen auf dem Cape-Server
+ * (`server/capes/hats.json`, `belts.json`, `buddies.json`, `emotes.json`) – der Launcher holt sie von dort, damit
  * Neues ohne Update erscheint. Ist der Server nicht erreichbar, gilt die Kopie, die beim Bauen in den
  * Launcher kommt.
  *
@@ -8,6 +8,7 @@
  * `Emote.java`): ein Eintrag, der nicht passt, fällt weg, der Rest bleibt.
  */
 import { invoke } from "@tauri-apps/api/core";
+import bundledBelts from "../../../server/capes/belts.json";
 import bundledBuddies from "../../../server/capes/buddies.json";
 import bundledEmotes from "../../../server/capes/emotes.json";
 import bundledHats from "../../../server/capes/hats.json";
@@ -15,6 +16,22 @@ import bundledHats from "../../../server/capes/hats.json";
 export type Vec3 = [number, number, number];
 /** Würfel in Spieler-Pixeln: x, y, z, Breite, Höhe, Tiefe. */
 export type HatBox = [number, number, number, number, number, number];
+
+export const BOX_FACES = ["front", "back", "left", "right", "top", "bottom"] as const;
+/** Seite eines Würfels aus Sicht des Spielers (`left` = links vom Spieler). */
+export type BoxFace = (typeof BOX_FACES)[number];
+
+/** Pixelbild für Würfelflächen (Hüte, Buddys, Gürtel) – Format und Rechnung: `scripts/cosmetics/FORMAT.md`. */
+export interface CosmeticTexture {
+  /** Farbe (`#rrggbb`) je Zeichen. */
+  palette: Record<string, string>;
+  /** Zeilen von oben nach unten, alle gleich lang; `.` ist durchsichtig. */
+  rows: string[];
+  /** Kantenlänge eines Bildpunkts in Spieler-Pixeln. */
+  texel: number;
+  /** Bild einmal genau auf die Fläche gezogen statt gekachelt. */
+  fit: boolean;
+}
 
 /** Teil eines Hutes, wie ein Modellteil in Minecraft: erst zum Drehpunkt `at`, dann um z, y, x drehen. */
 export interface HatPart {
@@ -24,6 +41,10 @@ export interface HatPart {
   /** Drehung in Grad. */
   rot: Vec3 | null;
   boxes: HatBox[];
+  /** Textur je Fläche; Flächen ohne Eintrag haben `color`. `null`: das ganze Teil ist einfarbig. */
+  texture: Partial<Record<BoxFace, CosmeticTexture>> | null;
+  /** So weit schwingt das Teil um seinen Drehpunkt (Grad je Achse) – nur bei Gürteln, oberste Ebene. */
+  swing: Vec3 | null;
   parts: HatPart[];
 }
 
@@ -49,6 +70,12 @@ export interface CatalogHat {
  * `anchor` hat hier keine Bedeutung.
  */
 export type CatalogBuddy = CatalogHat;
+
+/**
+ * Ein Gürtel: Cosmetic am Oberkörper (Obi mit Schwert, Schwanz …) mit eigenem Platz neben Hut und Buddy.
+ * Er sitzt fest, der Nullpunkt liegt mitten im Hals; einzelne Teile dürfen schwingen (`swing`).
+ */
+export type CatalogBelt = Omit<CatalogHat, "anchor" | "bob" | "sway">;
 
 export const EMOTE_PARTS = ["head", "right_arm", "left_arm", "right_leg", "left_leg"] as const;
 export type EmotePart = (typeof EMOTE_PARTS)[number];
@@ -149,6 +176,16 @@ const MAX_PARTS = 32;
 const MAX_DEPTH = 3;
 const MAX_PIXELS = 32;
 const MAX_HAT_DEGREES = 360;
+const TEXTURE_NAME = /^[a-z0-9_]{1,24}$/;
+/** Zeichen einer Palette: druckbares ASCII ohne Leerzeichen und ohne `.` (durchsichtig). */
+const PALETTE_KEY = /^[!-\-/-~]$/;
+const MAX_TEXTURES = 16;
+const MAX_COLORS = 24;
+const MAX_ROWS = 32;
+/** Bildpunkte aller texturierten Flächen eines Modells zusammen. */
+const MAX_TEXTURE_PIXELS = 6000;
+const MAX_SWINGS = 4;
+const MAX_SWING = 45;
 const MAX_KEYS = 32;
 const MAX_SECONDS = 15;
 const MAX_EMOTE_DEGREES = 720;
@@ -214,10 +251,91 @@ function parseList<T extends { id: string }>(root: unknown, key: string, parseOn
   return items;
 }
 
-/** Zählt Teile und Würfel eines ganzen Modells mit, damit die Grenzen für alle Teile zusammen gelten. */
+type Textures = Map<string, CosmeticTexture>;
+
+/** Zählt Teile, Würfel und Bildpunkte eines ganzen Modells mit, damit die Grenzen für alle Teile zusammen gelten. */
 interface ModelCount {
   parts: number;
   boxes: number;
+  pixels: number;
+  swings: number;
+  /** Texturen des Eintrags; `null` bei Emotes: dort gibt es weder Texturen noch Schwingen, beides wird überlesen. */
+  textures: Textures | null;
+  /** Gürtel: Teile der obersten Ebene dürfen schwingen. */
+  belt: boolean;
+}
+
+const newCount = (textures: Textures | null = null, belt = false): ModelCount => ({ parts: 0, boxes: 0, pixels: 0, swings: 0, textures, belt });
+
+function parseTexture(what: string, raw: unknown): CosmeticTexture {
+  if (!isObject(raw) || !isObject(raw.palette)) throw new Invalid(`${what}: palette fehlt`);
+  const colors = Object.entries(raw.palette);
+  if (colors.length === 0 || colors.length > MAX_COLORS) throw new Invalid(`${what}: 1 bis ${MAX_COLORS} Farben nötig`);
+  const palette: Record<string, string> = {};
+  for (const [key, color] of colors) {
+    if (!PALETTE_KEY.test(key) || typeof color !== "string" || !COLOR.test(color)) throw new Invalid(`${what}: palette ungültig`);
+    palette[key] = color.toLowerCase();
+  }
+  const { rows } = raw;
+  if (!Array.isArray(rows) || rows.length === 0 || rows.length > MAX_ROWS) throw new Invalid(`${what}: 1 bis ${MAX_ROWS} Zeilen nötig`);
+  for (const row of rows) {
+    if (typeof row !== "string" || row.length === 0 || row.length > MAX_ROWS || row.length !== rows[0].length) {
+      throw new Invalid(`${what}: Zeilen müssen gleich lang sein, 1 bis ${MAX_ROWS} Zeichen`);
+    }
+    if ([...row].some((char) => char !== "." && !(char in palette))) throw new Invalid(`${what}: ein Zeichen fehlt in palette`);
+  }
+  if (raw.fit !== undefined && typeof raw.fit !== "boolean") throw new Invalid(`${what}: fit muss true oder false sein`);
+  return {
+    palette,
+    rows: [...rows],
+    // nicht runden: 1/3 statt 0.333 entscheidet, ob eine Fläche genau aufgeht
+    texel: raw.texel === undefined ? 1 : number(raw.texel, 0.25, 8, `${what}: texel`),
+    fit: raw.fit === true,
+  };
+}
+
+function parseTextures(what: string, raw: unknown): Textures {
+  const textures: Textures = new Map();
+  if (raw === undefined) return textures;
+  if (!isObject(raw)) throw new Invalid(`${what}: textures ist kein Objekt`);
+  const entries = Object.entries(raw);
+  if (entries.length > MAX_TEXTURES) throw new Invalid(`${what}: mehr als ${MAX_TEXTURES} Texturen`);
+  for (const [name, texture] of entries) {
+    if (!TEXTURE_NAME.test(name)) throw new Invalid(`${what}: Name einer Textur ungültig`);
+    textures.set(name, parseTexture(`${what}: Textur ${name}`, texture));
+  }
+  return textures;
+}
+
+/** `texture` eines Teils (ein Name für alle Flächen oder `{ all, front, … }`) → die Textur jeder Fläche. */
+function parseTextureUse(what: string, raw: unknown, textures: Textures): HatPart["texture"] {
+  const use = typeof raw === "string" ? { all: raw } : raw;
+  if (!isObject(use)) throw new Invalid(`${what}: texture ungültig`);
+  const named: Partial<Record<BoxFace | "all", CosmeticTexture>> = {};
+  for (const [face, name] of Object.entries(use)) {
+    if (face !== "all" && !(BOX_FACES as readonly string[]).includes(face)) throw new Invalid(`${what}: texture: Fläche ${face} gibt es nicht`);
+    const texture = typeof name === "string" ? textures.get(name) : undefined;
+    if (!texture) throw new Invalid(`${what}: texture: diese Textur gibt es nicht`);
+    named[face as BoxFace | "all"] = texture;
+  }
+  const byFace: Partial<Record<BoxFace, CosmeticTexture>> = {};
+  for (const face of BOX_FACES) {
+    const texture = named[face] ?? named.all;
+    if (texture) byFace[face] = texture;
+  }
+  return Object.keys(byFace).length > 0 ? byFace : null;
+}
+
+/** Breite und Höhe einer Würfelfläche. */
+export function faceSize([, , , w, h, d]: HatBox, face: BoxFace): [number, number] {
+  return [face === "left" || face === "right" ? d : w, face === "top" || face === "bottom" ? d : h];
+}
+
+/** Bildpunkte (Spalten, Zeilen) einer Textur auf einer Fläche – rechnet wie `_cells` in `scripts/cosmetics/baker.py`. */
+export function textureCells(texture: CosmeticTexture, width: number, height: number): [number, number] {
+  if (texture.fit) return [texture.rows[0].length, texture.rows.length];
+  const steps = (length: number) => Math.max(1, Math.ceil(length / texture.texel - 0.001));
+  return [steps(width), steps(height)];
 }
 
 /** Prüft ein Teil samt Unterteilen (`what` steht vorn in der Meldung). */
@@ -230,8 +348,18 @@ function parsePart(what: string, raw: unknown, depth: number, count: ModelCount)
     at: raw.at === undefined ? null : triple(raw.at, MAX_PIXELS, `${what}: at`),
     rot: raw.rot === undefined ? null : triple(raw.rot, MAX_HAT_DEGREES, `${what}: rot`),
     boxes: [],
+    texture: null,
+    swing: null,
     parts: [],
   };
+  if (count.textures && raw.swing !== undefined) {
+    if (!count.belt || depth !== 1) throw new Invalid(`${what}: swing gibt es nur bei Gürteln in der obersten Ebene`);
+    if (++count.swings > MAX_SWINGS) throw new Invalid(`${what}: mehr als ${MAX_SWINGS} schwingende Teile`);
+    const swing = triple(raw.swing, MAX_SWING, `${what}: swing`);
+    if (swing.some((degrees) => degrees < 0)) throw new Invalid(`${what}: swing muss von 0 bis ${MAX_SWING} sein`);
+    part.swing = swing;
+  }
+  if (count.textures && raw.texture !== undefined) part.texture = parseTextureUse(what, raw.texture, count.textures);
   if (raw.boxes !== undefined) {
     if (!Array.isArray(raw.boxes)) throw new Invalid(`${what}: boxes ist keine Liste`);
     if (raw.boxes.length > 0) {
@@ -247,6 +375,13 @@ function parsePart(what: string, raw: unknown, depth: number, count: ModelCount)
         ) as HatBox,
       );
     }
+    for (const box of part.boxes) {
+      for (const [face, texture] of Object.entries(part.texture ?? {})) {
+        const [columns, lines] = textureCells(texture, ...faceSize(box, face as BoxFace));
+        count.pixels += columns * lines;
+      }
+    }
+    if (count.pixels > MAX_TEXTURE_PIXELS) throw new Invalid(`${what}: mehr als ${MAX_TEXTURE_PIXELS} Bildpunkte`);
   }
   if (raw.parts !== undefined) {
     if (!Array.isArray(raw.parts)) throw new Invalid(`${what}: parts ist keine Liste`);
@@ -257,9 +392,8 @@ function parsePart(what: string, raw: unknown, depth: number, count: ModelCount)
 }
 
 /** Prüft ein ganzes Modell (Liste von Teilen) mit den Grenzen eines Hutes. */
-function parseParts(what: string, raw: unknown): HatPart[] {
+function parseParts(what: string, raw: unknown, count = newCount()): HatPart[] {
   if (!Array.isArray(raw) || raw.length === 0) throw new Invalid(`${what}: parts fehlt`);
-  const count: ModelCount = { parts: 0, boxes: 0 };
   const parts = raw.map((part) => parsePart(what, part, 1, count));
   if (count.boxes === 0) throw new Invalid(`${what}: mindestens ein Würfel nötig`);
   return parts;
@@ -281,7 +415,20 @@ function parseHat(json: Record<string, unknown>, kind = "Hut"): CatalogHat {
     glow: json.glow === true,
     bob: json.bob === undefined ? 0 : number(json.bob, 0, 4, `${id}: bob`),
     sway: json.sway === undefined ? 0 : number(json.sway, 0, 45, `${id}: sway`),
-    parts: parseParts(id, json.parts),
+    parts: parseParts(id, json.parts, newCount(parseTextures(id, json.textures))),
+  };
+}
+
+/** Gürtel: wie ein Hut, aber fest am Körper (kein `anchor`, `bob`, `sway`) und mit schwingenden Teilen. */
+function parseBelt(json: Record<string, unknown>): CatalogBelt {
+  const id = parseId(json);
+  if (id === "none") throw new Invalid('id "none" ist vergeben (kein Gürtel)');
+  return {
+    id,
+    names: parseNames(json, id),
+    scale: json.scale === undefined ? 1 : number(json.scale, 0.1, 3, `${id}: scale`),
+    glow: json.glow === true,
+    parts: parseParts(id, json.parts, newCount(parseTextures(id, json.textures), true)),
   };
 }
 
@@ -370,7 +517,7 @@ function parseCostume(id: string, raw: unknown): EmoteCostume {
   const where = `${id}: costume`;
   if (!isObject(raw)) throw new Invalid(`${where}: kein Objekt`);
   if (!Array.isArray(raw.parts) || raw.parts.length === 0) throw new Invalid(`${where}: parts fehlt`);
-  const count: ModelCount = { parts: 0, boxes: 0 };
+  const count = newCount();
   const parts = raw.parts.map((rawPart): CostumePart => {
     const part = parsePart(where, rawPart, 1, count);
     const follow = (rawPart as Record<string, unknown>).follow;
@@ -421,6 +568,9 @@ function parseEmote(json: Record<string, unknown>): CatalogEmote {
 /** Hüte aus einem Katalog (`{"hats": […]}`); wirft, wenn die Liste fehlt. */
 export const parseHatCatalog = (root: unknown): CatalogHat[] => parseList(root, "hats", (json) => parseHat(json));
 
+/** Gürtel aus einem Katalog (`{"belts": […]}`); wirft, wenn die Liste fehlt. */
+export const parseBeltCatalog = (root: unknown): CatalogBelt[] => parseList(root, "belts", parseBelt);
+
 /** Buddys aus einem Katalog (`{"buddies": […]}`); wirft, wenn die Liste fehlt. */
 export const parseBuddyCatalog = (root: unknown): CatalogBuddy[] => parseList(root, "buddies", (json) => parseHat(json, "Buddy"));
 
@@ -429,7 +579,7 @@ export const parseEmoteCatalog = (root: unknown): CatalogEmote[] => parseList(ro
 
 // ------------------------------------------------------------------ laden
 
-async function load<T>(kind: "hats" | "buddies" | "emotes", parse: (root: unknown) => T[], bundled: unknown): Promise<CosmeticsCatalog<T>> {
+async function load<T>(kind: "hats" | "belts" | "buddies" | "emotes", parse: (root: unknown) => T[], bundled: unknown): Promise<CosmeticsCatalog<T>> {
   try {
     const items = parse(await invoke<unknown>("salami_cosmetics_catalog", { kind }));
     if (items.length > 0) return { items, live: true };
@@ -442,6 +592,9 @@ async function load<T>(kind: "hats" | "buddies" | "emotes", parse: (root: unknow
 
 /** Alle Hüte, vom Cape-Server oder (ohne Verbindung) aus dem Launcher. */
 export const getHatCatalog = () => load("hats", parseHatCatalog, bundledHats);
+
+/** Alle Gürtel, vom Cape-Server oder (ohne Verbindung, oder wenn der Server noch keine Gürtel kennt) aus dem Launcher. */
+export const getBeltCatalog = () => load("belts", parseBeltCatalog, bundledBelts);
 
 /** Alle Buddys, vom Cape-Server oder (ohne Verbindung) aus dem Launcher. */
 export const getBuddyCatalog = () => load("buddies", parseBuddyCatalog, bundledBuddies);

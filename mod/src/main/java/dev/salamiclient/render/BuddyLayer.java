@@ -108,7 +108,7 @@ public final class BuddyLayer extends RenderLayer<AvatarRenderState, PlayerModel
 		// die Flächen stehen in Spieler-Pixeln
 		float scale = buddy.scale() / 16f;
 		poseStack.scale(scale, scale, scale);
-		BoxRender.submit(collector, poseStack, buddy.model(), mirror, buddy.glow() ? BoxRender.FULL_BRIGHT : light);
+		BoxRender.submit(collector, poseStack, BoxRender.detail(buddy.model(), state.distanceToCameraSq), mirror, buddy.glow() ? BoxRender.FULL_BRIGHT : light);
 		poseStack.popPose();
 	}
 }

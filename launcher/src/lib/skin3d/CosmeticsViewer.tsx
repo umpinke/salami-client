@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { FunctionAnimation, SkinViewer } from "skinview3d";
-import type { CatalogBuddy, CatalogEmote, CatalogHat } from "../../services/salami-cosmetics-service";
+import type { CatalogBelt, CatalogBuddy, CatalogEmote, CatalogHat } from "../../services/salami-cosmetics-service";
 import {
+  attachBelt,
   attachBuddy,
   attachEmoteExtras,
   attachHat,
@@ -12,6 +13,7 @@ import {
   poseEmote,
   poseIdle,
   viewOf,
+  type BeltObject,
   type BuddyObject,
   type BuddyPlace,
   type EmoteExtrasObject,
@@ -31,6 +33,8 @@ export interface CosmeticsViewerProps {
   variant?: SkinVariant | "auto";
   /** Hut, den die Figur trägt. */
   hat?: CatalogHat | null;
+  /** Gürtel am Oberkörper. */
+  belt?: CatalogBelt | null;
   /** Buddy, der die Figur begleitet, und wo er ist (ohne Angabe: über der Schulter). */
   buddy?: CatalogBuddy | null;
   buddyPlace?: BuddyPlace;
@@ -59,6 +63,7 @@ export const cosmeticsModelOf = (textureUrl: string | null, variant: SkinVariant
 /** Was gerade an der Figur hängt – die Animation liest es in jedem Bild. */
 interface Stage {
   hat: HatObject | null;
+  belt: BeltObject | null;
   buddy: BuddyObject | null;
   mini: MiniMeObject | null;
   emote: CatalogEmote | null;
@@ -69,11 +74,12 @@ interface Stage {
   cape: (() => void) | null;
 }
 
-/** 3D-Figur mit Salami-Cosmetics: Hut, Buddy, Emote und Mini Me wie im Spiel. Mit der Maus drehbar. */
+/** 3D-Figur mit Salami-Cosmetics: Hut, Gürtel, Buddy, Emote und Mini Me wie im Spiel. Mit der Maus drehbar. */
 export function CosmeticsViewer({
   textureUrl,
   variant = "auto",
   hat = null,
+  belt = null,
   buddy = null,
   buddyPlace = "shoulder",
   emote = null,
@@ -86,7 +92,7 @@ export function CosmeticsViewer({
 }: CosmeticsViewerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const stage = useRef<Stage>({ hat: null, buddy: null, mini: null, emote: null, extras: null, emoteStart: 0, now: 0, cape: null });
+  const stage = useRef<Stage>({ hat: null, belt: null, buddy: null, mini: null, emote: null, extras: null, emoteStart: 0, now: 0, cape: null });
   const [viewer, setViewer] = useState<SkinViewer | null>(null);
   const [support] = useState(getWebGLSupport);
   const [failed, setFailed] = useState(false);
@@ -124,6 +130,7 @@ export function CosmeticsViewer({
         current.extras?.update(t, weight);
       }
       current.hat?.animate(progress);
+      current.belt?.animate(progress);
       current.buddy?.animate(progress);
       current.mini?.animate(progress);
       current.cape?.();
@@ -152,8 +159,8 @@ export function CosmeticsViewer({
 
   // Ausschnitt und Drehung passen zum gezeigten Cosmetic (Hut am Kopf, Mini Me neben der Figur …)
   const view = useMemo(
-    () => viewOf({ hat, buddy: buddy ? buddyPlace : null, emote, miniMe, back: cape ? back : null }),
-    [hat, buddy, buddyPlace, emote, miniMe, cape, back],
+    () => viewOf({ hat, belt, buddy: buddy ? buddyPlace : null, emote, miniMe, back: cape ? back : null }),
+    [hat, belt, buddy, buddyPlace, emote, miniMe, cape, back],
   );
   useEffect(() => {
     if (viewer) frameFigure(viewer, view);
@@ -216,6 +223,16 @@ export function CosmeticsViewer({
       object.dispose();
     };
   }, [viewer, hat]);
+
+  useEffect(() => {
+    if (!viewer || !belt) return;
+    const object = attachBelt(viewer.playerObject, belt);
+    stage.current.belt = object;
+    return () => {
+      stage.current.belt = null;
+      object.dispose();
+    };
+  }, [viewer, belt]);
 
   useEffect(() => {
     if (!viewer || !buddy) return;

@@ -13,8 +13,8 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Symbole der Hüte fürs Cosmetics-Menü: das Modell des Hutes, schräg von vorn oben gesehen und aus
- * seinen Daten gezeichnet. So braucht ein neuer Hut vom Server kein eigenes Bild.
+ * Symbole der Hüte, Buddys und Gürtel fürs Cosmetics-Menü: das Modell (mit Texturen), schräg von vorn oben
+ * gesehen und aus seinen Daten gezeichnet. So braucht ein neuer Hut vom Server kein eigenes Bild.
  *
  * <p>Gezeichnet wird ohne die Grafikkarte, einmal je Hut: die Flächen werden in dreifacher Größe
  * mit Tiefenprüfung gefüllt und dann verkleinert, damit die Kanten glatt sind. Nur im Render-Thread
@@ -31,7 +31,7 @@ public final class HatIcons {
 	private static final float YAW = (float) Math.toRadians(32);
 	private static final float PITCH = (float) Math.toRadians(24);
 
-	private record Icon(Hat hat, Identifier texture) {}
+	private record Icon(BoxModel model, Identifier texture) {}
 
 	private static final Map<String, Icon> ICONS = new HashMap<>();
 
@@ -44,22 +44,31 @@ public final class HatIcons {
 
 	/** Dasselbe für Buddys ({@code kind} = {@code buddy}): eigene Textur, auch wenn es einen Hut mit derselben id gibt. */
 	public static Identifier texture(String kind, Hat hat) {
-		String key = kind + "_icon_" + hat.id();
+		return texture(kind, hat.id(), hat.model());
+	}
+
+	/** Dasselbe für Gürtel: der ganze Gürtel in Ruhe. */
+	public static Identifier texture(Belt belt) {
+		return texture("belt", belt.id(), belt.model());
+	}
+
+	private static Identifier texture(String kind, String name, BoxModel model) {
+		String key = kind + "_icon_" + name;
 		Icon icon = ICONS.get(key);
-		if (icon == null || icon.hat() != hat) {
+		if (icon == null || icon.model() != model) {
 			Identifier id = Identifier.fromNamespaceAndPath(SalamiClient.MOD_ID, "cosmetics/" + key);
-			NativeImage image = draw(hat);
+			NativeImage image = draw(model);
 			// register ersetzt und schließt eine ältere Textur mit derselben ID
 			Textures.register(id, () -> "salami " + key, image);
-			icon = new Icon(hat, id);
+			icon = new Icon(model, id);
 			ICONS.put(key, icon);
 		}
 		return icon.texture();
 	}
 
-	private static NativeImage draw(Hat hat) {
-		float[] quads = hat.quads();
-		int[] colors = hat.colors();
+	private static NativeImage draw(BoxModel model) {
+		float[] quads = model.quads();
+		int[] colors = model.colors();
 		int count = colors.length;
 		// Ansicht: im Modell ist oben negativ und vorn bei -z – nach dem Drehen ist x rechts, y unten, z die Tiefe
 		Matrix4f view = new Matrix4f().rotateX(PITCH).rotateY(YAW);

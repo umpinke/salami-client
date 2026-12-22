@@ -28,7 +28,7 @@ interface CosmeticDetailProps {
   title: string;
   /** Etikett neben dem Namen, z. B. „Ausgerüstet“. */
   badge?: ReactNode;
-  viewer: Pick<CosmeticsViewerProps, "hat" | "buddy" | "buddyPlace" | "emote" | "miniMe" | "cape">;
+  viewer: Pick<CosmeticsViewerProps, "hat" | "belt" | "buddy" | "buddyPlace" | "emote" | "miniMe" | "cape">;
   /** Text und Hinweise zum Teil. */
   children?: ReactNode;
   actions: DetailAction[];

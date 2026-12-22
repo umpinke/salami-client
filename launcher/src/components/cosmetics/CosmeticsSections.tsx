@@ -7,9 +7,11 @@ import { useCosmeticSnapshot, type CosmeticSnapshotRequest } from "../../lib/ski
 import { BUDDY_PLACES, MINI_ME_PLACES, type BuddyPlace, type MiniMePlace } from "../../lib/skin3d/cosmetics";
 import {
   cosmeticName,
+  getBeltCatalog,
   getBuddyCatalog,
   getEmoteCatalog,
   getHatCatalog,
+  type CatalogBelt,
   type CatalogBuddy,
   type CatalogEmote,
   type CatalogHat,
@@ -132,7 +134,7 @@ function Card({ label, note, active, icon, snapshot, equipped = false, onHover, 
 }
 
 interface LayoutProps {
-  viewer: Pick<CosmeticsViewerProps, "hat" | "buddy" | "buddyPlace" | "emote" | "miniMe">;
+  viewer: Pick<CosmeticsViewerProps, "hat" | "belt" | "buddy" | "buddyPlace" | "emote" | "miniMe">;
   /** Name und Hinweise zum gezeigten Eintrag. */
   title: string;
   details?: ReactNode;
@@ -239,6 +241,60 @@ export function HatsSection() {
         ]}
       >
         {detail.anchor === "shoulder" && line(t("salami.cosmetics.hats.on_shoulder"))}
+        {detail.glow && line(t("salami.cosmetics.hats.glows"))}
+        {line(t("salami.detail.live_hint"))}
+      </CosmeticDetail>
+    )}
+    </>
+  );
+}
+
+/** Shop → Gürtel: alle Gürtel aus dem Gürtel-Katalog, an der eigenen Figur. */
+export function BeltsSection() {
+  const { t, i18n } = useTranslation();
+  const catalog = useCatalog<CatalogBelt>(getBeltCatalog);
+  const { shown, picked, setHovered, open, detail, closeDetail } = useShown(catalog?.items);
+  const { worn, equip, busy } = useWorn();
+  const skin = useSnapshotSkin();
+  const name = (belt: CatalogBelt) => cosmeticName(belt, i18n.language);
+  return (
+    <>
+    <Layout
+      viewer={{ belt: shown }}
+      title={shown ? name(shown) : ""}
+      details={shown?.glow && line(t("salami.cosmetics.hats.glows"))}
+      subtitle={t("salami.cosmetics.belts.subtitle")}
+      offline={catalog?.live === false}
+      loading={!catalog}
+      icon="solar:hanger-2-bold"
+    >
+      {catalog?.items.map((belt) => (
+        <Card
+          key={belt.id}
+          label={name(belt)}
+          active={picked === belt}
+          icon="solar:hanger-2-bold"
+          snapshot={skin && { ...skin, belt }}
+          equipped={worn.belt === belt.id}
+          onHover={(inside) => setHovered(inside ? belt : null)}
+          onPick={() => open(belt)}
+        />
+      ))}
+    </Layout>
+    {detail && (
+      <CosmeticDetail
+        title={name(detail)}
+        badge={worn.belt === detail.id && equippedBadge(t("salami.detail.equipped"))}
+        viewer={{ belt: detail }}
+        onClose={closeDetail}
+        actions={[
+          worn.belt === detail.id
+            ? { label: t("salami.detail.unequip"), icon: "solar:close-circle-bold", busy, onClick: () => void equip({ belt: "" }, t("salami.detail.removed", { name: name(detail) })) }
+            : { label: t("salami.detail.equip"), icon: "solar:check-circle-bold", primary: true, busy, onClick: () => void equip({ belt: detail.id }, t("salami.detail.done", { name: name(detail) })) },
+          { label: t("salami.detail.close"), icon: "solar:arrow-left-bold", onClick: closeDetail },
+        ]}
+      >
+        {line(t("salami.cosmetics.belts.with_others"))}
         {detail.glow && line(t("salami.cosmetics.hats.glows"))}
         {line(t("salami.detail.live_hint"))}
       </CosmeticDetail>

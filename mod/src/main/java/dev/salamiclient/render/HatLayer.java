@@ -77,7 +77,7 @@ public final class HatLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
 		// die Flächen stehen in Spieler-Pixeln
 		float scale = hat.scale() / 16f;
 		poseStack.scale(scale, scale, scale);
-		BoxRender.submit(collector, poseStack, hat.model(), mirror, hat.glow() ? BoxRender.FULL_BRIGHT : light);
+		BoxRender.submit(collector, poseStack, BoxRender.detail(hat.model(), state.distanceToCameraSq), mirror, hat.glow() ? BoxRender.FULL_BRIGHT : light);
 		poseStack.popPose();
 	}
 }

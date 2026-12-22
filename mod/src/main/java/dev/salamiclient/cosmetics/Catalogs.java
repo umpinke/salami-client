@@ -6,7 +6,7 @@ import net.minecraft.client.Minecraft;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Alle Cosmetics-Kataloge, die vom Salami-Server kommen: Emotes, Hüte, Buddys und offizielle Capes. Neues in
+ * Alle Cosmetics-Kataloge, die vom Salami-Server kommen: Emotes, Hüte, Buddys, Gürtel und offizielle Capes. Neues in
  * einem davon braucht kein Update – der Server meldet die Änderung, das Spiel lädt die Liste neu.
  */
 public final class Catalogs {
@@ -17,12 +17,13 @@ public final class Catalogs {
 		EmoteCatalog.tick(mc);
 		HatCatalog.tick(mc);
 		BuddyCatalog.tick(mc);
+		BeltCatalog.tick(mc);
 		OfficialCapes.tick(mc);
 	}
 
 	/**
-	 * Der Server hat eine Änderung gemeldet: {@code emotes}, {@code hats}, {@code buddies} oder {@code capes} – bei
-	 * {@code null} (unbekannt, oder die Verbindung war unterbrochen) alle neu laden.
+	 * Der Server hat eine Änderung gemeldet: {@code emotes}, {@code hats}, {@code buddies}, {@code belts} oder
+	 * {@code capes} – bei {@code null} (unbekannt, oder die Verbindung war unterbrochen) alle neu laden.
 	 */
 	public static void refreshSoon(@Nullable String kind) {
 		if (kind == null || kind.equals("emotes")) {
@@ -33,6 +34,9 @@ public final class Catalogs {
 		}
 		if (kind == null || kind.equals("buddies")) {
 			BuddyCatalog.refreshSoon();
+		}
+		if (kind == null || kind.equals("belts")) {
+			BeltCatalog.refreshSoon();
 		}
 		if (kind == null || kind.equals("capes")) {
 			OfficialCapes.refreshSoon();

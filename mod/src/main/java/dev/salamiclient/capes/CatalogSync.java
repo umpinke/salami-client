@@ -14,7 +14,7 @@ public final class CatalogSync {
 	private CatalogSync() {}
 
 	/**
-	 * Katalog {@code emotes}, {@code hats} oder {@code capes} vom Server holen; {@code null} ohne
+	 * Katalog {@code emotes}, {@code hats}, {@code belts} … vom Server holen; {@code null} ohne
 	 * Cape-Server (Start ohne Launcher).
 	 */
 	public static @Nullable CompletableFuture<JsonObject> fetch(String kind) {

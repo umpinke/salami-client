@@ -363,10 +363,11 @@ public final class SalamiModulesGameTest implements FabricClientGameTest {
 			"Catalogs: hats and official capes not loaded from the cape server");
 		check(context.computeOnClient(c -> HatCatalog.all().size()) == 2, "Catalogs: server hat list not applied");
 
-		// ein Mitspieler trägt den neuen Hut
-		visible.put(otherPlayer, "{\"builtin\":\"board\",\"hat\":\"wizard\"}");
-		events.add("{\"uuid\":\"" + otherPlayer + "\",\"cape\":{\"builtin\":\"board\",\"hat\":\"wizard\"}}");
+		// ein Mitspieler trägt den neuen Hut und einen Gürtel
+		visible.put(otherPlayer, "{\"builtin\":\"board\",\"hat\":\"wizard\",\"belt\":\"katana\"}");
+		events.add("{\"uuid\":\"" + otherPlayer + "\",\"cape\":{\"builtin\":\"board\",\"hat\":\"wizard\",\"belt\":\"katana\"}}");
 		check(waitFor(context, 20, c -> "wizard".equals(SharedCapes.hatOf(otherPlayer))), "Catalogs: new hat of another player not received");
+		check("katana".equals(context.computeOnClient(c -> SharedCapes.beltOf(otherPlayer))), "Catalogs: belt of another player not received");
 
 		// der Server meldet eine Änderung: der Katalog wird neu geholt, ohne Neustart
 		hats.set("{\"version\":\"h2\",\"hats\":[" + crown + "," + wizard + "," + ghost + "]}");

@@ -14,6 +14,7 @@
  *     "glow": true,              optional: leuchtet auch im Dunkeln
  *     "bob": 0.5,                optional: schwebt so viele Pixel auf und ab (über der Schulter)
  *     "sway": 10,                optional: pendelt so viele Grad hin und her
+ *     "textures": { … },         optional: Texturen wie bei einem Hut
  *     "parts": [ … ]             Teile wie bei einem Hut
  *   }
  *
@@ -24,7 +25,7 @@
  * Dieselben Grenzen prüft das Spiel beim Laden noch einmal (salami-core: cosmetics/Hat.java).
  */
 import { CatalogError, object, parseId, parseList, parseNames } from "./catalog.mjs";
-import { parseLook, parseParts } from "./hats.mjs";
+import { parseLook, parseModel } from "./hats.mjs";
 
 export const MAX_BUDDIES = 64;
 /** Plätze eines Buddys in salami-core (dort `BuddyModule.Place`, ohne `none`) – wie beim Mini Me. */
@@ -36,7 +37,7 @@ export function parseBuddy(raw) {
   const buddy = { id: parseId(raw.id), names: parseNames(raw.names) };
   if (buddy.id === "none") throw new CatalogError('id "none" ist vergeben (kein Buddy)');
   parseLook(raw, buddy);
-  buddy.parts = parseParts(raw.parts);
+  parseModel(raw, buddy);
   return buddy;
 }
 

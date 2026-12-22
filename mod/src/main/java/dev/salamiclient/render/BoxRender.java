@@ -17,7 +17,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LightLayer;
 
 /**
- * Zeichnet Würfel-Modelle ({@link BoxModel}): Hüte, Buddys, Requisiten und Verwandlungen. Die Würfel
+ * Zeichnet Würfel-Modelle ({@link BoxModel}): Hüte, Buddys, Gürtel, Requisiten und Verwandlungen. Die Würfel
  * haben kein eigenes Bild – eine weiße Textur, die Farbe steht an jeder Fläche. Am Spielermodell
  * werden sie eingereicht ({@link #submit}), in der Welt je nach Version direkt in den Puffer
  * geschrieben oder ebenfalls eingereicht ({@link #world}).
@@ -38,12 +38,19 @@ public final class BoxRender {
 	public static final double FAR_HAT = 96;
 	/** Dasselbe für Buddys, Mini Mes und Emote-Requisiten – sie sind kleiner oder nur kurz da. */
 	public static final double FAR_SMALL = 64;
+	/** Ab hier sieht man die Texturen nicht mehr: gezeichnet wird das Modell nur in den Grundfarben. */
+	public static final double FAR_TEXTURE = 24;
 
 	private BoxRender() {}
 
 	/** An einem Wesen (in einer Render-Schicht): das Modell mit der aktuellen Matrix einreichen. */
 	public static void submit(SubmitNodeCollector collector, PoseStack poseStack, BoxModel model, boolean mirror, int light) {
 		collector.submitCustomGeometry(poseStack, TYPE, (pose, buffer) -> model.emit(pose, buffer, mirror, light));
+	}
+
+	/** Das Modell, wie es in dieser Entfernung (im Quadrat) gebraucht wird: nah mit Texturen, fern nur in Grundfarben. */
+	public static BoxModel detail(BoxModel model, double distanceSq) {
+		return model.plain() != model && tooFar(distanceSq, FAR_TEXTURE) ? model.plain() : model;
 	}
 
 	/**

@@ -19,10 +19,23 @@
  *         "at": [2.5, -7.5, -1.5],                     optional: Drehpunkt [x, y, z]
  *         "rot": [-14, 0, 20],                         optional: Drehung um den Drehpunkt [x, y, z] in Grad
  *         "boxes": [[-1, -2.5, -1, 2, 2.5, 2]],        Würfel [x, y, z, Breite, Höhe, Tiefe] ab dem Drehpunkt
+ *         "texture": "bone",                           optional: Textur aller Flächen oder je Fläche
+ *                                                      ({ "all": "bone", "front": "face" })
  *         "parts": [ … ]                               optional: Unterteile, hängen an diesem Teil
  *       }
- *     ]
+ *     ],
+ *     "textures": {                                    optional: Pixelbilder für "texture", höchstens 16
+ *       "bone": {
+ *         "palette": { "a": "#e8dcc0", "b": "#cbbd9c" }, ein Zeichen je Farbe (höchstens 24)
+ *         "rows": ["aab", "aba"],                      bis 32 × 32 Zeichen, "." ist durchsichtig
+ *         "texel": 0.5,                                optional: Kantenlänge eines Bildpunkts (0.25–8, Standard 1)
+ *         "fit": true                                  optional: Bild einmal genau auf die Fläche ziehen
+ *       }
+ *     }
  *   }
+ *
+ * Texturen gibt es an Hüten, Buddys und Gürteln, nicht bei Emotes. Ältere Spiele kennen sie nicht und zeigen
+ * nur "color". Genaues Format (Seiten, Kacheln, Zählweise der Bildpunkte): scripts/cosmetics/FORMAT.md.
  *
  * Maße in Pixeln des Spielermodells. Beim Kopf (anchor head) liegt der Nullpunkt mitten im Hals: der
  * Kopf reicht von x −4 bis 4, von y −8 (Scheitel) bis 0 und von z −4 (Gesicht) bis 4 – oben ist also
@@ -40,15 +53,95 @@ const MAX_PARTS = 32;
 const MAX_DEPTH = 3;
 const MAX_PIXELS = 32;
 const MAX_DEGREES = 360;
+const TEXTURE_NAME = /^[a-z0-9_]{1,24}$/;
+/** Ein Zeichen einer Palette: druckbares ASCII ohne Leerzeichen und ohne "." (durchsichtig). */
+const PALETTE_KEY = /^[!-\-/-~]$/;
+const FACES = ["front", "back", "left", "right", "top", "bottom"];
+const MAX_TEXTURES = 16;
+const MAX_COLORS = 24;
+const MAX_ROWS = 32;
+/** Bildpunkte aller texturierten Flächen eines Modells zusammen, gezählt wie in scripts/cosmetics/baker.py. */
+const MAX_TEXTURE_PIXELS = 6000;
+const MAX_SWINGS = 4;
+const MAX_SWING = 45;
 
 function triple(raw, min, max, what) {
   if (!Array.isArray(raw) || raw.length !== 3) throw new CatalogError(`${what} braucht [x, y, z]`);
   return raw.map((value) => number(value, min, max, what));
 }
 
+function parseTexture(raw, name) {
+  if (!TEXTURE_NAME.test(name)) throw new CatalogError("Name einer Textur ungültig");
+  const what = `Textur ${name}`;
+  object(raw, what);
+  const colors = Object.entries(object(raw.palette, `${what}: palette`));
+  if (colors.length === 0 || colors.length > MAX_COLORS) throw new CatalogError(`${what}: 1 bis ${MAX_COLORS} Farben nötig`);
+  for (const [key, color] of colors) {
+    if (!PALETTE_KEY.test(key)) throw new CatalogError(`${what}: Zeichen in palette ungültig`);
+    if (typeof color !== "string" || !COLOR.test(color)) throw new CatalogError(`${what}: Farbe für ${key} ungültig (#rrggbb)`);
+  }
+  const palette = Object.fromEntries(colors.map(([key, color]) => [key, color.toLowerCase()]));
+  const rows = raw.rows;
+  if (!Array.isArray(rows) || rows.length === 0 || rows.length > MAX_ROWS) {
+    throw new CatalogError(`${what}: 1 bis ${MAX_ROWS} Zeilen nötig`);
+  }
+  for (const row of rows) {
+    if (typeof row !== "string" || row.length === 0 || row.length > MAX_ROWS) {
+      throw new CatalogError(`${what}: Zeilen mit 1 bis ${MAX_ROWS} Zeichen nötig`);
+    }
+    if (row.length !== rows[0].length) throw new CatalogError(`${what}: Zeilen sind nicht gleich lang`);
+    for (const char of row) {
+      if (char !== "." && !Object.hasOwn(palette, char)) throw new CatalogError(`${what}: ein Zeichen fehlt in palette`);
+    }
+  }
+  const texture = { palette, rows: [...rows] };
+  if (raw.texel !== undefined) {
+    // nicht gerundet: 1/3 statt 0.333 entscheidet, ob eine Fläche genau aufgeht
+    number(raw.texel, 0.25, 8, `${what}: texel`);
+    if (raw.texel !== 1) texture.texel = raw.texel;
+  }
+  if (raw.fit !== undefined && typeof raw.fit !== "boolean") throw new CatalogError(`${what}: fit muss true oder false sein`);
+  if (raw.fit) texture.fit = true;
+  return texture;
+}
+
+/** Prüft "textures" eines Eintrags ({ Name: Textur }); fehlt es, ist das Ergebnis leer. */
+function parseTextures(raw) {
+  if (raw === undefined) return {};
+  const entries = Object.entries(object(raw, "textures"));
+  if (entries.length > MAX_TEXTURES) throw new CatalogError(`mehr als ${MAX_TEXTURES} Texturen`);
+  return Object.fromEntries(entries.map(([name, texture]) => [name, parseTexture(texture, name)]));
+}
+
+/** "texture" eines Teils: ein Name für alle Flächen oder { all, front, … }; nur Namen aus `textures`. */
+function parseTextureUse(raw, textures) {
+  const byFace = Object.entries(typeof raw === "string" ? { all: raw } : object(raw, "texture"));
+  for (const [face, name] of byFace) {
+    if (face !== "all" && !FACES.includes(face)) throw new CatalogError("texture: diese Fläche gibt es nicht");
+    if (typeof name !== "string" || !Object.hasOwn(textures, name)) throw new CatalogError("texture: diese Textur gibt es nicht");
+  }
+  return typeof raw === "string" ? raw : Object.fromEntries(byFace);
+}
+
+/** Bildpunkte (Spalten × Zeilen) aller texturierten Flächen eines Würfels – rechnet wie baker.py (`_cells`). */
+function texturePixels([, , , width, height, depth], use, textures) {
+  const steps = (length, texel) => Math.max(1, Math.ceil(length / texel - 0.001));
+  let pixels = 0;
+  for (const face of FACES) {
+    const name = typeof use === "string" ? use : (use[face] ?? use.all);
+    if (name === undefined) continue;
+    const { rows, texel = 1, fit } = textures[name];
+    const across = face === "left" || face === "right" ? depth : width;
+    const down = face === "top" || face === "bottom" ? depth : height;
+    pixels += fit ? rows[0].length * rows.length : steps(across, texel) * steps(down, texel);
+  }
+  return pixels;
+}
+
 /**
  * Prüft ein Teil samt Unterteilen; `count` ({ parts, boxes }) zählt Teile und Würfel des ganzen Modells mit.
  * Auch für Buddys (buddies.mjs) und alles, was Emotes mitbringen (emotes.mjs): dasselbe Würfel-Format.
+ * Texturen und Schwingen gibt es nur mit `count.textures` (siehe parseParts); bei Emotes fallen sie weg.
  */
 export function parsePart(raw, depth, count) {
   object(raw, "Teil");
@@ -57,6 +150,12 @@ export function parsePart(raw, depth, count) {
   const part = {};
   if (raw.at !== undefined) part.at = triple(raw.at, -MAX_PIXELS, MAX_PIXELS, "at");
   if (raw.rot !== undefined) part.rot = triple(raw.rot, -MAX_DEGREES, MAX_DEGREES, "rot");
+  if (count.textures && raw.swing !== undefined) {
+    if (!count.belt || depth !== 1) throw new CatalogError("swing gibt es nur bei Gürteln in der obersten Ebene");
+    if (++count.swings > MAX_SWINGS) throw new CatalogError(`mehr als ${MAX_SWINGS} schwingende Teile`);
+    part.swing = triple(raw.swing, 0, MAX_SWING, "swing");
+  }
+  const texture = count.textures && raw.texture !== undefined ? parseTextureUse(raw.texture, count.textures) : undefined;
   const boxes = raw.boxes ?? [];
   if (!Array.isArray(boxes)) throw new CatalogError("boxes ist keine Liste");
   if (boxes.length > 0) {
@@ -70,6 +169,11 @@ export function parsePart(raw, depth, count) {
         ...box.slice(3).map((value) => number(value, 0.05, MAX_PIXELS, "Würfel-Größe")),
       ];
     });
+    if (texture !== undefined) {
+      part.texture = texture;
+      for (const box of part.boxes) count.pixels += texturePixels(box, texture, count.textures);
+      if (count.pixels > MAX_TEXTURE_PIXELS) throw new CatalogError(`mehr als ${MAX_TEXTURE_PIXELS} Bildpunkte`);
+    }
   }
   if (raw.parts !== undefined) {
     if (!Array.isArray(raw.parts)) throw new CatalogError("parts ist keine Liste");
@@ -89,14 +193,25 @@ export function parseHat(raw) {
     hat.anchor = raw.anchor;
   }
   parseLook(raw, hat);
-  hat.parts = parseParts(raw.parts);
+  parseModel(raw, hat);
   return hat;
 }
 
-/** Prüft ein ganzes Modell (Liste von Teilen) mit den Grenzen eines Hutes; wirft bei Fehlern. */
-export function parseParts(raw) {
+/** Texturen und Teile eines Eintrags – gelten für Hüte, Buddys und Gürtel gleich; `belt`: Teile dürfen schwingen. */
+export function parseModel(raw, into, { belt = false } = {}) {
+  const textures = parseTextures(raw.textures);
+  if (Object.keys(textures).length > 0) into.textures = textures;
+  into.parts = parseParts(raw.parts, { textures, belt });
+  return into;
+}
+
+/**
+ * Prüft ein ganzes Modell (Liste von Teilen) mit den Grenzen eines Hutes; wirft bei Fehlern.
+ * Ohne `textures` (Emotes) gibt es weder Texturen noch Schwingen.
+ */
+export function parseParts(raw, { textures, belt } = {}) {
   if (!Array.isArray(raw) || raw.length === 0) throw new CatalogError("parts fehlt");
-  const count = { parts: 0, boxes: 0 };
+  const count = { parts: 0, boxes: 0, swings: 0, pixels: 0, textures, belt };
   const parts = raw.map((part) => parsePart(part, 1, count));
   if (count.boxes === 0) throw new CatalogError("mindestens ein Würfel nötig");
   return parts;

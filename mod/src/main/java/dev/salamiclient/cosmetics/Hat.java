@@ -7,7 +7,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import java.util.Map;
 
 /**
- * Ein Hut als Daten: farbige Würfel ({@link BoxModel}), die gemeinsam verschoben und gedreht werden.
+ * Ein Hut als Daten: farbige oder texturierte Würfel ({@link BoxModel}), die gemeinsam verschoben und gedreht werden.
  * Die Liste aller Hüte kommt vom Salami-Server ({@link HatCatalog}), deshalb steht hier kein
  * einzelner Hut im Code – ein neuer Hut ist ein Eintrag in {@code server/capes/hats.json} (Format
  * dort in {@code hats.mjs}).
@@ -119,6 +119,6 @@ public final class Hat {
 		boolean glow = json.has("glow") && json.get("glow").isJsonPrimitive() && json.get("glow").getAsBoolean();
 		float bob = json.has("bob") ? CatalogEntry.number(json.get("bob"), 0f, 4f, id + ": bob") : 0f;
 		float sway = json.has("sway") ? (float) Math.toRadians(CatalogEntry.number(json.get("sway"), 0f, 45f, id + ": sway")) : 0f;
-		return new Hat(id, names, anchor, scale, glow, bob, sway, BoxModel.parse(json.get("parts"), id));
+		return new Hat(id, names, anchor, scale, glow, bob, sway, BoxModel.parseEntry(json, id));
 	}
 }

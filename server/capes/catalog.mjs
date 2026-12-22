@@ -1,5 +1,5 @@
 /**
- * Gemeinsame Prüfungen für die Cosmetics-Kataloge (emotes.mjs, hats.mjs, official.mjs). Alle drei sind
+ * Gemeinsame Prüfungen für die Cosmetics-Kataloge (emotes.mjs, hats.mjs, belts.mjs …). Alle sind
  * Daten in einer JSON-Datei neben server.mjs, damit Neues kein Launcher-Update braucht: Datei auf dem
  * Server ändern, der Server lädt sie von selbst neu und meldet es allen Spielen.
  *

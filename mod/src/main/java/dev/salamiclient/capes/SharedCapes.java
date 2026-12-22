@@ -6,6 +6,7 @@ import com.mojang.blaze3d.platform.NativeImage;
 import dev.salamiclient.SalamiClient;
 import dev.salamiclient.cosmetics.Catalogs;
 import dev.salamiclient.emotes.Emotes;
+import dev.salamiclient.modules.visual.BeltsModule;
 import dev.salamiclient.modules.visual.CapesModule;
 import dev.salamiclient.modules.visual.HatsModule;
 import dev.salamiclient.modules.visual.BuddyModule;
@@ -170,6 +171,15 @@ public final class SharedCapes {
 		}
 		Entry entry = entry(server(), player);
 		return entry == null || entry.remote() == null ? null : entry.remote().hat();
+	}
+
+	/** Gürtel eines anderen Salami-Spielers ({@code "katana"}) oder {@code null} – wie {@link #hatOf}. */
+	public static @Nullable String beltOf(UUID player) {
+		if (!Minecraft.getInstance().isSameThread()) {
+			return null;
+		}
+		Entry entry = entry(server(), player);
+		return entry == null || entry.remote() == null ? null : entry.remote().belt();
 	}
 
 	/** Mini Me eines anderen Spielers: Name des Skins und Platz ({@code hand}, {@code follow} …). */
@@ -480,8 +490,9 @@ public final class SharedCapes {
 		if (wanted == null || publishing) {
 			return;
 		}
-		// Hut und Mini Me (Cosmetics) werden mit dem Cape geteilt; der Schlüssel umfasst alles
+		// Hut, Gürtel und Mini Me (Cosmetics) werden mit dem Cape geteilt; der Schlüssel umfasst alles
 		String hat = HatsModule.sharedHat();
+		String belt = BeltsModule.sharedBelt();
 		MiniMeModule.Wish mini = MiniMeModule.own();
 		JsonObject miniMe = null;
 		if (mini != null) {
@@ -497,7 +508,7 @@ public final class SharedCapes {
 			buddy.addProperty("place", pal.place().name().toLowerCase(java.util.Locale.ROOT));
 		}
 		JsonObject sharedBuddy = buddy;
-		String key = wanted.key() + "|hat:" + hat + "|minime:" + miniMe + "|buddy:" + buddy;
+		String key = wanted.key() + "|hat:" + hat + "|belt:" + belt + "|minime:" + miniMe + "|buddy:" + buddy;
 		if (key.equals(publishedKey)) {
 			wantedKey = null;
 			return;
@@ -511,7 +522,7 @@ public final class SharedCapes {
 			return;
 		}
 		publishing = true;
-		cs.publish(mc.getUser(), mc.services().sessionService(), wanted, hat, miniMe, sharedBuddy).whenComplete((result, error) -> mc.execute(() -> {
+		cs.publish(mc.getUser(), mc.services().sessionService(), wanted, hat, belt, miniMe, sharedBuddy).whenComplete((result, error) -> mc.execute(() -> {
 			publishing = false;
 			if (error == null) {
 				publishedKey = key;
