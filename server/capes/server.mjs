@@ -137,6 +137,7 @@ import { parseHatCatalog } from "./hats.mjs";
 import { BodyBuffer, Slots, ipBucket, pushLine } from "./limits.mjs";
 import { ANIM_UNITS_H, ANIM_UNITS_W, parseOfficialCatalog } from "./official.mjs";
 import { capeId, decodeCape, encodeRgba, PngError } from "./png.mjs";
+import { createShares } from "./shares.mjs";
 
 const env = (name, fallback) => {
   const raw = process.env[name];
@@ -504,6 +505,7 @@ function sweep(now = Date.now()) {
   for (const [ip, f] of appFailures) if (now - f.since >= ADMIN_LOCK_MS) appFailures.delete(ip);
   sweepEmoteSessions(now);
   friends.sweep(now);
+  shares.sweep(now);
 }
 
 const SECURITY_HEADERS = {
@@ -1635,6 +1637,7 @@ async function route(req, res) {
   }
 
   if (path === "/v1/friends" || path.startsWith("/v1/friends/")) return friends.route(req, res, url, ip);
+  if (path === "/v1/shares" || path.startsWith("/v1/shares/")) return shares.route(req, res, url, ip);
 
   if (req.method === "POST" && path === "/v1/capes/lookup") {
     if (rateLimited("lookup", ip, LOOKUP_RATE_PER_MINUTE)) throw new HttpError(429, "zu viele Anfragen");
@@ -1735,6 +1738,19 @@ const friends = createFriends({
   apiRatePerMinute: RATE_PER_MINUTE,
   maxBody: MAX_SMALL_BODY,
 });
+/** Profile per Code teilen (shares.mjs): Anmeldung und Freundschaften kommen von den Freunden. */
+const shares = createShares({
+  dataDir: DATA_DIR,
+  env,
+  HttpError,
+  send,
+  readJson,
+  rateLimited,
+  authenticate: friends.authenticate,
+  areFriends: friends.areFriends,
+  findUser: friends.findUser,
+  nameOf: friends.nameOf,
+});
 if (ADMINS.length === 0) console.warn("[salami-capes] ADMIN_TOKENS ist leer – niemand kann Capes prüfen.");
 if (APP_SUBMIT_TOKEN && APP_SUBMIT_TOKEN.length < 24) console.warn("[salami-capes] APP_SUBMIT_TOKEN ist kürzer als 24 Zeichen.");
 for (const admin of ADMINS) if (admin.weak) console.warn(`[salami-capes] Admin-Schlüssel von ${admin.name} ist kürzer als 16 Zeichen.`);
@@ -1782,6 +1798,7 @@ for (const signal of ["SIGINT", "SIGTERM"]) {
   process.on(signal, () => {
     if (saveTimer) saveNow();
     friends.flush();
+    shares.flush();
     friends.close();
     for (const res of streams.keys()) res.end();
     server.close(() => process.exit(0));

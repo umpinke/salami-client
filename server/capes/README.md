@@ -68,6 +68,24 @@ Freunde können sich anrufen – im Spiel und im Launcher. Die „Kamera“ übe
 - **Datenschutz**: Ton und Haltung laufen über diesen Server zum Freund und werden nicht gespeichert; das Mikrofon öffnet der Client erst im angenommenen Anruf. Vor einem Release gehört ein Satz dazu in die Datenschutzinfo der Website (wie bei Freunde und Chat).
 - **nginx**: WebSockets brauchen `proxy_http_version 1.1` und die Kopfzeilen `Upgrade`/`Connection`. Der bestehende `location /capes/`-Block setzt `Connection ""` (richtig für die Live-Verbindungen) und reicht deshalb kein Upgrade durch – für Anrufe kommt ein eigener Block dazu, siehe [Einrichten](#einrichten-linux-server-mit-systemd), Schritt 5. Ohne ihn antwortet der Server auf `/capes/v1/friends/call` mit 404 (normale Anfrage statt Upgrade) und Anrufe kommen nie zustande.
 
+## Profile teilen
+
+Spieler können ein Profil per Code weitergeben: ein Launcher-Profil (Minecraft-Version, Loader, Liste der Mods) oder ein Einstellungs-Profil aus dem Mod-Menü. Der Code steckt in `shares.mjs`. Angemeldet wird mit dem Token von „Freunde und Chat“ (`Authorization: Bearer …`), eingeschaltet haben muss man die Freunde dafür nicht.
+
+| Anfrage | Was |
+|---|---|
+| `POST /v1/shares {"kind":"profile"\|"settings","name","access","people"?,"data":{…}}` | neuer Code → `{"code":"ABCD-EFGH","kind","name","access","people":[{"uuid","name"}],"at","expires","uses"}` |
+| `GET /v1/shares` | eigene Codes: `{"shares":[…],"max"}` |
+| `POST /v1/shares/update {"code","access","people"?}` | ändern, wer den Code benutzen darf |
+| `POST /v1/shares/delete {"code"}` | Code samt Inhalt löschen |
+| `POST /v1/shares/open {"code","kind"?}` | einlösen → `{"kind","name","from":{"uuid","name"},"data"}` |
+
+- **Wer darf** (`access`): `everyone` – jeder, der den Code hat; `friends` – nur Freunde des Besitzers; `people` – nur bestimmte Spieler (`people`: bis zu 50 Minecraft-Namen, die den Salami Client schon benutzt haben). Geprüft wird beim Einlösen: Endet eine Freundschaft, geht der Code für den anderen nicht mehr. Wer nicht darf, bekommt `403`.
+- **Codes** haben 8 Zeichen ohne verwechselbare Buchstaben; Groß-/Kleinschreibung, Leerzeichen und Bindestrich sind egal. Eingelöst wird per `POST`, damit Codes nicht in Zugriffs-Protokollen stehen. Nach 15 falschen Codes in 10 Minuten ist für den Spieler kurz Schluss (`SHARES_WRONG_CODES`).
+- **Keine Dateien**: Es wird nur eine Beschreibung gespeichert (JSON, höchstens 512 KB). Mod-Dateien lädt der Launcher des anderen selbst von Modrinth oder CurseForge. So kann niemand über einen Code Schadprogramme verteilen.
+- **Grenzen**: 20 Codes pro Spieler, 20 neue pro Stunde, ein Code gilt 90 Tage (`SHARES_PER_PLAYER`, `SHARES_PER_HOUR`, `SHARES_DAYS`, `SHARES_MAX_KB`, `SHARES_TOTAL`, `SHARES_RATE_PER_MINUTE`).
+- **Datenschutz**: Gespeichert werden Besitzer, Name und Inhalt des Profils, die Freigabe und wie oft der Code benutzt wurde – nicht, von wem.
+
 ## Einrichten (Linux-Server mit systemd)
 
 1. **Dateien hochladen**. Auf deinem PC im Repo:
@@ -143,7 +161,7 @@ Freunde können sich anrufen – im Spiel und im Launcher. Die „Kamera“ übe
 
 6. **Adresse in den Launcher eintragen**: `CAPE_SERVER_URL` in `launcher/src-tauri/src/branding.rs`. Der Launcher gibt sie beim Spielstart als `-Dsalami.capes.url` an salami-core weiter. Danach ein Update veröffentlichen.
 
-Logs: `journalctl -u salami-capes -f`. Nach einem Update der Dateien: `sudo systemctl restart salami-capes`. Zum Dienst gehören alle `.mjs`-Dateien aus `server/capes` (`server.mjs`, `friends.mjs`, `calls.mjs`, `limits.mjs`, `png.mjs`, `catalog.mjs`, `emotes.mjs`, `hats.mjs`, `buddies.mjs`, `official.mjs`) – fehlt eine, startet er nicht. Dazu kommen die Kataloge `emotes.json`, `hats.json`, `buddies.json`, `official-capes.json` und der Ordner `official-capes/` (Schritt 2); ohne einen Katalog gibt es die Emotes, Hüte, Buddys oder offiziellen Capes einfach nicht. Die Daten liegen in `/var/lib/salami-capes` (`capes.json`, `friends.json` und `images/`) – diesen Ordner ins Backup aufnehmen.
+Logs: `journalctl -u salami-capes -f`. Nach einem Update der Dateien: `sudo systemctl restart salami-capes`. Zum Dienst gehören alle `.mjs`-Dateien aus `server/capes` (`server.mjs`, `friends.mjs`, `calls.mjs`, `limits.mjs`, `png.mjs`, `catalog.mjs`, `emotes.mjs`, `hats.mjs`, `buddies.mjs`, `official.mjs`, `shares.mjs`) – fehlt eine, startet er nicht. Dazu kommen die Kataloge `emotes.json`, `hats.json`, `buddies.json`, `official-capes.json` und der Ordner `official-capes/` (Schritt 2); ohne einen Katalog gibt es die Emotes, Hüte, Buddys oder offiziellen Capes einfach nicht. Die Daten liegen in `/var/lib/salami-capes` (`capes.json`, `friends.json`, `shares.json`, `shares/` und `images/`) – diesen Ordner ins Backup aufnehmen.
 
 ## Capes prüfen
 

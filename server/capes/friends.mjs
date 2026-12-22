@@ -136,6 +136,7 @@ const byName = (a, b) => {
  *        in denselben Grenzen wie die Live-Verbindungen; null = voll, sonst die Freigabe-Funktion
  * @param {number} deps.maxBody                größte JSON-Anfrage in Bytes
  * @returns {{ route: Function, upgrade: Function, sweep: Function, flush: Function, close: Function }}
+ *          dazu authenticate, areFriends, findUser und nameOf für das Teilen von Profilen (shares.mjs)
  */
 export function createFriends({ dataDir, env, verifyPlayer, HttpError, send, readJson, rateLimited, openStream, reserveSocket, apiRatePerMinute, maxBody }) {
   /** Anfragen pro IP und Minute an /v1/friends/* (ohne Anmeldung). */
@@ -1043,5 +1044,5 @@ export function createFriends({ dataDir, env, verifyPlayer, HttpError, send, rea
     calls.closeAll();
   }
 
-  return { route, upgrade, sweep, flush, close, appSession };
+  return { route, upgrade, sweep, flush, close, appSession, authenticate, areFriends, findUser, nameOf };
 }
