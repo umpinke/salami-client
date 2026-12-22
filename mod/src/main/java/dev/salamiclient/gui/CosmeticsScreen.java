@@ -15,6 +15,8 @@ import dev.salamiclient.capes.OfficialCapes;
 import dev.salamiclient.capes.Rewards;
 import dev.salamiclient.cosmetics.Belt;
 import dev.salamiclient.cosmetics.BeltCatalog;
+import dev.salamiclient.cosmetics.ShieldCatalog;
+import dev.salamiclient.capes.ShieldTextures;
 import dev.salamiclient.cosmetics.BuddyCatalog;
 import dev.salamiclient.cosmetics.BundleCatalog;
 import dev.salamiclient.cosmetics.Hat;
@@ -22,6 +24,7 @@ import dev.salamiclient.cosmetics.HatCatalog;
 import dev.salamiclient.cosmetics.HatIcons;
 import dev.salamiclient.modules.client.GuiScaleModule;
 import dev.salamiclient.modules.visual.BeltsModule;
+import dev.salamiclient.modules.visual.ShieldsModule;
 import dev.salamiclient.modules.visual.CapesModule;
 import dev.salamiclient.modules.visual.HatsModule;
 import dev.salamiclient.modules.visual.BuddyModule;
@@ -99,6 +102,7 @@ public final class CosmeticsScreen extends Screen {
 		CAPES("salami.cosmetics.tab.capes"),
 		HATS("salami.cosmetics.tab.hats"),
 		BELTS("salami.cosmetics.tab.belts"),
+		SHIELDS("salami.cosmetics.tab.shields"),
 		BUDDIES("salami.cosmetics.tab.buddies"),
 		MINIME("salami.cosmetics.tab.minime"),
 		EMOTES("salami.cosmetics.tab.emotes");
@@ -132,6 +136,7 @@ public final class CosmeticsScreen extends Screen {
 	private int emoteRevision;
 	private int hatRevision;
 	private int beltRevision;
+	private int shieldRevision;
 	private int buddyRevision;
 	private int capeRevision;
 	/** Stand der Belohnungen: danach richtet sich, welche Kacheln hinten stehen. */
@@ -203,6 +208,15 @@ public final class CosmeticsScreen extends Screen {
 			cards.add(new Card("belt:none", I18n.get("salami.cosmetics.belt.none"), null, 0));
 			for (Belt belt : BeltCatalog.all()) {
 				cards.add(new Card("belt:" + belt.id(), belt.displayName(), null, 0));
+			}
+			lockedLast();
+			return;
+		}
+		if (tab == Tab.SHIELDS) {
+			shieldRevision = ShieldCatalog.revision();
+			cards.add(new Card("shield:none", I18n.get("salami.cosmetics.shield.none"), null, 0));
+			for (ShieldCatalog.Shield shield : ShieldCatalog.available()) {
+				cards.add(new Card("shield:" + shield.id(), shield.displayName(), null, 0));
 			}
 			lockedLast();
 			return;
@@ -300,6 +314,11 @@ public final class CosmeticsScreen extends Screen {
 			BeltsModule belts = BeltsModule.instance();
 			Belt belt = belts == null || !belts.isEnabled() ? null : belts.worn();
 			return belt == null ? "belt:none" : "belt:" + belt.id();
+		}
+		if (tab == Tab.SHIELDS) {
+			ShieldsModule shields = ShieldsModule.instance();
+			ShieldCatalog.Shield shield = shields == null || !shields.isEnabled() ? null : shields.worn();
+			return shield == null ? "shield:none" : "shield:" + shield.id();
 		}
 		if (tab == Tab.BUDDIES) {
 			BuddyModule buddies = BuddyModule.instance();
@@ -452,6 +471,23 @@ public final class CosmeticsScreen extends Screen {
 		SalamiClient.get().config().markDirty();
 	}
 
+	/** Schild wählen ({@code shield:frost}) oder wieder das normale nehmen ({@code shield:none}). */
+	private void chooseShield(String key) {
+		ShieldsModule shields = ShieldsModule.instance();
+		if (shields == null || refused(key)) {
+			return;
+		}
+		if (!shields.isEnabled()) {
+			SalamiClient.get().modules().setEnabled(shields, true);
+		}
+		ShieldCatalog.Shield shield = ShieldCatalog.get(key.substring("shield:".length()));
+		shields.choose(shield == null ? null : shield.id());
+		setNotice(shield == null ? Component.translatable("salami.cosmetics.shield.removed")
+			: Component.translatable("salami.cosmetics.shield.equipped", shield.displayName()), false);
+		currentReadAt = 0;
+		SalamiClient.get().config().markDirty();
+	}
+
 	/** Emote abspielen: Menü schließen, damit du es siehst. */
 	private void playEmote(String key) {
 		Emote emote = EmoteCatalog.get(key.substring("emote:".length()));
@@ -483,6 +519,10 @@ public final class CosmeticsScreen extends Screen {
 		if (key.startsWith("belt:")) {
 			Belt belt = BeltCatalog.get(id);
 			return belt == null ? null : belt.reward();
+		}
+		if (key.startsWith("shield:")) {
+			ShieldCatalog.Shield shield = ShieldCatalog.get(id);
+			return shield == null ? null : shield.reward();
 		}
 		if (key.startsWith("buddy:")) {
 			Hat buddy = BuddyCatalog.get(id);
@@ -636,9 +676,18 @@ public final class CosmeticsScreen extends Screen {
 	 * kleinem Fenster), rücken sie erst zusammen und werden dann alle im selben Maß schmaler – der Look
 	 * passt die Schrift ein.
 	 */
+	/** Reiter, die es gerade gibt: Schilde nur, wenn du mindestens eins wählen kannst. */
+	private List<Tab> tabs() {
+		List<Tab> tabs = new ArrayList<>(List.of(Tab.values()));
+		if (tab != Tab.SHIELDS && ShieldCatalog.available().isEmpty()) {
+			tabs.remove(Tab.SHIELDS);
+		}
+		return tabs;
+	}
+
 	private int[] tabRect(Tab which) {
 		int[] f = frame();
-		Tab[] tabs = Tab.values();
+		List<Tab> tabs = tabs();
 		int room = f[2] - f[0] - 2 * PAD;
 		int text = 0;
 		for (Tab t : tabs) {
@@ -646,18 +695,18 @@ public final class CosmeticsScreen extends Screen {
 		}
 		int gap = 4;
 		int padding = 14;
-		if (text + tabs.length * padding + (tabs.length - 1) * gap > room) {
+		if (text + tabs.size() * padding + (tabs.size() - 1) * gap > room) {
 			gap = 2;
-			padding = Math.max(6, Math.min(14, (room - text - (tabs.length - 1) * gap) / tabs.length));
+			padding = Math.max(6, Math.min(14, (room - text - (tabs.size() - 1) * gap) / tabs.size()));
 		}
-		int wanted = text + tabs.length * padding;
-		float shrink = Math.min(1f, (room - (tabs.length - 1) * gap) / (float) wanted);
+		int wanted = text + tabs.size() * padding;
+		float shrink = Math.min(1f, (room - (tabs.size() - 1) * gap) / (float) wanted);
 		int before = 0;
 		int y = tabsTop();
 		for (Tab t : tabs) {
 			int w = font.width(I18n.get(t.key)) + padding;
 			if (t == which) {
-				int x = f[0] + PAD + t.ordinal() * gap;
+				int x = f[0] + PAD + tabs.indexOf(t) * gap;
 				return new int[] {x + (int) (before * shrink), y, x + (int) ((before + w) * shrink), y + TABS - 2};
 			}
 			before += w;
@@ -778,7 +827,7 @@ public final class CosmeticsScreen extends Screen {
 		SalamiWindow.draw(g, font, f, I18n.get("salami.cosmetics.title"), mx, my, 0);
 
 		// Reiter: Capes, Hüte, Gürtel, Buddys, Mini Me, Emotes
-		for (Tab t : Tab.values()) {
+		for (Tab t : tabs()) {
 			int[] r = tabRect(t);
 			skin.tab(g, font, r[0], r[1], r[2] - r[0], r[3] - r[1], I18n.get(t.key), null, t == tab, false,
 				Skin.UiState.of(t != tab && inside(r, mx, my)));
@@ -793,6 +842,7 @@ public final class CosmeticsScreen extends Screen {
 		if (tab == Tab.EMOTES && emoteRevision != EmoteCatalog.revision()
 			|| tab == Tab.HATS && (hatRevision != HatCatalog.revision() || buddyRevision != BuddyCatalog.revision())
 			|| tab == Tab.BELTS && beltRevision != BeltCatalog.revision()
+			|| tab == Tab.SHIELDS && shieldRevision != ShieldCatalog.revision()
 			|| tab == Tab.BUDDIES && buddyRevision != BuddyCatalog.revision()
 			|| tab == Tab.CAPES && capeRevision != OfficialCapes.revision()
 			|| rewardRevision != Rewards.revision()) {
@@ -823,6 +873,7 @@ public final class CosmeticsScreen extends Screen {
 		Component line = notice != null ? notice : Component.translatable(switch (tab) {
 			case HATS -> "salami.cosmetics.hat.info";
 			case BELTS -> "salami.cosmetics.belt.info";
+			case SHIELDS -> "salami.cosmetics.shield.info";
 			case BUDDIES -> "salami.cosmetics.buddy.info";
 			case EMOTES -> "salami.cosmetics.emote.info";
 			case MINIME -> "salami.cosmetics.minime.info";
@@ -865,7 +916,7 @@ public final class CosmeticsScreen extends Screen {
 		int px = x + (CARD_W - PREVIEW_W) / 2;
 		int py = y + PREVIEW_Y;
 		switch (card.key()) {
-			case "none", "hat:none", "belt:none", "buddy:none", "minime:none" -> {
+			case "none", "hat:none", "belt:none", "shield:none", "buddy:none", "minime:none" -> {
 				GuiDraw.outline(g, px, py, PREVIEW_W, PREVIEW_H, ink.line());
 				Icons.cross(g, px + PREVIEW_W / 2 - 2, py + PREVIEW_H / 2 - 2, ink.dim());
 			}
@@ -904,6 +955,22 @@ public final class CosmeticsScreen extends Screen {
 					int ix = x + (CARD_W - size) / 2;
 					g.blit(GuiDraw.TEXTURED, HatIcons.texture(belt), ix, py + 1, 0f, 0f, size, size,
 						HatIcons.SIZE, HatIcons.SIZE, HatIcons.SIZE, HatIcons.SIZE);
+					break;
+				}
+				ShieldCatalog.Shield shield = card.key().startsWith("shield:") ? ShieldCatalog.get(card.key().substring("shield:".length())) : null;
+				if (shield != null) {
+					// Vorderseite des Schildes: im 64x64-Layout bei (1,1), 12x22 Pixel
+					Identifier front = ShieldTextures.texture(shield, ShieldsModule.animationsOn());
+					int w = PREVIEW_H * 12 / 22;
+					int ix = x + (CARD_W - w) / 2;
+					if (front == null) {
+						GuiDraw.outline(g, ix, py, w, PREVIEW_H, ink.line());
+						GuiDraw.centeredText(g, font, "…", ix + w / 2, py + PREVIEW_H / 2 - 4, ink.dim());
+						break;
+					}
+					int size = ShieldTextures.size(shield);
+					int k = size / 64;
+					g.blit(GuiDraw.TEXTURED, front, ix, py, k, k, w, PREVIEW_H, 12 * k, 22 * k, size, size);
 					break;
 				}
 				Hat buddy = card.key().startsWith("buddy:") ? BuddyCatalog.get(card.key().substring("buddy:".length())) : null;
@@ -1074,7 +1141,7 @@ public final class CosmeticsScreen extends Screen {
 				}
 			}
 		}
-		for (Tab t : Tab.values()) {
+		for (Tab t : tabs()) {
 			if (t != tab && inside(tabRect(t), x, y)) {
 				tab = t;
 				scrollRow = 0;
@@ -1103,7 +1170,7 @@ public final class CosmeticsScreen extends Screen {
 
 	/**
 	 * Kachel wählen, als hätte man sie angeklickt: {@code builtin:board}, {@code official:frost},
-	 * {@code own:<id>}, {@code hat:crown}, {@code belt:katana}, {@code buddy:tree_buddy},
+	 * {@code own:<id>}, {@code hat:crown}, {@code belt:katana}, {@code shield:frost}, {@code buddy:tree_buddy},
 	 * {@code buddyplace:follow}, {@code emote:wave}, {@code minime:head}, {@code upload} …
 	 */
 	public void pick(String key) {
@@ -1115,6 +1182,8 @@ public final class CosmeticsScreen extends Screen {
 			chooseHat(key);
 		} else if (key.startsWith("belt:")) {
 			chooseBelt(key);
+		} else if (key.startsWith("shield:")) {
+			chooseShield(key);
 		} else if (key.startsWith("buddyplace:")) {
 			chooseBuddyPlace(BuddyModule.Place.valueOf(key.substring("buddyplace:".length()).toUpperCase(Locale.ROOT)));
 		} else if (key.startsWith("buddy:")) {

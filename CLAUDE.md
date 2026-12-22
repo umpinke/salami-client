@@ -9,6 +9,7 @@ Emotes, Hüte, Buddys und offizielle Capes sind Daten auf dem Cape-Server, kein 
 - Buddys: `server/capes/buddies.json` (dasselbe Format ohne Platz) und zusätzlich als Schulter-Hut in `hats.json`
 - Gürtel: `server/capes/belts.json` (eigener Platz am Körper, zusätzlich zu Hut und Buddy tragbar; Teile können schwingen)
 - Offizielle Capes: `server/capes/official-capes.json` und das Bild als `server/capes/official-capes/<id>.png`
+- Schilde: `server/capes/shields.json` und die Bilder im Ordner `server/capes/shields/` (Bild statt Würfel, exklusiv per `owners`; in der Ich-Sicht sieht der Träger nur das obere Drittel der Rückseite). Nur im Spiel wählbar, der Shop im Launcher kennt sie nicht
 
 Aufbau jeweils in `server/capes/README.md` („… hinzufügen“). Für etwas Neues nur diese Dateien ändern, committen
 und der „salami“-Session zum Hochladen auf den Server geben – der Cape-Server lädt sie von selbst neu und alle

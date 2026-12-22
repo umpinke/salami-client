@@ -93,6 +93,7 @@ import dev.salamiclient.modules.visual.LogoOverlayModule;
 import dev.salamiclient.modules.visual.ParticlesModule;
 import dev.salamiclient.modules.visual.CapesModule;
 import dev.salamiclient.modules.visual.BeltsModule;
+import dev.salamiclient.modules.visual.ShieldsModule;
 import dev.salamiclient.modules.visual.HatsModule;
 import dev.salamiclient.modules.visual.BuddyModule;
 import dev.salamiclient.modules.visual.MiniMeModule;
@@ -239,6 +240,7 @@ public final class SalamiClient implements ClientModInitializer {
 		modules.register(new CapesModule());
 		modules.register(new HatsModule());
 		modules.register(new BeltsModule());
+		modules.register(new ShieldsModule());
 		modules.register(new BuddyModule());
 		modules.register(new MiniMeModule());
 		// Mods (Batch A): Optik
@@ -415,6 +417,7 @@ public final class SalamiClient implements ClientModInitializer {
 		Friends.tick(client);
 		AnimatedCapes.tick();
 		CapeAnimations.tick();
+		dev.salamiclient.capes.ShieldTextures.tick();
 		LauncherCosmetics.tick();
 		OverlayModule.tick();
 		config.tick();

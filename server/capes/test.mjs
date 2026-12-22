@@ -16,6 +16,7 @@ import { CatalogError } from "./catalog.mjs";
 import { parseEmote } from "./emotes.mjs";
 import { parseHat, parseHatCatalog } from "./hats.mjs";
 import { capeId, decodeCape, encodeRgba } from "./png.mjs";
+import { parseShield, parseShieldCatalog } from "./shields.mjs";
 
 const ADMIN = "test-admin-token-1234567890";
 const APP_TOKEN = "test-app-token-1234567890";
@@ -56,6 +57,11 @@ copyFileSync(fileURLToPath(new URL("./buddies.json", import.meta.url)), buddiesF
 /** Die Gürtel beginnen leer. */
 const beltsFile = join(dataDir, "belts-test.json");
 writeFileSync(beltsFile, JSON.stringify({ belts: [] }));
+/** Ebenso die Schilde (Bilder im Ordner shields daneben). */
+const shieldsFile = join(dataDir, "shields.json");
+const shieldsDir = join(dataDir, "shields");
+mkdirSync(shieldsDir);
+writeFileSync(shieldsFile, JSON.stringify({ shields: [] }));
 const officialFile = join(dataDir, "official-capes.json");
 const officialDir = join(dataDir, "official-capes");
 mkdirSync(officialDir);
@@ -89,6 +95,7 @@ async function startServer(port, mojangPort) {
       HATS_FILE: hatsFile,
       BUDDIES_FILE: buddiesFile,
       BELTS_FILE: beltsFile,
+      SHIELDS_FILE: shieldsFile,
       OFFICIAL_CAPES_FILE: officialFile,
       CATALOG_RELOAD_MS: "100",
     },
@@ -140,7 +147,7 @@ async function call(method, path, body, headers = {}) {
 const admin = (method, path, body) => call(method, path, body, { Authorization: `Bearer ${ADMIN}` });
 
 /** Wie salami-core: Challenge holen, bei „Mojang“ anmelden, Cape setzen. */
-async function setCape(name, cape, { join = true, hat, belt, minime, buddy } = {}) {
+async function setCape(name, cape, { join = true, hat, belt, shield, minime, buddy } = {}) {
   const { body } = await call("POST", "/v1/auth/challenge");
   if (join) joined.add(`${name}|${body.serverId}`);
   return call("PUT", "/v1/capes/me", {
@@ -149,6 +156,7 @@ async function setCape(name, cape, { join = true, hat, belt, minime, buddy } = {
     cape,
     ...(hat !== undefined ? { hat } : {}),
     ...(belt !== undefined ? { belt } : {}),
+    ...(shield !== undefined ? { shield } : {}),
     ...(minime !== undefined ? { minime } : {}),
     ...(buddy !== undefined ? { buddy } : {}),
   });
@@ -1103,6 +1111,78 @@ test("Gürtel: eigener Platz neben Hut und Buddy, neue kommen ohne Neustart, alt
   } finally {
     live.close();
   }
+});
+
+test("Schilde: Bild und Streifen auf dem Server genügen, exklusive trägt nur ihr Besitzer", async () => {
+  const catalog = async (name) => (await call("GET", `/v1/shields/catalog${name ? `?uuid=${uuidOf(name)}` : ""}`)).body;
+  assert.deepEqual((await catalog()).shields, []);
+  const image = (seed) => encodeRgba(64, 64, Buffer.alloc(64 * 64 * 4, seed));
+  const strip = (frames, seed) => encodeRgba(26, 23 * frames, Buffer.alloc(26 * 23 * frames * 4, seed));
+  const names = { en_us: "Glow" };
+  const write = (...shields) => writeFileSync(shieldsFile, JSON.stringify({ shields }));
+  const live = await openEvents();
+  try {
+    const owner = uuidOf("Brotzeit");
+    const other = uuidOf("Pepper_99");
+    const lookup = async (uuid) => (await call("POST", "/v1/capes/lookup", { uuids: [uuid] })).body.capes[uuid];
+    writeFileSync(join(shieldsDir, "glut.png"), image(9));
+    writeFileSync(join(shieldsDir, "glut.anim.png"), strip(3, 200));
+    writeFileSync(join(shieldsDir, "frei.png"), image(40));
+    write({ id: "glut", names, owners: [owner], glow: true, anim: { frames: 3, ms: 100 } }, { id: "frei", names }, { id: "ohne_bild", names });
+    await live.next((e) => e.kind === "shields");
+
+    // jeder sieht die Liste ohne Besitzer, "exclusive" sagt, was man nicht selbst tragen darf
+    const [glut, frei, ...rest] = (await catalog("Brotzeit")).shields;
+    assert.deepEqual(rest, []);
+    assert.match(glut.v, /^[0-9a-f]{16}$/);
+    assert.deepEqual(glut, { id: "glut", names, glow: true, v: glut.v, anim: { frames: 3, ms: 100, v: glut.anim.v } });
+    assert.deepEqual(frei, { id: "frei", names, v: frei.v });
+    for (const viewer of [undefined, "Pepper_99"]) {
+      assert.deepEqual((await catalog(viewer)).shields, [{ ...glut, exclusive: true }, frei]);
+    }
+    assert.ok((await call("GET", "/v1/shields/img/glut.png")).body.equals(image(9)));
+    assert.ok((await call("GET", "/v1/shields/anim/glut.png")).body.equals(strip(3, 200)));
+    for (const path of ["img/ohne_bild", "anim/frei", "img/..%2Fshields"]) {
+      assert.equal((await call("GET", `/v1/shields/${path}.png`)).status, 404);
+    }
+
+    // Besitzer trägt es, andere nicht (still weggelassen), freie jeder
+    assert.equal((await setCape("Brotzeit", { builtin: "board" }, { shield: "glut" })).status, 200);
+    assert.deepEqual(await lookup(owner), { builtin: "board", shield: "glut" });
+    assert.deepEqual(await live.next((e) => e.uuid === owner), { uuid: owner, cape: { builtin: "board", shield: "glut" } });
+    for (const shield of ["glut", "gibtsnicht", 1, { id: "frei" }]) {
+      assert.equal((await setCape("Pepper_99", { builtin: "board" }, { shield })).status, 200);
+      assert.deepEqual(await lookup(other), { builtin: "board" });
+    }
+    await setCape("Pepper_99", null, { shield: "frei" });
+    assert.deepEqual(await lookup(other), { shield: "frei" });
+
+    // Besitzer wechselt: beim bisherigen Träger verschwindet es sofort
+    write({ id: "glut", names, owners: [other] }, { id: "frei", names });
+    assert.deepEqual(await live.next((e) => e.uuid === owner), { uuid: owner, cape: { builtin: "board" } });
+    assert.deepEqual(await lookup(owner), { builtin: "board" });
+
+    // passt der Streifen nicht, bleibt das Schild ohne Animation; ein ungültiger Besitzer macht es nicht frei
+    write({ id: "glut", names, anim: { frames: 4, ms: 100 } }, { id: "frei", names, owners: [] });
+    await live.next((e) => e.kind === "shields" && e.catalog);
+    await new Promise((r) => setTimeout(r, 300));
+    assert.deepEqual((await catalog()).shields, [{ id: "glut", names, v: glut.v }]);
+  } finally {
+    live.close();
+    write();
+    await setCape("Brotzeit", null);
+    await setCape("Pepper_99", null);
+  }
+  assert.throws(() => parseShield({ id: "none", names }), CatalogError);
+  assert.throws(() => parseShield({ id: "a", names, glow: 1 }), CatalogError);
+});
+
+test("Schilde im Repo: gültig, mit Bild und Streifen", () => {
+  const dir = fileURLToPath(new URL("./shields/", import.meta.url));
+  const root = JSON.parse(readFileSync(new URL("./shields.json", import.meta.url), "utf8"));
+  const { shields, skipped } = parseShieldCatalog(root, (id) => join(dir, `${id}.png`), (id) => join(dir, `${id}.anim.png`));
+  assert.deepEqual(skipped, []);
+  assert.equal(shields.length, root.shields.length);
 });
 
 test("Bundles: nur Verdientes lässt sich tragen, der Katalog nennt Zeiten und Belohnungen", async () => {

@@ -59,15 +59,15 @@ final class CapeServer {
 
 	/** Antwort auf {@code lookup}: mitgeliefertes Cape ({@code builtin}) oder freigegebenes eigenes ({@code id}). */
 	record Remote(@Nullable String builtin, @Nullable String id, @Nullable String hat, @Nullable String belt,
-		@Nullable String miniMeName, @Nullable String miniMePlace, @Nullable String buddyId, @Nullable String buddyPlace) {}
+		@Nullable String shield, @Nullable String miniMeName, @Nullable String miniMePlace, @Nullable String buddyId, @Nullable String buddyPlace) {}
 
-	/** Cape, Hut, Gürtel, Mini Me und Buddy aus einem Objekt von lookup oder events. */
+	/** Cape, Hut, Gürtel, Schild, Mini Me und Buddy aus einem Objekt von lookup oder events. */
 	private static Remote remote(JsonObject cape) {
 		JsonElement miniMe = cape.get("minime");
 		JsonObject mini = miniMe != null && miniMe.isJsonObject() ? miniMe.getAsJsonObject() : null;
 		JsonElement rawBuddy = cape.get("buddy");
 		JsonObject buddy = rawBuddy != null && rawBuddy.isJsonObject() ? rawBuddy.getAsJsonObject() : null;
-		return new Remote(string(cape, "builtin"), string(cape, "id"), string(cape, "hat"), string(cape, "belt"),
+		return new Remote(string(cape, "builtin"), string(cape, "id"), string(cape, "hat"), string(cape, "belt"), string(cape, "shield"),
 			mini == null ? null : string(mini, "name"), mini == null ? null : string(mini, "place"),
 			buddy == null ? null : string(buddy, "id"), buddy == null ? null : string(buddy, "place"));
 	}
@@ -181,34 +181,34 @@ final class CapeServer {
 
 	/** Freigegebenes Cape-Bild (höchstens {@link #MAX_IMAGE_BYTES}). */
 	CompletableFuture<byte[]> image(String id) {
-		HttpRequest request = HttpRequest.newBuilder(base.resolve("v1/capes/img/" + id + ".png")).timeout(TIMEOUT).GET().build();
+		return png("v1/capes/img/" + id + ".png", MAX_IMAGE_BYTES);
+	}
+
+	/** Streifen mit den Einzelbildern eines animierten Capes ({@link CapeAnimations}). */
+	CompletableFuture<byte[]> anim(String id) {
+		return png("v1/capes/anim/" + id + ".png", CapeAnimations.MAX_STRIP_BYTES);
+	}
+
+	/** Bild eines Schildes ({@link ShieldTextures}). */
+	CompletableFuture<byte[]> shieldImage(String id) {
+		return png("v1/shields/img/" + id + ".png", MAX_IMAGE_BYTES);
+	}
+
+	/** Streifen mit den Einzelbildern eines animierten Schildes. */
+	CompletableFuture<byte[]> shieldAnim(String id) {
+		return png("v1/shields/anim/" + id + ".png", CapeAnimations.MAX_STRIP_BYTES);
+	}
+
+	private CompletableFuture<byte[]> png(String path, int maxBytes) {
+		HttpRequest request = HttpRequest.newBuilder(base.resolve(path)).timeout(TIMEOUT).GET().build();
 		return http.sendAsync(request, HttpResponse.BodyHandlers.ofInputStream()).thenApply(response -> {
 			try (InputStream in = response.body()) {
 				if (response.statusCode() != 200) {
 					throw new ServerException(response.statusCode(), "Bild nicht verfügbar");
 				}
-				byte[] data = in.readNBytes(MAX_IMAGE_BYTES + 1);
-				if (data.length > MAX_IMAGE_BYTES) {
+				byte[] data = in.readNBytes(maxBytes + 1);
+				if (data.length > maxBytes) {
 					throw new ServerException(413, "Bild zu groß");
-				}
-				return data;
-			} catch (IOException e) {
-				throw new java.io.UncheckedIOException(e);
-			}
-		});
-	}
-
-	/** Streifen mit den Einzelbildern eines animierten Capes ({@link CapeAnimations}). */
-	CompletableFuture<byte[]> anim(String id) {
-		HttpRequest request = HttpRequest.newBuilder(base.resolve("v1/capes/anim/" + id + ".png")).timeout(TIMEOUT).GET().build();
-		return http.sendAsync(request, HttpResponse.BodyHandlers.ofInputStream()).thenApply(response -> {
-			try (InputStream in = response.body()) {
-				if (response.statusCode() != 200) {
-					throw new ServerException(response.statusCode(), "Animation nicht verfügbar");
-				}
-				byte[] data = in.readNBytes(CapeAnimations.MAX_STRIP_BYTES + 1);
-				if (data.length > CapeAnimations.MAX_STRIP_BYTES) {
-					throw new ServerException(413, "Animation zu groß");
 				}
 				return data;
 			} catch (IOException e) {
@@ -219,9 +219,9 @@ final class CapeServer {
 
 	/** Teilt das eigene Cape: anmelden (Mojang) und setzen. Läuft im Hintergrund. */
 	//? if >=26.3 {
-	/*CompletableFuture<Published> publish(User user, SessionService session, CapeShare share, @Nullable String hat, @Nullable String belt, @Nullable JsonObject miniMe, @Nullable JsonObject buddy) {
+	/*CompletableFuture<Published> publish(User user, SessionService session, CapeShare share, @Nullable String hat, @Nullable String belt, @Nullable String shield, @Nullable JsonObject miniMe, @Nullable JsonObject buddy) {
 	*///?} else
-	CompletableFuture<Published> publish(User user, MinecraftSessionService session, CapeShare share, @Nullable String hat, @Nullable String belt, @Nullable JsonObject miniMe, @Nullable JsonObject buddy) {
+	CompletableFuture<Published> publish(User user, MinecraftSessionService session, CapeShare share, @Nullable String hat, @Nullable String belt, @Nullable String shield, @Nullable JsonObject miniMe, @Nullable JsonObject buddy) {
 		return send(post("v1/auth/challenge", new JsonObject())).thenApplyAsync(challenge -> {
 			// Nur eine serverId im Salami-Format unterschreiben, nie den Hash eines echten Minecraft-Servers
 			String serverId = AuthChallenge.require(string(challenge, "serverId"));
@@ -234,12 +234,15 @@ final class CapeServer {
 			body.addProperty("name", user.getName());
 			body.addProperty("serverId", serverId);
 			body.add("cape", share.toJson());
-			// Hut, Gürtel, Mini Me und Buddy (Cosmetics); ältere Cape-Server ignorieren die Felder
+			// Hut, Gürtel, Schild, Mini Me und Buddy (Cosmetics); ältere Cape-Server ignorieren die Felder
 			if (hat != null) {
 				body.addProperty("hat", hat);
 			}
 			if (belt != null) {
 				body.addProperty("belt", belt);
+			}
+			if (shield != null) {
+				body.addProperty("shield", shield);
 			}
 			if (miniMe != null) {
 				body.add("minime", miniMe);
@@ -289,8 +292,8 @@ final class CapeServer {
 	 */
 	CompletableFuture<JsonObject> catalog(String kind) {
 		String query = "";
-		if ("capes".equals(kind)) {
-			// Exklusive Capes zeigt der Server nur ihren Besitzern – dafür muss er wissen, wer fragt.
+		if ("capes".equals(kind) || "shields".equals(kind)) {
+			// Exklusive Capes und Schilde bietet der Server nur ihren Besitzern an – dafür muss er wissen, wer fragt.
 			var user = net.minecraft.client.Minecraft.getInstance().getUser();
 			if (user != null && user.getProfileId() != null) {
 				query = "?uuid=" + user.getProfileId();
@@ -313,7 +316,7 @@ final class CapeServer {
 	 * Verbindung, {@code onEnd} ihr Ende ({@code null} = mit {@link EventStream#close()} beendet).
 	 * Emotes anderer Spieler kommen auf derselben Verbindung an {@code onEmote} (Spieler, Emote-Name);
 	 * {@code onCatalog} meldet, dass sich ein Katalog auf dem Server geändert hat ({@code emotes},
-	 * {@code hats}, {@code belts}, {@code bundles}, {@code capes} oder {@code null}, wenn der Server es nicht sagt).
+	 * {@code hats}, {@code belts}, {@code shields}, {@code bundles}, {@code capes} oder {@code null}, wenn der Server es nicht sagt).
 	 * Alle Rückrufe kommen aus einem Hintergrund-Thread.
 	 */
 	void events(EventStream stream, BiConsumer<UUID, @Nullable Remote> onEvent, BiConsumer<UUID, String> onEmote,
@@ -363,7 +366,7 @@ final class CapeServer {
 			Consumer<@Nullable String> onCatalog) {
 		try {
 			JsonObject json = JsonParser.parseString(data).getAsJsonObject();
-			// Katalog geändert: {"catalog":"<version>","kind":"emotes"|"hats"|"belts"|"bundles"|"capes"}
+			// Katalog geändert: {"catalog":"<version>","kind":"emotes"|"hats"|"belts"|"shields"|"bundles"|"capes"}
 			if (json.has("catalog")) {
 				onCatalog.accept(string(json, "kind"));
 				return;
