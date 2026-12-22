@@ -310,7 +310,7 @@ scene(84, "red", "iris", (el) => {
   const ctx = canvas(el, 900, 1080, 1160, 0), sc = new THREE.Scene(); lights(sc); const g = new Figure(skins.metzger); g.hat("chef"); g.buddy("salami_buddy", "shoulder"); sc.add(g.g);
   const w = words(el, "hl", "Hol dir\ndeine Scheibe."); w.el.style.fontSize = "190px"; at(w.el, 100, 190);
   const p = para(el, "p", "<b>Kostenlos</b> für Windows, macOS und Linux."); at(p.el, 112, 580, 900); p.el.style.fontSize = "46px";
-  const u = at(h("div", "", el, `<div class="btn" style="background:#F3E3D3;color:#2B1D1A;box-shadow:0 12px 0 #b89f8b;height:112px;font:600 46px Fred;border-radius:20px">github.com/umpinke/salami-client</div>`), 110, 700, 860);
+  const u = at(h("div", "", el, `<div class="btn" style="background:#F3E3D3;color:#2B1D1A;box-shadow:0 12px 0 #b89f8b;height:112px;font:600 46px Fred;border-radius:20px">salami-client.umpinke.de</div>`), 110, 700, 720);
   const d = para(el, "p", "Kein offizielles Minecraft-Produkt. Nicht von Mojang oder Microsoft genehmigt oder mit ihnen verbunden."); at(d.el, 112, 990, 1300); d.el.style.fontSize = "24px"; d.el.style.maxWidth = "none";
   return (t) => { f(t); T(disc, { r: t * 10, s: 0.6 + 0.4 * pr(t, 0, 0.8, E.back) }); g.emote("wave"); g.tick(t, t - 0.8); g.g.rotation.y = -0.3; const q = pr(t, 0.3, 0.9, E.back); g.g.position.y = -2 - (1 - q) * 60; draw(ctx, sc, cam3(30, 0, 6, 86, 0, 2.4, 0)); w.show(t, 0.3, 1e9, 0.12); p.show(t, 1); const s = pr(t, 1.5, 1.9, E.back); T(u, { s: Math.max(0.001, s) + hit(t, 2, 0.3) * 0.03 }); d.show(t, 2); };
 }, 1500, 540);
