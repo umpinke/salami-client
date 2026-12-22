@@ -189,6 +189,11 @@ public final class Friends {
 		return token;
 	}
 
+	/** Für {@link ProfileShares}: der Server, auch wenn das Freunde-Modul aus ist. */
+	static @Nullable FriendsApi apiForShares() {
+		return api();
+	}
+
 	private static @Nullable FriendsApi api() {
 		String property = System.getProperty(FriendsApi.URL_PROPERTY);
 		if (!initialized || !Objects.equals(property, serverProperty)) {

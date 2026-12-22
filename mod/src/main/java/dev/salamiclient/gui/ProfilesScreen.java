@@ -3,6 +3,7 @@ package dev.salamiclient.gui;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.salamiclient.SalamiClient;
 import dev.salamiclient.config.SettingsProfiles;
+import dev.salamiclient.friends.ProfileShares;
 import dev.salamiclient.gui.skin.Skin;
 import dev.salamiclient.gui.skin.TextFit;
 import dev.salamiclient.modules.client.GuiScaleModule;
@@ -25,7 +26,8 @@ import java.util.List;
 /**
  * Einstellungs-Profile ({@link SettingsProfiles}): die aktuellen Einstellungen unter einem Namen speichern, ein
  * Profil laden, mit den aktuellen Einstellungen überschreiben, löschen – und eins „überall“ benutzen: dann gilt
- * es in jeder Minecraft-Version und jedem Launcher-Profil und jede Änderung landet darin.
+ * es in jeder Minecraft-Version und jedem Launcher-Profil und jede Änderung landet darin. Profile lassen sich per
+ * Code teilen ({@link ShareProfileScreen}).
  */
 public final class ProfilesScreen extends Screen {
 	private static final int PAD = SalamiWindow.PAD;
@@ -86,7 +88,7 @@ public final class ProfilesScreen extends Screen {
 
 	private int[] listArea() {
 		int[] f = frame();
-		return new int[] {f[0] + PAD, nameField()[3] + 8, f[2] - PAD, f[3] - PAD - 20 - 14};
+		return new int[] {f[0] + PAD, nameField()[3] + 8, f[2] - PAD, f[3] - PAD - 2 * 20 - 3 - 14};
 	}
 
 	private enum Action {
@@ -110,8 +112,16 @@ public final class ProfilesScreen extends Screen {
 		int gap = 5;
 		int w = (f[2] - f[0] - 2 * PAD - gap * (n - 1)) / n;
 		int x = f[0] + PAD + a.ordinal() * (w + gap);
-		int y = f[3] - PAD - 18;
+		int y = f[3] - PAD - 2 * 18 - 5;
 		return new int[] {x, y, x + w, y + 18};
+	}
+
+	/** Zweite Knopfreihe: das gewählte Profil teilen, daneben einen Code eingeben. */
+	private int[] shareButton(boolean redeem) {
+		int[] f = frame();
+		int w = (f[2] - f[0] - 2 * PAD - 5) / 2;
+		int x = f[0] + PAD + (redeem ? w + 5 : 0);
+		return new int[] {x, f[3] - PAD - 18, x + w, f[3] - PAD};
 	}
 
 	private int rowY(int index) {
@@ -172,6 +182,12 @@ public final class ProfilesScreen extends Screen {
 			String label = I18n.get(a == Action.EVERYWHERE && selected != null && selected.equals(activeId) ? "salami.profiles.everywhere_off" : a.key);
 			skin.button(g, font, r[0], r[1], r[2] - r[0], r[3] - r[1], label, a.kind, Skin.UiState.of(SalamiWindow.inside(r, mx, my), has));
 		}
+		int[] share = shareButton(false);
+		skin.button(g, font, share[0], share[1], share[2] - share[0], share[3] - share[1], I18n.get("salami.shares.menu"),
+			Skin.ButtonKind.SECONDARY, Skin.UiState.of(SalamiWindow.inside(share, mx, my), has && ProfileShares.available()));
+		int[] redeem = shareButton(true);
+		skin.button(g, font, redeem[0], redeem[1], redeem[2] - redeem[0], redeem[3] - redeem[1], I18n.get("salami.shares.enter"),
+			Skin.ButtonKind.SECONDARY, Skin.UiState.of(SalamiWindow.inside(redeem, mx, my), ProfileShares.available()));
 		if (!status.isEmpty()) {
 			int y = actionButton(Action.LOAD)[1] - 12;
 			TextFit.drawCentered(g, font, status, (f[0] + f[2]) / 2, y, f[2] - f[0] - 2 * PAD, statusError ? ink.warning() : ink.accent());
@@ -257,6 +273,18 @@ public final class ProfilesScreen extends Screen {
 				if (selected != null) {
 					run(a);
 				}
+				return true;
+			}
+		}
+		if (ProfileShares.available()) {
+			if (SalamiWindow.inside(shareButton(false), x, y)) {
+				if (selectedProfile() != null) {
+					minecraft.setScreen(new ShareProfileScreen(this, selectedProfile()));
+				}
+				return true;
+			}
+			if (SalamiWindow.inside(shareButton(true), x, y)) {
+				minecraft.setScreen(new ShareProfileScreen(this, null));
 				return true;
 			}
 		}
@@ -357,6 +385,13 @@ public final class ProfilesScreen extends Screen {
 			report("salami.profiles.failed", true);
 		}
 		reload();
+	}
+
+	/** Ein geteiltes Profil ist angekommen ({@link ShareProfileScreen}): auswählen, geladen wird es erst auf Klick. */
+	void received(SettingsProfiles.Profile added, String from) {
+		selected = added.id();
+		scroll = 0;
+		report("salami.shares.received", false, added.name(), from);
 	}
 
 	private SettingsProfiles.Profile selectedProfile() {

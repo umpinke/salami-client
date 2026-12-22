@@ -70,7 +70,7 @@ Freunde können sich anrufen – im Spiel und im Launcher. Die „Kamera“ übe
 
 ## Profile teilen
 
-Spieler können ein Profil per Code weitergeben: ein Launcher-Profil (Minecraft-Version, Loader, Liste der Mods) oder ein Einstellungs-Profil aus dem Mod-Menü (der Server kann das schon, im Mod-Menü fehlt der Knopf noch). Der Code steckt in `shares.mjs`. Angemeldet wird mit dem Token von „Freunde und Chat“ (`Authorization: Bearer …`), eingeschaltet haben muss man die Freunde dafür nicht.
+Spieler können ein Profil per Code weitergeben: ein Launcher-Profil (Minecraft-Version, Loader, Liste der Mods) oder ein Einstellungs-Profil aus dem Mod-Menü. Der Code steckt in `shares.mjs`. Angemeldet wird mit dem Token von „Freunde und Chat“ (`Authorization: Bearer …`), eingeschaltet haben muss man die Freunde dafür nicht.
 
 | Anfrage | Was |
 |---|---|
@@ -83,6 +83,7 @@ Spieler können ein Profil per Code weitergeben: ein Launcher-Profil (Minecraft-
 - **Wer darf** (`access`): `everyone` – jeder, der den Code hat; `friends` – nur Freunde des Besitzers; `people` – nur bestimmte Spieler (`people`: bis zu 50 Minecraft-Namen, die den Salami Client schon benutzt haben). Geprüft wird beim Einlösen: Endet eine Freundschaft, geht der Code für den anderen nicht mehr. Wer nicht darf, bekommt `403`.
 - **Codes** haben 8 Zeichen ohne verwechselbare Buchstaben; Groß-/Kleinschreibung, Leerzeichen und Bindestrich sind egal. Eingelöst wird per `POST`, damit Codes nicht in Zugriffs-Protokollen stehen. Nach 15 falschen Codes in 10 Minuten ist für den Spieler kurz Schluss (`SHARES_WRONG_CODES`).
 - **Keine Dateien**: Es wird nur eine Beschreibung gespeichert (JSON, höchstens 512 KB). Mod-Dateien lädt der Launcher des anderen selbst von Modrinth oder CurseForge. So kann niemand über einen Code Schadprogramme verteilen.
+- **Einstellungs-Profile** (`kind: "settings"`): AutoText, der Freunde-Bereich, die eigenen Chat-Wörter und der Streamer-Name gehen nicht mit; wer das Profil holt, behält seine eigenen (`SettingsProfiles.PRIVATE`). Es gilt erst, wenn man es im Menü „Profile“ lädt.
 - **Grenzen**: 20 Codes pro Spieler, 20 neue pro Stunde, ein Code gilt 90 Tage (`SHARES_PER_PLAYER`, `SHARES_PER_HOUR`, `SHARES_DAYS`, `SHARES_MAX_KB`, `SHARES_TOTAL`, `SHARES_RATE_PER_MINUTE`).
 - **Datenschutz**: Gespeichert werden Besitzer, Name und Inhalt des Profils, die Freigabe und wie oft der Code benutzt wurde – nicht, von wem.
 

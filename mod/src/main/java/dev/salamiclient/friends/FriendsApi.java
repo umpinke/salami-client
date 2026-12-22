@@ -119,14 +119,18 @@ final class FriendsApi {
 		thread.setDaemon(true);
 		return thread;
 	});
-	private final HttpClient http = HttpClient.newBuilder()
-		.connectTimeout(TIMEOUT)
-		.followRedirects(HttpClient.Redirect.NEVER)
-		.executor(executor)
-		.build();
+	private final HttpClient http;
 
 	private FriendsApi(URI base) {
 		this.base = base;
+		this.http = HttpClient.newBuilder()
+			// Ohne TLS (nur lokal zum Testen) fragt Java sonst mit „Upgrade: h2c“ nach HTTP/2 – der Server hält jedes
+			// Upgrade für einen Anruf und lehnt ab
+			.version("https".equalsIgnoreCase(base.getScheme()) ? HttpClient.Version.HTTP_2 : HttpClient.Version.HTTP_1_1)
+			.connectTimeout(TIMEOUT)
+			.followRedirects(HttpClient.Redirect.NEVER)
+			.executor(executor)
+			.build();
 	}
 
 	/** Aus {@code -Dsalami.capes.url}; {@code null}, wenn nicht gesetzt oder ungültig. */
@@ -334,6 +338,19 @@ final class FriendsApi {
 		} finally {
 			onEnd.accept(stream.closed ? null : failure);
 		}
+	}
+
+	// ------------------------------------------------------------------ Profile teilen
+
+	/** Ob eine Server-Adresse gesetzt ist. */
+	static boolean configured() {
+		String raw = System.getProperty(URL_PROPERTY);
+		return raw != null && !raw.isBlank();
+	}
+
+	/** Angemeldete Anfrage mit JSON hin und zurück ({@link ProfileShares}). */
+	CompletableFuture<JsonObject> json(String method, String path, @Nullable JsonObject body, String token) {
+		return send("GET".equals(method) ? builder(path, token).GET().build() : post(path, body != null ? body : new JsonObject(), token));
 	}
 
 	// ------------------------------------------------------------------ JSON

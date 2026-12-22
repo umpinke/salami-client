@@ -217,6 +217,91 @@ public final class SettingsProfiles {
 		apply(config, root);
 	}
 
+	// ------------------------------------------------------------------ Teilen
+
+	/**
+	 * Was nur einen selbst angeht: geht beim Teilen nicht mit, und wer ein geteiltes Profil holt, behält hier seine
+	 * eigenen Werte. Leere Menge = das ganze Modul (AutoText schreibt Nachrichten, Freunde entscheidet, ob man online ist).
+	 */
+	private static final Map<String, java.util.Set<String>> PRIVATE = Map.of(
+		"auto_text", java.util.Set.of(),
+		"friends", java.util.Set.of(),
+		"chat_tweaks", java.util.Set.of("highlight_words", "hide_words"),
+		"streamer_mode", java.util.Set.of("alias"));
+
+	/** Inhalt eines Profils zum Teilen, ohne {@link #PRIVATE}. */
+	public static JsonObject exportForShare(String id) throws IOException {
+		JsonObject root = read(file(id));
+		if (root == null) {
+			throw new IOException("profile missing or broken");
+		}
+		JsonObject modules = root.getAsJsonObject("modules").deepCopy();
+		PRIVATE.forEach((module, settings) -> {
+			if (settings.isEmpty()) {
+				modules.remove(module);
+			} else if (modules.get(module) instanceof JsonObject state && state.get("settings") instanceof JsonObject values) {
+				settings.forEach(values::remove);
+			}
+		});
+		JsonObject out = new JsonObject();
+		out.addProperty("mcVersion", string(root, "mcVersion", "?"));
+		if (root.has("look")) {
+			out.add("look", root.get("look"));
+		}
+		out.add("modules", modules);
+		return out;
+	}
+
+	/**
+	 * Legt ein geteiltes Profil als neues eigenes ab – es gilt erst, wenn man es lädt. Übernommen werden nur Module,
+	 * Version und Look; {@link #PRIVATE} kommt aus den eigenen aktuellen Einstellungen.
+	 */
+	public static Profile importShared(ConfigManager config, String name, JsonObject data) throws IOException {
+		if (!(data.get("modules") instanceof JsonObject shared)) {
+			throw new IOException("not a settings profile");
+		}
+		JsonObject modules = new JsonObject();
+		shared.entrySet().forEach(e -> {
+			if (e.getValue().isJsonObject()) {
+				modules.add(e.getKey(), e.getValue().deepCopy());
+			}
+		});
+		JsonObject own = config.modulesJson();
+		PRIVATE.forEach((module, settings) -> {
+			JsonObject mine = own.get(module) instanceof JsonObject m ? m : null;
+			if (settings.isEmpty()) {
+				modules.remove(module);
+				if (mine != null) {
+					modules.add(module, mine.deepCopy());
+				}
+				return;
+			}
+			if (modules.get(module) instanceof JsonObject state && state.get("settings") instanceof JsonObject values) {
+				for (String setting : settings) {
+					values.remove(setting);
+					if (mine != null && mine.get("settings") instanceof JsonObject mineValues && mineValues.has(setting)) {
+						values.add(setting, mineValues.get(setting).deepCopy());
+					}
+				}
+			}
+		});
+		byte[] random = new byte[8];
+		new SecureRandom().nextBytes(random);
+		String id = HexFormat.of().formatHex(random);
+		JsonObject root = new JsonObject();
+		root.addProperty("version", 1);
+		root.addProperty("name", cleanName(name));
+		root.addProperty("mcVersion", cleanName(string(data, "mcVersion", "?")));
+		root.addProperty("savedAt", System.currentTimeMillis());
+		String look = string(data, "look", null);
+		if (look != null && dev.salamiclient.gui.skin.Skins.exists(look)) {
+			root.addProperty("look", look);
+		}
+		root.add("modules", modules);
+		atomicWrite(file(id), GSON.toJson(root));
+		return meta(id, root);
+	}
+
 	private static void apply(ConfigManager config, JsonObject root) {
 		config.applyModulesJson(root.getAsJsonObject("modules"));
 		String look = string(root, "look", null);
