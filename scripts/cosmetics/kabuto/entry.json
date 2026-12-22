@@ -1,0 +1,1186 @@
+{
+ "kind": "hats",
+ "entry": {
+  "id": "kabuto",
+  "names": {
+   "en_us": "Samurai helmet",
+   "de_de": "Samurai-Helm"
+  },
+  "textures": {
+   "schale": {
+    "palette": {
+     "2": "#33364f",
+     "4": "#7078a0",
+     "b": "#7a1822",
+     "y": "#f3cd58"
+    },
+    "rows": [
+     "22242224242224222",
+     "22242224242224222",
+     "bbbybbbybybbbybbb",
+     "bbbybbbybybbbybbb"
+    ],
+    "fit": true
+   },
+   "oben": {
+    "palette": {
+     "3": "#4b5072",
+     "4": "#7078a0",
+     "b": "#7a1822",
+     "y": "#f3cd58"
+    },
+    "rows": [
+     "3343343433433",
+     "bbybbybybbybb"
+    ],
+    "fit": true
+   },
+   "lack": {
+    "palette": {
+     "2": "#33364f",
+     "3": "#4b5072",
+     "b": "#7a1822"
+    },
+    "rows": [
+     "3",
+     "2",
+     "2",
+     "b",
+     "b"
+    ],
+    "fit": true
+   },
+   "lack_oben": {
+    "palette": {
+     "3": "#4b5072"
+    },
+    "rows": [
+     "3"
+    ],
+    "fit": true
+   },
+   "schirm": {
+    "palette": {
+     "1": "#232538",
+     "2": "#33364f",
+     "3": "#4b5072",
+     "x": "#dba834"
+    },
+    "rows": [
+     "11111111111111111",
+     "2x222x22222x222x2",
+     "33333333333333333"
+    ],
+    "fit": true
+   },
+   "dunkel": {
+    "palette": {
+     "a": "#4e0f1a"
+    },
+    "rows": [
+     "a"
+    ],
+    "fit": true
+   },
+   "lamelle": {
+    "palette": {
+     "1": "#232538",
+     "b": "#7a1822",
+     "c": "#a32430",
+     "d": "#c9363a",
+     "x": "#dba834",
+     "y": "#f3cd58"
+    },
+    "rows": [
+     "111",
+     "ycc",
+     "dbb",
+     "xxx"
+    ],
+    "texel": 0.5625
+   },
+   "goldkante": {
+    "palette": {
+     "w": "#b57c22"
+    },
+    "rows": [
+     "w"
+    ],
+    "fit": true
+   },
+   "gold": {
+    "palette": {
+     "x": "#dba834",
+     "y": "#f3cd58"
+    },
+    "rows": [
+     "y",
+     "x"
+    ],
+    "fit": true
+   },
+   "gold_oben": {
+    "palette": {
+     "y": "#f3cd58"
+    },
+    "rows": [
+     "y"
+    ],
+    "fit": true
+   },
+   "horn": {
+    "palette": {
+     "w": "#b57c22",
+     "x": "#dba834",
+     "y": "#f3cd58",
+     "z": "#fff0a8"
+    },
+    "rows": [
+     "yzy",
+     "xyx",
+     "xyx",
+     "wxw"
+    ],
+    "fit": true
+   },
+   "horn_hinten": {
+    "palette": {
+     "w": "#b57c22",
+     "x": "#dba834"
+    },
+    "rows": [
+     "wxw"
+    ],
+    "fit": true
+   },
+   "mon": {
+    "palette": {
+     "b": "#7a1822",
+     "e": "#e8604a",
+     "s": "#e39590",
+     "t": "#f2b3a6",
+     "u": "#ffdccf",
+     "w": "#b57c22",
+     "x": "#dba834",
+     "y": "#f3cd58"
+    },
+    "rows": [
+     "yyyyyyyyy",
+     "ybbbbbbby",
+     "ybbuuubby",
+     "ybsuuusby",
+     "yuuyyyuuy",
+     "yuuyeyuuy",
+     "xttyyyttx",
+     "xbstttsbx",
+     "xbbtttbbx",
+     "xbbbbbbbx",
+     "wwwwwwwww"
+    ],
+    "fit": true
+   },
+   "fluegel": {
+    "palette": {
+     "b": "#7a1822",
+     "c": "#a32430",
+     "d": "#c9363a",
+     "s": "#e39590",
+     "t": "#f2b3a6",
+     "u": "#ffdccf",
+     "y": "#f3cd58"
+    },
+    "rows": [
+     "ddddddddd",
+     "cccuuuccc",
+     "cssuuussc",
+     "cssuuussc",
+     "uuuyyyuuu",
+     "uuuyyyuuu",
+     "uuuyyyuuu",
+     "csstttssc",
+     "csstttssc",
+     "ccctttccc",
+     "bbbbbbbbb"
+    ],
+    "fit": true
+   },
+   "wappen": {
+    "palette": {
+     "e": "#e8604a",
+     "y": "#f3cd58"
+    },
+    "rows": [
+     "yyy",
+     "yey",
+     "yyy"
+    ],
+    "fit": true
+   },
+   "kordel": {
+    "palette": {
+     "q": "#c93f2a",
+     "r": "#ee6a45"
+    },
+    "rows": [
+     "rq",
+     "qr"
+    ],
+    "texel": 0.62
+   }
+  },
+  "parts": [
+   {
+    "color": "#d9a634",
+    "texture": {
+     "all": "gold",
+     "top": "gold_oben",
+     "bottom": "goldkante"
+    },
+    "boxes": [
+     [
+      -1.2,
+      -11.05,
+      -1.2,
+      2.4,
+      0.45,
+      2.4
+     ],
+     [
+      -0.75,
+      -11.6,
+      -0.75,
+      1.5,
+      0.6,
+      1.5
+     ],
+     [
+      -0.4,
+      -12.1,
+      -0.4,
+      0.8,
+      0.6,
+      0.8
+     ],
+     [
+      -5.25,
+      -6.15,
+      -3.75,
+      10.5,
+      0.7,
+      7.5
+     ],
+     [
+      -3.75,
+      -6.1,
+      -5.25,
+      7.5,
+      0.7,
+      10.5
+     ],
+     [
+      -5.33,
+      -8.17,
+      -0.42,
+      10.66,
+      2.17,
+      0.84
+     ],
+     [
+      -0.47,
+      -8.12,
+      -5.38,
+      0.94,
+      2.07,
+      10.76
+     ],
+     [
+      -4.55,
+      -9.3,
+      -0.36,
+      9.1,
+      1.4,
+      0.72
+     ],
+     [
+      -0.41,
+      -9.25,
+      -4.6,
+      0.82,
+      1.3,
+      9.2
+     ],
+     [
+      -3.3,
+      -10.28,
+      -0.3,
+      6.6,
+      1.18,
+      0.6
+     ],
+     [
+      -0.35,
+      -10.23,
+      -3.35,
+      0.7,
+      1.08,
+      6.7
+     ]
+    ]
+   },
+   {
+    "color": "#c93f2a",
+    "texture": {
+     "front": "kordel",
+     "left": "kordel",
+     "right": "kordel",
+     "bottom": "kordel"
+    },
+    "boxes": [
+     [
+      -0.65,
+      0.12,
+      -3.82,
+      1.3,
+      0.68,
+      0.77
+     ],
+     [
+      4.05,
+      -5.6,
+      -3.45,
+      0.61,
+      6.16,
+      0.5
+     ],
+     [
+      -4.66,
+      -5.6,
+      -3.45,
+      0.61,
+      6.16,
+      0.5
+     ],
+     [
+      -4.6,
+      0.06,
+      -3.4,
+      9.2,
+      0.56,
+      0.4
+     ],
+     [
+      0.12,
+      0.5,
+      -3.72,
+      0.4,
+      1.4,
+      0.32
+     ],
+     [
+      -0.52,
+      0.5,
+      -3.72,
+      0.4,
+      1.1,
+      0.32
+     ]
+    ]
+   },
+   {
+    "color": "#33364f",
+    "texture": {
+     "all": "lack",
+     "top": "lack_oben",
+     "bottom": "dunkel"
+    },
+    "boxes": [
+     [
+      -4.65,
+      -8.08,
+      -4.65,
+      9.3,
+      2.38,
+      9.3
+     ],
+     [
+      -3.9,
+      -9.2,
+      -3.9,
+      7.8,
+      1.4,
+      7.8
+     ]
+    ]
+   },
+   {
+    "color": "#33364f",
+    "texture": {
+     "all": "oben",
+     "top": "lack_oben",
+     "bottom": "dunkel"
+    },
+    "boxes": [
+     [
+      -2,
+      -10.7,
+      -2,
+      4,
+      0.7,
+      4
+     ],
+     [
+      -3.1,
+      -10.1,
+      -3.1,
+      6.2,
+      1.1,
+      6.2
+     ]
+    ]
+   },
+   {
+    "color": "#33364f",
+    "texture": {
+     "all": "lack",
+     "left": "schale",
+     "right": "schale",
+     "top": "lack_oben",
+     "bottom": "dunkel"
+    },
+    "boxes": [
+     [
+      -5.05,
+      -7.9,
+      -3.5,
+      10.1,
+      2.15,
+      7
+     ],
+     [
+      -4.35,
+      -9.1,
+      -2.8,
+      8.7,
+      1.4,
+      5.6
+     ]
+    ]
+   },
+   {
+    "color": "#33364f",
+    "texture": {
+     "all": "lack",
+     "front": "schale",
+     "back": "schale",
+     "top": "lack_oben",
+     "bottom": "dunkel"
+    },
+    "boxes": [
+     [
+      -3.5,
+      -7.85,
+      -5.05,
+      7,
+      2.05,
+      10.1
+     ],
+     [
+      -2.8,
+      -9.05,
+      -4.35,
+      5.6,
+      1.45,
+      8.7
+     ]
+    ]
+   },
+   {
+    "at": [
+     4.455,
+     -5.83,
+     4.455
+    ],
+    "rot": [
+     17,
+     45,
+     0
+    ],
+    "color": "#a32430",
+    "texture": {
+     "back": "lamelle",
+     "front": "dunkel",
+     "left": "dunkel",
+     "right": "dunkel",
+     "bottom": "goldkante"
+    },
+    "boxes": [
+     [
+      -0.85,
+      0,
+      0,
+      1.7,
+      1.95,
+      0.5
+     ],
+     [
+      -1.2,
+      1.65,
+      0.42,
+      2.4,
+      2.25,
+      0.5
+     ],
+     [
+      -1.65,
+      3.6,
+      0.84,
+      3.3,
+      2.25,
+      0.5
+     ]
+    ]
+   },
+   {
+    "at": [
+     -4.455,
+     -5.83,
+     4.455
+    ],
+    "rot": [
+     17,
+     -45,
+     0
+    ],
+    "color": "#a32430",
+    "texture": {
+     "back": "lamelle",
+     "front": "dunkel",
+     "left": "dunkel",
+     "right": "dunkel",
+     "bottom": "goldkante"
+    },
+    "boxes": [
+     [
+      -0.85,
+      0,
+      0,
+      1.7,
+      1.95,
+      0.5
+     ],
+     [
+      -1.2,
+      1.65,
+      0.42,
+      2.4,
+      2.25,
+      0.5
+     ],
+     [
+      -1.65,
+      3.6,
+      0.84,
+      3.3,
+      2.25,
+      0.5
+     ]
+    ]
+   },
+   {
+    "at": [
+     5,
+     -5.7,
+     -3.1
+    ],
+    "rot": [
+     4.232,
+     -27.704,
+     -9.044
+    ],
+    "parts": [
+     {
+      "color": "#a32430",
+      "texture": {
+       "front": "fluegel",
+       "back": "dunkel",
+       "top": "dunkel",
+       "bottom": "dunkel"
+      },
+      "boxes": [
+       [
+        -0.07,
+        -0.2,
+        -0.3,
+        2.77,
+        3.2,
+        0.65
+       ]
+      ]
+     },
+     {
+      "color": "#d9a634",
+      "texture": {
+       "all": "gold",
+       "top": "gold_oben",
+       "bottom": "goldkante"
+      },
+      "boxes": [
+       [
+        0,
+        -0.5,
+        -0.1,
+        3,
+        3.8,
+        0.3
+       ]
+      ]
+     },
+     {
+      "color": "#d9a634",
+      "texture": {
+       "all": "gold",
+       "front": "wappen"
+      },
+      "boxes": [
+       [
+        0.85,
+        0.96,
+        -0.45,
+        0.93,
+        0.88,
+        0.25
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "at": [
+     -5,
+     -5.7,
+     -3.1
+    ],
+    "rot": [
+     4.232,
+     27.704,
+     9.044
+    ],
+    "parts": [
+     {
+      "color": "#a32430",
+      "texture": {
+       "front": "fluegel",
+       "back": "dunkel",
+       "top": "dunkel",
+       "bottom": "dunkel"
+      },
+      "boxes": [
+       [
+        -2.7,
+        -0.2,
+        -0.3,
+        2.77,
+        3.2,
+        0.65
+       ]
+      ]
+     },
+     {
+      "color": "#d9a634",
+      "texture": {
+       "all": "gold",
+       "top": "gold_oben",
+       "bottom": "goldkante"
+      },
+      "boxes": [
+       [
+        -3,
+        -0.5,
+        -0.1,
+        3,
+        3.8,
+        0.3
+       ]
+      ]
+     },
+     {
+      "color": "#d9a634",
+      "texture": {
+       "all": "gold",
+       "front": "wappen"
+      },
+      "boxes": [
+       [
+        -1.78,
+        0.96,
+        -0.45,
+        0.93,
+        0.88,
+        0.25
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "at": [
+     0,
+     -7,
+     -5.6
+    ],
+    "rot": [
+     -5,
+     0,
+     0
+    ],
+    "parts": [
+     {
+      "color": "#dba834",
+      "texture": {
+       "front": "horn",
+       "back": "horn_hinten",
+       "left": "goldkante",
+       "right": "goldkante",
+       "top": "gold_oben"
+      },
+      "boxes": [
+       [
+        5.234,
+        -6.613,
+        -0.16,
+        1,
+        1.8,
+        0.32
+       ],
+       [
+        -6.234,
+        -6.613,
+        -0.16,
+        1,
+        1.8,
+        0.32
+       ],
+       [
+        -1.65,
+        -1.35,
+        -0.45,
+        3.3,
+        2.1,
+        0.95
+       ],
+       [
+        5.634,
+        -7.613,
+        -0.1,
+        0.54,
+        1.1,
+        0.2
+       ],
+       [
+        -6.174,
+        -7.613,
+        -0.1,
+        0.54,
+        1.1,
+        0.2
+       ]
+      ]
+     },
+     {
+      "color": "#dba834",
+      "texture": {
+       "all": "gold",
+       "front": "mon",
+       "back": "goldkante"
+      },
+      "boxes": [
+       [
+        -1.1,
+        -1.85,
+        -0.53,
+        2.2,
+        3.05,
+        0.95
+       ]
+      ]
+     },
+     {
+      "at": [
+       0.9,
+       0,
+       0
+      ],
+      "rot": [
+       0,
+       0,
+       66
+      ],
+      "color": "#dba834",
+      "texture": {
+       "front": "horn",
+       "back": "horn_hinten",
+       "left": "goldkante",
+       "right": "goldkante",
+       "top": "gold_oben"
+      },
+      "boxes": [
+       [
+        -0.75,
+        -2.4,
+        -0.34,
+        1.5,
+        2.65,
+        0.68
+       ]
+      ]
+     },
+     {
+      "at": [
+       3.093,
+       -0.976,
+       0
+      ],
+      "rot": [
+       0,
+       0,
+       44
+      ],
+      "color": "#dba834",
+      "texture": {
+       "front": "horn",
+       "back": "horn_hinten",
+       "left": "goldkante",
+       "right": "goldkante",
+       "top": "gold_oben"
+      },
+      "boxes": [
+       [
+        -0.725,
+        -2.4,
+        -0.28,
+        1.45,
+        2.65,
+        0.56
+       ]
+      ]
+     },
+     {
+      "at": [
+       4.76,
+       -2.703,
+       0
+      ],
+      "rot": [
+       0,
+       0,
+       22
+      ],
+      "color": "#dba834",
+      "texture": {
+       "front": "horn",
+       "back": "horn_hinten",
+       "left": "goldkante",
+       "right": "goldkante",
+       "top": "gold_oben"
+      },
+      "boxes": [
+       [
+        -0.625,
+        -2.6,
+        -0.22,
+        1.25,
+        2.85,
+        0.44
+       ]
+      ]
+     },
+     {
+      "at": [
+       -0.9,
+       0,
+       0
+      ],
+      "rot": [
+       0,
+       0,
+       -66
+      ],
+      "color": "#dba834",
+      "texture": {
+       "front": "horn",
+       "back": "horn_hinten",
+       "left": "goldkante",
+       "right": "goldkante",
+       "top": "gold_oben"
+      },
+      "boxes": [
+       [
+        -0.75,
+        -2.4,
+        -0.34,
+        1.5,
+        2.65,
+        0.68
+       ]
+      ]
+     },
+     {
+      "at": [
+       -3.093,
+       -0.976,
+       0
+      ],
+      "rot": [
+       0,
+       0,
+       -44
+      ],
+      "color": "#dba834",
+      "texture": {
+       "front": "horn",
+       "back": "horn_hinten",
+       "left": "goldkante",
+       "right": "goldkante",
+       "top": "gold_oben"
+      },
+      "boxes": [
+       [
+        -0.725,
+        -2.4,
+        -0.28,
+        1.45,
+        2.65,
+        0.56
+       ]
+      ]
+     },
+     {
+      "at": [
+       -4.76,
+       -2.703,
+       0
+      ],
+      "rot": [
+       0,
+       0,
+       -22
+      ],
+      "color": "#dba834",
+      "texture": {
+       "front": "horn",
+       "back": "horn_hinten",
+       "left": "goldkante",
+       "right": "goldkante",
+       "top": "gold_oben"
+      },
+      "boxes": [
+       [
+        -0.625,
+        -2.6,
+        -0.22,
+        1.25,
+        2.85,
+        0.44
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "at": [
+     0,
+     -5.9,
+     4.75
+    ],
+    "rot": [
+     17,
+     0,
+     0
+    ],
+    "color": "#a32430",
+    "texture": {
+     "back": "lamelle",
+     "front": "dunkel",
+     "left": "dunkel",
+     "right": "dunkel",
+     "bottom": "goldkante"
+    },
+    "boxes": [
+     [
+      -4.1,
+      0,
+      0,
+      8.2,
+      1.95,
+      0.5
+     ],
+     [
+      -4.5,
+      1.65,
+      0.42,
+      9,
+      2.25,
+      0.5
+     ],
+     [
+      -4.95,
+      3.6,
+      0.84,
+      9.9,
+      2.25,
+      0.5
+     ]
+    ]
+   },
+   {
+    "at": [
+     4.75,
+     -5.9,
+     0
+    ],
+    "rot": [
+     17,
+     90,
+     0
+    ],
+    "color": "#a32430",
+    "texture": {
+     "back": "lamelle",
+     "front": "dunkel",
+     "left": "dunkel",
+     "right": "dunkel",
+     "bottom": "goldkante"
+    },
+    "boxes": [
+     [
+      -4.1,
+      0,
+      0,
+      7.1,
+      1.95,
+      0.5
+     ],
+     [
+      -4.5,
+      1.65,
+      0.42,
+      7.1,
+      2.25,
+      0.5
+     ],
+     [
+      -4.95,
+      3.6,
+      0.84,
+      6.85,
+      2.25,
+      0.5
+     ]
+    ]
+   },
+   {
+    "at": [
+     -4.75,
+     -5.9,
+     0
+    ],
+    "rot": [
+     17,
+     -90,
+     0
+    ],
+    "color": "#a32430",
+    "texture": {
+     "back": "lamelle",
+     "front": "dunkel",
+     "left": "dunkel",
+     "right": "dunkel",
+     "bottom": "goldkante"
+    },
+    "boxes": [
+     [
+      -3,
+      0,
+      0,
+      7.1,
+      1.95,
+      0.5
+     ],
+     [
+      -2.6,
+      1.65,
+      0.42,
+      7.1,
+      2.25,
+      0.5
+     ],
+     [
+      -1.9,
+      3.6,
+      0.84,
+      6.85,
+      2.25,
+      0.5
+     ]
+    ]
+   },
+   {
+    "at": [
+     0,
+     -6.35,
+     -4.7
+    ],
+    "rot": [
+     17,
+     0,
+     0
+    ],
+    "parts": [
+     {
+      "color": "#33364f",
+      "texture": {
+       "top": "schirm",
+       "bottom": "dunkel"
+      },
+      "boxes": [
+       [
+        -4.4,
+        0,
+        -1.5,
+        8.8,
+        0.4,
+        1.8
+       ],
+       [
+        -3.4,
+        -0.06,
+        -2.3,
+        6.8,
+        0.4,
+        2.5
+       ]
+      ]
+     },
+     {
+      "color": "#dba834",
+      "texture": {
+       "all": "gold",
+       "top": "gold_oben",
+       "bottom": "goldkante"
+      },
+      "boxes": [
+       [
+        -3.5,
+        -0.14,
+        -2.6,
+        7,
+        0.6,
+        0.4
+       ]
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}

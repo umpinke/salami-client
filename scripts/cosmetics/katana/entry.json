@@ -1,0 +1,863 @@
+{
+ "kind": "belts",
+ "entry": {
+  "id": "katana",
+  "names": {
+   "en_us": "Katana",
+   "de_de": "Katana"
+  },
+  "textures": {
+   "tsuka": {
+    "palette": {
+     "b": "#2c2a3c",
+     "a": "#454160",
+     "k": "#1b1a27",
+     "w": "#f3ead2",
+     "h": "#cdbd98"
+    },
+    "rows": [
+     "bbwbbabbwbbabbwbbabbwbb",
+     "bwwwbabwwwbabwwwbabwwwb",
+     "wwwwwbwwwwwbwwwwwbwwwww",
+     "bwwwbkbwwwbkbwwwbkbwwwb",
+     "bbhbbkbbhbbkbbhbbkbbhbb"
+    ],
+    "fit": true
+   },
+   "tsuka_oben": {
+    "palette": {
+     "b": "#2c2a3c",
+     "a": "#454160",
+     "w": "#e6dabb"
+    },
+    "rows": [
+     "bwb",
+     "aba",
+     "aba",
+     "aba",
+     "bwb",
+     "www",
+     "bwb",
+     "aba",
+     "aba",
+     "aba",
+     "bwb",
+     "www",
+     "bwb",
+     "aba",
+     "aba",
+     "aba",
+     "bwb",
+     "www",
+     "bwb",
+     "aba",
+     "aba",
+     "aba",
+     "bwb"
+    ],
+    "fit": true
+   },
+   "saya_mitte": {
+    "palette": {
+     "k": "#4d0c18",
+     "d": "#6e1322",
+     "m": "#8e1c2a",
+     "l": "#ab2b38",
+     "g": "#e88a80",
+     "z": "#c8963c",
+     "p": "#f2a9bd",
+     "w": "#ffe2ea",
+     "c": "#f4cf5a"
+    },
+    "rows": [
+     "llllllllllllllllllllllllllllllll",
+     "gggggggggggggggggggggggggggggggg",
+     "mmmmmmmmmwmwmmmmmzmmwmwmmmwpmmmm",
+     "mmmmmmmmwwpwwmmmzmmwwpwwmmzmmmmm",
+     "mmmmmmmmwpcpwmzzzmmwpcpwzzmmmmmm",
+     "mmmmmmzzmpppzzmmmzzmpppmmmmmmmmm",
+     "kkkkzzkkkkwkkkwpkkkkkwkkkkkkkkkk"
+    ],
+    "fit": true
+   },
+   "saya_vorn": {
+    "palette": {
+     "k": "#4d0c18",
+     "d": "#6e1322",
+     "m": "#8e1c2a",
+     "l": "#ab2b38",
+     "g": "#e88a80",
+     "z": "#c8963c",
+     "p": "#f2a9bd",
+     "w": "#ffe2ea",
+     "c": "#f4cf5a"
+    },
+    "rows": [
+     "llllllllllllllllllll",
+     "gggggggggggggggggggg",
+     "mmmmmmmwmwmmmmmmmmmm",
+     "mmmmmmwwpwwmmmzmmmmm",
+     "mmmmmmwpcpwmzzmmmmmm",
+     "mmmmmzmpppmzmwpmmmmm",
+     "kkkzzkkkwkkkkkkkkkkk"
+    ],
+    "fit": true
+   },
+   "saya_hinten": {
+    "palette": {
+     "k": "#4d0c18",
+     "d": "#6e1322",
+     "m": "#8e1c2a",
+     "l": "#ab2b38",
+     "g": "#e88a80",
+     "z": "#c8963c",
+     "p": "#f2a9bd",
+     "w": "#ffe2ea",
+     "c": "#f4cf5a"
+    },
+    "rows": [
+     "llllllllllllllllllllllllllllllll",
+     "gggggggggggggggggggggggggggggggg",
+     "mmmmmmmmwmwmmmmmmmmmmmmmmmmmmmmm",
+     "mmmmmmmwwpwwmzmmmmmwpmmmmmmmmmmm",
+     "mmmmzzmwpcpwzmmmmmmmmmmmmmmmmmmm",
+     "mmmmmmzmpppmmmmmmmmmmmmmmmmmmmmm",
+     "kkkkkkkkkwkkkkkkkkkkkkkkkkkkkkkk"
+    ],
+    "fit": true
+   },
+   "saya_glatt": {
+    "palette": {
+     "k": "#4d0c18",
+     "d": "#6e1322",
+     "m": "#8e1c2a",
+     "l": "#ab2b38",
+     "g": "#e88a80",
+     "z": "#c8963c",
+     "p": "#f2a9bd",
+     "w": "#ffe2ea",
+     "c": "#f4cf5a"
+    },
+    "rows": [
+     "l",
+     "g",
+     "m",
+     "m",
+     "m",
+     "m",
+     "k"
+    ],
+    "fit": true
+   },
+   "saya_oben": {
+    "palette": {
+     "k": "#4d0c18",
+     "d": "#6e1322",
+     "m": "#8e1c2a",
+     "l": "#ab2b38",
+     "g": "#e88a80",
+     "z": "#c8963c",
+     "p": "#f2a9bd",
+     "w": "#ffe2ea",
+     "c": "#f4cf5a"
+    },
+    "rows": [
+     "mlglm"
+    ],
+    "fit": true
+   },
+   "gold": {
+    "palette": {
+     "k": "#7a551c",
+     "d": "#a87a2c",
+     "m": "#cfa349",
+     "l": "#edcb6b",
+     "h": "#fff1b8"
+    },
+    "rows": [
+     "hhhl",
+     "lmmd",
+     "lmmd",
+     "dddk"
+    ],
+    "fit": true
+   },
+   "gold_mon": {
+    "palette": {
+     "k": "#7a551c",
+     "d": "#a87a2c",
+     "m": "#cfa349",
+     "l": "#edcb6b",
+     "h": "#fff1b8",
+     "r": "#8e1c2a",
+     "p": "#f2a9bd",
+     "w": "#ffe2ea",
+     "c": "#f4cf5a"
+    },
+    "rows": [
+     "hhhhhhl",
+     "lrwrwrd",
+     "lwwpwwd",
+     "lwpcpwd",
+     "lrppprd",
+     "lrrwrrd",
+     "dddddkk"
+    ],
+    "fit": true
+   },
+   "tsuba": {
+    "palette": {
+     "k": "#26242d",
+     "m": "#3c3a44",
+     "l": "#5a5766",
+     "d": "#a87a2c",
+     "g": "#dcb04f",
+     "h": "#fbe08c"
+    },
+    "rows": [
+     "dhhhd",
+     "glmlg",
+     "gmhmg",
+     "lmmmm",
+     "lmmmm",
+     "lmmmm",
+     "lmmmm",
+     "lmmmm",
+     "lmmmm",
+     "lmmmm",
+     "lmmmm",
+     "gmdmg",
+     "gkmkg",
+     "ddgdd"
+    ],
+    "fit": true
+   },
+   "obi": {
+    "palette": {
+     "k": "#1d2044",
+     "m": "#2d3158",
+     "b": "#5464b0",
+     "w": "#dfe3f2",
+     "g": "#d9ae52",
+     "r": "#c23b3f"
+    },
+    "rows": [
+     "ggggggggggggggggggggg",
+     "mmbmmmbmmmbmmmbmmmbmm",
+     "mbbbmbbbmbbbmbbbmbbbm",
+     "mbbbmbbbmbbbmbbbmbbbm",
+     "mbbbmbbbmbbbmbbbmbbbm",
+     "mbbbmbbbmbbbmbbbmbbbm",
+     "mmbmmmbmmmbmmmbmmmbmm",
+     "ggggggggggggggggggggg"
+    ],
+    "fit": true
+   },
+   "obi_seite": {
+    "palette": {
+     "k": "#1d2044",
+     "m": "#2d3158",
+     "b": "#5464b0",
+     "w": "#dfe3f2",
+     "g": "#d9ae52",
+     "r": "#c23b3f"
+    },
+    "rows": [
+     "g",
+     "b",
+     "m",
+     "m",
+     "m",
+     "m",
+     "k",
+     "g"
+    ],
+    "fit": true
+   },
+   "obi_ende": {
+    "palette": {
+     "k": "#1d2044",
+     "m": "#2d3158",
+     "b": "#5464b0",
+     "w": "#dfe3f2",
+     "g": "#d9ae52",
+     "r": "#c23b3f"
+    },
+    "rows": [
+     "kkkkk",
+     "mmmmm",
+     "mmmmm",
+     "mmbmm",
+     "mbwbm",
+     "mbwbm",
+     "mmbmm",
+     "mmmmm",
+     "rrrrr",
+     "ggggg",
+     "ggggg"
+    ],
+    "fit": true
+   },
+   "kordel": {
+    "palette": {
+     "l": "#f2e0ab",
+     "m": "#dfc78a",
+     "d": "#a88b50"
+    },
+    "rows": [
+     "l",
+     "d"
+    ],
+    "texel": 0.4
+   },
+   "straehnen": {
+    "palette": {
+     "l": "#f7e8b9",
+     "m": "#dfc78a",
+     "d": "#a88b50"
+    },
+    "rows": [
+     "lllll",
+     "mdmdm",
+     "mdmdm",
+     "dmdmd"
+    ],
+    "fit": true
+   },
+   "kordel_rot": {
+    "palette": {
+     "l": "#e0605c",
+     "m": "#c23b3f",
+     "d": "#8a2230"
+    },
+    "rows": [
+     "l",
+     "m",
+     "d"
+    ],
+    "fit": true
+   }
+  },
+  "parts": [
+   {
+    "color": "#2d3158",
+    "texture": {
+     "front": "obi",
+     "back": "obi",
+     "left": "obi_seite",
+     "right": "obi_seite"
+    },
+    "boxes": [
+     [
+      -4.34,
+      9.4,
+      -2.36,
+      8.68,
+      2.5,
+      4.72
+     ]
+    ]
+   },
+   {
+    "color": "#2d3158",
+    "texture": {
+     "front": "obi_seite",
+     "left": "obi_seite",
+     "right": "obi_seite"
+    },
+    "boxes": [
+     [
+      -1.2,
+      9.55,
+      -3.3,
+      2.4,
+      2.2,
+      1
+     ]
+    ]
+   },
+   {
+    "color": "#c23b3f",
+    "texture": {
+     "front": "kordel_rot"
+    },
+    "boxes": [
+     [
+      -0.4,
+      9.48,
+      -3.42,
+      0.8,
+      2.34,
+      1.22
+     ]
+    ]
+   },
+   {
+    "color": "#c23b3f",
+    "texture": {
+     "front": "kordel_rot",
+     "back": "kordel_rot"
+    },
+    "boxes": [
+     [
+      -4.44,
+      10.35,
+      -2.48,
+      8.88,
+      0.6,
+      4.96
+     ]
+    ]
+   },
+   {
+    "color": "#dfc78a",
+    "texture": "kordel",
+    "boxes": [
+     [
+      4.02,
+      10.05,
+      -2.92,
+      0.7,
+      1.2,
+      0.64
+     ],
+     [
+      4.02,
+      10.05,
+      2.28,
+      0.7,
+      1.2,
+      0.64
+     ]
+    ]
+   },
+   {
+    "at": [
+     -0.55,
+     11.4,
+     -2.66
+    ],
+    "rot": [
+     -4,
+     0,
+     14
+    ],
+    "color": "#2d3158",
+    "texture": {
+     "front": "obi_ende"
+    },
+    "boxes": [
+     [
+      -0.62,
+      0,
+      -0.17,
+      1.24,
+      3.4,
+      0.34
+     ]
+    ]
+   },
+   {
+    "at": [
+     0.55,
+     11.4,
+     -2.78
+    ],
+    "rot": [
+     -4,
+     0,
+     -14
+    ],
+    "color": "#2d3158",
+    "texture": {
+     "front": "obi_ende"
+    },
+    "boxes": [
+     [
+      -0.62,
+      0,
+      -0.17,
+      1.24,
+      2.8,
+      0.34
+     ]
+    ]
+   },
+   {
+    "swing": [
+     6,
+     0,
+     3
+    ],
+    "at": [
+     4.6,
+     10.5,
+     0
+    ],
+    "parts": [
+     {
+      "color": "#dfc78a",
+      "texture": {
+       "front": "straehnen",
+       "back": "straehnen",
+       "left": "straehnen",
+       "right": "straehnen"
+      },
+      "boxes": [
+       [
+        1.32,
+        3.942,
+        -2.901,
+        0.51,
+        1.55,
+        0.54
+       ]
+      ]
+     },
+     {
+      "color": "#dfc78a",
+      "texture": "kordel",
+      "boxes": [
+       [
+        1.4,
+        2.242,
+        -2.981,
+        0.35,
+        0.7,
+        0.7
+       ],
+       [
+        1.47,
+        2.592,
+        -2.761,
+        0.21,
+        1.4,
+        0.26
+       ]
+      ]
+     },
+     {
+      "at": [
+       0.8,
+       3.55,
+       0
+      ],
+      "rot": [
+       -20,
+       0,
+       0
+      ],
+      "parts": [
+       {
+        "color": "#dfc78a",
+        "texture": {
+         "left": "straehnen",
+         "right": "kordel",
+         "top": "kordel",
+         "bottom": "kordel"
+        },
+        "boxes": [
+         [
+          -0.7,
+          -0.88,
+          -3.22,
+          1.4,
+          1.76,
+          0.84
+         ],
+         [
+          -0.7,
+          -0.88,
+          2.38,
+          1.4,
+          1.76,
+          0.84
+         ]
+        ]
+       },
+       {
+        "color": "#8e1c2a",
+        "texture": {
+         "left": "saya_mitte",
+         "top": "saya_oben",
+         "right": "saya_glatt"
+        },
+        "boxes": [
+         [
+          -0.5,
+          -0.68,
+          -2.8,
+          1,
+          1.36,
+          5.6
+         ]
+        ]
+       }
+      ]
+     },
+     {
+      "at": [
+       0.8,
+       2.592,
+       -2.631
+      ],
+      "rot": [
+       -25,
+       0,
+       0
+      ],
+      "parts": [
+       {
+        "color": "#cfa349",
+        "texture": {
+         "left": "gold",
+         "right": "gold",
+         "top": "gold"
+        },
+        "boxes": [
+         [
+          -0.68,
+          -0.86,
+          -3.9,
+          1.36,
+          1.72,
+          0.8
+         ]
+        ]
+       },
+       {
+        "color": "#8e1c2a",
+        "texture": {
+         "left": "saya_vorn",
+         "top": "saya_oben",
+         "right": "saya_glatt"
+        },
+        "boxes": [
+         [
+          -0.56,
+          -0.74,
+          -3.6,
+          1.12,
+          1.48,
+          3.8
+         ]
+        ]
+       }
+      ]
+     },
+     {
+      "at": [
+       0.8,
+       4.508,
+       2.631
+      ],
+      "rot": [
+       -14,
+       0,
+       0
+      ],
+      "parts": [
+       {
+        "color": "#cfa349",
+        "texture": {
+         "left": "gold",
+         "right": "gold",
+         "top": "gold",
+         "back": "gold_mon"
+        },
+        "boxes": [
+         [
+          -0.55,
+          -0.72,
+          5,
+          1.1,
+          1.44,
+          1.2
+         ]
+        ]
+       },
+       {
+        "color": "#8e1c2a",
+        "texture": {
+         "left": "saya_hinten",
+         "top": "saya_oben",
+         "right": "saya_glatt"
+        },
+        "boxes": [
+         [
+          -0.45,
+          -0.62,
+          -0.2,
+          0.9,
+          1.24,
+          5.9
+         ]
+        ]
+       },
+       {
+        "color": "#8e1c2a",
+        "texture": {
+         "left": "gold",
+         "right": "gold",
+         "top": "gold"
+        },
+        "boxes": [
+         [
+          -0.53,
+          -0.7,
+          2.5,
+          1.06,
+          1.4,
+          0.35
+         ]
+        ]
+       }
+      ]
+     },
+     {
+      "at": [
+       0.8,
+       0.944,
+       -6.166
+      ],
+      "rot": [
+       -30,
+       0,
+       0
+      ],
+      "parts": [
+       {
+        "color": "#cfa349",
+        "texture": {
+         "left": "gold",
+         "right": "gold",
+         "top": "gold"
+        },
+        "boxes": [
+         [
+          -0.62,
+          -0.8,
+          -0.95,
+          1.24,
+          1.6,
+          1.15
+         ]
+        ]
+       },
+       {
+        "color": "#cfa349",
+        "texture": {
+         "left": "gold",
+         "right": "gold",
+         "top": "gold",
+         "front": "gold_mon"
+        },
+        "boxes": [
+         [
+          -0.56,
+          -0.74,
+          -6.35,
+          1.12,
+          1.48,
+          0.75
+         ]
+        ]
+       },
+       {
+        "color": "#3c3a44",
+        "texture": {
+         "front": "tsuba",
+         "back": "tsuba"
+        },
+        "boxes": [
+         [
+          -1.1,
+          -1,
+          -0.42,
+          2.2,
+          2,
+          0.34
+         ],
+         [
+          -0.75,
+          -1.45,
+          -0.47,
+          1.5,
+          2.9,
+          0.44
+         ]
+        ]
+       },
+       {
+        "color": "#3a3748",
+        "texture": {
+         "left": "tsuka",
+         "right": "tsuka",
+         "top": "tsuka_oben"
+        },
+        "boxes": [
+         [
+          -0.46,
+          -0.63,
+          -5.65,
+          0.92,
+          1.26,
+          4.75
+         ]
+        ]
+       }
+      ]
+     },
+     {
+      "at": [
+       -0.1,
+       -0.1,
+       -2.62
+      ],
+      "rot": [
+       0,
+       0,
+       -20.616
+      ],
+      "color": "#dfc78a",
+      "texture": "kordel",
+      "boxes": [
+       [
+        -0.2,
+        0,
+        -0.2,
+        0.4,
+        2.556,
+        0.4
+       ]
+      ]
+     },
+     {
+      "at": [
+       -0.1,
+       -0.1,
+       2.62
+      ],
+      "rot": [
+       0,
+       0,
+       -11.801
+      ],
+      "color": "#dfc78a",
+      "texture": "kordel",
+      "boxes": [
+       [
+        -0.2,
+        0,
+        -0.2,
+        0.4,
+        4.401,
+        0.4
+       ]
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}
