@@ -1,0 +1,42 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Salami Client – Werbevideo</title>
+<style>
+@font-face{font-family:Corm;src:url(/launcher/fonts/cormorant-garamond.ttf);font-weight:300 700}
+@font-face{font-family:Corm;font-style:italic;src:url(/launcher/fonts/cormorant-garamond-italic.ttf);font-weight:300 700}
+@font-face{font-family:Fred;src:url(/launcher/fonts/fredoka.ttf);font-weight:300 700}
+@font-face{font-family:MC;src:url(/launcher/fonts/minecraft.woff2)}
+:root{--red:#B23A3A;--redd:#7d2526;--fat:#F3E3D3;--pep:#2B1D1A;--cas:#7A4A35;--ground:#15100E}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#000;overflow:hidden}
+#stage{position:relative;width:1920px;height:1080px;overflow:hidden;background:var(--ground);font-family:Fred;color:var(--fat)}
+.sc{position:absolute;inset:0;overflow:hidden;display:none}
+.sc>*,.abs,.win>*{position:absolute}
+canvas,.flesh{position:absolute;left:0;top:0}
+.flesh{width:1920px;height:1080px}
+.red{background:var(--red)}.fat{background:var(--fat);color:var(--pep)}.dark{background:var(--ground)}.pep{background:var(--pep)}
+.hl{font-family:Corm;font-weight:700;font-size:150px;line-height:.92;letter-spacing:-.022em;font-variant-numeric:lining-nums}
+.hl .row{display:block;white-space:nowrap}.hl .m{display:inline-block;overflow:hidden;padding:.04em .05em .2em .02em;margin:0 .15em -.2em 0;vertical-align:top}
+.hl .w{display:inline-block;transform-origin:0 100%;will-change:transform}
+.xl{font-size:250px}.md{font-size:112px}.sm{font-size:88px}
+.p{font-size:38px;line-height:1.36;font-weight:400;max-width:760px}
+.p b{font-weight:600}
+.label{display:inline-flex;align-items:center;gap:14px;background:var(--fat);color:var(--pep);font-family:Fred;font-weight:600;font-size:30px;line-height:1;padding:13px 24px 13px 16px;border-radius:7px 20px 20px 7px;box-shadow:0 5px 0 rgba(0,0,0,.32);white-space:nowrap}
+.label i{width:14px;height:14px;border-radius:50%;background:var(--cas)}
+.label.r{background:var(--red);color:var(--fat)}.label.r i{background:var(--redd)}
+.label.d{background:var(--pep);color:var(--fat)}
+.key{display:inline-flex;align-items:center;justify-content:center;font-family:MC;background:var(--fat);color:var(--pep);border-radius:12px;box-shadow:0 9px 0 #b89f8b;font-size:40px;min-width:84px;height:80px;padding:4px 24px 0}
+.band{position:absolute;top:-300px;height:1700px;width:210px;display:none;z-index:50}
+.band i{position:absolute;top:0;height:100%}
+.win{background:#1c1512;border:2px solid #3b2a24;border-radius:22px;overflow:hidden;box-shadow:0 50px 90px rgba(43,29,26,.45);color:var(--fat)}
+.head{left:0;top:0;width:100%;height:66px;background:var(--red);overflow:hidden}
+.mc{font-family:MC}
+.nav{display:flex;align-items:center;gap:18px;height:64px;width:206px;border-radius:12px;padding:0 20px;font-family:MC;font-size:25px;color:#cbb6a6}
+.nav.on{background:var(--red);color:var(--fat);box-shadow:0 4px 0 var(--redd)}
+.btn{display:flex;align-items:center;justify-content:center;background:var(--red);box-shadow:0 8px 0 var(--redd);border-radius:14px;font-family:MC;color:var(--fat)}
+.card{background:#271c18;border:2px solid #40302a;border-radius:16px}
+.hud{background:rgba(27,17,14,.74);border:2px solid rgba(243,227,211,.2);border-radius:12px;font-family:MC;color:var(--fat);font-size:28px}
+.k{position:absolute;display:flex;align-items:center;justify-content:center;border-radius:8px;font-family:MC;font-size:28px;background:rgba(27,17,14,.74);border:2px solid rgba(243,227,211,.2)}
+.toggle{width:92px;height:48px;border-radius:24px;background:#5a463d;position:relative}.toggle i{position:absolute;left:5px;top:5px;width:38px;height:38px;border-radius:50%;background:var(--fat)}
+.tile{position:absolute;border-radius:14px;background:rgba(43,29,26,.9);display:flex;align-items:center;justify-content:center}
+.tile img{image-rendering:auto}
+.msg{position:absolute;border-radius:22px;padding:18px 28px;font-size:32px;white-space:nowrap}
+</style></head><body><div id="stage"></div><script type="module" src="/dist/main.js"></script></body></html>
