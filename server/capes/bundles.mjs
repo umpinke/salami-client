@@ -1,0 +1,127 @@
+/**
+ * Bundles prüfen – wird von server.mjs eingebunden. Ein Bundle ist ein Set aus Cosmetics, das es nur eine
+ * Zeit lang zu verdienen gibt: Spielzeit im Zeitraum schaltet Teil für Teil frei, abgeholt wird im Launcher
+ * oder in der App, danach gehört das Teil dem Spieler für immer. Ein neues Bundle braucht kein Update:
+ * Eintrag in bundles.json, dazu die Cosmetics mit "reward" in ihren Katalogen.
+ *
+ *   {
+ *     "id": "japan",
+ *     "names": { "en_us": "Japan bundle", "de_de": "Japan-Bundle" },
+ *     "texts": { "en_us": "…", "de_de": "…" },     ein Satz für den Shop, en_us ist Pflicht (höchstens 160 Zeichen)
+ *     "colors": ["#2a0f16", "#d8343f"],            Hintergrund und Akzent im Shop
+ *     "from": "2026-12-25", "to": "2027-01-07",    Tage, an denen Spielzeit zählt (Berlin, beide einschließlich)
+ *     "claimUntil": "2027-01-14",                  letzter Tag zum Abholen
+ *     "items": [                                   Etappen, 1 bis 8, "minutes" aufsteigend
+ *       { "type": "hat", "id": "kasa_hat", "minutes": 60, "points": 25 }
+ *     ]
+ *   }
+ *
+ * type ist hat, belt, buddy oder emote. Welche Belohnung ein Teil freischaltet, steht nur beim Teil selbst
+ * ("reward" im jeweiligen Katalog); der Server trägt sie beim Ausliefern ein. Die Spielzeit zählt der
+ * App-Server: Er liest die Bundles von hier und macht aus jeder Etappe eine Quest ("quest").
+ */
+import { CatalogError, number, object, parseId, parseList, parseNames } from "./catalog.mjs";
+
+export const MAX_BUNDLES = 32;
+const MAX_ITEMS = 8;
+const MAX_TEXT = 160;
+const TYPES = new Set(["hat", "belt", "buddy", "emote"]);
+const COLOR = /^#[0-9a-f]{6}$/i;
+/** So lang darf eine Quest-id im Launcher höchstens sein. */
+const MAX_QUEST_ID = 40;
+
+const berlin = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Europe/Berlin", hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit",
+});
+
+/** Mitternacht in Berlin zu Beginn des Tages "YYYY-MM-DD", `plus` Tage später (ms). */
+export function berlinMidnight(day, plus = 0) {
+  const [y, m, d] = day.split("-").map(Number);
+  const utc = Date.UTC(y, m - 1, d + plus);
+  // Berlin liegt 1 oder 2 Stunden vor UTC: der Versatz um diese Zeit, Umstellungen sind nachts um 2 bzw. 3 Uhr
+  for (const hours of [2, 1]) {
+    const at = utc - hours * 3_600_000;
+    const parts = Object.fromEntries(berlin.formatToParts(at).map((p) => [p.type, p.value]));
+    if (parts.hour === "00" && parts.minute === "00") return at;
+  }
+  return utc - 3_600_000;
+}
+
+function parseDay(raw, what) {
+  const day = typeof raw === "string" && /^\d{4}-\d{2}-\d{2}$/.test(raw) ? new Date(`${raw}T00:00:00Z`) : null;
+  if (!day || Number.isNaN(day.getTime()) || day.toISOString().slice(0, 10) !== raw) {
+    throw new CatalogError(`${what} muss ein Tag wie 2026-12-25 sein`);
+  }
+  return raw;
+}
+
+function parseTexts(raw) {
+  object(raw, "texts");
+  const texts = {};
+  for (const [lang, text] of Object.entries(raw)) {
+    if (!/^[a-z]{2,3}_[a-z]{2,3}$/.test(lang)) throw new CatalogError(`texts: Sprache ${lang} ungültig`);
+    if (typeof text !== "string" || !text.trim() || text.length > MAX_TEXT || /[\u0000-\u001f§]/.test(text)) {
+      throw new CatalogError(`texts: Text für ${lang} ungültig`);
+    }
+    texts[lang] = text.trim();
+  }
+  if (!texts.en_us) throw new CatalogError("texts: en_us fehlt");
+  return texts;
+}
+
+export const questId = (bundle, item) => `b-${bundle}-${item}`.replaceAll("_", "-");
+
+/** Prüft ein Bundle und gibt es bereinigt zurück; wirft bei Fehlern. */
+export function parseBundle(raw) {
+  object(raw, "Bundle");
+  const bundle = { id: parseId(raw.id), names: parseNames(raw.names), texts: parseTexts(raw.texts) };
+  if (!Array.isArray(raw.colors) || raw.colors.length !== 2 || !raw.colors.every((c) => typeof c === "string" && COLOR.test(c))) {
+    throw new CatalogError("colors muss zwei Farben (#rrggbb) enthalten");
+  }
+  bundle.colors = raw.colors.map((c) => c.toLowerCase());
+  bundle.from = parseDay(raw.from, "from");
+  bundle.to = parseDay(raw.to, "to");
+  bundle.claimUntil = parseDay(raw.claimUntil, "claimUntil");
+  if (bundle.to < bundle.from || bundle.claimUntil < bundle.to) throw new CatalogError("from, to und claimUntil müssen aufeinander folgen");
+  if (!Array.isArray(raw.items) || raw.items.length < 1 || raw.items.length > MAX_ITEMS) throw new CatalogError(`1 bis ${MAX_ITEMS} items nötig`);
+  const quests = new Set();
+  let before = 0;
+  bundle.items = raw.items.map((entry) => {
+    object(entry, "items");
+    if (!TYPES.has(entry.type)) throw new CatalogError("items: type muss hat, belt, buddy oder emote sein");
+    const id = parseId(entry.id);
+    const minutes = Math.round(number(entry.minutes, 1, 6000, "minutes"));
+    if (minutes < before) throw new CatalogError("items: minutes müssen aufsteigen");
+    before = minutes;
+    const quest = questId(bundle.id, id);
+    if (quest.length > MAX_QUEST_ID || quests.has(quest)) throw new CatalogError(`items: ${id} doppelt oder id zu lang`);
+    quests.add(quest);
+    return { type: entry.type, id, minutes, points: Math.round(number(entry.points ?? 0, 0, 1000, "points")), quest };
+  });
+  return bundle;
+}
+
+export function parseBundleCatalog(root) {
+  const { items, skipped } = parseList(root, "bundles", MAX_BUNDLES, parseBundle);
+  return { bundles: items, skipped };
+}
+
+/**
+ * Bundles so, wie Launcher, Spiel und App sie bekommen: mit Zeitpunkten (ISO), dazu je Teil Name und
+ * Belohnung aus seinem Katalog (`find(type, id)`). Teile, die es nicht gibt oder die keine Belohnung
+ * haben (jeder dürfte sie schon tragen), fehlen.
+ */
+export function publishBundles(bundles, find) {
+  return bundles
+    .map((bundle) => ({
+      ...bundle,
+      startsAt: new Date(berlinMidnight(bundle.from)).toISOString(),
+      endsAt: new Date(berlinMidnight(bundle.to, 1)).toISOString(),
+      claimEndsAt: new Date(berlinMidnight(bundle.claimUntil, 1)).toISOString(),
+      items: bundle.items.flatMap((item) => {
+        const found = find(item.type, item.id);
+        return found?.reward ? [{ ...item, reward: found.reward, names: found.names }] : [];
+      }),
+    }))
+    .filter((bundle) => bundle.items.length > 0);
+}

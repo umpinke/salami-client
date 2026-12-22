@@ -9,6 +9,7 @@
  *   {
  *     "id": "katana_belt",
  *     "names": { "en_us": "Katana belt", "de_de": "Katana-Gürtel" },
+ *     "reward": "japan_katana",  optional: erst verdienen, wie bei einem Hut
  *     "scale": 1,                optional: Größe (0.1–3)
  *     "glow": true,              optional: leuchtet auch im Dunkeln
  *     "textures": { … },         optional: Texturen wie bei einem Hut
@@ -25,7 +26,7 @@
  * (vorn) bis 2; die Beine darunter bis y 24. Genaues Format und die Formel des Schwingens:
  * scripts/cosmetics/FORMAT.md.
  */
-import { CatalogError, object, parseId, parseList, parseNames } from "./catalog.mjs";
+import { CatalogError, object, parseId, parseList, parseNames, parseReward } from "./catalog.mjs";
 import { parseLook, parseModel } from "./hats.mjs";
 
 export const MAX_BELTS = 64;
@@ -35,6 +36,7 @@ export function parseBelt(raw) {
   object(raw, "Gürtel");
   const belt = { id: parseId(raw.id), names: parseNames(raw.names) };
   if (belt.id === "none") throw new CatalogError('id "none" ist vergeben (kein Gürtel)');
+  parseReward(raw, belt);
   // bob und sway gibt es bei Gürteln nicht: sie sitzen fest am Körper
   parseLook({ scale: raw.scale, glow: raw.glow }, belt);
   return parseModel(raw, belt, { belt: true });

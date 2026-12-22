@@ -99,7 +99,7 @@ Spieler können ein Profil per Code weitergeben: ein Launcher-Profil (Minecraft-
 
    ```bash
    sudo mkdir -p /opt/salami-capes
-   sudo cp -r /tmp/salami-capes/*.mjs /tmp/salami-capes/emotes.json /tmp/salami-capes/hats.json /tmp/salami-capes/buddies.json /tmp/salami-capes/belts.json /tmp/salami-capes/official-capes.json /tmp/salami-capes/official-capes /tmp/salami-capes/admin /opt/salami-capes/
+   sudo cp -r /tmp/salami-capes/*.mjs /tmp/salami-capes/emotes.json /tmp/salami-capes/hats.json /tmp/salami-capes/buddies.json /tmp/salami-capes/belts.json /tmp/salami-capes/bundles.json /tmp/salami-capes/official-capes.json /tmp/salami-capes/official-capes /tmp/salami-capes/admin /opt/salami-capes/
    sudo cp /tmp/salami-capes/salami-capes.service /etc/systemd/system/
    ```
 
@@ -162,7 +162,7 @@ Spieler können ein Profil per Code weitergeben: ein Launcher-Profil (Minecraft-
 
 6. **Adresse in den Launcher eintragen**: `CAPE_SERVER_URL` in `launcher/src-tauri/src/branding.rs`. Der Launcher gibt sie beim Spielstart als `-Dsalami.capes.url` an salami-core weiter. Danach ein Update veröffentlichen.
 
-Logs: `journalctl -u salami-capes -f`. Nach einem Update der Dateien: `sudo systemctl restart salami-capes`. Zum Dienst gehören alle `.mjs`-Dateien aus `server/capes` (`server.mjs`, `friends.mjs`, `calls.mjs`, `limits.mjs`, `png.mjs`, `catalog.mjs`, `emotes.mjs`, `hats.mjs`, `buddies.mjs`, `belts.mjs`, `official.mjs`, `shares.mjs`) – fehlt eine, startet er nicht. Dazu kommen die Kataloge `emotes.json`, `hats.json`, `buddies.json`, `belts.json`, `official-capes.json` und der Ordner `official-capes/` (Schritt 2); ohne einen Katalog gibt es die Emotes, Hüte, Buddys, Gürtel oder offiziellen Capes einfach nicht. Die Daten liegen in `/var/lib/salami-capes` (`capes.json`, `friends.json`, `shares.json`, `shares/` und `images/`) – diesen Ordner ins Backup aufnehmen.
+Logs: `journalctl -u salami-capes -f`. Nach einem Update der Dateien: `sudo systemctl restart salami-capes`. Zum Dienst gehören alle `.mjs`-Dateien aus `server/capes` (`server.mjs`, `friends.mjs`, `calls.mjs`, `limits.mjs`, `png.mjs`, `catalog.mjs`, `emotes.mjs`, `hats.mjs`, `buddies.mjs`, `belts.mjs`, `bundles.mjs`, `official.mjs`, `shares.mjs`) – fehlt eine, startet er nicht. Dazu kommen die Kataloge `emotes.json`, `hats.json`, `buddies.json`, `belts.json`, `bundles.json`, `official-capes.json` und der Ordner `official-capes/` (Schritt 2); ohne einen Katalog gibt es die Emotes, Hüte, Buddys, Gürtel oder offiziellen Capes einfach nicht. Die Daten liegen in `/var/lib/salami-capes` (`capes.json`, `friends.json`, `shares.json`, `shares/` und `images/`) – diesen Ordner ins Backup aufnehmen.
 
 ## Capes prüfen
 
@@ -328,6 +328,16 @@ Gürtel sitzen am Oberkörper (z. B. ein Gürtel, an dem ein Schwert hängt) und
 
 Ältere Spiele kennen Gürtel nicht und zeigen sie einfach nicht. Entfernt man einen Gürtel aus der Datei, ist er bei allen weg, die ihn tragen. Wie man Texturen und Gürtel baut, steht in [`scripts/cosmetics`](../../scripts/cosmetics).
 
+## Bundles hinzufügen
+
+Ein Bundle ist ein Set, das es nur eine Zeit lang zu verdienen gibt. Es steht in [`bundles.json`](bundles.json) (Format in `bundles.mjs`): Zeitraum, Farben, ein Satz und die Etappen – nach so vielen Minuten Spielzeit im Zeitraum darf das jeweilige Teil abgeholt werden, danach gehört es dem Spieler für immer.
+
+1. Jedes Teil bekommt in seinem Katalog eine eigene Belohnung, z. B. `"reward": "japan_kabuto"`. Damit ist es überall gesperrt, bis es jemand abholt. Buddys brauchen sie auch bei ihrem Schulter-Hut in `hats.json`, sonst kommt man in alten Spielversionen daran vorbei.
+2. Das Bundle in `bundles.json` eintragen. Teile ohne `reward` lässt der Server weg.
+3. `node --test test.mjs` prüft, dass jedes gesperrte Teil in einem Bundle steckt und jede Belohnung nur einmal vorkommt.
+
+Die Spielzeit zählt der App-Server (Projekt salami-app): Er liest `/v1/bundles/catalog`, macht aus jeder Etappe eine Quest (`b-<bundle>-<teil>`) und meldet das Abholen per `POST /v1/app/rewards`. Soll ein Bundle zurückkommen, genügen neue Daten im selben Eintrag – wer ein Teil schon hat, behält es, die alte Spielzeit zählt nicht mit.
+
 ## Offizielle Capes hinzufügen
 
 Ein offizielles Cape ist ein Bild, das der Server selbst mitbringt. Es ist ohne Prüfung freigegeben, jeder kann es tragen.
@@ -393,6 +403,7 @@ Verstößt ein freigegebenes Cape doch dagegen und jemand meldet es: schnell pr�
 | `HATS_FILE` | `hats.json` neben `server.mjs` | Hut-Katalog |
 | `BUDDIES_FILE` | `buddies.json` neben `server.mjs` | Buddy-Katalog |
 | `BELTS_FILE` | `belts.json` neben `server.mjs` | Gürtel-Katalog |
+| `BUNDLES_FILE` | `bundles.json` neben `server.mjs` | Bundles (Sets auf Zeit) |
 | `OFFICIAL_CAPES_FILE` | `official-capes.json` neben `server.mjs` | Liste der offiziellen Capes |
 | `OFFICIAL_CAPES_DIR` | `official-capes` neben der Liste | Ordner mit den Bildern (`<id>.png`) |
 | `CATALOG_RELOAD_MS` | `30000` | So oft (ms) wird nachgesehen, ob sich ein Katalog geändert hat |
@@ -433,10 +444,11 @@ Startet den Server mit einem nachgebauten Mojang-Dienst und prüft Anmeldung, Wa
 | `GET /v1/hats/catalog` | `{"version":"<16 Hex-Zeichen>","hats":[…]}` – alle Hüte aus `hats.json`, geprüft und bereinigt |
 | `GET /v1/buddies/catalog` | `{"version":"<16 Hex-Zeichen>","buddies":[…]}` – alle Buddys aus `buddies.json`, geprüft und bereinigt |
 | `GET /v1/belts/catalog` | `{"version":"<16 Hex-Zeichen>","belts":[…]}` – alle Gürtel aus `belts.json`, geprüft und bereinigt |
+| `GET /v1/bundles/catalog` | `{"version":"…","bundles":[{"id","names","texts","colors","from","to","claimUntil","startsAt","endsAt","claimEndsAt","items":[{"type","id","minutes","points","quest","reward","names"}]}]}` – alle Bundles aus `bundles.json`; `endsAt` und `claimEndsAt` sind der erste Augenblick danach, `reward` und `names` stammen aus dem Katalog des Teils |
 | `GET /v1/capes/events` | Server-Sent Events: `data: {"uuid":"…","cape":{…}\|null}` bei jeder sichtbaren Änderung, `data: {"emote":{"uuid":"…","id":"wave"}}` bei jedem Emote (ohne `uuid` oben, damit ältere Spiele die Zeile überspringen), `: ping` alle 20 s |
 | `POST /v1/emotes/session` mit `{"name","serverId"}` | `{"token","uuid","name"}` – Anmeldung wie bei `PUT /v1/capes/me`, Token 12 h gültig, nur im Speicher; höchstens 5 pro Spieler, bei der nächsten Anmeldung fällt seine älteste weg |
 | `POST /v1/emotes` mit `{"emote":"wave"}` und `Authorization: Bearer <token>` | `{"ok":true}` – erlaubt sind die Emotes aus dem Katalog; unbekannte → 400, ohne gültiges Token → 401, mehr als 20 pro Minute → 429 |
-| `GET /v1/emotes/catalog` | `{"version":"<16 Hex-Zeichen>","emotes":[…]}` – alle Emotes aus `emotes.json`, geprüft und bereinigt. Ändert sich einer der fünf Kataloge, kommt auf `/v1/capes/events` zusätzlich `data: {"catalog":"<version>","kind":"emotes"\|"hats"\|"buddies"\|"belts"\|"capes"}` |
+| `GET /v1/emotes/catalog` | `{"version":"<16 Hex-Zeichen>","emotes":[…]}` – alle Emotes aus `emotes.json`, geprüft und bereinigt. Ändert sich einer der sechs Kataloge, kommt auf `/v1/capes/events` zusätzlich `data: {"catalog":"<version>","kind":"emotes"\|"hats"\|"buddies"\|"belts"\|"bundles"\|"capes"}` |
 | `POST /v1/capes/status` mit `{"ids":[…]}` (max. 100) | `{"status":{"<capeId>":{"status":"pending",…}}}` – für den Launcher |
 | `POST /v1/capes/submit` mit `{"name","serverId","png"}` | `{"status":"approved"\|"pending"\|"rejected","id","reason"?}` – Launcher reicht ein eigenes Cape zur Prüfung ein, das getragene Cape bleibt. Anmeldung zusätzlich als Kopfzeilen wie bei `PUT /v1/capes/me` |
 | `POST /v1/capes/report` mit `{"name","serverId","id","reason","note"?}` | `{"status":"reported"\|"already_reported"}` – freigegebenes Cape melden; `reason`: `logo`, `hate`, `sexual`, `person` oder `other`, `note` höchstens 200 Zeichen |

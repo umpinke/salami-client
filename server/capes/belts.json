@@ -2,6 +2,7 @@
     {
       "id": "katana",
       "names": { "en_us": "Katana", "de_de": "Katana" },
+      "reward": "japan_katana",
       "textures": {
         "tsuka": { "palette": { "b": "#2c2a3c", "a": "#454160", "k": "#1b1a27", "w": "#f3ead2", "h": "#cdbd98" }, "fit": true, "rows": [
             "bbwbbabbwbbabbwbbabbwbb",
@@ -308,6 +309,7 @@
     {
       "id": "dino_tail",
       "names": { "en_us": "Dino tail", "de_de": "Dino-Schwanz" },
+      "reward": "dino_dino_tail",
       "textures": {
         "seite_gross_l": { "palette": { "k": "#2f6424", "d": "#3f7f2c", "e": "#4f9434", "m": "#5fa83c", "l": "#76bc49", "h": "#8fcf5a", "b": "#bcd977" }, "fit": true, "rows": [
             "eeeekkeekke",
@@ -585,6 +587,7 @@
     {
       "id": "lantern_belt",
       "names": { "en_us": "Lucky lantern", "de_de": "Glückslaterne" },
+      "reward": "china_lantern_belt",
       "textures": {
         "seide_vorn": { "palette": { "k": "#6e0f1c", "d": "#8f1723", "m": "#b3202c", "l": "#cf3338", "h": "#e4584f", "g": "#e6b84a", "b": "#b98330" }, "fit": true, "rows": [
             "dddddddddddddddddddddddddddddddd",
@@ -876,6 +879,7 @@
     {
       "id": "grimoire",
       "names": { "en_us": "Grimoire", "de_de": "Zauberbuch" },
+      "reward": "mystery_grimoire",
       "textures": {
         "deckel": { "palette": { "k": "#1b132f", "d": "#281c48", "m": "#382862", "l": "#4d3988", "v": "#8a5cff", "s": "#8f91b0", "S": "#c3c6dc", "t": "#4fe3e0", "w": "#c9fff6", "T": "#2a8fa6" }, "fit": true, "rows": [
             "kllllllllllllllllllll",

@@ -33,6 +33,11 @@ export function parseId(raw) {
   return raw;
 }
 
+/** Belohnung, die ein Cosmetic braucht (optional): nur wer sie abgeholt hat, darf es tragen. Format wie id. */
+export function parseReward(raw, into) {
+  if (raw.reward !== undefined) into.reward = parseId(raw.reward);
+}
+
 /** Anzeigenamen je Sprache ({"en_us":"Wave","de_de":"Winken"}), bereinigt. */
 export function parseNames(raw) {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new CatalogError("names fehlt");

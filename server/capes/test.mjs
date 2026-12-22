@@ -11,6 +11,7 @@ import { after, before, test } from "node:test";
 import zlib from "node:zlib";
 import { parseBelt, parseBeltCatalog } from "./belts.mjs";
 import { parseBuddy, parseBuddyCatalog } from "./buddies.mjs";
+import { berlinMidnight, parseBundle, parseBundleCatalog, publishBundles } from "./bundles.mjs";
 import { CatalogError } from "./catalog.mjs";
 import { parseEmote } from "./emotes.mjs";
 import { parseHat, parseHatCatalog } from "./hats.mjs";
@@ -1102,6 +1103,79 @@ test("Gürtel: eigener Platz neben Hut und Buddy, neue kommen ohne Neustart, alt
   } finally {
     live.close();
   }
+});
+
+test("Bundles: nur Verdientes lässt sich tragen, der Katalog nennt Zeiten und Belohnungen", async () => {
+  const { bundles } = await (await fetch(`${base}/v1/bundles/catalog`)).json();
+  const japan = bundles.find((b) => b.id === "japan");
+  assert.equal(japan.startsAt, "2026-12-24T23:00:00.000Z");
+  assert.equal(japan.endsAt, "2027-01-07T23:00:00.000Z");
+  assert.equal(japan.claimEndsAt, "2027-01-14T23:00:00.000Z");
+  // die Gürtel sind im Test leer: das Katana fehlt dann, statt ohne Belohnung dazustehen
+  assert.deepEqual(japan.items.map((i) => i.id), ["kasa_hat", "kitsune_mask", "kabuto"]);
+  assert.deepEqual(
+    { ...japan.items[2], names: undefined },
+    { type: "hat", id: "kabuto", minutes: 240, points: 75, quest: "b-japan-kabuto", reward: "japan_kabuto", names: undefined },
+  );
+
+  const uuid = uuidOf("Pepper_99");
+  const wear = async (extra) => {
+    assert.equal((await setCape("Pepper_99", { builtin: "salami" }, extra)).status, 200);
+    return (await call("POST", "/v1/capes/lookup", { uuids: [uuid] })).body.capes[uuid];
+  };
+  const dino = { id: "dino_buddy", place: "shoulder" };
+  // nicht verdient: Cape geht durch, Hut und Buddy fallen still weg
+  assert.deepEqual(await wear({ hat: "kabuto", buddy: dino }), { builtin: "salami" });
+  // auch nicht über den Umweg Schulter-Hut für ältere Spiele
+  assert.deepEqual(await wear({ hat: "dino_buddy" }), { builtin: "salami" });
+  for (const reward of ["japan_kabuto", "dino_dino_buddy"]) {
+    const granted = await fetch(`${base}/v1/app/rewards`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${APP_TOKEN}` },
+      body: JSON.stringify({ uuid, reward }),
+    });
+    assert.equal(granted.status, 200);
+  }
+  assert.deepEqual(await wear({ hat: "kabuto", buddy: dino }), { builtin: "salami", hat: "kabuto", buddy: dino });
+  assert.deepEqual(await wear({ hat: "kitsune_mask" }), { builtin: "salami" });
+});
+
+test("Bundles im Repo: gültig, jedes Teil hat genau eine eigene Belohnung", () => {
+  const read = (file) => JSON.parse(readFileSync(fileURLToPath(new URL(`./${file}.json`, import.meta.url)), "utf8"));
+  const items = {
+    hat: parseHatCatalog(read("hats")).hats,
+    belt: parseBeltCatalog(read("belts")).belts,
+    buddy: parseBuddyCatalog(read("buddies")).buddies,
+  };
+  const { bundles, skipped } = parseBundleCatalog(read("bundles"));
+  assert.deepEqual(skipped, []);
+  const published = publishBundles(bundles, (type, id) => items[type].find((i) => i.id === id));
+  const rewards = published.flatMap((b) => b.items.map((i) => i.reward));
+  assert.equal(rewards.length, bundles.flatMap((b) => b.items).length);
+  assert.equal(new Set(rewards).size, rewards.length);
+  // was eine Belohnung braucht, muss auch irgendwo zu verdienen sein – Buddys als Schulter-Hut mit derselben
+  for (const item of Object.values(items).flat()) if (item.reward) assert.ok(rewards.includes(item.reward), item.id);
+  for (const buddy of items.buddy) {
+    const hat = items.hat.find((h) => h.id === buddy.id);
+    if (hat) assert.equal(hat.reward, buddy.reward, buddy.id);
+  }
+});
+
+test("Bundles: Tage gelten in Berlin, Unsinn wird abgelehnt", () => {
+  assert.equal(new Date(berlinMidnight("2027-01-08")).toISOString(), "2027-01-07T23:00:00.000Z");
+  assert.equal(new Date(berlinMidnight("2027-07-01")).toISOString(), "2027-06-30T22:00:00.000Z");
+  assert.equal(new Date(berlinMidnight("2027-03-28", 1)).toISOString(), "2027-03-28T22:00:00.000Z");
+  const good = {
+    id: "x", names: { en_us: "X" }, texts: { en_us: "X" }, colors: ["#000000", "#ffffff"],
+    from: "2027-01-01", to: "2027-01-02", claimUntil: "2027-01-03",
+    items: [{ type: "hat", id: "crown", minutes: 60 }, { type: "belt", id: "b", minutes: 90, points: 5 }],
+  };
+  assert.equal(parseBundle(good).items[0].points, 0);
+  for (const bad of [
+    { from: "2027-02-30" }, { to: "2026-12-31" }, { claimUntil: "2027-01-01" }, { colors: ["red", "#ffffff"] }, { items: [] },
+    { texts: { de_de: "X" } }, { items: [good.items[1], good.items[0]] }, { items: [good.items[0], good.items[0]] },
+    { items: [{ type: "sword", id: "a", minutes: 1 }] },
+  ]) assert.throws(() => parseBundle({ ...good, ...bad }), CatalogError, JSON.stringify(bad));
 });
 
 test("Kataloge im Repo: jeder Hut, Buddy und Gürtel ist gültig", () => {

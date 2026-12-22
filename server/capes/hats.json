@@ -642,6 +642,7 @@
     {
       "id": "kasa_hat",
       "names": { "en_us": "Straw hat", "de_de": "Reisstrohhut" },
+      "reward": "japan_kasa_hat",
       "textures": {
         "leer": { "palette": { "t": "#5d3f1e" }, "fit": true, "rows": [
             "."
@@ -914,6 +915,7 @@
     {
       "id": "kitsune_mask",
       "names": { "en_us": "Kitsune mask", "de_de": "Kitsune-Maske" },
+      "reward": "japan_kitsune_mask",
       "textures": {
         "weiss": { "palette": { "h": "#fffaf0", "w": "#f1ebe0", "s": "#d9cfc1", "r": "#c4282c", "g": "#e8b23e", "k": "#1f171c" }, "fit": true, "rows": [
             "h",
@@ -1222,6 +1224,7 @@
     {
       "id": "kabuto",
       "names": { "en_us": "Samurai helmet", "de_de": "Samurai-Helm" },
+      "reward": "japan_kabuto",
       "textures": {
         "schale": { "palette": { "2": "#33364f", "4": "#7078a0", "b": "#7a1822", "y": "#f3cd58" }, "fit": true, "rows": [
             "22242224242224222",
@@ -1499,6 +1502,7 @@
     {
       "id": "dino_hood",
       "names": { "en_us": "Dino hood", "de_de": "Dino-Kapuze" },
+      "reward": "dino_dino_hood",
       "textures": {
         "seite_l": { "palette": { "h": "#8fcf5a", "l": "#74bb49", "g": "#5fa83c", "n": "#569b37", "m": "#4b8c32", "d": "#3f7f2c" }, "fit": true, "rows": [
             "hlllllllllll",
@@ -1765,6 +1769,7 @@
     {
       "id": "triceratops",
       "names": { "en_us": "Triceratops", "de_de": "Triceratops" },
+      "reward": "dino_triceratops",
       "textures": {
         "schuppen": { "palette": { "s": "#4d5a87", "m": "#5d6f9c", "l": "#7485b1" }, "rows": [
             "lmlm",
@@ -2090,6 +2095,7 @@
     {
       "id": "dino_buddy",
       "names": { "en_us": "Dino buddy", "de_de": "Dino-Kumpel" },
+      "reward": "dino_dino_buddy",
       "anchor": "shoulder",
       "bob": 0.5,
       "sway": 10,
@@ -2334,6 +2340,7 @@
     {
       "id": "lion_dance",
       "names": { "en_us": "Lion dance", "de_de": "Löwentanz" },
+      "reward": "china_lion_dance",
       "textures": {
         "wange_l": { "palette": { "b": "#b51f25", "r": "#d42a2c", "y": "#f6b32e", "l": "#ffdc74", "t": "#0f7a77", "T": "#17a398", "c": "#4fd3bf" }, "fit": true, "rows": [
             "bbbbbbbbbbbb",
@@ -2646,6 +2653,7 @@
     {
       "id": "emperor_hat",
       "names": { "en_us": "Emperor crown", "de_de": "Kaiserkrone" },
+      "reward": "china_emperor_hat",
       "textures": {
         "brett": { "palette": { "d": "#ab7726", "g": "#d9a63a", "l": "#f0ca62", "h": "#fff0b0", "s": "#211c2a", "b": "#2e2838", "r": "#a31d2b", "o": "#c93340", "i": "#7fd8ae" }, "fit": true, "rows": [
             "bbbbbbbbbbbbb",
@@ -2898,6 +2906,7 @@
     {
       "id": "void_hood",
       "names": { "en_us": "Void hood", "de_de": "Kapuze der Leere" },
+      "reward": "mystery_void_hood",
       "textures": {
         "dach_l": { "palette": { "k": "#100a1f", "d": "#181030", "c": "#21173e", "m": "#2d2055", "l": "#372866", "h": "#4a3888", "p": "#5d42ad", "v": "#8a5cff", "u": "#2d8f9e", "t": "#4fe3e0" }, "fit": true, "rows": [
             "hlmmmmcccc",
@@ -3240,6 +3249,7 @@
     {
       "id": "rune_halo",
       "names": { "en_us": "Rune halo", "de_de": "Runenkreis" },
+      "reward": "mystery_rune_halo",
       "glow": true,
       "bob": 0.6,
       "sway": 20,
@@ -3527,6 +3537,7 @@
     {
       "id": "dragon_buddy",
       "names": { "en_us": "Lucky dragon buddy", "de_de": "Glücksdrachen-Kumpel" },
+      "reward": "china_dragon_buddy",
       "anchor": "shoulder",
       "bob": 0.8,
       "sway": 10,
@@ -3801,6 +3812,7 @@
     {
       "id": "spirit_buddy",
       "names": { "en_us": "Shadow spirit buddy", "de_de": "Schattengeist-Kumpel" },
+      "reward": "mystery_spirit_buddy",
       "anchor": "shoulder",
       "glow": true,
       "bob": 1.2,

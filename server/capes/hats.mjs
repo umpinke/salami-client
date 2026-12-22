@@ -9,6 +9,8 @@
  *     "names": { "en_us": "Horns", "de_de": "Hörner" }, Anzeigename je Sprache (en_us ist der Rückfall)
  *     "anchor": "head",                                head (Standard): sitzt auf dem Kopf und folgt ihm ·
  *                                                      shoulder: schwebt über der Schulter
+ *     "reward": "japan_kabuto",                        optional: nur für Spieler, die diese Belohnung abgeholt
+ *                                                      haben (Bundles, bundles.mjs) – Format wie id
  *     "scale": 1,                                      optional: Größe (0.1–3)
  *     "glow": true,                                    optional: leuchtet auch im Dunkeln
  *     "bob": 0.5,                                      optional: schwebt so viele Pixel auf und ab (0–4)
@@ -43,7 +45,7 @@
  *
  * Dieselben Grenzen prüft das Spiel beim Laden noch einmal (salami-core: cosmetics/Hat.java).
  */
-import { CatalogError, number, object, parseId, parseList, parseNames } from "./catalog.mjs";
+import { CatalogError, number, object, parseId, parseList, parseNames, parseReward } from "./catalog.mjs";
 
 export const MAX_HATS = 64;
 const ANCHORS = ["head", "shoulder"];
@@ -192,6 +194,7 @@ export function parseHat(raw) {
     if (!ANCHORS.includes(raw.anchor)) throw new CatalogError("anchor unbekannt");
     hat.anchor = raw.anchor;
   }
+  parseReward(raw, hat);
   parseLook(raw, hat);
   parseModel(raw, hat);
   return hat;

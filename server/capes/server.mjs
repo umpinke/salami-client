@@ -53,6 +53,10 @@
  *        alle Buddys als Daten (buddies.json, Format in buddies.mjs).
  *   GET  /v1/belts/catalog                          → {"version":"…","belts":[…]}
  *        alle Gürtel als Daten (belts.json, Format in belts.mjs).
+ *   GET  /v1/bundles/catalog                        → {"version":"…","bundles":[…]}
+ *        Sets, die es eine Zeit lang zu verdienen gibt (bundles.json, Format in bundles.mjs), mit Zeitpunkten
+ *        und der Belohnung je Teil. Hüte, Gürtel, Buddys und Emotes mit "reward" im Katalog trägt nur, wer sie hat:
+ *        PUT /v1/capes/me lässt nicht verdiente Hüte, Gürtel und Buddys still weg.
  *   GET  /v1/capes/events                           → Server-Sent Events, eine Zeile pro Änderung:
  *        data: {"uuid":"…","cape":{"builtin":"salami"}|{"id":"…"}|null}
  *        (Cape gewechselt oder von einem Admin freigegeben/gesperrt) – so sehen alle
@@ -65,9 +69,9 @@
  *        spielt ein Emote aus dem Katalog für alle Mitspieler ab; nichts davon wird gespeichert.
  *   GET  /v1/emotes/catalog                          → {"version":"…","emotes":[…]}
  *        alle Emotes als Daten (emotes.json, Format in emotes.mjs). Das Spiel lädt sie beim Start.
- *        Ändert sich einer der fünf Kataloge (Emotes, Hüte, Buddys, Gürtel, offizielle Capes), lädt der Server ihn
+ *        Ändert sich einer der sechs Kataloge (Emotes, Hüte, Buddys, Gürtel, Bundles, offizielle Capes), lädt der Server ihn
  *        von selbst neu und meldet es auf /v1/capes/events als
- *        data: {"catalog":"<version>","kind":"emotes"|"hats"|"buddies"|"belts"|"capes"} – Neues braucht kein Update.
+ *        data: {"catalog":"<version>","kind":"emotes"|"hats"|"buddies"|"belts"|"bundles"|"capes"} – Neues braucht kein Update.
  * Launcher:
  *   POST /v1/capes/status {"ids":[…]}               → {"status":{"<capeId>":{"status":"pending"|…,"reason"?}}}
  *   POST /v1/capes/submit {"name","serverId","png"} → {"status":"approved"|"pending"|"rejected","id","reason"?}
@@ -133,6 +137,7 @@ import { createServer } from "node:http";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseBeltCatalog } from "./belts.mjs";
+import { parseBundleCatalog, publishBundles } from "./bundles.mjs";
 import { BUDDY_PLACES, parseBuddyCatalog } from "./buddies.mjs";
 import { parseCatalog } from "./emotes.mjs";
 import { refuseUpgrade } from "./calls.mjs";
@@ -191,6 +196,8 @@ const HATS_FILE = process.env.HATS_FILE || fileURLToPath(new URL("./hats.json", 
 const BUDDIES_FILE = process.env.BUDDIES_FILE || fileURLToPath(new URL("./buddies.json", import.meta.url));
 /** Gürtel-Katalog (Format: belts.mjs): welche Gürtel es gibt und wie sie aussehen. */
 const BELTS_FILE = process.env.BELTS_FILE || fileURLToPath(new URL("./belts.json", import.meta.url));
+/** Bundles (Format: bundles.mjs): welche Sets es wann zu verdienen gibt. */
+const BUNDLES_FILE = process.env.BUNDLES_FILE || fileURLToPath(new URL("./bundles.json", import.meta.url));
 /** Offizielle Capes (Format: official.mjs): die Liste, die Bilder liegen als <id>.png im Ordner daneben. */
 const OFFICIAL_CAPES_FILE =
   process.env.OFFICIAL_CAPES_FILE || fileURLToPath(new URL("./official-capes.json", import.meta.url));
@@ -214,7 +221,7 @@ const BUILTIN = new Set([
 ]);
 /**
  * Mitgelieferte Capes, die erst eine Belohnung freischaltet (Special Quest der Salami-App, POST /v1/app/rewards).
- * Emotes mit Belohnung stehen in emotes.json ("reward").
+ * Emotes, Hüte, Gürtel und Buddys mit Belohnung stehen in ihren Katalogen ("reward").
  */
 const BUILTIN_REWARDS = { winter: "xmas2026" };
 const REWARD_ID = /^[a-z0-9_]{1,24}$/;
@@ -762,10 +769,13 @@ async function handleSetCape(req, res, ip) {
   const visibleBefore = JSON.stringify(visibleCape(db.players[uuid], uuid));
   const cape = body.cape ?? null;
   // Hut, Gürtel, Mini Me und Buddy: Unbekanntes (neuere Clients) einfach ignorieren statt die Anfrage abzulehnen
-  const hat = typeof body.hat === "string" && hatCatalog.ids.has(body.hat) ? body.hat : null;
-  const belt = typeof body.belt === "string" && beltCatalog.ids.has(body.belt) ? body.belt : null;
+  // Ebenso, was der Spieler noch nicht verdient hat: ältere Clients kennen "reward" nicht und fragen trotzdem danach
+  const earned = (catalog, id) => typeof id === "string" && catalog.ids.has(id) && hasReward(uuid, catalog.byId.get(id).reward);
+  const hat = earned(hatCatalog, body.hat) ? body.hat : null;
+  const belt = earned(beltCatalog, body.belt) ? body.belt : null;
   const minime = parseMiniMe(body.minime);
-  const buddy = parseBuddyWish(body.buddy);
+  const buddyWish = parseBuddyWish(body.buddy);
+  const buddy = buddyWish && earned(buddyCatalog, buddyWish.id) ? buddyWish : null;
   const withHat = (player) => ({
     ...player,
     ...(hat ? { hat } : {}),
@@ -1279,7 +1289,7 @@ setInterval(() => {
  * applied:    läuft nach jedem Laden mit geändertem Inhalt
  */
 function fileCatalog({ kind, label, file, parse, extraStamp, applied }) {
-  const catalog = { version: "", items: [], ids: new Set(), stamp: "" };
+  const catalog = { version: "", items: [], ids: new Set(), byId: new Map(), stamp: "" };
   catalog.load = (announce) => {
     let stamp;
     try {
@@ -1305,6 +1315,7 @@ function fileCatalog({ kind, label, file, parse, extraStamp, applied }) {
     catalog.version = version;
     catalog.items = parsed.items;
     catalog.ids = new Set(parsed.items.map((item) => item.id));
+    catalog.byId = new Map(parsed.items.map((item) => [item.id, item]));
     console.log(`[salami-capes] ${label}-Katalog geladen: ${parsed.items.length} Einträge (${version})`);
     applied?.(parsed.items);
     if (announce) {
@@ -1498,7 +1509,19 @@ const officialCatalog = fileCatalog({
   applied: applyOfficialCapes,
 });
 
-const CATALOGS = [emoteCatalog, hatCatalog, buddyCatalog, beltCatalog, officialCatalog];
+const bundleCatalog = fileCatalog({
+  kind: "bundles",
+  label: "Bundle",
+  file: BUNDLES_FILE,
+  parse: (root) => {
+    const { bundles, skipped } = parseBundleCatalog(root);
+    return { items: bundles, skipped };
+  },
+});
+
+const BUNDLE_SOURCES = { hat: hatCatalog, belt: beltCatalog, buddy: buddyCatalog, emote: emoteCatalog };
+
+const CATALOGS = [emoteCatalog, hatCatalog, buddyCatalog, beltCatalog, bundleCatalog, officialCatalog];
 
 // ------------------------------------------------------------------ Emotes
 
@@ -1699,6 +1722,12 @@ async function route(req, res) {
   if (req.method === "GET" && path === "/v1/belts/catalog") {
     if (rateLimited("lookup", ip, LOOKUP_RATE_PER_MINUTE)) throw new HttpError(429, "zu viele Anfragen");
     return send(res, 200, { version: beltCatalog.version, belts: beltCatalog.items });
+  }
+
+  if (req.method === "GET" && path === "/v1/bundles/catalog") {
+    if (rateLimited("lookup", ip, LOOKUP_RATE_PER_MINUTE)) throw new HttpError(429, "zu viele Anfragen");
+    const bundles = publishBundles(bundleCatalog.items, (type, id) => BUNDLE_SOURCES[type].byId.get(id));
+    return send(res, 200, { version: bundleCatalog.version, bundles });
   }
 
   if (req.method === "GET" && path === "/v1/capes/catalog") {

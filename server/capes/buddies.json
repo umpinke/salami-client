@@ -193,6 +193,7 @@
     {
       "id": "dino_buddy",
       "names": { "en_us": "Dino buddy", "de_de": "Dino-Kumpel" },
+      "reward": "dino_dino_buddy",
       "bob": 0.5,
       "sway": 10,
       "textures": {
@@ -436,6 +437,7 @@
     {
       "id": "dragon_buddy",
       "names": { "en_us": "Lucky dragon buddy", "de_de": "Glücksdrachen-Kumpel" },
+      "reward": "china_dragon_buddy",
       "bob": 0.8,
       "sway": 10,
       "textures": {
@@ -709,6 +711,7 @@
     {
       "id": "spirit_buddy",
       "names": { "en_us": "Shadow spirit buddy", "de_de": "Schattengeist-Kumpel" },
+      "reward": "mystery_spirit_buddy",
       "glow": true,
       "bob": 1.2,
       "sway": 14,

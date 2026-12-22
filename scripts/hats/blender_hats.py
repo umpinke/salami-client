@@ -497,7 +497,7 @@ def format_hat(entry, indent=4):
     """Eintrag als Text, so eingerückt und umbrochen wie die übrigen in hats.json."""
     pad = " " * indent
     lines = [pad + "{"]
-    for key in ("id", "names", "anchor", "scale", "glow", "bob", "sway"):
+    for key in ("id", "names", "reward", "anchor", "scale", "glow", "bob", "sway"):
         if key in entry:
             lines.append(f"{pad}  {json.dumps(key)}: {_inline(entry[key])},")
     if entry.get("textures"):
@@ -540,8 +540,13 @@ def _write_catalog(path, key, entries, only, limit):
         entries = sorted((e for e in entries if e["id"] in order), key=lambda e: order[e["id"]])
     written = []
     for entry in entries:
-        block = format_hat(entry)
         span = _entry_span(text, entry["id"])
+        if span:
+            # die Belohnung steht nur im Katalog, nicht im Modell: beim Ersetzen behalten
+            reward = json.loads(text[span[0] : span[1]]).get("reward")
+            if reward and "reward" not in entry:
+                entry = {**entry, "reward": reward}
+        block = format_hat(entry)
         if span:
             text = text[: span[0]] + block + text[span[1] :]
         else:

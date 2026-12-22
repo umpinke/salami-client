@@ -1,0 +1,88 @@
+{
+  "bundles": [
+    {
+      "id": "japan",
+      "names": {
+        "en_us": "Japan bundle",
+        "de_de": "Japan-Bundle"
+      },
+      "texts": {
+        "en_us": "Katana on your belt, samurai helmet, fox mask: earn the whole set.",
+        "de_de": "Katana am Gürtel, Samurai-Helm, Fuchsmaske: Erspiel dir das ganze Set."
+      },
+      "colors": [ "#2b0d14", "#e0404b" ],
+      "from": "2026-12-25",
+      "to": "2027-01-07",
+      "claimUntil": "2027-01-14",
+      "items": [
+        { "type": "hat", "id": "kasa_hat", "minutes": 60, "points": 25 },
+        { "type": "hat", "id": "kitsune_mask", "minutes": 120, "points": 50 },
+        { "type": "hat", "id": "kabuto", "minutes": 240, "points": 75 },
+        { "type": "belt", "id": "katana", "minutes": 360, "points": 100 }
+      ]
+    },
+    {
+      "id": "dino",
+      "names": {
+        "en_us": "Dino bundle",
+        "de_de": "Dino-Bundle"
+      },
+      "texts": {
+        "en_us": "Hood, tail and horns – and a little dino that comes along.",
+        "de_de": "Kapuze, Schwanz und Hörner – und ein kleiner Dino, der mitkommt."
+      },
+      "colors": [ "#10240f", "#6cbf3a" ],
+      "from": "2027-01-08",
+      "to": "2027-01-21",
+      "claimUntil": "2027-01-28",
+      "items": [
+        { "type": "hat", "id": "triceratops", "minutes": 60, "points": 25 },
+        { "type": "belt", "id": "dino_tail", "minutes": 120, "points": 50 },
+        { "type": "hat", "id": "dino_hood", "minutes": 240, "points": 75 },
+        { "type": "buddy", "id": "dino_buddy", "minutes": 360, "points": 100 }
+      ]
+    },
+    {
+      "id": "mystery",
+      "names": {
+        "en_us": "Mystery bundle",
+        "de_de": "Mystery-Bundle"
+      },
+      "texts": {
+        "en_us": "Runes, a spell book and a hood with nobody inside.",
+        "de_de": "Runen, ein Zauberbuch und eine Kapuze, in der niemand steckt."
+      },
+      "colors": [ "#130b2b", "#4fd6e8" ],
+      "from": "2027-01-22",
+      "to": "2027-02-04",
+      "claimUntil": "2027-02-11",
+      "items": [
+        { "type": "hat", "id": "rune_halo", "minutes": 60, "points": 25 },
+        { "type": "belt", "id": "grimoire", "minutes": 120, "points": 50 },
+        { "type": "hat", "id": "void_hood", "minutes": 240, "points": 75 },
+        { "type": "buddy", "id": "spirit_buddy", "minutes": 360, "points": 100 }
+      ]
+    },
+    {
+      "id": "china",
+      "names": {
+        "en_us": "China bundle",
+        "de_de": "China-Bundle"
+      },
+      "texts": {
+        "en_us": "For the Lunar New Year: lion dance, lanterns and a lucky dragon.",
+        "de_de": "Zum chinesischen Neujahr: Löwentanz, Laternen und ein Glücksdrache."
+      },
+      "colors": [ "#3a0a0a", "#f0b429" ],
+      "from": "2027-02-05",
+      "to": "2027-02-18",
+      "claimUntil": "2027-02-25",
+      "items": [
+        { "type": "belt", "id": "lantern_belt", "minutes": 60, "points": 25 },
+        { "type": "hat", "id": "emperor_hat", "minutes": 120, "points": 50 },
+        { "type": "hat", "id": "lion_dance", "minutes": 240, "points": 75 },
+        { "type": "buddy", "id": "dragon_buddy", "minutes": 360, "points": 100 }
+      ]
+    }
+  ]
+}
