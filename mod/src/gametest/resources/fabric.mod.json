@@ -28,7 +28,8 @@
 			"dev.salamiclient.gametest.SalamiModFixesGameTest",
 			"dev.salamiclient.gametest.SalamiLooseEndsGameTest",
 			"dev.salamiclient.gametest.SalamiFpsGameTest",
-			"dev.salamiclient.gametest.SalamiCapeInvisibleGameTest"
+			"dev.salamiclient.gametest.SalamiCapeInvisibleGameTest",
+			"dev.salamiclient.gametest.SalamiCrosshairCenterGameTest"
 		]
 	},
 	"mixins": [

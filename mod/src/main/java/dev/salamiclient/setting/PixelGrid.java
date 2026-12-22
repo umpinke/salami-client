@@ -179,6 +179,26 @@ public final class PixelGrid {
 		return count;
 	}
 
+	/**
+	 * Mitte der gemalten Pixel {@code {x, y}} in Pixeln ab der linken oberen Ecke; bei gerader Breite oder
+	 * Höhe liegt sie zwischen zwei Pixeln. Ein leeres Bild liefert die Mitte des Rasters.
+	 */
+	public float[] middle() {
+		int minX = size;
+		int minY = size;
+		int maxX = -1;
+		int maxY = -1;
+		for (int i = 0; i < pixels.length; i++) {
+			if (pixels[i] != 0) {
+				minX = Math.min(minX, i % size);
+				maxX = Math.max(maxX, i % size);
+				minY = Math.min(minY, i / size);
+				maxY = i / size;
+			}
+		}
+		return maxX < 0 ? new float[] {size / 2F, size / 2F} : new float[] {(minX + maxX + 1) / 2F, (minY + maxY + 1) / 2F};
+	}
+
 	// ------------------------------------------------------------------ Speichern und Teilen
 
 	/** Die Bytes des Bildes als Base64 (ohne Namen). */

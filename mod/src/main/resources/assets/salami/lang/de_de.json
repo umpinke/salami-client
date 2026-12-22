@@ -982,6 +982,8 @@
 	"salami.module.crosshair.setting.editor": "Eigenes Fadenkreuz",
 	"salami.module.crosshair.setting.editor.desc": "Öffnet das Zeichenfeld: Pixel malen, spiegeln, speichern und als Code teilen.",
 	"salami.module.crosshair.setting.editor.button": "Zeichnen",
+	"salami.module.crosshair.setting.centered": "Immer mittig",
+	"salami.module.crosshair.setting.centered.desc": "Das gemalte Fadenkreuz sitzt genau in der Bildschirmmitte, egal wo im Raster du malst. Aus: Die Mitte des Rasters ist die Bildschirmmitte (z. B. für eine T-Form).",
 	"salami.module.crosshair.setting.pixel_scale": "Größe",
 	"salami.module.crosshair.setting.center_dot_size": "Punktgröße",
 	"salami.module.crosshair.setting.outline_color": "Umrissfarbe",

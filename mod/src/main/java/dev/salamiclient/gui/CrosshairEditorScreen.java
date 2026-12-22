@@ -549,9 +549,12 @@ public final class CrosshairEditorScreen extends Screen {
 		g.fill(p[0] + half, p[1], p[2], p[3], 0xFF26221F);
 		GuiDraw.outline(g, p[0], p[1], p[2] - p[0], p[3] - p[1], ink.line());
 		PixelGrid shown = grid();
+		// wie im Spiel ausgerichtet: mittig, egal wo im Raster gemalt wurde
+		float[] shift = module.shift(shown);
 		for (int s = 0; s < 2; s++) {
 			g.pose().pushMatrix();
 			g.pose().translate(p[0] + s * half + half / 2F, (p[1] + p[3]) / 2F);
+			g.pose().translate(shift[0], shift[1]);
 			CrosshairModule.drawGrid(g, shown, monoColor, 0xA0000000, 1);
 			g.pose().popMatrix();
 		}

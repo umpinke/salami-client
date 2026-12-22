@@ -1,5 +1,6 @@
 package dev.salamiclient.modules.visual;
 
+import com.mojang.blaze3d.platform.Window;
 import dev.salamiclient.render.GuiDraw;
 import dev.salamiclient.SalamiClient;
 import dev.salamiclient.gui.CrosshairEditorScreen;
@@ -173,6 +174,8 @@ public final class CrosshairModule extends Module {
 	private final NumberSetting size = add(new NumberSetting("size", 5, 1, 20, 1).unit("px"));
 	private final NumberSetting gap = add(new NumberSetting("gap", 2, 0, 10, 1).unit("px"));
 	private final NumberSetting thickness = add(new NumberSetting("thickness", 1, 1, 6, 1).unit("px"));
+	/** Eigenes Fadenkreuz immer mittig, egal wo im Raster es gemalt ist; aus = die Rastermitte ist die Bildmitte. */
+	private final BoolSetting centered = add(new BoolSetting("centered", true));
 	private final NumberSetting pixelScale = add(new NumberSetting("pixel_scale", 1, 0.5, 4, 0.5).unit("×"));
 	private final BoolSetting centerDot = add(new BoolSetting("center_dot", false));
 	private final NumberSetting centerDotSize = add(new NumberSetting("center_dot_size", 1, 1, 5, 1).unit("px"));
@@ -211,6 +214,7 @@ public final class CrosshairModule extends Module {
 			g.pose().popMatrix();
 		});
 		editor.group("shape").showIf(() -> source.get() == Source.CUSTOM);
+		centered.group("shape").showIf(() -> source.get() == Source.CUSTOM);
 		size.group("shape").showIf(() -> source.get() == Source.SHAPE);
 		gap.group("shape").showIf(() -> source.get() == Source.SHAPE);
 		thickness.group("shape").showIf(() -> source.get() == Source.SHAPE);
@@ -280,6 +284,14 @@ public final class CrosshairModule extends Module {
 		if (dynamicColor.isOn() && Minecraft.getInstance().crosshairPickEntity instanceof LivingEntity) {
 			argb = colorEntity.argb();
 		}
+		PixelGrid grid = currentGrid();
+		if (grid != null) {
+			// die echte Fenstermitte: guiWidth() / 2 ist gerundet
+			Window window = Minecraft.getInstance().getWindow();
+			float guiScale = window.getGuiScale();
+			renderGrid(g, grid, window.getWidth() / 2F / guiScale, window.getHeight() / 2F / guiScale, argb);
+			return;
+		}
 		renderAt(g, g.guiWidth() / 2, g.guiHeight() / 2, argb);
 	}
 
@@ -287,12 +299,7 @@ public final class CrosshairModule extends Module {
 	public void renderAt(GuiGraphics g, int cx, int cy, int argb) {
 		PixelGrid grid = currentGrid();
 		if (grid != null) {
-			float scale = pixelScale.floatValue();
-			g.pose().pushMatrix();
-			g.pose().translate(cx, cy);
-			g.pose().scale(scale, scale);
-			drawGrid(g, grid, argb, outline.isOn() ? outlineColor.argb() : 0, outlineWidth.intValue());
-			g.pose().popMatrix();
+			renderGrid(g, grid, cx, cy, argb);
 			return;
 		}
 		if (style.get() == Style.SALAMI) {
@@ -305,6 +312,29 @@ public final class CrosshairModule extends Module {
 		if (mask != null) {
 			mask.draw(g, cx, cy, argb, outline.isOn() ? outlineColor.argb() : 0);
 		}
+	}
+
+	private void renderGrid(GuiGraphics g, PixelGrid grid, float cx, float cy, int argb) {
+		float scale = pixelScale.floatValue();
+		float[] shift = shift(grid);
+		// auf ganze Bildschirmpixel, damit alle Pixel des Bildes gleich groß und scharf bleiben
+		float guiScale = Minecraft.getInstance().getWindow().getGuiScale();
+		g.pose().pushMatrix();
+		g.pose().translate(Math.round((cx + shift[0] * scale) * guiScale) / guiScale, Math.round((cy + shift[1] * scale) * guiScale) / guiScale);
+		g.pose().scale(scale, scale);
+		drawGrid(g, grid, argb, outline.isOn() ? outlineColor.argb() : 0, outlineWidth.intValue());
+		g.pose().popMatrix();
+	}
+
+	/**
+	 * So weit (in Bildpixeln) muss {@link #drawGrid} verschoben werden, damit die Mitte wirklich im Ursprung
+	 * liegt: Dort beginnt der mittlere Pixel, er liegt also einen halben Pixel zu weit rechts unten. Ein
+	 * gemaltes Bild wird dazu an seinen eigenen Rändern ausgerichtet ({@link PixelGrid#middle()}).
+	 */
+	public float[] shift(PixelGrid grid) {
+		int half = grid.size() / 2;
+		float[] middle = source.get() == Source.CUSTOM && centered.isOn() ? grid.middle() : new float[] {half + 0.5F, half + 0.5F};
+		return new float[] {half - middle[0], half - middle[1]};
 	}
 
 	/** Gecachte Maske der Form; nur neu gebaut, wenn sich eine der Einstellungen ändert. */

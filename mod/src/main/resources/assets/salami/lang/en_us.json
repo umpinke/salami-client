@@ -982,6 +982,8 @@
 	"salami.module.crosshair.setting.editor": "Custom crosshair",
 	"salami.module.crosshair.setting.editor.desc": "Opens the drawing grid: paint pixels, mirror, save and share as a code.",
 	"salami.module.crosshair.setting.editor.button": "Draw",
+	"salami.module.crosshair.setting.centered": "Always centered",
+	"salami.module.crosshair.setting.centered.desc": "Your drawn crosshair sits exactly in the middle of the screen, wherever you draw on the grid. Off: the middle of the grid is the middle of the screen (e.g. for a T shape).",
 	"salami.module.crosshair.setting.pixel_scale": "Size",
 	"salami.module.crosshair.setting.center_dot_size": "Dot size",
 	"salami.module.crosshair.setting.outline_color": "Outline color",
