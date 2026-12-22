@@ -14,7 +14,7 @@ import "./settings.css";
 import "./pages.css";
 import "./rang.css";
 
-/** Wo die Scheibe liegt: Profile rechts, Skins links hinter der Figur, Shop rechts hinter der Figur, sonst in der Ecke. */
+/** Wo die Scheibe liegt: Profile rechts, Skins links hinter der Figur, im Shop gar nicht, sonst in der Ecke. */
 const SLICE_PLACE: Record<string, string> = { "": "home", play: "home", profiles: "profiles", skins: "skins", capes: "shop" };
 
 /** Roter Grund des ganzen Fensters mit der Salamischeibe. */

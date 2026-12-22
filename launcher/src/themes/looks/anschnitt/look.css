@@ -351,10 +351,9 @@ html:root[data-look="anschnitt"] .look-shell::after {
   --cy: 60vh;
 }
 
+/* Shop: ruhiger Grund, dort zählt nur die Ware */
 :root[data-look="anschnitt"] .schnitt-disc[data-place="shop"] {
-  --d: max(38vw, 66vh);
-  --cx: 90vw;
-  --cy: 56vh;
+  display: none;
 }
 
 :root[data-look="anschnitt"] .schnitt-slice {
@@ -896,7 +895,7 @@ html:root[data-look="anschnitt"] body .schnitt-launch .look-play > div > div > *
   outline-offset: -4px;
 }
 
-:root[data-look="anschnitt"] [role="tablist"]:not(.look-tabs):not(.schnitt-tabs):not(.schnitt-shop-tabs) > [role="tab"] {
+:root[data-look="anschnitt"] [role="tablist"]:not(.look-tabs):not(.schnitt-tabs) > [role="tab"] {
   position: relative;
   border-radius: 0 !important;
   background-color: transparent !important;
@@ -906,7 +905,7 @@ html:root[data-look="anschnitt"] body .schnitt-launch .look-play > div > div > *
   color: var(--schnitt-muted) !important;
 }
 
-:root[data-look="anschnitt"] [role="tablist"]:not(.look-tabs):not(.schnitt-tabs):not(.schnitt-shop-tabs) > [role="tab"]::after {
+:root[data-look="anschnitt"] [role="tablist"]:not(.look-tabs):not(.schnitt-tabs) > [role="tab"]::after {
   content: "";
   position: absolute;
   left: 12px;
@@ -917,16 +916,16 @@ html:root[data-look="anschnitt"] body .schnitt-launch .look-play > div > div > *
   background: transparent;
 }
 
-:root[data-look="anschnitt"] [role="tablist"]:not(.look-tabs):not(.schnitt-tabs):not(.schnitt-shop-tabs) > [role="tab"]:hover {
+:root[data-look="anschnitt"] [role="tablist"]:not(.look-tabs):not(.schnitt-tabs) > [role="tab"]:hover {
   color: var(--schnitt-text) !important;
 }
 
-:root[data-look="anschnitt"] [role="tablist"]:not(.look-tabs):not(.schnitt-tabs):not(.schnitt-shop-tabs) > [role="tab"][aria-selected="true"] {
+:root[data-look="anschnitt"] [role="tablist"]:not(.look-tabs):not(.schnitt-tabs) > [role="tab"][aria-selected="true"] {
   background-color: transparent !important;
   color: var(--schnitt-text) !important;
 }
 
-:root[data-look="anschnitt"] [role="tablist"]:not(.look-tabs):not(.schnitt-tabs):not(.schnitt-shop-tabs) > [role="tab"][aria-selected="true"]::after {
+:root[data-look="anschnitt"] [role="tablist"]:not(.look-tabs):not(.schnitt-tabs) > [role="tab"][aria-selected="true"]::after {
   background: var(--schnitt-aktion);
 }
 

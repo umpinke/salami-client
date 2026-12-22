@@ -57,7 +57,6 @@ html:root[data-look="anschnitt"] body .look-btn--primary {
 
 /* ───────────── 3 Gewählt ───────────── */
 
-html:root[data-look="anschnitt"] .schnitt-shop-tabs button[role="tab"][aria-selected="true"],
 html:root[data-look="anschnitt"] .schnitt-switch button[aria-pressed="true"],
 html:root[data-look="anschnitt"] body .look-settings-tab[data-active] {
   background: var(--schnitt-s5) !important;
@@ -124,42 +123,6 @@ html:root[data-look="anschnitt"] body .look-settings-tab[data-active] {
 /* Skins: die anderen Figuren */
 :root[data-look="anschnitt"] .schnitt-skin-figure {
   opacity: 0.55;
-}
-
-/* Shop: Stange und Schnüre sind Beiwerk, das getragene Teil leuchtet */
-:root[data-look="anschnitt"] .schnitt-rail {
-  background: repeating-linear-gradient(
-    to bottom,
-    #a87a3a 0 1px,
-    #7d5423 1px 4px,
-    rgba(0, 0, 0, 0.25) 4px 7px,
-    transparent 7px var(--row)
-  );
-}
-
-:root[data-look="anschnitt"] .schnitt-ware-hang::before {
-  opacity: 0.35;
-}
-
-:root[data-look="anschnitt"] .schnitt-shop-heading h3 {
-  font-size: 21px;
-}
-
-:root[data-look="anschnitt"] .schnitt-ware:not(:hover, :focus-within, :has([data-worn])) .schnitt-ware-name {
-  color: var(--schnitt-leise);
-  font-weight: 600;
-}
-
-:root[data-look="anschnitt"] .schnitt-ware:not(:hover, :focus-within) .schnitt-ware-piece:not([data-worn]) {
-  filter: brightness(0.82) saturate(0.9);
-}
-
-:root[data-look="anschnitt"] .schnitt-ware:not(:hover, :focus-within) .schnitt-ware-piece.is-locked:not([data-worn]) {
-  filter: grayscale(0.9) brightness(0.6);
-}
-
-:root[data-look="anschnitt"] .schnitt-ware-piece[data-worn] {
-  box-shadow: 0 0 34px rgba(239, 174, 62, 0.45);
 }
 
 /* Quests: was man abholen kann, liegt auf einer eigenen Fläche; Erledigtes ist blass */

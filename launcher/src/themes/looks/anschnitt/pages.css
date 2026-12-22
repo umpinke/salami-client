@@ -953,39 +953,12 @@ html:root[data-look="anschnitt"] .look-settings-tab[data-active]::before {
   color: var(--schnitt-aktion);
 }
 
-/* ───────────── Shop: der Metzgerladen ───────────── */
-
-:root[data-look="anschnitt"] .schnitt-shop-tabs {
-  display: flex;
-  gap: 4px;
-  padding: 4px;
-  border-radius: 999px;
-  background: var(--schnitt-rind);
-}
-
-:root[data-look="anschnitt"] .schnitt-shop-tabs button {
-  height: 38px;
-  padding: 0 20px;
-  border-radius: 999px !important;
-  color: var(--schnitt-leise);
-  font-size: 16px;
-  font-weight: 700;
-}
-
-:root[data-look="anschnitt"] .schnitt-shop-tabs button[aria-selected="true"] {
-  background: var(--schnitt-aktion);
-  color: var(--schnitt-on-accent);
-}
-
-:root[data-look="anschnitt"] :is(.schnitt-shop-tabs, .schnitt-switch) button:focus-visible {
-  outline: 3px solid var(--schnitt-gold);
-  outline-offset: 1px;
-}
+/* ───────────── Shop: links die Auswahl, Karten zum Scrollen, rechts die Figur ───────────── */
 
 :root[data-look="anschnitt"] .schnitt-shop {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 30vw;
-  gap: 28px;
+  grid-template-columns: 190px minmax(0, 1fr) clamp(270px, 27vw, 400px);
+  gap: 24px;
   height: 100%;
 }
 
@@ -993,8 +966,71 @@ html:root[data-look="anschnitt"] .look-settings-tab[data-active]::before {
   padding-right: 0;
 }
 
-:root[data-look="anschnitt"] .schnitt-shop-rails {
-  padding: 4px 10px 32px 0;
+/* „Shop“ steht über der Auswahl, daneben der Name des Bereichs über den Karten */
+:root[data-look="anschnitt"] .look-content .schnitt-page[data-tab="capes"] .schnitt-head {
+  gap: 24px;
+}
+
+:root[data-look="anschnitt"] .look-content .schnitt-page[data-tab="capes"] .schnitt-head h1 {
+  flex: none;
+  width: 190px;
+}
+
+:root[data-look="anschnitt"] .schnitt-page[data-tab="capes"] #schnitt-head-slot {
+  padding-right: calc(clamp(270px, 27vw, 400px) - 22px);
+}
+
+:root[data-look="anschnitt"] .schnitt-shop-title {
+  margin: 0 auto 0 0;
+  color: var(--schnitt-aktion);
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+:root[data-look="anschnitt"] .schnitt-shop-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-bottom: 24px;
+  overflow-y: auto;
+}
+
+:root[data-look="anschnitt"] .schnitt-shop-nav button {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 12px;
+  height: 46px;
+  padding: 0 14px;
+  border-radius: 12px !important;
+  color: var(--schnitt-leise);
+  font-size: 16px;
+  font-weight: 600;
+  text-align: left;
+}
+
+:root[data-look="anschnitt"] .schnitt-shop-nav button svg {
+  width: 20px;
+  height: 20px;
+}
+
+:root[data-look="anschnitt"] .schnitt-shop-nav button:hover {
+  color: var(--schnitt-aktion);
+}
+
+:root[data-look="anschnitt"] .schnitt-shop-nav button[aria-current] {
+  background: var(--schnitt-s4);
+  color: var(--schnitt-aktion);
+}
+
+:root[data-look="anschnitt"] :is(.schnitt-shop-nav, .schnitt-switch) button:focus-visible {
+  outline: 3px solid var(--schnitt-gold);
+  outline-offset: -3px;
+}
+
+:root[data-look="anschnitt"] .schnitt-shop-list {
+  padding: 0 10px 32px 0;
   overflow-y: auto;
 }
 
@@ -1012,10 +1048,8 @@ html:root[data-look="anschnitt"] .look-settings-tab[data-active]::before {
 :root[data-look="anschnitt"] .schnitt-shop-heading h3 {
   margin: 0;
   color: var(--schnitt-aktion);
-  font-size: 26px;
-  font-stretch: 112%;
-  font-weight: 900;
-  letter-spacing: -0.03em;
+  font-size: 18px;
+  font-weight: 700;
 }
 
 :root[data-look="anschnitt"] .schnitt-shop-heading button {
@@ -1045,28 +1079,32 @@ html:root[data-look="anschnitt"] .look-settings-tab[data-active]::before {
   gap: 8px;
 }
 
-:root[data-look="anschnitt"] .schnitt-shop-rails > .schnitt-switch {
-  margin-bottom: 18px;
+:root[data-look="anschnitt"] .schnitt-shop-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(138px, 1fr));
+  gap: 12px;
 }
 
-:root[data-look="anschnitt"] .schnitt-rail {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
-  grid-auto-rows: var(--row);
-  background: repeating-linear-gradient(
-    to bottom,
-    #ffe3a6 0 2px,
-    var(--schnitt-gold) 2px 5px,
-    #a8651c 5px 7px,
-    rgba(61, 7, 10, 0.28) 7px 10px,
-    transparent 10px var(--row)
-  );
+:root[data-look="anschnitt"] .schnitt-shop-grid--steps {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
 :root[data-look="anschnitt"] .schnitt-ware {
   position: relative;
   min-width: 0;
+  padding: 8px 8px 12px;
+  border-radius: 16px;
+  background: var(--schnitt-s3);
   text-align: center;
+}
+
+:root[data-look="anschnitt"] .schnitt-ware:is(:hover, :focus-within) {
+  background: var(--schnitt-s4);
+}
+
+:root[data-look="anschnitt"] .schnitt-ware[data-active] {
+  background: var(--schnitt-s4);
+  box-shadow: inset 0 0 0 2px var(--schnitt-aktion);
 }
 
 :root[data-look="anschnitt"] .schnitt-ware > button {
@@ -1074,104 +1112,61 @@ html:root[data-look="anschnitt"] .look-settings-tab[data-active]::before {
   flex-direction: column;
   align-items: center;
   width: 100%;
-  padding: 0 6px;
-}
-
-:root[data-look="anschnitt"] .schnitt-ware-hang {
-  position: relative;
-  display: block;
-  padding-top: 24px;
-  transform-origin: 50% 3px;
-}
-
-/* Schnüre bis zur Stange */
-:root[data-look="anschnitt"] .schnitt-ware-hang::before {
-  position: absolute;
-  top: 0;
-  left: 50%;
-  width: 2px;
-  height: 26px;
-  background: var(--schnitt-aktion);
-  content: "";
-}
-
-:root[data-look="anschnitt"] .schnitt-ware[data-shape="cape"] .schnitt-ware-hang::before {
-  left: 12px;
-  width: calc(100% - 24px);
-  border: solid var(--schnitt-aktion);
-  border-width: 0 2px;
-  background: none;
-}
-
-:root[data-look="anschnitt"] .schnitt-ware:is(:hover, :focus-within) .schnitt-ware-hang {
-  animation: schnitt-schwingen 900ms ease-out;
-}
-
-@keyframes schnitt-schwingen {
-  20% { transform: rotate(4.5deg); }
-  45% { transform: rotate(-3deg); }
-  70% { transform: rotate(1.4deg); }
-  100% { transform: rotate(0); }
 }
 
 :root[data-look="anschnitt"] .schnitt-ware-piece {
-  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
+  width: 100%;
+  aspect-ratio: 1.12;
   overflow: hidden;
-  background: var(--schnitt-rind);
-  box-shadow: 0 10px 16px rgba(61, 7, 10, 0.45);
+  border-radius: 11px;
+  background: color-mix(in oklab, var(--bundle-accent, var(--schnitt-s5)) 38%, var(--bundle, var(--schnitt-s5)));
   color: var(--schnitt-aktion);
-  font-size: 34px;
+  font-size: 32px;
 }
 
-:root[data-look="anschnitt"] .schnitt-ware[data-shape="cape"] .schnitt-ware-piece {
-  width: 104px;
-  height: 166px;
-  border-radius: 3px;
-}
-
-:root[data-look="anschnitt"] .schnitt-ware[data-shape="disc"] .schnitt-ware-piece {
-  width: 116px;
-  height: 116px;
-  border: 3px solid var(--schnitt-gold);
-  border-radius: 50%;
-  background: var(--schnitt-meat);
-  box-shadow: inset 0 0 0 5px var(--schnitt-rind), 0 10px 16px rgba(61, 7, 10, 0.45);
+:root[data-look="anschnitt"] .schnitt-ware[data-tall] .schnitt-ware-piece {
+  height: 190px;
+  aspect-ratio: auto;
 }
 
 :root[data-look="anschnitt"] .schnitt-ware-piece img {
-  width: 94px;
-  height: 94px;
+  width: auto;
+  height: 100%;
 }
 
-:root[data-look="anschnitt"] .schnitt-ware-piece[data-worn] {
-  outline: 4px solid var(--schnitt-gold);
-  outline-offset: 2px;
+:root[data-look="anschnitt"] .schnitt-ware-piece.is-locked > * {
+  opacity: 0.45;
 }
 
-:root[data-look="anschnitt"] .schnitt-ware-piece.is-locked {
-  filter: grayscale(0.9) brightness(0.6);
-}
-
-:root[data-look="anschnitt"] .schnitt-ware-badge {
+/* Haken = trägst du / gehört dir, Schloss = noch nicht verdient */
+:root[data-look="anschnitt"] .schnitt-ware-mark {
   position: absolute;
-  bottom: -8px;
-  left: 50%;
-  white-space: nowrap;
-  transform: translateX(-50%);
+  top: 14px;
+  right: 14px;
+  width: 24px;
+  height: 24px;
+  padding: 4px;
+  border-radius: 50%;
+  background: var(--schnitt-s2);
+  color: var(--schnitt-leise);
+}
+
+:root[data-look="anschnitt"] .schnitt-ware-mark.is-worn {
+  padding: 1px;
+  color: var(--schnitt-haupt-hell);
 }
 
 :root[data-look="anschnitt"] .schnitt-ware-name {
   max-width: 100%;
-  margin-top: 13px;
-  overflow: hidden;
+  margin-top: 9px;
   color: var(--schnitt-aktion);
   font-size: 15px;
-  font-weight: 700;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
 }
 
 :root[data-look="anschnitt"] .schnitt-ware-note {
@@ -1206,12 +1201,15 @@ html:root[data-look="anschnitt"] .look-settings-tab[data-active]::before {
   list-style: disc;
 }
 
-/* rechts: die Figur vor der Scheibe probiert an */
+/* rechts: die Figur trägt, was gewählt ist */
 :root[data-look="anschnitt"] .schnitt-shop-fitting {
   display: flex;
   flex-direction: column;
   min-height: 0;
-  padding-bottom: 20px;
+  margin: -58px 24px 24px 0;
+  overflow: hidden;
+  border-radius: 22px;
+  background: var(--schnitt-s3);
 }
 
 :root[data-look="anschnitt"] .schnitt-shop-figure {
@@ -1220,10 +1218,7 @@ html:root[data-look="anschnitt"] .look-settings-tab[data-active]::before {
 }
 
 :root[data-look="anschnitt"] .schnitt-shop-tag {
-  margin-right: 24px;
-  padding: 14px 18px 16px;
-  border-radius: 20px;
-  background: var(--schnitt-bar);
+  padding: 16px 20px 20px;
   color: var(--schnitt-leise);
   font-size: 14px;
   line-height: 1.45;
@@ -1236,18 +1231,23 @@ html:root[data-look="anschnitt"] .look-settings-tab[data-active]::before {
   gap: 10px;
   margin: 0;
   color: var(--schnitt-aktion);
-  font-size: 24px;
-  font-weight: 900;
-  letter-spacing: -0.03em;
-}
-
-:root[data-look="anschnitt"] .schnitt-shop-tag .schnitt-switch {
-  margin-top: 10px;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
 }
 
 :root[data-look="anschnitt"] .schnitt-shop-tag p {
-  color: var(--schnitt-leise);
-  font-size: 13px;
+  margin: 4px 0 0;
+}
+
+:root[data-look="anschnitt"] .schnitt-shop-tag .schnitt-switch {
+  margin-top: 12px;
+}
+
+:root[data-look="anschnitt"] .schnitt-shop-action {
+  justify-content: center;
+  width: 100%;
+  margin-top: 12px;
 }
 
 @media (max-width: 1240px) {
@@ -1263,14 +1263,8 @@ html:root[data-look="anschnitt"] .look-settings-tab[data-active]::before {
     font-size: 27px;
   }
 
-  :root[data-look="anschnitt"] .schnitt-shop-tabs button {
-    padding: 0 15px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  :root[data-look="anschnitt"] .schnitt-ware:is(:hover, :focus-within) .schnitt-ware-hang {
-    animation: none;
+  :root[data-look="anschnitt"] .schnitt-page[data-tab="capes"] #schnitt-head-slot {
+    padding-right: calc(clamp(270px, 27vw, 400px) + 2px);
   }
 }
 
@@ -1279,21 +1273,7 @@ html:root[data-look="anschnitt"] .look-settings-tab[data-active]::before {
   border-radius: 20px;
 }
 
-html:root[data-look="anschnitt"] .schnitt-shop-tabs button[role="tab"] {
-  box-shadow: none !important;
-}
-
-html:root[data-look="anschnitt"] .schnitt-shop-tabs button[role="tab"]::after {
-  display: none !important;
-}
-
-html:root[data-look="anschnitt"] .schnitt-shop-tabs button[role="tab"][aria-selected="true"],
 html:root[data-look="anschnitt"] .schnitt-switch button[aria-pressed="true"] {
-  background: var(--schnitt-aktion) !important;
-  color: var(--schnitt-on-accent) !important;
-}
-
-html:root[data-look="anschnitt"] .schnitt-ware-badge .look-label {
   background: var(--schnitt-aktion) !important;
   color: var(--schnitt-on-accent) !important;
 }
@@ -1355,201 +1335,53 @@ html:root[data-look="anschnitt"] .schnitt-switch button {
 
 /* ───────────── Shop: Bundles (Sets auf Zeit) ───────────── */
 
-:root[data-look="anschnitt"] .schnitt-ware-lock {
-  width: 30px;
-  height: 30px;
-  padding: 6px;
-  border-radius: 50%;
-  background: var(--schnitt-aktion);
-  color: var(--schnitt-on-accent);
-}
-
-:root[data-look="anschnitt"] .schnitt-bundle {
-  padding: 26px 28px 24px;
-  border-radius: 28px;
-  background: linear-gradient(120deg, var(--bundle) 35%, color-mix(in oklab, var(--bundle), var(--bundle-accent) 34%));
-}
-
-:root[data-look="anschnitt"] .schnitt-bundle header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 18px;
-}
-
-:root[data-look="anschnitt"] .schnitt-bundle h2 {
-  margin: 0;
-  color: var(--schnitt-aktion);
-  font-size: 44px;
-  font-stretch: 115%;
-  font-weight: 900;
-  letter-spacing: -0.04em;
-  line-height: 1.05;
-}
-
 :root[data-look="anschnitt"] .schnitt-bundle-time {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  padding: 6px 14px 6px 10px;
-  border-radius: 999px;
-  background: var(--bundle-accent);
-  color: #1b0708;
+  color: var(--schnitt-aktion);
   font-size: 15px;
-  font-weight: 800;
+  font-weight: 600;
 }
 
 :root[data-look="anschnitt"] .schnitt-bundle-time svg {
   width: 18px;
   height: 18px;
-}
-
-:root[data-look="anschnitt"] .schnitt-bundle-time[data-phase="soon"] {
-  background: rgba(255, 255, 255, 0.16);
-  color: var(--schnitt-aktion);
-}
-
-:root[data-look="anschnitt"] .schnitt-bundle header p {
-  flex-basis: 100%;
-  max-width: 640px;
-  margin: 0;
-  color: rgba(255, 244, 232, 0.86);
-  text-wrap: balance;
-  font-size: 16px;
-  line-height: 1.45;
-}
-
-/* Die Leiste mit den Etappen: Gold wächst mit der Spielzeit von Teil zu Teil */
-:root[data-look="anschnitt"] .schnitt-bundle-steps {
-  position: relative;
-  display: grid;
-  grid-template-columns: repeat(var(--steps), minmax(0, 1fr));
-  margin: 28px 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-:root[data-look="anschnitt"] .schnitt-bundle-steps::before {
-  position: absolute;
-  top: 0;
-  right: 0;
-  left: 0;
-  height: 8px;
-  border-radius: 999px;
-  background: linear-gradient(var(--schnitt-haupt-hell), var(--schnitt-haupt)) 0 0 / calc(var(--fill) * 100%) 100% no-repeat, rgba(0, 0, 0, 0.42);
-  content: "";
-}
-
-:root[data-look="anschnitt"] .schnitt-bundle-steps li {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  min-width: 0;
-  padding: 0 6px;
-  text-align: center;
-}
-
-:root[data-look="anschnitt"] .schnitt-bundle-piece {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  width: 100%;
-  padding-top: 26px;
-}
-
-:root[data-look="anschnitt"] .schnitt-bundle-piece::before {
-  position: absolute;
-  top: 6px;
-  width: 2px;
-  height: 22px;
-  background: var(--schnitt-aktion);
-  content: "";
-}
-
-:root[data-look="anschnitt"] .schnitt-bundle-disc {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: min(136px, 100%);
-  aspect-ratio: 1;
-  border: 3px solid rgba(255, 244, 232, 0.3);
-  border-radius: 50%;
-  background: radial-gradient(circle at 50% 38%, color-mix(in oklab, var(--bundle-accent), white 25%), color-mix(in oklab, var(--bundle), var(--bundle-accent) 40%) 74%);
-  color: var(--schnitt-aktion);
-  font-size: 40px;
-  transition: transform 160ms ease;
-}
-
-:root[data-look="anschnitt"] .schnitt-bundle-disc img {
-  width: 84%;
-  height: 84%;
-}
-
-:root[data-look="anschnitt"] .schnitt-bundle-steps li:is(:hover, :focus-within) .schnitt-bundle-disc {
-  transform: scale(1.05);
-}
-
-:root[data-look="anschnitt"] .schnitt-bundle-piece:is([aria-pressed="true"], :focus-visible) .schnitt-bundle-disc {
-  border-color: var(--schnitt-aktion);
-}
-
-:root[data-look="anschnitt"] .schnitt-bundle-steps li:is([data-state="owned"], [data-state="ready"]) .schnitt-bundle-disc {
-  border-color: var(--schnitt-haupt);
-}
-
-:root[data-look="anschnitt"] .schnitt-bundle-check {
-  position: absolute;
-  top: 24px;
-  right: calc(50% - 66px);
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  background: var(--schnitt-on-haupt);
-  color: var(--schnitt-haupt-hell);
-}
-
-:root[data-look="anschnitt"] .schnitt-bundle-name {
-  margin-top: 12px;
-  color: var(--schnitt-aktion);
-  font-size: 17px;
-  font-weight: 800;
-  line-height: 1.2;
-}
-
-:root[data-look="anschnitt"] .schnitt-bundle-state {
-  margin-top: 4px;
-  color: rgba(255, 244, 232, 0.8);
-  font-size: 15px;
-  font-variant-numeric: tabular-nums;
-}
-
-:root[data-look="anschnitt"] .schnitt-bundle-claim {
-  margin-top: 8px;
-}
-
-:root[data-look="anschnitt"] .schnitt-bundle-steps .is-fresh .schnitt-bundle-disc {
-  animation: schnitt-abgeholt 620ms cubic-bezier(0.2, 1.6, 0.4, 1);
-}
-
-@keyframes schnitt-abgeholt {
-  0% { transform: scale(0.82); }
-  55% { transform: scale(1.12); }
-  100% { transform: scale(1); }
+  color: var(--schnitt-gold);
 }
 
 :root[data-look="anschnitt"] .schnitt-bundle-status {
-  margin: 24px 0 0;
-  color: var(--schnitt-aktion);
-  font-size: 17px;
-  font-weight: 700;
+  margin: 0 0 14px;
+  color: var(--schnitt-leise);
+  font-size: 15px;
+}
+
+:root[data-look="anschnitt"] .schnitt-bundle-bar {
+  width: 80%;
+  height: 5px;
+  margin-top: 5px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.35);
+}
+
+:root[data-look="anschnitt"] .schnitt-bundle-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--schnitt-haupt);
+}
+
+:root[data-look="anschnitt"] .schnitt-bundle-claim {
+  margin-top: 4px;
 }
 
 :root[data-look="anschnitt"] .schnitt-bundle-on {
-  margin-top: 24px;
-  padding-top: 18px;
-  border-top: 1px solid rgba(255, 244, 232, 0.22);
-  color: rgba(255, 244, 232, 0.82);
+  margin-bottom: 18px;
+  padding: 18px 20px;
+  border-radius: 16px;
+  background: var(--schnitt-s3);
+  color: var(--schnitt-leise);
   font-size: 14px;
   line-height: 1.5;
 }
@@ -1557,84 +1389,12 @@ html:root[data-look="anschnitt"] .schnitt-switch button {
 :root[data-look="anschnitt"] .schnitt-bundle-on h4 {
   margin: 0 0 6px;
   color: var(--schnitt-aktion);
-  font-size: 19px;
-  font-weight: 800;
+  font-size: 18px;
+  font-weight: 700;
 }
 
 :root[data-look="anschnitt"] .schnitt-bundle-on ul {
-  max-width: 640px;
-  margin: 0 0 14px;
+  margin: 0 0 12px;
   padding-left: 18px;
   list-style: disc;
-}
-
-:root[data-look="anschnitt"] .schnitt-bundle-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 16px;
-  margin-top: 12px;
-}
-
-:root[data-look="anschnitt"] .schnitt-bundle-link {
-  color: var(--schnitt-leise);
-  font-size: 14px;
-  font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
-
-:root[data-look="anschnitt"] .schnitt-bundle-link:is(:hover, :focus-visible) {
-  color: var(--schnitt-gold);
-}
-
-:root[data-look="anschnitt"] .schnitt-bundle-more {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-  gap: 14px;
-}
-
-:root[data-look="anschnitt"] .schnitt-bundle-more button {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 14px 10px 10px;
-  border-radius: 20px !important;
-  background: linear-gradient(120deg, var(--bundle) 40%, color-mix(in oklab, var(--bundle), var(--bundle-accent) 30%));
-  color: rgba(255, 244, 232, 0.82);
-  font-size: 14px;
-  text-align: left;
-}
-
-:root[data-look="anschnitt"] .schnitt-bundle-more button:is(:hover, :focus-visible) {
-  outline: 3px solid var(--schnitt-gold);
-}
-
-:root[data-look="anschnitt"] .schnitt-bundle-more b {
-  display: block;
-  color: var(--schnitt-aktion);
-  font-size: 18px;
-  font-weight: 800;
-}
-
-:root[data-look="anschnitt"] .schnitt-bundle-mini {
-  display: flex;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-  width: 72px;
-  height: 72px;
-  font-size: 28px;
-}
-
-:root[data-look="anschnitt"] .schnitt-bundle-mini img {
-  width: 100%;
-  height: 100%;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  :root[data-look="anschnitt"] .schnitt-bundle-disc {
-    animation: none !important;
-    transition: none;
-  }
 }

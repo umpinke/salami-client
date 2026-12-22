@@ -37,7 +37,11 @@ Geräusche (`sounds`) und eine Verwandlung (`costume`, der Spieler wird nicht ge
 eine Figur). Das alles sind Daten in `emotes.json` aus denselben Würfeln wie Hüte (`BoxModel`); die Modelle
 stehen in `hats.blend` als Sammlungen `emote:<id>:<platz>` (`write_emote_models`).
 
-Der Shop im Launcher (Reiter Hüte, Gürtel, Buddys, Emotes, Mini Me) zeigt dieselben Kataloge an der eigenen Figur: geholt über
+Bundles (`server/capes/bundles.json`) sind Sets auf Zeit, die man sich mit Spielzeit verdient. Ein Teil mit
+`"reward"` im Katalog ist gesperrt, bis es abgeholt ist – neue Cosmetics für ein Bundle nie ohne `reward`
+hochladen, sonst hat sie jeder gratis. Etappen zählt der Server der Salami-App (eigenes Repo).
+
+Der Shop im Launcher (links Bundles, Capes, Hüte, Gürtel, Buddys, Emotes, Mini Me) zeigt dieselben Kataloge an der eigenen Figur: geholt über
 `salami_cosmetics_catalog`, geprüft in `launcher/src/services/salami-cosmetics-service.ts`, gezeichnet in
 `launcher/src/lib/skin3d/cosmetics.ts`. Auch er hat die Dateien als Notfall-Kopie. Kommt ein neues Feld
 ins Hut-, Buddy- oder Emote-Format, muss es an drei Stellen gelesen werden: Server, Mod und Launcher.

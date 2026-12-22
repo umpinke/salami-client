@@ -21,7 +21,6 @@ import {
   type SalamiCapeReview,
   type SalamiGalleryCape,
 } from "../../services/salami-cape-service";
-import { CosmeticDetail, type DetailAction } from "../cosmetics/CosmeticDetail";
 import { CapeFace } from "./CapeFace";
 import { CapeEditor, type CapeEditorTarget } from "./CapeEditor";
 import { CapeReportDialog } from "./CapeReportDialog";
@@ -35,7 +34,7 @@ import { EmptyState } from "../ui/EmptyState";
 import { LoadingSpinner } from "../ui/LoadingSpinner";
 import { SURFACE } from "../ui/design-system";
 import { DeliLabel } from "../../themes/salami/SalamiStage";
-import { HangingItem, ShopHeading, ShopRail, ShopRoom } from "./shop-style";
+import { ShopCard, ShopGrid, ShopHeading, ShopRoom, type ShopAction } from "./shop-style";
 
 /** Nummern der Cape-Regeln in i18n.ts (`salami.capes.rules.<n>`), wie in server/capes/README.md. */
 const RULES = [1, 2, 3, 4, 5, 6] as const;
@@ -106,9 +105,8 @@ export function SalamiCapesTab() {
   const { t, i18n } = useTranslation();
   const { confirm, confirmDialog } = useConfirmDialog();
   const [overview, setOverview] = useState<SalamiCapeOverview | null>(null);
-  const [hovered, setHovered] = useState<string | null>(null);
   /** Karte, deren große Ansicht offen ist: Auswahl wie bei `selected`, dazu was „Ausrüsten“ tut. */
-  const [detail, setDetail] = useState<{ selection: string; equip: () => void; lockedHint?: string } | null>(null);
+  const [detail, setDetail] = useState<{ selection: string | null; equip: () => void; lockedHint?: string } | null>(null);
   // Capes aus Special Quests (Winter-Cape) erst nach dem Abholen
   const [rewards, setRewards] = useState<Rewards | null>(null);
   useEffect(() => {
@@ -285,7 +283,7 @@ export function SalamiCapesTab() {
   /** Gemeldetes Cape für diesen Spieler ausblenden (bleibt über Neustarts gemerkt). */
   const hideReported = (id: string) => {
     setReporting(null);
-    setHovered((h) => (h === `${GALLERY_PREFIX}${id}` ? null : h));
+    setDetail((d) => (d?.selection === `${GALLERY_PREFIX}${id}` ? null : d));
     setReported((prev) => {
       const next = new Set(prev).add(id);
       writeStored(REPORTED_KEY, JSON.stringify([...next].slice(-MAX_REPORTED)));
@@ -321,8 +319,6 @@ export function SalamiCapesTab() {
         officialName(cape) ?? t("salami.capes.gallery.default_name", { id: cape.id.slice(0, 4) }),
       );
       toast.success(t("salami.capes.gallery.adopted", { name: adopted.name }));
-      // Die Karte steht jetzt für das eigene Cape – Vorschau links mitziehen
-      setHovered((h) => (h === `${GALLERY_PREFIX}${cape.id}` ? adopted.id : h));
       await wearIfApproved(adopted, await reload());
     } catch (error) {
       toast.error(t("salami.capes.error", { error: errorText(error) }));
@@ -359,10 +355,6 @@ export function SalamiCapesTab() {
   };
 
   const selected = overview?.selected ?? null;
-  const previewSelection = hovered ?? selected;
-  const previewImage = imageOf(previewSelection);
-  const previewCape = overview?.capes.find((c) => c.id === previewSelection) ?? null;
-
   const reviewOf = (cape: SalamiCape): { state: ReviewState; reason?: string } | null => {
     if (!reviews) return null;
     const review = reviews[cape.share_id];
@@ -396,6 +388,29 @@ export function SalamiCapesTab() {
     );
   };
 
+  // Ausgewählt ist die angeklickte Karte, am Anfang das getragene Cape. Ein Galerie-Cape kann inzwischen
+  // zu den eigenen geholt sein, dann zählt das eigene.
+  const adopted = detail?.selection?.startsWith(GALLERY_PREFIX) ? ownByShareId.get(detail.selection.slice(GALLERY_PREFIX.length)) : undefined;
+  const shownSelection = adopted?.id ?? (detail ? detail.selection : selected);
+  const shownImage = imageOf(shownSelection);
+  const shownCape = overview?.capes.find((c) => c.id === shownSelection) ?? null;
+  const fromGallery = shownSelection?.startsWith(GALLERY_PREFIX) ?? false;
+  const actions: ShopAction[] =
+    shownSelection === selected
+      ? selected === null
+        ? []
+        : [{ label: t("salami.detail.unequip"), onClick: () => void choose(null) }]
+      : !detail || detail.lockedHint
+        ? []
+        : [
+            {
+              label: t(shownSelection === null ? "salami.detail.unequip" : fromGallery ? "salami.detail.cape_get" : "salami.detail.equip"),
+              primary: true,
+              disabled: adopting !== null,
+              onClick: adopted ? () => pickOwn(adopted) : detail.equip,
+            },
+          ];
+
   const card = (
     key: string,
     selection: string | null,
@@ -405,29 +420,18 @@ export function SalamiCapesTab() {
   ) => {
     const isSelected = selected === selection;
     return (
-      <HangingItem
+      <ShopCard
         key={key}
-        shape="cape"
+        tall
         label={label}
         worn={isSelected}
+        active={shownSelection === selection}
         locked={locked}
-        badge={
-          isSelected ? (
-            <DeliLabel size="sm" tone="red">
-              {t("salami.capes.selected")}
-            </DeliLabel>
-          ) : undefined
-        }
-        onHover={(inside) => setHovered(inside ? selection : null)}
-        onPick={
-          selection === null
-            ? () => void choose(null)
-            : () => setDetail({ selection, equip: onPick ?? (() => void choose(selection)), lockedHint })
-        }
+        onPick={() => setDetail({ selection, equip: onPick ?? (() => void choose(selection)), lockedHint })}
         extra={extra}
       >
         {image ? <CapeFace src={image} width={CAPE_WIDTH} /> : <Icon icon={placeholder} />}
-      </HangingItem>
+      </ShopCard>
     );
   };
 
@@ -484,53 +488,23 @@ export function SalamiCapesTab() {
     </Button>
   );
 
-  // Große Ansicht: die Karte kann sich inzwischen geändert haben (Galerie-Cape geholt → eigenes Cape)
-  const detailSelection =
-    detail?.selection.startsWith(GALLERY_PREFIX) && ownByShareId.get(detail.selection.slice(GALLERY_PREFIX.length))
-      ? ownByShareId.get(detail.selection.slice(GALLERY_PREFIX.length))!.id
-      : (detail?.selection ?? null);
-  const detailImage = imageOf(detailSelection);
-  const detailCape = overview?.capes.find((c) => c.id === detailSelection) ?? null;
-  const detailWorn = detail !== null && detailSelection === selected;
-  const detailActions: DetailAction[] = !detail
-    ? []
-    : [
-        ...(detailWorn
-          ? [{ label: t("salami.detail.unequip"), icon: "solar:close-circle-bold", onClick: () => void choose(null) }]
-          : detail.lockedHint
-            ? []
-            : [
-                {
-                  label: detailSelection?.startsWith(GALLERY_PREFIX) ? t("salami.detail.cape_get") : t("salami.detail.equip"),
-                  icon: "solar:check-circle-bold",
-                  primary: true,
-                  busy: adopting !== null,
-                  onClick: detail.equip,
-                },
-              ]),
-        { label: t("salami.detail.close"), icon: "solar:arrow-left-bold", onClick: () => setDetail(null) },
-      ];
-
   return (
     <ShopRoom
-      viewer={{ cape: previewImage, back }}
-      title={nameOf(previewSelection)}
-      badge={
-        previewSelection === selected ? (
-          <DeliLabel size="sm" tone="red">
-            {t("salami.capes.selected")}
-          </DeliLabel>
-        ) : undefined
-      }
+      heading={t("salami.cosmetics.tab.capes")}
+      viewer={{ cape: shownImage, back }}
+      title={nameOf(shownSelection)}
+      badge={shownCape ? reviewBadge(shownCape) : undefined}
       details={
-        previewSelection?.startsWith(GALLERY_PREFIX) ? (
+        detail?.lockedHint ? (
+          <p>{detail.lockedHint}</p>
+        ) : fromGallery ? (
           <p>{t("salami.capes.gallery.preview_hint")}</p>
-        ) : previewCape && reviews !== undefined ? (
-          <p>{reviewOf(previewCape) ? reviewHint(reviewOf(previewCape)!) : t("salami.capes.review.unknown_hint")}</p>
+        ) : shownCape && reviews !== undefined ? (
+          <p>{reviewOf(shownCape) ? reviewHint(reviewOf(shownCape)!) : t("salami.capes.review.unknown_hint")}</p>
         ) : undefined
       }
       switcher={
-        previewImage ? (
+        shownImage ? (
           <div className="schnitt-switch">
             {(["cape", "elytra"] as const).map((item) => (
               <button key={item} type="button" aria-pressed={back === item} onClick={() => setBack(item)}>
@@ -540,40 +514,11 @@ export function SalamiCapesTab() {
           </div>
         ) : undefined
       }
+      actions={actions}
       icon="solar:hanger-2-bold"
     >
-      {detail && (
-        <CosmeticDetail
-          title={nameOf(detailSelection)}
-          badge={
-            detailWorn ? (
-              <DeliLabel size="sm" tone="red">
-                {t("salami.detail.equipped")}
-              </DeliLabel>
-            ) : undefined
-          }
-          viewer={{ cape: detailImage }}
-          actions={detailActions}
-          onClose={() => setDetail(null)}
-        >
-          {detail.lockedHint && <p className="mt-2 text-xs leading-relaxed text-white/70">🔒 {detail.lockedHint}</p>}
-          {detailSelection?.startsWith(GALLERY_PREFIX) && (
-            <p className="mt-2 text-xs leading-relaxed text-white/70">{t("salami.capes.gallery.preview_hint")}</p>
-          )}
-          {detailCape && reviews !== undefined && (
-            <div className="mt-2 flex flex-col items-start gap-1.5">
-              {reviewBadge(detailCape)}
-              <p className="text-xs leading-relaxed text-white/70">
-                {reviewOf(detailCape) ? reviewHint(reviewOf(detailCape)!) : t("salami.capes.review.unknown_hint")}
-              </p>
-            </div>
-          )}
-          <p className="mt-2 text-xs leading-relaxed text-white/55">{t("salami.capes.visibility")}</p>
-          <p className="mt-2 text-xs leading-relaxed text-white/55">{t("salami.detail.live_hint")}</p>
-        </CosmeticDetail>
-      )}
         <ShopHeading>{t("salami.capes.builtin")}</ShopHeading>
-        <ShopRail row={264}>
+        <ShopGrid>
           {card("none", null, null, t("salami.capes.none"))}
           {(overview?.builtin ?? []).map((name) =>
             capeLocked(rewards, name)
@@ -591,7 +536,7 @@ export function SalamiCapesTab() {
                 })
               : card(name, `${BUILTIN_PREFIX}${name}`, builtinCapeImage(name), t(`salami.capes.${name}`)),
           )}
-        </ShopRail>
+        </ShopGrid>
 
         <ShopHeading
           actions={
@@ -603,10 +548,10 @@ export function SalamiCapesTab() {
         >
           {t("salami.capes.own")}
         </ShopHeading>
-        <ShopRail row={overview && overview.capes.length > 0 ? 312 : 248}>
-          <HangingItem shape="cape" label={t("salami.capes.create")} onPick={() => void handleCreate()}>
+        <ShopGrid>
+          <ShopCard tall label={t("salami.capes.create")} onPick={() => void handleCreate()}>
             <Icon icon="solar:add-circle-bold" />
-          </HangingItem>
+          </ShopCard>
             {(overview?.capes ?? []).map((cape) =>
               card(cape.id, cape.id, cape.image, cape.name, {
                 onPick: () => pickOwn(cape),
@@ -619,7 +564,7 @@ export function SalamiCapesTab() {
                 ),
               }),
             )}
-        </ShopRail>
+        </ShopGrid>
         <details className="schnitt-shop-rules">
           <summary>{t("salami.capes.rules.title")}</summary>
           <p>{t("salami.capes.rules.intro")}</p>
@@ -647,7 +592,7 @@ export function SalamiCapesTab() {
           <EmptyState icon="solar:gallery-bold" message={t("salami.capes.gallery.empty")} compact fullHeight={false} />
         ) : (
           <>
-            <ShopRail row={288}>
+            <ShopGrid>
               {visibleGallery.map((entry) => {
                 const own = ownByShareId.get(entry.id);
                 const image = own?.image ?? galleryImages[entry.id];
@@ -697,7 +642,7 @@ export function SalamiCapesTab() {
                   },
                 );
               })}
-            </ShopRail>
+            </ShopGrid>
             {galleryList.length > galleryShown && (
               <div className="mt-3">
                 {actionButton(

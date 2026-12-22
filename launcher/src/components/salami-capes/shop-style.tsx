@@ -3,12 +3,7 @@ import { Icon } from "@iconify/react";
 import { useActiveSkinTexture } from "../../hooks/useActiveSkinTexture";
 import { CosmeticsViewer, type CosmeticsViewerProps } from "../../lib/skin3d/CosmeticsViewer";
 import { cn } from "../../lib/utils";
-
-/** Bildfeld in Dialogen: etwas dunkler als die Karte. */
-export const SHOP_WELL: React.CSSProperties = {
-  backgroundColor: "rgba(0, 0, 0, 0.28)",
-  borderRadius: "calc(var(--border-radius) * 0.8)",
-};
+import { HeadSlot } from "../../themes/looks/anschnitt/PageHead";
 
 /** Überschrift eines Abschnitts im Shop, rechts daneben kleine Knöpfe. */
 export function ShopHeading({ children, actions }: { children: React.ReactNode; actions?: React.ReactNode }) {
@@ -20,29 +15,21 @@ export function ShopHeading({ children, actions }: { children: React.ReactNode; 
   );
 }
 
-/**
- * Goldene Stange, an der die Ware hängt. Jede Reihe ist gleich hoch, deshalb zeichnet ein Verlauf im
- * Hintergrund unter jede Reihe ihre eigene Stange (`row` = Reihenhöhe in px).
- */
-export function ShopRail({ row, children }: { row: number; children: React.ReactNode }) {
-  return (
-    <div className="schnitt-rail" style={{ "--row": `${row}px` } as React.CSSProperties}>
-      {children}
-    </div>
-  );
+/** Raster der Karten. */
+export function ShopGrid({ children }: { children: React.ReactNode }) {
+  return <div className="schnitt-shop-grid">{children}</div>;
 }
 
-interface HangingItemProps {
+interface ShopCardProps {
   label: string;
   note?: string;
-  /** `cape` hängt als Tuch an zwei Klammern, `disc` als runde Scheibe an einer Schnur. */
-  shape: "cape" | "disc";
+  /** Bild hochkant (Capes) statt quadratisch. */
+  tall?: boolean;
   /** Trägt der Spieler gerade. */
   worn?: boolean;
+  /** Ausgewählt, steht rechts an der Figur. */
   active?: boolean;
   locked?: boolean;
-  badge?: React.ReactNode;
-  onHover?: (inside: boolean) => void;
   onPick: () => void;
   /** Bild der Ware. */
   children: React.ReactNode;
@@ -50,17 +37,17 @@ interface HangingItemProps {
   extra?: React.ReactNode;
 }
 
-/** Ein Stück Ware an der Stange; schwingt kurz, wenn die Maus darüber geht. */
-export function HangingItem({ label, note, shape, worn, active, locked, badge, onHover, onPick, children, extra }: HangingItemProps) {
+/** Eine Karte im Shop: Bild, Name, in der Ecke ein Haken (getragen) oder ein Schloss. */
+export function ShopCard({ label, note, tall, worn, active, locked, onPick, children, extra }: ShopCardProps) {
   return (
-    <div className="schnitt-ware group" data-shape={shape} onMouseEnter={() => onHover?.(true)} onMouseLeave={() => onHover?.(false)}>
-      <button type="button" onClick={onPick} onFocus={() => onHover?.(true)} onBlur={() => onHover?.(false)} aria-pressed={worn || active} title={label}>
-        <span className="schnitt-ware-hang">
-          <span className={cn("schnitt-ware-piece", locked && "is-locked")} data-worn={worn || undefined}>
-            {children}
-          </span>
-          {badge && <span className="schnitt-ware-badge">{badge}</span>}
-        </span>
+    <div className="schnitt-ware group" data-active={active || undefined} data-tall={tall || undefined}>
+      <button type="button" onClick={onPick} aria-pressed={active} title={label}>
+        <span className={cn("schnitt-ware-piece", locked && "is-locked")}>{children}</span>
+        {worn ? (
+          <Icon icon="solar:check-circle-bold" className="schnitt-ware-mark is-worn" />
+        ) : (
+          locked && <Icon icon="solar:lock-keyhole-bold" className="schnitt-ware-mark" />
+        )}
         <span className="schnitt-ware-name">{label}</span>
         {note && <span className="schnitt-ware-note">{note}</span>}
       </button>
@@ -69,24 +56,41 @@ export function HangingItem({ label, note, shape, worn, active, locked, badge, o
   );
 }
 
+export interface ShopAction {
+  label: string;
+  onClick: () => void;
+  /** Hauptknopf (Ausrüsten). */
+  primary?: boolean;
+  disabled?: boolean;
+}
+
 interface ShopRoomProps {
+  /** Name des Bereichs, steht oben neben „Shop“. */
+  heading: string;
+  /** Schalter oben rechts, z. B. „Alle / Meine“. */
+  tools?: React.ReactNode;
   /** Was die Figur gerade anprobiert. */
   viewer: Pick<CosmeticsViewerProps, "hat" | "belt" | "buddy" | "buddyPlace" | "emote" | "miniMe" | "cape" | "back">;
   title: string;
   badge?: React.ReactNode;
   details?: React.ReactNode;
-  /** Knöpfe über der Figur (Cape oder Elytra). */
+  actions?: ShopAction[];
+  /** Schalter unter dem Namen (Cape oder Elytra, Platz des Buddys). */
   switcher?: React.ReactNode;
   icon: string;
   children: React.ReactNode;
 }
 
-/** Der Laden: links die Stangen mit der Ware, rechts steht die eigene Figur vor der Scheibe und probiert an. */
-export function ShopRoom({ viewer, title, badge, details, switcher, icon, children }: ShopRoomProps) {
+/** Ein Bereich des Shops: in der Mitte die Karten zum Scrollen, rechts die eigene Figur mit dem Gewählten. */
+export function ShopRoom({ heading, tools, viewer, title, badge, details, actions, switcher, icon, children }: ShopRoomProps) {
   const skin = useActiveSkinTexture();
   return (
-    <div className="schnitt-shop">
-      <section className="schnitt-shop-rails custom-scrollbar">{children}</section>
+    <>
+      <HeadSlot>
+        <h2 className="schnitt-shop-title">{heading}</h2>
+        {tools}
+      </HeadSlot>
+      <section className="schnitt-shop-list custom-scrollbar">{children}</section>
       <aside className="schnitt-shop-fitting">
         <div className="schnitt-shop-figure">
           <CosmeticsViewer
@@ -108,8 +112,19 @@ export function ShopRoom({ viewer, title, badge, details, switcher, icon, childr
           </h3>
           {details}
           {switcher}
+          {actions?.map((action) => (
+            <button
+              key={action.label}
+              type="button"
+              className={cn("schnitt-pill schnitt-shop-action", action.primary && "schnitt-pill--lg")}
+              disabled={action.disabled}
+              onClick={action.onClick}
+            >
+              {action.label}
+            </button>
+          ))}
         </div>
       </aside>
-    </div>
+    </>
   );
 }
