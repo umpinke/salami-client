@@ -61,6 +61,8 @@ export interface CatalogHat {
   bob: number;
   /** So weit pendelt er (Grad). */
   sway: number;
+  /** Belohnung aus einem Bundle, ohne die man es nicht tragen darf; `null` = für alle. */
+  reward: string | null;
   parts: HatPart[];
 }
 
@@ -400,6 +402,13 @@ function parseParts(what: string, raw: unknown, count = newCount()): HatPart[] {
 }
 
 /** Hut oder Buddy (`kind` nur für die Meldung): dasselbe Format, beim Buddy zählt `anchor` nicht. */
+/** Nur mit dieser Belohnung aus einer Special Quest oder einem Bundle (wie im Cape-Server: catalog.mjs). */
+function parseReward(json: Record<string, unknown>, id: string): string | null {
+  if (json.reward === undefined) return null;
+  if (typeof json.reward !== "string" || !/^[a-z0-9_]{1,24}$/.test(json.reward)) throw new Invalid(`${id}: reward ungültig`);
+  return json.reward;
+}
+
 function parseHat(json: Record<string, unknown>, kind = "Hut"): CatalogHat {
   const id = parseId(json);
   if (id === "none") throw new Invalid(`id "none" ist vergeben (kein ${kind})`);
@@ -415,6 +424,7 @@ function parseHat(json: Record<string, unknown>, kind = "Hut"): CatalogHat {
     glow: json.glow === true,
     bob: json.bob === undefined ? 0 : number(json.bob, 0, 4, `${id}: bob`),
     sway: json.sway === undefined ? 0 : number(json.sway, 0, 45, `${id}: sway`),
+    reward: parseReward(json, id),
     parts: parseParts(id, json.parts, newCount(parseTextures(id, json.textures))),
   };
 }
@@ -428,6 +438,7 @@ function parseBelt(json: Record<string, unknown>): CatalogBelt {
     names: parseNames(json, id),
     scale: json.scale === undefined ? 1 : number(json.scale, 0.1, 3, `${id}: scale`),
     glow: json.glow === true,
+    reward: parseReward(json, id),
     parts: parseParts(id, json.parts, newCount(parseTextures(id, json.textures), true)),
   };
 }
@@ -556,13 +567,7 @@ function parseEmote(json: Record<string, unknown>): CatalogEmote {
   const thrown = json.throw === undefined ? null : parseThrow(id, json.throw);
   if (json.sounds !== undefined) checkSounds(id, json.sounds);
   const costume = json.costume === undefined ? null : parseCostume(id, json.costume);
-  // nur mit Belohnung aus einer Special Quest (wie im Cape-Server: emotes.mjs, und in Emote.java)
-  let reward: string | null = null;
-  if (json.reward !== undefined) {
-    if (typeof json.reward !== "string" || !/^[a-z0-9_]{1,24}$/.test(json.reward)) throw new Invalid(`${id}: reward ungültig`);
-    reward = json.reward;
-  }
-  return { id, names, duration, loop, iconTime, tracks, props, thrown, costume, reward };
+  return { id, names, duration, loop, iconTime, tracks, props, thrown, costume, reward: parseReward(json, id) };
 }
 
 /** Hüte aus einem Katalog (`{"hats": […]}`); wirft, wenn die Liste fehlt. */

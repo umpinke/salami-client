@@ -8,6 +8,7 @@ import beltCatalog from "../../../server/capes/belts.json";
 import buddyCatalog from "../../../server/capes/buddies.json";
 import emoteCatalog from "../../../server/capes/emotes.json";
 import hatCatalog from "../../../server/capes/hats.json";
+import { sampleBundleQuests, sampleBundles, sampleRewards } from "./sample-bundles";
 
 const now = new Date().toISOString();
 
@@ -220,7 +221,11 @@ const capeGalleryImages: Record<string, string> = {
   ["9".repeat(64)]: "/src-tauri/assets/salami_cape_template.png",
 };
 
-const previewClaimed = new Set<string>();
+// ?bundle=<Minuten> gespielt, &days=<Tage> läuft das erste Bundle schon, &claimed=<Quest,Quest> abgeholt
+const bundleParams = new URLSearchParams(location.search);
+const bundleMinutes = Number(bundleParams.get("bundle") ?? 135);
+const bundleDays = Number(bundleParams.get("days") ?? 5);
+const previewClaimed = new Set<string>((bundleParams.get("claimed") ?? "").split(",").filter(Boolean));
 /** Salami-App: gekoppelte Handys; beim dritten Abruf „koppelt“ sich ein zweites. */
 let appDevices = [
   { id: "d_galaxy", name: "Galaxy S24", pairedAt: "2026-11-05T18:12:00Z", lastSeen: now },
@@ -474,13 +479,14 @@ mockIPC((cmd, args) => {
             q("a-cape-ok", "achievement", 1, 0, 100, false, { title: "designer" }),
             q("a-hours10", "achievement", 10, 23, 100, true, { sticker: "pickaxe" }), q("a-hours50", "achievement", 50, 23, 250, false, { sticker: "trophy" }),
             q("a-streak7", "achievement", 7, 4, 100, false, { sticker: "rocket" }),
+            ...sampleBundleQuests(bundleMinutes, previewClaimed, bundleDays),
             q("x-xmas2026", "event", 600, 205, 300, false, { cosmetics: [{ type: "cape", id: "winter" }, { type: "emote", id: "merry_christmas" }] }),
           ],
         },
       };
     }
     case "salami_rewards":
-      return { rewards: new URLSearchParams(location.search).get("quest") === "claimed" ? ["xmas2026"] : [], capes: { winter: "xmas2026" } };
+      return { rewards: [...(new URLSearchParams(location.search).get("quest") === "claimed" ? ["xmas2026"] : []), ...sampleRewards(previewClaimed)], capes: { winter: "xmas2026" } };
     case "salami_worn":
       return { ...wornStore };
     case "salami_worn_set":
@@ -524,6 +530,7 @@ mockIPC((cmd, args) => {
       return new Promise((resolve) => setTimeout(() => resolve("reported"), 400));
     case "salami_cosmetics_catalog":
       // wie vom Cape-Server; zum Ansehen des Hinweises „Server nicht erreichbar“ hier einen Fehler werfen
+      if (a.kind === "bundles") return { bundles: sampleBundles(bundleDays) };
       return structuredClone(
         a.kind === "emotes" ? emoteCatalog : a.kind === "buddies" ? buddyCatalog : a.kind === "belts" ? beltCatalog : hatCatalog,
       );

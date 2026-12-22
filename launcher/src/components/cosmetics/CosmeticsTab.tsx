@@ -2,13 +2,15 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { HeadSlot } from "../../themes/looks/anschnitt/PageHead";
 import { SalamiCapesTab } from "../salami-capes/SalamiCapesTab";
+import { BundlesSection } from "./BundlesSection";
 import { BeltsSection, BuddiesSection, EmotesSection, HatsSection, MiniMeSection } from "./CosmeticsSections";
 import "../salami-capes/i18n";
 
-type CosmeticsSection = "capes" | "hats" | "belts" | "buddies" | "emotes" | "minime";
+type CosmeticsSection = "bundles" | "capes" | "hats" | "belts" | "buddies" | "emotes" | "minime";
 
-/** Bereiche der Shop-Seite, dieselben wie im Cosmetics-Menü des Spiels. */
+/** Bereiche der Shop-Seite: vorn die Bundles, dann dieselben wie im Cosmetics-Menü des Spiels. */
 const SECTIONS: { id: CosmeticsSection; labelKey: string }[] = [
+  { id: "bundles", labelKey: "salami.cosmetics.tab.bundles" },
   { id: "capes", labelKey: "salami.cosmetics.tab.capes" },
   { id: "hats", labelKey: "salami.cosmetics.tab.hats" },
   { id: "belts", labelKey: "salami.cosmetics.tab.belts" },
@@ -18,12 +20,17 @@ const SECTIONS: { id: CosmeticsSection; labelKey: string }[] = [
 ];
 
 /**
- * Shop (früher „Cosmetics“): Reiter oben, darunter der gewählte Bereich. Capes legt man hier an und
- * wählt sie aus; Hüte, Gürtel, Buddys, Emotes und Mini Me zeigt der Shop zum Ansehen – gewählt werden sie im Spiel.
+ * Shop: Reiter oben, darunter der gewählte Bereich. Vorn stehen die Bundles, in denen man sich Neues erspielt;
+ * gesperrte Teile in den anderen Bereichen führen dorthin.
  */
 export function CosmeticsTab() {
   const { t } = useTranslation();
-  const [section, setSection] = useState<CosmeticsSection>("capes");
+  const [section, setSection] = useState<CosmeticsSection>("bundles");
+  const [bundle, setBundle] = useState<string | null>(null);
+  const openBundle = (id: string) => {
+    setBundle(id);
+    setSection("bundles");
+  };
 
   return (
     <div className="h-full">
@@ -36,11 +43,12 @@ export function CosmeticsTab() {
           ))}
         </div>
       </HeadSlot>
+        {section === "bundles" && <BundlesSection selected={bundle} onSelect={setBundle} />}
         {section === "capes" && <SalamiCapesTab />}
-        {section === "hats" && <HatsSection />}
-        {section === "belts" && <BeltsSection />}
-        {section === "buddies" && <BuddiesSection />}
-        {section === "emotes" && <EmotesSection />}
+        {section === "hats" && <HatsSection onBundle={openBundle} />}
+        {section === "belts" && <BeltsSection onBundle={openBundle} />}
+        {section === "buddies" && <BuddiesSection onBundle={openBundle} />}
+        {section === "emotes" && <EmotesSection onBundle={openBundle} />}
         {section === "minime" && <MiniMeSection />}
     </div>
   );

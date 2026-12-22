@@ -561,9 +561,9 @@ export interface CosmeticsView {
    * `body`: die ganze Figur. `head`: Kopf und Schultern, für Hüte. `top`: Kopf mit Platz darüber, für
    * das, was auf ihm steht. `wide`: mit Platz neben der Figur. `tall`: mit Platz über dem Kopf, für
    * Requisiten, die hoch über die Figur ragen (das Schild bei „Frohe Weihnachten“). `hip`: die Hüfte,
-   * für Gürtel.
+   * für Gürtel. `set`: ganze Figur mit etwas Luft für hohe Hüte.
    */
-  focus: "body" | "head" | "top" | "wide" | "tall" | "hip";
+  focus: "body" | "head" | "top" | "wide" | "tall" | "hip" | "set";
   /** Näher heran als üblich (Cape am Rücken). */
   close?: boolean;
   /** Drehung um die Hochachse (Radiant): positiv holt die rechte Seite der Figur nach vorn, negativ die linke. */
@@ -585,6 +585,8 @@ export function viewOf(shown: {
 }): CosmeticsView {
   // Cape und Elytra sieht man von hinten: die Figur dreht den Rücken schräg zur Kamera
   if (shown.back) return { focus: shown.back === "elytra" ? "wide" : "body", rotation: Math.PI - 0.5, close: shown.back === "cape" };
+  // ein ganzes Set: Kopf und Hüfte müssen zusammen ins Bild
+  if (shown.hat && shown.belt) return { focus: "set", rotation: -0.45 };
   // Schulter-Hüte schweben links, das Mini Me sitzt rechts oder hängt an der linken Hand
   if (shown.hat) return { focus: "head", rotation: shown.hat.anchor === "shoulder" ? -0.5 : -0.35 };
   if (shown.belt) return beltView(shown.belt);
@@ -657,7 +659,7 @@ function reachesHigh(emote: CatalogEmote): boolean {
 /** Stellt Abstand, Höhe und Drehung der Figur ein. */
 export function frameFigure(viewer: SkinViewer, view: CosmeticsView): void {
   // die Kamera schaut auf die Mitte der Figur – für den Kopf rückt die Figur nach unten
-  viewer.playerWrapper.position.y = view.focus === "head" ? -13.5 : view.focus === "top" ? -16 : view.focus === "tall" ? -7 : view.focus === "hip" ? 4 : 0;
+  viewer.playerWrapper.position.y = view.focus === "head" ? -13.5 : view.focus === "top" ? -16 : view.focus === "tall" ? -7 : view.focus === "hip" ? 4 : view.focus === "set" ? -3 : 0;
   viewer.playerWrapper.rotation.set(TILT, view.rotation, 0);
-  viewer.zoom = view.close ? 0.95 : view.focus === "head" ? 1.35 : view.focus === "top" || view.focus === "hip" ? 1.1 : view.focus === "wide" ? 0.72 : view.focus === "tall" ? 0.6 : 0.8;
+  viewer.zoom = view.close ? 0.95 : view.focus === "head" ? 1.35 : view.focus === "top" || view.focus === "hip" ? 1.1 : view.focus === "wide" ? 0.72 : view.focus === "tall" ? 0.6 : view.focus === "set" ? 0.68 : 0.8;
 }

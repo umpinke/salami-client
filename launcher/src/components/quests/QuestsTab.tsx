@@ -19,7 +19,9 @@ import { SalamiAppService, errorText } from "../salami-app/salami-app-service";
 import { Button } from "../ui/buttons/Button";
 import { EmptyState } from "../ui/EmptyState";
 import { LoadingSpinner } from "../ui/LoadingSpinner";
+import { cosmeticName } from "../../services/salami-cosmetics-service";
 import { MiniSlice } from "../../themes/looks/anschnitt/MiniSlice";
+import { useBundleTexts } from "../cosmetics/shop-texts";
 import { SURFACE, kopfband } from "../ui/design-system";
 import "./i18n";
 
@@ -120,6 +122,7 @@ function Intro({ syncOn }: { syncOn: boolean }) {
 
 function Board({ state, paired }: { state: QuestState; paired: boolean }) {
   const { t, i18n } = useTranslation();
+  const bundleTexts = useBundleTexts();
   const setBoard = useQuestStore((s) => s.setBoard);
   const load = useQuestStore((s) => s.load);
   const { confirm, confirmDialog } = useConfirmDialog();
@@ -187,6 +190,12 @@ function Board({ state, paired }: { state: QuestState; paired: boolean }) {
     const hours = Math.max(1, Math.ceil((new Date(iso).getTime() - Date.now()) / 3_600_000));
     return hours < 48 ? t("salami.quests.resets_hours", { hours }) : t("salami.quests.resets_days", { days: Math.round(hours / 24) });
   };
+  /** Restzeit zum Spielen, danach bis wann man noch abholen kann. */
+  const bundleNote = ({ endsAt, claimUntil }: Quest) => {
+    const end = new Date(endsAt ?? 0).getTime();
+    if (Date.now() < end) return bundleTexts.left(end, Date.now());
+    return claimUntil ? t("salami.bundles.claim_until", { date: bundleTexts.day(new Date(claimUntil).getTime(), true) }) : "";
+  };
   const span = Math.max(1, state.nextLevelPoints - state.levelPoints);
   const cards = (quests: Quest[]) =>
     quests.map((q) => <QuestCard key={q.id} quest={q} paired={paired} busy={busy === q.id} locked={busy !== null} onClaim={() => void claim(q)} />);
@@ -227,6 +236,14 @@ function Board({ state, paired }: { state: QuestState; paired: boolean }) {
 
       <div className="schnitt-quest-lists custom-scrollbar">
         {of("event").length > 0 && <Section title={t("salami.quests.special")}>{cards(of("event"))}</Section>}
+        {[...new Set(of("bundle").map((q) => q.bundle?.id))].map((id) => {
+          const steps = of("bundle").filter((q) => q.bundle?.id === id);
+          return (
+            <Section key={id} title={cosmeticName({ id: id ?? "", names: steps[0].bundle?.names ?? {} }, i18n.language)} note={bundleNote(steps[0])}>
+              {cards(steps)}
+            </Section>
+          );
+        })}
         <Section title={t("salami.quests.daily")} note={resets(of("daily")[0]?.resetsAt)}>{cards(of("daily"))}</Section>
         <Section title={t("salami.quests.weekly")} note={resets(of("weekly")[0]?.resetsAt)}>{cards(of("weekly"))}</Section>
         <Section title={t("salami.quests.achievement")} note={achieved}>{cards(achievements)}</Section>
@@ -255,7 +272,7 @@ function QuestCard({ quest, paired, busy, locked, onClaim }: { quest: Quest; pai
   const blocked = !paired && !quest.done && needsPhone(quest);
 
   // Minuten als Stunden zeigen, wo das Ziel in Stunden gemeint ist (Woche, Special Quest)
-  const inHours = quest.id === "w-play5h" || quest.kind === "event";
+  const inHours = quest.id === "w-play5h" || quest.kind === "event" || quest.kind === "bundle";
   const clock = (m: number) => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`;
   const unit = inHours || quest.id.includes("hours") ? ` ${t("salami.quests.h")}` : quest.id.startsWith("d-play") ? ` ${t("salami.quests.min")}` : "";
   const shown = Math.min(quest.progress, quest.goal);
@@ -266,7 +283,7 @@ function QuestCard({ quest, paired, busy, locked, onClaim }: { quest: Quest; pai
   const extras = [
     quest.reward.title && t("salami.quests.reward_title", { title: t(`salami.quests.rank.${quest.reward.title}`, { defaultValue: quest.reward.title }) }),
     quest.reward.sticker && t("salami.quests.reward_sticker"),
-    ...(quest.reward.cosmetics ?? []).map((c) => t(`salami.quests.cosmetic.${c.type}.${c.id}`, { defaultValue: c.id })),
+    ...(quest.names ? [] : quest.reward.cosmetics ?? []).map((c) => t(`salami.quests.cosmetic.${c.type}.${c.id}`, { defaultValue: c.id })),
   ].filter(Boolean);
 
   return (
@@ -276,8 +293,8 @@ function QuestCard({ quest, paired, busy, locked, onClaim }: { quest: Quest; pai
         {quest.claimed && <Icon icon="solar:check-read-linear" />}
       </span>
       <div className="schnitt-quest-text">
-        <h3>{t(`salami.quests.${quest.id}.title`, { defaultValue: quest.id })}</h3>
-        <p>{t(`salami.quests.${quest.id}.desc`, { defaultValue: "" })}</p>
+        <h3>{quest.names ? cosmeticName({ id: quest.id, names: quest.names }, i18n.language) : t(`salami.quests.${quest.id}.title`, { defaultValue: quest.id })}</h3>
+        {!quest.names && <p>{t(`salami.quests.${quest.id}.desc`, { defaultValue: "" })}</p>}
         {extras.length > 0 && <p className="schnitt-quest-extra">{extras.join(", ")}</p>}
       </div>
       <span className="schnitt-quest-progress">{blocked ? t("salami.quests.needs_phone") : progress}</span>

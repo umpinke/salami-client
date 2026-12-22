@@ -14,6 +14,7 @@ import beltCatalog from "../../../server/capes/belts.json";
 import buddyCatalog from "../../../server/capes/buddies.json";
 import emoteCatalog from "../../../server/capes/emotes.json";
 import hatCatalog from "../../../server/capes/hats.json";
+import { sampleBundleQuests, sampleBundles, sampleRewards } from "./sample-bundles";
 // Nur die Versionsnummer, damit die Demo dieselbe Version zeigt wie der Launcher, aus dem sie gebaut ist
 import { version as launcherVersion } from "../../src-tauri/tauri.conf.json";
 
@@ -332,6 +333,7 @@ function demoQuestBoard() {
     q("a-cape-ok", "achievement", 1, 0, 100, { title: "designer" }),
     q("a-hours10", "achievement", 10, 23, 100, { sticker: "pickaxe" }), q("a-hours50", "achievement", 50, 23, 250, { sticker: "trophy" }),
     q("a-streak7", "achievement", 7, 4, 100, { sticker: "rocket" }),
+    ...sampleBundleQuests(135, demoQuestsClaimed),
     q("x-xmas2026", "event", 600, 205, 300, { cosmetics: [{ type: "cape", id: "winter" }, { type: "emote", id: "merry_christmas" }] }),
   ];
   const earned = quests.filter((x) => x.claimed && !["d-play5", "a-hours10"].includes(x.id)).reduce((sum, x) => sum + x.reward.points, 0);
@@ -399,6 +401,8 @@ mockIPC(
         return "reported";
       case "salami_cosmetics_catalog": {
         // live vom Cape-Server, sobald der Proxy der Website die Kataloge durchlässt – sonst der Stand vom Bauen
+        // Beispielstand statt der echten Zeiten: so gibt es auf der Website immer etwas zum Abholen
+        if (a.kind === "bundles") return { bundles: sampleBundles() };
         const catalogs = { hats: hatCatalog, belts: beltCatalog, buddies: buddyCatalog, emotes: emoteCatalog };
         const kind = Object.keys(catalogs).includes(String(a.kind)) ? (a.kind as keyof typeof catalogs) : "hats";
         try {
@@ -474,6 +478,8 @@ mockIPC(
         return { id: sampleAccount.id.replace(/-/g, ""), name: sampleAccount.username, properties: [] };
 
       // Quests: Beispielstand, Belohnungen lassen sich abholen (gilt bis zum Neuladen)
+      case "salami_rewards":
+        return { rewards: sampleRewards(demoQuestsClaimed), capes: { winter: "xmas2026" } };
       case "salami_quest_board":
       case "salami_quest_board_enable":
       case "salami_quest_board_claim": {

@@ -62,8 +62,8 @@ export const capeLocked = (rewards: Rewards | null, cape: string): boolean => {
   return needed !== undefined && !(rewards?.rewards ?? []).includes(needed);
 };
 
-/** Braucht das Emote eine Belohnung, die fehlt? */
-export const emoteLocked = (rewards: Rewards | null, reward: string | null): boolean =>
+/** Braucht das Cosmetic (Emote, Hut, Gürtel, Buddy) eine Belohnung, die fehlt? */
+export const rewardLocked = (rewards: Rewards | null, reward: string | null): boolean =>
   reward !== null && !(rewards?.rewards ?? []).includes(reward);
 
 /** Nach dem Abholen: Cape- und Emote-Seite neu laden. */
@@ -73,7 +73,7 @@ export const REWARDS_CHANGED = "salami-rewards-changed";
 
 export interface Quest {
   id: string;
-  kind: "daily" | "weekly" | "achievement" | "event" | string;
+  kind: "daily" | "weekly" | "achievement" | "event" | "bundle" | string;
   goal: number;
   progress: number;
   done: boolean;
@@ -82,6 +82,9 @@ export interface Quest {
   resetsAt?: string;
   endsAt?: string;
   claimUntil?: string;
+  /** Nur Bundles: zu welchem die Etappe gehört und wie ihr Teil heißt (Namen je Sprache). */
+  bundle?: { id: string; names: Record<string, string> };
+  names?: Record<string, string>;
 }
 
 export interface QuestState {

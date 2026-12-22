@@ -772,12 +772,12 @@ pub async fn adopt_gallery_cape(dir: &Path, id: &str, name: &str) -> Result<Cape
 }
 
 /// Kataloge des Cape-Servers, die der Shop zeigt (`/v1/<name>/catalog`).
-pub const COSMETIC_CATALOGS: [&str; 4] = ["hats", "belts", "buddies", "emotes"];
+pub const COSMETIC_CATALOGS: [&str; 5] = ["hats", "belts", "buddies", "emotes", "bundles"];
 /// Größer wird kein Katalog (der Server begrenzt Anzahl und Umfang der Einträge); auch `hats` mit Texturen
 /// bleibt mit rund 150 KB weit darunter.
 const MAX_CATALOG_BYTES: usize = 1024 * 1024;
 
-/// Katalog `hats`, `belts`, `buddies` oder `emotes`, so wie ihn der Cape-Server ausliefert
+/// Katalog `hats`, `belts`, `buddies`, `emotes` oder `bundles`, so wie ihn der Cape-Server ausliefert
 /// (`{"version": "…", "hats": […]}`). Die Einträge prüft das Frontend; ist der Server nicht
 /// erreichbar, zeigt es die Liste, die im Launcher steckt.
 pub async fn cosmetics_catalog(kind: &str) -> Result<serde_json::Value> {
@@ -959,7 +959,7 @@ mod tests {
 
     #[test]
     fn shop_asks_only_for_known_catalogs() {
-        assert_eq!(COSMETIC_CATALOGS, ["hats", "belts", "buddies", "emotes"]);
+        assert_eq!(COSMETIC_CATALOGS, ["hats", "belts", "buddies", "emotes", "bundles"]);
         // alles andere lehnt cosmetics_catalog ab, bevor es den Server fragt
         assert!(!COSMETIC_CATALOGS.contains(&"capes"));
         assert!(!COSMETIC_CATALOGS.contains(&"../admin"));
