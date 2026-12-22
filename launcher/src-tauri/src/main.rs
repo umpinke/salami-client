@@ -114,6 +114,11 @@ use commands::salami_friends_command::{
     salami_friends_reconnect, salami_friends_request, salami_friends_respond, salami_friends_send,
     salami_friends_send_file, salami_friends_set_enabled, salami_friends_state,
 };
+// Salami: Profile per Code teilen
+use commands::salami_shares_command::{
+    salami_share_contents, salami_share_create, salami_share_delete, salami_share_list, salami_share_open,
+    salami_share_update,
+};
 // Salami: Anrufe unter Freunden (docs/CALLS.md)
 use commands::salami_friends_command::{
     salami_friends_call_decline, salami_friends_call_mic, salami_friends_call_ticket,
@@ -825,6 +830,12 @@ async fn main() {
             salami_friends_call_decline,
             salami_friends_calls_capable,
             salami_friends_call_mic,
+            salami_share_contents,
+            salami_share_create,
+            salami_share_list,
+            salami_share_update,
+            salami_share_delete,
+            salami_share_open,
             salami_app_status,
             salami_app_pair_code,
             salami_app_devices,

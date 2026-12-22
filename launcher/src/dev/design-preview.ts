@@ -278,6 +278,34 @@ const friendsMessages: Record<string, ReturnType<typeof friendMessage>[]> = {
   ],
 };
 
+let shares = [
+  { code: "K7MP-4XQD", kind: "profile", name: "Survival", access: "friends", people: [] as { uuid: string; name: string }[], at: now, expires: new Date(Date.now() + 71 * 86_400_000).toISOString(), uses: 3 },
+  { code: "9RTC-HW2F", kind: "profile", name: "PVP", access: "people", people: [{ uuid: friendUuid(1), name: friendsList[0]?.name ?? "Alex" }], at: now, expires: new Date(Date.now() + 40 * 86_400_000).toISOString(), uses: 1 },
+];
+function sharesMock(cmd: string, a: Record<string, unknown>): unknown {
+  const people = () => ((a.people as string[]) ?? []).map((name, i) => ({ uuid: friendUuid(i + 1), name }));
+  switch (cmd) {
+    case "salami_share_contents":
+      return { modCount: 24, skipped: ["mein-mod.jar"] };
+    case "salami_share_list":
+      return { shares: structuredClone(shares), max: 20 };
+    case "salami_share_create": {
+      const share = { code: "PQ4X-7NBK", kind: "profile", name: "PVP", access: a.access as string, people: people(), at: now, expires: new Date(Date.now() + 90 * 86_400_000).toISOString(), uses: 0 };
+      shares = [share, ...shares];
+      return share;
+    }
+    case "salami_share_update":
+      shares = shares.map((s) => (s.code === a.code ? { ...s, access: a.access as string, people: people() } : s));
+      return shares.find((s) => s.code === a.code);
+    case "salami_share_delete":
+      shares = shares.filter((s) => s.code !== a.code);
+      return { ok: true };
+    case "salami_share_open":
+      throw { message: "Diesen Code können nur Freunde von Salamander benutzen" };
+  }
+  return undefined;
+}
+
 function friendsMock(cmd: string, a: Record<string, unknown>): unknown {
   switch (cmd) {
     case "salami_friends_state":
@@ -364,7 +392,7 @@ const sampleMods = [
 mockWindows("main");
 mockIPC((cmd, args) => {
   const a = (args ?? {}) as Record<string, unknown>;
-  const friendsResult = friendsMock(cmd, a);
+  const friendsResult = friendsMock(cmd, a) ?? sharesMock(cmd, a);
   if (friendsResult !== undefined) return friendsResult;
   switch (cmd) {
     case "salami_app_status":

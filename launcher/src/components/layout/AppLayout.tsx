@@ -2,6 +2,7 @@
 
 import { selectFriendsBadge, useFriendsStore } from "../../features/friends/friends-store";
 import "../../features/friends/i18n";
+import "../../features/shares/i18n";
 import { selectReadyQuests, useQuestStore } from "../../store/quest-store";
 import { useMinecraftAuthStore } from "../../store/minecraft-auth-store";
 import "../quests/i18n";

@@ -7,7 +7,7 @@ import { useThemeStore } from "../../store/useThemeStore";
 import { FK_CARD_CLASS, fkCardStyle, fkPrimaryStyle } from "./v3/shared/feinkost";
 import { SALAMI_COLORS } from "../../themes/salami/salami-theme";
 
-export type ProfileSource = "blank" | "modpack" | "file" | "launcher";
+export type ProfileSource = "blank" | "code" | "modpack" | "file" | "launcher";
 
 interface ProfileSourceChooserProps {
   onChoose: (source: ProfileSource) => void;
@@ -15,6 +15,7 @@ interface ProfileSourceChooserProps {
 }
 
 const IMPORT_SOURCES: { id: Exclude<ProfileSource, "blank">; icon: string }[] = [
+  { id: "code", icon: "solar:key-bold" },
   { id: "modpack", icon: "solar:box-bold" },
   { id: "file", icon: "solar:file-bold" },
   { id: "launcher", icon: "solar:layers-bold" },

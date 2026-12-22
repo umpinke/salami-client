@@ -18,6 +18,7 @@ pub mod salami_app;
 pub mod salami_capes;
 pub mod salami_friends;
 pub mod salami_packs;
+pub mod salami_shares;
 pub mod unified_mod;
 
 pub use norisk_packs::*;

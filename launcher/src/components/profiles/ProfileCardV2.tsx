@@ -15,6 +15,7 @@ import { useProfileDuplicateStore } from "../../store/profile-duplicate-store";
 import { useThemeStore } from "../../store/useThemeStore";
 import { useGlobalModal } from "../../hooks/useGlobalModal";
 import { ExportProfileModal } from "./ExportProfileModal";
+import { ShareProfileModal } from "../../features/shares/ShareProfileModal";
 import { useProfileLaunch } from "../../hooks/useProfileLaunch.tsx";
 import { Tooltip } from "../ui/Tooltip";
 import { useProfileStore } from "../../store/profile-store";
@@ -133,6 +134,15 @@ export function ProfileCardV2({
       onClick: (profile) => {
         console.log("Duplicate Profile clicked for:", profile.name);
         openDuplicateModal(profile);
+      },
+    },
+    {
+      id: "share",
+      label: t('salami.shares.menu'),
+      icon: "solar:share-bold",
+      onClick: (profile) => {
+        const id = `share-profile-${profile.id}`;
+        showModal(id, <ShareProfileModal profile={profile} onClose={() => hideModal(id)} />);
       },
     },
     {

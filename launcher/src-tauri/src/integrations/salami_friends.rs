@@ -197,7 +197,7 @@ async fn token(renew: bool) -> Result<String> {
 }
 
 /// Angemeldete Anfrage. Ist das Token abgelaufen (401), meldet sich der Launcher einmal neu an.
-async fn call(method: Method, path: &str, query: &[(&str, &str)], body: Option<Value>) -> Result<Value> {
+pub(crate) async fn call(method: Method, path: &str, query: &[(&str, &str)], body: Option<Value>) -> Result<Value> {
     let base = base_url()?;
     for attempt in 0..2 {
         let token = token(attempt == 1).await?;

@@ -53,6 +53,7 @@ import { useResolvedLoaderVersion } from "../../../hooks/useResolvedLoaderVersio
 import { Button } from "../../ui/buttons/Button";
 import { ProfileIconV2 } from "../ProfileIconV2";
 import { ExportProfileModal } from "../ExportProfileModal";
+import { ShareProfileModal } from "../../../features/shares/ShareProfileModal";
 import { ModpackVersionsModal } from "../../modals/ModpackVersionsModal";
 import { ConfirmDeleteDialog } from "../../modals/ConfirmDeleteDialog";
 import { SettingsContextMenu, type ContextMenuItem } from "../../ui/SettingsContextMenu";
@@ -295,6 +296,15 @@ export function ProfileDetailViewV3({
       label: t('profiles.duplicate'),
       icon: "solar:copy-bold",
       onClick: () => handleDuplicateProfile(),
+    },
+    {
+      id: "share",
+      label: t('salami.shares.menu'),
+      icon: "solar:share-bold",
+      onClick: () => {
+        const id = `share-profile-${currentProfile.id}`;
+        showModal(id, <ShareProfileModal profile={currentProfile} onClose={() => hideModal(id)} />);
+      },
     },
     {
       id: "export",

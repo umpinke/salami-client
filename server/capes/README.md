@@ -70,7 +70,7 @@ Freunde können sich anrufen – im Spiel und im Launcher. Die „Kamera“ übe
 
 ## Profile teilen
 
-Spieler können ein Profil per Code weitergeben: ein Launcher-Profil (Minecraft-Version, Loader, Liste der Mods) oder ein Einstellungs-Profil aus dem Mod-Menü. Der Code steckt in `shares.mjs`. Angemeldet wird mit dem Token von „Freunde und Chat“ (`Authorization: Bearer …`), eingeschaltet haben muss man die Freunde dafür nicht.
+Spieler können ein Profil per Code weitergeben: ein Launcher-Profil (Minecraft-Version, Loader, Liste der Mods) oder ein Einstellungs-Profil aus dem Mod-Menü (der Server kann das schon, im Mod-Menü fehlt der Knopf noch). Der Code steckt in `shares.mjs`. Angemeldet wird mit dem Token von „Freunde und Chat“ (`Authorization: Bearer …`), eingeschaltet haben muss man die Freunde dafür nicht.
 
 | Anfrage | Was |
 |---|---|

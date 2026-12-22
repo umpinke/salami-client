@@ -57,7 +57,7 @@ export function ProfileWizardV2Modal() {
     await requestImport(selected);
   };
 
-  const handleSource = (source: Exclude<ProfileSource, "blank" | "launcher">) => {
+  const handleSource = (source: Exclude<ProfileSource, "blank" | "code" | "launcher">) => {
     switch (source) {
       case "file":
         void importFromFile().catch(() => toast.error(t("profiles.errors.file_path_failed")));
