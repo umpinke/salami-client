@@ -40,6 +40,12 @@ So ist die Szene (``hats.blend``) aufgebaut:
   in ``emotes.json`` ein – dort muss der Platz schon stehen (alles außer ``parts`` schreibt man von Hand,
   Format in ``server/capes/emotes.mjs``).
 
+- Gürtel (``anchor = belt``, ``belts.json``) baut man um die Hüfte der Figur: der Körper reicht von z −12
+  (Hüfte) bis 0. Ein Empty der obersten Ebene mit der Eigenschaft ``swing`` ([x, y, z] in Grad, Achsen des
+  Spiels) schwingt beim Gehen um seinen Drehpunkt.
+- Texturen stehen als Eigenschaft ``textures`` (JSON) an der Sammlung, welche ein Würfel trägt als Eigenschaft
+  ``texture`` (JSON) am Würfel. Format: ``scripts/cosmetics/FORMAT.md``, gebaut mit ``scripts/cosmetics/werkstatt.py``.
+
 Grenzen wie im Spiel: 64 Würfel und 32 Teile je Hut, Maße bis 32 Pixel, 64 Hüte insgesamt.
 """
 
@@ -314,35 +320,49 @@ def _color_of(obj):
     return color
 
 
+def _look_of(obj):
+    """Farbe und Textur eines Würfels (gleiche Würfel landen in einem Teil)."""
+    return _color_of(obj), obj.get("texture", "")
+
+
+def _painted(part, look):
+    part["color"] = look[0]
+    if look[1]:
+        part["texture"] = json.loads(look[1])
+    return part
+
+
 def _parts(children, offset):
-    """Teile aus den Objekten einer Ebene: Würfel nach Farbe gesammelt, Drehpunkte als eigene Teile."""
+    """Teile aus den Objekten einer Ebene: Würfel nach Farbe (und Textur) gesammelt, Drehpunkte als eigene Teile."""
     by_color = {}
     parts = []
     turned = []
     for obj in sorted(children, key=lambda o: o.name):
         if obj.type == "MESH" and not _is_turned(obj):
-            by_color.setdefault(_color_of(obj), []).append(_local_box(obj, obj.matrix_basis.translation + offset))
+            by_color.setdefault(_look_of(obj), []).append(_local_box(obj, obj.matrix_basis.translation + offset))
         elif obj.type in {"MESH", "EMPTY"}:
             turned.append(obj)
-    for color, boxes in by_color.items():
-        parts.append({"color": color, "boxes": boxes})
+    for look, boxes in by_color.items():
+        parts.append({**_painted({}, look), "boxes": boxes})
     for obj in turned:
         part = {}
         if obj.get("follow"):
             if obj["follow"] not in FOLLOW:
                 raise ValueError(f"{obj.name}: follow muss eines von {', '.join(FOLLOW)} sein")
             part["follow"] = obj["follow"]
+        if obj.get("swing"):
+            part["swing"] = [_number(v) for v in obj["swing"]]
         part["at"] = _game_point(obj.matrix_basis.translation + offset)
         rotation = _game_rotation(obj.matrix_basis.to_euler("XYZ"))
         if any(rotation):
             part["rot"] = rotation
         if obj.type == "MESH":
             # gedrehter Würfel ohne Drehpunkt: dreht sich um seine Mitte
-            part["color"] = _color_of(obj)
+            _painted(part, _look_of(obj))
             part["boxes"] = [_local_box(obj, Vector((0, 0, 0)))]
         else:
             inner = _parts(obj.children, Vector((0, 0, 0)))
-            plain = [p for p in inner if set(p) == {"color", "boxes"}]
+            plain = [p for p in inner if set(p) <= {"color", "texture", "boxes"}]
             if len(plain) == 1:
                 # nur eine Farbe direkt am Drehpunkt: die Würfel gehören dem Drehpunkt selbst
                 part.update(plain[0])
@@ -374,8 +394,8 @@ def export_hat(coll):
     if not names.get("en_us"):
         raise ValueError(f"{coll.name}: names braucht mindestens en_us")
     anchor = coll.get("anchor", "head")
-    if anchor not in ("head", "shoulder"):
-        raise ValueError(f"{coll.name}: anchor muss head oder shoulder sein")
+    if anchor not in ("head", "shoulder", "belt"):
+        raise ValueError(f"{coll.name}: anchor muss head, shoulder oder belt sein")
     entry = {"id": hat_id, "names": names}
     if anchor == "shoulder":
         entry["anchor"] = "shoulder"
@@ -386,6 +406,8 @@ def export_hat(coll):
     for key in ("bob", "sway"):
         if coll.get(key):
             entry[key] = _number(coll[key])
+    if coll.get("textures"):
+        entry["textures"] = json.loads(coll["textures"])
     count = {"parts": 0, "boxes": 0}
     offset = -SHOULDER_ANCHOR if anchor == "shoulder" else Vector((0, 0, 0))
     try:
@@ -418,7 +440,14 @@ def export_emote_model(coll):
 
 def export_hats():
     """Alle Hüte der Szene, in der Reihenfolge ihrer Namen."""
-    return [export_hat(c) for c in sorted(bpy.data.collections, key=lambda c: c.name) if c.name.startswith(PREFIX)]
+    hats = [c for c in bpy.data.collections if c.name.startswith(PREFIX) and c.get("anchor", "head") != "belt"]
+    return [export_hat(c) for c in sorted(hats, key=lambda c: c.name)]
+
+
+def export_belts():
+    """Alle Gürtel der Szene (``anchor = belt``) als Einträge für belts.json."""
+    belts = [c for c in bpy.data.collections if c.name.startswith(PREFIX) and c.get("anchor") == "belt"]
+    return [export_hat(c) for c in sorted(belts, key=lambda c: c.name)]
 
 
 def export_buddies():
@@ -452,7 +481,7 @@ def _format_part(part, indent):
     if set(part) <= {"color", "boxes"} and len(one_line) <= 150:
         return one_line
     lines = [pad + "{"]
-    keys = [k for k in ("follow", "at", "rot", "color", "boxes", "parts") if k in part]
+    keys = [k for k in ("follow", "swing", "at", "rot", "color", "texture", "boxes", "parts") if k in part]
     for i, key in enumerate(keys):
         comma = "," if i < len(keys) - 1 else ""
         if key == "parts":
@@ -471,6 +500,14 @@ def format_hat(entry, indent=4):
     for key in ("id", "names", "anchor", "scale", "glow", "bob", "sway"):
         if key in entry:
             lines.append(f"{pad}  {json.dumps(key)}: {_inline(entry[key])},")
+    if entry.get("textures"):
+        lines.append(f'{pad}  "textures": {{')
+        for i, (name, tex) in enumerate(entry["textures"].items()):
+            rows = ",\n".join(f"{pad}        {json.dumps(row)}" for row in tex["rows"])
+            rest = "".join(f", {json.dumps(k)}: {_inline(tex[k])}" for k in ("texel", "fit") if k in tex)
+            comma = "," if i < len(entry["textures"]) - 1 else ""
+            lines.append(f'{pad}    {json.dumps(name)}: {{ "palette": {_inline(tex["palette"])}{rest}, "rows": [\n{rows}\n{pad}    ] }}{comma}')
+        lines.append(f"{pad}  }},")
     parts = ",\n".join(_format_part(p, indent + 4) for p in entry["parts"])
     lines.append(f'{pad}  "parts": [\n{parts}\n{pad}  ]')
     lines.append(pad + "}")
@@ -537,6 +574,11 @@ def write_hats_json(path, only=None):
 def write_buddies_json(path, only=None):
     """Schreibt die Buddys der Szene nach ``path`` (server/capes/buddies.json), sonst wie ``write_hats_json``."""
     return _write_catalog(path, "buddies", export_buddies(), only, 64)
+
+
+def write_belts_json(path, only=None):
+    """Schreibt die Gürtel der Szene nach ``path`` (server/capes/belts.json), sonst wie ``write_hats_json``."""
+    return _write_catalog(path, "belts", export_belts(), only, 64)
 
 
 # ------------------------------------------------------------------ Emote-Modelle in emotes.json
