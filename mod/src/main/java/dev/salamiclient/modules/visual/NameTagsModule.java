@@ -39,7 +39,7 @@ import java.util.Map;
  * Hintergrund, eigener Name in der Third-Person-Ansicht und Leben/Rüstung hinter dem Namen
  * (mit den Herz- und Rüstungs-Symbolen aus dem Spiel). Nur Anzeige, nur bei dir.
  *
- * <p>Über dem Namen anderer Spieler zusätzlich eine Zeile mit Item-Symbolen: Haupthand, Rüstung,
+ * <p>Auf Wunsch (ab Werk aus) über dem Namen anderer Spieler zusätzlich eine Zeile mit Item-Symbolen: Haupthand, Rüstung,
  * Nebenhand (leere Plätze fallen weg). Sie wird im HUD gezeichnet, genau so groß und an derselben
  * Stelle wie das Namensschild – und nur, wenn Minecraft das Namensschild in diesem Frame auch zeigt
  * (Teams, Unsichtbarkeit, F1 und Reichweite gelten also wie für den Namen).
@@ -71,8 +71,12 @@ public final class NameTagsModule extends Module {
 
 	private final BoolSetting showOwn = add(new BoolSetting("show_own", true));
 	private final BoolSetting health = add(new BoolSetting("show_health", true));
-	private final BoolSetting armor = add(new BoolSetting("show_armor", true));
-	private final BoolSetting items = add(new BoolSetting("show_items", true));
+	/**
+	 * Was andere anhaben, ist ab Werk aus (Wunsch von Leo). Früher hießen die beiden {@code show_armor} und
+	 * {@code show_items} und waren an – neue Namen, damit das gespeicherte „an“ nicht weiter gilt.
+	 */
+	private final BoolSetting armor = add(new BoolSetting("armor_points", false));
+	private final BoolSetting items = add(new BoolSetting("item_row", false));
 	private final BoolSetting durability = add(new BoolSetting("durability", true));
 	private final BoolSetting mobs = add(new BoolSetting("mobs", false));
 	private final NumberSetting range = add(new NumberSetting("range", 64, 8, 64, 4));

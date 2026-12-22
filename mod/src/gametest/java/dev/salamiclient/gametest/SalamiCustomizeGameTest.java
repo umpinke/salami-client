@@ -444,9 +444,15 @@ public final class SalamiCustomizeGameTest implements FabricClientGameTest {
 			Zombie zombie = c.level.getEntitiesOfClass(Zombie.class, area).stream().findFirst().orElseThrow();
 			return NameTagsModule.decorate(Component.literal("Testzombie"), zombie).getString();
 		});
-		// Zombies haben von Natur aus 2 Rüstungspunkte; in der Sonne verlieren sie Leben
-		check(zombieTag.startsWith("Testzombie") && zombieTag.matches(".*heart.* \\d+\\.\\d.*armor.* 2"),
-			"zombie name tag without health/armor: " + zombieTag);
+		// was andere anhaben, ist ab Werk aus: nur das Leben (in der Sonne verlieren Zombies welches)
+		check(zombieTag.matches("Testzombie .*heart.* \\d+\\.\\d"), "zombie name tag without health or with armor: " + zombieTag);
+		context.runOnClient(c -> set(tags, "armor_points", true));
+		String armoredTag = context.computeOnClient(c -> {
+			Zombie zombie = c.level.getEntitiesOfClass(Zombie.class, area).stream().findFirst().orElseThrow();
+			return NameTagsModule.decorate(Component.literal("Testzombie"), zombie).getString();
+		});
+		// Zombies haben von Natur aus 2 Rüstungspunkte
+		check(armoredTag.matches(".*heart.* \\d+\\.\\d.*armor.* 2"), "zombie name tag without armor although switched on: " + armoredTag);
 		String ownTag = context.computeOnClient(c -> NameTagsModule.decorate(Component.literal("Player0"), c.player).getString());
 		check(ownTag.contains(" 8"), "own name tag without armor: " + ownTag);
 		context.runOnClient(c -> {
@@ -461,7 +467,7 @@ public final class SalamiCustomizeGameTest implements FabricClientGameTest {
 
 		context.runOnClient(c -> {
 			c.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
-			for (String id : List.of("mobs", "scale", "distance_scale")) {
+			for (String id : List.of("mobs", "scale", "distance_scale", "armor_points")) {
 				setting(tags, id).resetAll();
 			}
 			modules.setEnabled(tags, false);
@@ -497,6 +503,11 @@ public final class SalamiCustomizeGameTest implements FabricClientGameTest {
 		context.runOnClient(c -> {
 			modules.setEnabled(tags, true);
 		});
+		// ab Werk steht nichts über den Namen, was andere anhaben
+		check(setting(tags, "durability").isHidden(), "NameTags: items of others are shown by default");
+		context.waitTicks(5);
+		context.takeScreenshot("salami-64a-nametag-default");
+		context.runOnClient(c -> set(tags, "item_row", true));
 		check(!setting(tags, "durability").isHidden(), "NameTags: durability hidden while items are on");
 		context.waitTicks(5);
 
@@ -522,6 +533,7 @@ public final class SalamiCustomizeGameTest implements FabricClientGameTest {
 		context.takeScreenshot("salami-64-nametag-items");
 
 		context.runOnClient(c -> {
+			setting(tags, "item_row").resetAll();
 			for (RemotePlayer fake : fakes) {
 				c.level.removeEntity(fake.getId(), Entity.RemovalReason.DISCARDED);
 			}

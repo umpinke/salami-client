@@ -80,7 +80,7 @@ Jedes Modul hat zusätzlich `keybind` (An/Aus-Taste). Schreibweise: `id` (Art, S
 | Block Outline | `color` (#B23A3A), `theme_color` (an), `width` (2,5 · 1–6) |
 | Hitbox | `color`, `eye_line` (an), `eye_color`, `look_line` (an), `look_color` |
 | Hit Color | `color` (#B23A3A), `opacity` (0,7 · 0,1–1) |
-| Namensschilder (`nametags`) | `show_own`, `show_health`, `show_armor`, `show_items`, `durability` (an), `mobs` (aus), `range` (64 · 8–64), `scale` (1,0 · 0,5–3), `distance_scale` (aus), `background` (0,25 · 0–1) |
+| Namensschilder (`nametags`) | `show_own`, `show_health`, `durability` (an), `armor_points`, `item_row`, `mobs` (aus), `range` (64 · 8–64), `scale` (1,0 · 0,5–3), `distance_scale` (aus), `background` (0,25 · 0–1) |
 | Lebensanzeige (`health_indicators`) | `mobs` (aus), `hearts` (an) |
 | Zoom | `zoom_key` (C), `strength` (4 · 1,5–10), `scroll`, `smooth_camera`, `animation` (an) |
 | Free Look | `look_key` (Alt links), `toggle` (aus), `invert_pitch` (aus) |
