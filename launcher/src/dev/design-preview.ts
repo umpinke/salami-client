@@ -8,6 +8,7 @@ import beltCatalog from "../../../server/capes/belts.json";
 import buddyCatalog from "../../../server/capes/buddies.json";
 import emoteCatalog from "../../../server/capes/emotes.json";
 import hatCatalog from "../../../server/capes/hats.json";
+import wingsCatalog from "../../../server/capes/wings.json";
 import { sampleBundleQuests, sampleBundles, sampleRewards } from "./sample-bundles";
 
 const now = new Date().toISOString();
@@ -189,7 +190,7 @@ const logProcess = {
 
 /** Cape-Speicher im Speicher (statt salami_capes/ im Launcher-Ordner). */
 /** Getragene Cosmetics der Vorschau (wie `cosmetics.json` des Launchers). */
-const wornStore: Record<"hat" | "belt" | "buddy" | "place", string> = { hat: "", belt: "", buddy: "", place: "shoulder" };
+const wornStore: Record<"hat" | "belt" | "wings" | "buddy" | "place", string> = { hat: "", belt: "", wings: "", buddy: "", place: "shoulder" };
 const capeStore = {
   selected: "builtin:salami" as string | null,
   builtin: ["salami", "aurora", "magma", "galaxy", "neon", "prism", "sakura", "storm", "dragon", "winter", "pepperoni", "board"],
@@ -490,7 +491,7 @@ mockIPC((cmd, args) => {
     case "salami_worn":
       return { ...wornStore };
     case "salami_worn_set":
-      for (const key of ["hat", "belt", "buddy", "place"] as const) {
+      for (const key of ["hat", "belt", "wings", "buddy", "place"] as const) {
         if (typeof a[key] === "string") wornStore[key] = a[key] as string;
       }
       return { ...wornStore };
@@ -532,7 +533,7 @@ mockIPC((cmd, args) => {
       // wie vom Cape-Server; zum Ansehen des Hinweises „Server nicht erreichbar“ hier einen Fehler werfen
       if (a.kind === "bundles") return { bundles: sampleBundles(bundleDays) };
       return structuredClone(
-        a.kind === "emotes" ? emoteCatalog : a.kind === "buddies" ? buddyCatalog : a.kind === "belts" ? beltCatalog : hatCatalog,
+        a.kind === "emotes" ? emoteCatalog : a.kind === "buddies" ? buddyCatalog : a.kind === "belts" ? beltCatalog : a.kind === "wings" ? wingsCatalog : hatCatalog,
       );
     case "salami_capes_download_template":
       return "C:\\Users\\Du\\Downloads\\salami_cape_vorlage.png";

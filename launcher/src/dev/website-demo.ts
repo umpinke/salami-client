@@ -14,6 +14,7 @@ import beltCatalog from "../../../server/capes/belts.json";
 import buddyCatalog from "../../../server/capes/buddies.json";
 import emoteCatalog from "../../../server/capes/emotes.json";
 import hatCatalog from "../../../server/capes/hats.json";
+import wingsCatalog from "../../../server/capes/wings.json";
 import { sampleBundleQuests, sampleBundles, sampleRewards } from "./sample-bundles";
 // Nur die Versionsnummer, damit die Demo dieselbe Version zeigt wie der Launcher, aus dem sie gebaut ist
 import { version as launcherVersion } from "../../src-tauri/tauri.conf.json";
@@ -403,7 +404,7 @@ mockIPC(
         // live vom Cape-Server, sobald der Proxy der Website die Kataloge durchlässt – sonst der Stand vom Bauen
         // Beispielstand statt der echten Zeiten: so gibt es auf der Website immer etwas zum Abholen
         if (a.kind === "bundles") return { bundles: sampleBundles() };
-        const catalogs = { hats: hatCatalog, belts: beltCatalog, buddies: buddyCatalog, emotes: emoteCatalog };
+        const catalogs = { hats: hatCatalog, belts: beltCatalog, wings: wingsCatalog, buddies: buddyCatalog, emotes: emoteCatalog };
         const kind = Object.keys(catalogs).includes(String(a.kind)) ? (a.kind as keyof typeof catalogs) : "hats";
         try {
           const r = await fetch(`${CAPES_API}/v1/${kind}/catalog`);

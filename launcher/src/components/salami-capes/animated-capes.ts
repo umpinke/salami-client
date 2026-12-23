@@ -26,8 +26,7 @@ export interface FrameSheet {
 /** Ausschnitt des Layouts, den ein Frame von `sheet` zeigt (in Einheiten). */
 export const SHEET_UNITS = { width: 46, height: 22 } as const;
 
-/** `sheetScale`/`faceScale`: Motive mit feinen Details liegen schärfer vor als die anderen. */
-const capes: Record<string, { frames: number; frameMs: number; sheetScale?: number; faceScale?: number }> = info.capes;
+const capes: Record<string, { frames: number; frameMs: number }> = info.capes;
 
 /** Animation zu einem Bild der mitgelieferten Capes (`/capes/<name>.png`), sonst `null`. */
 export function capeAnimation(src: string): CapeAnimation | null {
@@ -37,8 +36,8 @@ export function capeAnimation(src: string): CapeAnimation | null {
   return {
     frames: cape.frames,
     frameMs: cape.frameMs,
-    sheet: { url: `/capes/${name}.frames.webp`, ...info.sheet, scale: cape.sheetScale ?? info.sheet.scale },
-    face: { url: `/capes/${name}.face.webp`, ...info.face, scale: cape.faceScale ?? info.face.scale },
+    sheet: { url: `/capes/${name}.frames.webp`, ...info.sheet },
+    face: { url: `/capes/${name}.face.webp`, ...info.face },
   };
 }
 

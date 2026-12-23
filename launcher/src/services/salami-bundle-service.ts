@@ -1,11 +1,11 @@
 /**
- * Bundles: Sets aus Cosmetics, die man sich nur eine Zeit lang erspielen kann. Welche es gibt, steht auf dem
+ * Bundles: Sets aus Cosmetics, die man sich erspielt – die meisten nur eine Zeit lang, manche immer (`always`). Welche es gibt, steht auf dem
  * Cape-Server (server/capes/bundles.json, Format in bundles.mjs). Die Spielzeit zählt der Server der Salami-App:
  * Jede Etappe ist dort eine Quest (`quest`), abgeholt wird sie mit `claimQuest`.
  */
 import { invoke } from "@tauri-apps/api/core";
 
-export type BundleItemType = "hat" | "belt" | "buddy" | "emote";
+export type BundleItemType = "hat" | "belt" | "wings" | "buddy" | "emote";
 
 export interface BundleItem {
   type: BundleItemType;
@@ -28,22 +28,31 @@ export interface Bundle {
   startsAt: number;
   endsAt: number;
   claimEndsAt: number;
+  /** Bleibt für immer; die Endzeiten stehen dann nur zum Schein weit in der Zukunft. */
+  always: boolean;
   /** Etappen, die kürzeste zuerst. */
   items: BundleItem[];
 }
 
-/** `soon` kommt noch · `running` Spielzeit zählt · `claim` nur noch abholen · `over` vorbei. */
+/** `soon` kommt noch · `running` Spielzeit zählt (Dauer-Bundles immer) · `claim` nur noch abholen · `over` vorbei. */
 export type BundlePhase = "soon" | "running" | "claim" | "over";
 
 export function bundlePhase(bundle: Bundle, now = Date.now()): BundlePhase {
+  if (bundle.always) return "running";
   if (now < bundle.startsAt) return "soon";
   if (now < bundle.endsAt) return "running";
   return now < bundle.claimEndsAt ? "claim" : "over";
 }
 
+/** Reihenfolge im Shop: was gerade läuft, was man noch abholen kann, die Dauer-Bundles, dann was kommt. */
+export function bundleOrder(bundles: Bundle[], now = Date.now()): Bundle[] {
+  const rank = (bundle: Bundle) => (bundle.always ? 2 : { running: 0, claim: 1, soon: 3, over: 4 }[bundlePhase(bundle, now)]);
+  return [...bundles].sort((a, b) => rank(a) - rank(b) || a.startsAt - b.startsAt);
+}
+
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
 const ID = /^[a-z0-9_]{1,24}$/;
-const TYPES: readonly string[] = ["hat", "belt", "buddy", "emote"];
+const TYPES: readonly string[] = ["hat", "belt", "wings", "buddy", "emote"];
 
 function texts(value: unknown): Record<string, string> | null {
   if (!isObject(value) || typeof value.en_us !== "string") return null;
@@ -68,7 +77,7 @@ function parseBundle(json: unknown): Bundle | null {
   const colors = Array.isArray(json.colors) ? json.colors.filter((c): c is string => typeof c === "string" && /^#[0-9a-f]{6}$/.test(c)) : [];
   const items = Array.isArray(json.items) ? json.items.map(parseItem).filter((item) => item !== null) : [];
   if (!names || !lines || colors.length !== 2 || !(startsAt < endsAt && endsAt <= claimEndsAt) || items.length === 0) return null;
-  return { id: json.id, names, texts: lines, colors: [colors[0], colors[1]], startsAt, endsAt, claimEndsAt, items };
+  return { id: json.id, names, texts: lines, colors: [colors[0], colors[1]], startsAt, endsAt, claimEndsAt, always: json.always === true, items };
 }
 
 /** Alle Bundles, das früheste zuerst; wirft ohne Verbindung (im Launcher steckt keine Liste, sie wäre schnell veraltet). */

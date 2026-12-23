@@ -70,19 +70,20 @@ pub async fn salami_capes_select(selection: Option<String>) -> CommandResult<()>
     Ok(salami_capes::select(&salami_capes::capes_dir(), selection.as_deref())?)
 }
 
-/// Welchen Hut, Gürtel und Buddy der Spieler trägt (Shop → Hüte/Gürtel/Buddys).
+/// Welchen Hut, Gürtel und Buddy und welche Flügel der Spieler trägt (Shop → Hüte/Körper/Flügel/Buddys).
 #[tauri::command]
 pub async fn salami_worn() -> CommandResult<salami_capes::Worn> {
     Ok(salami_capes::worn(&salami_capes::capes_dir()))
 }
 
-/// Hut, Buddy, Buddy-Platz oder Gürtel ausrüsten; ein leerer Name legt ab. Das laufende Spiel übernimmt es nach etwa einer Sekunde.
+/// Hut, Buddy, Buddy-Platz, Gürtel oder Flügel ausrüsten; ein leerer Name legt ab. Das laufende Spiel übernimmt es nach etwa einer Sekunde.
 #[tauri::command]
 pub async fn salami_worn_set(
     hat: Option<String>,
     buddy: Option<String>,
     place: Option<String>,
     belt: Option<String>,
+    wings: Option<String>,
 ) -> CommandResult<salami_capes::Worn> {
     Ok(salami_capes::set_worn(
         &salami_capes::capes_dir(),
@@ -90,6 +91,7 @@ pub async fn salami_worn_set(
         buddy.as_deref(),
         place.as_deref(),
         belt.as_deref(),
+        wings.as_deref(),
     )?)
 }
 
@@ -169,7 +171,7 @@ pub async fn salami_capes_adopt(id: String, name: String) -> CommandResult<CapeV
     Ok(salami_capes::adopt_gallery_cape(&salami_capes::capes_dir(), &id, &name).await?)
 }
 
-/// Katalog der Hüte (`hats`), Gürtel (`belts`), Buddys (`buddies`) oder Emotes (`emotes`) vom Cape-Server, für den Shop.
+/// Katalog der Hüte (`hats`), Gürtel (`belts`), Flügel (`wings`), Buddys (`buddies`) oder Emotes (`emotes`) vom Cape-Server, für den Shop.
 #[tauri::command]
 pub async fn salami_cosmetics_catalog(kind: String) -> CommandResult<serde_json::Value> {
     Ok(salami_capes::cosmetics_catalog(&kind).await?)

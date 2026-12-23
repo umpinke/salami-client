@@ -3,17 +3,18 @@ import { useTranslation } from "react-i18next";
 import { Icon } from "@iconify/react";
 import { SalamiCapesTab } from "../salami-capes/SalamiCapesTab";
 import { BundlesSection } from "./BundlesSection";
-import { BeltsSection, BuddiesSection, EmotesSection, HatsSection, MiniMeSection } from "./CosmeticsSections";
+import { BeltsSection, BuddiesSection, EmotesSection, HatsSection, MiniMeSection, WingsSection } from "./CosmeticsSections";
 import "../salami-capes/i18n";
 
-type CosmeticsSection = "bundles" | "capes" | "hats" | "belts" | "buddies" | "emotes" | "minime";
+type CosmeticsSection = "bundles" | "capes" | "hats" | "belts" | "wings" | "buddies" | "emotes" | "minime";
 
 /** Bereiche der Shop-Seite: vorn die Bundles, dann dieselben wie im Cosmetics-Menü des Spiels. */
 const SECTIONS: { id: CosmeticsSection; icon: string; labelKey: string }[] = [
   { id: "bundles", icon: "solar:gift-bold", labelKey: "salami.cosmetics.tab.bundles" },
   { id: "capes", icon: "solar:hanger-2-bold", labelKey: "salami.cosmetics.tab.capes" },
   { id: "hats", icon: "solar:crown-bold", labelKey: "salami.cosmetics.tab.hats" },
-  { id: "belts", icon: "mdi:sword", labelKey: "salami.cosmetics.tab.belts" },
+  { id: "belts", icon: "solar:t-shirt-bold", labelKey: "salami.cosmetics.tab.belts" },
+  { id: "wings", icon: "mdi:feather", labelKey: "salami.cosmetics.tab.wings" },
   { id: "buddies", icon: "solar:cat-bold", labelKey: "salami.cosmetics.tab.buddies" },
   { id: "emotes", icon: "solar:hand-shake-bold", labelKey: "salami.cosmetics.tab.emotes" },
   { id: "minime", icon: "solar:users-group-rounded-bold", labelKey: "salami.cosmetics.tab.minime" },
@@ -46,6 +47,7 @@ export function CosmeticsTab() {
       {section === "capes" && <SalamiCapesTab />}
       {section === "hats" && <HatsSection onBundle={openBundle} />}
       {section === "belts" && <BeltsSection onBundle={openBundle} />}
+      {section === "wings" && <WingsSection onBundle={openBundle} />}
       {section === "buddies" && <BuddiesSection onBundle={openBundle} />}
       {section === "emotes" && <EmotesSection onBundle={openBundle} />}
       {section === "minime" && <MiniMeSection />}
