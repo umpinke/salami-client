@@ -98,11 +98,12 @@ def main():
     try:
         entry = h.export_hat(coll)
         buddy, anchor = bool(coll.get("buddy")), coll.get("anchor", "head")
-        quads, count = baker.bake(entry, belt=anchor == "belt")
+        kind = {"belt": "belts", "wings": "wings"}.get(anchor, "buddies" if buddy else "hats")
+        quads, count = baker.bake(entry, kind)
     except ValueError as error:
         raise SystemExit(f"FEHLER: {error}")
     with open(os.path.join(folder, "entry.json"), "w", encoding="utf-8") as handle:
-        json.dump({"kind": "belts" if anchor == "belt" else "buddies" if buddy else "hats", "entry": entry}, handle, ensure_ascii=False, indent=1)
+        json.dump({"kind": kind, "entry": entry}, handle, ensure_ascii=False, indent=1)
     names = {}
     for obj in coll.objects:
         if obj.type == "MESH":

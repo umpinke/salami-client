@@ -1,5 +1,5 @@
 """
-Rechnet einen Cosmetics-Eintrag (hats.json, buddies.json, belts.json) in farbige Flächen um – ohne Blender.
+Rechnet einen Cosmetics-Eintrag (hats.json, buddies.json, belts.json, wings.json) in farbige Flächen um – ohne Blender.
 Referenz für FORMAT.md: Mod, Launcher und Server müssen dasselbe herausbekommen.
 """
 
@@ -92,7 +92,7 @@ def _apply(m, p, w=1):
     return tuple(m[i][0] * p[0] + m[i][1] * p[1] + m[i][2] * p[2] + m[i][3] * w for i in range(3))
 
 
-def bake(entry, belt=False):
+def bake(entry, kind="hats"):
     """Eintrag → (Flächen, Zahlen). Fläche: (vier Ecken im Modellraum, Normale, "#rrggbb"). Wirft FormatError."""
     textures = entry.get("textures", {})
     if len(textures) > MAX_TEXTURES:
@@ -108,8 +108,9 @@ def bake(entry, belt=False):
             raise FormatError(f"Teile höchstens {MAX_DEPTH} Ebenen tief")
         if "swing" in raw:
             count["swing"] += 1
-            if not belt or depth != 1 or len(raw["swing"]) != 3 or not all(0 <= v <= 45 for v in raw["swing"]):
-                raise FormatError("swing nur bei Gürteln, oberste Ebene, je 0 bis 45 Grad")
+            low = {"belts": 0, "wings": -45}.get(kind)
+            if low is None or depth != 1 or len(raw["swing"]) != 3 or not all(low <= v <= 45 for v in raw["swing"]):
+                raise FormatError("swing nur bei Gürteln (je 0 bis 45 Grad) und Flügeln (je -45 bis 45), oberste Ebene")
         m = _mul(parent, _matrix(raw.get("at", (0, 0, 0)), raw.get("rot", (0, 0, 0))))
         texture = raw.get("texture", {})
         by_face = {"all": texture} if isinstance(texture, str) else texture

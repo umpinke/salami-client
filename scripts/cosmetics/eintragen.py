@@ -23,7 +23,7 @@ for cosmetic in sys.argv[sys.argv.index("--") + 1 :]:
             del tex["texel"]
         if tex.get("fit") is False:
             del tex["fit"]
-    _, count = baker.bake(entry, belt=kind == "belts")
+    _, count = baker.bake(entry, kind)
     if count["unused_textures"]:
         raise SystemExit(f"{cosmetic}: unbenutzte Texturen {count['unused_textures']}")
     if kind == "buddies":
