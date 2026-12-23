@@ -59,7 +59,7 @@ public final class SalamiCapesGameTest implements FabricClientGameTest {
 				GametestCompat.hideHud(c, true);
 			});
 			set(capes, "animated", true);
-			set(capes, "quality", CapesModule.Quality.QHD);
+			set(capes, "resolution", CapesModule.Quality.QHD);
 			context.waitTicks(40);
 			// Körper gerade zur Kamera drehen (nach dem Teleport steht er noch schräg)
 			context.runOnClient(c -> {
@@ -108,7 +108,7 @@ public final class SalamiCapesGameTest implements FabricClientGameTest {
 			} finally {
 				dev.salamiclient.capes.Rewards.unlockAllForTests(false);
 				AnimatedCapes.freeze(-1);
-				set(capes, "quality", CapesModule.Quality.QHD);
+				set(capes, "resolution", CapesModule.Quality.QHD);
 				set(capes, "animated", true);
 				set(capes, "cape", CapesModule.Cape.LAUNCHER);
 				context.runOnClient(c -> {
@@ -126,7 +126,7 @@ public final class SalamiCapesGameTest implements FabricClientGameTest {
 	/** Cape anziehen und warten, bis es in der gewünschten Auflösung gemalt und sichtbar ist. */
 	private static void wear(ClientGameTestContext context, Module capes, CapeDesign design, int scale) {
 		set(capes, "cape", CapesModule.Cape.valueOf(design.name.toUpperCase(Locale.ROOT)));
-		for (int i = 0; i < 1200; i++) {
+		for (int i = 0; i < 4800; i++) {
 			context.waitTick();
 			if (context.computeOnClient(c -> AnimatedCapes.shownScale(design.name)) == scale) {
 				return;
@@ -156,11 +156,11 @@ public final class SalamiCapesGameTest implements FabricClientGameTest {
 		SalamiClient.LOG.info(String.format(Locale.ROOT, "[Capes] Standbild 2K:   %.0f FPS", still));
 		set(capes, "animated", true);
 		for (CapesModule.Quality quality : CapesModule.Quality.values()) {
-			set(capes, "quality", quality);
+			set(capes, "resolution", quality);
 			int scale = quality == CapesModule.Quality.HD ? AnimatedCapes.SCALE_HD
 				: quality == CapesModule.Quality.QHD ? AnimatedCapes.SCALE_2K : AnimatedCapes.SCALE_4K;
 			// von vorn malen, damit die Malzeit zur Auflösung gehört
-			wear(context, capes, design, scale);
+			wear(context, capes, design, AnimatedCapes.limit(scale));
 			for (int i = 0; i < 60; i++) {
 				context.waitTick();
 			}
@@ -169,8 +169,10 @@ public final class SalamiCapesGameTest implements FabricClientGameTest {
 			double[] stats = context.computeOnClient(c -> AnimatedCapes.takeStats());
 			long bytes = context.computeOnClient(c -> AnimatedCapes.frameBytes());
 			SalamiClient.LOG.info(String.format(Locale.ROOT,
-				"[Capes] animiert %-4s: %.0f FPS (Standbild %.0f) | Upload %.2f ms x %.0f | Frame schreiben %.2f ms (Hintergrund) | gemalt in %.0f ms | %d MB Frames | Textur %d x %d",
-				quality, fps, still, stats[1], stats[0], stats[2], stats[3], bytes >> 20, 64 * scale, 32 * scale));
+				"[Capes] animiert %-4s: %.0f FPS (Standbild %.0f) | Upload %.2f ms x %.0f | Frame schreiben %.2f ms (Hintergrund) | %.0f KB je Upload | gemalt in %.0f ms | %d MB Frames | Textur %d x %d",
+				quality, fps, still, stats[1], stats[0], stats[2], stats[4], stats[3], bytes >> 20, 64 * scale, 32 * scale));
+			// 4K heißt nicht mehr Hunderte Megabyte: nur die Außenseite ist so fein
+			check(bytes < 160L << 20, "Capes: " + quality + " needs " + (bytes >> 20) + " MB");
 			if (quality == CapesModule.Quality.UHD) {
 				context.runOnClient(c -> AnimatedCapes.freeze(design.frames / 3));
 				show(context, design, design.frames / 3);

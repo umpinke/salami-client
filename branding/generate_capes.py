@@ -6,9 +6,9 @@ Auflösung berechnet. Dieses Skript lässt denselben Code laufen (branding/CapeE
 braucht ein JDK 21+) und legt für den Launcher die Vorschau ab: ein Standbild und alle
 Frames als WebP-Raster.
 
-Die beiden klassischen Capes (Peperoni, Schneidebrett) und die Vorlage zum Selbermalen
-entstehen hier direkt im Minecraft-Layout (64x32, hier 4-fach = 256x128): Cape-Box bei
-(0,0) mit 10x16x1, Elytra-Box bei (22,0) mit 10x20x2.
+Die beiden Pixel-Capes, mit denen man im Cape-Editor anfangen kann (Peperoni, Schneidebrett), und
+die Vorlage zum Selbermalen entstehen hier direkt im Minecraft-Layout (64x32, hier 4-fach =
+256x128): Cape-Box bei (0,0) mit 10x16x1, Elytra-Box bei (22,0) mit 10x20x2.
 
     python branding/generate_capes.py
 """
@@ -26,7 +26,6 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parent.parent
-OUT = ROOT / "mod/src/main/resources/assets/salami/textures/cape"
 
 S = 4  # Skalierung gegenüber 64x32
 RED = (178, 58, 58, 255)
@@ -239,13 +238,11 @@ def elytra_wing_shape(img: Image.Image, outline) -> Image.Image:
 
 
 ART = ROOT / "mod/src/main/java/dev/salamiclient/capes/art"
-# Bilder, die ein Motiv als Grundlage lädt (Winter-Cape), liegen bei den Mod-Ressourcen
-RESOURCES = ROOT / "mod/src/main/resources"
 ANIMATION_INFO = ROOT / "launcher/src/components/salami-capes/animated-capes.json"
 # Launcher-Vorschau: große Frames (ganzer Ausschnitt, 3D-Vorschau) und kleine (nur Außenseite, Karten)
-SHEET_SCALE, SHEET_COLUMNS = 12, 8
-FACE_SCALE, FACE_COLUMNS = 10, 9
-WEBP_QUALITY = 86
+SHEET_SCALE, SHEET_COLUMNS = 15, 8
+FACE_SCALE, FACE_COLUMNS = 16, 9
+WEBP_QUALITY = 82
 
 
 def jdk_tool(name: str) -> str:
@@ -268,7 +265,7 @@ def animated() -> None:
         sources = [str(p) for p in sorted(ART.glob("*.java"))] + [str(ROOT / "branding/CapeExport.java")]
         subprocess.run([jdk_tool("javac"), "-encoding", "UTF-8", "-d", str(classes), *sources], check=True)
         subprocess.run(
-            [jdk_tool("java"), "-cp", os.pathsep.join((str(classes), str(RESOURCES))), "CapeExport", "frames", str(out),
+            [jdk_tool("java"), "-Xmx900m", "-cp", str(classes), "CapeExport", "frames", str(out),
              str(SHEET_SCALE), str(SHEET_COLUMNS), str(FACE_SCALE), str(FACE_COLUMNS)],
             check=True, stdout=subprocess.DEVNULL,
         )
@@ -285,16 +282,15 @@ def animated() -> None:
 
 
 def main() -> None:
-    OUT.mkdir(parents=True, exist_ok=True)
     LAUNCHER_CAPES.mkdir(parents=True, exist_ok=True)
     for name, make, outline in (
         ("pepperoni", pepperoni, PEPPERONI_DARK),
         ("board", board, WOOD_DARK),
     ):
         image = elytra_wing_shape(make(), outline)
-        for target in (OUT / f"{name}.png", LAUNCHER_CAPES / f"{name}.png"):
-            image.save(target)
-            print(target.relative_to(ROOT))
+        target = LAUNCHER_CAPES / f"start-{name}.png"
+        image.save(target)
+        print(target.relative_to(ROOT))
     TEMPLATE_OUT.parent.mkdir(parents=True, exist_ok=True)
     template().save(TEMPLATE_OUT)
     print(TEMPLATE_OUT.relative_to(ROOT))

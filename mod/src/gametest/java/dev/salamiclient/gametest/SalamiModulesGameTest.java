@@ -207,8 +207,7 @@ public final class SalamiModulesGameTest implements FabricClientGameTest {
 		// Auswahl aus dem Launcher (-Dsalami.cape)
 		set(capes, "cape", CapesModule.Cape.LAUNCHER);
 		System.setProperty("salami.cape", "builtin:pepperoni");
-		check(context.computeOnClient(c -> c.player.getSkin().cape() != null
-				&& c.player.getSkin().cape().texturePath().equals(Identifier.fromNamespaceAndPath("salami", "textures/cape/pepperoni.png"))),
+		check(capeIs(context, "pepperoni"),
 			"Capes: launcher selection builtin:pepperoni not applied");
 		System.setProperty("salami.cape", "none");
 		check(context.computeOnClient(c -> c.player.getSkin().cape() == null
@@ -306,10 +305,8 @@ public final class SalamiModulesGameTest implements FabricClientGameTest {
 				new RemotePlayer(c.level, new GameProfile(customPlayer, "Pepper_99")),
 				new RemotePlayer(c.level, new GameProfile(unknownPlayer, "KeinSalami")),
 			});
-			Identifier pepperoni = Identifier.fromNamespaceAndPath("salami", "textures/cape/pepperoni.png");
-			Identifier board = Identifier.fromNamespaceAndPath("salami", "textures/cape/board.png");
 			Identifier custom = Identifier.fromNamespaceAndPath("salami", "cape/shared/" + customId);
-			check(waitFor(context, 100, c -> capePath(others[0]).equals(pepperoni) && capePath(others[1]).equals(custom)),
+			check(waitFor(context, 200, c -> painted(capePath(others[0]), "pepperoni") && capePath(others[1]).equals(custom)),
 				"Shared capes: other players' capes not shown (" + context.computeOnClient(c -> capePath(others[0]) + ", " + capePath(others[1])) + ")");
 			check(context.computeOnClient(c -> capePath(others[2]).getNamespace().equals("minecraft")),
 				"Shared capes: player without Salami cape got one");
@@ -319,7 +316,7 @@ public final class SalamiModulesGameTest implements FabricClientGameTest {
 			context.waitTicks(5);
 			visible.put(builtinPlayer, "{\"builtin\":\"board\"}");
 			events.add("{\"uuid\":\"" + builtinPlayer + "\",\"cape\":{\"builtin\":\"board\"}}");
-			check(waitFor(context, 20, c -> capePath(others[0]).equals(board)),
+			check(waitFor(context, 200, c -> painted(capePath(others[0]), "board")),
 				"Shared capes: live change to board not applied (" + context.computeOnClient(c -> capePath(others[0])) + ")");
 			visible.remove(customPlayer);
 			events.add("{\"uuid\":\"" + customPlayer + "\",\"cape\":null}");
@@ -447,10 +444,10 @@ public final class SalamiModulesGameTest implements FabricClientGameTest {
 		System.setProperty("salami.capes.dir", dir.toString());
 		try {
 			writeCapeStore(dir, "\"builtin:pepperoni\"", 1);
-			check(waitFor(context, 40, c -> ownCape(c).equals(Identifier.fromNamespaceAndPath("salami", "textures/cape/pepperoni.png"))),
+			check(waitFor(context, 200, c -> painted(ownCape(c), "pepperoni")),
 				"Launcher live: selection pepperoni not applied");
 			writeCapeStore(dir, "\"builtin:board\"", 2);
-			check(waitFor(context, 40, c -> ownCape(c).equals(Identifier.fromNamespaceAndPath("salami", "textures/cape/board.png"))),
+			check(waitFor(context, 200, c -> painted(ownCape(c), "board")),
 				"Launcher live: switching to board while playing has no effect");
 			writeCapeStore(dir, "\"meins\"", 3);
 			check(waitFor(context, 40, c -> ownCape(c).equals(Identifier.fromNamespaceAndPath("salami", "cape/custom"))),
@@ -472,7 +469,7 @@ public final class SalamiModulesGameTest implements FabricClientGameTest {
 			// Cosmetics im Spiel: anlegen und hochladen landen in derselben capes.json wie im Launcher
 			try {
 				context.runOnClient(c -> CapeLibrary.select(dir, "builtin:board"));
-				check(waitFor(context, 10, c -> ownCape(c).equals(Identifier.fromNamespaceAndPath("salami", "textures/cape/board.png"))),
+				check(waitFor(context, 200, c -> painted(ownCape(c), "board")),
 					"Cosmetics: equipping a built-in cape from the game has no effect");
 				CapeLibrary.OwnCape uploaded = context.computeOnClient(c -> CapeLibrary.add(dir, capeTemplate()));
 				check(context.computeOnClient(c -> CapeLibrary.ownCapes(dir).stream().anyMatch(own -> own.id().equals(uploaded.id()))),
@@ -555,9 +552,14 @@ public final class SalamiModulesGameTest implements FabricClientGameTest {
 		}
 	}
 
+	/** Ob der eigene Spieler dieses mitgelieferte Cape trägt (gemalte brauchen beim ersten Mal einen Moment). */
 	private static boolean capeIs(ClientGameTestContext context, String name) {
-		return context.computeOnClient(c -> c.player.getSkin().cape() != null
-			&& c.player.getSkin().cape().texturePath().equals(Identifier.fromNamespaceAndPath("salami", "textures/cape/" + name + ".png")));
+		return waitFor(context, 200, c -> painted(ownCape(c), name));
+	}
+
+	/** Textur eines gemalten Capes: {@code salami:cape/<name>/<Nummer>} (siehe {@code AnimatedCapes}). */
+	private static boolean painted(Identifier texture, String name) {
+		return texture.getNamespace().equals("salami") && texture.getPath().startsWith("cape/" + name + "/");
 	}
 
 	// ------------------------------------------------------------------ Hüte

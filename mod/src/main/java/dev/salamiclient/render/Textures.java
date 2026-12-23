@@ -4,14 +4,21 @@ import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
 //? if >=1.21.11
 import com.mojang.blaze3d.textures.FilterMode;
+//? if >=26.3 {
+/*import com.mojang.renderpearl.api.textures.GpuTexture;
+*///?} else {
+import com.mojang.blaze3d.textures.GpuTexture;
+//?}
 import net.minecraft.client.Minecraft;
 //? if >=26.4 {
 /*import net.minecraft.client.renderer.texture.ExternalTextureProvider;
 import net.minecraft.client.renderer.texture.TextureResources;
 *///?} else {
+import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 //?}
 import net.minecraft.resources.Identifier;
+import org.lwjgl.system.MemoryUtil;
 
 import java.nio.ByteBuffer;
 import java.util.HashMap;
@@ -40,7 +47,7 @@ public final class Textures {
 	//? if >=26.4 {
 	/*private static final Map<Identifier, TextureResources> OWN = new HashMap<>();
 	*///?} else {
-	private static final Map<Identifier, DynamicTexture> OWN = new HashMap<>();
+	private static final Map<Identifier, AbstractTexture> OWN = new HashMap<>();
 	//?}
 
 	private Textures() {
@@ -77,38 +84,62 @@ public final class Textures {
 	}
 
 	/**
-	 * Leere, durchsichtige Textur, die später stückweise mit {@link #write} gefüllt wird
-	 * (animierte Capes).
+	 * Leere, durchsichtige Textur mit {@code levels} Verkleinerungsstufen, die später stückweise mit
+	 * {@link #write(Identifier, ByteBuffer, int, int, int, int, int)} gefüllt wird (animierte Capes).
+	 * Weich gefiltert, auch zwischen den Stufen: so flimmert ein feines Bild von Weitem nicht. Wer sie
+	 * füllt, muss jede Stufe selbst schreiben.
 	 */
-	public static void registerEmpty(Identifier id, Supplier<String> label, int width, int height, Filter filter) {
-		//? if >=26.4 {
-		/*register(id, label, new NativeImage(width, height, true), filter);
+	public static void registerEmpty(Identifier id, Supplier<String> label, int width, int height, int levels) {
+		var device = RenderSystem.getDevice();
+		// 1 = Ziel zum Hineinschreiben, 4 = zum Zeichnen (GpuTexture.USAGE_…, je Version in einem anderen Paket)
+		//? if >=26.3 {
+		/*var texture = device.createTexture(label, 1 | 4, com.mojang.renderpearl.api.GpuFormat.RGBA8_UNORM, width, height, 1, levels);
+		*///?} else if >=26.2 {
+		/*var texture = device.createTexture(label, 1 | 4, com.mojang.blaze3d.GpuFormat.RGBA8_UNORM, width, height, 1, levels);
 		*///?} else {
-		Filtered texture = new Filtered(label, new NativeImage(width, height, true), filter);
-		// einmal leer hochladen, danach kommt nur noch der benutzte Ausschnitt; das große Bild selbst
-		// wird nicht mehr gebraucht. Ein winziges bleibt stehen statt keinem: in 26.3 schließen close()
-		// und setPixels() das Bild ohne Prüfung – ohne Bild brach close() mit einer NullPointerException
-		// ab, bevor die Textur auf der Grafikkarte frei war (jeder Wechsel von Cape oder Auflösung ließ
-		// so bis zu 32 MB Grafikspeicher liegen).
-		texture.upload();
-		texture.setPixels(new NativeImage(1, 1, false));
-		Minecraft.getInstance().getTextureManager().register(id, texture);
-		OWN.put(id, texture);
+		var texture = device.createTexture(label, 1 | 4, com.mojang.blaze3d.textures.TextureFormat.RGBA8, width, height, 1, levels);
 		//?}
+		//? if >=26.4 {
+		/*TextureResources resources = new TextureResources(texture, device.createTextureView(texture),
+			RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR, true));
+		Minecraft.getInstance().getTextureManager().registerProvider(id, new ExternalTextureProvider(resources));
+		TextureResources old = OWN.put(id, resources);
+		if (old != null) {
+			old.close();
+		}
+		*///?} else {
+		AbstractTexture own = new Layered(texture);
+		Minecraft.getInstance().getTextureManager().register(id, own); // schließt eine alte Textur gleichen Namens
+		OWN.put(id, own);
+		//?}
+		// was in einer neuen Textur steht, ist nicht festgelegt: alles durchsichtig machen
+		ByteBuffer clear = MemoryUtil.memCalloc(width * height * 4);
+		try {
+			for (int level = 0; level < levels; level++) {
+				write(id, clear, level, 0, 0, width >> level, height >> level);
+			}
+		} finally {
+			MemoryUtil.memFree(clear);
+		}
 	}
 
-	/** RGBA-Pixel in die linke obere Ecke einer mit {@link #registerEmpty} angelegten Textur schreiben. */
+	/** RGBA-Pixel in die linke obere Ecke einer Textur schreiben. */
 	public static void write(Identifier id, ByteBuffer rgba, int width, int height) {
+		write(id, rgba, 0, 0, 0, width, height);
+	}
+
+	/** RGBA-Pixel in ein Rechteck ab (x, y) der Verkleinerungsstufe {@code level} schreiben (0 = volle Größe). */
+	public static void write(Identifier id, ByteBuffer rgba, int level, int x, int y, int width, int height) {
 		var texture = OWN.get(id);
 		if (texture == null) {
 			return;
 		}
 		//? if >=26.4 {
-		/*RenderSystem.getDevice().createCommandEncoder().writeToTexture(texture.texture(), rgba, 0, 0, 0, 0, width, height);
+		/*RenderSystem.getDevice().createCommandEncoder().writeToTexture(texture.texture(), rgba, level, 0, x, y, width, height);
 		*///?} else if >=26.2 {
-		/*RenderSystem.getDevice().createCommandEncoder().writeToTexture(texture.getTexture(), rgba, 0, 0, 0, 0, width, height);
+		/*RenderSystem.getDevice().createCommandEncoder().writeToTexture(texture.getTexture(), rgba, level, 0, x, y, width, height);
 		*///?} else {
-		RenderSystem.getDevice().createCommandEncoder().writeToTexture(texture.getTexture(), rgba, NativeImage.Format.RGBA, 0, 0, 0, 0, width, height);
+		RenderSystem.getDevice().createCommandEncoder().writeToTexture(texture.getTexture(), rgba, NativeImage.Format.RGBA, level, 0, x, y, width, height);
 		//?}
 	}
 
@@ -132,6 +163,21 @@ public final class Textures {
 	}
 
 	//? if <26.4 {
+	/** Textur mit Verkleinerungsstufen, siehe {@link #registerEmpty}. */
+	private static final class Layered extends AbstractTexture {
+		Layered(GpuTexture texture) {
+			this.texture = texture;
+			this.textureView = RenderSystem.getDevice().createTextureView(texture);
+			//? if >=1.21.11 {
+			this.sampler = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR, true);
+			//?} else {
+			/*setFilter(true, true);
+			setClamp(true);
+			setUseMipmaps(true);
+			*///?}
+		}
+	}
+
 	private static final class Filtered extends DynamicTexture {
 		Filtered(Supplier<String> label, NativeImage image, Filter filter) {
 			super(label, image);

@@ -73,7 +73,7 @@ public final class SalamiCosmeticsMotionGameTest implements FabricClientGameTest
 				minis.setName("Steve");
 			});
 			set(capes, "animated", true);
-			set(capes, "quality", CapesModule.Quality.HD);
+			set(capes, "resolution", CapesModule.Quality.HD);
 			try {
 				capeSequence(context, world, capes);
 				for (Look look : LOOKS) {
@@ -123,7 +123,7 @@ public final class SalamiCosmeticsMotionGameTest implements FabricClientGameTest
 		});
 		CapesModule.Cape cape = Files.isRegularFile(CapesModule.customCapeFile()) ? CapesModule.Cape.CUSTOM : CapesModule.Cape.SALAMI;
 		try {
-			set(capes, "quality", CapesModule.Quality.QHD);
+			set(capes, "resolution", CapesModule.Quality.QHD);
 			set(capes, "cape", cape);
 			for (State state : new State[] {State.WALK, State.SPRINT, State.LOOK}) {
 				home(context, world);
@@ -146,7 +146,7 @@ public final class SalamiCosmeticsMotionGameTest implements FabricClientGameTest
 				context.getInput().releaseKey(o -> o.keySprint);
 			}
 		} finally {
-			set(capes, "quality", CapesModule.Quality.HD);
+			set(capes, "resolution", CapesModule.Quality.HD);
 			context.runOnClient(c -> {
 				c.getWindow().setWindowed(window[0], window[1]);
 				c.options.fov().set(70);
