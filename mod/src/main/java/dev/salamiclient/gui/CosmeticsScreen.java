@@ -1110,11 +1110,12 @@ public final class CosmeticsScreen extends Screen {
 		}
 		// Name in bis zu zwei Zeilen; passt er in eine, steht darunter „Eigenes“, „Offiziell“ oder woher Gesperrtes kommt
 		int labelY = py + PREVIEW_H + 3;
-		List<String> lines = TextFit.wrap(font, card.label(), CARD_W - 6, 2);
+		// ein Buddy, der dabei ist, hat seinen Namen immer in einer Zeile: darunter steht sein Platz
+		String place = equipped && card.key().startsWith("buddy:") ? wornPlace(card.key().substring("buddy:".length())) : null;
+		List<String> lines = place != null ? List.of(card.label()) : TextFit.wrap(font, card.label(), CARD_W - 6, 2);
 		String badge = card.key().startsWith("own:") || card.key().equals("custom") ? I18n.get("salami.cosmetics.own_badge")
 			: card.key().startsWith("official:") ? I18n.get("salami.cosmetics.official_badge")
-			: locked ? BundleCatalog.lockedBadge(reward(card.key()))
-			: equipped && card.key().startsWith("buddy:") ? wornPlace(card.key().substring("buddy:".length())) : null;
+			: locked ? BundleCatalog.lockedBadge(reward(card.key())) : place;
 		for (int i = 0; i < lines.size(); i++) {
 			TextFit.drawCentered(g, font, lines.get(i), x + CARD_W / 2, labelY + i * 9, CARD_W - 6, equipped ? ink.accent() : ink.text());
 		}

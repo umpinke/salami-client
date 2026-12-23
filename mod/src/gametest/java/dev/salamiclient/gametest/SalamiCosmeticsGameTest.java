@@ -1320,6 +1320,8 @@ public final class SalamiCosmeticsGameTest implements FabricClientGameTest {
 		context.takeScreenshot("salami-98-emote-lifted");
 		context.runOnClient(c -> Emotes.play(TestEmotes.get("test_flip")));
 		context.waitTicks(20);
+		check(context.computeOnClient(c -> Emotes.current()) == TestEmotes.get("test_flip")
+			&& context.computeOnClient(c -> c.options.getCameraType()) == CameraType.THIRD_PERSON_FRONT, "Emote format: the emote on the picture is already over");
 		context.takeScreenshot("salami-98-emote-flipped-particles");
 		context.runOnClient(c -> Emotes.play(TestEmotes.get("test_smoke")));
 		context.waitTicks(20);
