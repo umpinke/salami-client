@@ -6,6 +6,7 @@ import dev.salamiclient.gui.skin.Icons;
 import dev.salamiclient.gui.skin.Skin;
 import dev.salamiclient.gui.skin.TextFit;
 import dev.salamiclient.modules.client.GuiScaleModule;
+import dev.salamiclient.render.GuiDraw;
 import dev.salamiclient.util.Chat;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
@@ -142,6 +143,9 @@ public final class ConfigsScreen extends Screen {
 			TextFit.line(g, font, hint.get(i), f[0] + PAD, SalamiWindow.contentTop(f) + i * 10, ink.dim(), false);
 		}
 
+		// Beschreibung kleiner und leiser als der Titel; Minecrafts Schrift bleibt in ihrer Größe, kleiner wäre sie unscharf
+		boolean smooth = skin.ownTextWidth(font, "x") >= 0;
+		float small = smooth ? 0.85F : 1F;
 		for (Action action : Action.values()) {
 			int[] r = actionRect(action);
 			boolean hovered = inside(r, mx, my);
@@ -150,8 +154,18 @@ public final class ConfigsScreen extends Screen {
 			Skin.Ink card = skin.ink(Skin.Surface.CARD);
 			int labelColor = danger ? card.warning() : hovered ? card.accent() : card.text();
 			int room = r[2] - r[0] - 26;
-			TextFit.draw(g, font, I18n.get(action.key), r[0] + 8, r[1] + 5, room, labelColor);
-			TextFit.draw(g, font, I18n.get(action.descKey), r[0] + 8, r[1] + 16, room, card.dim());
+			String label = I18n.get(action.key);
+			if (skin.headingWidth(font, label, 1F) <= room) {
+				skin.heading(g, font, label, r[0] + 8, r[1] + 5, labelColor, 1F);
+			} else {
+				TextFit.draw(g, font, label, r[0] + 8, r[1] + 5, room, labelColor);
+			}
+			g.pose().pushMatrix();
+			g.pose().translate(r[0] + 8, r[1] + (smooth ? 15.5F : 16F));
+			g.pose().scale(small, small);
+			TextFit.draw(g, font, I18n.get(action.descKey), 0, 0, Math.round(room / small),
+				smooth && !hovered ? GuiDraw.fade(card.dim(), 0.8F) : card.dim());
+			g.pose().popMatrix();
 			int arrowX = r[2] - 12 + (hovered ? 2 : 0);
 			Icons.chevron(g, arrowX, r[1] + ACTION_H / 2 - 2, false, hovered ? labelColor : card.dim());
 		}

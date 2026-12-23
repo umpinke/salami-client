@@ -199,13 +199,14 @@ public final class ProfilesScreen extends Screen {
 		Skin.Ink ink = skin.ink(Skin.Surface.INPUT);
 		skin.input(g, r[0], r[1], r[2] - r[0], r[3] - r[1], typing);
 		int inner = r[2] - r[0] - 8;
+		String shown = TextFit.tail(font, name, inner);
 		if (name.isEmpty()) {
 			TextFit.draw(g, font, I18n.get("salami.profiles.name_placeholder"), r[0] + 4, r[1] + 5, inner, ink.dim());
 		} else {
-			TextFit.line(g, font, font.plainSubstrByWidth(name, inner, true), r[0] + 4, r[1] + 5, ink.text(), false);
+			TextFit.line(g, font, shown, r[0] + 4, r[1] + 5, ink.text(), false);
 		}
 		if (typing && (System.currentTimeMillis() / 500) % 2 == 0) {
-			int cx = r[0] + 4 + Math.min(TextFit.lineWidth(font, name), inner);
+			int cx = r[0] + 4 + TextFit.lineWidth(font, shown);
 			g.fill(cx, r[1] + 4, cx + 1, r[3] - 4, ink.text());
 		}
 	}

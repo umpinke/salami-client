@@ -285,13 +285,14 @@ public final class MusicScreen extends Screen {
 		Skin.Ink input = skin.ink(Skin.Surface.INPUT);
 		skin.input(g, field[0], field[1], field[2] - field[0], field[3] - field[1], typing);
 		int inner = field[2] - field[0] - 8;
+		String shown = TextFit.tail(font, link, inner);
 		if (link.isEmpty()) {
 			TextFit.draw(g, font, I18n.get("salami.music.link_placeholder"), field[0] + 4, field[1] + 5, inner, input.dim());
 		} else {
-			TextFit.line(g, font, font.plainSubstrByWidth(link, inner, true), field[0] + 4, field[1] + 5, input.text(), false);
+			TextFit.line(g, font, shown, field[0] + 4, field[1] + 5, input.text(), false);
 		}
 		if (typing && (System.currentTimeMillis() / 500) % 2 == 0) {
-			int cx = field[0] + 4 + Math.min(TextFit.lineWidth(font, link), inner);
+			int cx = field[0] + 4 + TextFit.lineWidth(font, shown);
 			g.fill(cx, field[1] + 4, cx + 1, field[3] - 4, input.text());
 		}
 		int[] imp = importButton();

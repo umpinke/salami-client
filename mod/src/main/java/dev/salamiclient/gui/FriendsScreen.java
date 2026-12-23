@@ -717,15 +717,15 @@ public final class FriendsScreen extends Screen {
 		boolean isFocused = focused == field;
 		skin.input(g, r[0], r[1], r[2] - r[0], r[3] - r[1], isFocused);
 		int inner = r[2] - r[0] - 8;
+		// Ende sichtbar halten: von vorne abschneiden
+		String shown = TextFit.tail(font, field.text, inner);
 		if (field.text.isEmpty()) {
 			TextFit.draw(g, font, placeholder, r[0] + 4, r[1] + 4, inner, ink.dim());
 		} else {
-			// Ende sichtbar halten: von hinten abschneiden
-			String shown = font.plainSubstrByWidth(field.text, inner, true);
 			TextFit.line(g, font, shown, r[0] + 4, r[1] + 4, ink.text(), false);
 		}
 		if (isFocused && (System.currentTimeMillis() / 500) % 2 == 0) {
-			int cx = r[0] + 4 + Math.min(TextFit.lineWidth(font, field.text), inner);
+			int cx = r[0] + 4 + TextFit.lineWidth(font, shown);
 			g.fill(cx, r[1] + 3, cx + 1, r[3] - 3, ink.text());
 		}
 	}

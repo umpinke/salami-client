@@ -92,7 +92,7 @@ public final class ThekeSkin implements Skin {
 
 	/** Unterkante („Lippe“) der vollen Knöpfe: 2 Pixel, gedrückt keine. */
 	private static int lip(ButtonKind kind, UiState state) {
-		return (kind == ButtonKind.PRIMARY || kind == ButtonKind.SECONDARY) && state != UiState.PRESSED && state != UiState.DISABLED ? 2 : 0;
+		return (kind == ButtonKind.PRIMARY || kind == ButtonKind.SELECTED || kind == ButtonKind.SECONDARY) && state != UiState.PRESSED && state != UiState.DISABLED ? 2 : 0;
 	}
 
 	private void iconButton(GuiGraphics g, int x, int y, int w, int h, ButtonKind kind, UiState state) {

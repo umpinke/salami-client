@@ -47,6 +47,24 @@ public final class TextFit {
 		return w < 0 ? font.width(text) : (int) Math.ceil(w);
 	}
 
+	/** Ende von {@code text}, das mit {@link #line} in {@code maxWidth} passt – für Eingabefelder, dahinter steht die Schreibmarke. */
+	public static String tail(Font font, String text, int maxWidth) {
+		if (lineWidth(font, text) <= maxWidth) {
+			return text;
+		}
+		int cut = 0;
+		int fits = text.codePointCount(0, text.length());
+		while (fits - cut > 1) {
+			int middle = (cut + fits) / 2;
+			if (lineWidth(font, text.substring(text.offsetByCodePoints(0, middle))) <= maxWidth) {
+				fits = middle;
+			} else {
+				cut = middle;
+			}
+		}
+		return text.substring(text.offsetByCodePoints(0, fits));
+	}
+
 	private static String string(FormattedCharSequence text) {
 		StringBuilder out = new StringBuilder();
 		text.accept((index, style, codePoint) -> {

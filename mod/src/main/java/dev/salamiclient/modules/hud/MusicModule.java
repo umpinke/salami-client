@@ -2,6 +2,7 @@ package dev.salamiclient.modules.hud;
 
 import dev.salamiclient.gui.MusicScreen;
 import dev.salamiclient.gui.skin.Icons;
+import dev.salamiclient.gui.skin.TextFit;
 import dev.salamiclient.module.Category;
 import dev.salamiclient.module.HudModule;
 import dev.salamiclient.music.Music;
@@ -214,10 +215,16 @@ public final class MusicModule extends HudModule {
 				switch (i) {
 					case 0 -> skip(g, ix, iy, false, color);
 					case 1 -> {
-						if (playing) {
-							Icons.pause(g, ix, iy, color);
-						} else {
-							Icons.play(g, ix + 1, iy, color);
+						// gehört zum HUD: Pixel-Symbol wie die Pfeile daneben, auch wenn das Menü Linien-Symbole hat
+						TextFit.plain = true;
+						try {
+							if (playing) {
+								Icons.pause(g, ix, iy, color);
+							} else {
+								Icons.play(g, ix + 1, iy, color);
+							}
+						} finally {
+							TextFit.plain = false;
 						}
 					}
 					default -> skip(g, ix, iy, true, color);
