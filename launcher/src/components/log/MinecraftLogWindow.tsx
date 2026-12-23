@@ -7,7 +7,6 @@ import { useMinecraftAuthStore } from "../../store/minecraft-auth-store";
 import { LogWindowTitlebar } from "./LogWindowTitlebar";
 import { InstanceSidebar } from "./InstanceSidebar";
 import { LogViewerCore } from "./LogViewerCore";
-import { hexAlpha, mixHex, SURFACE } from "../ui/design-system";
 import { useProcessEvents, useProcessLogs } from "../../hooks/useProcessEvents";
 import { useProcessLogCursor } from "../../hooks/useProcessLogCursor";
 import { useProcessStore } from "../../store/useProcessStore";
@@ -19,7 +18,6 @@ interface MinecraftLogWindowProps {
 
 export function MinecraftLogWindow({ crashedProcess }: MinecraftLogWindowProps) {
   const { t } = useTranslation();
-  const accentColor = useThemeStore((state) => state.accentColor);
   const [selectedInstanceId, setSelectedInstanceId] = useState<string | null>(null);
 
   const { processes } = useProcessEvents({ autoFetch: true });
@@ -118,9 +116,6 @@ export function MinecraftLogWindow({ crashedProcess }: MinecraftLogWindowProps) 
   return (
     <div
       className="look-log-window h-screen flex flex-col"
-      style={{
-        background: `radial-gradient(90% 45% at 18% -12%, ${hexAlpha(accentColor.value, 0.14)} 0%, transparent 70%), ${mixHex("#0f0d0e", accentColor.value, 0.04)}`,
-      }}
     >
       <LogWindowTitlebar />
 
@@ -140,7 +135,7 @@ export function MinecraftLogWindow({ crashedProcess }: MinecraftLogWindowProps) 
           )}
         </div>
 
-        <div className="look-log-side w-[300px] flex-shrink-0 border-l" style={{ borderColor: SURFACE.line }}>
+        <div className="look-log-side w-[300px] flex-shrink-0">
           <InstanceSidebar
             selectedInstanceId={selectedInstanceId || undefined}
             onSelectInstance={handleSelectInstance}

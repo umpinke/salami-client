@@ -7,8 +7,8 @@
   --figur: clamp(280px, 27vw, 400px);
 }
 
-/* Titel des Bandes ist der gewählte Bereich („Japan-Bundle“); „Shop“ steht schon im Reiter */
-:root[data-look="anschnitt"] .look-content .schnitt-page[data-tab="capes"] .schnitt-head h1 {
+/* Titel des Bandes ist der gewählte Bereich („Japan-Bundle“); „Shop“ steht dort nur, solange der noch lädt */
+:root[data-look="anschnitt"] .look-content .schnitt-page[data-tab="capes"] .schnitt-head:has(.schnitt-shop-title) h1 {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -85,7 +85,9 @@
 }
 
 :root[data-look="anschnitt"] .schnitt-shop-list {
-  padding: 20px 4px 32px 0;
+  /* links Platz für den Fokusrahmen der ersten Karte */
+  margin-left: -6px;
+  padding: 20px 4px 32px 6px;
   overflow-y: auto;
 }
 
@@ -137,6 +139,7 @@
 :root[data-look="anschnitt"] .schnitt-shop-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(138px, 1fr));
+  grid-auto-rows: 1fr;
   gap: 12px;
 }
 
@@ -144,8 +147,15 @@
   grid-template-columns: repeat(auto-fit, minmax(104px, 1fr));
 }
 
+/* Der Mantel um die Karten unter „Weitere Bundles“ trägt nur ihre Farben */
+:root[data-look="anschnitt"] .schnitt-shop-grid > div:not(.schnitt-ware) {
+  display: grid;
+}
+
 :root[data-look="anschnitt"] .schnitt-ware {
   position: relative;
+  display: flex;
+  flex-direction: column;
   min-width: 0;
   padding: 6px 6px 12px;
   border-radius: var(--schnitt-r-karte);
@@ -153,12 +163,11 @@
   text-align: center;
 }
 
-:root[data-look="anschnitt"] .schnitt-ware:is(:hover, :focus-within) {
-  background: var(--schnitt-feld);
+:root[data-look="anschnitt"] .schnitt-ware:hover .schnitt-ware-piece {
+  background: color-mix(in oklab, var(--bundle-accent, var(--schnitt-feld-hell)) 50%, var(--bundle, var(--schnitt-feld-hell)));
 }
 
 :root[data-look="anschnitt"] .schnitt-ware[data-active] {
-  background: var(--schnitt-feld);
   box-shadow: inset 0 0 0 2px var(--schnitt-akzent);
 }
 
@@ -167,6 +176,17 @@
   flex-direction: column;
   align-items: center;
   width: 100%;
+  border-radius: 9px;
+}
+
+/* Fokus um die ganze Karte statt nur um Bild und Name */
+:root[data-look="anschnitt"] .schnitt-ware:has(> button:focus-visible) {
+  outline: 2px solid var(--schnitt-creme);
+  outline-offset: 3px;
+}
+
+:root[data-look="anschnitt"] .schnitt-ware > button:focus-visible {
+  outline: none !important;
 }
 
 /* Bildfläche: bei Bundles in ihrer Farbe, sonst neutral */
@@ -194,7 +214,7 @@
 }
 
 :root[data-look="anschnitt"] .schnitt-ware-piece.is-locked > * {
-  opacity: 0.45;
+  opacity: 0.6;
 }
 
 /* Haken = trägst du / gehört dir, Schloss = noch nicht verdient */
@@ -235,10 +255,20 @@
   flex-direction: column;
   align-items: center;
   gap: 6px;
-  margin-top: 5px;
+  margin-top: auto;
+  padding-top: 5px;
+}
+
+/* Melden und Ähnliches: ohne Maus genauso lesbar */
+:root[data-look="anschnitt"] .schnitt-ware-extra button.opacity-60 {
+  min-width: 24px;
+  min-height: 24px;
+  color: var(--schnitt-leise);
+  opacity: 1;
 }
 
 :root[data-look="anschnitt"] .schnitt-shop-rules {
+  margin-top: 16px;
   color: var(--schnitt-leise);
   font-size: 14px;
   line-height: 1.6;
@@ -279,6 +309,7 @@
 }
 
 :root[data-look="anschnitt"] .schnitt-shop-tag {
+  min-height: 148px;
   padding: 20px 24px 24px;
   background: var(--schnitt-leiste);
   color: var(--schnitt-leise);

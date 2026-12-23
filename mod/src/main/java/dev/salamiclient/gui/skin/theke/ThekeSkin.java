@@ -106,7 +106,7 @@ public final class ThekeSkin implements Skin {
 		}
 		int top = state == UiState.PRESSED ? y + 1 : y;
 		switch (kind) {
-			case PRIMARY -> {
+			case PRIMARY, SELECTED -> {
 				box(g, x, y, w, h, RED_DARK);
 				box(g, x, top, w, h - lip(kind, state) - (top - y), hover ? RED_HI : RED);
 			}
@@ -137,7 +137,7 @@ public final class ThekeSkin implements Skin {
 		}
 		boolean hover = state == UiState.HOVER || state == UiState.PRESSED;
 		return switch (kind) {
-			case PRIMARY -> CREAM;
+			case PRIMARY, SELECTED -> CREAM;
 			case SECONDARY -> hover ? RED : PEPPER;
 			case DANGER -> hover ? CREAM : RED_DARK;
 			case GHOST -> hover ? RED : INK;

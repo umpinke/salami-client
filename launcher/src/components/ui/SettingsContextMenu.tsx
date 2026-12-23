@@ -111,12 +111,12 @@ export function SettingsContextMenu({
         minWidth: "200px",
       }}
     >
-      <div className="py-2">
+      <div>
         {items.map((item) => (
           <React.Fragment key={item.id}>
             {/* Separator */}
             {item.separator && (
-              <div className="h-px bg-white/10 mx-2 my-2" />
+              <div className="look-menu-line" />
             )}
             
             <button

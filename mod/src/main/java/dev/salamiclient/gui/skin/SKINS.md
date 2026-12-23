@@ -34,20 +34,27 @@ Die Größe ist keine Look-Frage. Alle Menüs rechnen in UI-Pixeln = Minecrafts 
 
 ## Anschnitt
 
-Formsprache wie der gleichnamige Look von Launcher und App, aber ohne Gold und ohne rot-braunen Grund (im Spiel
-wirkte das matschig): neutral dunkle Flächen (Anthrazit), klares warmes Weiß, **allein Salami-Rot als Akzent**.
+Passend zu Launcher und App („Anschnitt 2“), aber leiser: das Menü ist klein und durchscheinend. Warmes Fast-Schwarz,
+Fett-Creme als Schrift, **Creme gefüllt nur für die eine Hauptaktion**, Salami-Rot nur als Zeichen (an, gewählt, Zähler).
+Kein Gold, kein Verlauf, kein rotes Band, keine schrägen Ecken.
 
-- `Schnitt.java`: Farben und Formen – `cut`/`cutOutline` (Rechteck mit angeschnittener Ecke oben rechts),
-  `slice` (die Salamischeibe, in dreifacher Auflösung gezeichnet), fette Überschrift.
-- `AnschnittSkin.java`: Fenster = Anthrazit mit dunklem Rand; Kopfband (`Skin.windowHeader`) etwas heller mit
-  roter Linie; Hauptknopf rot, Nebenknopf grau, Schalter kantig (an: rot mit weißem Griff rechts, aus: dunkel
-  mit grauem Griff links), Hover = heller Rand bzw. rote Kante, Fokus rot.
-- `AnschnittMenuView.java`: Kopfband mit „SALAMI“ und der angeschnittenen Scheibe, roter Mods-Knopf,
-  3 × 2 Kacheln (roter Streifen wächst beim Hover zum Symbolfeld), Schnellschalter (an = rot), Tasten-Hinweis.
-- `AnschnittModsView.java`: Kopfband (Scheibe, Titel, Werkzeuge, Suche, Esc), Kategorien, Kacheln in fünf
-  Spalten (an = rot mit heller Unterkante, aus = dunkel); Klick schaltet, Zahnrad/Rechtsklick → Einstellungen,
-  Stern = Favorit, Beschreibung im Tooltip.
-- Bewegung: Fenster gleitet beim Öffnen herein, die Scheibe rollt ins Band, Hover blendet weich (`gui/Anim`).
+- `Schnitt.java`: Farben und Formen. Flächen im Fenster (`S1`–`S4`) sind ein Creme-Hauch *auf* dem Fenstergrund, so
+  scheint die Welt überall gleich stark durch. `PELLE` nicht dünner machen, ohne den Kontrast vor weißem Grund neu zu
+  messen. `toggle` = der Schalter, `slice` = die Scheibe (Bild `textures/gui/mods/menu_slice.png`).
+- `Archivo.java`: Hausschrift in drei Schnitten (`WIDE` Titel, `BOLD` Namen und Knöpfe, `TEXT` übrige Texte der eigenen
+  Aufbauten). Jede Größe liegt in **Bildschirmpixeln** vor (`font/archivo/<schnitt>_<px>.json`) und wird 1:1 gezeichnet –
+  nie selbst skalieren, sonst wird sie ausgefranst. Größenlisten stehen in `Archivo.java` und
+  `mod/tools/skin-textures/archivo.py` und müssen übereinstimmen. Zeichen außerhalb von Latin-1 (z. B. „ł“): der ganze Text
+  erscheint in Minecrafts Schrift. Lizenz: `font/archivo-OFL.txt`.
+- `AnschnittSkin.java`: Bausteine. Kopfzeile ohne Band, nur eine feine Linie; Fokus im Feld = Creme.
+- `AnschnittMenuView.java`: Scheibe + „Salami“, cremefarbener Mods-Knopf, 3 × 2 Kacheln, Schnellschalter mit echten
+  Schaltern und der Taste im Kästchen.
+- `AnschnittModsView.java`: Kopfzeile, Kategorien, Kacheln (Symbol, kleiner Schalter, Name); Stern und Zahnrad stehen beim
+  Hover zwischen Symbol und Schalter. Klick schaltet, Zahnrad/Rechtsklick → Einstellungen, Beschreibung im Tooltip.
+- Symbole (`menu_*`): Lucide, erzeugt von `scripts/render_mod_icons.py`.
+- Bewegung: Fenster gleitet beim Öffnen herein, Hover blendet weich (`gui/Anim`).
+- Lesbarkeit prüfen: `-PsalamiTests=MenuShots` macht auch Bilder vor weißer Wand und bei Nacht
+  (`menue-hell-…`, `menue-dunkel-…`).
 
 ## Der Vertrag
 
@@ -63,12 +70,14 @@ Fadenkreuze sichtbar sind; nur Hilfslinien und Radierer nehmen `ink.accent()`).
 - **Flächen:** `surface(kind, …)` + `ink(kind)` für `WINDOW` (Hauptfenster), `SIDE` (Seitenleiste,
   Panel-Kopf), `CARD` (Kasten im Fenster, Notizzettel), `POPUP` (Farbwähler, Leisten, Overlays),
   `INPUT`. `Ink` = text, dim, accent, onAccent, line, warning.
-- **Bedienelemente:** `button` (PRIMARY/SECONDARY/DANGER/GHOST – GHOST nur auf hellen Flächen),
+- **Bedienelemente:** `button` (PRIMARY = die eine Hauptaktion, SELECTED = gewählt/eingeschaltet, SECONDARY, DANGER, GHOST – GHOST nur auf hellen Flächen),
   `iconButton` + `buttonInk` (Symbol zeichnet der Bildschirm), `toggle` (+ `toggleSize`), `checkbox`,
   `tab` (waagrecht auf WINDOW, senkrecht auf SIDE; `count` darf null sein), `row` (≤ 24 px Zeile,
   > 24 px Karte), `input`, `slider`, `scrollbar` (thumbY relativ zur Spur), `badge` (x = rechte Kante),
   `tag` (+ `tagWidth`/`tagHeight`: Schild für Tasten-Hinweise, lesbar auf jeder Fläche), `divider`.
-- **Schrift:** `heading(…, scale)` / `headingWidth`. Sonst Minecraft-Pixelschrift.
+- **Schrift:** `heading(…, scale)` / `headingWidth`. Fließtext in den Bildschirmen immer über `TextFit` (`draw`, `line`, Breite mit
+  `lineWidth` statt `font.width`): das nimmt die Schrift des Looks (`Skin.ownText`, nur Anschnitt), sonst die Pixelschrift. HUD
+  und Tooltips bleiben Pixelschrift; `TextFit.plain` schaltet das kurzzeitig ab (Anruf-Anzeige, Design-Vorschau).
 - **Eigene Aufbauten:** `menuView()` (Startmenü) und `modsView()` (Mod-Liste). Model-Records rein,
   `render` und `hit` rechnen mit **derselben** Layout-Methode. `ModsView.Tab.count()` (Extras ohne „an“),
   `ModsView.Tool.kind()` (Symbol), `tooltip`, `scrollArea`, `contentHeight`.
@@ -113,7 +122,7 @@ setzt die rechte Knopfgruppe in eine zweite Reihe.
 | `MinigamesScreen` | backdrop, eigenes Fenster (WINDOW, Kopfzeile wie SalamiWindow), row (Spielkarten), surface SIDE + tab senkrecht (Bestenliste), CARD (Tabelle, Infospalte), POPUP + button (Pause/Ergebnis); Spielgrafik bleibt |
 | `EmoteWheelScreen` | kein backdrop; button (Felder), surface POPUP (Mitte), `SalamiWindow.hint` |
 | `ColorPicker` | surface POPUP, input (Hex), Effekt-Kacheln (laufender Streifen des Effekts = Inhalt, Rahmen in `ink.accent`/`line`), button („2. Farbe“ PRIMARY wenn aktiv, Zurücksetzen mit `Icons.reset`), slider (Tempo, DISABLED ohne Effekt); `tooltip()` für den Bildschirm |
-| `CrosshairEditorScreen` | SalamiWindow, heading (Abschnitte Werkzeug/Spiegeln/Raster/Farbe/Bild/Vorschau/Gespeichert), button (gewähltes Werkzeug, Spiegeln, Raster und Speichern PRIMARY), tag (Statusmeldung), surface CARD (Speicherplätze), `SalamiWindow.hint`; Raster, Farbfelder und Vorschau sind Inhalt (feste Farben) |
+| `CrosshairEditorScreen` | SalamiWindow, heading (Abschnitte Werkzeug/Spiegeln/Raster/Farbe/Bild/Vorschau/Gespeichert), button (gewähltes Werkzeug, Spiegeln, Raster SELECTED, Speichern PRIMARY), tag (Statusmeldung), surface CARD (Speicherplätze), `SalamiWindow.hint`; Raster, Farbfelder und Vorschau sind Inhalt (feste Farben) |
 
 ## Bewegung
 

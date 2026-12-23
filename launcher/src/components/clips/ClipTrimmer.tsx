@@ -9,7 +9,6 @@ import type { ClipDetails, TrackLevel } from "../../services/clip-service";
 import { TrackLevelControl, Waveform, trackName } from "./ClipTimeline";
 import { cn } from "../../lib/utils";
 import { useTrimPreview } from "./useTrimPreview";
-import { SURFACE, kante } from "../ui/design-system";
 
 const MIN_LENGTH = 0.5;
 
@@ -163,7 +162,7 @@ export function ClipTrimmer({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="relative overflow-hidden rounded-lg bg-black border border-white/10">
+      <div className="look-clip-video relative">
         <video
           ref={videoRef}
           src={src}
@@ -177,15 +176,8 @@ export function ClipTrimmer({
             aria-label={t("clips.trim.preview")}
             className="absolute inset-0 flex items-center justify-center bg-black/30 transition-colors hover:bg-black/40"
           >
-            <span
-              className="flex h-14 w-14 items-center justify-center"
-              style={{
-                backgroundColor: accentColor.value,
-                boxShadow: kante(accentColor.value),
-                borderRadius: "calc(var(--border-radius) * 0.8)",
-              }}
-            >
-              <Icon icon="solar:play-bold" className="h-7 w-7 text-white" />
+            <span className="look-clip-play-mark" data-large>
+              <Icon icon="solar:play-bold" />
             </span>
           </button>
         )}
@@ -194,11 +186,11 @@ export function ClipTrimmer({
       <div className="flex items-end justify-center gap-8">
         <Readout label={t("clips.trim.from")} value={formatTime(start)} />
         <div className="flex flex-col items-center">
-          <span className="font-minecraft text-3xl text-white">
+          <span className="look-clip-kept">
             {kept.toFixed(1)}
-            <span className="ml-1 text-lg text-white/50">s</span>
+            <span className="ml-1 text-lg">s</span>
           </span>
-          <span className="font-minecraft text-xs text-white/55">
+          <span className="look-set-hint">
             {t("clips.trim.kept_label")}
           </span>
         </div>
@@ -208,7 +200,7 @@ export function ClipTrimmer({
       <div className="flex flex-col gap-2">
         <div
           ref={barRef}
-          className="relative select-none overflow-hidden rounded-lg bg-black/40 border border-white/10"
+          className="look-clip-strip"
           onPointerDown={(event) => {
             const seconds = secondsAt(event.clientX);
             seek(seconds);
@@ -240,7 +232,7 @@ export function ClipTrimmer({
                 style={{ color: accentColor.light }}
               >
                 <Waveform peaks={track.peaks} gain={volume / 100} muted={volume === 0} />
-                <span className="pointer-events-none absolute left-2 top-1.5 font-minecraft text-xs text-white/55">
+                <span className="pointer-events-none absolute left-2 top-1.5 text-[13px] text-white/80">
                   {trackName(track.label, t)}
                 </span>
               </div>
@@ -266,7 +258,7 @@ export function ClipTrimmer({
           />
 
           <div
-            className="pointer-events-none absolute inset-y-0 w-px bg-white shadow-[0_0_6px_rgba(255,255,255,0.8)]"
+            className="pointer-events-none absolute inset-y-0 w-px bg-white "
             style={{ left: `${percent(playhead)}%` }}
           />
 
@@ -290,13 +282,12 @@ export function ClipTrimmer({
           />
         </div>
 
-        <p className="min-h-[1.25rem] font-minecraft text-xs text-white/50">{t("clips.trim.hint")}</p>
+        <p className="look-set-hint">{t("clips.trim.hint")}</p>
       </div>
 
       {adjustable.length > 0 && (
         <div
-          className="flex flex-col gap-3 border px-4 py-3"
-          style={{ backgroundColor: SURFACE.base, borderColor: SURFACE.line, borderRadius: "var(--border-radius)" }}
+          className="look-clip-tracks"
         >
           {adjustable.map((track) => (
             <TrackLevelControl
@@ -311,7 +302,7 @@ export function ClipTrimmer({
               t={t}
             />
           ))}
-          <p className="font-minecraft text-xs leading-relaxed text-white/50">
+          <p className="look-set-hint">
             {previewState === "live"
               ? t("clips.trim.levels.live")
               : previewState === "loading"
@@ -339,13 +330,13 @@ export function ClipTrimmer({
           {t("clips.trim.cancel")}
         </Button>
         <Button
-          variant="default"
+          variant="3d"
           size="sm"
           onClick={() => onSave(start, end, levels)}
           disabled={busy || kept < MIN_LENGTH}
           icon={
             <Icon
-              icon={busy ? "svg-spinners:ring-resize" : "solar:scissors-bold"}
+              icon={busy ? "svg-spinners:ring-resize" : "solar:scissors-linear"}
               className="w-4 h-4"
             />
           }
@@ -360,8 +351,8 @@ export function ClipTrimmer({
 function Readout({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex flex-col items-center pb-1">
-      <span className="font-minecraft text-base text-white/80">{value}</span>
-      <span className="font-minecraft text-xs text-white/55">{label}</span>
+      <span className="look-set-label">{value}</span>
+      <span className="look-set-hint">{label}</span>
     </div>
   );
 }
@@ -397,7 +388,7 @@ function Handle({
         const step = event.shiftKey ? NUDGE * 10 : NUDGE;
         onNudge(event.key === "ArrowLeft" ? -step : step);
       }}
-      className="group absolute inset-y-0 w-6 -translate-x-1/2 cursor-ew-resize focus:outline-none"
+      className="group absolute inset-y-0 w-6 -translate-x-1/2 cursor-ew-resize"
       style={{ left: `${left}%` }}
     >
       <span
@@ -405,11 +396,11 @@ function Handle({
           "absolute inset-y-0 left-1/2 w-1.5 -translate-x-1/2 rounded-full transition-all",
           active ? "opacity-100" : "opacity-80 group-hover:opacity-100 group-focus-visible:opacity-100",
         )}
-        style={{ backgroundColor: color, boxShadow: active ? `0 0 8px ${color}` : undefined }}
+        style={{ backgroundColor: color }}
       />
       <span
         className={cn(
-          "pointer-events-none absolute -top-1 left-1/2 -translate-x-1/2 -translate-y-full rounded bg-black/80 border border-white/10 px-1.5 py-0.5 font-minecraft text-xs text-white transition-opacity",
+          "pointer-events-none absolute -top-1 left-1/2 -translate-x-1/2 -translate-y-full rounded bg-black/80 px-1.5 py-0.5 text-xs text-white transition-opacity",
           active ? "opacity-100" : "opacity-0 group-hover:opacity-100",
         )}
       >

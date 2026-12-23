@@ -10,11 +10,8 @@ import { StatusMessage } from "../../ui/StatusMessage";
 import { useThemeStore } from "../../../store/useThemeStore";
 import { SearchWithFilters } from "../../ui/SearchWithFilters";
 import { Select } from "../../ui/Select";
-import { Card } from "../../ui/Card";
 import { Checkbox } from "../../ui/Checkbox";
 import { gsap } from "gsap";
-import { cn } from "../../../lib/utils";
-import { Button } from "../../ui/buttons/Button";
 import { useTranslation } from "react-i18next";
 import { parseErrorMessage } from "../../../utils/error-utils";
 
@@ -47,7 +44,6 @@ export function InstallationSettingsTab({
   const [searchQuery, setSearchQuery] = useState("");
 
   const resolvedLoaderVersion = useResolvedLoaderVersion(editedProfile, refreshTrigger);
-  const accentColor = useThemeStore((state) => state.accentColor);
   const isBackgroundAnimationEnabled = useThemeStore(
     (state) => state.isBackgroundAnimationEnabled,
   );
@@ -356,7 +352,7 @@ export function InstallationSettingsTab({
         <div>
           <div className="flex items-start justify-between gap-6">
             <div className="flex-1">
-              <h3 className="text-lg font-smallcaps text-white mb-3">
+              <h3 className="look-set-title">
                 {t('profiles.settings.currentlyInstalled')}
               </h3>
               <div className="flex items-center gap-3 text-sm font-minecraft">
@@ -402,7 +398,7 @@ export function InstallationSettingsTab({
 
       <div ref={versionsRef} className="space-y-4">
         <div>
-          <h3 className="text-lg font-smallcaps text-white mb-3">
+          <h3 className="look-set-title">
             {t('profiles.settings.gameVersion')}
           </h3>
           <div className="mb-3">
@@ -414,10 +410,10 @@ export function InstallationSettingsTab({
               showSort={false}
               showFilter={true}
               filterOptions={[
-                { value: "release", label: t('profiles.settings.release'), icon: "solar:filter-bold" },
-                { value: "snapshot", label: t('profiles.settings.snapshot'), icon: "solar:filter-bold" },
-                { value: "old-beta", label: t('profiles.settings.oldBeta'), icon: "solar:filter-bold" },
-                { value: "old-alpha", label: t('profiles.settings.oldAlpha'), icon: "solar:filter-bold" },
+                { value: "release", label: t('profiles.settings.release'), icon: "solar:filter-linear" },
+                { value: "snapshot", label: t('profiles.settings.snapshot'), icon: "solar:filter-linear" },
+                { value: "old-beta", label: t('profiles.settings.oldBeta'), icon: "solar:filter-linear" },
+                { value: "old-alpha", label: t('profiles.settings.oldAlpha'), icon: "solar:filter-linear" },
               ]}
               filterValue={selectedVersionType}
               onFilterChange={(value) => {
@@ -429,57 +425,29 @@ export function InstallationSettingsTab({
 
           <div className="flex-1 relative">
             {isLoadingVersions ? (
-              <Card
-                variant="flat"
-                className="p-4 text-white/70 text-center border border-white/10 bg-black/20"
-              >
-                <div className="flex items-center justify-center">
-                  <Icon
-                    icon="svg-spinners:ring-resize"
-                    className="w-6 h-6 mr-2"
-                  />
-                  <span className="font-smallcaps text-base">
-                    {t('profiles.settings.loadingVersions')}
-                  </span>
-                </div>
-              </Card>
+              <div className="look-set-wait"><Icon icon="svg-spinners:ring-resize" />{t('profiles.settings.loadingVersions')}</div>
             ) : (
-              <Card
-                variant="flat"
-                className="max-h-48 overflow-y-auto custom-scrollbar border border-white/10 bg-black/20"
-              >
+              <div className="look-set-versions custom-scrollbar">
                 {filteredVersions.length === 0 ? (
-                  <div className="p-4 text-base text-white/70 text-center select-none">
+                  <div className="look-set-hint">
                     {t('profiles.settings.noVersionsFound')}
                   </div>
                 ) : (
-                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 p-3">
+                  <div className="look-set-version-grid">
                     {filteredVersions.map((version) => (
-                      <Button
+                      <button
                         key={version}
-                        variant={
-                          editedProfile.game_version === version
-                            ? "default"
-                            : "ghost"
-                        }
-                        size="sm"
-                        data-selected={editedProfile.game_version === version || undefined}
-                        className={cn(
-                          "look-option text-center text-sm w-full",
-                          editedProfile.game_version === version
-                            ? "bg-accent/20 border-accent text-white"
-                            : "bg-white/[0.045] hover:bg-white/[0.08] border-white/[0.09] text-white/80 hover:text-white",
-                          profile.is_standard_version && "cursor-not-allowed opacity-50"
-                        )}
+                        type="button"
+                        aria-pressed={editedProfile.game_version === version}
                         onClick={() => !profile.is_standard_version && handleGameVersionClick(version)}
                         disabled={profile.is_standard_version ? true : false}
                       >
                         {version}
-                      </Button>
+                      </button>
                     ))}
                   </div>
                 )}
-              </Card>
+              </div>
             )}
           </div>
         </div>
@@ -487,10 +455,10 @@ export function InstallationSettingsTab({
 
       <div ref={platformsRef} className="space-y-4">
         <div>
-          <h3 className="text-lg font-smallcaps text-white mb-3">
+          <h3 className="look-set-title">
             {t('profiles.settings.platform')}
           </h3>
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
+          <div className="grid grid-cols-5 gap-3">
             {[
               { name: "vanilla", icon: "/icons/minecraft.png" },
               { name: "fabric", icon: "/icons/fabric.png" },
@@ -505,36 +473,29 @@ export function InstallationSettingsTab({
               const isSelected = editedProfile.loader === loader.name;
 
               return (
-                <Card
+                <button
                   key={loader.name}
-                  variant={isSelected ? "flat" : "flat-secondary"}
-                  className={cn(
-                    "look-option p-3 flex flex-col items-center justify-center cursor-pointer platform-${loader.name}",
-                    isSelected && "look-option--selected",
-                    !isCompatible && "look-option--disabled",
-                    isSelected
-                      ? "bg-white/[0.08] grayscale-0 text-white"
-                      : isCompatible
-                        ? "bg-white/[0.045] text-white/70 border-white/[0.09] hover:bg-white/[0.08] hover:text-white hover:border-white/20"
-                        : "bg-white/[0.02] text-white/30 border-white/[0.09] cursor-not-allowed",
-                  )}
+                  type="button"
+                  aria-pressed={isSelected}
+                  aria-disabled={!isCompatible || undefined}
+                  data-selected={isSelected || undefined}
+                  className="look-option look-set-loader"
                   onClick={() => isCompatible && handleLoaderClick(loader.name)}
                 >
                   <img
                     src={loader.icon || "/placeholder.svg"}
                     alt={loader.name}
-                    className="w-10 h-10 mb-2 object-contain"
-                    style={{ opacity: isCompatible ? 1 : 0.5 }}
+                    className="w-9 h-9 object-contain"
                   />
-                  <span className="font-smallcaps text-sm">
+                  <span>
                     {loader.name}
                   </span>
                   {!isCompatible && (
-                    <span className="text-lg text-white/50 mt-1">
+                    <small>
                       {t('profiles.settings.notCompatible')}
-                    </span>
+                    </small>
                   )}
-                </Card>
+                </button>
               );
             })}
           </div>
@@ -542,42 +503,25 @@ export function InstallationSettingsTab({
 
         {editedProfile.loader !== "vanilla" && (
           <div ref={loaderVersionRef}>
-            <h3 className="text-lg font-smallcaps text-white mb-3">{t('profiles.settings.loaderVersion', { loader: editedProfile.loader })}</h3>
+            <h3 className="look-set-title">{t('profiles.settings.loaderVersion', { loader: editedProfile.loader })}</h3>
             
             {resolvedLoaderVersion && (
-              <Card
-                variant="flat"
-                className="p-3 mb-4 border border-white/10 bg-black/20"
-              >
-                <div className="text-xs text-white/90 font-minecraft">
+              <div className="look-set-hint mb-4"><div>
                   {t('profiles.settings.currentLoaderVersion')}{" "}
                   <span className="text-white font-bold">
                     {resolvedLoaderVersion.version || t('profiles.settings.notSet')}
                   </span>
                   {resolvedLoaderVersion.reason !== "profile_default" && (
-                    <span className="text-white/70 ml-2">
+                    <span className="ml-2">
                       ({getReasonText(resolvedLoaderVersion.reason)})
                     </span>
                   )}
                 </div>
-              </Card>
+              </div>
             )}
             
             {isLoadingLoaderVersions ? (
-              <Card
-                variant="flat"
-                className="p-4 text-white/70 text-center border border-white/10 bg-black/20"
-              >
-                <div className="flex items-center justify-center">
-                  <Icon
-                    icon="svg-spinners:ring-resize"
-                    className="w-6 h-6 mr-2"
-                  />
-                  <span className="font-smallcaps text-base">
-                    {t('profiles.settings.loadingLoaderVersions', { loader: editedProfile.loader })}
-                  </span>
-                </div>
-              </Card>
+              <div className="look-set-wait"><Icon icon="svg-spinners:ring-resize" />{t('profiles.settings.loadingLoaderVersions', { loader: editedProfile.loader })}</div>
             ) : loaderVersions.length > 0 ? (
               <div className="space-y-4">
                 <div className="space-y-3">
@@ -614,12 +558,9 @@ export function InstallationSettingsTab({
                 </div>
               </div>
             ) : (
-              <Card
-                variant="flat"
-                className="p-4 text-base text-white/70 text-center select-none border border-white/10 bg-black/20"
-              >
+              <div className="look-set-hint">
                 {t('profiles.settings.noLoaderVersions', { loader: editedProfile.loader, version: editedProfile.game_version })}
-              </Card>
+              </div>
             )}
           </div>
         )}

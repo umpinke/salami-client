@@ -19,10 +19,11 @@ export function CartToggleButton({ project }: { project: UnifiedModSearchResult 
   return (
     <KanteButton
       iconOnly
+      tone="ghost"
       active={inCart}
       title={label}
       aria-label={label}
-      icon={<Icon icon={inCart ? "solar:cart-check-bold" : "solar:cart-plus-bold"} className="h-4 w-4" />}
+      icon={<Icon icon={inCart ? "solar:cart-check-linear" : "solar:cart-plus-linear"} />}
       onClick={(e) => {
         e.stopPropagation();
         if (toggle(cartItemFrom(project))) {

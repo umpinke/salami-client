@@ -112,6 +112,16 @@
   display: none;
 }
 
+/* Meldung unter dem Startwort: dunkles Rot oder Grün, denn der Knopf ist cremefarben */
+:root[data-look="anschnitt"] .schnitt-launch .look-btn--primary :is([class*="text-red"], [class*="text-green"]) {
+  color: #9b1c1c;
+  opacity: 1;
+}
+
+:root[data-look="anschnitt"] .schnitt-launch .look-btn--primary [class*="text-green"] {
+  color: #1c6632;
+}
+
 /* läuft: „Stoppen“ dunkel auf dem Band, damit es nicht wie der Start aussieht */
 :root[data-look="anschnitt"] .schnitt-launch .look-btn--destructive {
   background: var(--schnitt-leiste);

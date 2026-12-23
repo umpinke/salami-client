@@ -1,6 +1,7 @@
 package dev.salamiclient.gui;
 
 import dev.salamiclient.gui.skin.Skin;
+import dev.salamiclient.gui.skin.TextFit;
 import dev.salamiclient.render.GuiDraw;
 import dev.salamiclient.setting.DeviceSetting;
 import dev.salamiclient.setting.ModeSetting;
@@ -58,7 +59,7 @@ public final class ModeDropdown {
 			cols = 1;
 			int labelW = 0;
 			for (int i = 0; i < n; i++) {
-				labelW = Math.max(labelW, font.width(label(i)));
+				labelW = Math.max(labelW, TextFit.lineWidth(font, label(i)));
 			}
 			width = Math.min(bounds[2] - bounds[0] - 4, Math.max(anchor[2] - anchor[0], labelW + 2 * PAD + 12));
 			height = 2 * PAD + Math.min(n, MAX_ITEMS) * ITEM_H;
@@ -175,7 +176,7 @@ public final class ModeDropdown {
 					g.fill(c[0], c[1] + 2, c[0] + 2, c[3] - 2, ink.accent());
 				}
 				String label = GuiDraw.ellipsize(font, label(i), c[2] - c[0] - 10);
-				GuiDraw.text(g, font, label, c[0] + 6, c[1] + 3, selected ? ink.accent() : ink.text(), false);
+				TextFit.line(g, font, label, c[0] + 6, c[1] + 3, selected ? ink.accent() : ink.text(), false);
 			}
 		}
 		if (lines() > visibleLines()) {

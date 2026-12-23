@@ -3,7 +3,6 @@
 import { useMemo, useRef, useState } from "react";
 import { Icon } from "@iconify/react";
 import { useTranslation } from "react-i18next";
-import { useThemeStore } from "../../store/useThemeStore";
 import { hasHiddenPacks, packGroups, type Packs } from "../../utils/pack-listing";
 import {
   ThemedDropdown,
@@ -34,7 +33,6 @@ export function PackPicker({
   className = "",
 }: PackPickerProps) {
   const { t } = useTranslation();
-  const accentColor = useThemeStore((s) => s.accentColor);
 
   const triggerRef = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
@@ -59,25 +57,19 @@ export function PackPicker({
   return (
     <div className={className}>
       {label && (
-        <label className="block text-white font-smallcaps text-lg mb-2">{label}</label>
+        <label className="look-set-title">{label}</label>
       )}
       <div className="relative">
         <button
           ref={triggerRef}
           disabled={pending}
           onClick={() => setOpen(v => !v)}
-          onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = `${accentColor.value}33`; }}
-          onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = `${accentColor.value}1a`; }}
-          style={{ backgroundColor: `${accentColor.value}1a`, borderColor: `${accentColor.value}40` }}
-          className={`rounded-md border font-minecraft text-white flex items-center gap-1.5 transition-colors ${
-            isSm ? "h-8 px-2.5 text-xs max-w-[220px]" : "w-full h-11 px-3 text-base justify-between"
-          } ${pending ? "opacity-60 cursor-default" : ""}`}
+          className={isSm ? "schnitt-pill look-pack-btn" : "look-input look-pack-btn"}
         >
           <span className="flex items-center gap-1.5 min-w-0">
             <Icon
-              icon={pending ? "svg-spinners:ring-resize" : "solar:shield-check-bold"}
+              icon={pending ? "svg-spinners:ring-resize" : "solar:shield-check-linear"}
               className={`flex-shrink-0 ${isSm ? "w-3.5 h-3.5" : "w-4 h-4"}`}
-              style={{ color: accentColor.value }}
             />
             <span className="truncate">{pending ? "" : selectedLabel}</span>
           </span>
@@ -120,7 +112,7 @@ export function PackPicker({
               {group.items.map(opt => (
                 <ThemedDropdownItem
                   key={opt.id}
-                  icon={opt.hidden ? "solar:test-tube-bold" : "solar:shield-check-bold"}
+                  icon={opt.hidden ? "solar:test-tube-linear" : "solar:shield-check-linear"}
                   selected={value === opt.id}
                   onClick={() => pick(opt.id)}
                 >

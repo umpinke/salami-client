@@ -27,9 +27,8 @@ import { Select } from "../ui/Select";
 import { useSettingsConfig } from "./settings/settings-context";
 import { LOG_LEVELS, type LogLevel } from "../../types/launcherConfig";
 import { logError } from '../../utils/logging-utils';
-import { SURFACE } from "../ui/design-system";
 import { LoadingSpinner } from "../ui/LoadingSpinner";
-import { EmptyState } from "../ui/EmptyState";
+import { Button } from "../ui/buttons/Button";
 
 export type DebugTab = "launcher" | "minecraft" | "process" | "crashes" | "testing";
 
@@ -122,60 +121,38 @@ function LogFileSection({ id, title, icon, crash, loader }: LogFileSectionProps)
 
   return (
     <SettingsSection id={`settings-section-${id}`} title={title} icon={icon}>
-      <div className="py-2">
-        <div
-          className="rounded-lg border overflow-hidden"
-          style={{ backgroundColor: SURFACE.base, borderColor: SURFACE.line }}
-        >
-          {loading ? (
-            <LoadingSpinner size="sm" shadowDepth="none" message={t("common.loading")} className="p-8" />
-          ) : files.length === 0 ? (
-            <EmptyState icon="solar:document-text-bold" message={t("debug.no_files")} compact fullHeight={false} />
-          ) : (
-            <div className="divide-y divide-white/10">
-              {files.map((file, i) => (
-                <div key={i} className="p-3 hover:bg-white/5 flex items-center gap-4">
-                  <Icon
-                    icon={crash ? "solar:danger-triangle-bold" : "solar:document-text-bold"}
-                    className={`w-5 h-5 flex-shrink-0 ${crash ? "text-red-400" : "text-white/60"}`}
-                  />
-                  <div className="flex-1 min-w-0">
-                    <div className="text-white font-minecraft truncate">{file.name}</div>
-                    <div className="text-xs text-white/40 font-sans truncate">{file.path}</div>
-                  </div>
-                  <div className="text-sm text-white/50 font-sans whitespace-nowrap">
-                    {formatSize(file.size)}
-                  </div>
-                  <div className="text-sm text-white/50 font-sans whitespace-nowrap hidden lg:block">
-                    {formatDate(file.modified)}
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <button
-                      onClick={() => handleCopyContent(file)}
-                      className="p-2 rounded-md bg-white/10 hover:bg-white/20 transition-colors"
-                      title={t("debug.copy_content")}
-                    >
-                      <Icon icon="solar:copy-bold" className="w-4 h-4 text-white/70" />
-                    </button>
-                    <button
-                      onClick={() => handleUpload(file)}
-                      disabled={uploadingFile === file.path}
-                      className="p-2 rounded-md bg-white/10 hover:bg-white/20 transition-colors disabled:opacity-50"
-                      title={t("debug.upload_mclogs")}
-                    >
-                      {uploadingFile === file.path ? (
-                        <Icon icon="svg-spinners:ring-resize" className="w-4 h-4 text-white/70" />
-                      ) : (
-                        <Icon icon="solar:upload-bold" className="w-4 h-4 text-white/70" />
-                      )}
-                    </button>
-                  </div>
-                </div>
-              ))}
+      {loading ? (
+        <LoadingSpinner size="sm" shadowDepth="none" message={t("common.loading")} className="py-6" />
+      ) : files.length === 0 ? (
+        <p className="look-set-hint look-set-none">{t("debug.no_files")}</p>
+      ) : (
+        <div className="look-set-files">
+          {files.map((file) => (
+            <div key={file.path} className="schnitt-row look-set-file">
+              <Icon icon={crash ? "solar:danger-triangle-linear" : "solar:document-text-linear"} />
+              <div className="look-set-file-name">
+                <span title={file.name}>{file.name}</span>
+                <small title={file.path}>{file.path}</small>
+              </div>
+              <small>{formatSize(file.size)}</small>
+              <small className="look-set-file-date">{formatDate(file.modified)}</small>
+              <div className="schnitt-tools schnitt-tools--sm">
+                <button onClick={() => handleCopyContent(file)} title={t("debug.copy_content")} aria-label={t("debug.copy_content")}>
+                  <Icon icon="solar:copy-linear" />
+                </button>
+                <button
+                  onClick={() => handleUpload(file)}
+                  disabled={uploadingFile === file.path}
+                  title={t("debug.upload_mclogs")}
+                  aria-label={t("debug.upload_mclogs")}
+                >
+                  <Icon icon={uploadingFile === file.path ? "svg-spinners:ring-resize" : "solar:upload-linear"} />
+                </button>
+              </div>
             </div>
-          )}
+          ))}
         </div>
-      </div>
+      )}
     </SettingsSection>
   );
 }
@@ -186,7 +163,7 @@ export function DebugSection() {
 
   return (
     <div className="space-y-6">
-      <SettingsSection id="settings-section-log-level" title={t("debug.log_level.title")} icon="solar:tuning-2-bold">
+      <SettingsSection id="settings-section-log-level" title={t("debug.log_level.title")} icon="solar:tuning-2-linear">
         <SettingRow label={t("debug.log_level.label")} description={t("debug.log_level.tooltip")} disabled={saving}>
           <div className="w-40">
             <Select
@@ -199,15 +176,13 @@ export function DebugSection() {
           </div>
         </SettingRow>
       </SettingsSection>
-      <LogFileSection id="launcher" title={t("debug.tabs.launcher")} icon="solar:document-text-bold" loader={listLauncherLogs} />
-      <LogFileSection id="minecraft" title={t("debug.tabs.minecraft")} icon="solar:document-text-bold" loader={listAllMcLogs} />
-      <LogFileSection id="process" title={t("debug.tabs.process")} icon="solar:document-text-bold" loader={listProcessLogs} />
-      <LogFileSection id="crashes" title={t("debug.tabs.crashes")} icon="solar:danger-triangle-bold" crash loader={listCrashReports} />
+      <LogFileSection id="launcher" title={t("debug.tabs.launcher")} icon="solar:document-text-linear" loader={listLauncherLogs} />
+      <LogFileSection id="minecraft" title={t("debug.tabs.minecraft")} icon="solar:document-text-linear" loader={listAllMcLogs} />
+      <LogFileSection id="process" title={t("debug.tabs.process")} icon="solar:document-text-linear" loader={listProcessLogs} />
+      <LogFileSection id="crashes" title={t("debug.tabs.crashes")} icon="solar:danger-triangle-linear" crash loader={listCrashReports} />
 
-      <SettingsSection id="settings-section-testing" title={t("debug.tabs.testing")} icon="solar:test-tube-bold">
-        <div className="py-2">
-          <TestingPanel />
-        </div>
+      <SettingsSection id="settings-section-testing" title={t("debug.tabs.testing")} icon="solar:test-tube-linear">
+        <TestingPanel />
       </SettingsSection>
     </div>
   );
@@ -344,43 +319,32 @@ function TestingPanel() {
   }
 
   return (
-    <div className="space-y-3">
+    <div>
       {/* Salami: die Keep-Set-Liste ist ein Entwickler-Werkzeug – nur im Dev-Build */}
       {import.meta.env.DEV && (<>
-      <div className="bg-black/20 rounded-lg border border-white/10 px-4 py-3 flex items-center gap-3">
-        <Icon icon="solar:database-bold" className="w-5 h-5 text-amber-300 shrink-0" />
-        <div className="flex-1 min-w-0">
-          <div className="text-white font-minecraft">{t("debug.testing.keepset_title")}</div>
-          <div className="text-xs text-white/40 font-sans truncate">
-            {t("debug.testing.keepset_desc")}
-          </div>
-        </div>
-        <button
+      <SettingRow label={t("debug.testing.keepset_title")} description={t("debug.testing.keepset_desc")}>
+        <Button
+          size="sm"
           onClick={runExpectedCacheFilenames}
           disabled={loading}
-          className="px-3 py-2 rounded-md bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-200 font-minecraft text-sm transition-colors disabled:opacity-50 flex items-center gap-2"
           title="Run debug_list_expected_cache_filenames"
+          icon={<Icon icon={loading ? "svg-spinners:ring-resize" : "solar:play-linear"} />}
         >
-          {loading ? (
-            <Icon icon="svg-spinners:ring-resize" className="w-4 h-4" />
-          ) : (
-            <Icon icon="solar:play-bold" className="w-4 h-4" />
-          )}
           {t("debug.testing.run")}
-        </button>
-      </div>
+        </Button>
+      </SettingRow>
 
       {filenames !== null && (
-        <div className="bg-black/20 rounded-lg border border-white/10 overflow-hidden">
-          <div className="px-4 py-2 text-xs text-white/50 font-sans border-b border-white/10">
+        <div className="look-set-results-list">
+          <p className="look-set-hint">
             {t("debug.testing.filenames_count", { count: filenames.length })}
-          </div>
+          </p>
           {filenames.length === 0 ? (
-            <div className="p-8 text-center text-white/50 font-minecraft">{t("debug.testing.empty")}</div>
+            <p className="look-set-hint">{t("debug.testing.empty")}</p>
           ) : (
-            <div className="divide-y divide-white/10 max-h-96 overflow-y-auto">
+            <div className="max-h-96 overflow-y-auto custom-scrollbar">
               {filenames.map((name) => (
-                <div key={name} className="p-2 px-4 hover:bg-white/5 text-white/80 font-mono text-xs truncate">
+                <div key={name} className="look-set-mono">
                   {name}
                 </div>
               ))}
@@ -390,55 +354,33 @@ function TestingPanel() {
       )}
       </>)}
 
-      <div className="bg-black/20 rounded-lg border border-white/10 px-4 py-3 flex items-center gap-3">
-        <Icon icon="solar:trash-bin-trash-bold" className="w-5 h-5 text-red-300 shrink-0" />
-        <div className="flex-1 min-w-0">
-          <div className="text-white font-minecraft">{t("debug.testing.clean_title")}</div>
-          <div className="text-xs text-white/40 font-sans truncate">
-            {t("debug.testing.clean_desc")}
-          </div>
-        </div>
-        <button
+      <SettingRow label={t("debug.testing.clean_title")} description={t("debug.testing.clean_desc")}>
+        <Button
+          size="sm" variant="destructive"
           onClick={runCleanModCache}
           disabled={cleaning}
-          className="px-3 py-2 rounded-md bg-red-500/20 hover:bg-red-500/30 border border-red-500/40 text-red-200 font-minecraft text-sm transition-colors disabled:opacity-50 flex items-center gap-2"
           title={t("debug.testing.clean_desc")}
+          icon={<Icon icon={cleaning ? "svg-spinners:ring-resize" : "solar:trash-bin-trash-linear"} />}
         >
-          {cleaning ? (
-            <Icon icon="svg-spinners:ring-resize" className="w-4 h-4" />
-          ) : (
-            <Icon icon="solar:trash-bin-trash-bold" className="w-4 h-4" />
-          )}
           {t("debug.testing.clean")}
-        </button>
-      </div>
+        </Button>
+      </SettingRow>
 
-      <div className="bg-black/20 rounded-lg border border-white/10 px-4 py-3 flex items-center gap-3">
-        <Icon icon="solar:database-bold" className="w-5 h-5 text-red-300 shrink-0" />
-        <div className="flex-1 min-w-0">
-          <div className="text-white font-minecraft">{t("debug.testing.clear_cache_title")}</div>
-          <div className="text-xs text-white/40 font-sans truncate">
-            {t("debug.testing.clear_cache_desc")}
-          </div>
-        </div>
-        <button
+      <SettingRow label={t("debug.testing.clear_cache_title")} description={t("debug.testing.clear_cache_desc")}>
+        <Button
+          size="sm"
           onClick={runClearContentCache}
           disabled={clearingCache}
-          className="px-3 py-2 rounded-md bg-red-500/20 hover:bg-red-500/30 border border-red-500/40 text-red-200 font-minecraft text-sm transition-colors disabled:opacity-50 flex items-center gap-2"
           title={t("debug.testing.clear_cache_desc")}
+          icon={<Icon icon={clearingCache ? "svg-spinners:ring-resize" : "solar:refresh-linear"} />}
         >
-          {clearingCache ? (
-            <Icon icon="svg-spinners:ring-resize" className="w-4 h-4" />
-          ) : (
-            <Icon icon="solar:trash-bin-trash-bold" className="w-4 h-4" />
-          )}
           {t("debug.testing.clear_cache")}
-        </button>
-      </div>
+        </Button>
+      </SettingRow>
 
       {cleanStats !== null && (
-        <div className="bg-black/20 rounded-lg border border-white/10 overflow-hidden">
-          <div className="px-4 py-2 text-xs text-white/50 font-sans border-b border-white/10">
+        <div className="look-set-results-list">
+          <p className="look-set-hint">
             {t("debug.testing.stats", {
               scanned: cleanStats.scanned,
               deleted: cleanStats.deleted.length,
@@ -446,13 +388,13 @@ function TestingPanel() {
               mb: (cleanStats.freed_bytes / (1024 * 1024)).toFixed(1),
             })}
             {cleanStats.skipped_empty_keepset && t("debug.testing.stats_skipped")}
-          </div>
+          </p>
           {cleanStats.deleted.length === 0 ? (
-            <div className="p-6 text-center text-white/50 font-minecraft">{t("debug.testing.no_orphans")}</div>
+            <p className="look-set-hint">{t("debug.testing.no_orphans")}</p>
           ) : (
-            <div className="divide-y divide-white/10 max-h-96 overflow-y-auto">
+            <div className="max-h-96 overflow-y-auto custom-scrollbar">
               {cleanStats.deleted.map((name) => (
-                <div key={name} className="p-2 px-4 hover:bg-white/5 text-red-200/80 font-mono text-xs truncate">
+                <div key={name} className="look-set-mono">
                   {name}
                 </div>
               ))}
@@ -461,66 +403,49 @@ function TestingPanel() {
         </div>
       )}
 
-      <div className="bg-black/20 rounded-lg border border-white/10 px-4 py-3 flex items-center gap-3">
-        <Icon icon="solar:history-bold" className="w-5 h-5 text-emerald-300 shrink-0" />
-        <div className="flex-1 min-w-0">
-          <div className="text-white font-minecraft">{t("settings.backups.title")}</div>
-          <div className="text-xs text-white/40 font-sans truncate">
-            {t("settings.backups.description")}
-          </div>
-        </div>
-        <button
+      <SettingRow label={t("settings.backups.title")} description={t("settings.backups.description")}>
+        <Button
+          size="sm"
           onClick={loadBackups}
           disabled={loadingBackups}
-          className="px-3 py-2 rounded-md bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-200 font-minecraft text-sm transition-colors disabled:opacity-50 flex items-center gap-2"
           title={t("settings.backups.description")}
+          icon={<Icon icon={loadingBackups ? "svg-spinners:ring-resize" : "solar:list-linear"} />}
         >
-          {loadingBackups ? (
-            <Icon icon="svg-spinners:ring-resize" className="w-4 h-4" />
-          ) : (
-            <Icon icon="solar:list-bold" className="w-4 h-4" />
-          )}
           {t("settings.backups.load")}
-        </button>
-      </div>
+        </Button>
+      </SettingRow>
 
       {backups !== null && (
-        <div className="bg-black/20 rounded-lg border border-white/10 overflow-hidden">
-          <div className="px-4 py-2 text-xs text-white/50 font-sans border-b border-white/10">
+        <div className="look-set-results-list">
+          <p className="look-set-hint">
             {t("settings.backups.count", { count: backups.length })}
-          </div>
+          </p>
           {backups.length === 0 ? (
-            <div className="p-8 text-center text-white/50 font-minecraft">
+            <p className="look-set-hint">
               {t("settings.backups.empty")}
-            </div>
+            </p>
           ) : (
-            <div className="divide-y divide-white/10 max-h-96 overflow-y-auto">
+            <div className="max-h-96 overflow-y-auto custom-scrollbar">
               {backups.map((b) => (
-                <div key={b.path} className="p-3 px-4 hover:bg-white/5 flex items-center gap-4">
-                  <Icon icon="solar:archive-bold" className="w-5 h-5 text-white/50 shrink-0" />
-                  <div className="flex-1 min-w-0">
-                    <div className="text-white font-minecraft truncate">
-                      {new Date(b.backup_time * 1000).toLocaleString()}
-                    </div>
-                    <div className="text-xs text-white/40 font-sans truncate">
+                <div key={b.path} className="schnitt-row look-set-file" data-kind="backup">
+                  <Icon icon="solar:archive-linear" />
+                  <div className="look-set-file-name">
+                    <span>{new Date(b.backup_time * 1000).toLocaleString()}</span>
+                    <small>
                       {t("settings.backups.meta", {
                         count: b.profile_count,
                         size: (b.file_size / 1024).toFixed(1),
                       })}
-                    </div>
+                    </small>
                   </div>
-                  <button
+                  <Button
+                    size="sm"
                     onClick={() => handleRestore(b)}
                     disabled={restoringPath !== null}
-                    className="px-3 py-2 rounded-md bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-200 font-minecraft text-sm transition-colors disabled:opacity-50 flex items-center gap-2"
+                    icon={<Icon icon={restoringPath === b.path ? "svg-spinners:ring-resize" : "solar:restart-linear"} />}
                   >
-                    {restoringPath === b.path ? (
-                      <Icon icon="svg-spinners:ring-resize" className="w-4 h-4" />
-                    ) : (
-                      <Icon icon="solar:restart-bold" className="w-4 h-4" />
-                    )}
                     {t("settings.backups.restore")}
-                  </button>
+                  </Button>
                 </div>
               ))}
             </div>

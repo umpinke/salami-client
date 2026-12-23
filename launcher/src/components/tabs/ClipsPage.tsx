@@ -6,12 +6,10 @@ import { useTranslation } from "react-i18next";
 import { toast } from "react-hot-toast";
 
 import { Button } from "../ui/buttons/Button";
-import { ActionButton } from "../ui/ActionButton";
 import { EmptyState } from "../ui/EmptyState";
 import { SearchWithFilters } from "../ui/SearchWithFilters";
 import { Tooltip } from "../ui/Tooltip";
 import { formatShortcut } from "../ui/HotkeyInput";
-import { useWindowFocus } from "../../hooks/useWindowFocus";
 import { ClipGallery, type ClipSort } from "../clips/ClipGallery";
 import { getCaptureStatus, openClipFolder, runtimeDownloadPercent } from "../../services/clip-service";
 import { getLauncherConfig } from "../../services/launcher-config-service";
@@ -24,8 +22,7 @@ import { isMacOS, supportsClips } from "../../utils/platform";
 import { useClipsStore } from "../../store/clips-store";
 import { setDiscordState } from "../../utils/discordRpc";
 import { parseErrorMessage } from "../../utils/error-utils";
-import { cn } from "../../lib/utils";
-import { KANTE_SOFT, SURFACE } from "../ui/design-system";
+import { HeadSlot } from "../../themes/looks/anschnitt/PageHead";
 
 const STATUS_POLL_MS = 2000;
 const ALL_GAMES = "__all__";
@@ -86,14 +83,6 @@ function health(
       return { tone: "waiting", label: t("clips.page.status.idle"), detail: null };
   }
 }
-
-// Salami: „wartet“ in Fett-Creme statt kaltem Blau
-const TONE_DOT: Record<Tone, string> = {
-  live: "bg-green-400",
-  waiting: "bg-[#F3E3D3]",
-  warn: "bg-yellow-400",
-  off: "bg-white/30",
-};
 
 export function ClipsPage() {
   const { t } = useTranslation();
@@ -161,9 +150,9 @@ export function ClipsPage() {
 
   const sortOptions = useMemo(
     () => [
-      { value: "newest", label: t("clips.page.sort.newest"), icon: "solar:sort-by-time-bold" },
-      { value: "oldest", label: t("clips.page.sort.oldest"), icon: "solar:history-bold" },
-      { value: "largest", label: t("clips.page.sort.largest"), icon: "solar:database-bold" },
+      { value: "newest", label: t("clips.page.sort.newest"), icon: "solar:sort-by-time-linear" },
+      { value: "oldest", label: t("clips.page.sort.oldest"), icon: "solar:history-linear" },
+      { value: "largest", label: t("clips.page.sort.largest"), icon: "solar:database-linear" },
     ],
     [t],
   );
@@ -172,7 +161,7 @@ export function ClipsPage() {
     () =>
       games.length > 1
         ? [
-            { value: ALL_GAMES, label: t("clips.page.all_games"), icon: "solar:gamepad-bold" },
+            { value: ALL_GAMES, label: t("clips.page.all_games"), icon: "solar:gamepad-linear" },
             ...games.map((name) => ({ value: name, label: name })),
           ]
         : [],
@@ -186,16 +175,15 @@ export function ClipsPage() {
 
   if (!enabled) {
     return (
-      <div className="h-full flex flex-col overflow-hidden p-4 relative">
+      <div className="schnitt-clips">
         <EmptyState
-          icon="solar:videocamera-record-bold"
+          icon="solar:videocamera-record-linear"
           message={permissionsBlocked ? state.label : t("clips.page.off.title")}
           description={permissionsBlocked ? state.detail : t("clips.page.off.hint")}
           action={
             <Button
               variant="3d"
-              size="sm"
-              icon={<Icon icon="solar:settings-bold" className="w-4 h-4" />}
+              icon={<Icon icon="solar:settings-linear" />}
               onClick={toClipSettings}
             >
               {t(permissionsBlocked ? "settings.clips.permissions.setup" : "clips.page.off.action")}
@@ -207,51 +195,53 @@ export function ClipsPage() {
   }
 
   return (
-    <div className="h-full flex flex-col overflow-hidden p-4 relative">
-      <div className="mb-6 pb-4 border-b" style={{ borderColor: SURFACE.line }}>
-        <div className="flex items-center gap-4">
-          <div className="flex-1">
-            <SearchWithFilters
-              placeholder={t("clips.page.search")}
-              searchValue={search}
-              onSearchChange={setSearch}
-              sortOptions={sortOptions}
-              sortValue={sort}
-              onSortChange={(value) => setSort(value as ClipSort)}
-              filterOptions={gameOptions}
-              filterValue={game ?? ALL_GAMES}
-              onFilterChange={(value) => setGame(value === ALL_GAMES ? null : value)}
-              dropdownSize="sm"
-            />
-          </div>
+    <div className="schnitt-clips">
+      <HeadSlot>
+        <SearchWithFilters
+          placeholder={t("clips.page.search")}
+          searchValue={search}
+          onSearchChange={setSearch}
+          sortOptions={sortOptions}
+          sortValue={sort}
+          onSortChange={(value) => setSort(value as ClipSort)}
+          filterOptions={gameOptions}
+          filterValue={game ?? ALL_GAMES}
+          onFilterChange={(value) => setGame(value === ALL_GAMES ? null : value)}
+          dropdownSize="sm"
+        />
 
-          <div className="flex items-center gap-3">
-            <CaptureStatusPill state={state} hotkey={state.tone === "live" ? hotkey : null} t={t} />
+        <CaptureStatusLine state={state} hotkey={state.tone === "live" ? hotkey : null} t={t} />
 
-            <Tooltip content={t("clips.page.favourites_only")} position="bottom">
-              <ActionButton
-                icon={favouritesOnly ? "solar:star-bold" : "solar:star-linear"}
-                variant={favouritesOnly ? "primary" : "icon-only"}
-                onClick={() => setFavouritesOnly((current) => !current)}
-              />
-            </Tooltip>
-            <Tooltip content={t("clips.page.folder")} position="bottom">
-              <ActionButton
-                icon="solar:folder-open-bold"
-                onClick={() =>
-                  void openClipFolder().catch((e) => toast.error(parseErrorMessage(e)))
-                }
-              />
-            </Tooltip>
-            <Tooltip content={t("clips.page.settings")} position="bottom">
-              <ActionButton icon="solar:settings-bold" onClick={toClipSettings} />
-            </Tooltip>
-          </div>
+        <div className="schnitt-tools">
+          <Tooltip content={t("clips.page.favourites_only")} position="bottom">
+            <button
+              type="button"
+              aria-pressed={favouritesOnly}
+              aria-label={t("clips.page.favourites_only")}
+              onClick={() => setFavouritesOnly((current) => !current)}
+            >
+              <Icon icon={favouritesOnly ? "solar:star-bold" : "solar:star-linear"} />
+            </button>
+          </Tooltip>
+          <Tooltip content={t("clips.page.folder")} position="bottom">
+            <button
+              type="button"
+              aria-label={t("clips.page.folder")}
+              onClick={() => void openClipFolder().catch((e) => toast.error(parseErrorMessage(e)))}
+            >
+              <Icon icon="solar:folder-open-linear" />
+            </button>
+          </Tooltip>
+          <Tooltip content={t("clips.page.settings")} position="bottom">
+            <button type="button" aria-label={t("clips.page.settings")} onClick={toClipSettings}>
+              <Icon icon="solar:settings-linear" />
+            </button>
+          </Tooltip>
         </div>
-      </div>
+      </HeadSlot>
 
       {permissionsBlocked && (
-        <div className="mb-4 flex flex-wrap items-center gap-3">
+        <div className="schnitt-clips-warnung">
           <StatusMessage type="warning" message={state.detail} className="mb-0 min-w-[16rem] flex-1" />
           <Button size="sm" variant="secondary" onClick={toClipSettings}>
             {t("settings.clips.permissions.setup")}
@@ -259,15 +249,13 @@ export function ClipsPage() {
         </div>
       )}
 
-      <BetaNotice
-        className="mb-4"
-        tag={t("clips.page.beta_tag")}
-        hint={t("clips.page.beta_hint")}
-        feedbackLabel={t("clips.page.feedback")}
-        feedbackUrl={FEEDBACK_URL}
-      />
-
-      <div className="flex-1 overflow-y-auto no-scrollbar">
+      <div className="schnitt-clips-liste custom-scrollbar">
+        <BetaNotice
+          tag={t("clips.page.beta_tag")}
+          hint={t("clips.page.beta_hint")}
+          feedbackLabel={t("clips.page.feedback")}
+          feedbackUrl={FEEDBACK_URL}
+        />
         <ClipGallery
           search={search}
           sort={sort}
@@ -280,7 +268,7 @@ export function ClipsPage() {
   );
 }
 
-function CaptureStatusPill({
+function CaptureStatusLine({
   state,
   hotkey,
   t,
@@ -289,36 +277,22 @@ function CaptureStatusPill({
   hotkey: string | null;
   t: (key: string, options?: Record<string, unknown>) => string;
 }) {
-  const focused = useWindowFocus();
-
-  const pill = (
-    <div
-      className="flex items-center gap-2.5 h-10 px-3 border"
-      style={{ backgroundColor: SURFACE.base, borderColor: SURFACE.line, borderRadius: "var(--border-radius)", boxShadow: KANTE_SOFT }}
-    >
-      <span className="relative flex h-2.5 w-2.5 shrink-0">
-        {state.tone === "live" && focused && (
-          <span className="absolute inline-flex h-full w-full bg-green-400 opacity-60 motion-safe:animate-ping" style={{ borderRadius: 999 }} />
-        )}
-        <span className={cn("relative inline-flex h-2.5 w-2.5", TONE_DOT[state.tone])} style={{ borderRadius: 999 }} />
-      </span>
-      <span className="font-minecraft text-sm text-white/80 whitespace-nowrap">{state.label}</span>
+  const line = (
+    <div className="schnitt-clips-status" data-tone={state.tone}>
+      <span>{state.label}</span>
       {hotkey && (
-        <>
-          <span className="w-px h-3 bg-white/30" />
-          <span className="font-minecraft text-xs text-white/60 whitespace-nowrap">
-            {t("clips.page.status.hotkey_hint")} {formatShortcut(hotkey)}
-          </span>
-        </>
+        <small>
+          {t("clips.page.status.hotkey_hint")} <kbd>{formatShortcut(hotkey)}</kbd>
+        </small>
       )}
     </div>
   );
 
-  if (!state.detail) return pill;
+  if (!state.detail) return line;
 
   return (
     <Tooltip content={state.detail} position="bottom">
-      {pill}
+      {line}
     </Tooltip>
   );
 }

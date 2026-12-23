@@ -18,7 +18,43 @@ public final class TextFit {
 	/** So klein wird ein Name höchstens, bevor er gekürzt wird. */
 	public static final float MIN_SCALE = 0.75f;
 
+	/** Vorschau eines anderen Looks (Auswahl des Designs): nicht die Schrift des gewählten Looks nehmen. */
+	public static boolean plain;
+
 	private TextFit() {}
+
+	/** Text wie {@link GuiDraw#text}, aber in der Schrift des Looks – für alles, was die Bildschirme selbst schreiben. */
+	public static void line(GuiGraphics g, Font font, String text, int x, int y, int color, boolean shadow) {
+		if (shadow || plain || Skins.current().ownText(g, font, text, x, y, 0, color, 0F) < 0) {
+			GuiDraw.text(g, font, text, x, y, color, shadow);
+		}
+	}
+
+	public static void line(GuiGraphics g, Font font, FormattedCharSequence text, int x, int y, int color, boolean shadow) {
+		if (shadow || plain || Skins.current().ownText(g, font, string(text), x, y, 0, color, 0F) < 0) {
+			GuiDraw.text(g, font, text, x, y, color, shadow);
+		}
+	}
+
+	/** Breite, mit der {@link #line} zeichnet. */
+	public static int lineWidth(Font font, String text) {
+		float w = plain ? -1F : Skins.current().ownTextWidth(font, text);
+		return w < 0 ? font.width(text) : (int) Math.ceil(w);
+	}
+
+	public static int lineWidth(Font font, FormattedCharSequence text) {
+		float w = plain ? -1F : Skins.current().ownTextWidth(font, string(text));
+		return w < 0 ? font.width(text) : (int) Math.ceil(w);
+	}
+
+	private static String string(FormattedCharSequence text) {
+		StringBuilder out = new StringBuilder();
+		text.accept((index, style, codePoint) -> {
+			out.appendCodePoint(codePoint);
+			return true;
+		});
+		return out.toString();
+	}
 
 	/**
 	 * Einzeilig, linksbündig: passt der Text nicht, wird er bis {@link #MIN_SCALE} verkleinert (mittig
@@ -34,6 +70,12 @@ public final class TextFit {
 
 	/** Wie {@link #draw}, wahlweise mit Minecrafts Schriftschatten (Werkbank: Text auf Knöpfen und Slots). */
 	public static int draw(GuiGraphics g, Font font, String text, int x, int y, int maxWidth, int color, float minScale, boolean shadow) {
+		if (!shadow && !plain) {
+			float drawn = Skins.current().ownText(g, font, text, x, y, maxWidth, color, 0F);
+			if (drawn >= 0) {
+				return Math.round(drawn);
+			}
+		}
 		int width = font.width(text);
 		if (width <= maxWidth || maxWidth <= 0) {
 			GuiDraw.text(g, font, text, x, y, color, shadow);
@@ -59,6 +101,9 @@ public final class TextFit {
 
 	/** Wie {@link #drawCentered}, wahlweise mit Schriftschatten. */
 	public static void drawCentered(GuiGraphics g, Font font, String text, int centerX, int y, int maxWidth, int color, boolean shadow) {
+		if (!shadow && !plain && Skins.current().ownText(g, font, text, centerX, y, maxWidth, color, 0.5F) >= 0) {
+			return;
+		}
 		int width = font.width(text);
 		if (width <= maxWidth) {
 			GuiDraw.text(g, font, text, centerX - width / 2, y, color, shadow);
@@ -192,7 +237,7 @@ public final class TextFit {
 			g.pose().translate(x, y);
 			g.pose().scale(scale, scale);
 			for (int i = 0; i < lines.size(); i++) {
-				GuiDraw.text(g, font, lines.get(i), 0, i * 10, color, false);
+				line(g, font, lines.get(i), 0, i * 10, color, false);
 			}
 			g.pose().popMatrix();
 		}

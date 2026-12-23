@@ -124,8 +124,8 @@ export function ClipThumbnail({ clip, onStored }: Props) {
     return (
         <div className="flex aspect-video w-full items-center justify-center bg-black">
             <Icon
-                icon={failed ? "solar:videocamera-bold" : "svg-spinners:ring-resize"}
-                className="h-6 w-6 text-white/20"
+                icon={failed ? "solar:videocamera-linear" : "svg-spinners:ring-resize"}
+                className="h-6 w-6 text-white/60"
             />
         </div>
     );

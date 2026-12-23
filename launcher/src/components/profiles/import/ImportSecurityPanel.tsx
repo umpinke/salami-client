@@ -38,7 +38,7 @@ function FileList({ paths }: { paths: string[] }) {
       {paths.map((path, index) => (
         <li
           key={`${path}-${index}`}
-          className="text-sm text-white/70 font-minecraft tracking-wide break-all"
+          className="schnitt-dlg-hint break-all"
         >
           {truncateEntry(path)}
         </li>
@@ -51,12 +51,12 @@ export function ImportTrustWarning() {
   const { t } = useTranslation();
 
   return (
-    <div className="flex items-start gap-3 rounded-md border-2 border-yellow-500/40 bg-yellow-500/10 p-3">
+    <div className="look-status look-status--warning flex items-start gap-3 p-4">
       <Icon
-        icon="solar:shield-warning-bold"
-        className="w-5 h-5 text-yellow-400 shrink-0 mt-0.5"
+        icon="solar:shield-warning-linear"
+        className="schnitt-dlg-warn h-5 w-5 shrink-0"
       />
-      <p className="text-base text-white/85 font-minecraft tracking-wide">
+      <p className="schnitt-dlg-text">
         {t("profiles.import.trust_warning")}
       </p>
     </div>
@@ -73,18 +73,18 @@ export function ImportSecurityPanel(props: ImportSecurityPanelProps) {
   const { scripts, natives, scriptCount, nativeCount } = props.executableContent;
 
   return (
-    <div className="rounded-md border-2 border-orange-500/40 bg-orange-500/10 p-3 space-y-4">
+    <div className="look-status look-status--warning space-y-4 p-4">
       {natives.length > 0 && (
         <div className="flex items-start gap-3">
           <Icon
-            icon="solar:danger-triangle-bold"
-            className="w-5 h-5 text-orange-300 shrink-0 mt-0.5"
+            icon="solar:danger-triangle-linear"
+            className="schnitt-dlg-warn h-5 w-5 shrink-0"
           />
           <div className="min-w-0">
-            <p className="text-base text-white/85 font-minecraft tracking-wide">
+            <p className="schnitt-dlg-text">
               {t("profiles.import.natives_heading", { count: nativeCount })}
             </p>
-            <p className="text-sm text-white/55 font-minecraft tracking-wide mt-1">
+            <p className="schnitt-dlg-hint mt-1">
               {t("profiles.import.natives_explainer")}
             </p>
             <FileList paths={natives} />
@@ -95,14 +95,14 @@ export function ImportSecurityPanel(props: ImportSecurityPanelProps) {
       {scripts.length > 0 && (
         <div className="flex items-start gap-3">
           <Icon
-            icon="solar:code-bold"
-            className="w-5 h-5 text-orange-300 shrink-0 mt-0.5"
+            icon="solar:code-linear"
+            className="schnitt-dlg-warn h-5 w-5 shrink-0"
           />
           <div className="min-w-0">
-            <p className="text-base text-white/85 font-minecraft tracking-wide">
+            <p className="schnitt-dlg-text">
               {t("profiles.import.scripts_heading", { count: scriptCount })}
             </p>
-            <p className="text-sm text-white/55 font-minecraft tracking-wide mt-1">
+            <p className="schnitt-dlg-hint mt-1">
               {t("profiles.import.scripts_explainer")}
             </p>
             <FileList paths={scripts} />
@@ -113,14 +113,14 @@ export function ImportSecurityPanel(props: ImportSecurityPanelProps) {
       {hosts.length > 0 && (
         <div className="flex items-start gap-3">
           <Icon
-            icon="solar:global-bold"
-            className="w-5 h-5 text-orange-300 shrink-0 mt-0.5"
+            icon="solar:global-linear"
+            className="schnitt-dlg-warn h-5 w-5 shrink-0"
           />
           <div className="min-w-0">
-            <p className="text-base text-white/85 font-minecraft tracking-wide">
+            <p className="schnitt-dlg-text">
               {t("profiles.import.hosts_heading", { count: hosts.length })}
             </p>
-            <p className="text-sm text-white/55 font-minecraft tracking-wide mt-1">
+            <p className="schnitt-dlg-hint mt-1">
               {t("profiles.import.hosts_explainer")}
             </p>
             <FileList paths={hosts} />
@@ -131,14 +131,14 @@ export function ImportSecurityPanel(props: ImportSecurityPanelProps) {
       {unknown.length > 0 && (
         <div className="flex items-start gap-3">
           <Icon
-            icon="solar:question-circle-bold"
-            className="w-5 h-5 text-orange-300 shrink-0 mt-0.5"
+            icon="solar:question-circle-linear"
+            className="schnitt-dlg-warn h-5 w-5 shrink-0"
           />
           <div className="min-w-0">
-            <p className="text-base text-white/85 font-minecraft tracking-wide">
+            <p className="schnitt-dlg-text">
               {t("profiles.import.unknown_heading", { count: unknown.length })}
             </p>
-            <p className="text-sm text-white/55 font-minecraft tracking-wide mt-1">
+            <p className="schnitt-dlg-hint mt-1">
               {incomplete
                 ? t("profiles.import.unknown_lookup_failed")
                 : t("profiles.import.unknown_explainer", { count: verifiedCount })}
@@ -147,10 +147,10 @@ export function ImportSecurityPanel(props: ImportSecurityPanelProps) {
               {unknown.map((entry, index) => (
                 <li
                   key={`${entry.name}-${index}`}
-                  className="text-sm text-white/70 font-minecraft tracking-wide break-all"
+                  className="schnitt-dlg-hint break-all"
                 >
                   {truncateEntry(entry.name)}
-                  <span className="text-white/35">
+                  <span>
                     {" - "}
                     {t(`profiles.import.unknown_reason_${entry.reason}`)}
                   </span>

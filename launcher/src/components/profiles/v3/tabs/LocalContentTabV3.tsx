@@ -388,7 +388,7 @@ export function LocalContentTabV3<T extends LocalContentItem>({
     }] : []),
     {
       id: "refresh",
-      icon: "solar:refresh-bold",
+      icon: "solar:refresh-linear",
       variant: "text" as const,
       disabled: manager.isAnyTaskRunning,
       loading: manager.isAnyTaskRunning,
@@ -398,9 +398,9 @@ export function LocalContentTabV3<T extends LocalContentItem>({
     ...(canBrowse ? [{
       id: "add",
       label: addContentButtonText,
-      icon: "solar:add-circle-bold",
-      // Salami: die Hauptaktion der Liste als voller Knopf mit Kante
-      variant: "primary" as const,
+      icon: "solar:add-circle-linear",
+      // Feldfarbe: Creme gehört auf dieser Seite dem Spielen-Knopf im Band
+      variant: "secondary" as const,
       tooltip: addContentButtonText,
       onClick: handleAddClick,
     }] : []),

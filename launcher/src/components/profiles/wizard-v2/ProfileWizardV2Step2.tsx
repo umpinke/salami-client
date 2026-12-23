@@ -7,7 +7,6 @@ import { invoke } from "@tauri-apps/api/core";
 import { Modal } from "../../ui/Modal";
 import { Button } from "../../ui/buttons/Button";
 import { StatusMessage } from "../../ui/StatusMessage";
-import { useThemeStore } from "../../../store/useThemeStore";
 import { Select } from "../../ui/Select";
 import { Tooltip } from "../../ui/Tooltip";
 import type { NrcCompatibilityData } from "../../../utils/nrc-compatibility";
@@ -20,7 +19,7 @@ function NrcLoaderCompatibleTooltipContent() {
     <div className="space-y-2">
       <div className="text-sm text-white">{t('profiles.wizard.nrcLoaderCompatible')}</div>
       <div className="flex items-start gap-2">
-        <Icon icon="solar:lightbulb-bold" className="text-yellow-400 text-base flex-shrink-0" />
+        <Icon icon="solar:lightbulb-bold" className="schnitt-dlg-warn text-base flex-shrink-0" />
         <div className="text-white/70 text-xs italic">
           {t('profiles.wizard.nrcLoaderFeatures')}
         </div>
@@ -52,7 +51,6 @@ export function ProfileWizardV2Step2({
   nrcCompatibility
 }: ProfileWizardV2Step2Props) {
   const { t } = useTranslation();
-  const accentColor = useThemeStore((state) => state.accentColor);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [selectedLoader, setSelectedLoader] = useState<ModLoader>("fabric");
@@ -297,9 +295,9 @@ export function ProfileWizardV2Step2({
   const renderContent = () => {
     if (loading) {
       return (
-        <div className="flex flex-col items-center justify-center h-64">
-          <Icon icon="svg-spinners:ring-resize" className="w-12 h-12 text-white mb-4" />
-          <p className="text-sm font-smallcaps text-white">{t('profiles.wizard.loading')}</p>
+        <div className="schnitt-dlg-wait">
+          <Icon icon="svg-spinners:ring-resize" />
+          <span>{t('profiles.wizard.loading')}</span>
         </div>
       );
     }
@@ -309,9 +307,9 @@ export function ProfileWizardV2Step2({
     }
 
     return (
-      <div className="h-[380px] flex flex-col space-y-6">
+      <>
         {/* Mod Loader Selection */}
-        <div className="grid grid-cols-2 gap-3 flex-shrink-0">
+        <div className="grid flex-shrink-0 grid-cols-2 gap-3">
           {modLoaders.map(loader => {
             const isUnavailable = unavailableLoaders.has(loader.key);
             const isDisabled = isUnavailable && loader.key !== "vanilla";
@@ -321,100 +319,60 @@ export function ProfileWizardV2Step2({
               ?.has(loader.key) ?? false;
 
             return (
-              <div
+              <button
                 key={loader.key}
+                type="button"
+                aria-pressed={selectedLoader === loader.key && !isDisabled}
                 data-selected={(selectedLoader === loader.key && !isDisabled) || undefined}
                 aria-disabled={isDisabled || undefined}
-                className={`look-option look-option--image relative p-4 h-28 transition-all duration-200 rounded-lg overflow-hidden ${
-                  isDisabled
-                    ? "opacity-50 cursor-not-allowed pointer-events-none border-0"
-                    : selectedLoader === loader.key
-                    ? "border-2 border-current hover:bg-current/15 cursor-pointer"
-                    : "border-2 border-transparent hover:bg-black/30 cursor-pointer"
-                }`}
-                style={{
-                  backgroundImage: `url('${loader.backgroundImage}')`,
-                  backgroundSize: 'cover',
-                  backgroundPosition: 'center',
-                  backgroundRepeat: 'no-repeat',
-                  border: isDisabled ? 'none' : undefined,
-                  ...(selectedLoader === loader.key && !isDisabled ? {
-                    borderColor: accentColor.value,
-                    color: accentColor.value
-                  } : {})
-                }}
-                onClick={() => !isDisabled && setSelectedLoader(loader.key)}
+                disabled={isDisabled}
+                className="look-option look-option--image schnitt-dlg-loader"
+                style={{ backgroundImage: `url('${loader.backgroundImage}')` }}
+                onClick={() => setSelectedLoader(loader.key)}
               >
-                {/* NRC Compatibility Star */}
+                <span className="schnitt-dlg-loader-text">
+                  <span className="schnitt-dlg-title">{loader.label}</span>
+                  {isDisabled && <span className="schnitt-dlg-hint">{t('profiles.wizard.notAvailable')}</span>}
+                </span>
                 {isNrcCompatible && !isDisabled && (
-                  <div className="absolute top-2 right-2 z-20">
+                  <span className="schnitt-dlg-tile-mark">
                     <Tooltip content={<NrcLoaderCompatibleTooltipContent />}>
-                      <div className="flex items-center justify-center w-6 h-6 rounded-full">
-                        <Icon icon="solar:star-bold" className="w-4 h-4 text-yellow-400 drop-shadow-lg" />
-                      </div>
+                      <Icon icon="solar:star-bold" />
                     </Tooltip>
-                  </div>
+                  </span>
                 )}
-                {/* Dark overlay for better text readability */}
-                <div className={`absolute inset-0 transition-all duration-200 ${
-                  selectedLoader === loader.key && !isDisabled
-                    ? "bg-black/40"
-                    : isDisabled
-                    ? "bg-black/80"
-                    : "bg-black/60"
-                }`} />
-
-                {/* Content */}
-                <div className="relative z-10 flex flex-col items-center text-center justify-center h-full">
-                  <h4 className="font-smallcaps text-xl text-white drop-shadow-lg">
-                    {loader.label}
-                  </h4>
-                  {isDisabled && (
-                    <p className="font-smallcaps text-base text-white/70 mt-1">
-                      {t('profiles.wizard.notAvailable')}
-                    </p>
-                  )}
-                </div>
-              </div>
+              </button>
             );
           })}
         </div>
 
         {/* Version Selection */}
-        <div className="h-20 flex items-center flex-shrink-0">
-          {selectedLoader === "vanilla" ? (
-            <div className="text-center w-full">
-              <p className="text-xs font-smallcaps text-white/50">
-                {t('profiles.wizard.noAdditionalVersion')}
-              </p>
-            </div>
-          ) : showLoadingIndicator ? (
-            <div className="flex items-center justify-center w-full">
-              <Icon icon="svg-spinners:ring-resize" className="w-6 h-6 text-white mr-3" />
-              <p className="text-xs font-smallcaps text-white">{t('profiles.wizard.loadingVersions')}</p>
-            </div>
-          ) : loaderVersions.length > 0 ? (
-            <Select
-              value={selectedLoaderVersion || ""}
-              onChange={setSelectedLoaderVersion}
-              options={loaderVersions.map(version => ({
-                value: version,
-                label: version
-              }))}
-              placeholder={t('profiles.wizard.selectLoaderVersion', { loader: modLoaders.find(l => l.key === selectedLoader)?.label })}
-              size="md"
-              className="w-full"
-            />
-          ) : showNoVersionsFound ? (
-            <div className="text-center w-full">
-              <Icon icon="solar:danger-triangle-bold" className="w-8 h-8 text-white/50 mx-auto mb-2" />
-              <p className="text-xs font-smallcaps text-white/70">
-                {t('profiles.wizard.noLoaderVersions', { loader: selectedLoader, version: selectedMinecraftVersion })}
-              </p>
-            </div>
-          ) : null}
-        </div>
-      </div>
+        {selectedLoader === "vanilla" ? (
+          <p className="schnitt-dlg-hint">{t('profiles.wizard.noAdditionalVersion')}</p>
+        ) : showLoadingIndicator ? (
+          <div className="schnitt-dlg-wait">
+            <Icon icon="svg-spinners:ring-resize" />
+            <span>{t('profiles.wizard.loadingVersions')}</span>
+          </div>
+        ) : loaderVersions.length > 0 ? (
+          <Select
+            value={selectedLoaderVersion || ""}
+            onChange={setSelectedLoaderVersion}
+            options={loaderVersions.map(version => ({
+              value: version,
+              label: version
+            }))}
+            placeholder={t('profiles.wizard.selectLoaderVersion', { loader: modLoaders.find(l => l.key === selectedLoader)?.label })}
+            size="md"
+            className="w-full"
+          />
+        ) : showNoVersionsFound ? (
+          <p className="schnitt-dlg-error">
+            <Icon icon="solar:danger-triangle-linear" />
+            {t('profiles.wizard.noLoaderVersions', { loader: selectedLoader, version: selectedMinecraftVersion })}
+          </p>
+        ) : null}
+      </>
     );
   };
 
@@ -425,8 +383,7 @@ export function ProfileWizardV2Step2({
         onClick={onBack}
         disabled={loading || loadingVersions}
         size="md"
-        className="text-sm"
-        icon={<Icon icon="solar:arrow-left-bold" className="w-5 h-5" />}
+        icon={<Icon icon="solar:arrow-left-linear" className="w-5 h-5" />}
         iconPosition="left"
       >
         {t('profiles.wizard.back')}
@@ -437,8 +394,8 @@ export function ProfileWizardV2Step2({
         onClick={handleNext}
         disabled={loading || loadingVersions || (selectedLoader !== "vanilla" && !selectedLoaderVersion)}
         size="md"
-        className="min-w-[180px] text-sm"
-        icon={<Icon icon="solar:arrow-right-bold" className="w-5 h-5" />}
+        className="min-w-[120px]"
+        icon={<Icon icon="solar:arrow-right-linear" className="w-5 h-5" />}
         iconPosition="right"
       >
         {t('profiles.wizard.next')}
@@ -453,7 +410,7 @@ export function ProfileWizardV2Step2({
       width="lg"
       footer={renderFooter()}
     >
-      <div className="min-h-[500px] p-6 overflow-hidden">
+      <div className="schnitt-dlg-step p-6">
         {renderContent()}
       </div>
     </Modal>

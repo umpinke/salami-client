@@ -6,10 +6,8 @@ import type { ModLoader } from "../../../types/profile";
 import { Modal } from "../../ui/Modal";
 import { Button } from "../../ui/buttons/Button";
 import { StatusMessage } from "../../ui/StatusMessage";
-import { useThemeStore } from "../../../store/useThemeStore";
 import { SearchStyleInput } from "../../ui/Input";
 import { RangeSlider } from "../../ui/RangeSlider";
-import { Card } from "../../ui/Card";
 import { Checkbox } from "../../ui/Checkbox";
 import { invoke, convertFileSrc } from "@tauri-apps/api/core";
 import { NoriskModEntryDefinition, NoriskModpacksConfig, NoriskPackDefinition } from "../../../types/noriskPacks";
@@ -55,7 +53,6 @@ export function ProfileWizardV2Step3({
     defaultGroup
 }: ProfileWizardV2Step3Props) {
     const { t } = useTranslation();
-    const accentColor = useThemeStore((state) => state.accentColor);
     const { showModal, hideModal } = useGlobalModal();
     const [chosenIcon, setChosenIcon] = useState<ChosenIcon>(() => ({ url: getRandomBlockIcon().url }));
     const [profileName, setProfileName] = useState("");
@@ -287,8 +284,7 @@ export function ProfileWizardV2Step3({
                         type="button"
                         onClick={openIconPicker}
                         title={t('profiles.wizard.profileIcon')}
-                        className="w-[52px] h-[52px] flex-shrink-0 rounded-lg border-2 overflow-hidden flex items-center justify-center bg-black/30 hover:scale-105 transition-transform"
-                        style={{ borderColor: `${accentColor.value}80` }}
+                        className="schnitt-dlg-icon"
                     >
                         <img
                             src={iconPreviewSrc}
@@ -299,7 +295,7 @@ export function ProfileWizardV2Step3({
                     </button>
                     <div className="grid grid-cols-2 gap-4 flex-1">
                     <div className="space-y-2">
-                        <label className="block text-base font-minecraft text-white/50">
+                        <label className="schnitt-dlg-label">
                             {t('profiles.wizard.profileName')}
                         </label>
                         <SearchStyleInput
@@ -309,19 +305,19 @@ export function ProfileWizardV2Step3({
                             required
                         />
                         {profileCharRemoved && (
-                            <p className="text-xs text-red-400 font-minecraft mt-1">
+                            <p className="schnitt-dlg-error">
                                 {t('profiles.wizard.forbiddenChars')}
                             </p>
                         )}
                         {profileNameHasForbiddenEnding && (
-                            <p className="text-xs text-red-400 font-minecraft mt-1">
+                            <p className="schnitt-dlg-error">
                                 {t('profiles.wizard.forbiddenEnding')}
                             </p>
                         )}
                     </div>
 
                     <div className="space-y-2">
-                        <label className="block text-base font-minecraft text-white/50">
+                        <label className="schnitt-dlg-label">
                             {t('profiles.wizard.groupOptional')}
                         </label>
                         <SearchStyleInput
@@ -341,10 +337,10 @@ export function ProfileWizardV2Step3({
                             checked={useSharedMinecraftFolder}
                             onChange={(event) => setUseSharedMinecraftFolder(event.target.checked)}
                             description={t('profiles.wizard.sharedFolderDescription')}
-                            descriptionClassName="font-minecraft text-sm"
+                            descriptionClassName="schnitt-dlg-hint"
                             size="lg"
                         />
-                        <p className="text-xs text-white/50 font-minecraft ml-10 -mt-1">
+                        <p className="schnitt-dlg-hint ml-8">
                             {t('profiles.wizard.canChangeAnytime')}
                         </p>
                     </div>
@@ -352,7 +348,7 @@ export function ProfileWizardV2Step3({
 
                 {/* RAM Settings */}
                 <div className="space-y-3">
-                    <label className="block text-base font-minecraft text-white/50">
+                    <label className="schnitt-dlg-label">
                         {t('profiles.wizard.recommendedRam', { ram: recommendedRam || 4096 })}
                     </label>
                     <RangeSlider
@@ -385,39 +381,26 @@ export function ProfileWizardV2Step3({
                     />
 
                     {showYellowWarning ? (
-                        <p className="text-sm text-yellow-400 font-minecraft">
+                        <p className="schnitt-dlg-warn ml-8">
                             {t('profiles.wizard.nrcIncompatibleWarning')}
                         </p>
                     ) : (
-                        <p className="text-sm text-white/50 font-minecraft">
+                        <p className="schnitt-dlg-hint ml-8">
                             {t('profiles.wizard.noriskPackDescription')}
                         </p>
                     )}
 
                     {checkingCompatibility && (
-                        <div className="flex items-center gap-2 text-white/70">
+                        <div className="schnitt-dlg-hint ml-8 flex items-center gap-2">
                             <Icon icon="svg-spinners:ring-resize" className="w-4 h-4" />
-                            <span className="text-sm font-minecraft">
+                            <span>
                                 {t('profiles.wizard.checkingCompatibility')}
                             </span>
                         </div>
                     )}
 
                     {packCompatibilityWarning && (
-                        <Card
-                            variant="flat"
-                            className="p-3 bg-red-900/20 border border-red-500/30"
-                        >
-                            <div className="flex items-start gap-2">
-                                <Icon
-                                    icon="solar:danger-triangle-bold"
-                                    className="w-4 h-4 text-red-400 flex-shrink-0 mt-0.5"
-                                />
-                                <p className="text-xs text-red-300 font-minecraft">
-                                    {packCompatibilityWarning}
-                                </p>
-                            </div>
-                        </Card>
+                        <StatusMessage type="error" message={packCompatibilityWarning} className="mb-0" />
                     )}
                 </div>
             </div>
@@ -431,8 +414,7 @@ export function ProfileWizardV2Step3({
                 onClick={onBack}
                 disabled={creating}
                 size="md"
-                className="text-sm"
-                icon={<Icon icon="solar:arrow-left-bold" className="w-5 h-5" />}
+                icon={<Icon icon="solar:arrow-left-linear" className="w-5 h-5" />}
                 iconPosition="left"
             >
                 {t('profiles.wizard.back')}
@@ -447,12 +429,12 @@ export function ProfileWizardV2Step3({
                     profileNameHasForbiddenEnding
                 }
                 size="md"
-                className="min-w-[180px] text-sm"
+                className="min-w-[120px]"
                 icon={
                     creating ? (
                         <Icon icon="svg-spinners:ring-resize" className="w-5 h-5" />
                     ) : (
-                        <Icon icon="solar:check-circle-bold" className="w-5 h-5" />
+                        <Icon icon="lucide:check" className="w-5 h-5" />
                     )
                 }
                 iconPosition="left"
@@ -469,7 +451,7 @@ export function ProfileWizardV2Step3({
             width="lg"
             footer={renderFooter()}
         >
-            <div className="min-h-[500px] p-6 overflow-hidden">
+            <div className="schnitt-dlg-step p-6">
                 {renderContent()}
             </div>
         </Modal>

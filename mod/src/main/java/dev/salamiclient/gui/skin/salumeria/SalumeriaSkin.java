@@ -140,7 +140,7 @@ public final class SalumeriaSkin implements Skin {
 			return;
 		}
 		switch (kind) {
-			case PRIMARY -> {
+			case PRIMARY, SELECTED -> {
 				g.fill(x, y, x + w, y + h, state == UiState.PRESSED ? RED_DARK : hover ? RED_HI : RED);
 				hairRect(g, x + 1.5f, y + 1.5f, w - 3, h - 3, 0x66F3E7D6);
 			}
@@ -169,7 +169,7 @@ public final class SalumeriaSkin implements Skin {
 		}
 		boolean hover = state == UiState.HOVER || state == UiState.PRESSED;
 		return switch (kind) {
-			case PRIMARY -> CREAM;
+			case PRIMARY, SELECTED -> CREAM;
 			case SECONDARY -> hover ? CREAM : CREAM_DIM;
 			case DANGER -> hover ? CREAM : RED_TEXT;
 			case GHOST -> hover ? CREAM : CREAM_DIM;

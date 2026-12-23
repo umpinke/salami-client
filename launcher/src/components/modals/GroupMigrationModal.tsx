@@ -38,31 +38,20 @@ export function GroupMigrationModal({
       title={t('group_migration.title')}
       onClose={onClose}
       width="md"
-    >
-      <div className="p-6">
-        <p className="text-white/80 mb-6 text-center font-minecraft">
-          {t('group_migration.description')}
-        </p>
-
-        <div className="flex gap-4 justify-center mt-8">
+      footer={
+        <div className="flex justify-end gap-3">
+          <Button onClick={handleLaunch} variant={onMigrate ? "secondary" : "3d"} size="md">
+            {t('group_migration.button.skip_launch')}
+          </Button>
           {onMigrate && (
-            <Button
-              onClick={handleMigrate}
-              variant="default"
-              size="md"
-            >
+            <Button onClick={handleMigrate} variant="3d" size="md">
               {t('group_migration.button.copy_files')}
             </Button>
           )}
-          <Button
-            onClick={handleLaunch}
-            variant="flat-secondary"
-            size="md"
-          >
-            {t('group_migration.button.skip_launch')}
-          </Button>
         </div>
-      </div>
+      }
+    >
+      <p className="schnitt-dlg-text p-6">{t('group_migration.description')}</p>
     </Modal>
   );
 }

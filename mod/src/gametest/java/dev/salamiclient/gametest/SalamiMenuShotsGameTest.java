@@ -4,8 +4,12 @@ import dev.salamiclient.SalamiClient;
 import dev.salamiclient.gui.ConfigsScreen;
 import dev.salamiclient.gui.CosmeticsScreen;
 import dev.salamiclient.gui.FriendsScreen;
+import dev.salamiclient.gui.HudEditorScreen;
 import dev.salamiclient.gui.ModSettingsScreen;
 import dev.salamiclient.gui.ModsScreen;
+import dev.salamiclient.gui.MusicScreen;
+import dev.salamiclient.gui.Popups;
+import dev.salamiclient.gui.ProfilesScreen;
 import dev.salamiclient.gui.SalamiMenuScreen;
 import dev.salamiclient.gui.SalamiWindow;
 import dev.salamiclient.gui.clickgui.ClickGuiScreen;
@@ -14,6 +18,10 @@ import dev.salamiclient.module.ModuleManager;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+
+import java.util.function.Supplier;
 
 /**
  * Bilder der Salami-Menüs in echten Größen: 1920 × 1080 bei GUI-Größe 3 und 2 und 854 × 480 – zum Beurteilen
@@ -56,6 +64,7 @@ public final class SalamiMenuShotsGameTest implements FabricClientGameTest {
 					SalamiClient.LOG.info("[MenuShots] {}: Fenster {}x{}, GUI-Größe {}", size.name(), real[0], real[1], real[2]);
 					shots(context, modules, size);
 				}
+				backgrounds(context, modules, world);
 			} finally {
 				context.runOnClient(c -> {
 					c.getWindow().setWindowed(window[0], window[1]);
@@ -64,6 +73,52 @@ public final class SalamiMenuShotsGameTest implements FabricClientGameTest {
 				context.setScreen(() -> null);
 			}
 		}
+	}
+
+	/** Lesbarkeit: Deutsch vor einer weißen Wand und bei Nacht, dazu die übrigen Fenster (1080p, GUI-Größe 3). */
+	private static void backgrounds(ClientGameTestContext context, ModuleManager modules, TestSingleplayerContext world) {
+		context.runOnClient(c -> {
+			c.getWindow().setWindowed(1920, 1080);
+			GametestCompat.guiScale(c, 3);
+		});
+		language(context, "de_de");
+		try {
+			world.getServer().runCommand("execute as @p at @s run fill ^-25 ^ ^9 ^25 ^18 ^9 minecraft:white_concrete");
+			context.waitTicks(20);
+			for (String ground : new String[] {"hell", "dunkel"}) {
+				if (ground.equals("dunkel")) {
+					world.getServer().runCommand("execute as @p at @s run fill ^-25 ^ ^9 ^25 ^18 ^9 minecraft:air");
+					world.getServer().runCommand("time set midnight");
+					context.waitTicks(20);
+				}
+				shot(context, () -> new SalamiMenuScreen(modules, SalamiClient.get().config()), "menue-" + ground + "-1-menu");
+				shot(context, () -> new ModsScreen(modules, null), "menue-" + ground + "-2-mods");
+				shot(context, () -> new ConfigsScreen(null), "menue-" + ground + "-3-configs");
+			}
+			world.getServer().runCommand("time set noon");
+			shot(context, () -> new ProfilesScreen(null), "menue-de-4-profiles");
+			shot(context, () -> new MusicScreen(null), "menue-de-5-music");
+			context.runOnClient(c -> Popups.push(Popups.Kind.SUCCESS, Component.literal("Profil gespeichert"), 6000));
+			shot(context, () -> new HudEditorScreen(null), "menue-de-6-hud");
+			shot(context, () -> new ModSettingsScreen(modules, modules.get("crosshair").orElseThrow(), null), "menue-de-7-settings");
+		} finally {
+			language(context, "en_us");
+		}
+	}
+
+	private static void shot(ClientGameTestContext context, Supplier<Screen> screen, String name) {
+		context.setScreen(screen);
+		context.getInput().setCursorPos(0, 0);
+		context.waitTicks(12);
+		context.takeScreenshot(name);
+	}
+
+	private static void language(ClientGameTestContext context, String code) {
+		context.runOnClient(c -> {
+			c.options.languageCode = code;
+			c.getLanguageManager().setSelected(code);
+			c.getLanguageManager().onResourceManagerReload(c.getResourceManager());
+		});
 	}
 
 	private static void shots(ClientGameTestContext context, ModuleManager modules, Size size) {

@@ -147,10 +147,16 @@ public final class CallOverlay {
 		drawScale = scale;
 		g.pose().pushMatrix();
 		g.pose().scale(scale, scale);
-		if (phase == CallMachine.Phase.CONNECTED) {
-			connected(g, font, theme, style, module, screenW);
-		} else {
-			ringing(g, font, theme, style, module, phase, screenW);
+		// gehört zum HUD: Minecrafts Schrift, auch wenn das Menü eine eigene hat
+		TextFit.plain = true;
+		try {
+			if (phase == CallMachine.Phase.CONNECTED) {
+				connected(g, font, theme, style, module, screenW);
+			} else {
+				ringing(g, font, theme, style, module, phase, screenW);
+			}
+		} finally {
+			TextFit.plain = false;
 		}
 		g.pose().popMatrix();
 	}

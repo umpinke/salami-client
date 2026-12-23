@@ -4,11 +4,10 @@ import { cn } from "../../../lib/utils";
 import type { LookProfileDetailProps } from "../types";
 
 /**
- * Profilseite des Looks „Anschnitt“ (Aufbau einer Instanz-Seite): Kopf mit großem Bild, Name, Etiketten
- * und Kennzahlen, rechts Spielen + runde Symbol-Knöpfe; darunter Reiter als Pillen-Leiste und der
- * Inhalt des Reiters (Mods als Tabelle in einer gehobenen Fläche).
+ * Profilseite: das Band trägt Bild, Name, Eigenschaften und Aktionen, darunter die Reiter und ihr Inhalt.
  */
 export function AnschnittProfileDetail({
+  profile,
   nameHtml,
   backLabel,
   onBack,
@@ -41,36 +40,34 @@ export function AnschnittProfileDetail({
         <header className="schnitt-profile-head">
           <div className="schnitt-profile-icon">{icon}</div>
           <div className="schnitt-profile-title">
-            <h1 dangerouslySetInnerHTML={{ __html: nameHtml }} />
-            <div className="schnitt-profile-chips">{chips}</div>
-            <div className="schnitt-profile-stats">
-              <span title={t("schnitt.profile.last_played")}>
-                <Icon icon="solar:calendar-linear" />
-                {stats.lastPlayed}
-              </span>
-              {stats.hasPlaytime && (
-                <span title={t("schnitt.profile.playtime")}>
-                  <Icon icon="solar:clock-circle-linear" />
-                  {stats.playtime}
+            <h1 title={profile.name} dangerouslySetInnerHTML={{ __html: nameHtml }} />
+            <div className="schnitt-profile-facts">
+              <div className="schnitt-profile-chips">{chips}</div>
+              <div className="schnitt-profile-stats">
+                <span title={t("schnitt.profile.last_played")}>
+                  <Icon icon="solar:calendar-linear" />
+                  {stats.lastPlayed}
                 </span>
-              )}
-              <span title={t("schnitt.profile.size")}>
-                <Icon icon="solar:database-linear" />
-                {stats.disk ?? "…"}
-              </span>
+                {stats.hasPlaytime && (
+                  <span title={t("schnitt.profile.playtime")}>
+                    <Icon icon="solar:clock-circle-linear" />
+                    {stats.playtime}
+                  </span>
+                )}
+                <span title={t("schnitt.profile.size")}>
+                  <Icon icon="solar:database-linear" />
+                  {stats.disk ?? "…"}
+                </span>
+              </div>
             </div>
             <div className="schnitt-profile-actions">
               <button
                 type="button"
-                className={cn("schnitt-pill", launch.isLaunching ? "schnitt-pill--danger" : "schnitt-pill--lg")}
+                className={cn("schnitt-pill", "schnitt-pill--lg", launch.isLaunching && "schnitt-profil-stopp")}
                 onClick={launch.onLaunch}
                 title={launch.isLaunching ? launch.statusMessage ?? undefined : undefined}
               >
-                {launch.isLaunching ? (
-                  <Icon icon="svg-spinners:ring-resize" />
-                ) : (
-                  <Icon icon="solar:play-bold" />
-                )}
+                {launch.isLaunching && <Icon icon="solar:stop-bold" />}
                 {launch.isLaunching ? t("profiles.stop") : t("profiles.play")}
               </button>
               {iconButton(t("schnitt.profile.settings"), "solar:settings-linear", onEdit)}
@@ -78,18 +75,15 @@ export function AnschnittProfileDetail({
               {iconButton(t("schnitt.profile.export"), "solar:upload-minimalistic-linear", actions.onExport)}
               {iconButton(t("schnitt.profile.duplicate"), "solar:copy-linear", actions.onDuplicate)}
               {iconButton(t("syncPacks.title"), "solar:refresh-circle-linear", actions.onSyncPacks)}
-              <div className="schnitt-profile-more">{moreMenu}</div>
+              {moreMenu}
+              {launch.isLaunching && launch.statusMessage && (
+                <span className="schnitt-profile-status" role="status" title={launch.statusMessage}>
+                  {launch.statusMessage}
+                </span>
+              )}
             </div>
           </div>
         </header>
-
-        {launch.isLaunching && launch.statusMessage && (
-          <div className="schnitt-profile-status">
-            <Icon icon="svg-spinners:ring-resize" />
-            <span>{launch.statusMessage}</span>
-          </div>
-        )}
-
       </div>
 
       <div className="schnitt-profile-content">
@@ -112,8 +106,7 @@ export function AnschnittProfileDetail({
             );
           })}
         </nav>
-        {/* die Inhalte bringen 16 px eigenen Innenabstand mit */}
-        <div className="-mx-4 min-h-0 flex-1">{content}</div>
+        <div className="schnitt-profile-pane">{content}</div>
       </div>
     </div>
   );

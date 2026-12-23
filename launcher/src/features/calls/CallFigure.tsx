@@ -6,12 +6,9 @@
  */
 import { useEffect, useRef, useState } from "react";
 import type { SkinViewer } from "skinview3d";
-import { Icon } from "@iconify/react";
 import { SkinViewer3D } from "../../lib/skin3d";
-import { usePlayerAvatar } from "../../hooks/usePlayerAvatar";
 import { MinecraftSkinService } from "../../services/minecraft-skin-service";
-import { SURFACE } from "../../components/ui/design-system";
-import { SALAMI_COLORS } from "../../themes/salami/salami-theme";
+import { PlayerFace } from "../friends/PlayerFace";
 import { callLive } from "./call-store";
 import { poseJoints } from "./call-pose";
 import type { Pose } from "./call-protocol";
@@ -118,7 +115,6 @@ export function CallFigure({ uuid, source, figure, width, height }: CallFigurePr
 
 /** Kopfbild mit Sprechring (zeigt den Pegel). */
 function HeadPicture({ uuid, source, width, height }: { uuid: string; source: "peer" | "own"; width: number; height: number }) {
-  const url = usePlayerAvatar({ uuid, size: 64, overlay: true });
   const ringRef = useRef<HTMLSpanElement>(null);
   const size = Math.round(Math.min(width, height) * 0.55);
 
@@ -135,22 +131,9 @@ function HeadPicture({ uuid, source, width, height }: { uuid: string; source: "p
 
   return (
     <div className="flex items-center justify-center" style={{ width, height }}>
-      <span className="relative" style={{ width: size, height: size }}>
-        <span
-          ref={ringRef}
-          className="absolute -inset-1.5"
-          style={{ borderRadius: "calc(var(--border-radius) * 1.1)", boxShadow: `0 0 0 3px ${SALAMI_COLORS.fat}`, opacity: 0 }}
-        />
-        <span
-          className="flex h-full w-full items-center justify-center overflow-hidden"
-          style={{ backgroundColor: SURFACE.raised, borderRadius: "calc(var(--border-radius) * 0.8)" }}
-        >
-          {url ? (
-            <img src={url} alt="" className="h-full w-full" style={{ imageRendering: "pixelated" }} draggable={false} />
-          ) : (
-            <Icon icon="solar:user-bold" className="h-1/2 w-1/2 text-white/30" />
-          )}
-        </span>
+      <span className="schnitt-call-head">
+        <span ref={ringRef} style={{ opacity: 0 }} />
+        <PlayerFace uuid={uuid} size={size} />
       </span>
     </div>
   );

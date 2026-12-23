@@ -395,15 +395,11 @@ export function ModDetailPage({
   // Loading state
   if (isLoading) {
     return (
-      <div className="flex flex-col h-full p-6">
+      <div className="look-mod-detail flex flex-col h-full" data-embedded={hideBackButton || undefined}>
         {!hideBackButton && (
-          <button
-            onClick={handleBack}
-            className="flex items-center gap-2 text-white/70 hover:text-white mb-6 font-minecraft transition-colors"
-          >
-            <Icon icon="solar:arrow-left-bold" className="w-5 h-5" />
-            <span>{t('common.back')}</span>
-          </button>
+          <KanteButton tone="ghost" size="sm" className="look-mod-back" onClick={handleBack} icon={<Icon icon="solar:arrow-left-linear" className="h-5 w-5" />}>
+            {t('common.back')}
+          </KanteButton>
         )}
         <div className="flex-1 flex items-center justify-center">
           <LoadingSpinner size="lg" message={t('mod_detail.loading_project')} />
@@ -415,23 +411,19 @@ export function ModDetailPage({
   // Error state
   if (error || !project) {
     return (
-      <div className="flex flex-col h-full p-6">
+      <div className="look-mod-detail flex flex-col h-full" data-embedded={hideBackButton || undefined}>
         {!hideBackButton && (
-          <button
-            onClick={handleBack}
-            className="flex items-center gap-2 text-white/70 hover:text-white mb-6 font-minecraft transition-colors"
-          >
-            <Icon icon="solar:arrow-left-bold" className="w-5 h-5" />
-            <span>{t('common.back')}</span>
-          </button>
+          <KanteButton tone="ghost" size="sm" className="look-mod-back" onClick={handleBack} icon={<Icon icon="solar:arrow-left-linear" className="h-5 w-5" />}>
+            {t('common.back')}
+          </KanteButton>
         )}
         <div className="flex-1 flex items-center justify-center">
           <EmptyState
-            icon="solar:danger-triangle-bold"
+            icon="solar:danger-triangle-linear"
             message={error || t('mod_detail.project_not_found')}
             compact
             action={
-              <KanteButton onClick={handleBack} icon={<Icon icon="solar:arrow-left-bold" className="h-4 w-4" />}>
+              <KanteButton onClick={handleBack} icon={<Icon icon="solar:arrow-left-linear" className="h-4 w-4" />}>
                 {t('mod_detail.go_back')}
               </KanteButton>
             }
@@ -442,27 +434,21 @@ export function ModDetailPage({
   }
 
   return (
-    // Ansatzpunkte für die Looks: look-mod-detail (Seite), look-mod-header, look-mod-section
-    // (+ look-mod-description | look-mod-side | look-mod-versions), look-mod-gallery / look-mod-shot
-    <div className="look-mod-detail flex flex-col h-full overflow-hidden">
+    <div className="look-mod-detail flex flex-col h-full overflow-hidden" data-embedded={hideBackButton || undefined}>
       {/* Back Button — hidden when embedded inside a host that provides its
           own back control (e.g. the V3 Add-content sheet's breadcrumb). */}
       {!hideBackButton && (
-        <div className="px-6 pt-6 pb-4">
-          <button
-            onClick={handleBack}
-            className="flex items-center gap-2 text-white/70 hover:text-white font-minecraft transition-colors"
-          >
-            <Icon icon="solar:arrow-left-bold" className="w-5 h-5" />
-            <span>{t('common.back')}</span>
-          </button>
+        <div className="pb-3">
+          <KanteButton tone="ghost" size="sm" className="look-mod-back" onClick={handleBack} icon={<Icon icon="solar:arrow-left-linear" className="h-5 w-5" />}>
+            {t('common.back')}
+          </KanteButton>
         </div>
       )}
 
       {/* Scrollable Content — `custom-scrollbar` gives this area the same
           accent-themed scrollbar as the rest of the V3 UI; without it the
           native Chromium default shows up here and reads as foreign. */}
-      <div className={`flex-1 overflow-y-auto custom-scrollbar px-6 pb-6 ${hideBackButton ? "pt-6" : ""}`}>
+      <div className="look-mod-scroll flex-1 overflow-y-auto custom-scrollbar">
         {/* Header */}
         <ModDetailHeader
           project={project}
@@ -493,7 +479,7 @@ export function ModDetailPage({
             )}
 
             {/* Content Layout */}
-            <div className="mt-6 flex flex-col lg:flex-row gap-6">
+            <div className="look-mod-columns">
               {/* Main Content - grows to fill space */}
               <div className="flex-1 min-w-0">
                 <ModDetailDescription
@@ -503,7 +489,7 @@ export function ModDetailPage({
               </div>
 
               {/* Sidebar - fixed max width */}
-              <div className="w-full lg:w-72 xl:w-80 flex-shrink-0">
+              <div className="look-mod-side">
                 <ModDetailSidebar
                   project={project}
                   accentColor={accentColor}

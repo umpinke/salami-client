@@ -18,7 +18,6 @@ interface SingleLogViewerProps {
 
 export function SingleLogViewer({ instanceId, instanceName, profileId, accountName }: SingleLogViewerProps) {
   const { t } = useTranslation();
-  const accentColor = useThemeStore((state) => state.accentColor);
 
   const logsMap = useProcessStore((state) => state.logs);
   const launcherLogsMap = useProcessStore((state) => state.launcherLogs);
@@ -72,17 +71,14 @@ export function SingleLogViewer({ instanceId, instanceName, profileId, accountNa
   return (
     <div
       className="look-log-window h-screen flex flex-col"
-      style={{
-        background: `radial-gradient(120% 60% at 50% -10%, ${accentColor.value}26 0%, transparent 60%), #0f0b0b`,
-      }}
     >
       <LogWindowTitlebar title={accountName ? `${instanceName} - ${accountName}` : (instanceName || "Logs")} />
 
-      <div className="flex-1 flex flex-col min-h-0 p-3">
+      <div className="flex-1 flex flex-col min-h-0">
         <LogViewerCore
           logs={logs}
           onClear={handleClear}
-          noLogsIcon="solar:document-text-bold"
+          noLogsIcon="solar:document-text-linear"
           noLogsTitle={t('logs.no_logs_yet')}
           noLogsSubtitle={t('logs.waiting_for_output')}
         />

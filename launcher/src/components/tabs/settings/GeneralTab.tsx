@@ -2,7 +2,6 @@
 
 import { Icon } from "@iconify/react";
 import { useTranslation } from "react-i18next";
-import { cn } from "../../../lib/utils";
 import { Select } from "../../ui/Select";
 import { ToggleSwitch } from "../../ui/ToggleSwitch";
 import { RangeSlider } from "../../ui/RangeSlider";
@@ -71,7 +70,7 @@ export function GeneralTab() {
         id="settings-section-language"
         help={t("settings.help.section.language")}
         title={t("settings.language")}
-        icon="solar:global-bold"
+        icon="solar:global-linear"
         keywords={kw("settings.language", "sprache", "language", "locale")}
         description={t("settings.language.description")}
       >
@@ -95,20 +94,20 @@ export function GeneralTab() {
         id="settings-section-accent"
         help={t("settings.help.section.accent")}
         title={t("settings.accent_color.title")}
-        icon="solar:palette-bold"
+        icon="solar:palette-linear"
         keywords={kw("settings.accent_color.title", "color", "colour", "farbe", "akzent", "accent", "theme")}
         description={
           <>
             {t("settings.accent_color.description")}
             {isThemeActive && (
-              <span className="text-white/50 ml-2">{t("settings.accent_color.disabled_theme")}</span>
+              <span className="ml-2">{t("settings.accent_color.disabled_theme")}</span>
             )}
           </>
         }
       >
-        <div className="flex items-center gap-6 py-3">
-          <div className="flex-1">
-            <ColorPicker shape="square" size="md" showCustomOption={false} disabled={isAccentColorDisabled} />
+        <div className="look-set-accent">
+          <div>
+            <ColorPicker shape="circle" size="sm" showCustomOption={false} disabled={isAccentColorDisabled} />
           </div>
 
           <button
@@ -121,36 +120,18 @@ export function GeneralTab() {
                 );
               }
             }}
-            className={cn(
-              "group flex items-center gap-3 px-4 py-3 rounded-lg border-2 border-dashed border-[#ffffff30] transition-all duration-200",
-              isAccentColorDisabled
-                ? "opacity-40 cursor-not-allowed"
-                : "hover:border-[#ffffff50] cursor-pointer"
-            )}
+            className="schnitt-pill look-set-custom-color"
             title={isAccentColorDisabled ? t("settings.accent_color.custom_tooltip_disabled") : t("settings.accent_color.custom_tooltip")}
             disabled={isAccentColorDisabled}
           >
-            <div
-              className="w-8 h-8 rounded-md border-2 border-white/20 shadow-lg group-hover:scale-105 transition-transform"
-              style={{ backgroundColor: accentColor.value }}
-            />
-            <div className="flex flex-col items-start">
-              <span className="font-minecraft text-base text-white/80 group-hover:text-white transition-colors">
-                {t("settings.accent_color.custom")}
-              </span>
-              <span className="text-xs text-white/60 font-minecraft">
-                {accentColor.value}
-              </span>
-            </div>
-            <Icon
-              icon="solar:palette-bold"
-              className="w-5 h-5 text-white/60 group-hover:text-white transition-colors"
-            />
+            <span className="look-set-swatch" style={{ backgroundColor: accentColor.value }} />
+            {t("settings.accent_color.custom")}
+            <small>{accentColor.value}</small>
           </button>
         </div>
       </SettingsSection>
 
-      <SettingsSection id="settings-section-behaviour" help={t("settings.help.section.behaviour")} title={t("settings.sections.behaviour")} icon="solar:tuning-2-bold" keywords={kw("settings.sections.behaviour", "behaviour", "behavior", "verhalten")}>
+      <SettingsSection id="settings-section-behaviour" help={t("settings.help.section.behaviour")} title={t("settings.sections.behaviour")} icon="solar:tuning-2-linear" keywords={kw("settings.sections.behaviour", "behaviour", "behavior", "verhalten")}>
         <SettingRow
           label={t("settings.auto_updates")}
           help={t("settings.help.settings.auto_updates")}
@@ -257,7 +238,7 @@ export function GeneralTab() {
 
       <SalamiAppSettings />
 
-      <SettingsSection id="settings-section-interface" help={t("settings.help.section.interface")} title={t("settings.sections.interface")} icon="solar:slider-horizontal-bold" keywords={kw("settings.sections.interface", "downloads", "interface", "oberfläche", "performance")}>
+      <SettingsSection id="settings-section-interface" help={t("settings.help.section.interface")} title={t("settings.sections.interface")} icon="solar:slider-horizontal-linear" keywords={kw("settings.sections.interface", "downloads", "interface", "oberfläche", "performance")}>
         <SettingRow
           label={t("settings.concurrent_downloads")}
           help={t("settings.help.settings.concurrent_downloads")}
@@ -277,7 +258,7 @@ export function GeneralTab() {
             size="sm"
             minLabel="1"
             maxLabel="10"
-            icon={<Icon icon="solar:multiple-forward-right-bold" className="w-3 h-3" />}
+            icon={<Icon icon="solar:multiple-forward-right-linear" className="w-3 h-3" />}
           />
         </SettingRow>
         <SettingRow
@@ -299,12 +280,12 @@ export function GeneralTab() {
             size="sm"
             minLabel="1"
             maxLabel="20"
-            icon={<Icon icon="solar:server-bold" className="w-3 h-3" />}
+            icon={<Icon icon="solar:server-linear" className="w-3 h-3" />}
           />
         </SettingRow>
       </SettingsSection>
 
-      <SettingsSection id="settings-section-size" help={t("settings.help.section.size")} title={t("settings.sections.size")} icon="solar:ruler-angular-bold" keywords={kw("settings.sections.size", "größe", "zoom", "skalierung", "scale", "ecken", "radius")}>
+      <SettingsSection id="settings-section-size" help={t("settings.help.section.size")} title={t("settings.sections.size")} icon="solar:ruler-angular-linear" keywords={kw("settings.sections.size", "größe", "zoom", "skalierung", "scale", "ecken", "radius")}>
         <SettingRow
           label={t("settings.ui_scale")}
           help={t("settings.help.settings.ui_scale")}
@@ -327,14 +308,14 @@ export function GeneralTab() {
                 recommendedValue={100}
                 minLabel={`${Math.round(UI_SCALE_MIN * 100)}%`}
                 maxLabel={`${Math.round(UI_SCALE_MAX * 100)}%`}
-                icon={<Icon icon="solar:magnifer-zoom-in-bold" className="w-3 h-3" />}
+                icon={<Icon icon="solar:magnifer-zoom-in-linear" className="w-3 h-3" />}
               />
             </div>
             <button
               type="button"
               onClick={resetUiScale}
               disabled={uiScale === 1}
-              className="px-3 py-1.5 rounded-lg text-xs font-minecraft text-white/80 bg-white/10 hover:bg-white/15 disabled:opacity-40 disabled:cursor-default"
+              className="schnitt-pill look-set-small"
             >
               {t("settings.ui_scale.reset")}
             </button>
@@ -359,7 +340,7 @@ export function GeneralTab() {
             size="sm"
             minLabel="0px"
             maxLabel="20px"
-            icon={<Icon icon="solar:widget-bold" className="w-3 h-3" />}
+            icon={<Icon icon="solar:widget-linear" className="w-3 h-3" />}
           />
         </SettingRow>
       </SettingsSection>

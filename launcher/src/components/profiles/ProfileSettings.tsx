@@ -21,7 +21,6 @@ import { toast } from "react-hot-toast";
 import { useTranslation } from "react-i18next";
 import { cn } from "../../lib/utils";
 import { parseErrorMessage } from "../../utils/error-utils";
-import { kante, readableOn } from "../ui/design-system";
 import { errorText } from "../../utils/error-text";
 
 interface ProfileSettingsProps {
@@ -50,7 +49,6 @@ export function ProfileSettings({ profile, onClose }: ProfileSettingsProps) {
   const [refreshTrigger, setRefreshTrigger] = useState(0);
   const contentRef = useRef<HTMLDivElement>(null);
   const sidebarRef = useRef<HTMLDivElement>(null);
-  const { accentColor } = useThemeStore();
   const isBackgroundAnimationEnabled = useThemeStore(
     (state) => state.isBackgroundAnimationEnabled,
   );
@@ -189,12 +187,12 @@ export function ProfileSettings({ profile, onClose }: ProfileSettingsProps) {
   };
 
   const baseTabConfig = [
-    { id: "general", label: t('profiles.settings.general'), icon: "solar:settings-bold" },
-    { id: "installation", label: t('profiles.settings.installation'), icon: "solar:download-bold" },
-    { id: "java", label: t('profiles.settings.javaMemory'), icon: "solar:code-bold" },
-    { id: "window", label: t('profiles.settings.window'), icon: "solar:widget-bold" },
-    { id: "nrc", label: t('profiles.settings.nrc'), icon: "solar:gamepad-bold" },
-    { id: "symlinks", label: t('profiles.settings.symlinks'), icon: "solar:link-bold" },
+    { id: "general", label: t('profiles.settings.general'), icon: "solar:settings-linear" },
+    { id: "installation", label: t('profiles.settings.installation'), icon: "solar:download-linear" },
+    { id: "java", label: t('profiles.settings.javaMemory'), icon: "solar:code-linear" },
+    { id: "window", label: t('profiles.settings.window'), icon: "solar:widget-linear" },
+    { id: "nrc", label: t('profiles.settings.nrc'), icon: "solar:gamepad-linear" },
+    { id: "symlinks", label: t('profiles.settings.symlinks'), icon: "solar:link-linear" },
   ];
 
   const tabConfig = baseTabConfig;
@@ -280,10 +278,7 @@ export function ProfileSettings({ profile, onClose }: ProfileSettingsProps) {
       >
         {isSaving ? (
           <div className="flex items-center gap-3">
-            <Icon
-              icon="svg-spinners:ring-resize"
-              className="w-6 h-6 text-white"
-            />
+            <Icon icon="svg-spinners:ring-resize" className="w-5 h-5" />
             <span>{t('profiles.settings.saving')}</span>
           </div>
         ) : (
@@ -318,55 +313,34 @@ export function ProfileSettings({ profile, onClose }: ProfileSettingsProps) {
       className="!max-w-6xl h-[85vh] min-h-[600px] flex flex-col"
     >
       {/* dieselben Ansatzpunkte wie die Launcher-Einstellungen (SettingsTab): jeder Look zeigt beide gleich */}
-      <div className="look-settings flex h-full p-4 gap-2">
+      <div className="look-settings flex h-full">
         <div
           ref={sidebarRef}
-          className="look-settings-side w-64 flex flex-col flex-shrink-0"
+          className="look-settings-side flex flex-col flex-shrink-0"
         >
-          <div className="look-settings-list space-y-1.5 flex-1 overflow-y-auto scrollbar-hover px-1 pb-1">
+          <div className="look-settings-list flex-1 overflow-y-auto scrollbar-hover">
             {tabConfig.map((tab) => {
               const isActive = activeTab === tab.id;
 
               return (
-                // Salami: aktiver Reiter = volle Akzentfarbe mit harter Unterkante (wie im Profil)
                 <button
                   key={tab.id}
                   data-active={isActive || undefined}
-                  className={cn(
-                    "look-settings-entry look-settings-tab w-full text-left px-3 h-11 transition-colors border-0 outline-none flex items-center gap-3",
-                    isActive
-                      ? ""
-                      : "bg-transparent text-white/65 hover:bg-white/[0.08] hover:text-white",
-                  )}
-                  style={{
-                    borderRadius: "calc(var(--border-radius) * 0.8)",
-                    ...(isActive
-                      ? { backgroundColor: accentColor.value, color: readableOn(accentColor.value), boxShadow: kante(accentColor.value) }
-                      : {}),
-                  }}
+                  aria-current={isActive || undefined}
+                  className="look-settings-tab"
                   onClick={() => handleTabClick(tab.id)}
                 >
-                  <Icon
-                    icon={tab.icon}
-                    className="w-6 h-6 transition-colors duration-200"
-                  />
-                  <span className="font-minecraft text-lg transition-colors duration-200">
-                    {tab.label}
-                  </span>
+                  <Icon icon={tab.icon} />
+                  <span>{tab.label}</span>
                 </button>
               );
             })}
           </div>
         </div>
 
-        {/* Vertical separator line */}
-        <div className="look-settings-divider flex items-center">
-          <div className="border-l border-white/10 mx-4 my-3 h-[85%]"></div>
-        </div>
-
         <div className="look-settings-paper flex-1 flex flex-col min-w-0 overflow-hidden">
           <div
-            className="flex-1 py-2 px-5 overflow-y-auto overflow-x-hidden custom-scrollbar min-w-0"
+            className="flex-1 overflow-y-auto overflow-x-hidden custom-scrollbar min-w-0"
             ref={contentRef}
             style={{ maxWidth: '100%', boxSizing: 'border-box' }}
           >

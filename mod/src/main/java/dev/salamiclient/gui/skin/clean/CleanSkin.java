@@ -239,7 +239,7 @@ public abstract class CleanSkin implements Skin {
 			return;
 		}
 		switch (kind) {
-			case PRIMARY -> {
+			case PRIMARY, SELECTED -> {
 				accentFill(g, x, y, w, h, r, hover);
 				goldRim(g, x, y, w, h, r, hover);
 			}
@@ -266,7 +266,7 @@ public abstract class CleanSkin implements Skin {
 		}
 		boolean hover = state == UiState.HOVER || state == UiState.PRESSED;
 		return switch (kind) {
-			case PRIMARY -> p.onAccent();
+			case PRIMARY, SELECTED -> p.onAccent();
 			case SECONDARY -> p.text();
 			case DANGER -> hover ? 0xFFFFFFFF : 0xFFF07A72;
 			case GHOST -> hover ? p.text() : p.dim();

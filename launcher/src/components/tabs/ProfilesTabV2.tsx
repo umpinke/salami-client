@@ -5,11 +5,10 @@ import { BRAND } from "../../config/salami";
 import { Virtuoso, type VirtuosoHandle } from "react-virtuoso";
 import type { Profile } from "../../types/profile";
 import { useProfileStore } from "../../store/profile-store";
-import { LoadingState } from "../ui/LoadingState";
 import { EmptyState } from "../ui/EmptyState";
 import { Button } from "../ui/buttons/Button";
 
-import { DiscSlot, HeadSlot, turnSlice } from "../../themes/looks/anschnitt/PageHead";
+import { BandSlot, DiscSlot, HeadSlot, turnSlice } from "../../themes/looks/anschnitt/PageHead";
 import { useWheelStep } from "../../themes/looks/anschnitt/useWheelStep";
 import { ProfileIconV2 } from "../profiles/ProfileIconV2";
 import { ProfileCardV2 } from "../profiles/ProfileCardV2";
@@ -17,27 +16,27 @@ import { toast } from "react-hot-toast";
 import { SearchWithFilters } from "../ui/SearchWithFilters";
 import { MultiVersionFilter } from "../ui/MultiVersionFilter";
 import { GroupTabs, type GroupTab } from "../ui/GroupTabs";
-import { ActionButtons, type ActionButton } from "../ui/ActionButtons";
 import { useNavigate } from "react-router-dom";
 import * as ProfileService from "../../services/profile-service";
 import { useConfirmDialog } from "../../hooks/useConfirmDialog";
 import { useProfileWizardStore } from "../../store/profile-wizard-store";
 import { useThemeStore } from "../../store/useThemeStore";
-import { ExportProfileModal } from "../profiles/ExportProfileModal";
 import { Icon } from "@iconify/react";
 import { useTranslation } from "react-i18next";
 import { usePinnedProfilesStore } from "../../store/usePinnedProfilesStore";
 import { setDiscordState } from "../../utils/discordRpc";
 import { parseErrorMessage } from "../../utils/error-utils";
-import { SURFACE, kante, readableOn } from "../ui/design-system";
-import { DeliLabel } from "../../themes/salami/SalamiStage";
 
-// Salami: die drei Ansichten der Profilseite (Knopfreihe statt Durchschalt-Knopf)
+// Die drei Ansichten. Die gespeicherten Namen sind älter als ihr Aussehen: „grid“ sind die ruhigen Zeilen,
+// „list“ die dichten Zeilen, „compact“ die Kacheln – die Beschriftung nennt, was man sieht.
 const LAYOUT_OPTIONS: { mode: "list" | "grid" | "compact"; icon: string; titleKey: string }[] = [
-  { mode: "grid", icon: "solar:widget-bold", titleKey: "profiles.layout.switchToGrid" },
-  { mode: "list", icon: "solar:list-bold", titleKey: "profiles.layout.switchToList" },
-  { mode: "compact", icon: "solar:widget-4-bold", titleKey: "profiles.layout.switchToCompact" },
+  { mode: "grid", icon: "solar:list-linear", titleKey: "profiles.layout.switchToList" },
+  { mode: "list", icon: "solar:hamburger-menu-linear", titleKey: "profiles.layout.switchToCompact" },
+  { mode: "compact", icon: "solar:widget-linear", titleKey: "profiles.layout.switchToGrid" },
 ];
+
+/** Zuletzt gewähltes Profil: bleibt im Band, wenn man von der Profilseite zurückkommt. */
+let rememberedPick: string | null = null;
 
 // A vertical virtualizer row: a version-section divider header, or a row of up to N cards.
 type VirtualRow =
@@ -80,24 +79,13 @@ export function ProfilesTabV2() {
   const sortBy = profilesTabSortBy;
   const selectedVersions = profilesTabVersionFilters;
   const layoutMode = profilesTabLayoutMode;
-  const accentColor = useThemeStore((state) => state.accentColor);
 
-  // Action buttons configuration
-  const actionButtons: ActionButton[] = [
-    {
-      id: "create",
-      label: t('profiles.create'),
-      icon: "solar:widget-add-bold",
-      tooltip: t('profiles.createNewProfile'),
-      onClick: () => {
-        // Pass current group as default, but not if it's "all" or "server"
-        const defaultGroup = (activeGroup === "all" || activeGroup === "server") ? null : activeGroup;
-        openWizard(defaultGroup);
-        navigate("/profiles");
-      },
-    },
-  ];
-  
+  const handleCreate = () => {
+    // Pass current group as default, but not if it's "all" or "server"
+    openWizard(activeGroup === "all" || activeGroup === "server" ? null : activeGroup);
+    navigate("/profiles");
+  };
+
   // Get unique profile groups dynamically (normalized to lowercase)
   const getUniqueProfileGroups = () => {
     const uniqueGroups = new Set<string>();
@@ -195,13 +183,6 @@ export function ProfilesTabV2() {
     fetchProfiles();
   }, [fetchProfiles]);
 
-  // Handler functions from ProfilesTab.tsx
-  const handleCreateProfile = () => {
-    console.log("[ProfilesTabV2] handleCreateProfile called.");
-    fetchProfiles();
-    navigate("/profiles");
-  };
-
   const handleDeleteProfile = async (
     profileId: string,
     profileName: string,
@@ -252,14 +233,6 @@ export function ProfilesTabV2() {
     });
   };
 
-  // Note: Launch functionality is now handled directly in ProfileCardV2
-
-  const handleSettings = (profile: Profile) => {
-    console.log("Opening settings for profile:", profile.name);
-    // Navigate to the profile detail view V2
-    navigate(`/profilesv2/${profile.id}`);
-  };
-
   const handleMods = (profile: Profile) => {
     console.log("Managing mods for profile:", profile.name);
     // Navigate to the profile detail view V2 with mods tab focus
@@ -270,26 +243,9 @@ export function ProfilesTabV2() {
   // Columns per layout mode (also used by the virtual grid).
   const columnCount = layoutMode === "compact" ? 3 : 1;
 
-  // Filter -> sort (memoized; avoids re-running on unrelated re-renders like hover).
-  const filteredProfiles = useMemo(
+  const allSorted = useMemo(
     () =>
-      profiles.filter((profile) => {
-        const q = searchQuery.toLowerCase();
-        const matchesSearch =
-          searchQuery === "" ||
-          profile.name.toLowerCase().includes(q) ||
-          (!!profile.group && profile.group.toLowerCase().includes(q));
-        const matchesVersion =
-          selectedVersions.length === 0 ||
-          selectedVersions.includes(toVersionMajor(profile.game_version));
-        return matchesSearch && profileMatchesActiveGroup(profile) && matchesVersion;
-      }),
-    [profiles, searchQuery, activeGroup, selectedVersions],
-  );
-
-  const sortedProfiles = useMemo(
-    () =>
-      [...filteredProfiles].sort((a, b) => {
+      [...profiles].sort((a, b) => {
         const aPinned = isPinned(a.id);
         const bPinned = isPinned(b.id);
         if (aPinned !== bPinned) return aPinned ? -1 : 1;
@@ -322,7 +278,23 @@ export function ProfilesTabV2() {
             return a.name.localeCompare(b.name);
         }
       }),
-    [filteredProfiles, sortBy, pinnedProfileIds],
+    [profiles, sortBy, pinnedProfileIds],
+  );
+
+  const sortedProfiles = useMemo(
+    () =>
+      allSorted.filter((profile) => {
+        const q = searchQuery.toLowerCase();
+        const matchesSearch =
+          searchQuery === "" ||
+          profile.name.toLowerCase().includes(q) ||
+          (!!profile.group && profile.group.toLowerCase().includes(q));
+        const matchesVersion =
+          selectedVersions.length === 0 ||
+          selectedVersions.includes(toVersionMajor(profile.game_version));
+        return matchesSearch && profileMatchesActiveGroup(profile) && matchesVersion;
+      }),
+    [allSorted, searchQuery, activeGroup, selectedVersions],
   );
 
   // Build vertical virtualizer rows: one row = a divider header OR a row of up to `columnCount`
@@ -356,47 +328,43 @@ export function ProfilesTabV2() {
     return out;
   }, [sortedProfiles, selectedVersions, columnCount]);
 
-  const gridColsClass = columnCount === 3 ? "grid-cols-3" : "grid-cols-1";
-
-  // Speisekarte: ein Profil ist aufgeklappt, die Scheibe rechts dreht sich beim Wechsel mit
-  const menu = layoutMode === "grid";
-  const [pickedId, setPickedId] = useState<string | null>(null);
+  // Das gewählte Profil steht im Band. Suche und Filter ändern es nicht, nur Klick, Tastatur oder Mausrad.
+  const [pickedId, setPickedId] = useState<string | null>(rememberedPick);
+  const pick = (profile: Profile) => {
+    rememberedPick = profile.id;
+    setPickedId(profile.id);
+  };
+  const picked = allSorted.find((profile) => profile.id === pickedId) ?? allSorted[0] ?? null;
   // Reihenfolge wie auf dem Bildschirm (mit Versionsfilter sind die Zeilen nach Version gruppiert)
   const shownProfiles = useMemo(
     () => virtualRows.flatMap((row) => (row.type === "cards" ? row.profiles : [])),
     [virtualRows],
   );
-  const picked = shownProfiles.find((profile) => profile.id === pickedId) ?? shownProfiles[0] ?? null;
-  const pickedIndex = picked ? shownProfiles.indexOf(picked) : 0;
+  const pickedIndex = picked ? shownProfiles.indexOf(picked) : -1;
+  // die Scheibe dreht sich beim Wechsel mit
+  const turnIndex = picked ? allSorted.indexOf(picked) : 0;
   useEffect(() => {
-    turnSlice(menu ? pickedIndex * -38 : 0);
-  }, [menu, pickedIndex]);
+    turnSlice(turnIndex * -38);
+  }, [turnIndex]);
 
-  // Mausrad wählt das nächste/vorige Profil; die gewählte Zeile bleibt in der Mitte der Liste
+  // Ruhige Zeilen: das Mausrad wählt das nächste/vorige Profil und hält es in der Mitte der Liste
   const listRef = useRef<VirtuosoHandle>(null);
-  const wheelArea = useWheelStep(menu, (direction) => {
+  const wheelArea = useWheelStep(layoutMode === "grid", (direction) => {
     const next = shownProfiles[pickedIndex + direction];
-    if (next) setPickedId(next.id);
+    if (!next) return;
+    pick(next);
+    const index = virtualRows.findIndex((row) => row.type === "cards" && row.profiles.includes(next));
+    listRef.current?.scrollToIndex({ index, align: "center", behavior: "smooth" });
   });
-  useEffect(() => {
-    if (!menu || !pickedId) return;
-    const index = virtualRows.findIndex(
-      (row) => row.type === "cards" && row.profiles.some((profile) => profile.id === pickedId),
-    );
-    if (index < 0) return;
-    // erst nach dem Aufklappen: dann kennt die Liste die neue Höhe der Zeile
-    const timer = setTimeout(() => listRef.current?.scrollToIndex({ index, align: "center", behavior: "smooth" }), 60);
-    return () => clearTimeout(timer);
-  }, [menu, pickedId]);
 
   if (loading) {
-    return <LoadingState message={t('profiles.loadingProfiles')} />;
+    return <EmptyState icon="svg-spinners:ring-resize" message={t('profiles.loadingProfiles')} />;
   }
 
   if (error) {
     return (
       <EmptyState
-        icon="solar:danger-triangle-bold"
+        icon="solar:danger-triangle-linear"
         message={error || ""}
       />
     );
@@ -405,14 +373,14 @@ export function ProfilesTabV2() {
   if (profiles.length === 0) {
     return (
       <EmptyState
-        icon="solar:widget-bold"
+        icon="solar:widget-linear"
         message={t('profiles.noProfilesFound')}
         action={
           <Button
-            variant="default"
+            variant="3d"
             size="md"
             onClick={() => openWizard(null)}
-            icon={<Icon icon="solar:widget-add-bold" className="w-5 h-5" />}
+            icon={<Icon icon="solar:add-circle-linear" className="w-5 h-5" />}
           >
             {t('profiles.createNewProfile')}
           </Button>
@@ -421,19 +389,42 @@ export function ProfilesTabV2() {
     );
   }
 
+  const card = (profile: Profile, mode: "band" | typeof layoutMode) => (
+    <ProfileCardV2
+      key={profile.id}
+      profile={profile}
+      layoutMode={mode}
+      selected={profile.id === picked?.id}
+      onSelect={pick}
+      onMods={handleMods}
+      onDelete={handleDeleteProfile}
+      onOpenFolder={handleOpenFolder}
+    />
+  );
+
   return (
-    <div ref={wheelArea} className={`h-full flex flex-col overflow-hidden p-4 relative ${menu ? "schnitt-menu" : ""}`}>
+    <div ref={wheelArea} className="schnitt-profile-liste">
+      {picked && <BandSlot>{card(picked, "band")}</BandSlot>}
+      {picked?.banner && (
+        <DiscSlot>
+          <div className="schnitt-cover">
+            <ProfileIconV2 profile={picked} size="lg" className="h-full w-full" />
+          </div>
+        </DiscSlot>
+      )}
+
       <HeadSlot>
         <SearchWithFilters
+          className="schnitt-profile-suche"
           placeholder={t('profiles.searchProfiles')}
           searchValue={searchQuery}
           onSearchChange={setSearchQuery}
           sortOptions={[
-            { value: "name", label: t('profiles.sort.name'), icon: "solar:text-bold" },
-            { value: "last_played", label: t('profiles.sort.lastPlayed'), icon: "solar:clock-circle-bold" },
-            { value: "date_created", label: t('profiles.sort.dateCreated'), icon: "solar:calendar-add-bold" },
-            { value: "version_newest", label: t('profiles.sort.versionNewest'), icon: "solar:arrow-down-bold" },
-            { value: "version_oldest", label: t('profiles.sort.versionOldest'), icon: "solar:arrow-up-bold" },
+            { value: "name", label: t('profiles.sort.name'), icon: "solar:text-linear" },
+            { value: "last_played", label: t('profiles.sort.lastPlayed'), icon: "solar:clock-circle-linear" },
+            { value: "date_created", label: t('profiles.sort.dateCreated'), icon: "solar:calendar-add-linear" },
+            { value: "version_newest", label: t('profiles.sort.versionNewest'), icon: "solar:arrow-down-linear" },
+            { value: "version_oldest", label: t('profiles.sort.versionOldest'), icon: "solar:arrow-up-linear" },
           ]}
           sortValue={sortBy}
           onSortChange={setProfilesTabSortBy}
@@ -447,9 +438,16 @@ export function ProfilesTabV2() {
             />
           }
         />
-
-        {/* Ansicht: Speisekarte, Liste, kompakt */}
-        <div className="schnitt-switch">
+        {groups.length > 1 && (
+          <GroupTabs
+            className="schnitt-profile-gruppen"
+            groups={groups}
+            activeGroup={activeGroup}
+            onGroupChange={setProfilesTabActiveGroup}
+            showAddButton={false}
+          />
+        )}
+        <div className="schnitt-switch schnitt-profile-ansicht">
           {LAYOUT_OPTIONS.map((option) => (
             <button
               key={option.mode}
@@ -463,73 +461,29 @@ export function ProfilesTabV2() {
             </button>
           ))}
         </div>
-        <button type="button" onClick={actionButtons[0].onClick} title={actionButtons[0].tooltip} className="schnitt-pill">
-          <Icon icon="solar:add-circle-bold" />
-          {actionButtons[0].label}
+        <button type="button" onClick={handleCreate} title={t('profiles.createNewProfile')} className="schnitt-pill">
+          <Icon icon="solar:add-circle-linear" />
+          {t('profiles.create')}
         </button>
       </HeadSlot>
 
-      {menu && picked?.banner && (
-        <DiscSlot>
-          <div className="schnitt-cover">
-            <ProfileIconV2 profile={picked} size="lg" className="h-full w-full" />
-          </div>
-        </DiscSlot>
-      )}
-
-      {groups.length > 1 && (
-        <GroupTabs
-          groups={groups}
-          activeGroup={activeGroup}
-          onGroupChange={setProfilesTabActiveGroup}
-          showAddButton={false}
+      {/* Virtualized profile list. Version-divider headers appear only while a version filter is active. */}
+      {virtualRows.length === 0 ? (
+        <EmptyState icon="solar:widget-linear" message={t('profiles.noProfilesFound')} />
+      ) : (
+        <Virtuoso
+          ref={listRef}
+          data={virtualRows}
+          className="custom-scrollbar"
+          style={{ height: "100%" }}
+          itemContent={(_index, row) => {
+            if (row.type === "header") return <h2 className="schnitt-profile-abschnitt">Minecraft {row.version}</h2>;
+            if (columnCount === 1) return card(row.profiles[0], layoutMode);
+            return <div className="schnitt-profile-kacheln">{row.profiles.map((profile) => card(profile, layoutMode))}</div>;
+          }}
         />
       )}
 
-      {/* Virtualized profile list. Version-divider headers appear only while a version filter is active. */}
-      <div className="flex-1 min-h-0 h-full">
-        {virtualRows.length === 0 ? (
-          <EmptyState icon="solar:widget-bold" message={t('profiles.noProfilesFound')} />
-        ) : (
-          <Virtuoso
-            ref={listRef}
-            data={virtualRows}
-            className="custom-scrollbar"
-            style={{ height: "100%" }}
-            itemContent={(_index, row) => {
-              if (row.type === "header") {
-                return (
-                  // Version divider header, e.g. "── 26.1 ──────────────"
-                  <div className="flex items-center gap-3 mb-3 mt-1">
-                    <div className="h-px w-6 bg-white/10" />
-                    <DeliLabel>Minecraft {row.version}</DeliLabel>
-                    <div className="h-px flex-1 bg-white/10" />
-                  </div>
-                );
-              }
-              return (
-                <div className={menu ? "" : `grid ${gridColsClass} gap-4 mb-4`}>
-                  {row.profiles.map((profile) => (
-                    <ProfileCardV2
-                      key={profile.id}
-                      profile={profile}
-                      onSettings={handleSettings}
-                      onMods={handleMods}
-                      onDelete={handleDeleteProfile}
-                      onOpenFolder={handleOpenFolder}
-                      layoutMode={layoutMode}
-                      selected={menu && profile.id === picked?.id}
-                      onSelect={(chosen) => setPickedId(chosen.id)}
-                    />
-                  ))}
-                </div>
-              );
-            }}
-          />
-        )}
-      </div>
-
-      {/* Modals from ProfilesTab.tsx */}
       {confirmDialog}
     </div>
   );

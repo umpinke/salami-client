@@ -3,7 +3,6 @@ import { createPortal } from "react-dom";
 import { Icon } from "@iconify/react";
 import { toast } from "react-hot-toast";
 import { useTranslation } from "react-i18next";
-import { useThemeStore } from "../../store/useThemeStore";
 import { useLogSettingsStore } from "../../store/useLogSettingsStore";
 import { LogEntry, LogLevel } from "../../store/useProcessStore";
 import { openExternalUrl } from "../../services/tauri-service";
@@ -21,7 +20,6 @@ import {
   LogToolButton,
   countLevels,
 } from "./salami-log-ui";
-import { SURFACE } from "../ui/design-system";
 
 interface DisplayLogLine {
   id: string;
@@ -112,7 +110,6 @@ export function LogViewerCore({
   onOpenFolder,
 }: LogViewerCoreProps) {
   const { t } = useTranslation();
-  const accentColor = useThemeStore((state) => state.accentColor);
   const { showThreadPrefix, toggleShowThreadPrefix } = useLogSettingsStore();
   const [searchTerm, setSearchTerm] = useState("");
   const deferredSearchTerm = useDeferredValue(searchTerm);
@@ -511,18 +508,20 @@ export function LogViewerCore({
   return (
     <div className="look-log-viewer flex-1 flex flex-col min-h-0">
       {/* Kopf: Stufen als Textreiter, rechts Datei und Anzeige-Optionen */}
-      <div className="look-log-toolbar flex items-end justify-between gap-4 border-b px-4 pt-3" style={{ borderColor: SURFACE.line }}>
+      <div className="look-log-toolbar">
         <LevelChips
           enabled={levelFilters}
           counts={levelCounts}
           onToggle={(level) => toggleLevelFilter(level as LogLevel)}
         />
-        <div className="mb-1.5 flex flex-shrink-0 items-center gap-1">
+        <div className="ml-auto flex min-w-0 items-center gap-1">
           {logFiles && logFiles.length > 0 && onLogSelect && (
             <button
               ref={fileDropdownButtonRef}
               onClick={() => setIsFileDropdownOpen(!isFileDropdownOpen)}
-              className="flex h-8 max-w-[240px] items-center gap-2 px-2.5 font-minecraft text-sm text-white/55 transition-colors hover:bg-white/[0.06] hover:text-white"
+              aria-haspopup="menu"
+              aria-expanded={isFileDropdownOpen}
+              className="look-btn look-btn--secondary h-9 min-w-0 max-w-[240px] px-3.5 text-sm"
             >
               <Icon icon="solar:document-text-linear" className="h-4 w-4 shrink-0" />
               <span className="truncate">
@@ -543,7 +542,7 @@ export function LogViewerCore({
       </div>
 
       {/* Suche über die ganze Breite */}
-      <div className="px-4 py-2.5">
+      <div className="look-log-search">
         <LogSearchField
           value={searchTerm}
           onChange={setSearchTerm}
@@ -561,8 +560,7 @@ export function LogViewerCore({
         onWheel={markUserScroll}
         onTouchMove={markUserScroll}
         onPointerDown={markUserScroll}
-        className="look-log-lines flex-1 min-h-0 flex flex-col border-y bg-black/20 py-1 outline-none"
-        style={{ borderColor: SURFACE.line }}
+        className="look-log-lines flex-1 min-h-0 flex flex-col py-1"
       >
         {filteredLogs.length === 0 ? (
           showNoLogs && showNoLogsMessage && (
@@ -588,22 +586,18 @@ export function LogViewerCore({
       </div>
 
       {/* Statuszeile */}
-      <div className="look-log-status flex flex-wrap items-center justify-between gap-2 px-3 py-2">
+      <div className="look-log-status">
         <div className="flex items-center gap-2 pl-1">
           <button
             type="button"
             onClick={() => (isAutoscrollEnabled ? setIsAutoscrollEnabled(false) : scrollToBottom())}
             title={isAutoscrollEnabled ? t("salami_logs.live") : t("salami_logs.paused")}
-            className="flex h-8 items-center gap-2 pr-2 font-minecraft text-sm transition-colors"
-            style={{ color: isAutoscrollEnabled ? "#4ade80" : "rgba(255,255,255,0.45)" }}
+            aria-pressed={isAutoscrollEnabled}
+            className="schnitt-log-live"
           >
-            <span
-              className={`h-2 w-2 ${isAutoscrollEnabled ? "animate-pulse" : ""}`}
-              style={{ borderRadius: 999, backgroundColor: "currentColor" }}
-            />
+            <span />
             {isAutoscrollEnabled ? t("salami_logs.live") : t("salami_logs.paused")}
           </button>
-          <span className="h-4 w-px bg-white/10" />
           <LogSummary lines={filteredLogs.length} counts={levelCounts} />
           {!isAutoscrollEnabled && (
             <LogToolButton icon="solar:arrow-down-linear" label={t("salami_logs.to_bottom")} onClick={scrollToBottom} />
@@ -613,7 +607,7 @@ export function LogViewerCore({
           {onClear && <LogToolButton icon="solar:trash-bin-minimalistic-linear" label={t("salami_logs.clear")} onClick={onClear} />}
           {onOpenFolder && <LogToolButton icon="solar:folder-open-linear" label={t("salami_logs.open_folder")} onClick={onOpenFolder} />}
           <LogToolButton
-            icon="solar:share-bold"
+            icon="solar:share-linear"
             label={t("salami_logs.share")}
             title={t("salami_logs.share_tooltip")}
             onClick={handleUpload}
@@ -627,7 +621,7 @@ export function LogViewerCore({
       {isSettingsOpen && settingsButtonRef.current && createPortal(
         <div
           ref={settingsPopupRef}
-          className="fixed min-w-[240px] border border-white/10 bg-[#151213] p-1 shadow-2xl"
+          className="look-menu fixed min-w-[240px]"
           style={{
             top: settingsButtonRef.current.getBoundingClientRect().bottom + 8,
             right: window.innerWidth - settingsButtonRef.current.getBoundingClientRect().right,
@@ -636,14 +630,13 @@ export function LogViewerCore({
         >
           <button
             onClick={toggleShowThreadPrefix}
-            className="flex w-full items-center justify-between gap-3 px-3 py-2 text-sm text-white/80 transition-colors hover:bg-white/5 hover:text-white"
+            type="button"
+            role="switch"
+            aria-checked={showThreadPrefix}
+            className="look-menu-item"
           >
-            <span>{t("salami_logs.show_thread")}</span>
-            <Icon
-              icon={showThreadPrefix ? "solar:check-square-bold" : "solar:stop-linear"}
-              className={showThreadPrefix ? "h-5 w-5" : "h-5 w-5 text-white/30"}
-              style={showThreadPrefix ? { color: accentColor.value } : undefined}
-            />
+            <span className="flex-1">{t("salami_logs.show_thread")}</span>
+            <span className="schnitt-check" aria-checked={showThreadPrefix}>{showThreadPrefix && <Icon icon="mingcute:check-line" />}</span>
           </button>
         </div>,
         document.body
@@ -652,7 +645,7 @@ export function LogViewerCore({
       {isFileDropdownOpen && fileDropdownButtonRef.current && createPortal(
         <div
           ref={fileDropdownRef}
-          className="fixed min-w-[220px] max-w-[400px] max-h-[300px] overflow-y-auto border border-white/10 bg-[#151213] p-1 shadow-2xl custom-scrollbar"
+          className="look-menu custom-scrollbar fixed max-h-[300px] min-w-[220px] max-w-[400px] overflow-y-auto"
           style={{
             top: fileDropdownButtonRef.current.getBoundingClientRect().bottom + 8,
             left: fileDropdownButtonRef.current.getBoundingClientRect().left,
@@ -666,11 +659,12 @@ export function LogViewerCore({
               <button
                 key={path}
                 onClick={() => { onLogSelect?.(path); setIsFileDropdownOpen(false); }}
-                className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm transition-colors hover:bg-white/5"
-                style={{ color: isSelected ? accentColor.value : "rgba(255,255,255,0.75)" }}
+                type="button"
+                className="look-menu-item"
+                data-active={isSelected || undefined}
               >
-                <Icon icon={name === "latest.log" ? "solar:pin-bold" : "solar:document-text-linear"} className="h-4 w-4 shrink-0" />
-                <span className="truncate">{name}</span>
+                <Icon icon={name === "latest.log" ? "solar:pin-linear" : "solar:document-text-linear"} className="h-4 w-4 shrink-0" />
+                <span className="truncate" title={name}>{name}</span>
               </button>
             );
           })}

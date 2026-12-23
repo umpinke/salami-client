@@ -9,8 +9,6 @@ import { Modal } from "../../ui/Modal";
 import { Button } from "../../ui/buttons/Button";
 import { StatusMessage } from "../../ui/StatusMessage";
 import { EmptyState } from "../../ui/EmptyState";
-import { useThemeStore } from "../../../store/useThemeStore";
-import { Card } from "../../ui/Card";
 import { SearchWithFilters } from "../../ui/SearchWithFilters";
 import { ProfileWizardV2Step2 } from "./ProfileWizardV2Step2";
 import { ProfileWizardV2Step3 } from "./ProfileWizardV2Step3";
@@ -44,7 +42,7 @@ function NrcCompatibleTooltipContent() {
     <div className="space-y-2">
       <div className="text-sm text-white">{t('profiles.wizard.nrcCompatible')}</div>
       <div className="flex items-start gap-2">
-        <Icon icon="solar:lightbulb-bold" className="text-yellow-400 text-base flex-shrink-0" />
+        <Icon icon="solar:lightbulb-bold" className="schnitt-dlg-warn text-base flex-shrink-0" />
         <div className="text-white/70 text-xs italic">
           {t('profiles.wizard.nrcFeaturesAvailable')}
         </div>
@@ -74,7 +72,6 @@ export function ProfileWizardV2({
 }: ProfileWizardV2Props) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const accentColor = useThemeStore((state) => state.accentColor);
   const [currentStep, setCurrentStep] = useState<WizardStep>(startAtSource && onSource ? 0 : 1);
   const [launcherTarget, setLauncherTarget] = useState<ExternalInstanceRef | null>(null);
   const [importing, setImporting] = useState(false);
@@ -249,9 +246,9 @@ export function ProfileWizardV2({
   const renderContent = () => {
     if (showLoadingIndicator) {
       return (
-        <div className="flex flex-col items-center justify-center h-64">
-          <Icon icon="svg-spinners:ring-resize" className="w-12 h-12 text-white mb-4" />
-          <p className="text-sm font-smallcaps text-white">{t('profiles.wizard.loadingVersions')}</p>
+        <div className="schnitt-dlg-wait">
+          <Icon icon="svg-spinners:ring-resize" />
+          <span>{t('profiles.wizard.loadingVersions')}</span>
         </div>
       );
     }
@@ -261,9 +258,8 @@ export function ProfileWizardV2({
     }
 
     return (
-      <div className="space-y-6">
-        {/* Search and Filters */}
-        <div className="flex gap-4 items-center">
+      <>
+        <div className="flex flex-wrap items-center gap-3">
           <SearchWithFilters
             searchValue={searchQuery}
             onSearchChange={setSearchQuery}
@@ -273,71 +269,51 @@ export function ProfileWizardV2({
             className="flex-1"
           />
 
-          <div className="flex gap-2">
+          <div className="schnitt-switch">
             {[
-              { key: "release", label: t('profiles.wizard.release'), icon: "solar:star-bold" },
-              { key: "snapshot", label: t('profiles.wizard.snapshot'), icon: "solar:test-tube-bold" }
+              { key: "release", label: t('profiles.wizard.release') },
+              { key: "snapshot", label: t('profiles.wizard.snapshot') }
             ].map(type => (
-              <Button
+              <button
                 key={type.key}
-                variant={selectedVersionType === type.key ? "3d" : "ghost"}
-                size="sm"
+                type="button"
+                aria-pressed={selectedVersionType === type.key}
                 onClick={() => setSelectedVersionType(type.key as any)}
-                icon={<Icon icon={type.icon} className="w-4 h-4" />}
               >
                 {type.label}
-              </Button>
+              </button>
             ))}
           </div>
         </div>
 
         {/* Version List */}
-        <div className="max-h-96 overflow-y-auto overflow-x-hidden scrollbar-hide grid grid-cols-3 gap-3">
-          {filteredVersions.map(version => {
-            const isNrcCompatible = nrcCompatibility?.compatibleVersions.has(version.id);
-
-            return (
-              <div
-                key={version.id}
-                data-selected={selectedVersion === version.id || undefined}
-                className={`look-option relative p-4 cursor-pointer transition-all duration-200 border-2 ${
-                  selectedVersion === version.id
-                    ? ""
-                    : "border-transparent bg-white/[0.045] hover:bg-white/[0.08]"
-                }`}
-                style={{
-                  borderRadius: "var(--border-radius)",
-                  ...(selectedVersion === version.id
-                    ? { borderColor: accentColor.value, backgroundColor: `${accentColor.value}24`, boxShadow: `0 3px 0 ${accentColor.value}66` }
-                    : {}),
-                }}
-                onClick={() => setSelectedVersion(version.id)}
-              >
-                {/* NRC Compatibility Star */}
-                {isNrcCompatible && (
-                  <div className="absolute top-2 right-2 z-10">
-                    <Tooltip content={<NrcCompatibleTooltipContent />}>
-                      <div className="flex items-center justify-center w-6 h-6 rounded-full">
-                        <Icon icon="solar:star-bold" className="w-4 h-4 text-yellow-400" />
-                      </div>
-                    </Tooltip>
-                  </div>
-                )}
-                <div className="flex flex-col items-center text-center">
-                  <h4 className="font-smallcaps text-lg text-white">
-                    {version.id}
-                  </h4>
-                  <p className="text-xs text-white/60 font-minecraft mt-1">
-                    {version.type === "release"
-                      ? t('profiles.wizard.release')
-                      : version.type === "snapshot"
-                        ? t('profiles.wizard.snapshot')
-                        : version.type}
-                  </p>
-                </div>
-              </div>
-            );
-          })}
+        <div className="schnitt-dlg-tiles custom-scrollbar">
+          {filteredVersions.map(version => (
+            <button
+              key={version.id}
+              type="button"
+              aria-pressed={selectedVersion === version.id}
+              data-selected={selectedVersion === version.id || undefined}
+              className="look-option schnitt-dlg-tile"
+              onClick={() => setSelectedVersion(version.id)}
+            >
+              <span className="schnitt-dlg-title truncate" title={version.id}>{version.id}</span>
+              <span className="schnitt-dlg-hint">
+                {version.type === "release"
+                  ? t('profiles.wizard.release')
+                  : version.type === "snapshot"
+                    ? t('profiles.wizard.snapshot')
+                    : version.type}
+              </span>
+              {nrcCompatibility?.compatibleVersions.has(version.id) && (
+                <span className="schnitt-dlg-tile-mark">
+                  <Tooltip content={<NrcCompatibleTooltipContent />}>
+                    <Icon icon="solar:star-bold" />
+                  </Tooltip>
+                </span>
+              )}
+            </button>
+          ))}
         </div>
 
         {filteredVersions.length === 0 && !loading && (
@@ -348,7 +324,7 @@ export function ProfileWizardV2({
             fullHeight={false}
           />
         )}
-      </div>
+      </>
     );
   };
 
@@ -356,10 +332,10 @@ export function ProfileWizardV2({
     <div className={`flex items-center ${startAtSource && onSource ? "justify-between" : "justify-end"}`}>
       {startAtSource && onSource && (
         <Button
-          variant="ghost"
+          variant="secondary"
           onClick={() => setCurrentStep(0)}
           size="md"
-          icon={<Icon icon="solar:arrow-left-bold" className="w-5 h-5" />}
+          icon={<Icon icon="solar:arrow-left-linear" className="w-5 h-5" />}
         >
           {t('profiles.wizard.back')}
         </Button>
@@ -369,8 +345,8 @@ export function ProfileWizardV2({
         onClick={handleStep1Next}
         disabled={loading || !selectedVersion}
         size="md"
-        className="min-w-[120px] text-sm"
-        icon={<Icon icon="solar:arrow-right-bold" className="w-5 h-5" />}
+        className="min-w-[120px]"
+        icon={<Icon icon="solar:arrow-right-linear" className="w-5 h-5" />}
         iconPosition="right"
       >
         {t('profiles.wizard.next')}
@@ -488,7 +464,7 @@ export function ProfileWizardV2({
       width="lg"
       footer={renderFooter()}
     >
-      <div className="min-h-[500px] p-6">
+      <div className="schnitt-dlg-step p-6">
         {renderContent()}
       </div>
     </Modal>

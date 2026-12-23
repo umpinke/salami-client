@@ -28,13 +28,14 @@ import { useGlobalModal } from "../../../../hooks/useGlobalModal";
 import { useProfileLaunch } from "../../../../hooks/useProfileLaunch.tsx";
 import { useDelayedTrue } from "../../../../hooks/useDelayedTrue";
 import { formatRelativeTime } from "../../../../utils/format-relative-time";
+import { CheckboxV2 } from "../../../ui/CheckboxV2";
 import { Tooltip } from "../../../ui/Tooltip";
 import { ConfirmDeleteDialog } from "../../../modals/ConfirmDeleteDialog";
 import { CopyWorldDialog } from "../../../modals/CopyWorldDialog";
 import { ThemedDropdown, ThemedDropdownItem } from "../shared/ThemedDropdown";
 import { EmptyStateV3 } from "../shared/EmptyStateV3";
 import { FloatingActionBar, type FABActionConfig } from "../shared/FloatingActionBar";
-import { FK_CARD_CLASS, FK_INPUT_CLASS, FK_PRIMARY_BUTTON_CLASS, FK_SOFT_BUTTON_CLASS, fkCardStyle, fkPrimaryStyle, fkThumbStyle } from "../shared/feinkost";
+import { FK_INPUT_CLASS } from "../shared/feinkost";
 import { LoadingSpinner } from "../../../ui/LoadingSpinner";
 import { parseErrorMessage } from "../../../../utils/error-utils";
 
@@ -55,13 +56,6 @@ const SORT_OPTIONS: { value: SortKey; labelKey: string; icon: string }[] = [
   { value: "lastPlayed", labelKey: "worlds.sort.last_played", icon: "solar:clock-circle-bold" },
   { value: "name",       labelKey: "worlds.sort.name",        icon: "solar:sort-from-top-to-bottom-bold" },
 ];
-
-const GAME_MODE_ICONS = [
-  "solar:bolt-bold",        // 0 Survival
-  "solar:pallete-2-bold",     // 1 Creative
-  "solar:compass-big-bold",   // 2 Adventure
-  "solar:eye-bold",           // 3 Spectator
-] as const;
 
 export function WorldsTabV3({ profile, isActive = true, onRefresh, onLaunchRequest }: WorldsTabV3Props) {
   const { t } = useTranslation();
@@ -402,7 +396,7 @@ export function WorldsTabV3({ profile, isActive = true, onRefresh, onLaunchReque
   return (
     <div className="flex flex-col min-h-0 flex-1 relative">
       {/* ── Sticky Toolbar ─────────────────────────────────────────────── */}
-      <div className="flex items-center gap-2 px-5 h-14 border-b border-white/[0.09] flex-shrink-0 sticky top-0 z-10">
+      <div className="look-content-toolbar flex items-center gap-2 px-5 flex-shrink-0 sticky top-0 z-10">
         <div className="relative w-64 min-w-[140px] flex-shrink">
           <Icon icon="solar:magnifer-linear" className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-white/40" />
           <input
@@ -416,9 +410,9 @@ export function WorldsTabV3({ profile, isActive = true, onRefresh, onLaunchReque
         <div className="relative">
           <button
             onClick={() => setSortMenuOpen(v => !v)}
-            className={`h-9 px-3 text-sm font-minecraft flex items-center gap-1.5 whitespace-nowrap flex-shrink-0 ${FK_SOFT_BUTTON_CLASS}`}
+            className="schnitt-pill"
           >
-            <Icon icon="solar:sort-vertical-bold" className="w-3.5 h-3.5" />
+            <Icon icon="solar:sort-vertical-linear" className="w-3.5 h-3.5" />
             {activeSortLabel}
             <Icon icon="solar:alt-arrow-down-linear" className="w-3 h-3 opacity-60" />
           </button>
@@ -441,24 +435,24 @@ export function WorldsTabV3({ profile, isActive = true, onRefresh, onLaunchReque
         <button
           onClick={handleManualRefresh}
           disabled={loading}
-          className={`h-9 px-2.5 disabled:opacity-50 flex items-center ${FK_SOFT_BUTTON_CLASS}`}
+          className="schnitt-icon-btn"
           title={t("profiles.v3.toolbar.refresh")}
+          aria-label={t("profiles.v3.toolbar.refresh")}
         >
-          <Icon icon="solar:refresh-bold" className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} />
+          <Icon icon="solar:refresh-linear" className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} />
         </button>
 
         <button
           onClick={handleImport}
-          className={`h-9 px-3.5 text-sm flex items-center gap-1.5 whitespace-nowrap flex-shrink-0 ${FK_PRIMARY_BUTTON_CLASS}`}
-          style={fkPrimaryStyle(accentColor.value)}
+          className="schnitt-pill"
         >
-          <Icon icon="solar:import-bold" className="w-4 h-4" />
+          <Icon icon="solar:import-linear" className="w-4 h-4" />
           {t("worlds.import_world")}
         </button>
       </div>
 
       {/* ── Content area ───────────────────────────────────────────────── */}
-      <div className={`flex-1 min-h-0 overflow-y-auto p-5 ${selectedIds.size > 0 ? "pb-24" : ""}`}>
+      <div className={`look-content-scroll flex-1 min-h-0 overflow-y-auto p-5 ${selectedIds.size > 0 ? "pb-24" : ""}`}>
         {error && (
           <div className="look-alert mb-4 flex items-start gap-3 p-3 rounded-lg border border-rose-400/30 bg-rose-500/10">
             <Icon icon="solar:danger-triangle-bold" className="w-5 h-5 text-rose-300 flex-shrink-0 mt-0.5" />
@@ -490,14 +484,12 @@ export function WorldsTabV3({ profile, isActive = true, onRefresh, onLaunchReque
           // Eine gemischte Liste: Worlds zuerst (sortiert), Servers danach
           // in servers.dat-Reihenfolge. Keine expliziten Section-Header —
           // Planet- vs Server-Icon differenzieren visuell schon.
-          <div className="flex flex-col gap-2">
+          <div className="schnitt-table">
             {visibleWorlds.map((world) => (
               <WorldTile
                 key={`world:${world.folder_name}`}
                 world={world}
-                accentColor={accentColor.value}
                 isSelected={selectedIds.has(world.folder_name)}
-                selectMode={selectedIds.size > 0}
                 isLaunching={isLaunching}
                 onToggleSelection={() => toggleSelection(world.folder_name)}
                 onPlay={() => handlePlay(world)}
@@ -546,9 +538,7 @@ export function WorldsTabV3({ profile, isActive = true, onRefresh, onLaunchReque
 // ─── World Tile ─────────────────────────────────────────────────────────────
 interface WorldTileProps {
   world: WorldInfo;
-  accentColor: string;
   isSelected: boolean;
-  selectMode: boolean;
   isLaunching: boolean;
   onToggleSelection: () => void;
   onPlay: () => void;
@@ -560,10 +550,11 @@ interface WorldTileProps {
 }
 
 const WorldTile: React.FC<WorldTileProps> = ({
-  world, accentColor, isSelected, selectMode, isLaunching, onToggleSelection,
+  world, isSelected, isLaunching, onToggleSelection,
   onPlay, onCopy, onOpenFolder, onDelete, menuOpen, onMenuToggle,
 }) => {
   const { t } = useTranslation();
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
   const displayName = world.display_name ?? world.folder_name;
   const lastPlayedIso = world.last_played ? new Date(world.last_played).toISOString() : null;
   const gameMode = world.game_mode ?? 0;
@@ -572,103 +563,66 @@ const WorldTile: React.FC<WorldTileProps> = ({
   const iconUrl = world.icon_path ? convertFileSrc(world.icon_path) : null;
 
   return (
-    <div
-      style={fkCardStyle(accentColor, isSelected)}
-      className={`group relative flex items-center gap-3 p-3 ${FK_CARD_CLASS}`}
-    >
-      <button
-        onClick={(e) => { e.stopPropagation(); onToggleSelection(); }}
-        className={`flex-shrink-0 transition-opacity ${selectMode || isSelected ? "opacity-100" : "opacity-0 group-hover:opacity-100"}`}
-        title={isSelected ? t("profiles.v3.tile.deselect") : t("profiles.v3.tile.select")}
-      >
-        <div
-          style={isSelected ? { backgroundColor: accentColor, borderColor: accentColor } : undefined}
-          className={`w-4 h-4 rounded border flex items-center justify-center transition-colors ${
-            isSelected ? "" : "border-white/30 hover:border-white/60"
-          }`}
-        >
-          {isSelected && <Icon icon="solar:check-read-linear" className="w-3 h-3 text-black" />}
-        </div>
-      </button>
-
-      {/* World Icon */}
-      <div className="relative w-16 h-16 flex-shrink-0 border-2 overflow-hidden flex items-center justify-center" style={fkThumbStyle}>
-        {iconUrl ? (
-          <img
-            src={iconUrl}
-            alt=""
-            className="w-full h-full object-cover"
-            style={{ imageRendering: "pixelated" }}
-            onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = "none"; }}
-          />
-        ) : (
-          <Icon icon="solar:planet-bold-duotone" className="w-8 h-8 text-white/40" />
-        )}
-        {world.is_hardcore && (
-          <div className="absolute top-0.5 right-0.5 bg-rose-500/80 text-white rounded-sm p-0.5">
-            <Icon icon="solar:heart-broken-bold" className="w-3 h-3" />
-          </div>
-        )}
-      </div>
-
-      {/* Identity + meta */}
-      <div className="flex-1 min-w-0">
-        <div className="flex items-center gap-1.5">
-          <div className="text-sm text-white font-minecraft truncate normal-case" title={displayName}>
-            {displayName}
-          </div>
-          {world.difficulty_locked && (
-            <Tooltip content={t("worlds.difficulty_locked")}>
-              <Icon icon="solar:lock-bold" className="w-3 h-3 text-white/30 flex-shrink-0" />
-            </Tooltip>
-          )}
-        </div>
-
-        <div className="flex items-center gap-1.5 mt-1 text-[11px] font-minecraft">
-          <span className="inline-flex items-center gap-1 px-1.5 h-5 rounded text-white/75 bg-white/[0.08]">
-            <Icon icon={GAME_MODE_ICONS[gameMode]} className="w-3 h-3" />
-            {gameModeLabel}
-          </span>
-          <span className="text-white/40">·</span>
-          <span className="text-white/60">{difficultyLabel}</span>
-          {world.version_name && (
-            <>
-              <span className="text-white/40">·</span>
-              <span className="text-white/50">{world.version_name}</span>
-            </>
-          )}
-        </div>
-
-        <div className="flex items-center gap-2 mt-1 text-xs font-minecraft text-white/40">
-          <Icon icon="solar:clock-circle-linear" className="w-3 h-3 flex-shrink-0" />
-          <span>{formatRelativeTime(lastPlayedIso)}</span>
-        </div>
-      </div>
-
-      <button
-        onClick={onPlay}
-        disabled={isLaunching}
-        className={`h-9 px-3.5 flex items-center gap-1.5 flex-shrink-0 text-sm ${FK_PRIMARY_BUTTON_CLASS} ${
-          isLaunching ? "opacity-60 cursor-wait" : ""
-        }`}
-        style={fkPrimaryStyle(accentColor)}
-      >
-        <Icon
-          icon={isLaunching ? "solar:refresh-bold" : "solar:play-bold"}
-          className={`w-4 h-4 ${isLaunching ? "animate-spin" : ""}`}
+    <div className="schnitt-row schnitt-welt" data-selected={isSelected || undefined}>
+      <span className="schnitt-row-check">
+        <CheckboxV2
+          size="sm"
+          checked={isSelected}
+          onChange={() => onToggleSelection()}
+          tooltip={isSelected ? t("profiles.v3.tile.deselect") : t("profiles.v3.tile.select")}
         />
-        {t("profiles.play")}
-      </button>
+      </span>
 
-      <div className="relative flex-shrink-0">
-        <button
-          onClick={(e) => { e.stopPropagation(); onMenuToggle(!menuOpen); }}
-          className="p-1.5 rounded text-white/40 hover:text-white hover:bg-white/10 opacity-0 group-hover:opacity-100 transition-opacity"
-        >
-          <Icon icon="solar:menu-dots-bold" className="w-4 h-4" />
+      <div className="schnitt-row-main">
+        <span className="schnitt-row-icon">
+          {iconUrl ? (
+            <img src={iconUrl} alt="" onError={(e) => { e.currentTarget.style.display = "none"; }} />
+          ) : (
+            <Icon icon="solar:planet-linear" />
+          )}
+        </span>
+        <div className="schnitt-row-name">
+          <span className="schnitt-row-title" title={displayName}>{displayName}</span>
+          <span className="schnitt-row-sub">
+            <span>{gameModeLabel}</span>
+            <span>{difficultyLabel}</span>
+            {world.difficulty_locked && (
+              <Tooltip content={t("worlds.difficulty_locked")}>
+                <Icon icon="solar:lock-linear" className="schnitt-row-mark" />
+              </Tooltip>
+            )}
+            {world.is_hardcore && (
+              <span className="schnitt-welt-hardcore">
+                <Icon icon="solar:heart-broken-linear" className="schnitt-row-mark" />
+                Hardcore
+              </span>
+            )}
+          </span>
+        </div>
+      </div>
+
+      <div className="schnitt-row-version">
+        <span className="schnitt-row-version-btn">{world.version_name || "—"}</span>
+        <span className="schnitt-row-file">{formatRelativeTime(lastPlayedIso)}</span>
+      </div>
+
+      <div className="schnitt-row-actions">
+        <button type="button" onClick={onPlay} disabled={isLaunching} className="schnitt-pill schnitt-pill--lg">
+          {isLaunching && <Icon icon="svg-spinners:ring-resize" />}
+          {t("profiles.play")}
         </button>
-        <ThemedDropdown open={menuOpen} onClose={() => onMenuToggle(false)} width="w-52">
-          <ThemedDropdownItem icon="solar:copy-bold" onClick={() => { onCopy(); onMenuToggle(false); }}>
+        <button
+          ref={menuButtonRef}
+          type="button"
+          onClick={(e) => { e.stopPropagation(); onMenuToggle(!menuOpen); }}
+          className="schnitt-row-menu"
+          aria-label={t("profiles.moreOptions")}
+          title={t("profiles.moreOptions")}
+        >
+          <Icon icon="solar:menu-dots-bold" />
+        </button>
+        <ThemedDropdown open={menuOpen} onClose={() => onMenuToggle(false)} width="w-52" triggerRef={menuButtonRef}>
+          <ThemedDropdownItem icon="solar:copy-linear" onClick={() => { onCopy(); onMenuToggle(false); }}>
             {t("worlds.copy")}
           </ThemedDropdownItem>
           <ThemedDropdownItem icon="solar:folder-linear" onClick={() => { onOpenFolder(); onMenuToggle(false); }}>
@@ -709,7 +663,7 @@ const latencyTextColor = (ms: number): string => {
 
 const ServerTile: React.FC<ServerTileProps> = ({ server, pingState, isLaunching, menuOpen, onMenuToggle, onJoin, onReping }) => {
   const { t } = useTranslation();
-  const accent = useThemeStore((s) => s.accentColor.value);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
   const name = server.name ?? server.address ?? "—";
   const address = server.address ?? "";
   const isPending = pingState === "pending";
@@ -723,57 +677,41 @@ const ServerTile: React.FC<ServerTileProps> = ({ server, pingState, isLaunching,
   const motdInput = ping?.description_json ?? ping?.description ?? "";
 
   return (
-    <div
-      style={fkCardStyle(accent)}
-      className={`group relative flex items-center gap-3 p-3 ${FK_CARD_CLASS} ${
-        isError ? "opacity-60" : ""
-      }`}
-    >
-      <div className="relative w-16 h-16 flex-shrink-0 border-2 overflow-hidden flex items-center justify-center" style={fkThumbStyle}>
-        {iconBase64 ? (
-          <img
-            src={`data:image/png;base64,${iconBase64}`}
-            alt=""
-            className="w-full h-full object-cover"
-            style={{ imageRendering: "pixelated" }}
-          />
-        ) : (
-          <Icon icon="solar:server-bold-duotone" className="w-8 h-8 text-white/40" />
-        )}
+    <div className="schnitt-row schnitt-welt" data-off={isError || undefined}>
+      <span />
+      <div className="schnitt-row-main">
+        <span className="schnitt-row-icon">
+          {iconBase64 ? <img src={`data:image/png;base64,${iconBase64}`} alt="" /> : <Icon icon="solar:server-linear" />}
+        </span>
+        <div className="schnitt-row-name">
+          <span className="schnitt-row-title" title={name}>{name}</span>
+          {isError ? (
+            <span className="schnitt-row-sub">{t("profiles.v3.servers.offline")}</span>
+          ) : isPending ? (
+            <span className="schnitt-row-sub">
+              <Icon icon="svg-spinners:ring-resize" />
+              {t("profiles.v3.servers.pinging")}
+            </span>
+          ) : motdInput ? (
+            <span
+              className="schnitt-welt-motd line-clamp-2 whitespace-pre-line"
+              dangerouslySetInnerHTML={{ __html: parseMotdToHtml(motdInput) }}
+            />
+          ) : null}
+        </div>
       </div>
 
-      <div className="flex-1 min-w-0">
-        <div className="flex items-center gap-2">
-          <div className="text-sm text-white font-minecraft truncate normal-case" title={name}>{name}</div>
-          {address && <span className="text-xs text-white/35 font-minecraft truncate">· {address}</span>}
-        </div>
-
-        {isError ? (
-          <div className="mt-1 text-xs text-rose-300/80 font-minecraft truncate">
-            {t("profiles.v3.servers.offline")}
-          </div>
-        ) : isPending ? (
-          <div className="mt-1 text-xs text-white/35 font-minecraft flex items-center gap-1.5">
-            <Icon icon="svg-spinners:ring-resize" className="w-3 h-3" />
-            {t("profiles.v3.servers.pinging")}
-          </div>
-        ) : motdInput ? (
-          <div
-            className="mt-1 text-xs font-minecraft whitespace-pre-line line-clamp-2 leading-snug"
-            dangerouslySetInnerHTML={{ __html: parseMotdToHtml(motdInput) }}
-          />
-        ) : null}
-
+      <div className="schnitt-row-version">
+        <span className="schnitt-row-version-btn">
+          <span>{address || "—"}</span>
+        </span>
         {ping && !isError && (
-          <div className="flex items-center gap-2 mt-1 text-xs font-minecraft">
+          <span className="schnitt-row-sub">
             {ping.players_online != null && ping.players_max != null && (
-              <>
-                <span className="inline-flex items-center gap-1 text-white/60">
-                  <Icon icon="solar:users-group-rounded-bold" className="w-3 h-3" />
-                  <span className="tabular-nums">{ping.players_online}/{ping.players_max}</span>
-                </span>
-                <span className="text-white/20">·</span>
-              </>
+              <span className="inline-flex items-center gap-1 tabular-nums">
+                <Icon icon="solar:users-group-rounded-linear" />
+                {ping.players_online}/{ping.players_max}
+              </span>
             )}
             {ping.latency_ms != null && (
               <span className={`inline-flex items-center gap-1 tabular-nums ${latencyTextColor(ping.latency_ms)}`}>
@@ -781,41 +719,32 @@ const ServerTile: React.FC<ServerTileProps> = ({ server, pingState, isLaunching,
                 {ping.latency_ms}ms
               </span>
             )}
-            {ping.version_name && (
-              <>
-                <span className="text-white/20">·</span>
-                <span className="text-white/40 truncate">{ping.version_name}</span>
-              </>
-            )}
-          </div>
+            {ping.version_name && <span className="truncate">{ping.version_name}</span>}
+          </span>
         )}
       </div>
 
-      <button
-        onClick={onJoin}
-        disabled={!!isError || isLaunching || !address}
-        className={`h-9 px-3.5 flex items-center gap-1.5 flex-shrink-0 text-sm ${
-          isError || !address
-            ? `${FK_SOFT_BUTTON_CLASS} font-minecraft opacity-50 cursor-not-allowed`
-            : `${FK_PRIMARY_BUTTON_CLASS} ${isLaunching ? "opacity-60 cursor-wait" : ""}`
-        }`}
-        style={isError || !address ? undefined : fkPrimaryStyle(accent)}
-      >
-        <Icon
-          icon={isLaunching ? "solar:refresh-bold" : "solar:login-2-bold"}
-          className={`w-4 h-4 ${isLaunching ? "animate-spin" : ""}`}
-        />
-        {t("profiles.v3.servers.joinShort")}
-      </button>
-
-      <div className="relative flex-shrink-0">
+      <div className="schnitt-row-actions">
         <button
-          onClick={(e) => { e.stopPropagation(); onMenuToggle(!menuOpen); }}
-          className="p-1.5 rounded text-white/40 hover:text-white hover:bg-white/10 opacity-0 group-hover:opacity-100 transition-opacity"
+          type="button"
+          onClick={onJoin}
+          disabled={!!isError || isLaunching || !address}
+          className="schnitt-pill schnitt-pill--lg"
         >
-          <Icon icon="solar:menu-dots-bold" className="w-4 h-4" />
+          {isLaunching && <Icon icon="svg-spinners:ring-resize" />}
+          {t("profiles.v3.servers.joinShort")}
         </button>
-        <ThemedDropdown open={menuOpen} onClose={() => onMenuToggle(false)} width="w-52">
+        <button
+          ref={menuButtonRef}
+          type="button"
+          onClick={(e) => { e.stopPropagation(); onMenuToggle(!menuOpen); }}
+          className="schnitt-row-menu"
+          aria-label={t("profiles.moreOptions")}
+          title={t("profiles.moreOptions")}
+        >
+          <Icon icon="solar:menu-dots-bold" />
+        </button>
+        <ThemedDropdown open={menuOpen} onClose={() => onMenuToggle(false)} width="w-52" triggerRef={menuButtonRef}>
           <ThemedDropdownItem icon="solar:refresh-linear" onClick={() => { onReping(); onMenuToggle(false); }}>
             {t("profiles.v3.servers.reping")}
           </ThemedDropdownItem>

@@ -340,7 +340,7 @@ public final class ModSettingsScreen extends Screen {
 	/** Schalter des Moduls oben rechts samt „An“/„Aus“ davor. */
 	private int[] toggle() {
 		int[] f = frame();
-		int label = Math.max(font.width(I18n.get("salami.on")), font.width(I18n.get("salami.off")));
+		int label = Math.max(TextFit.lineWidth(font, I18n.get("salami.on")), TextFit.lineWidth(font, I18n.get("salami.off")));
 		int size = SalamiWindow.skin().toggleSize()[0];
 		return new int[] {f[2] - PAD - size - 4 - label, f[1] + 6, f[2] - PAD, f[1] + 6 + Math.max(11, SalamiWindow.skin().toggleSize()[1])};
 	}
@@ -407,7 +407,7 @@ public final class ModSettingsScreen extends Screen {
 
 	private int[] resetAllButton() {
 		int[] t = toolbar();
-		int w = confirming() ? font.width(I18n.get("salami.settings.reset_confirm")) + 14 + RESET_ICON : TOOLBAR_H + 2;
+		int w = confirming() ? TextFit.lineWidth(font, I18n.get("salami.settings.reset_confirm")) + 14 + RESET_ICON : TOOLBAR_H + 2;
 		return new int[] {t[2] - w, t[1], t[2], t[3]};
 	}
 
@@ -579,7 +579,7 @@ public final class ModSettingsScreen extends Screen {
 	/** Zahl eines Reglers (Klick: tippen). */
 	private int[] numberValue(Row row, NumberSetting number) {
 		int[] r = control(row);
-		int w = Math.max(font.width(number.display()), 18);
+		int w = Math.max(TextFit.lineWidth(font, number.display()), 18);
 		return new int[] {r[2] - w - 2, r[1], r[2], r[3]};
 	}
 
@@ -668,11 +668,11 @@ public final class ModSettingsScreen extends Screen {
 		int size = skin.toggleSize()[0];
 		skin.toggle(g, toggle[2] - size, toggle[1], on, Skin.UiState.of(inside(toggle, hx, my)));
 		String state = I18n.get(on ? "salami.on" : "salami.off");
-		GuiDraw.text(g, font, state, toggle[2] - size - 4 - font.width(state), toggle[1] + 2, on ? ink.accent() : ink.dim(), false);
+		TextFit.line(g, font, state, toggle[2] - size - 4 - TextFit.lineWidth(font, state), toggle[1] + 2, on ? ink.accent() : ink.dim(), false);
 
 		int dy = f[1] + HEADER;
 		for (String line : description()) {
-			GuiDraw.text(g, font, line, f[0] + PAD, dy, ink.dim(), false);
+			TextFit.line(g, font, line, f[0] + PAD, dy, ink.dim(), false);
 			if (hx >= f[0] + PAD && hx < f[2] - PAD && my >= dy && my < dy + 10 && descriptionCut()) {
 				tooltip = font.split(module.description(), 220);
 			}
@@ -724,7 +724,7 @@ public final class ModSettingsScreen extends Screen {
 		}
 		if (rows.isEmpty()) {
 			String empty = I18n.get(query.isBlank() ? "salami.settings.none" : "salami.settings.no_results");
-			GuiDraw.text(g, font, empty, (c[0] + c[2] - font.width(empty)) / 2, c[1] + 12, ink.dim(), false);
+			TextFit.line(g, font, empty, (c[0] + c[2] - TextFit.lineWidth(font, empty)) / 2, c[1] + 12, ink.dim(), false);
 		}
 		g.disableScissor();
 		renderScrollbar(g, skin, c, mx, my);
@@ -761,9 +761,9 @@ public final class ModSettingsScreen extends Screen {
 			TextFit.draw(g, font, I18n.get("salami.settings.search"), tx, s[1] + 3, s[2] - tx - 3, inputInk.dim());
 		} else {
 			String shown = font.plainSubstrByWidth(query, s[2] - tx - 10, true);
-			GuiDraw.text(g, font, shown, tx, s[1] + 3, inputInk.text(), false);
+			TextFit.line(g, font, shown, tx, s[1] + 3, inputInk.text(), false);
 			if (searchFocused && (System.currentTimeMillis() / 500) % 2 == 0) {
-				int cx = tx + font.width(shown);
+				int cx = tx + TextFit.lineWidth(font, shown);
 				g.fill(cx, s[1] + 2, cx + 1, s[3] - 2, inputInk.text());
 			}
 			if (!query.isEmpty()) {
@@ -779,10 +779,10 @@ public final class ModSettingsScreen extends Screen {
 		String label = confirm ? I18n.get("salami.settings.reset_confirm") : "";
 		skin.button(g, font, r[0], r[1], r[2] - r[0], r[3] - r[1], "", kind, state);
 		int color = skin.buttonInk(kind, state);
-		int w = RESET_ICON + (confirm ? 4 + font.width(label) : 0);
+		int w = RESET_ICON + (confirm ? 4 + TextFit.lineWidth(font, label) : 0);
 		int x = (r[0] + r[2] - w) / 2;
 		Icons.reset(g, x, r[1] + (r[3] - r[1] - RESET_ICON) / 2, color);
-		GuiDraw.text(g, font, label, x + RESET_ICON + 4, r[1] + (r[3] - r[1] - 8) / 2 + 1, color, false);
+		TextFit.line(g, font, label, x + RESET_ICON + 4, r[1] + (r[3] - r[1] - 8) / 2 + 1, color, false);
 		if (inside(r, mx, my)) {
 			tooltip = font.split(Component.translatable(any || confirm ? "salami.settings.reset_module.desc" : "salami.settings.reset_module.none"), 200);
 		}
@@ -838,7 +838,7 @@ public final class ModSettingsScreen extends Screen {
 			skin.row(g, c[0] - 4, row.y(), c[2] - c[0] + 8, ROW, false, Skin.UiState.HOVER);
 		}
 		boolean open = searching || isOpen(row.section());
-		int color = hovered ? ink.text() : ink.accent();
+		int color = ink.text();
 		int x = c[0];
 		if (!searching) {
 			Icons.chevron(g, x, row.y() + (open ? 8 : 7), open, color);
@@ -849,14 +849,14 @@ public final class ModSettingsScreen extends Screen {
 		x += skin.headingWidth(font, title, 1f) + 5;
 		if (!open) {
 			String count = "(" + row.count() + ")";
-			GuiDraw.text(g, font, count, x, row.y() + 5, ink.dim(), false);
-			x += font.width(count) + 5;
+			TextFit.line(g, font, count, x, row.y() + 5, ink.dim(), false);
+			x += TextFit.lineWidth(font, count) + 5;
 		}
 		int changed = changedIn(row.section());
 		if (changed > 0) {
 			String mark = I18n.get("salami.settings.changed", changed);
-			int mw = font.width(mark);
-			GuiDraw.text(g, font, mark, c[2] - mw, row.y() + 5, ink.dim(), false);
+			int mw = TextFit.lineWidth(font, mark);
+			TextFit.line(g, font, mark, c[2] - mw, row.y() + 5, ink.dim(), false);
 			skin.divider(g, x, row.y() + 9, Math.max(0, c[2] - mw - 6 - x), Skin.Surface.WINDOW);
 		} else {
 			skin.divider(g, x, row.y() + 9, Math.max(0, c[2] - x), Skin.Surface.WINDOW);
@@ -951,49 +951,49 @@ public final class ModSettingsScreen extends Screen {
 			if (editingNumber == number) {
 				skin.input(g, v[0] - 4, r[1], v[2] - v[0] + 4, h, true);
 				String shown = font.plainSubstrByWidth(editBuffer, v[2] - v[0] - 2, true);
-				GuiDraw.text(g, font, shown, v[0] - 1, textY, inputInk.text(), false);
+				TextFit.line(g, font, shown, v[0] - 1, textY, inputInk.text(), false);
 				if ((System.currentTimeMillis() / 500) % 2 == 0) {
-					int cx = v[0] - 1 + font.width(shown);
+					int cx = v[0] - 1 + TextFit.lineWidth(font, shown);
 					g.fill(cx, r[1] + 2, cx + 1, r[3] - 2, inputInk.text());
 				}
 			} else {
 				String value = number.display();
 				boolean overValue = inside(v, mx, my);
-				GuiDraw.text(g, font, value, r[2] - font.width(value), textY, overValue ? ink.accent() : ink.text(), false);
+				TextFit.line(g, font, value, r[2] - TextFit.lineWidth(font, value), textY, overValue ? ink.accent() : ink.text(), false);
 				if (overValue) {
-					g.fill(r[2] - font.width(value), textY + 9, r[2], textY + 10, GuiDraw.fade(ink.accent(), 0.7F));
+					g.fill(r[2] - TextFit.lineWidth(font, value), textY + 9, r[2], textY + 10, GuiDraw.fade(ink.accent(), 0.7F));
 				}
 			}
 			int trackRight = v[0] - 6;
 			skin.slider(g, r[0], r[1], trackRight - r[0], h, (float) number.fraction(), draggedSlider == number ? Skin.UiState.PRESSED : state);
 		} else if (setting instanceof ModeSetting<?> mode) {
 			String value = SettingText.modeLabel(mode);
-			int w = Math.min(r[2] - r[0], font.width(value) + 22);
+			int w = Math.min(r[2] - r[0], TextFit.lineWidth(font, value) + 22);
 			skin.button(g, font, r[2] - w, r[1], w, h, value, Skin.ButtonKind.SECONDARY, state);
 			int arrows = skin.buttonInk(Skin.ButtonKind.SECONDARY, state);
 			if (usesDropdown(mode)) {
 				// Auswahlliste: Pfeil nach unten statt Durchklicken
 				Icons.chevron(g, r[2] - 9, r[1] + h / 2 - 1, true, GuiDraw.fade(arrows, hovered ? 0.9F : 0.6F));
 			} else {
-				GuiDraw.text(g, font, "<", r[2] - w + 4, textY - 1, GuiDraw.fade(arrows, hovered ? 0.9F : 0.55F), false);
-				GuiDraw.text(g, font, ">", r[2] - 8, textY - 1, GuiDraw.fade(arrows, hovered ? 0.9F : 0.55F), false);
+				TextFit.line(g, font, "<", r[2] - w + 4, textY - 1, GuiDraw.fade(arrows, hovered ? 0.9F : 0.55F), false);
+				TextFit.line(g, font, ">", r[2] - 8, textY - 1, GuiDraw.fade(arrows, hovered ? 0.9F : 0.55F), false);
 			}
 		} else if (setting instanceof DeviceSetting device) {
 			String value = GuiDraw.ellipsize(font, SettingText.deviceLabel(device.get()), r[2] - r[0] - 22);
-			int w = Math.min(r[2] - r[0], font.width(value) + 22);
+			int w = Math.min(r[2] - r[0], TextFit.lineWidth(font, value) + 22);
 			skin.button(g, font, r[2] - w, r[1], w, h, value, Skin.ButtonKind.SECONDARY, state);
 			Icons.chevron(g, r[2] - 9, r[1] + h / 2 - 1, true, GuiDraw.fade(skin.buttonInk(Skin.ButtonKind.SECONDARY, state), hovered ? 0.9F : 0.6F));
 		} else if (setting instanceof KeybindSetting keybind) {
 			boolean listening = listeningKeybind == keybind;
 			String value = listening ? I18n.get("salami.settings.press_key") : keybind.keyName();
-			int w = Math.min(r[2] - r[0], Math.max(40, font.width(value) + 10));
+			int w = Math.min(r[2] - r[0], Math.max(40, TextFit.lineWidth(font, value) + 10));
 			skin.input(g, r[2] - w, r[1], w, h, listening);
-			GuiDraw.text(g, font, value, r[2] - w + (w - font.width(value)) / 2, textY, listening ? inputInk.accent() : inputInk.text(), false);
+			TextFit.line(g, font, value, r[2] - w + (w - TextFit.lineWidth(font, value)) / 2, textY, listening ? inputInk.accent() : inputInk.text(), false);
 		} else if (setting instanceof ColorSetting color) {
 			String hex = color.isAnimated()
 				? I18n.get("salami.colorpicker.effect." + color.effect().name().toLowerCase(Locale.ROOT))
 				: ColorSetting.toHex(color.get());
-			GuiDraw.text(g, font, hex, r[2] - 28 - font.width(hex), textY, hovered ? ink.text() : ink.dim(), false);
+			TextFit.line(g, font, hex, r[2] - 28 - TextFit.lineWidth(font, hex), textY, hovered ? ink.text() : ink.dim(), false);
 			int sx = r[2] - 24;
 			if (color.isAnimated()) {
 				// Effekt als laufender Streifen
@@ -1016,15 +1016,15 @@ public final class ModSettingsScreen extends Screen {
 			skin.input(g, r[0], r[1], r[2] - r[0], h, editing);
 			String value = editing ? editBuffer : list.joined();
 			String shown = font.plainSubstrByWidth(value, r[2] - r[0] - 8, editing);
-			GuiDraw.text(g, font, value.isEmpty() && !editing ? I18n.get("salami.setting.list_empty") : shown, r[0] + 3, textY,
+			TextFit.line(g, font, value.isEmpty() && !editing ? I18n.get("salami.setting.list_empty") : shown, r[0] + 3, textY,
 				value.isEmpty() && !editing ? inputInk.dim() : inputInk.text(), false);
 			if (editing && (System.currentTimeMillis() / 500) % 2 == 0) {
-				int cx = r[0] + 3 + font.width(shown);
+				int cx = r[0] + 3 + TextFit.lineWidth(font, shown);
 				g.fill(cx, r[1] + 2, cx + 1, r[3] - 2, inputInk.text());
 			}
 		} else if (setting instanceof StringListSetting list) {
 			String value = I18n.get("salami.clickgui.entries", list.get().size());
-			GuiDraw.text(g, font, value, r[2] - font.width(value), textY, ink.dim(), false);
+			TextFit.line(g, font, value, r[2] - TextFit.lineWidth(font, value), textY, ink.dim(), false);
 		} else if (setting instanceof ActionSetting action) {
 			skin.button(g, font, r[0], r[1], r[2] - r[0], h, I18n.get(action.buttonKey()), Skin.ButtonKind.SECONDARY, state);
 		} else if (setting instanceof TextSetting text) {
@@ -1032,14 +1032,14 @@ public final class ModSettingsScreen extends Screen {
 			skin.input(g, r[0], r[1], r[2] - r[0], h, editing);
 			String value = editing ? editBuffer : text.get();
 			String shown = font.plainSubstrByWidth(value, r[2] - r[0] - 8, editing);
-			GuiDraw.text(g, font, shown, r[0] + 3, textY, value.isEmpty() && !editing ? inputInk.dim() : inputInk.text(), false);
+			TextFit.line(g, font, shown, r[0] + 3, textY, value.isEmpty() && !editing ? inputInk.dim() : inputInk.text(), false);
 			if (editing && (System.currentTimeMillis() / 500) % 2 == 0) {
-				int cx = r[0] + 3 + font.width(shown);
+				int cx = r[0] + 3 + TextFit.lineWidth(font, shown);
 				g.fill(cx, r[1] + 2, cx + 1, r[3] - 2, inputInk.text());
 			}
 		} else {
 			String value = String.valueOf(setting.get());
-			GuiDraw.text(g, font, value, r[2] - font.width(value), textY, ink.text(), false);
+			TextFit.line(g, font, value, r[2] - TextFit.lineWidth(font, value), textY, ink.text(), false);
 		}
 	}
 

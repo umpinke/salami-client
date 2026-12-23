@@ -10,7 +10,6 @@ import dev.salamiclient.friends.ProfileShares.Share;
 import dev.salamiclient.gui.skin.Skin;
 import dev.salamiclient.gui.skin.TextFit;
 import dev.salamiclient.modules.client.GuiScaleModule;
-import dev.salamiclient.render.GuiDraw;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.CharacterEvent;
@@ -142,7 +141,7 @@ public final class ShareProfileScreen extends Screen {
 		int x = left;
 		int y = field()[3] + 5;
 		for (int i = 0; i < names.size(); i++) {
-			int w = Math.min(right - left, font.width(names.get(i)) + 18);
+			int w = Math.min(right - left, TextFit.lineWidth(font, names.get(i)) + 18);
 			if (x + w > right && x > left) {
 				x = left;
 				y += CHIP + 3;
@@ -252,7 +251,7 @@ public final class ShareProfileScreen extends Screen {
 		} else {
 			int y = accessRow(2)[3] + 8;
 			for (String line : TextFit.wrap(font, I18n.get("salami.shares.access." + access.id() + ".text"), split() - 6 - f[0] - PAD, 3)) {
-				GuiDraw.text(g, font, line, f[0] + PAD, y, ink.dim(), false);
+				TextFit.line(g, font, line, f[0] + PAD, y, ink.dim(), false);
 				y += 10;
 			}
 		}
@@ -284,10 +283,10 @@ public final class ShareProfileScreen extends Screen {
 		if (input.isEmpty()) {
 			TextFit.draw(g, font, I18n.get("salami.shares.people.placeholder"), r[0] + 4, r[1] + 5, r[2] - r[0] - 8, in.dim());
 		} else {
-			GuiDraw.text(g, font, input, r[0] + 4, r[1] + 5, in.text(), false);
+			TextFit.line(g, font, input, r[0] + 4, r[1] + 5, in.text(), false);
 		}
 		if (typing && (System.currentTimeMillis() / 500) % 2 == 0) {
-			int cx = r[0] + 4 + font.width(input);
+			int cx = r[0] + 4 + TextFit.lineWidth(font, input);
 			g.fill(cx, r[1] + 4, cx + 1, r[3] - 4, in.text());
 		}
 		int[] add = addButton();
@@ -295,7 +294,7 @@ public final class ShareProfileScreen extends Screen {
 		skin.button(g, font, add[0], add[1], BUTTON, BUTTON, "+", ok ? Skin.ButtonKind.PRIMARY : Skin.ButtonKind.SECONDARY, Skin.UiState.of(SalamiWindow.inside(add, mx, my), ok));
 		for (Chip chip : chips()) {
 			int[] c = chip.r();
-			Skin.ButtonKind kind = chip.chosen() ? Skin.ButtonKind.PRIMARY : Skin.ButtonKind.SECONDARY;
+			Skin.ButtonKind kind = chip.chosen() ? Skin.ButtonKind.SELECTED : Skin.ButtonKind.SECONDARY;
 			skin.button(g, font, c[0], c[1], c[2] - c[0], CHIP, chip.name() + (chip.chosen() ? " ×" : " +"), kind, Skin.UiState.of(SalamiWindow.inside(c, mx, my)));
 		}
 	}
@@ -320,8 +319,8 @@ public final class ShareProfileScreen extends Screen {
 			boolean sel = current != null && current.code().equals(share.code());
 			skin.row(g, a[0], y, a[2] - a[0], CODE_ROW, sel, Skin.UiState.of(over));
 			int w = a[2] - a[0] - 32;
-			GuiDraw.text(g, font, share.code(), a[0] + 7, y + 4, sel ? card.accent() : card.text(), false);
-			int codeW = font.width(share.code()) + 6;
+			TextFit.line(g, font, share.code(), a[0] + 7, y + 4, sel ? card.accent() : card.text(), false);
+			int codeW = TextFit.lineWidth(font, share.code()) + 6;
 			TextFit.draw(g, font, share.name(), a[0] + 7 + codeW, y + 4, w - codeW, card.dim());
 			String who = share.access() == Access.PEOPLE ? String.join(", ", share.people()) : I18n.get("salami.shares.access." + share.access().id());
 			TextFit.draw(g, font, who + " · " + I18n.get("salami.shares.uses", share.uses()), a[0] + 7, y + 15, w, card.dim());
@@ -340,9 +339,9 @@ public final class ShareProfileScreen extends Screen {
 
 	private void bigText(GuiGraphics g, String text, int x, int y, int color, boolean centered) {
 		g.pose().pushMatrix();
-		g.pose().translate(centered ? x - font.width(text) : x, y);
+		g.pose().translate(centered ? x - TextFit.lineWidth(font, text) : x, y);
 		g.pose().scale(2f, 2f);
-		GuiDraw.text(g, font, text, 0, 0, color, false);
+		TextFit.line(g, font, text, 0, 0, color, false);
 		g.pose().popMatrix();
 	}
 

@@ -2,7 +2,6 @@
 
 import { useRef, useState } from "react";
 import { Icon } from "@iconify/react";
-import { cn } from "../lib/utils";
 import { useThemeStore } from "../store/useThemeStore";
 import { BACKGROUND_EFFECTS } from "../store/background-effect-store";
 import { useQualitySettingsStore } from "../store/quality-settings-store";
@@ -32,7 +31,7 @@ export default function EffectPreviewCard({
 }: EffectPreviewCardProps) {
   const { accentColor } = useThemeStore();
   const [isHovered, setIsHovered] = useState(false);
-  const cardRef = useRef<HTMLDivElement>(null);
+  const cardRef = useRef<HTMLButtonElement>(null);
   const { qualityLevel } = useQualitySettingsStore();
 
   const getQualityParams = () => {
@@ -105,62 +104,19 @@ export default function EffectPreviewCard({
   };
 
   return (
-    <div
+    <button
       ref={cardRef}
-      className={cn(
-        "relative overflow-hidden transition-all duration-300 p-3 rounded-md h-40",
-        "border cursor-pointer",
-        "bg-black/20 backdrop-blur-md",
-        isActive ? "ring-2 ring-white/30" : "hover:bg-black/40",
-      )}
-      style={{
-        borderColor: isActive
-          ? `${accentColor.value}80`
-          : "rgba(255, 255, 255, 0.09)",
-        borderBottomColor: isActive
-          ? accentColor.value
-          : `${accentColor.value}60`,
-        backgroundColor: isActive
-          ? `${accentColor.value}20`
-          : "rgba(0, 0, 0, 0.2)",
-        filter: isHovered ? "brightness(1.1)" : "brightness(1)",
-      }}
+      type="button"
+      aria-pressed={isActive}
+      data-selected={isActive || undefined}
+      className="look-option look-set-effect"
       onClick={onClick}
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
     >
-      <div className="absolute inset-0 overflow-hidden rounded-md">
-        {renderEffect()}
-        <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
-      </div>
-
-      <div className="relative z-10 flex flex-col h-full">
-        <div className="flex-grow flex items-center justify-center">
-          <Icon
-            icon={icon}
-            className={cn(
-              "w-12 h-12 text-white transition-transform duration-300",
-              isHovered && "scale-110",
-            )}
-          />
-        </div>
-
-        <div className="mt-auto text-center">
-          <h5 className="font-smallcaps text-sm text-white">
-            {name}
-          </h5>
-        </div>
-      </div>
-
-      {isActive && (
-        <div className="absolute top-2 right-2 z-10">
-          <Icon
-            icon="solar:check-circle-bold"
-            className="w-5 h-5"
-            style={{ color: accentColor.value }}
-          />
-        </div>
-      )}
-    </div>
+      <span className="look-set-effect-picture">{renderEffect()}</span>
+      <Icon icon={icon} />
+      <span>{name}</span>
+    </button>
   );
 }

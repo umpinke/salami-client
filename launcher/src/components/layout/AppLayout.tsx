@@ -466,7 +466,7 @@ function TopBar({ items, activeTab, onNavChange, minimizeRef, maximizeRef, close
       <div className="schnitt-bar-end" data-tauri-drag-region>
         {availableUpdate && (
           <Tooltip content={isUpdating ? t('header.update.tooltip_updating') : t('header.update.tooltip_available', { version: availableUpdate.version })}>
-            <button type="button" onClick={handleUpdateClick} disabled={isUpdating} className="schnitt-bar-btn schnitt-bar-update">
+            <button type="button" onClick={handleUpdateClick} disabled={isUpdating} aria-label={t('header.update.tooltip_available', { version: availableUpdate.version })} className="schnitt-bar-btn schnitt-bar-update">
               <Icon icon="solar:download-minimalistic-linear" className={isUpdating ? "animate-pulse" : undefined} />
               <span>{availableUpdate.version}</span>
             </button>

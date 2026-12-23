@@ -66,7 +66,7 @@ export function MacCapturePermissions({ enabled, saving }: Props) {
       description={t(
         ready ? "settings.clips.permissions.ready" : "settings.clips.permissions.description",
       )}
-      icon="solar:shield-check-bold"
+      icon="solar:shield-check-linear"
       keywords={["macOS", "permissions", "Berechtigungen", "microphone", "screen recording"]}
       headerActions={
         <Button size="sm" variant="flat" disabled={!!busy || retrying} onClick={() => void check()}>
@@ -90,7 +90,7 @@ export function MacCapturePermissions({ enabled, saving }: Props) {
             description={optional ? `${t("settings.clips.permissions.optional")} · ${hint}` : hint}
           >
             {granted ? (
-              <span className="flex items-center gap-1.5 font-minecraft text-xs text-white/60">
+              <span className="look-set-hint flex items-center gap-1.5">
                 <Icon
                   icon="solar:check-circle-bold"
                   className="h-4 w-4"

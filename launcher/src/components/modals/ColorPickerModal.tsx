@@ -2,7 +2,6 @@
 
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import { Icon } from "@iconify/react";
 import { Modal } from "../ui/Modal";
 import { Button } from "../ui/buttons/Button";
 import { useThemeStore } from "../../store/useThemeStore";
@@ -169,6 +168,16 @@ export function ColorPickerModal({ onClose, onColorSelected }: ColorPickerModalP
       title={t('color_picker.title')}
       onClose={onClose}
       width="lg"
+      footer={
+        <div className="flex justify-end gap-3">
+          <Button onClick={onClose} variant="secondary">
+            {t('common.cancel')}
+          </Button>
+          <Button onClick={handleApply} variant="3d">
+            {t('color_picker.button.apply')}
+          </Button>
+        </div>
+      }
     >
       <div className="p-6 space-y-6">
         {/* Color Picker Interface */}
@@ -246,17 +255,17 @@ export function ColorPickerModal({ onClose, onColorSelected }: ColorPickerModalP
         {/* Color Values */}
         <div className="grid grid-cols-4 gap-4">
           <div>
-            <label className="block text-sm font-minecraft text-white/70 mb-1">{t('color_picker.hex')}</label>
+            <label className="schnitt-dlg-label mb-2">{t('color_picker.hex')}</label>
             <input
               type="text"
               value={hex}
               onChange={(e) => handleHexChange(e.target.value)}
-              className="w-full px-3 py-2 bg-black/40 border border-white/20 rounded-md text-white font-minecraft focus:outline-none focus:ring-2 focus:ring-white/30"
+              className="look-input h-10 w-full px-3 text-[15px] outline-none"
               placeholder="#000000"
             />
           </div>
           <div>
-            <label className="block text-sm font-minecraft text-white/70 mb-1">{t('color_picker.r')}</label>
+            <label className="schnitt-dlg-label mb-2">{t('color_picker.r')}</label>
             <input
               type="number"
               value={rgb.r}
@@ -264,13 +273,13 @@ export function ColorPickerModal({ onClose, onColorSelected }: ColorPickerModalP
                 const newRgb = { ...rgb, r: parseInt(e.target.value) || 0 };
                 setHsv(rgbToHsv(newRgb.r, newRgb.g, newRgb.b));
               }}
-              className="w-full px-3 py-2 bg-black/40 border border-white/20 rounded-md text-white font-minecraft focus:outline-none focus:ring-2 focus:ring-white/30"
+              className="look-input h-10 w-full px-3 text-[15px] outline-none"
               min="0"
               max="255"
             />
           </div>
           <div>
-            <label className="block text-sm font-minecraft text-white/70 mb-1">{t('color_picker.g')}</label>
+            <label className="schnitt-dlg-label mb-2">{t('color_picker.g')}</label>
             <input
               type="number"
               value={rgb.g}
@@ -278,13 +287,13 @@ export function ColorPickerModal({ onClose, onColorSelected }: ColorPickerModalP
                 const newRgb = { ...rgb, g: parseInt(e.target.value) || 0 };
                 setHsv(rgbToHsv(newRgb.r, newRgb.g, newRgb.b));
               }}
-              className="w-full px-3 py-2 bg-black/40 border border-white/20 rounded-md text-white font-minecraft focus:outline-none focus:ring-2 focus:ring-white/30"
+              className="look-input h-10 w-full px-3 text-[15px] outline-none"
               min="0"
               max="255"
             />
           </div>
           <div>
-            <label className="block text-sm font-minecraft text-white/70 mb-1">{t('color_picker.b')}</label>
+            <label className="schnitt-dlg-label mb-2">{t('color_picker.b')}</label>
             <input
               type="number"
               value={rgb.b}
@@ -292,7 +301,7 @@ export function ColorPickerModal({ onClose, onColorSelected }: ColorPickerModalP
                 const newRgb = { ...rgb, b: parseInt(e.target.value) || 0 };
                 setHsv(rgbToHsv(newRgb.r, newRgb.g, newRgb.b));
               }}
-              className="w-full px-3 py-2 bg-black/40 border border-white/20 rounded-md text-white font-minecraft focus:outline-none focus:ring-2 focus:ring-white/30"
+              className="look-input h-10 w-full px-3 text-[15px] outline-none"
               min="0"
               max="255"
             />
@@ -300,36 +309,20 @@ export function ColorPickerModal({ onClose, onColorSelected }: ColorPickerModalP
         </div>
 
         {/* Current Color Display */}
-        <div className="flex items-center justify-between p-4 rounded-lg border border-[#ffffff20] bg-black/20">
+        <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div
-              className="w-12 h-12 rounded-lg border-2 border-white/20 shadow-lg"
+              className="h-12 w-12 rounded-[10px]"
               style={{ backgroundColor: hex }}
             />
             <div>
-              <h5 className="font-smallcaps text-xs text-white">
+              <h5 className="schnitt-dlg-hint">
                 {t('color_picker.selected_color')}
               </h5>
-              <p className="text-sm text-white/70 font-minecraft">
+              <p className="schnitt-dlg-name">
                 {hex}
               </p>
             </div>
-          </div>
-
-          <div className="flex gap-2">
-            <Button
-              onClick={onClose}
-              variant="ghost"
-            >
-              {t('common.cancel')}
-            </Button>
-            <Button
-              onClick={handleApply}
-              variant="3d"
-              icon={<Icon icon="solar:check-circle-bold" />}
-            >
-              {t('color_picker.button.apply')}
-            </Button>
           </div>
         </div>
       </div>

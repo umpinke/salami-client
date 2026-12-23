@@ -1,5 +1,6 @@
 "use client";
 
+import { SettingsNote } from "../../ui/settings/SettingsNote";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { Profile } from "../../../types/profile";
@@ -108,10 +109,10 @@ export function NRCTab({
         {/* NoRisk Pack Selection */}
         <div className="space-y-3">
           <div className="space-y-2">
-            <label className="block text-lg font-smallcaps text-white mb-2">
+            <label className="look-set-title">
               {t('nrc.info_title')}
             </label>
-            <p className="text-sm text-white/60 font-minecraft">
+            <p className="look-set-hint">
               {t('nrc.info_description')}
             </p>
           </div>
@@ -127,21 +128,17 @@ export function NRCTab({
 
               {/* Show warning or description */}
               {showYellowWarning ? (
-                <div className="text-center">
-                  <p className="text-base text-yellow-400 font-minecraft">
-                    {t('nrc.incompatible_warning')}
-                  </p>
+                <div>
+                  <SettingsNote tone="warning">{t('nrc.incompatible_warning')}</SettingsNote>
                 </div>
               ) : editedProfile.selected_norisk_pack_id === null || editedProfile.selected_norisk_pack_id === "" ? (
-                <div className="text-center">
-                  <p className="text-sm text-amber-400 font-minecraft">
-                    {t('nrc.no_features_warning')}
-                  </p>
+                <div>
+                  <SettingsNote tone="warning">{t('nrc.no_features_warning')}</SettingsNote>
                 </div>
               ) : (
                 editedProfile.selected_norisk_pack_id && noriskPacks[editedProfile.selected_norisk_pack_id] && (
-                  <div className="text-center">
-                    <p className="text-sm text-white/70 font-minecraft">
+                  <div>
+                    <p className="look-set-hint">
                       {noriskPacks[editedProfile.selected_norisk_pack_id].description}
                     </p>
                   </div>
@@ -150,7 +147,7 @@ export function NRCTab({
 
               {/* Compatibility Checking */}
               {checkingCompatibility && (
-                <div className="flex items-center gap-2 text-white/70">
+                <div className="look-set-wait">
                   <Icon
                     icon="svg-spinners:ring-resize"
                     className="w-4 h-4"
@@ -163,17 +160,7 @@ export function NRCTab({
 
               {/* Compatibility Warning */}
               {packCompatibilityWarning && (
-                <div className="p-3 bg-red-900/20 border border-red-500/30 rounded-lg">
-                  <div className="flex items-start gap-2">
-                    <Icon
-                      icon="solar:danger-triangle-bold"
-                      className="w-4 h-4 text-red-400 flex-shrink-0 mt-0.5"
-                    />
-                    <p className="text-xs text-red-300 font-minecraft">
-                      {packCompatibilityWarning}
-                    </p>
-                  </div>
-                </div>
+                <SettingsNote tone="error">{packCompatibilityWarning}</SettingsNote>
               )}
             </>
           )}
@@ -181,11 +168,11 @@ export function NRCTab({
 
         {/* Repair Profile Section */}
         <div className="space-y-3">
-          <label className="block text-lg font-smallcaps text-white mb-2">
+          <label className="look-set-title">
             {t('nrc.repair_title')}
           </label>
-          <div className="flex flex-col space-y-2 max-w-xs">
-            <p className="text-xs text-white/60 font-minecraft select-none leading-relaxed whitespace-normal break-words overflow-wrap-anywhere">
+          <div className="flex flex-col items-start gap-3">
+            <p className="look-set-hint">
               {t('nrc.repair_description')}
             </p>
             <Button
@@ -196,10 +183,10 @@ export function NRCTab({
                 isRepairing ? (
                   <Icon
                     icon="svg-spinners:ring-resize"
-                    className="w-4 h-4 text-white"
+                    className="w-4 h-4"
                   />
                 ) : (
-                  <Icon icon="solar:shield-check-bold" className="w-4 h-4 text-white" />
+                  <Icon icon="solar:shield-check-linear" className="w-4 h-4" />
                 )
               }
               size="sm"

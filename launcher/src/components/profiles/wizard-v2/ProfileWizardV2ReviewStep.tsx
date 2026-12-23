@@ -110,8 +110,7 @@ export function ProfileWizardV2ReviewStep({
         onClick={onBack}
         disabled={busy}
         size="md"
-        className="text-sm"
-        icon={<Icon icon="solar:arrow-left-bold" className="w-5 h-5" />}
+        icon={<Icon icon="solar:arrow-left-linear" className="w-5 h-5" />}
         iconPosition="left"
       >
         {t("profiles.wizard.back")}
@@ -129,8 +128,8 @@ export function ProfileWizardV2ReviewStep({
         }
         disabled={busy || !preview || !trimmedName}
         size="md"
-        className="min-w-[180px] text-sm"
-        icon={<Icon icon="solar:download-bold" className="w-5 h-5" />}
+        className="min-w-[120px]"
+        icon={<Icon icon="solar:download-minimalistic-linear" className="w-5 h-5" />}
         iconPosition="left"
       >
         {t("profiles.import.confirm")}
@@ -156,16 +155,16 @@ export function ProfileWizardV2ReviewStep({
       width="lg"
       footer={renderFooter()}
     >
-      <div className="min-h-[500px] max-h-[65vh] overflow-y-auto custom-scrollbar p-6 space-y-5">
+      <div className="schnitt-dlg-step p-6 space-y-5">
         {error && (
-          <div className="rounded-lg border border-amber-500/30 bg-amber-500/[0.07] px-4 py-3 font-minecraft text-xs text-amber-300/80">
+          <div className="look-status look-status--warning px-4 py-3">
             {t("profiles.launcherImport.confirm.preview_failed", { error })}
           </div>
         )}
 
         {!preview && !error && (
-          <div className="flex items-center gap-3 text-white/70 font-minecraft tracking-wide">
-            <Icon icon="svg-spinners:ring-resize" className="w-5 h-5" />
+          <div className="schnitt-dlg-wait">
+            <Icon icon="svg-spinners:ring-resize" />
             <span>{t("profiles.launcherImport.confirm.reading")}</span>
           </div>
         )}
@@ -174,7 +173,7 @@ export function ProfileWizardV2ReviewStep({
           <>
             <div className="space-y-4">
               <div className="flex flex-col">
-                <label className="block text-lg font-smallcaps text-white mb-2">
+                <label className="schnitt-dlg-label mb-2">
                   {t("profiles.import.field_name")}
                 </label>
                 <SearchStyleInput
@@ -186,7 +185,7 @@ export function ProfileWizardV2ReviewStep({
               </div>
 
               <div className="flex flex-col">
-                <label className="block text-lg font-smallcaps text-white mb-2">
+                <label className="schnitt-dlg-label mb-2">
                   {t("profiles.import.field_group")}
                 </label>
                 <GroupPicker value={group} onChange={setGroup} options={knownGroups} />
@@ -207,9 +206,9 @@ export function ProfileWizardV2ReviewStep({
             />
 
             {(preview.warnings.length > 0 || preview.alreadyImportedAt) && (
-              <div className="space-y-1.5 rounded-lg border border-amber-500/30 bg-amber-500/[0.07] px-4 py-3">
+              <div className="space-y-1.5 look-status look-status--warning px-4 py-3">
                 {preview.alreadyImportedAt && (
-                  <div className="font-minecraft text-xs text-amber-300/80">
+                  <div className="schnitt-dlg-warn">
                     {t("profiles.launcherImport.confirm.already_imported", {
                       time: formatRelativeTime(preview.alreadyImportedAt),
                     })}
@@ -218,7 +217,7 @@ export function ProfileWizardV2ReviewStep({
                 {preview.warnings.map((warning, index) => (
                   <div
                     key={`${warning}-${index}`}
-                    className="font-minecraft text-xs text-white/55 break-all"
+                    className="schnitt-dlg-hint break-all"
                   >
                     {describeWarning(warning, t)}
                   </div>

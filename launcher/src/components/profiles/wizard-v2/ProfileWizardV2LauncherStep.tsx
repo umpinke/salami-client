@@ -50,7 +50,8 @@ function TextAction({
     <button
       onClick={onClick}
       disabled={disabled}
-      className={`px-2 py-1 font-minecraft text-xs text-white/55 transition-colors hover:text-white disabled:opacity-25 ${
+      type="button"
+      className={`schnitt-dlg-link ${
         hidden ? "invisible" : ""
       }`}
     >
@@ -149,8 +150,7 @@ export function ProfileWizardV2LauncherStep({
         onClick={onBack}
         disabled={busy}
         size="md"
-        className="text-sm"
-        icon={<Icon icon="solar:arrow-left-bold" className="w-5 h-5" />}
+        icon={<Icon icon="solar:arrow-left-linear" className="w-5 h-5" />}
         iconPosition="left"
       >
         {t("profiles.wizard.back")}
@@ -161,8 +161,8 @@ export function ProfileWizardV2LauncherStep({
         onClick={() => onImport(selectedInstances)}
         disabled={busy || count === 0}
         size="md"
-        className="min-w-[180px] text-sm"
-        icon={<Icon icon="solar:download-bold" className="w-5 h-5" />}
+        className="min-w-[120px]"
+        icon={<Icon icon="solar:download-minimalistic-linear" className="w-5 h-5" />}
         iconPosition="left"
       >
         {count > 0
@@ -179,9 +179,9 @@ export function ProfileWizardV2LauncherStep({
       width="lg"
       footer={renderFooter()}
     >
-      <div className="min-h-[500px] max-h-[65vh] overflow-y-auto custom-scrollbar p-6 select-none">
+      <div className="schnitt-dlg-step p-6 select-none">
         <div className="mb-3 flex items-start justify-between gap-3">
-          <span className="min-w-0 flex-1 font-minecraft text-xs leading-relaxed text-white/40">
+          <span className="min-w-0 flex-1 schnitt-dlg-hint">
             {t("profiles.launcherImport.privacy_note")}
           </span>
           <div className="flex flex-shrink-0 items-center">
@@ -199,14 +199,14 @@ export function ProfileWizardV2LauncherStep({
         </div>
 
         {scanning && (
-          <div className="flex items-center justify-center gap-2 py-10 font-minecraft text-xs text-white/45">
-            <Icon icon="svg-spinners:ring-resize" className="h-3.5 w-3.5" />
-            {t("profiles.launcherImport.scanning")}
+          <div className="schnitt-dlg-wait">
+            <Icon icon="svg-spinners:ring-resize" />
+            <span>{t("profiles.launcherImport.scanning")}</span>
           </div>
         )}
 
         {store.phase === "error" && (
-          <div className="mb-3 rounded-lg border border-amber-500/30 bg-amber-500/[0.07] px-4 py-3 font-minecraft text-xs text-amber-300/80">
+          <div className="mb-3 look-status look-status--warning px-4 py-3">
             {t("profiles.launcherImport.scan_failed", { error: store.error ?? "" })}
           </div>
         )}
@@ -232,7 +232,7 @@ export function ProfileWizardV2LauncherStep({
           />
         )}
 
-        <div className="space-y-2">
+        <div>
           {visibleLaunchers.map((launcher) => {
             const key = launcherKey(launcher);
             return (
@@ -258,13 +258,14 @@ export function ProfileWizardV2LauncherStep({
         </div>
 
         {!scanning && (
-          <button
+          <Button
+            variant="secondary"
             onClick={() => void addFolder()}
-            className="mt-3 flex w-full items-center justify-center gap-2 rounded-lg border border-dashed border-white/15 px-4 py-2.5 font-minecraft text-xs text-white/45 transition-colors hover:border-white/30 hover:text-white"
+            className="mt-4"
+            icon={<Icon icon="solar:folder-open-linear" className="h-5 w-5" />}
           >
-            <Icon icon="solar:folder-with-files-bold" className="h-4 w-4" />
             {t("profiles.launcherImport.manual.add")}
-          </button>
+          </Button>
         )}
       </div>
     </Modal>

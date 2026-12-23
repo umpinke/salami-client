@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Icon } from "@iconify/react";
 import { useTranslation } from "react-i18next";
 import { listen, type Event as TauriEvent } from "@tauri-apps/api/event";
 import { Modal } from "../ui/Modal";
 import { Button } from "../ui/buttons/Button";
+import { StatusMessage } from "../ui/StatusMessage";
 import { EventType, type EventPayload } from "../../types/events";
 
 interface BrowserLoginModalProps {
@@ -78,63 +78,33 @@ export function BrowserLoginModal({ onCancel }: BrowserLoginModalProps) {
       onClose={async () => {
         await onCancel();
       }}
-      width="md"
-    >
-      <div className="p-6 space-y-4">
-        <div className="flex items-center gap-3 mb-4">
-          <Icon icon="solar:global-bold" className="w-8 h-8 text-white" />
-          <div>
-            <h3 className="text-base font-smallcaps text-white">
-              {t('auth.signInViaBrowser')}
-            </h3>
-            <p className="text-sm text-white/70 font-minecraft mt-1">
-              {t('auth.browserLoginDescription')}
-            </p>
-          </div>
-        </div>
-
-        {/* Error Message */}
-        {error && (
-          <div className="bg-red-500/20 backdrop-blur-md border border-red-500/40 p-4 rounded-md">
-            <div className="flex items-start gap-2">
-              <Icon icon="solar:danger-triangle-bold" className="w-5 h-5 text-red-400 flex-shrink-0 mt-0.5" />
-              <div className="text-sm text-red-200 font-minecraft">
-                <p className="font-semibold mb-1">{t('auth.loginError')}</p>
-                <p className="text-red-300">{error}</p>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Progress Bar */}
-        <div className="space-y-2">
-          <div className="flex justify-between items-center text-sm">
-            <span className={`font-minecraft ${error ? 'text-red-300' : 'text-white/80'}`}>
-              {loginStatus}
-            </span>
-            {!error && (
-              <span className="text-white/60 font-minecraft">{Math.round(progress)}%</span>
-            )}
-          </div>
-          {!error && (
-            <div className="w-full bg-black/40 rounded-full h-2 overflow-hidden">
-              <div
-                className="h-full bg-gradient-to-r from-blue-500 to-blue-600 transition-all duration-300 ease-out"
-                style={{ width: `${progress}%` }}
-              />
-            </div>
-          )}
-        </div>
-
-        <div className="flex justify-end gap-3 pt-4">
-          <Button
-            variant="destructive"
-            onClick={onCancel}
-            icon={<Icon icon="solar:close-circle-bold" className="w-5 h-5" />}
-            size="md"
-          >
+      width="sm"
+      footer={
+        <div className="flex justify-end">
+          <Button variant="secondary" onClick={onCancel} size="md">
             {t('auth.cancelLogin')}
           </Button>
+        </div>
+      }
+    >
+      <div className="space-y-4 p-6">
+        <div className="space-y-1">
+          <h3 className="schnitt-dlg-name">{t('auth.signInViaBrowser')}</h3>
+          <p className="schnitt-dlg-text">{t('auth.browserLoginDescription')}</p>
+        </div>
+
+        {error && <StatusMessage type="error" message={`${t('auth.loginError')}: ${error}`} className="mb-0" />}
+
+        <div className="space-y-2" aria-live="polite">
+          <div className={`flex items-baseline justify-between gap-4 ${error ? "schnitt-dlg-error" : "schnitt-dlg-hint"}`}>
+            <span>{loginStatus}</span>
+            {!error && <span className="tabular-nums">{Math.round(progress)}%</span>}
+          </div>
+          {!error && (
+            <span className="schnitt-bar">
+              <span style={{ width: `${progress}%` }} />
+            </span>
+          )}
         </div>
       </div>
     </Modal>

@@ -9,6 +9,7 @@ darunter ruhige dunkle Arbeitsfläche. Die Kurzfassung für Farben und Text steh
 1. **Leiste** (`look-topbar`, 52 px): Logo, Reiter (`AnschnittNav`), Update, − 100 % +, laufende Spiele, Konto, Zahnrad,
    Fensterknöpfe. Knöpfe dort: `schnitt-bar-btn`. Der offene Reiter hat die Farbe des Bandes und geht ohne Naht in es über,
    deshalb steht **unter der Leiste immer ein Band**. Zähler kommen aus `TopNavItem.count`.
+   Wird es eng, kürzt sich der Kontoname; unter 1360 px zeigt der Update-Knopf nur sein Symbol, unter 980 px schieben sich die Reiter.
 2. **Band** (`PageHead`, `AppLayout` setzt es auf jede Seite): trägt den Seitennamen. Größe und Scheibe stehen in `PAGE_BAND`
    (`anschnitt/PageHead.tsx`): `flach` 76 px, `mittel` 124 px, `gross`. Wer dort fehlt, ist eine Arbeitsseite: flach, ohne
    Scheibe. „Spielen“ (`schnitt-stage`) und die Profilseite (`schnitt-profile-top`) bringen ihr eigenes Band mit.
@@ -56,11 +57,12 @@ Fassung; `accentColor.value` aus dem Store ist die rohe Farbe und auf dunklen Fl
 - **Wählbare Kachel:** `look-option` mit `data-selected`. **Zähler:** `schnitt-count`. **Balken:** `schnitt-bar > span`.
 - **Eigenschaften** (`look-label`, `look-tag`): schlichter Text; nur als `<button>` eine Pille.
 - **Menüs:** `look-menu`, `look-menu-item` (`data-active`, `data-tone="danger"`), `look-menu-head`, `look-menu-line`.
-- **Dialoge:** `Modal` (`look-modal`, `-head`, `-foot`). **Leer:** `EmptyState` (`look-empty`).
+- **Dialoge:** `Modal` (`look-modal`, `-head`, `-body`, `-foot`): Knöpfe immer in `footer`, rechtsbündig, Hauptaktion zuletzt als `3d`, „Zurück“ links.
+  Darin `schnitt-dlg-text`, `-hint`, `-label`, `-title`, `-name`, `-wait` (lädt), `-error` (`dialogs.css`). Ansehen: `src/dev/dialog-preview.tsx`. **Leer:** `EmptyState` (`look-empty`).
 - **Fokus:** 2 px Creme, 3 px Abstand, gilt überall von selbst – nicht pro Bauteil setzen.
 
 `kante()`, `KANTE_SOFT`, `kopfband()` und inline gesetzte Akzentfüllungen sind Altlasten: Auffangregeln machen daraus
-gewöhnliche Feld-Knöpfe. Beim Anfassen einer Stelle durch die Bausteine ersetzen.
+gewöhnliche Feld-Knöpfe. Auf Creme gehört dunkle Schrift, auch für Meldungen (kein `text-red-400`, `text-green-400`). Beim Anfassen einer Stelle durch die Bausteine ersetzen.
 
 ## Dateien
 
@@ -81,6 +83,7 @@ Flächen dort eintragen, sonst verdecken sie ihn.
 - Kein CSS-`lowercase`/`uppercase`, kein Blur, keine Daueranimation, keine Verläufe oder Leuchten.
 - Bewegung 150–200 ms; `prefers-reduced-motion` schaltet alle Übergänge ab.
 - Neue Symbole: Umriss (`solar:…-linear`), danach `yarn icons` – sonst fehlt das Symbol im Offline-Paket.
-- Prüfen bei 1280×760 und 1000×700, Deutsch und Englisch, mit blauem und gelbem Akzent.
+- Prüfen bei 1000×700, 1280×760 und 1600×900 (kleinstes Fenster ist 1080 px breit, mit Zoom wird es enger), Deutsch und Englisch,
+  mit Clips-Reiter (`?clips=on`) und mit blauem, grünem, gelbem und lila Akzent.
 - Vorschau: `design-preview.html` (`src/dev/design-preview.ts`): `?window=updater&status=downloading`, `?window=logs`,
   `?signedout`, `?clips=on`, `?profil=<Name>`.

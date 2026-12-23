@@ -27,8 +27,6 @@ import { MacCapturePermissions } from "../../clips/MacCapturePermissions";
 import { GamePicker } from "../../clips/GamePicker";
 import { useClipsStore } from "../../../store/clips-store";
 import { useSettingsModalStore } from "../../../store/settings-modal-store";
-import { SURFACE, hexAlpha } from "../../ui/design-system";
-import { DeliLabel } from "../../../themes/salami/SalamiStage";
 import {
   getCaptureStatus,
   getEncoderCapabilities,
@@ -176,7 +174,7 @@ export function ClipsTab() {
   if (!supported) {
     return (
       <EmptyState
-        icon="solar:videocamera-record-bold"
+        icon="solar:videocamera-record-linear"
         message={t("settings.clips.windows_only")}
         description={t("settings.clips.windows_only.hint")}
         fullHeight={false}
@@ -224,7 +222,7 @@ export function ClipsTab() {
         id="settings-section-clips-general"
         help={t("settings.help.section.clips-general")}
         title={t("settings.clips.title")}
-        icon="solar:videocamera-record-bold"
+        icon="solar:videocamera-record-linear"
         keywords={kw("settings.clips.title", "clip", "clips", "replay", "aufnahme", "record", "recording", "highlight")}
         description={t("settings.clips.description")}
       >
@@ -255,7 +253,7 @@ export function ClipsTab() {
             "programm",
           )}
         >
-          <span className="font-minecraft text-sm text-white/60">
+          <span className="look-set-hint">
             {clips.other_game?.name ?? t("settings.clips.games.none")}
           </span>
         </SettingRow>}
@@ -275,7 +273,7 @@ export function ClipsTab() {
         id="settings-section-clips-hotkeys"
         help={t("settings.help.section.clips-hotkeys")}
         title={t("settings.clips.hotkeys.title")}
-        icon="solar:keyboard-bold"
+        icon="solar:keyboard-linear"
         keywords={kw("settings.clips.hotkeys.title", "hotkey", "tastenkombination", "shortcut", "taste", "key")}
         description={t("settings.clips.hotkeys.description")}
       >
@@ -322,7 +320,7 @@ export function ClipsTab() {
         id="settings-section-clips-buffer"
         help={t("settings.help.section.clips-buffer")}
         title={t("settings.clips.buffer.title")}
-        icon="solar:history-bold"
+        icon="solar:history-linear"
         keywords={kw("settings.clips.buffer.title", "buffer", "puffer", "replay", "laenge", "length", "sekunden")}
         description={t("settings.clips.buffer.description")}
       >
@@ -362,7 +360,7 @@ export function ClipsTab() {
         id="settings-section-clips-quality"
         help={t("settings.help.section.clips-quality")}
         title={t("settings.clips.quality.title")}
-        icon="solar:tuning-bold"
+        icon="solar:tuning-linear"
         keywords={kw("settings.clips.quality.title", "qualitaet", "quality", "aufloesung", "resolution", "bitrate", "fps", "encoder")}
         description={t("settings.clips.quality.description")}
       >
@@ -382,7 +380,7 @@ export function ClipsTab() {
         </div>
 
         {preset === "custom" && (
-          <div className="space-y-1 rounded-lg border border-white/10 bg-white/[0.02] px-4 py-2">
+          <div>
             <SettingRow
               label={t("settings.clips.quality.resolution")}
               help={t("settings.help.settings.clips.quality.resolution")}
@@ -509,7 +507,7 @@ export function ClipsTab() {
         id="settings-section-clips-audio"
         help={t("settings.help.section.clips-audio")}
         title={t("settings.clips.audio.title")}
-        icon="solar:volume-loud-bold"
+        icon="solar:volume-loud-linear"
         keywords={kw("settings.clips.audio.title", "ton", "audio", "sound", "mikrofon", "geraet", "device", "lautsprecher", "headset")}
         description={t("settings.clips.audio.description")}
       >
@@ -710,7 +708,7 @@ export function ClipsTab() {
         id="settings-section-clips-storage"
         help={t("settings.help.section.clips-storage")}
         title={t("settings.clips.storage.title")}
-        icon="solar:folder-bold"
+        icon="solar:folder-linear"
         keywords={kw("settings.clips.storage.title", "ordner", "folder", "speicherort", "storage", "path")}
         description={t("settings.clips.storage.description")}
       >
@@ -731,7 +729,7 @@ export function ClipsTab() {
                 size="sm"
                 onClick={() => patch({ output_dir: null })}
                 disabled={saving}
-                icon={<Icon icon="solar:restart-bold" className="w-4 h-4" />}
+                icon={<Icon icon="solar:restart-linear" className="w-4 h-4" />}
               >
                 {t("settings.clips.storage.reset")}
               </Button>
@@ -740,7 +738,7 @@ export function ClipsTab() {
               variant="flat"
               size="sm"
               disabled={saving}
-              icon={<Icon icon="solar:folder-open-bold" className="w-4 h-4" />}
+              icon={<Icon icon="solar:folder-open-linear" className="w-4 h-4" />}
               onClick={() =>
                 void open({
                   directory: true,
@@ -758,7 +756,7 @@ export function ClipsTab() {
             <Button
               variant="flat"
               size="sm"
-              icon={<Icon icon="solar:folder-with-files-bold" className="w-4 h-4" />}
+              icon={<Icon icon="solar:folder-with-files-linear" className="w-4 h-4" />}
               onClick={() =>
                 void openClipFolder().catch((e) => toast.error(parseErrorMessage(e)))
               }
@@ -798,7 +796,7 @@ export function ClipsTab() {
         id="settings-section-clips-library"
         help={t("settings.help.section.clips-library")}
         title={t("settings.clips.library.title")}
-        icon="solar:video-library-bold"
+        icon="solar:video-library-linear"
         keywords={kw(
           "settings.clips.library.title",
           "clips",
@@ -820,7 +818,7 @@ export function ClipsTab() {
           <Button
             variant="flat"
             size="sm"
-            icon={<Icon icon="solar:video-library-bold" className="w-4 h-4" />}
+            icon={<Icon icon="solar:video-library-linear" className="w-4 h-4" />}
             onClick={toLibrary}
             disabled={!clips.enabled}
           >
@@ -948,27 +946,27 @@ function PresetCard({
   const values = preset === "custom" ? null : QUALITY_PRESETS[preset];
 
   return (
-    <ChoiceCard selected={selected} disabled={disabled} onSelect={onSelect} className="p-4">
+    <ChoiceCard selected={selected} disabled={disabled} onSelect={onSelect}>
       <span className="flex items-center justify-between gap-2">
-        <span className="font-minecraft text-base text-white">
+        <span className="look-set-label">
           {t(`settings.clips.quality.preset.${preset}`)}
         </span>
-        {selected && <SelectedMark />}
+        
       </span>
 
-      <span className="font-minecraft text-xs leading-snug text-white/50">
+      <span className="look-set-hint">
         {t(`settings.clips.quality.preset.${preset}.description`)}
       </span>
 
       {values ? (
         <>
-          <span className="mt-2 flex flex-wrap items-center gap-1.5">
+          <span className="look-set-facts">
             <Chip>{resolutionLabel({ ...values, bitrateKbps: values.bitrateKbps })}</Chip>
             <Chip>{values.fps} fps</Chip>
             <Chip>{values.bitrateKbps / 1000} Mbps</Chip>
           </span>
 
-          <span className="mt-1 font-minecraft text-xs text-white/40">
+          <span className="look-set-hint">
             {t("settings.clips.quality.preset.size_estimate", {
               mb: estimatedClipMb(values.bitrateKbps, clipSeconds),
               seconds: clipSeconds,
@@ -976,7 +974,7 @@ function PresetCard({
           </span>
         </>
       ) : (
-        <span className="mt-1.5 font-minecraft text-xs text-white/50">
+        <span className="look-set-hint">
           {t("settings.clips.quality.preset.custom.hint")}
         </span>
       )}
@@ -997,50 +995,22 @@ function ChoiceCard({
   className?: string;
   children: React.ReactNode;
 }) {
-  const accentColor = useThemeStore((state) => state.accentColor);
-
   return (
     <button
       type="button"
       onClick={onSelect}
       disabled={disabled}
       aria-pressed={selected}
-      className={cn(
-        "flex flex-col gap-1.5 rounded-lg border text-left transition-all duration-200",
-        !selected && !disabled && "hover:border-white/20",
-        disabled && "cursor-not-allowed opacity-40",
-        className,
-      )}
-      // Salami-Feinkost: ruhige Fläche, gewählt mit Akzent-Rand
-      style={
-        selected
-          ? { backgroundColor: hexAlpha(accentColor.value, 0.12), borderColor: accentColor.value }
-          : { backgroundColor: SURFACE.base, borderColor: SURFACE.line }
-      }
+      data-selected={selected || undefined}
+      className={cn("look-option look-set-choice", className)}
     >
       {children}
     </button>
   );
 }
 
-function SelectedMark() {
-  const accentColor = useThemeStore((state) => state.accentColor);
-  return (
-    <Icon
-      icon="solar:check-circle-bold"
-      className="h-4 w-4 shrink-0"
-      style={{ color: accentColor.value }}
-    />
-  );
-}
-
 function Chip({ children }: { children: React.ReactNode }) {
-  // Salami: Etikett wie an der Feinkosttheke
-  return (
-    <span className="inline-flex whitespace-nowrap">
-      <DeliLabel size="sm">{children}</DeliLabel>
-    </span>
-  );
+  return <span className="look-tag whitespace-nowrap">{children}</span>;
 }
 
 function estimatedClipMb(bitrateKbps: number, seconds: number): number {
@@ -1072,20 +1042,14 @@ function CodecCard({
       selected={selected && !unavailable}
       disabled={disabled || unavailable}
       onSelect={onSelect}
-      className="p-4"
     >
       <span className="flex items-center gap-2">
-        <span className="font-minecraft text-base text-white">
+        <span className="look-set-label">
           {t(`settings.clips.quality.codec.${codec}`)}
         </span>
         {!unavailable && hardware && <Chip>{t("settings.clips.quality.encoder.gpu")}</Chip>}
-        {selected && !unavailable && (
-          <span className="ml-auto">
-            <SelectedMark />
-          </span>
-        )}
       </span>
-      <span className="font-minecraft text-xs leading-snug text-white/50">
+      <span className="look-set-hint">
         {unavailable
           ? t("settings.clips.quality.codec.unavailable")
           : t(`settings.clips.quality.codec.${codec}.note`)}
@@ -1237,15 +1201,10 @@ function StorageLimitInput({
         onKeyDown={(event) => {
           if (event.key === "Enter") event.currentTarget.blur();
         }}
-        className={cn(
-          "h-10 w-24 rounded-lg border border-white/10 bg-black/30 px-3",
-          "text-right font-minecraft text-sm text-white",
-          "transition-colors hover:border-white/20 focus:border-white/30 focus:outline-none",
-          "[appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none",
-        )}
+        className="look-input look-set-number"
         aria-label={t("settings.clips.storage.limit")}
       />
-      <span className="font-minecraft text-sm text-white/60">
+      <span className="look-set-hint">
         {t("settings.clips.storage.limit_unit")}
       </span>
     </div>

@@ -14,7 +14,6 @@ import { ModrinthService } from "../../services/modrinth-service";
 import { CurseForgeService } from "../../services/curseforge-service";
 import { useProfileStore } from "../../store/profile-store";
 import { useGlobalModalStore } from "../../hooks/useGlobalModal";
-import { useThemeStore } from "../../store/useThemeStore";
 import { ModrinthQuickInstallProfilesModal } from "../modrinth/v2/ModrinthQuickInstallProfilesModal";
 import { ModrinthVersionItemV2 } from "../modrinth/v2/ModrinthVersionItemV2";
 import { ProgressToast } from "../ui/ProgressToast";
@@ -26,7 +25,7 @@ import { useNavigate } from "react-router-dom";
 import { Select, type SelectOption } from "../ui/Select";
 import { LoadingSpinner } from "../ui/LoadingSpinner";
 import { EmptyState } from "../ui/EmptyState";
-import { KanteButton, PLAIN_CARD, RemovableLabel, SectionHeading, tagLabel } from "../modrinth/v2/FeinkostParts";
+import { KanteButton, RemovableLabel, SectionHeading, tagLabel } from "../modrinth/v2/FeinkostParts";
 
 interface ModDetailVersionsProps {
   project: UnifiedProjectDetails;
@@ -80,7 +79,6 @@ export function ModDetailVersions({ project, targetProfile, installTarget }: Mod
   const { profiles, fetchProfiles } = useProfileStore();
   const showModal = useGlobalModalStore(state => state.openModal);
   const hideModal = useGlobalModalStore(state => state.closeModal);
-  const { accentColor } = useThemeStore();
 
   const [versions, setVersions] = useState<UnifiedVersion[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -92,7 +90,6 @@ export function ModDetailVersions({ project, targetProfile, installTarget }: Mod
   const [installModalSearchHit, setInstallModalSearchHit] = useState<ModrinthSearchHit | null>(null);
   const [installModalVersion, setInstallModalVersion] = useState<UnifiedVersion | null>(null);
   const [displayedCount, setDisplayedCount] = useState(10);
-  const [hoveredVersionId, setHoveredVersionId] = useState<string | null>(null);
 
   // Filters
   const [versionTypeFilter, setVersionTypeFilter] = useState<string>("all");
@@ -408,9 +405,14 @@ export function ModDetailVersions({ project, targetProfile, installTarget }: Mod
 
   return (
     <div>
-      <SectionHeading className="mb-3">{t('mod_detail.versions.title')}</SectionHeading>
+      <SectionHeading
+        className="mb-3"
+        right={<span className="look-mod-note">{t('mod_detail.versions.count', { count: filteredVersions.length })}</span>}
+      >
+        {t('mod_detail.versions.title')}
+      </SectionHeading>
       {/* Filter Bar */}
-      <div className="look-card look-mod-section look-mod-versions mb-4 p-3" style={PLAIN_CARD}>
+      <div className="mb-3">
         <div className="flex flex-wrap gap-2 items-center">
           {/* Version Type */}
           <Select
@@ -440,11 +442,6 @@ export function ModDetailVersions({ project, targetProfile, installTarget }: Mod
               className="w-40"
             />
           )}
-
-          {/* Results count */}
-          <div className="ml-auto text-xs text-white/50 font-minecraft">
-            {t('mod_detail.versions.count', { count: filteredVersions.length })}
-          </div>
         </div>
 
         {/* Active filters */}
@@ -454,7 +451,7 @@ export function ModDetailVersions({ project, targetProfile, installTarget }: Mod
               tone="ghost"
               size="sm"
               onClick={handleClearFilters}
-              icon={<Icon icon="solar:trash-bin-trash-bold" className="h-4 w-4" />}
+              icon={<Icon icon="solar:trash-bin-minimalistic-linear" className="h-4 w-4" />}
             >
               {t('common.clear_all')}
             </KanteButton>
@@ -472,7 +469,7 @@ export function ModDetailVersions({ project, targetProfile, installTarget }: Mod
             )}
 
             {loaderFilter !== "all" && (
-              <RemovableLabel tone="red" onRemove={() => setLoaderFilter("all")}>
+              <RemovableLabel onRemove={() => setLoaderFilter("all")}>
                 {tagLabel(loaderFilter)}
               </RemovableLabel>
             )}
@@ -482,7 +479,7 @@ export function ModDetailVersions({ project, targetProfile, installTarget }: Mod
 
       {/* Version List - Using shared ModrinthVersionItemV2 */}
       {filteredVersions.length > 0 ? (
-        <div className="space-y-2">
+        <div className="look-version-list">
           {filteredVersions.slice(0, displayedCount).map((version) => (
             <ModrinthVersionItemV2
               key={version.id}
@@ -491,10 +488,6 @@ export function ModDetailVersions({ project, targetProfile, installTarget }: Mod
               versionStatus={null}
               isInstalling={installingVersions[version.id] || false}
               isInstallingModpackVersion={installingModpackVersions[version.id] || false}
-              accentColor={accentColor}
-              isHovered={hoveredVersionId === version.id}
-              onMouseEnter={setHoveredVersionId}
-              onMouseLeave={() => setHoveredVersionId(null)}
               onInstallClick={handleContentInstall}
               onInstallModpackVersionAsProfileClick={isModpack ? handleModpackInstall : undefined}
             />
@@ -505,14 +498,14 @@ export function ModDetailVersions({ project, targetProfile, installTarget }: Mod
             <KanteButton
               onClick={() => setDisplayedCount(prev => prev + 10)}
               size="sm"
-              className="mt-1 w-full"
+              className="mt-3"
             >
               {t('content.search.load_more', { remaining: filteredVersions.length - displayedCount })}
             </KanteButton>
           )}
         </div>
       ) : (
-        <EmptyState icon="solar:filter-bold" message={t('modrinth.no_versions_match_filters')} compact fullHeight={false} />
+        <EmptyState icon="solar:filter-linear" message={t('modrinth.no_versions_match_filters')} compact fullHeight={false} />
       )}
     </div>
   );

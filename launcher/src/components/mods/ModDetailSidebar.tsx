@@ -10,9 +10,7 @@ import type { UnifiedProjectDetails } from "../../types/unified";
 import { UnifiedDependencyType } from "../../types/unified";
 import type { AccentColor } from "../../store/useThemeStore";
 import { openExternalUrl } from "../../services/tauri-service";
-import { KANTE_SOFT, SURFACE } from "../ui/design-system";
-import { DeliLabel } from "../../themes/salami/SalamiStage";
-import { ICON_WELL, PLAIN_CARD, projectTypeKey, SectionHeading, tagLabel } from "../modrinth/v2/FeinkostParts";
+import { ModImage, projectTypeKey, SectionHeading, tagLabel } from "../modrinth/v2/FeinkostParts";
 
 interface ModDetailSidebarProps {
   project: UnifiedProjectDetails;
@@ -38,24 +36,10 @@ function LinkItem({ icon, label, url }: LinkItemProps) {
   };
 
   return (
-    <button
-      onClick={handleClick}
-      className="flex items-center gap-2 w-full px-3 py-2 border transition-[background-color,border-color,transform] duration-150 text-left group hover:bg-white/[0.08] hover:border-white/20 active:translate-y-px motion-reduce:transition-none"
-      style={{
-        backgroundColor: SURFACE.hover,
-        borderColor: SURFACE.line,
-        borderRadius: "calc(var(--border-radius) * 0.7)",
-        boxShadow: KANTE_SOFT,
-      }}
-    >
-      <Icon icon={icon} className="w-4 h-4 text-white/70 group-hover:text-white" />
-      <span className="text-sm font-minecraft text-white/70 group-hover:text-white truncate">
-        {label}
-      </span>
-      <Icon
-        icon="solar:arrow-right-up-bold"
-        className="w-3 h-3 text-white/30 group-hover:text-white/70 ml-auto flex-shrink-0"
-      />
+    <button type="button" onClick={handleClick} className="look-mod-link">
+      <Icon icon={icon} />
+      <span className="min-w-0 flex-1 truncate">{label}</span>
+      <Icon icon="solar:arrow-right-up-linear" />
     </button>
   );
 }
@@ -79,31 +63,13 @@ function getDonationIcon(platform: string): string {
   if (lower.includes("github")) return "simple-icons:github";
   if (lower.includes("bmac") || lower.includes("buymeacoffee")) return "simple-icons:buymeacoffee";
   if (lower.includes("opencollective")) return "simple-icons:opencollective";
-  return "solar:heart-bold";
+  return "solar:heart-linear";
 }
 
 
-// Helper to get loader icon
-function getLoaderIcon(loader: string): string {
-  const lower = loader.toLowerCase();
-  if (lower === "forge") return "simple-icons:curseforge"; // No dedicated forge icon, use curseforge
-  if (lower === "neoforge") return "simple-icons:curseforge";
-  return "solar:cpu-bolt-bold"; // simple-icons has no fabric or quilt brand
-
-}
-
-// Helper to format environment support
-function formatSideSupport(side: string | null): { label: string; color: string } {
-  switch (side) {
-    case "required":
-      return { label: i18n.t('mod_detail.support.required'), color: "text-green-400" };
-    case "optional":
-      return { label: i18n.t('mod_detail.support.optional'), color: "text-yellow-400" };
-    case "unsupported":
-      return { label: i18n.t('mod_detail.support.unsupported'), color: "text-red-400" };
-    default:
-      return { label: i18n.t('mod_detail.support.unknown'), color: "text-white/50" };
-  }
+function sideSupportLabel(side: string | null): string {
+  const known = side === "required" || side === "optional" || side === "unsupported" ? side : "unknown";
+  return i18n.t(`mod_detail.support.${known}`);
 }
 
 // Helper to group and format Minecraft versions
@@ -186,164 +152,83 @@ export function ModDetailSidebar({ project, accentColor }: ModDetailSidebarProps
   const formattedVersions = formatGameVersions(project.game_versions);
 
   return (
-    <div className="space-y-4">
+    <div>
       {/* Compatibility Section */}
       {hasCompatibilityInfo && (
-        <div className="look-card look-mod-section look-mod-side p-4" style={PLAIN_CARD}>
-          <SectionHeading size="sm" className="mb-3">{t('mod_detail.compatibility')}</SectionHeading>
+        <div className="look-mod-section">
+          <SectionHeading size="sm">{t('mod_detail.compatibility')}</SectionHeading>
 
-          <div className="space-y-3 text-xs font-minecraft">
-            {/* Minecraft Versions */}
+          <dl className="look-mod-dl">
             {formattedVersions.length > 0 && (
-              <div>
-                <span className="text-white/50 mb-2 block">
-                  {t('mod_detail.minecraft_java')}
-                </span>
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {formattedVersions.slice(0, 8).map((version) => (
-                    <DeliLabel key={version} size="sm">
-                      {version}
-                    </DeliLabel>
-                  ))}
-                  {formattedVersions.length > 8 && (
-                    <span className="px-1 text-white/50 text-[11px]">
-                      +{formattedVersions.length - 8} {t('common.more')}
-                    </span>
-                  )}
-                </div>
+              <div data-stack>
+                <dt>{t('mod_detail.minecraft_java')}</dt>
+                <dd title={formattedVersions.slice(8).join(", ") || undefined}>
+                  {formattedVersions.slice(0, 8).join(", ")}
+                  {formattedVersions.length > 8 && ` +${formattedVersions.length - 8} ${t('common.more')}`}
+                </dd>
               </div>
             )}
-
-            {/* Platforms/Loaders */}
             {project.loaders.length > 0 && (
-              <div>
-                <span className="text-white/50 mb-2 block">
-                  {t('mod_detail.platforms')}
-                </span>
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {project.loaders.map((loader) => (
-                    <DeliLabel key={loader} size="sm" tone="red">
-                      {tagLabel(loader)}
-                    </DeliLabel>
-                  ))}
-                </div>
+              <div data-stack>
+                <dt>{t('mod_detail.platforms')}</dt>
+                <dd>{project.loaders.map(tagLabel).join(", ")}</dd>
               </div>
             )}
-
-            {/* Environment Support */}
             {hasEnvironmentInfo && (
-              <div>
-                <span className="text-white/50 mb-2 block">
-                  {t('mod_detail.supported_environments')}
-                </span>
-                <div className="space-y-1">
-                  <div className="flex items-center justify-between">
-                    <span className="text-white/70 flex items-center gap-1">
-                      <Icon icon="solar:monitor-bold" className="w-3 h-3" />
-                      {t('content.filters.client')}
-                    </span>
-                    <span className={formatSideSupport(project.client_side).color}>
-                      {formatSideSupport(project.client_side).label}
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-white/70 flex items-center gap-1">
-                      <Icon icon="solar:server-bold" className="w-3 h-3" />
-                      {t('content.filters.server')}
-                    </span>
-                    <span className={formatSideSupport(project.server_side).color}>
-                      {formatSideSupport(project.server_side).label}
-                    </span>
-                  </div>
+              <>
+                <div>
+                  <dt>{t('content.filters.client')}</dt>
+                  <dd>{sideSupportLabel(project.client_side)}</dd>
                 </div>
-              </div>
+                <div>
+                  <dt>{t('content.filters.server')}</dt>
+                  <dd>{sideSupportLabel(project.server_side)}</dd>
+                </div>
+              </>
             )}
-          </div>
+          </dl>
         </div>
       )}
 
       {/* Dependencies Section */}
       {hasDependencies && (
-        <div className="look-card look-mod-section look-mod-side p-4" style={PLAIN_CARD}>
-          <SectionHeading size="sm" className="mb-3">{t('mod_detail.dependencies')} ({project.dependencies.length})</SectionHeading>
+        <div className="look-mod-section">
+          <SectionHeading size="sm">{t('mod_detail.dependencies')} ({project.dependencies.length})</SectionHeading>
 
-          <div className="space-y-2">
-            {project.dependencies.map((dep) => (
-              <button
-                key={dep.project_id}
-                onClick={() => navigate(`/mods/${dep.source.toLowerCase()}/${dep.project_id}`)}
-                className="flex items-center gap-2.5 w-full text-left hover:bg-white/[0.06] p-1.5 -mx-1.5 transition-colors duration-150 group"
-                style={{ borderRadius: "calc(var(--border-radius) * 0.6)" }}
-              >
-                {dep.icon_url ? (
-                  <img
-                    src={dep.icon_url}
-                    alt={dep.title}
-                    className="w-8 h-8 object-cover flex-shrink-0"
-                    style={{ borderRadius: "calc(var(--border-radius) * 0.5)" }}
-                  />
-                ) : (
-                  <div
-                    className="w-8 h-8 flex items-center justify-center flex-shrink-0"
-                    style={{ backgroundColor: ICON_WELL, borderRadius: "calc(var(--border-radius) * 0.5)" }}
-                  >
-                    <Icon icon="solar:box-bold" className="w-4 h-4 text-[#f3e3d3]/50" />
-                  </div>
-                )}
-                <div className="min-w-0 flex-1">
-                  <span className="mb-1 block truncate text-xs font-minecraft text-white">
-                    {dep.title}
-                  </span>
-                  <DeliLabel size="sm" tone={dep.dependency_type === UnifiedDependencyType.Required ? "red" : "fat"}>
-                    {dep.dependency_type === UnifiedDependencyType.Required ? t('mod_detail.support.required') : t('mod_detail.support.optional')}
-                  </DeliLabel>
-                </div>
-                <Icon
-                  icon="solar:arrow-right-bold"
-                  className="w-3 h-3 text-white/0 group-hover:text-white/50 flex-shrink-0 transition-colors"
-                />
-              </button>
-            ))}
-          </div>
+          {project.dependencies.map((dep) => (
+            <button
+              key={dep.project_id}
+              type="button"
+              onClick={() => navigate(`/mods/${dep.source.toLowerCase()}/${dep.project_id}`)}
+              className="look-mod-link"
+            >
+              <ModImage src={dep.icon_url} title={dep.title} className="look-mod-img--sm" />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate">{dep.title}</span>
+                <small>
+                  {dep.dependency_type === UnifiedDependencyType.Required ? t('mod_detail.support.required') : t('mod_detail.support.optional')}
+                </small>
+              </span>
+              <Icon icon="solar:alt-arrow-right-linear" />
+            </button>
+          ))}
         </div>
       )}
 
       {/* Team Members Section */}
       {project.team_members.length > 0 && (
-        <div className="look-card look-mod-section look-mod-side p-4" style={PLAIN_CARD}>
-          <SectionHeading size="sm" className="mb-3">{t('mod_detail.team')} ({project.team_members.length})</SectionHeading>
+        <div className="look-mod-section">
+          <SectionHeading size="sm">{t('mod_detail.team')} ({project.team_members.length})</SectionHeading>
 
-          <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
+          <div className="max-h-64 overflow-y-auto">
             {project.team_members.map((member, index) => (
-              <button
-                key={index}
-                onClick={() => openExternalUrl(member.profile_url)}
-                className="flex items-center gap-2.5 w-full text-left hover:bg-white/[0.06] p-1.5 -mx-1.5 transition-colors duration-150 group"
-                style={{ borderRadius: "calc(var(--border-radius) * 0.6)" }}
-              >
-                {member.avatar_url ? (
-                  <img
-                    src={member.avatar_url}
-                    alt={member.username}
-                    className="w-8 h-8 object-cover flex-shrink-0"
-                    style={{ borderRadius: "calc(var(--border-radius) * 0.5)" }}
-                  />
-                ) : (
-                  <div
-                    className="w-8 h-8 flex items-center justify-center flex-shrink-0"
-                    style={{ backgroundColor: ICON_WELL, borderRadius: "calc(var(--border-radius) * 0.5)" }}
-                  >
-                    <Icon icon="solar:user-bold" className="w-4 h-4 text-[#f3e3d3]/50" />
-                  </div>
-                )}
-                <div className="min-w-0 flex-1">
-                  <p className="text-xs font-minecraft text-white truncate">{member.username}</p>
-                  <p className="text-[10px] text-white/50 font-minecraft truncate">{member.role}</p>
-                </div>
-                <Icon
-                  icon="solar:arrow-right-up-bold"
-                  className="w-3 h-3 text-white/0 group-hover:text-white/50 flex-shrink-0 transition-colors"
-                />
+              <button key={index} type="button" onClick={() => openExternalUrl(member.profile_url)} className="look-mod-link">
+                <ModImage src={member.avatar_url} title={member.username} className="look-mod-img--sm" />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate">{member.username}</span>
+                  <small className="block truncate">{member.role}</small>
+                </span>
+                <Icon icon="solar:arrow-right-up-linear" />
               </button>
             ))}
           </div>
@@ -352,10 +237,10 @@ export function ModDetailSidebar({ project, accentColor }: ModDetailSidebarProps
 
       {/* Donate Section */}
       {hasDonations && (
-        <div className="look-card look-mod-section look-mod-side p-4" style={PLAIN_CARD}>
-          <SectionHeading size="sm" className="mb-3">{t('mod_detail.support')}</SectionHeading>
+        <div className="look-mod-section">
+          <SectionHeading size="sm">{t('mod_detail.support')}</SectionHeading>
 
-          <div className="space-y-2">
+          <div>
             {project.donation_urls.map((donation, index) => (
               <LinkItem
                 key={index}
@@ -370,27 +255,27 @@ export function ModDetailSidebar({ project, accentColor }: ModDetailSidebarProps
 
       {/* Links Section */}
       {hasLinks && (
-        <div className="look-card look-mod-section look-mod-side p-4" style={PLAIN_CARD}>
-          <SectionHeading size="sm" className="mb-3">{t('mod_detail.links_title')}</SectionHeading>
+        <div className="look-mod-section">
+          <SectionHeading size="sm">{t('mod_detail.links_title')}</SectionHeading>
 
-          <div className="space-y-2">
+          <div>
             <LinkItem
-              icon="solar:global-bold"
+              icon="solar:global-linear"
               label={t('mod_detail.links.website')}
               url={project.links.website}
             />
             <LinkItem
-              icon="solar:code-bold"
+              icon="solar:code-linear"
               label={t('mod_detail.links.source_code')}
               url={project.links.source}
             />
             <LinkItem
-              icon="solar:bug-bold"
+              icon="solar:bug-linear"
               label={t('mod_detail.links.issue_tracker')}
               url={project.links.issues}
             />
             <LinkItem
-              icon="solar:book-bold"
+              icon="solar:book-2-linear"
               label={t('mod_detail.links.wiki')}
               url={project.links.wiki}
             />
@@ -404,51 +289,39 @@ export function ModDetailSidebar({ project, accentColor }: ModDetailSidebarProps
       )}
 
       {/* Details Section */}
-      <div className="look-card look-mod-section look-mod-side p-4" style={PLAIN_CARD}>
-        <SectionHeading size="sm" className="mb-3">{t('mod_detail.details')}</SectionHeading>
+      <div className="look-mod-section">
+        <SectionHeading size="sm">{t('mod_detail.details')}</SectionHeading>
 
-        <div className="space-y-3 text-xs font-minecraft">
-          {/* License */}
+        <dl className="look-mod-dl">
           {project.license && (
-            <div className="flex justify-between items-start gap-3">
-              <span className="text-white/50 shrink-0">{t('mod_detail.license')}</span>
-              {project.license.url ? (
-                <button
-                  onClick={handleOpenLicense}
-                  className="text-accent hover:text-accent/80 transition-colors text-left [overflow-wrap:anywhere] min-w-0"
-                >
-                  {project.license.name}
-                </button>
-              ) : (
-                <span className="text-white/90 text-left [overflow-wrap:anywhere] min-w-0">
-                  {project.license.name}
-                </span>
-              )}
+            <div>
+              <dt>{t('mod_detail.license')}</dt>
+              <dd>
+                {project.license.url ? (
+                  <button type="button" onClick={handleOpenLicense}>{project.license.name}</button>
+                ) : (
+                  project.license.name
+                )}
+              </dd>
             </div>
           )}
-
-          {/* Dates */}
-          <div className="flex justify-between">
-            <span className="text-white/50">{t('mod_detail.created')}</span>
-            <span className="text-white/90">{formatDate(project.date_created)}</span>
+          <div>
+            <dt>{t('mod_detail.created')}</dt>
+            <dd>{formatDate(project.date_created)}</dd>
           </div>
-          <div className="flex justify-between">
-            <span className="text-white/50">{t('mod_detail.updated')}</span>
-            <span className="text-white/90">{formatDate(project.date_modified)}</span>
+          <div>
+            <dt>{t('mod_detail.updated')}</dt>
+            <dd>{formatDate(project.date_modified)}</dd>
           </div>
-
-          {/* Project Info */}
-          <div className="pt-3 mt-3" style={{ borderTop: `1px solid ${SURFACE.line}` }}>
-            <div className="flex justify-between">
-              <span className="text-white/50">{t('mod_detail.project_id')}</span>
-              <span className="text-white/70 font-mono text-[10px]">{project.id}</span>
-            </div>
-            <div className="flex justify-between mt-2">
-              <span className="text-white/50">{t('mod_detail.type')}</span>
-              <span className="text-white/90">{projectTypeKey(project.project_type) ? t(projectTypeKey(project.project_type)!) : project.project_type}</span>
-            </div>
+          <div>
+            <dt>{t('mod_detail.type')}</dt>
+            <dd>{projectTypeKey(project.project_type) ? t(projectTypeKey(project.project_type)!) : project.project_type}</dd>
           </div>
-        </div>
+          <div>
+            <dt>{t('mod_detail.project_id')}</dt>
+            <dd className="select-text">{project.id}</dd>
+          </div>
+        </dl>
       </div>
     </div>
   );

@@ -5,6 +5,8 @@ import { Icon } from "@iconify/react";
 import { toast } from "react-hot-toast";
 import { useTranslation } from "react-i18next";
 import { Button } from "../ui/buttons/Button";
+import { Checkbox } from "../ui/Checkbox";
+import { SettingsNote } from "../ui/settings/SettingsNote";
 import { SettingsSection } from "../ui/settings/SettingsSection";
 import {
   exportToStick,
@@ -19,8 +21,7 @@ import {
 } from "../../services/portable-service";
 import { openLauncherDirectory } from "../../services/tauri-service";
 
-const inputClass =
-  "w-full p-3 rounded-md bg-black/40 border border-[#ffffff20] text-white placeholder-white/40 font-minecraft focus:outline-none focus:ring-2 focus:ring-white/30";
+const inputClass = "look-input look-set-input";
 
 export function PortableSection({ keywords }: { keywords: string[] }) {
   const { t } = useTranslation();
@@ -93,7 +94,7 @@ export function PortableSection({ keywords }: { keywords: string[] }) {
     <SettingsSection
       id="settings-section-portable"
       title={t("portable.title")}
-      icon="solar:usb-bold"
+      icon="solar:usb-linear"
       keywords={keywords}
       description={t("portable.description")}
       help={
@@ -103,19 +104,19 @@ export function PortableSection({ keywords }: { keywords: string[] }) {
         </>
       }
     >
-      <div className="py-3 space-y-4 font-minecraft text-white/90">
+      <div className="look-set-form">
         {status?.portable && (
-          <div className="rounded-md border border-[#ffffff20] bg-black/30 p-3 space-y-3">
+          <div className="look-set-form">
             <p className="flex items-center gap-2">
-              <Icon icon="solar:usb-bold" className="w-5 h-5" />
+              <Icon icon="solar:usb-linear" className="w-5 h-5" />
               {t("portable.stick.running")}
             </p>
             {!status.accounts.has_password && !status.accounts.locked && (
               <>
-                <p className="text-white/70">{t("portable.stick.no_password")}</p>
+                <p className="look-set-hint">{t("portable.stick.no_password")}</p>
                 <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder={t("portable.password")} className={inputClass} disabled={busy} />
                 <input type="password" value={repeat} onChange={(e) => setRepeat(e.target.value)} placeholder={t("portable.password_repeat")} className={inputClass} disabled={busy} />
-                {passwordProblem && <p className="text-red-300">{passwordProblem}</p>}
+                {passwordProblem && <p className="look-set-error">{passwordProblem}</p>}
                 <Button size="md" onClick={savePassword} disabled={busy || !passwordReady}>
                   {t("portable.stick.save_password")}
                 </Button>
@@ -124,30 +125,31 @@ export function PortableSection({ keywords }: { keywords: string[] }) {
           </div>
         )}
 
-        <label className="flex items-center gap-3 cursor-pointer select-none">
-          <input type="checkbox" checked={withAccount} onChange={(e) => setWithAccount(e.target.checked)} disabled={busy} className="w-4 h-4" />
-          {t("portable.export.with_account")}
-        </label>
+        <Checkbox
+          checked={withAccount}
+          onChange={(e) => setWithAccount(e.target.checked)}
+          disabled={busy}
+          label={t("portable.export.with_account")}
+        />
         {withAccount && (
-          <div className="space-y-2">
-            <p className="text-white/70">{t("portable.export.password_hint")}</p>
+          <div className="look-set-form">
+            <p className="look-set-hint">{t("portable.export.password_hint")}</p>
             <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder={t("portable.password")} className={inputClass} disabled={busy} />
             <input type="password" value={repeat} onChange={(e) => setRepeat(e.target.value)} placeholder={t("portable.password_repeat")} className={inputClass} disabled={busy} />
-            {passwordProblem && <p className="text-red-300">{passwordProblem}</p>}
+            {passwordProblem && <p className="look-set-error">{passwordProblem}</p>}
           </div>
         )}
 
-        <Button size="md" onClick={startExport} disabled={busy || (withAccount && !passwordReady)}>
-          <Icon icon="solar:usb-bold" className="w-5 h-5 mr-2" />
+        <Button size="md" onClick={startExport} disabled={busy || (withAccount && !passwordReady)} icon={<Icon icon="solar:usb-linear" />}>
           {busy ? t("portable.export.busy") : t("portable.export.button")}
         </Button>
 
         {busy && progress && (
           <div className="space-y-1">
-            <div className="h-3 w-full rounded bg-black/40 overflow-hidden">
-              <div className="h-full bg-[#c0392b] transition-all" style={{ width: `${percent}%` }} />
+            <div className="schnitt-bar">
+              <span style={{ width: `${percent}%` }} />
             </div>
-            <p className="text-sm text-white/60 truncate">
+            <p className="look-set-hint truncate">
               {formatBytes(progress.copied_bytes)} / {formatBytes(progress.total_bytes)} · {progress.file}
             </p>
           </div>
@@ -156,11 +158,11 @@ export function PortableSection({ keywords }: { keywords: string[] }) {
         {!status?.portable && <BackToPcGuide />}
 
         {result && (
-          <div className="rounded-md border border-[#ffffff20] bg-black/30 p-3 space-y-1">
+          <SettingsNote tone="success">
             <p>{t("portable.export.result", { files: result.files, size: formatBytes(result.bytes) })}</p>
-            <p className="text-white/70 break-all">{t("portable.export.start_with", { exe: result.exe })}</p>
-            {!result.with_account && <p className="text-white/70">{t("portable.export.no_account")}</p>}
-          </div>
+            <p className="look-set-hint break-all">{t("portable.export.start_with", { exe: result.exe })}</p>
+            {!result.with_account && <p className="look-set-hint">{t("portable.export.no_account")}</p>}
+          </SettingsNote>
         )}
       </div>
     </SettingsSection>
@@ -172,12 +174,12 @@ function BackToPcGuide() {
   const { t } = useTranslation();
   const steps = ["1", "2", "3", "4"];
   return (
-    <details className="rounded-md border border-[#ffffff20] bg-black/30 p-3">
-      <summary className="cursor-pointer select-none flex items-center gap-2">
-        <Icon icon="solar:arrow-left-down-bold" className="w-5 h-5" />
+    <details className="look-set-details">
+      <summary>
+        <Icon icon="solar:alt-arrow-right-linear" />
         {t("portable.back.title")}
       </summary>
-      <ol className="mt-3 space-y-2 list-decimal pl-6">
+      <ol>
         {steps.map((n) => (
           <li key={n}>{t(`portable.back.step${n}`)}</li>
         ))}
@@ -186,9 +188,9 @@ function BackToPcGuide() {
         <Button
           variant="secondary"
           size="sm"
+          icon={<Icon icon="solar:folder-open-linear" />}
           onClick={() => openLauncherDirectory().catch((err) => toast.error(portableError(err)))}
         >
-          <Icon icon="solar:folder-open-bold" className="w-5 h-5 mr-2" />
           {t("portable.back.open_folder")}
         </Button>
       </div>

@@ -5,7 +5,6 @@ import { useTranslation } from "react-i18next";
 
 import { Modal } from "../../components/ui/Modal";
 import { Button } from "../../components/ui/buttons/Button";
-import { FK_INPUT_CLASS } from "../../components/profiles/v3/shared/feinkost";
 import { useImportConfirmStore } from "../../store/import-confirm-store";
 import { errorText } from "../friends/friends-service";
 import { formatCodeInput, isCompleteCode, SharesService } from "./shares-service";
@@ -37,17 +36,19 @@ export function RedeemCodeModal({ onClose, onDone }: { onClose: () => void; onDo
   return (
     <Modal
       title={t("salami.shares.redeem.title")}
-      titleIcon={<Icon icon="solar:key-bold" className="h-6 w-6" />}
       onClose={onClose}
       width="md"
       footer={
-        <div className="flex justify-end">
+        <div className="flex justify-end gap-3">
+          <Button variant="secondary" size="md" onClick={onClose} disabled={busy}>
+            {t("common.cancel")}
+          </Button>
           <Button
             variant="3d"
             size="md"
             onClick={() => void redeem()}
             disabled={!ready}
-            icon={<Icon icon={busy ? "svg-spinners:ring-resize" : "solar:eye-bold"} className="h-5 w-5" />}
+            icon={busy ? <Icon icon="svg-spinners:ring-resize" className="h-4 w-4" /> : null}
           >
             {t(busy ? "salami.shares.redeem.loading" : "salami.shares.redeem.button")}
           </Button>
@@ -61,7 +62,7 @@ export function RedeemCodeModal({ onClose, onDone }: { onClose: () => void; onDo
           void redeem();
         }}
       >
-        <p className="text-sm leading-relaxed text-white/65">{t("salami.shares.redeem.text")}</p>
+        <p className="schnitt-dlg-text">{t("salami.shares.redeem.text")}</p>
         <input
           autoFocus
           value={code}
@@ -73,11 +74,11 @@ export function RedeemCodeModal({ onClose, onDone }: { onClose: () => void; onDo
           spellCheck={false}
           autoComplete="off"
           aria-label={t("salami.shares.redeem.title")}
-          className={`w-full px-4 py-4 text-center font-minecraft text-3xl tracking-[0.14em] ${FK_INPUT_CLASS}`}
+          className="look-input schnitt-dlg-code w-full px-4 py-3 outline-none"
         />
         {error && (
-          <p role="alert" className="flex items-center gap-2 text-sm text-red-300">
-            <Icon icon="solar:danger-circle-bold" className="h-5 w-5 flex-shrink-0" />
+          <p role="alert" className="schnitt-dlg-error">
+            <Icon icon="solar:danger-circle-linear" />
             {error}
           </p>
         )}

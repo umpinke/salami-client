@@ -33,7 +33,7 @@ export function ConfirmDeleteDialog({
 
   const dialogTitle = title || t('confirm_delete.title', { name: itemName });
   const dialogMessage = message || (
-    <p className="text-white/80 font-minecraft">
+    <p className="schnitt-dlg-text">
       {t('confirm_delete.message', { name: itemName })}
       <br />
       {t('confirm_delete.cannot_undo')}
@@ -59,12 +59,11 @@ export function ConfirmDeleteDialog({
   return (
     <Modal
       title={dialogTitle}
-      titleIcon={<Icon icon="solar:trash-bin-trash-bold-duotone" className="w-6 h-6 text-red-400" />}
       onClose={onClose}
       width="sm"
       footer={dialogFooter}
     >
-      <div className="p-6">
+      <div className="schnitt-dlg-text p-6">
         {dialogMessage}
       </div>
     </Modal>

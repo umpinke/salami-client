@@ -50,7 +50,7 @@ public final class FriendsScreen extends Screen {
 	private static final int CALL_H = 56;
 	private static final int CALL_BUTTON = 14;
 	/** Grün für „online“ – auf hellen und dunklen Flächen lesbar. */
-	private static final int ONLINE = 0xFF3E9B4F;
+	private static final int ONLINE = 0xFF63C47C;
 	private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm");
 
 	/** Zuletzt offene Unterhaltung – beim nächsten Öffnen wieder da. */
@@ -198,7 +198,7 @@ public final class FriendsScreen extends Screen {
 				case CAMERA -> Calls.cameraOn() ? "salami.calls.camera_off" : "salami.calls.camera_on";
 				case HANGUP -> "salami.calls.hangup";
 			});
-			widths[i] = font.width(labels[i]) + 12;
+			widths[i] = TextFit.lineWidth(font, labels[i]) + 12;
 			total += widths[i] + (i > 0 ? 4 : 0);
 		}
 		float shrink = total > available && total > 0 ? Math.max(0.4f, available / (float) total) : 1f;
@@ -227,7 +227,7 @@ public final class FriendsScreen extends Screen {
 	/** „Anrufen“ in der Kopfzeile des Chats, links neben „Entfernen“. */
 	private int[] headerCallButton() {
 		int[] remove = removeButton();
-		int w = font.width(I18n.get("salami.calls.call")) + 10;
+		int w = TextFit.lineWidth(font, I18n.get("salami.calls.call")) + 10;
 		return new int[] {remove[0] - 4 - w, remove[1], remove[0] - 4, remove[3]};
 	}
 
@@ -239,7 +239,7 @@ public final class FriendsScreen extends Screen {
 	private int[] removeButton() {
 		int[] h = chatHeader();
 		String label = I18n.get(isConfirming() ? "salami.friends.remove_confirm" : "salami.friends.remove");
-		int w = font.width(label) + 10;
+		int w = TextFit.lineWidth(font, label) + 10;
 		return new int[] {h[2] - w, h[1] + 1, h[2], h[3] - 1};
 	}
 
@@ -250,7 +250,7 @@ public final class FriendsScreen extends Screen {
 
 	private int[] chatFieldBox() {
 		int[] p = chatPanel();
-		int w = font.width(I18n.get("salami.friends.send")) + 12;
+		int w = TextFit.lineWidth(font, I18n.get("salami.friends.send")) + 12;
 		return new int[] {p[0], p[3] - FIELD_H, p[2] - w - 3, p[3]};
 	}
 
@@ -263,7 +263,7 @@ public final class FriendsScreen extends Screen {
 	private int[] enableButton() {
 		int[] p = chatPanel();
 		String label = I18n.get("salami.friends.enable");
-		int w = font.width(label) + 14;
+		int w = TextFit.lineWidth(font, label) + 14;
 		int cx = (p[0] + p[2]) / 2;
 		int y = (p[1] + p[3]) / 2 + 10;
 		return new int[] {cx - w / 2, y, cx + w / 2, y + 16};
@@ -406,14 +406,14 @@ public final class FriendsScreen extends Screen {
 			case ANSWERING -> I18n.get("salami.calls.status.connecting");
 			default -> CallOverlay.duration(Calls.seconds());
 		};
-		TextFit.draw(g, font, status, tx, c[1] + 18, textW, connected ? CallOverlay.LIVE : card.dim());
+		TextFit.draw(g, font, status, tx, c[1] + 18, textW, connected ? ONLINE : card.dim());
 		if (connected) {
 			// Anzeigen: eigenes Mikrofon, eigene Kamera, der andere stumm, kein Mikrofon gefunden
-			int ix = tx + Math.min(textW, font.width(status)) + 6;
+			int ix = tx + Math.min(textW, TextFit.lineWidth(font, status)) + 6;
 			CallOverlay.microphone(g, ix, c[1] + 18, Calls.muted() || Calls.microphoneMissing(), Calls.muted() ? card.warning() : card.dim(), card.warning());
 			ix += 11;
 			if (Calls.cameraOn()) {
-				CallOverlay.camera(g, ix, c[1] + 18, CallOverlay.LIVE);
+				CallOverlay.camera(g, ix, c[1] + 18, ONLINE);
 				ix += 11;
 			}
 			if (Calls.peerMuted()) {
@@ -450,7 +450,7 @@ public final class FriendsScreen extends Screen {
 	}
 
 	private int statusWidth() {
-		return font.width(statusLabel()) + 8;
+		return TextFit.lineWidth(font, statusLabel()) + 8;
 	}
 
 	private void renderStatus(GuiGraphics g, Skin skin, int[] f) {
@@ -462,9 +462,9 @@ public final class FriendsScreen extends Screen {
 			case ERROR, NO_SERVER, NO_ACCOUNT -> ink.warning();
 			default -> ink.dim();
 		};
-		int x = f[2] - PAD - font.width(label);
+		int x = f[2] - PAD - TextFit.lineWidth(font, label);
 		g.fill(x - 7, f[1] + 10, x - 3, f[1] + 14, color);
-		GuiDraw.text(g, font, label, x, f[1] + 8, color, false);
+		TextFit.line(g, font, label, x, f[1] + 8, color, false);
 	}
 
 	private void renderAddField(GuiGraphics g, Skin skin, int mx, int my) {
@@ -526,7 +526,7 @@ public final class FriendsScreen extends Screen {
 			if (unread > 0) {
 				String badge = unread > 99 ? "99+" : String.valueOf(unread);
 				skin.badge(g, font, nameRight + 1, y + 4, badge);
-				nameRight -= Math.max(10, font.width(badge) + 6) + 3;
+				nameRight -= Math.max(10, TextFit.lineWidth(font, badge) + 6) + 3;
 			}
 			TextFit.draw(g, font, friend.name(), a[0] + 14, y + 5, nameRight - a[0] - 14, friend.online() || isSelected ? ink.text() : ink.dim());
 		}
@@ -534,7 +534,7 @@ public final class FriendsScreen extends Screen {
 			int y = entries().get(entries().size() - 1).y() + SECTION + 2;
 			List<FormattedCharSequence> lines = font.split(Component.translatable("salami.friends.empty"), LIST_W - 4);
 			for (int i = 0; i < lines.size(); i++) {
-				GuiDraw.text(g, font, lines.get(i), a[0] + 2, y + i * 10, ink.dim(), false);
+				TextFit.line(g, font, lines.get(i), a[0] + 2, y + i * 10, ink.dim(), false);
 			}
 		}
 		g.disableScissor();
@@ -574,7 +574,7 @@ public final class FriendsScreen extends Screen {
 		int stateRight = remove[0] - 4;
 		if (Calls.canCall(friend)) {
 			int[] call = headerCallButton();
-			skin.button(g, font, call[0], call[1], call[2] - call[0], call[3] - call[1], I18n.get("salami.calls.call"), Skin.ButtonKind.PRIMARY,
+			skin.button(g, font, call[0], call[1], call[2] - call[0], call[3] - call[1], I18n.get("salami.calls.call"), Skin.ButtonKind.SECONDARY,
 				SalamiWindow.state(call, mx, my));
 			stateRight = call[0] - 4;
 		}
@@ -596,7 +596,7 @@ public final class FriendsScreen extends Screen {
 			String count = chatField.text.length() + "/" + Friends.MAX_MESSAGE;
 			int[] box = chatFieldBox();
 			if (chatField.text.length() > Friends.MAX_MESSAGE - 40) {
-				GuiDraw.text(g, font, count, box[2] - font.width(count) - 3, box[1] - 10, ink.dim(), false);
+				TextFit.line(g, font, count, box[2] - TextFit.lineWidth(font, count) - 3, box[1] - 10, ink.dim(), false);
 			}
 		}
 	}
@@ -616,7 +616,7 @@ public final class FriendsScreen extends Screen {
 			List<FormattedCharSequence> lines = font.split(Component.literal(message.text()), maxWidth - 8);
 			int w = 0;
 			for (FormattedCharSequence line : lines) {
-				w = Math.max(w, font.width(line));
+				w = Math.max(w, TextFit.lineWidth(font, line));
 			}
 			result.add(new Bubble(message, message.from().equals(me), lines, w + 8, lines.size() * 10 + 4));
 		}
@@ -637,7 +637,7 @@ public final class FriendsScreen extends Screen {
 		int[] m = messagesArea();
 		List<Bubble> list = bubbles(m[2] - m[0]);
 		if (Friends.conversation(friend.uuid()) == null) {
-			GuiDraw.text(g, font, I18n.get("salami.friends.loading"), (m[0] + m[2] - font.width(I18n.get("salami.friends.loading"))) / 2,
+			TextFit.line(g, font, I18n.get("salami.friends.loading"), (m[0] + m[2] - TextFit.lineWidth(font, I18n.get("salami.friends.loading"))) / 2,
 				(m[1] + m[3]) / 2, ink.dim(), false);
 			return;
 		}
@@ -660,18 +660,18 @@ public final class FriendsScreen extends Screen {
 			int x = bubble.mine() ? m[2] - bubble.width() - 2 : m[0] + 2;
 			int textColor;
 			if (bubble.mine()) {
-				GuiDraw.rounded(g, x, top, bubble.width(), bubble.height(), 2, ink.accent());
-				textColor = ink.onAccent();
+				skin.button(g, font, x, top, bubble.width(), bubble.height(), "", Skin.ButtonKind.SELECTED, Skin.UiState.NORMAL);
+				textColor = skin.buttonInk(Skin.ButtonKind.SELECTED, Skin.UiState.NORMAL);
 			} else {
 				skin.surface(g, Skin.Surface.CARD, x, top, bubble.width(), bubble.height());
 				textColor = card.text();
 			}
 			for (int i = 0; i < bubble.lines().size(); i++) {
-				GuiDraw.text(g, font, bubble.lines().get(i), x + 4, top + 3 + i * 10, textColor, false);
+				TextFit.line(g, font, bubble.lines().get(i), x + 4, top + 3 + i * 10, textColor, false);
 			}
 			String time = TIME.format(Instant.ofEpochMilli(bubble.message().at()).atZone(ZoneId.systemDefault()));
-			int timeX = bubble.mine() ? x - font.width(time) - 4 : x + bubble.width() + 4;
-			GuiDraw.text(g, font, time, timeX, top + bubble.height() - 9, ink.dim(), false);
+			int timeX = bubble.mine() ? x - TextFit.lineWidth(font, time) - 4 : x + bubble.width() + 4;
+			TextFit.line(g, font, time, timeX, top + bubble.height() - 9, ink.dim(), false);
 		}
 		g.disableScissor();
 	}
@@ -681,7 +681,7 @@ public final class FriendsScreen extends Screen {
 		int cx = (area[0] + area[2]) / 2;
 		int top = y - (lines.size() - 1) * 5;
 		for (int i = 0; i < lines.size(); i++) {
-			GuiDraw.text(g, font, lines.get(i), cx - font.width(lines.get(i)) / 2, top + i * 10, ink.dim(), false);
+			TextFit.line(g, font, lines.get(i), cx - TextFit.lineWidth(font, lines.get(i)) / 2, top + i * 10, ink.dim(), false);
 		}
 	}
 
@@ -695,10 +695,10 @@ public final class FriendsScreen extends Screen {
 		} else {
 			// Ende sichtbar halten: von hinten abschneiden
 			String shown = font.plainSubstrByWidth(field.text, inner, true);
-			GuiDraw.text(g, font, shown, r[0] + 4, r[1] + 4, ink.text(), false);
+			TextFit.line(g, font, shown, r[0] + 4, r[1] + 4, ink.text(), false);
 		}
 		if (isFocused && (System.currentTimeMillis() / 500) % 2 == 0) {
-			int cx = r[0] + 4 + Math.min(font.width(field.text), inner);
+			int cx = r[0] + 4 + Math.min(TextFit.lineWidth(font, field.text), inner);
 			g.fill(cx, r[1] + 3, cx + 1, r[3] - 3, ink.text());
 		}
 	}

@@ -1,7 +1,7 @@
 "use client";
 
 import type React from "react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Icon } from "@iconify/react";
 import { cn } from "../../lib/utils";
@@ -22,6 +22,10 @@ interface ModalProps {
   contentClassName?: string;
 }
 
+const FOCUSABLE =
+  'button:not(:disabled), [href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])';
+
+/** Einheitliches Dialogfenster: Titel links, Schließen rechts, Knöpfe unten rechts (Hauptaktion zuletzt, `variant="3d"`). */
 export function Modal({
   title,
   titleIcon,
@@ -38,9 +42,8 @@ export function Modal({
 }: ModalProps) {
   const { t } = useTranslation();
   const modalRef = useRef<HTMLDivElement>(null);
-  const contentRef = useRef<HTMLDivElement>(null);
-  const headerRef = useRef<HTMLDivElement>(null);
-  const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const titleId = useId();
   const mouseDownTargetRef = useRef<EventTarget | null>(null);
   const [isClosing, setIsClosing] = useState(false);
   useEffect(() => {
@@ -71,6 +74,52 @@ export function Modal({
       mouseDownTargetRef.current = null;
     };
   }, []);
+
+  // Tastatur: Der Fokus springt in den Dialog und geht beim Schließen zurück, wo er war
+  useEffect(() => {
+    const before = document.activeElement as HTMLElement | null;
+    const panel = panelRef.current;
+    if (panel && !panel.contains(before)) panel.focus({ preventScroll: true });
+    return () => {
+      if (before?.isConnected && (!document.activeElement || document.activeElement === document.body)) {
+        before.focus({ preventScroll: true });
+      }
+    };
+  }, []);
+
+  // Nächster Schritt im selben Fenster: der gedrückte Knopf ist weg, der Fokus soll trotzdem im Dialog bleiben
+  useEffect(() => {
+    if (document.activeElement === document.body) panelRef.current?.focus({ preventScroll: true });
+  }, [title]);
+
+  // Wird der gedrückte Knopf beim Laden gesperrt oder ersetzt, fällt der Fokus aus dem Dialog; Tab holt ihn zurück
+  useEffect(() => {
+    const recoverFocus = (e: KeyboardEvent) => {
+      const open = document.querySelectorAll(".look-modal");
+      if (e.key === "Tab" && document.activeElement === document.body && open[open.length - 1] === panelRef.current) {
+        panelRef.current?.focus({ preventScroll: true });
+      }
+    };
+    window.addEventListener("keydown", recoverFocus);
+    return () => window.removeEventListener("keydown", recoverFocus);
+  }, []);
+
+  // Tab läuft im Kreis durch den Dialog, nicht in die Seite dahinter
+  const keepFocusInside = (e: React.KeyboardEvent) => {
+    const panel = panelRef.current;
+    const active = document.activeElement;
+    if (e.key !== "Tab" || !panel || !panel.contains(active)) return;
+    const items = Array.from(panel.querySelectorAll<HTMLElement>(FOCUSABLE)).filter((el) => el.getClientRects().length > 0);
+    if (items.length === 0) return;
+    const last = items[items.length - 1];
+    if (e.shiftKey && (active === items[0] || active === panel)) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && active === last) {
+      e.preventDefault();
+      items[0].focus();
+    }
+  };
 
   const handleClose = () => {
     if (isClosing) return;
@@ -105,6 +154,12 @@ export function Modal({
       onClick={handleBackdropClick}
     >
       <div
+        ref={panelRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        tabIndex={-1}
+        onKeyDown={keepFocusInside}
         className={cn(
           "look-modal relative flex flex-col w-full overflow-hidden max-h-[90vh]",
           widthClasses[width],
@@ -112,24 +167,18 @@ export function Modal({
         )}
       >
         <div
-          ref={headerRef}
           className="look-modal-head flex flex-shrink-0 items-center justify-between gap-4"
         >
-          <div className="flex items-center space-x-3">
-            {titleIcon && (
-              <span className="text-white flex-shrink-0 flex items-center">
-                {titleIcon}
-              </span>
-            )}
-            <div className="flex flex-col">
-              <h2>{title}</h2>
+          <div className="flex min-w-0 items-center space-x-3">
+            {titleIcon && <span className="look-modal-icon flex flex-shrink-0 items-center">{titleIcon}</span>}
+            <div className="flex min-w-0 flex-col">
+              <h2 id={titleId}>{title}</h2>
               {titleSubtitle && <div className="mt-0.5">{titleSubtitle}</div>}
             </div>
           </div>
-          <div className="flex items-center space-x-2">
+          <div className="flex flex-shrink-0 items-center space-x-2">
             {headerActions}
             <IconButton
-              ref={closeButtonRef}
               icon={<Icon icon="lucide:x" />}
               onClick={(e) => {
                 e.stopPropagation();
@@ -144,8 +193,7 @@ export function Modal({
         </div>
 
         <div
-          ref={contentRef}
-          className={cn("flex-1 overflow-y-auto custom-scrollbar", contentClassName)}
+          className={cn("look-modal-body flex-1 overflow-y-auto custom-scrollbar", contentClassName)}
         >
           {children}
         </div>

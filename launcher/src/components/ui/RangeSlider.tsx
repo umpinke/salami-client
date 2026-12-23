@@ -2,11 +2,9 @@
 
 import type React from "react";
 import { useEffect, useRef, useState, useCallback } from "react";
-import { useThemeStore } from "../../store/useThemeStore";
 import { cn } from "../../lib/utils";
 import { Icon } from "@iconify/react";
 import { 
-  getBorderRadiusClass,
   getAccessibilityProps,
   type ComponentSize,
   type ComponentVariant 
@@ -49,7 +47,6 @@ export function RangeSlider({
   showValue = true,
   size = "md",
   className,
-  variant = "flat",
   icon,
   label,
   description,
@@ -57,7 +54,6 @@ export function RangeSlider({
   recommendedRange,
   unit,
 }: RangeSliderProps) {
-  const accentColor = useThemeStore((state) => state.accentColor);
   const [isHovered, setIsHovered] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
   const [localValue, setLocalValue] = useState(value);
@@ -68,7 +64,6 @@ export function RangeSlider({
   const inputRef = useRef<HTMLInputElement>(null);
   const lastChangeTimeRef = useRef(0);
   
-  const radiusClass = getBorderRadiusClass();
   const accessibilityProps = getAccessibilityProps({
     label,
     description,
@@ -80,24 +75,7 @@ export function RangeSlider({
     if (!isDragging) {
       setLocalValue(value);
     }
-  }, [value, isDragging]);  const sizeConfig = {
-    sm: {
-      track: "h-2",
-      thumb: "w-5 h-5",
-      text: "text-xs",
-    },
-    md: {
-      track: "h-3",
-      thumb: "w-6 h-6",
-      text: "text-base",
-    },
-    lg: {
-      track: "h-4",
-      thumb: "w-8 h-8",
-      text: "text-lg",
-    },
-  };
-
+  }, [value, isDragging]);
   const getPercentage = useCallback((val: number) => {
     return ((val - min) / (max - min)) * 100;
   }, [min, max]);
@@ -208,144 +186,46 @@ export function RangeSlider({
     };
   }, [isDragging, calculateValueFromMouseEvent, onChange, handleMouseUp]);
 
+  const recommended =
+    (recommendedValue !== undefined &&
+      (Array.isArray(recommendedValue) ? recommendedValue.includes(localValue) : localValue === recommendedValue)) ||
+    (recommendedRange !== undefined && localValue >= recommendedRange[0] && localValue <= recommendedRange[1]);
+
   return (
-    <div
-      ref={sliderRef}
-      className={cn(
-        "relative w-full",
-        disabled && "opacity-50 cursor-not-allowed",
-        className,
-      )}
-    >
-      {valueLabel && (
-        <div className="flex items-center gap-2 mb-2">
-          {icon && <span className="text-white">{icon}</span>}
-          <span
-            className={cn(
-              "text-white tracking-wide font-minecraft",
-              sizeConfig[size].text,
-            )}
-          >
-            {valueLabel}
-          </span>
+    <div ref={sliderRef} className={cn("look-range", className)} data-size={size} data-disabled={disabled || undefined}>
+      {(valueLabel || showValue) && (
+        <div className="look-range-value">
+          {valueLabel ? icon : null}
+          <span>{valueLabel ?? `${localValue}${unit ? `${unit === "%" ? "" : " "}${unit}` : ""}`}</span>
+          {recommended && <Icon icon="solar:star-bold" />}
         </div>
       )}
 
-      <div className="mb-2">
-        {showValue && (
-          <div className="flex justify-between mb-1">
-            {minLabel && (
-              <span
-                className={cn(
-                  "text-white/70 font-minecraft",
-                  sizeConfig[size].text,
-                )}
-              >
-                {minLabel}
-              </span>
-            )}
-            <div className="flex items-center gap-1">
-              <span
-                className={cn(
-                  "text-white font-minecraft",
-                  sizeConfig[size].text,
-                )}
-              >
-                {localValue}
-                {unit && (
-                  <span className="text-white/70 ml-1">{unit}</span>
-                )}
-              </span>
-              {/* Star at recommendedValue(s) */}
-              {(recommendedValue !== undefined &&
-                (
-                  Array.isArray(recommendedValue)
-                    ? recommendedValue.includes(localValue)
-                    : localValue === recommendedValue
-                )
-              ) ||
-                (recommendedRange &&
-                  localValue >= recommendedRange[0] &&
-                  localValue <= recommendedRange[1])
-              ? (
-                <Icon
-                  icon="solar:star-bold"
-                  className="w-3 h-3 text-yellow-400"
-                />
-              ) : null}
-            </div>
-            {maxLabel && (
-              <span
-                className={cn(
-                  "text-white/70 font-minecraft",
-                  sizeConfig[size].text,
-                )}
-              >
-                {maxLabel}
-              </span>
-            )}
-          </div>
-        )}
-
+      <div
+        className="look-range-area"
+        onMouseDown={handleMouseDown}
+        onMouseEnter={handleMouseEnter}
+        onMouseLeave={handleMouseLeave}
+      >
+        <div className="look-range-track" ref={trackRef}>
+          <div ref={progressRef} style={{ width: `${getPercentage(localValue)}%` }} />
+        </div>
         <div
-          className="relative pt-4 pb-4 cursor-pointer"
-          onMouseDown={handleMouseDown}
-          onMouseEnter={handleMouseEnter}
-          onMouseLeave={handleMouseLeave}
-        >          <div
-            className={cn(
-              "relative overflow-hidden transition-colors duration-200",
-              "border border-white/10",
-              "focus-within:ring-1 focus-within:ring-white/30",
-              radiusClass,
-              sizeConfig[size].track,
-            )}
-            style={{
-              backgroundColor: `${accentColor.value}15`,
-              borderColor: `${accentColor.value}40`,
-            }}
-            ref={trackRef}
-          >
-            <div
-              ref={progressRef}
-              className={cn("absolute h-full", radiusClass)}
-              style={{
-                width: `${getPercentage(localValue)}%`,
-                backgroundColor: `${accentColor.value}${isHovered ? "60" : "50"}`,
-              }}
-            />
-          </div>
+          ref={thumbRef}
+          className="look-range-thumb"
+          data-active={isHovered || isDragging || undefined}
+          style={{ left: `${getPercentage(localValue)}%` }}
+        />
+      </div>
 
-          <div
-            ref={thumbRef}
-            className={cn(
-              "absolute top-1/2 -translate-y-1/2 -translate-x-1/2 z-10 cursor-grab",
-              isDragging && "cursor-grabbing",
-              "border-2",
-              radiusClass,
-              sizeConfig[size].thumb,
-              "transition-colors duration-200",
-            )}
-            style={{
-              backgroundColor: `${accentColor.value}${isHovered || isDragging ? "90" : "80"}`,
-              borderColor: `${accentColor.value}`,
-              left: `${getPercentage(localValue)}%`,
-              transform: isDragging
-                ? "translate(-50%, -50%) scale(1.1)"
-                : "translate(-50%, -50%) scale(1)",
-            }}
-          >
-            <div
-              className={cn("absolute inset-0 bg-gradient-to-b from-white/20 to-transparent transition-opacity duration-200", radiusClass)}
-              style={{ opacity: isHovered || isDragging ? 1 : 0.5 }}
-            />
-
-            <div className="absolute inset-0 flex items-center justify-center opacity-70">
-              <div className="w-2/3 h-[2px] bg-white/50"></div>
-            </div>
-          </div>
+      {showValue && (minLabel || maxLabel) && (
+        <div className="look-range-ends">
+          <span>{minLabel}</span>
+          <span>{maxLabel}</span>
         </div>
-      </div>      <input
+      )}
+
+      <input
         ref={inputRef}
         type="range"
         min={min}
@@ -358,16 +238,11 @@ export function RangeSlider({
         aria-valuemin={min}
         aria-valuemax={max}
         aria-valuenow={localValue}
-        aria-valuetext={
-          valueLabel ? `${valueLabel}: ${localValue}` : `${localValue}`
-        }
+        aria-valuetext={valueLabel ? `${valueLabel}: ${localValue}` : `${localValue}`}
         {...accessibilityProps}
       />
       {description && (
-        <p 
-          id={accessibilityProps["aria-describedby"]}
-          className="text-sm text-gray-400 mt-1 font-minecraft"
-        >
+        <p id={accessibilityProps["aria-describedby"]} className="look-set-hint">
           {description}
         </p>
       )}

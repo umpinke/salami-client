@@ -5,7 +5,6 @@ import dev.salamiclient.SalamiClient;
 import dev.salamiclient.gui.skin.Skin;
 import dev.salamiclient.gui.skin.TextFit;
 import dev.salamiclient.modules.client.GuiScaleModule;
-import dev.salamiclient.render.GuiDraw;
 import dev.salamiclient.util.Chat;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
@@ -139,7 +138,7 @@ public final class ConfigsScreen extends Screen {
 
 		List<FormattedCharSequence> hint = font.split(Component.translatable("salami.configs.hint"), fw - 2 * PAD);
 		for (int i = 0; i < Math.min(2, hint.size()); i++) {
-			GuiDraw.text(g, font, hint.get(i), f[0] + PAD, SalamiWindow.contentTop(f) + i * 10, ink.dim(), false);
+			TextFit.line(g, font, hint.get(i), f[0] + PAD, SalamiWindow.contentTop(f) + i * 10, ink.dim(), false);
 		}
 
 		for (Action action : Action.values()) {
@@ -153,14 +152,14 @@ public final class ConfigsScreen extends Screen {
 			TextFit.draw(g, font, I18n.get(action.key), r[0] + 8, r[1] + 5, room, labelColor);
 			TextFit.draw(g, font, I18n.get(action.descKey), r[0] + 8, r[1] + 16, room, card.dim());
 			int arrowX = r[2] - 12 + (hovered ? 2 : 0);
-			GuiDraw.text(g, font, ">", arrowX, r[1] + 10, hovered ? labelColor : card.line(), false);
+			TextFit.line(g, font, ">", arrowX, r[1] + 10, hovered ? labelColor : card.dim(), false);
 		}
 
 		if (!status.getString().isEmpty()) {
 			List<FormattedCharSequence> lines = font.split(status, fw - 2 * PAD);
 			int y = f[3] - 8 - lines.size() * 10;
 			for (FormattedCharSequence line : lines) {
-				GuiDraw.text(g, font, line, (f[0] + f[2] - font.width(line)) / 2, y, statusError ? ink.warning() : ink.accent(), false);
+				TextFit.line(g, font, line, (f[0] + f[2] - TextFit.lineWidth(font, line)) / 2, y, statusError ? ink.warning() : ink.accent(), false);
 				y += 10;
 			}
 		}

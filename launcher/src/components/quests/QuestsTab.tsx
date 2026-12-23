@@ -13,7 +13,6 @@ import {
 } from "../../services/salami-quest-service";
 import { useMinecraftAuthStore } from "../../store/minecraft-auth-store";
 import { useQuestStore } from "../../store/quest-store";
-import { useThemeStore } from "../../store/useThemeStore";
 import { PairPhoneModal } from "../salami-app/PairPhoneModal";
 import { SalamiAppService, errorText } from "../salami-app/salami-app-service";
 import { Button } from "../ui/buttons/Button";
@@ -22,12 +21,10 @@ import { LoadingSpinner } from "../ui/LoadingSpinner";
 import { cosmeticName } from "../../services/salami-cosmetics-service";
 import { MiniSlice } from "../../themes/looks/anschnitt/MiniSlice";
 import { useBundleTexts } from "../cosmetics/shop-texts";
-import { SURFACE, kopfband } from "../ui/design-system";
 import "./i18n";
 
 const REFRESH_MS = 2 * 60_000;
 const PAIR_MODAL = "salami-quests-pair";
-const CARD = { backgroundColor: SURFACE.base, borderColor: SURFACE.line, borderRadius: "var(--border-radius)" };
 
 const needsPhone = (quest: Quest) => /shot|clip/.test(quest.id);
 
@@ -47,25 +44,19 @@ export function QuestsTab() {
     return () => window.clearInterval(timer);
   }, [accountId, load]);
 
-  if (!account) return <EmptyState icon="solar:user-cross-bold" message={t("salami.quests.sign_in")} />;
+  if (!account) return <EmptyState icon="solar:user-cross-linear" message={t("salami.quests.sign_in")} />;
   if (!board) {
-    if (!error) {
-      return (
-        <div className="flex h-full items-center justify-center">
-          <LoadingSpinner />
-        </div>
-      );
-    }
+    if (!error) return <LoadingSpinner className="h-full w-full" />;
     return (
       <EmptyState
-        icon="solar:cloud-cross-bold"
+        icon="solar:cloud-cross-linear"
         message={t("salami.quests.load_error")}
         description={error}
         action={<Button onClick={() => void load()}>{t("salami.quests.retry")}</Button>}
       />
     );
   }
-  if (!board.available) return <EmptyState icon="solar:cup-star-bold" message={t("salami.quests.unavailable")} />;
+  if (!board.available) return <EmptyState icon="solar:cup-star-linear" message={t("salami.quests.unavailable")} />;
   if (!board.enabled || !board.state) return <Intro syncOn={board.syncOn} />;
   return <Board state={board.state} paired={board.paired} />;
 }
@@ -73,7 +64,6 @@ export function QuestsTab() {
 /** Erster Besuch ohne Handy: erklären, was gesendet wird und wer es sieht – erst dann einschalten. */
 function Intro({ syncOn }: { syncOn: boolean }) {
   const { t } = useTranslation();
-  const accent = useThemeStore((s) => s.accentColor.value);
   const setBoard = useQuestStore((s) => s.setBoard);
   const [busy, setBusy] = useState(false);
 
@@ -89,31 +79,25 @@ function Intro({ syncOn }: { syncOn: boolean }) {
   };
 
   return (
-    <div className="custom-scrollbar flex h-full items-center justify-center overflow-y-auto px-8 py-6">
-      <div className="w-full max-w-xl overflow-hidden border" style={CARD}>
-        <div className="salami-fat-spots flex h-20 items-end px-7 pb-3" style={kopfband(accent)}>
-          <h1 className="font-minecraft text-4xl normal-case leading-none tracking-normal text-white">{t("salami.quests.intro.title")}</h1>
-        </div>
-        <div className="px-7 pb-7 pt-5">
-          <p className="text-sm leading-relaxed text-white/75">{t("salami.quests.intro.text")}</p>
-          <ul className="mt-5 space-y-2.5">
-            {["sent", "public", "off"].map((key) => (
-              <li key={key} className="flex items-start gap-2.5 text-xs leading-relaxed text-white/60">
-                <Icon icon="solar:shield-check-bold" className="mt-0.5 h-4 w-4 shrink-0" style={{ color: accent }} />
-                {t(`salami.quests.intro.${key}`)}
-              </li>
-            ))}
-          </ul>
-          <div className="mt-7">
-            {syncOn ? (
-              <Button variant="3d" disabled={busy} onClick={() => void enable()} icon={<Icon icon="solar:cup-star-bold" className="h-5 w-5" />}>
-                {t("salami.quests.intro.enable")}
-              </Button>
-            ) : (
-              <p className="text-sm text-amber-200">{t("salami.quests.intro.sync_off")}</p>
-            )}
-          </div>
-        </div>
+    <div className="schnitt-intro schnitt-intro--slice custom-scrollbar">
+      <MiniSlice seed="stufe" />
+      <div className="schnitt-intro-text">
+        <p>{t("salami.quests.intro.text")}</p>
+        <ul>
+          {["sent", "public", "off"].map((key) => (
+            <li key={key}>
+              <Icon icon="solar:shield-check-linear" aria-hidden="true" />
+              {t(`salami.quests.intro.${key}`)}
+            </li>
+          ))}
+        </ul>
+        {syncOn ? (
+          <button type="button" className="schnitt-pill schnitt-pill--lg" disabled={busy} onClick={() => void enable()}>
+            {t("salami.quests.intro.enable")}
+          </button>
+        ) : (
+          <p className="schnitt-intro-note">{t("salami.quests.intro.sync_off")}</p>
+        )}
       </div>
     </div>
   );

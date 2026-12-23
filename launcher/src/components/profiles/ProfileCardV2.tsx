@@ -6,9 +6,9 @@ import { useNavigate } from "react-router-dom";
 
 import type { Profile } from "../../types/profile";
 import { ProfileIconV2 } from "./ProfileIconV2";
+import { ProfileMenu, menuBelow } from "./ProfileMenu";
 import { toast } from "react-hot-toast";
-import { ProfileActionButtons, type ProfileActionButton } from "../ui/ProfileActionButtons";
-import { SettingsContextMenu, type ContextMenuItem } from "../ui/SettingsContextMenu";
+import type { ContextMenuItem } from "../ui/SettingsContextMenu";
 import { Icon } from "@iconify/react";
 import { useProfileSettingsStore } from "../../store/profile-settings-store";
 import { useProfileDuplicateStore } from "../../store/profile-duplicate-store";
@@ -25,9 +25,6 @@ import { parseMotdToHtml } from "../../utils/motd-utils";
 import { useTranslation } from "react-i18next";
 import { usePinnedProfilesStore } from "../../store/usePinnedProfilesStore";
 import { useResolvedLoaderVersion } from "../../hooks/useResolvedLoaderVersion";
-import { loaderIconSrc } from "../../lib/loader-icons";
-import { SURFACE, hexAlpha, kopfband, mixHex } from "../ui/design-system";
-import { DeliLabel } from "../../themes/salami/SalamiStage";
 
 // Custom JSX component for tooltip content
 function StandardVersionTooltipContent() {
@@ -51,77 +48,56 @@ function StandardVersionTooltipContent() {
 
 interface ProfileCardV2Props {
   profile: Profile;
-  onPlay?: (profile: Profile) => void;
-  onSettings?: (profile: Profile) => void;
+  /** band = groß im roten Band · grid = ruhige Zeile · list = dichte Zeile mit Loader-Version · compact = Kachel */
+  layoutMode?: "band" | "list" | "grid" | "compact";
+  /** Dieses Profil steht gerade im Band. */
+  selected?: boolean;
+  onSelect?: (profile: Profile) => void;
   onMods?: (profile: Profile) => void;
   onDelete?: (profileId: string, profileName: string) => void;
   onOpenFolder?: (profile: Profile) => void;
-  layoutMode?: "list" | "grid" | "compact";
-  variant?: "default" | "3d";
-  /** Speisekarte (Ansicht „grid“): diese Zeile ist aufgeklappt. */
-  selected?: boolean;
-  onSelect?: (profile: Profile) => void;
 }
 
+/** Ein Profil auf der Seite „Profile“. Aussehen: `schnitt-profil…` in themes/looks/anschnitt/profile.css. */
 export function ProfileCardV2({
   profile,
-  onPlay,
-  onSettings,
+  layoutMode = "grid",
+  selected = false,
+  onSelect,
   onMods,
   onDelete,
   onOpenFolder,
-  layoutMode = "list",
-  variant = "default",
-  selected = false,
-  onSelect,
 }: ProfileCardV2Props) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const [isHovered, setIsHovered] = useState(false);
-  const [modsButtonHovered, setModsButtonHovered] = useState(false);
-  const accentColor = useThemeStore((state) => state.accentColor);
   const { openContextMenuId, setOpenContextMenuId } = useThemeStore();
-  
-  // Settings context menu state
+
   const [isContextMenuOpen, setIsContextMenuOpen] = useState(false);
-  const contextMenuId = `profile-${profile.id}`;
+  const contextMenuId = `profile-${profile.id}${layoutMode === "band" ? "-band" : ""}`;
   const [contextMenuPosition, setContextMenuPosition] = useState({ x: 0, y: 0 });
   const settingsButtonRef = useRef<HTMLButtonElement>(null);
 
   const { isPinned, togglePin } = usePinnedProfilesStore();
   const pinned = isPinned(profile.id);
 
-  // Profile settings store
   const { openModal } = useProfileSettingsStore();
-  
-  // Profile duplicate store
   const { openModal: openDuplicateModal } = useProfileDuplicateStore();
-
-  // Global modal system
   const { showModal, hideModal } = useGlobalModal();
-
   const resolvedLoaderVersion = useResolvedLoaderVersion(profile);
 
-  // Get accounts from Minecraft Auth Store
+  // Konto, mit dem dieses Profil immer startet
   const accounts = useMinecraftAuthStore((state) => state.accounts);
-  
-  // Find preferred account if one is set
-  const preferredAccount = profile.preferred_account_id 
-    ? accounts.find(acc => acc.id === profile.preferred_account_id)
+  const preferredAccount = profile.preferred_account_id
+    ? accounts.find((acc) => acc.id === profile.preferred_account_id)
     : null;
-
-  // Load preferred account avatar
-  const preferredAccountAvatarUrl = usePlayerAvatar({
-    uuid: preferredAccount?.id,
-    overlay: true,
-  });
+  const preferredAccountAvatarUrl = usePlayerAvatar({ uuid: preferredAccount?.id, overlay: true });
 
   // Settings context menu items
   const contextMenuItems: ContextMenuItem[] = [
     {
       id: "edit",
       label: t('profiles.editProfile'),
-      icon: "solar:settings-bold",
+      icon: "solar:settings-linear",
       onClick: (profile) => {
         console.log("Edit Profile clicked for:", profile.name);
         openModal(profile);
@@ -130,7 +106,7 @@ export function ProfileCardV2({
     {
       id: "duplicate",
       label: t('profiles.duplicate'),
-      icon: "solar:copy-bold",
+      icon: "solar:copy-linear",
       onClick: (profile) => {
         console.log("Duplicate Profile clicked for:", profile.name);
         openDuplicateModal(profile);
@@ -139,7 +115,7 @@ export function ProfileCardV2({
     {
       id: "share",
       label: t('salami.shares.menu'),
-      icon: "solar:share-bold",
+      icon: "solar:share-linear",
       onClick: (profile) => {
         const id = `share-profile-${profile.id}`;
         showModal(id, <ShareProfileModal profile={profile} onClose={() => hideModal(id)} />);
@@ -148,7 +124,7 @@ export function ProfileCardV2({
     {
       id: "export",
       label: t('profiles.export'),
-      icon: "solar:download-bold",
+      icon: "solar:download-linear",
       onClick: (profile) => {
         showModal(`export-profile-${profile.id}`, (
           <ExportProfileModal
@@ -162,7 +138,7 @@ export function ProfileCardV2({
     {
       id: "open-folder",
       label: t('profiles.openFolder'),
-      icon: "solar:folder-bold",
+      icon: "solar:folder-linear",
       onClick: (profile) => {
         if (onOpenFolder) {
           onOpenFolder(profile);
@@ -175,7 +151,7 @@ export function ProfileCardV2({
     ...(profile.modpack_info?.source ? [{
       id: "switch_modpack",
       label: t('profiles.modpackVersions'),
-      icon: "solar:refresh-circle-bold",
+      icon: "solar:refresh-circle-linear",
       onClick: (profile) => {
         console.log("Switch modpack version for profile:", profile.name);
         if (profile.modpack_info?.source) {
@@ -207,7 +183,7 @@ export function ProfileCardV2({
     {
       id: "delete",
       label: t('profiles.delete'),
-      icon: "solar:trash-bin-trash-bold",
+      icon: "solar:trash-bin-trash-linear",
       destructive: true,
       separator: true, // Trennstrich vor Delete
       onClick: (profile) => {
@@ -221,19 +197,12 @@ export function ProfileCardV2({
     },
   ];
 
-  // Profile launch hook
   const { isLaunching, statusMessage, handleLaunch } = useProfileLaunch({
     profileId: profile.id,
-    onLaunchSuccess: () => {
-      console.log("Profile launched successfully:", profile.name);
-    },
     onLaunchError: (error) => {
       console.error("Profile launch error:", error);
     },
-    skipLastPlayedUpdate: variant === "3d", // Skip for featured profiles in 3D mode
   });
-
-
 
   // Close this menu if another context menu opens globally
   useEffect(() => {
@@ -241,77 +210,6 @@ export function ProfileCardV2({
       setIsContextMenuOpen(false);
     }
   }, [openContextMenuId, contextMenuId, isContextMenuOpen]);
-
-
-
-
-
-
-
-  // Get mod loader icon - reused from ProfileCard.tsx
-  const getModLoaderIcon = () => loaderIconSrc(profile.loader);
-
-  // Get 3D styling for variant (matching Button.tsx exactly)
-  const get3DStyling = () => {
-    if (variant !== "3d") return {};
-
-    const colors = {
-      main: accentColor.value,
-      light: accentColor.hoverValue || accentColor.value,
-      dark: accentColor.value,
-    };
-
-    const shadowDepth = "short";
-
-    const backgroundColor = isHovered ? `${colors.main}47` : `${colors.main}29`;
-    const borderColor = isHovered ? `${colors.main}80` : `${colors.main}47`;
-    const borderBottomColor = borderColor;
-
-    const part1Y = shadowDepth === "short" ? "4px" : "8px";
-    const part2Y = shadowDepth === "short" ? "6px" : "10px";
-    const part2Blur = shadowDepth === "short" ? "10px" : "15px";
-    const boxShadow = "none";
-
-    return {
-      backgroundColor,
-      border: "1px solid",
-      borderBottom: "1px solid",
-      borderColor,
-      borderBottomColor,
-      boxShadow,
-      transition: "all 0.2s ease",
-    };
-  };
-
-  // Get 3D styling for small buttons (settings/mods buttons)
-  const get3DButtonStyling = (isHovered: boolean = false) => {
-    if (variant !== "3d") return {};
-
-    const colors = {
-      main: accentColor.value,
-      light: accentColor.hoverValue || accentColor.value,
-      dark: accentColor.value,
-    };
-
-    const backgroundColor = isHovered ? "rgba(255, 255, 255, 0.11)" : "rgba(255, 255, 255, 0.08)";
-    const borderColor = "rgba(255, 255, 255, 0.09)";
-    const borderBottomColor = borderColor;
-
-    const boxShadow = "none";
-
-    return {
-      backgroundColor,
-      border: "1px solid",
-      borderBottom: "1px solid",
-      borderColor,
-      borderBottomColor,
-      boxShadow,
-      color: "#ffffff",
-      transform: isHovered ? "scale(1.05)" : "scale(1)",
-      filter: isHovered ? "brightness(1.1)" : "brightness(1)",
-      transition: "all 0.2s ease",
-    };
-  };
 
   // Format last played date
   const formatLastPlayed = (lastPlayed: string | null): string => {
@@ -337,830 +235,177 @@ export function ProfileCardV2({
     return t('profiles.card.yearsAgo', { count: diffInYears });
   };
 
-
-
-  // Action button configuration
-  const actionButtons: ProfileActionButton[] = [
-    {
-      id: "play",
-      label: isLaunching ? t('profiles.stop') : t('profiles.play'),
-      icon: isLaunching ? "solar:stop-bold" : "solar:play-bold",
-      variant: isLaunching ? "destructive" : "primary",
-      tooltip: isLaunching ? t('profiles.stopPlaying') : t('profiles.startPlaying'),
-      onClick: (profile, e) => {
-        if (onPlay) {
-          onPlay(profile);
-        } else {
-          handleLaunch();
-        }
-      },
-    },
-    {
-      id: "mods",
-      label: "MODS",
-      icon: "solar:box-bold",
-      variant: "secondary",
-      tooltip: t('profiles.manageMods'),
-      onClick: (profile, e) => {
-        if (onMods) {
-          onMods(profile);
-        } else {
-          toast.success(t('profiles.toast.managing_mods', { name: profile.name }));
-          console.log("Managing mods for profile:", profile.name);
-        }
-      },
-    },
-    {
-      id: "settings",
-      label: "SETTINGS",
-      icon: "solar:settings-bold",
-      variant: "icon-only",
-      tooltip: t('profiles.profileOptions'),
-             onClick: (profile, e) => {
-         e.preventDefault();
-         e.stopPropagation();
-         
-         // Close any other open context menus first
-         if (openContextMenuId && openContextMenuId !== contextMenuId) {
-           setOpenContextMenuId(null);
-         }
-         
-         // Simple toggle like CustomDropdown
-         const newState = !isContextMenuOpen;
-         setIsContextMenuOpen(newState);
-         setOpenContextMenuId(newState ? contextMenuId : null);
-         
-         // Calculate position when opening
-         if (!isContextMenuOpen) {
-           const buttonRect = e.currentTarget.getBoundingClientRect();
-           const cardRect = e.currentTarget.closest('.relative')?.getBoundingClientRect();
-           
-           if (cardRect) {
-             setContextMenuPosition({
-               x: buttonRect.right - cardRect.left - 200, // Position menu to the left of the button
-               y: buttonRect.bottom - cardRect.top + 4,   // Position below the button
-             });
-           }
-         }
-       },
-    },
-  ];
-
-  const openContextMenuAt = (x: number, y: number) => {
-    if (openContextMenuId && openContextMenuId !== contextMenuId) {
-      setOpenContextMenuId(null);
-    }
+  const openMenuAt = (position: { x: number; y: number }) => {
+    setContextMenuPosition(position);
     setIsContextMenuOpen(true);
     setOpenContextMenuId(contextMenuId);
-    setContextMenuPosition({ x, y });
   };
 
-  // Salami: Zeile der Speisekarte – der gewählte Name ist riesig und klappt Infos und Knöpfe auf
-  if (layoutMode === "grid" && variant === "default") {
-    const loaderLabel =
-      profile.loader === "vanilla"
-        ? "Vanilla"
-        : `${(profile.loader ?? "").charAt(0).toUpperCase()}${(profile.loader ?? "").slice(1)}`;
-    const openProfile = () => {
-      if (onMods) onMods(profile);
-      else navigate(`/profilesv2/${profile.id}`);
-    };
-    const tool = (label: string, icon: string, onClick: (event: React.MouseEvent<HTMLButtonElement>) => void, pressed?: boolean) => (
-      <button type="button" title={label} aria-label={label} aria-pressed={pressed} onClick={onClick}>
-        <Icon icon={icon} />
-      </button>
+  const closeMenu = () => {
+    setIsContextMenuOpen(false);
+    setOpenContextMenuId(null);
+  };
+
+  const openProfile = () => {
+    if (onMods) onMods(profile);
+    else navigate(`/profilesv2/${profile.id}`);
+  };
+
+  const band = layoutMode === "band";
+  const loaderLabel =
+    profile.loader === "vanilla"
+      ? "Vanilla"
+      : `${(profile.loader ?? "").charAt(0).toUpperCase()}${(profile.loader ?? "").slice(1)}`;
+  const loaderVersion =
+    profile.loader !== "vanilla"
+      ? (resolvedLoaderVersion?.version || profile.loader_version || "").replace(/\s*\(stable\)\s*$/i, "")
+      : "";
+  const lastPlayed = isLaunching ? statusMessage || t('profiles.card.starting') : formatLastPlayed(profile.last_played);
+  const playTitle = isLaunching ? t('profiles.stopPlaying') : t('profiles.startPlaying');
+  const nameNode = <span dangerouslySetInnerHTML={{ __html: parseMotdToHtml(profile.name) }} />;
+
+  const tool = (label: string, icon: string, onClick: () => void, pressed?: boolean) => (
+    <button type="button" title={label} aria-label={label} aria-pressed={pressed} onClick={onClick}>
+      <Icon icon={icon} />
+    </button>
+  );
+  const pinTool = tool(
+    pinned ? t('profiles.card.unpin') : t('profiles.card.pin'),
+    pinned ? "solar:pin-bold" : "solar:pin-linear",
+    () => togglePin(profile.id),
+    pinned,
+  );
+  const menuTool = (
+    <button
+      type="button"
+      ref={settingsButtonRef}
+      onClick={(e) => (isContextMenuOpen ? closeMenu() : openMenuAt(menuBelow(e.currentTarget)))}
+      title={t('profiles.profileOptions')}
+      aria-label={t('profiles.profileOptions')}
+      aria-haspopup="menu"
+      aria-expanded={isContextMenuOpen}
+      data-action="settings"
+    >
+      <Icon icon="solar:menu-dots-bold" />
+    </button>
+  );
+  const menu = (
+    <ProfileMenu
+      profile={profile}
+      isOpen={isContextMenuOpen}
+      position={contextMenuPosition}
+      items={contextMenuItems}
+      onClose={closeMenu}
+      triggerButtonRef={settingsButtonRef}
+    />
+  );
+  const account = preferredAccount && (
+    <Tooltip content={t('profiles.launchWith', { account: preferredAccount.username })}>
+      <span className="schnitt-profil-konto">
+        {preferredAccountAvatarUrl && <img src={preferredAccountAvatarUrl} alt="" />}
+        <span>{preferredAccount.username}</span>
+      </span>
+    </Tooltip>
+  );
+  const standardMark = (label?: string) =>
+    profile.is_standard_version && (
+      <Tooltip content={<StandardVersionTooltipContent />}>
+        <span className="schnitt-profil-marke">
+          <Icon icon="solar:star-linear" />
+          {label}
+        </span>
+      </Tooltip>
     );
+
+  if (band) {
+    const length = profile.name.length;
     return (
-      <div
-        data-selected={selected || undefined}
-        className="look-profile-card schnitt-menu-row group"
-        onClick={() => onSelect?.(profile)}
-        onDoubleClick={openProfile}
-        onContextMenu={(e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          const cardRect = e.currentTarget.getBoundingClientRect();
-          openContextMenuAt(e.clientX - cardRect.left, e.clientY - cardRect.top);
-        }}
-      >
-        <div className="schnitt-menu-line">
-          <h3 data-size={profile.name.length <= 8 ? "l" : profile.name.length <= 16 ? "m" : "s"}>
-            <button type="button" aria-expanded={selected} title={profile.name}>
-              <span dangerouslySetInnerHTML={{ __html: parseMotdToHtml(profile.name) }} />
-            </button>
-          </h3>
-          {!selected && (
-            <span className="schnitt-menu-side">
-              {pinned && <Icon icon="solar:pin-bold" />}
-              {isLaunching ? (statusMessage || t('profiles.card.starting')) : profile.game_version}
-            </span>
-          )}
-        </div>
-
-        {selected && (
-          <div className="schnitt-menu-open" onClick={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()}>
-            <p>
-              {t("schnitt.play.version", { version: profile.game_version, loader: loaderLabel })}
-              {profile.is_standard_version && (
-                <Tooltip content={<StandardVersionTooltipContent />}>
-                  <span className="schnitt-menu-mark">
-                    <Icon icon="solar:star-bold" />
-                    Salami
-                  </span>
-                </Tooltip>
-              )}
-            </p>
-            <p>
-              {isLaunching ? (statusMessage || t('profiles.card.starting')) : formatLastPlayed(profile.last_played)}
-              {preferredAccount && (
-                <span className="schnitt-menu-account">
-                  {preferredAccountAvatarUrl && (
-                    <img src={preferredAccountAvatarUrl} alt="" className="h-4 w-4 rounded-sm" style={{ imageRendering: "pixelated" }} />
-                  )}
-                  {preferredAccount.username}
-                </span>
-              )}
-            </p>
-            <div className="schnitt-menu-actions">
-              <button
-                type="button"
-                className="schnitt-pill schnitt-pill--lg"
-                onClick={() => (onPlay ? onPlay(profile) : handleLaunch())}
-                title={isLaunching ? t('profiles.stopPlaying') : t('profiles.startPlaying')}
-              >
-                {isLaunching && <Icon icon="solar:stop-bold" />}
-                {isLaunching ? t('profiles.stop') : t('profiles.play')}
-              </button>
-              <button type="button" className="schnitt-pill" onClick={openProfile}>
-                {t("schnitt.profiles.open")}
-              </button>
-              <span className="schnitt-tools">
-                {tool(pinned ? t('profiles.card.unpin') : t('profiles.card.pin'), pinned ? "solar:pin-bold" : "solar:pin-bold-duotone", () => togglePin(profile.id), pinned)}
-                {tool(t('profiles.editProfile'), "solar:settings-bold", () => openModal(profile))}
-                <button
-                  type="button"
-                  ref={settingsButtonRef}
-                  onClick={(e) => {
-                    if (isContextMenuOpen) {
-                      setIsContextMenuOpen(false);
-                      setOpenContextMenuId(null);
-                      return;
-                    }
-                    const buttonRect = e.currentTarget.getBoundingClientRect();
-                    const cardRect = e.currentTarget.closest(".group")?.getBoundingClientRect();
-                    if (cardRect) openContextMenuAt(buttonRect.right - cardRect.left - 200, buttonRect.bottom - cardRect.top + 4);
-                  }}
-                  title={t('profiles.profileOptions')}
-                  aria-label={t('profiles.profileOptions')}
-                >
-                  <Icon icon="solar:menu-dots-bold" />
-                </button>
-              </span>
-            </div>
-          </div>
-        )}
-
-        <SettingsContextMenu
-          profile={profile}
-          isOpen={isContextMenuOpen}
-          position={contextMenuPosition}
-          items={contextMenuItems}
-          onClose={() => {
-            setIsContextMenuOpen(false);
-            setOpenContextMenuId(null);
-          }}
-          triggerButtonRef={settingsButtonRef}
-        />
-      </div>
-    );
-  }
-
-  // Salami: Liste und Kompakt im Feinkost-Stil – Zeile/kleine Kachel wie die Profil-Kachel
-  // (Creme-Rahmen ums Profilbild, Etiketten, eigener Spielen-Knopf mit harter Unterkante)
-  if (variant === "default" && (layoutMode === "list" || layoutMode === "compact")) {
-    const isCompact = layoutMode === "compact";
-    const loaderLabel =
-      profile.loader === "vanilla"
-        ? "Vanilla"
-        : `${(profile.loader ?? "").charAt(0).toUpperCase()}${(profile.loader ?? "").slice(1)}`;
-    const loaderVersion =
-      profile.loader !== "vanilla"
-        ? (resolvedLoaderVersion?.version || profile.loader_version || "").replace(/\s*\(stable\)\s*$/i, "")
-        : "";
-    const smallButton = `flex flex-shrink-0 items-center justify-center text-white/60 transition-colors hover:bg-white/10 hover:text-white ${isCompact ? "h-7 w-7" : "h-8 w-8"}`;
-    return (
-      <div
-        data-layout={layoutMode}
-        className={`look-profile-card group relative flex cursor-pointer items-center border transition-all duration-200 ${isCompact ? "gap-3 p-2.5" : "gap-4 p-3"}`}
-        style={{
-          backgroundColor: isHovered ? SURFACE.hover : SURFACE.base,
-          borderColor: isHovered ? hexAlpha(accentColor.value, 0.55) : SURFACE.line,
-          borderRadius: "var(--border-radius)",
-          transform: isHovered ? "translateY(-2px)" : undefined,
-          boxShadow: isHovered ? `0 10px 24px -14px ${hexAlpha(accentColor.value, 0.6)}` : undefined,
-        }}
-        onMouseEnter={() => setIsHovered(true)}
-        onMouseLeave={() => setIsHovered(false)}
-        onClick={(e) => {
-          const target = e.target as Element;
-          if (target.closest("button")) return;
-          if (onMods) onMods(profile);
-          else navigate(`/profilesv2/${profile.id}`);
-        }}
-        onContextMenu={(e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          const cardRect = e.currentTarget.getBoundingClientRect();
-          openContextMenuAt(e.clientX - cardRect.left, e.clientY - cardRect.top);
-        }}
-      >
-        <div className="relative flex-shrink-0">
-          <div
-            className={`overflow-hidden ${isCompact ? "h-12 w-12 border-2" : "h-14 w-14 border-[3px]"}`}
-            style={{ borderColor: "#f3e3d3", backgroundColor: SURFACE.solid, borderRadius: "calc(var(--border-radius) * 0.8)" }}
-          >
-            <ProfileIconV2 profile={profile} size="md" className="h-full w-full" />
-          </div>
-          {profile.is_standard_version && (
-            <div className="absolute -right-1.5 -top-1.5 z-10">
-              <Tooltip content={<StandardVersionTooltipContent />}>
-                <div
-                  className="flex h-5 w-5 items-center justify-center text-[#2b1d1a]"
-                  style={{ background: "#f3e3d3", borderRadius: 999, boxShadow: "0 2px 0 rgba(0,0,0,0.35)" }}
-                >
-                  <Icon icon="solar:star-bold" className="h-3 w-3" />
-                </div>
-              </Tooltip>
-            </div>
-          )}
-        </div>
-
-        <div className="min-w-0 flex-1">
-          <div className="flex min-w-0 items-center gap-1.5">
-            <h3
-              className={`truncate font-minecraft normal-case leading-tight text-white ${isCompact ? "text-base" : "text-lg"}`}
-              title={profile.name}
-            >
-              <span dangerouslySetInnerHTML={{ __html: parseMotdToHtml(profile.name) }} />
-            </h3>
-            {isCompact && (pinned || isHovered) && (
-              <button
-                type="button"
-                onClick={(e) => { e.preventDefault(); e.stopPropagation(); togglePin(profile.id); }}
-                className={`flex-shrink-0 transition-colors ${pinned ? "text-white" : "text-white/40 hover:text-white"}`}
-                title={pinned ? t('profiles.card.unpin') : t('profiles.card.pin')}
-                data-action="pin"
-              >
-                <Icon icon={pinned ? "solar:pin-bold" : "solar:pin-bold-duotone"} className="h-3.5 w-3.5" />
-              </button>
-            )}
-          </div>
-          <div className="mt-1.5 flex min-w-0 items-center gap-1.5">
-            {isLaunching ? (
-              <span className="truncate text-xs text-white/55">{statusMessage || t('profiles.card.starting')}</span>
-            ) : (
-              <>
-                <DeliLabel size="sm">{profile.game_version}</DeliLabel>
-                {!isCompact && (
-                  <DeliLabel size="sm" tone="red">
-                    {loaderLabel}{loaderVersion ? ` ${loaderVersion}` : ""}
-                  </DeliLabel>
-                )}
-                <span className="min-w-0 truncate text-xs text-white/45">{formatLastPlayed(profile.last_played)}</span>
-              </>
-            )}
-          </div>
-        </div>
-
-        {!isCompact && preferredAccount && (
-          <Tooltip content={t('profiles.launchWith', { account: preferredAccount.username })}>
-            <span className="flex flex-shrink-0 items-center gap-1.5 text-sm text-white/55">
-              {preferredAccountAvatarUrl && (
-                <img src={preferredAccountAvatarUrl} alt="" className="h-5 w-5 rounded-sm" style={{ imageRendering: "pixelated" }} />
-              )}
-              <span className="max-w-[120px] truncate">{preferredAccount.username}</span>
-            </span>
-          </Tooltip>
-        )}
-
-        <div className={`flex flex-shrink-0 items-center gap-1 transition-opacity duration-150 ${isHovered || isContextMenuOpen || (!isCompact && pinned) ? "opacity-100" : "opacity-0"}`}>
-          {!isCompact && (
-            <button
-              type="button"
-              onClick={(e) => { e.preventDefault(); e.stopPropagation(); togglePin(profile.id); }}
-              className={`${smallButton} ${pinned ? "!text-white" : ""}`}
-              style={{ borderRadius: "calc(var(--border-radius) * 0.6)" }}
-              title={pinned ? t('profiles.card.unpin') : t('profiles.card.pin')}
-              data-action="pin"
-            >
-              <Icon icon={pinned ? "solar:pin-bold" : "solar:pin-bold-duotone"} className="h-4 w-4" />
-            </button>
-          )}
+      <div className="schnitt-profil-band">
+        <h2 data-size={length <= 5 ? "xl" : length <= 9 ? "l" : length <= 20 ? "m" : "s"} title={profile.name}>
+          {nameNode}
+        </h2>
+        <p aria-live="polite">
+          <span>{t("schnitt.play.version", { version: profile.game_version, loader: loaderLabel })}</span>
+          <span>{lastPlayed}</span>
+          {standardMark("Salami")}
+          {account}
+        </p>
+        <div className="schnitt-profil-aktionen">
           <button
             type="button"
-            ref={settingsButtonRef}
-            onClick={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              if (isContextMenuOpen) {
-                setIsContextMenuOpen(false);
-                setOpenContextMenuId(null);
-                return;
-              }
-              const buttonRect = e.currentTarget.getBoundingClientRect();
-              const cardRect = e.currentTarget.closest(".group")?.getBoundingClientRect();
-              if (cardRect) openContextMenuAt(buttonRect.right - cardRect.left - 200, buttonRect.bottom - cardRect.top + 4);
-            }}
-            className={smallButton}
-            style={{ borderRadius: "calc(var(--border-radius) * 0.6)" }}
-            title={t('profiles.profileOptions')}
-            data-action="settings"
+            className={`schnitt-pill schnitt-pill--lg ${isLaunching ? "schnitt-profil-stopp" : ""}`}
+            onClick={() => handleLaunch()}
+            title={playTitle}
           >
-            <Icon icon="solar:menu-dots-bold" className="h-4 w-4" />
+            {isLaunching && <Icon icon="solar:stop-bold" />}
+            {isLaunching ? t('profiles.stop') : t('profiles.play')}
           </button>
+          <button type="button" className="schnitt-pill" onClick={openProfile}>
+            {t("schnitt.profiles.open")}
+          </button>
+          <span className="schnitt-tools">
+            {pinTool}
+            {tool(t('profiles.editProfile'), "solar:settings-linear", () => openModal(profile))}
+            {menuTool}
+          </span>
         </div>
-
-        <button
-          type="button"
-          onClick={(e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            if (onPlay) onPlay(profile);
-            else handleLaunch();
-          }}
-          className={`flex flex-shrink-0 items-center justify-center gap-1.5 font-minecraft text-white transition-[filter,transform] hover:brightness-110 active:translate-y-px ${isCompact ? "h-9 w-9" : "h-10 px-4 text-base"}`}
-          style={{
-            backgroundColor: isLaunching ? "#7a2425" : accentColor.value,
-            borderRadius: "calc(var(--border-radius) * 0.8)",
-            boxShadow: `0 3px 0 ${mixHex(accentColor.value, "#000000", 0.45)}`,
-          }}
-          title={isLaunching ? t('profiles.stopPlaying') : t('profiles.startPlaying')}
-        >
-          <Icon icon={isLaunching ? "solar:stop-bold" : "solar:play-bold"} className="h-4 w-4" />
-          {!isCompact && (isLaunching ? t('profiles.stop') : t('profiles.play'))}
-        </button>
-
-        <SettingsContextMenu
-          profile={profile}
-          isOpen={isContextMenuOpen}
-          position={contextMenuPosition}
-          items={contextMenuItems}
-          onClose={() => {
-            setIsContextMenuOpen(false);
-            setOpenContextMenuId(null);
-          }}
-          triggerButtonRef={settingsButtonRef}
-        />
+        {menu}
       </div>
     );
   }
 
-    // Grid layout (more compact, similar to ProfileCard.tsx)
-  if (layoutMode === "grid" || layoutMode === "compact") {
-    const isCompact = layoutMode === "compact";
-    const iconSize = isCompact ? 16 : 20; // Smaller icons for compact mode
-    const padding = isCompact ? "p-3" : "p-4"; // Less padding for compact mode
-    const gap = isCompact ? "gap-2" : "gap-3"; // Smaller gaps for compact mode
-    
-    return (
-      <div
-        className={`relative flex flex-col ${gap} ${padding} rounded-lg ${variant === "3d" ? "backdrop-blur-md" : "bg-black/20 border border-white/10 hover:border-white/20"} transition-all duration-200 cursor-pointer`}
-        style={variant === "3d" ? get3DStyling() : {}}
-        onMouseEnter={() => setIsHovered(true)}
-        onMouseLeave={() => setIsHovered(false)}
-        onClick={(e) => {
-          // Don't trigger if clicking on action buttons or play overlay
-          const target = e.target as Element;
-          if (e.target === e.currentTarget || (!target.closest('button') && !target.closest('.play-overlay'))) {
-            if (variant === "3d") {
-              // In 3D mode, launch the profile when clicking the card
-              if (onPlay) {
-                onPlay(profile);
-              } else {
-                handleLaunch();
-              }
-            } else {
-              // Default behavior: manage mods
-              if (onMods) {
-                onMods(profile);
-              } else {
-                toast.success(t('profiles.toast.managing_mods', { name: profile.name }));
-                console.log("Managing mods for profile:", profile.name);
-              }
-            }
-          }
-        }}
-        onContextMenu={(e) => {
-          e.preventDefault();
-          e.stopPropagation();
-
-          if (openContextMenuId && openContextMenuId !== contextMenuId) {
-            setOpenContextMenuId(null);
-          }
-          setIsContextMenuOpen(true);
-          setOpenContextMenuId(contextMenuId);
-
-          const cardRect = e.currentTarget.getBoundingClientRect();
-          setContextMenuPosition({
-            x: e.clientX - cardRect.left,
-            y: e.clientY - cardRect.top,
-          });
-        }}
-      >
-        {/* Standard version badge */}
-        {profile.is_standard_version && (
-          <div className={`absolute ${isCompact ? 'top-2 left-2' : 'top-3 left-3'} z-20`}>
-            <Tooltip content={<StandardVersionTooltipContent />}>
-              <div className="flex items-center justify-center w-6 h-6 rounded-full ">
-                <Icon icon="solar:star-bold" className="w-4 h-4 text-yellow-400" />
-              </div>
-            </Tooltip>
-          </div>
-        )}
-
-        <div className={`absolute ${isCompact ? 'top-2 right-2' : 'top-3 right-3'} z-20 flex flex-col gap-1`}>
-          {variant === "default" && (
-            <button
-            ref={settingsButtonRef}
-                         onClick={(e) => {
-               e.preventDefault();
-               e.stopPropagation();
-
-               // Close any other open context menus first
-               if (openContextMenuId && openContextMenuId !== contextMenuId) {
-                 setOpenContextMenuId(null);
-               }
-
-               // Simple toggle like CustomDropdown
-               const newState = !isContextMenuOpen;
-               setIsContextMenuOpen(newState);
-               setOpenContextMenuId(newState ? contextMenuId : null);
-
-               // Calculate position when opening
-               if (!isContextMenuOpen) {
-                 const buttonRect = e.currentTarget.getBoundingClientRect();
-                 const cardRect = e.currentTarget.closest('.relative')?.getBoundingClientRect();
-
-                 if (cardRect) {
-                   setContextMenuPosition({
-                     x: buttonRect.right - cardRect.left - 200, // Position menu to the left of the button
-                     y: buttonRect.bottom - cardRect.top + 4,   // Position below the button
-                   });
-                 }
-               }
-             }}
-            className={`${isCompact ? 'w-6 h-6' : 'w-8 h-8'} flex items-center justify-center rounded transition-all duration-200 bg-black/30 hover:bg-black/50 text-white/70 hover:text-white border border-white/10 hover:border-white/20`}
-            title={t('profiles.profileOptions')}
-            data-action="settings"
-          >
-            <Icon icon="solar:settings-bold" className={isCompact ? 'w-3 h-3' : 'w-4 h-4'} />
-          </button>
-          )}
-
-          {/* Mods button */}
-          <button
-            onClick={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              if (onMods) {
-                onMods(profile);
-              } else {
-                // Navigate to specific profile detail view for mod management
-                navigate(`/profilesv2/${profile.id}`);
-              }
-            }}
-            className={`${variant === "3d" ? (isCompact ? 'w-auto px-2 h-6' : 'w-auto px-3 h-8') : (isCompact ? 'w-6 h-6' : 'w-8 h-8')} flex items-center justify-center gap-1 rounded transition-all duration-200 ${variant === "3d" ? "" : "bg-black/30 hover:bg-black/50 text-white/70 hover:text-white border border-white/10 hover:border-white/20"}`}
-            style={variant === "3d" ? get3DButtonStyling(modsButtonHovered) : {}}
-            onMouseEnter={() => setModsButtonHovered(true)}
-            onMouseLeave={() => setModsButtonHovered(false)}
-            title={t('profiles.manageMods')}
-          >
-            <Icon icon="solar:box-bold" className={isCompact ? 'w-3 h-3' : 'w-4 h-4'} />
-            {variant === "3d" && (
-              <span className={`font-minecraft ${isCompact ? 'text-xs' : 'text-sm'}`}>{t('profiles.content.mods')}</span>
-            )}
-          </button>
-        </div>
-
-        <div className={`flex items-center ${isCompact ? 'gap-3' : 'gap-4'} relative z-10 w-full`}>
-          <div className={`relative ${isCompact ? 'w-16 h-16' : 'w-20 h-20'} flex-shrink-0 rounded-lg flex items-center justify-center overflow-hidden border-2 transition-all duration-200`}
-            style={{
-              backgroundColor: isHovered ? `${accentColor.value}20` : 'transparent',
-              borderColor: isHovered ? `${accentColor.value}60` : 'transparent',
-            }}
-          >
-            <ProfileIconV2 profile={profile} size={isCompact ? "md" : "lg"} className="w-full h-full" />
-            
-            {/* Play button overlay - similar to ProfileCard.tsx */}
-            {(isLaunching || isHovered) && (
-              <div className="play-overlay absolute inset-0 flex items-center justify-center bg-black/50 backdrop-blur-sm transition-opacity duration-150 cursor-pointer rounded-lg">
-                <button
-                  onClick={() => handleLaunch()}
-                  className={`${isCompact ? 'w-8 h-8' : 'w-12 h-12'} flex items-center justify-center text-white hover:text-white/80 transition-colors`}
-                  disabled={false}
-                >
-                  {isLaunching ? (
-                    <Icon icon="solar:stop-bold" className={isCompact ? 'w-6 h-6' : 'w-8 h-8'} />
-                  ) : (
-                    <Icon icon="solar:play-bold" className={isCompact ? 'w-6 h-6' : 'w-8 h-8'} />
-                  )}
-                </button>
-              </div>
-            )}
-          </div>
-
-          <div className={`flex-grow min-w-0 mr-auto pr-2 ${isCompact ? 'max-w-[calc(100%-64px)]' : 'max-w-[calc(100%-80px)]'}`}>
-            <div className="flex items-center gap-2 mb-0.5">
-              <h3
-                className={`font-minecraft text-white ${isCompact ? 'text-base' : 'text-lg'} whitespace-nowrap overflow-hidden text-ellipsis normal-case`}
-                style={{ textShadow: '0 2px 4px rgba(0,0,0,0.7)' }}
-                title={profile.name}
-              >
-                <span dangerouslySetInnerHTML={{ __html: parseMotdToHtml(profile.name) }} />
-              </h3>
-              {(pinned || isHovered) && (
-                <button
-                  onClick={(e) => { e.preventDefault(); e.stopPropagation(); togglePin(profile.id); }}
-                  className={`flex-shrink-0 transition-all duration-200 ${pinned ? 'text-white' : 'text-white/40 hover:text-white'}`}
-                  title={pinned ? t('profiles.card.unpin') : t('profiles.card.pin')}
-                  data-action="pin"
-                >
-                  <Icon icon={pinned ? "solar:pin-bold" : "solar:pin-bold-duotone"} className="w-4 h-4" />
-                </button>
-              )}
-              {preferredAccount && (
-                <Tooltip content={t('profiles.launchWith', { account: preferredAccount.username })}>
-                  <div className="flex items-center gap-1.5 text-white/60">
-                    {preferredAccountAvatarUrl && (
-                      <img
-                        src={preferredAccountAvatarUrl}
-                        alt={preferredAccount.username}
-                        className={`${isCompact ? 'w-4 h-4' : 'w-5 h-5'} rounded-sm pixelated flex-shrink-0`}
-                        style={{ imageRendering: 'pixelated' }}
-                        onError={(e) => {
-                          e.currentTarget.style.display = 'none';
-                        }}
-                      />
-                    )}
-                    <span className={`truncate max-w-[100px] ${isCompact ? 'text-base' : 'text-lg'}`}>{preferredAccount.username}</span>
-                  </div>
-                </Tooltip>
-              )}
-            </div>
-            {isLaunching ? (
-              <div
-                className="text-white/60 text-xs font-minecraft opacity-70 whitespace-nowrap overflow-hidden text-ellipsis max-w-full"
-                style={{ textShadow: '0 1px 2px rgba(0,0,0,0.5)' }}
-              >
-                {statusMessage || t('profiles.card.starting')}
-              </div>
-            ) : (
-              isCompact ? (
-                 // Compact mode: Only MC version + last played
-                 <div className="flex items-center gap-1.5 text-xs font-minecraft" style={{ textShadow: '0 1px 2px rgba(0,0,0,0.5)' }}>
-                   {/* Minecraft Version */}
-                   <div className="text-white/70 flex items-center gap-0.5">
-                     <img
-                       src="/icons/minecraft.png"
-                       alt="Minecraft"
-                       className="w-2.5 h-2.5 object-contain"
-                     />
-                     <span>{profile.game_version}</span>
-                   </div>
-
-                   <div className="w-px h-2.5 bg-white/30"></div>
-
-                   {/* Last Played */}
-                   <div className="text-white/50">
-                     {formatLastPlayed(profile.last_played)}
-                   </div>
-                 </div>
-               ) : (
-                 // Grid mode: Full info display
-                 <div className="flex items-center gap-2 text-xs font-minecraft" style={{ textShadow: '0 1px 2px rgba(0,0,0,0.5)' }}>
-                   {/* Minecraft Version */}
-                   <div className="text-white/70 flex items-center gap-1">
-                     <img
-                       src="/icons/minecraft.png"
-                       alt="Minecraft"
-                       className="w-3 h-3 object-contain"
-                     />
-                     <span>{profile.game_version}</span>
-                   </div>
-                   
-                   <div className="w-px h-3 bg-white/30"></div>
-                   
-                   {/* Loader Version */}
-                   <div className="text-white/60 flex items-center gap-1">
-                     <img
-                       src={getModLoaderIcon()}
-                       alt={profile.loader || t('common.vanilla')}
-                       className="w-3 h-3 object-contain"
-                     />
-                     <span>
-                       {profile.loader === "vanilla" 
-                         ? "Vanilla" 
-                         : `${resolvedLoaderVersion?.version || profile.loader_version || t('common.unknown')}`
-                       }
-                     </span>
-                   </div>
-                   
-                   <div className="w-px h-3 bg-white/30"></div>
-                   
-                   {/* Last Played */}
-                   <div className="text-white/50">
-                     {formatLastPlayed(profile.last_played)}
-                   </div>
-                 </div>
-               )
-            )}
-          </div>
-        </div>
-
-        {/* Settings Context Menu */}
-                 <SettingsContextMenu
-           profile={profile}
-           isOpen={isContextMenuOpen}
-           position={contextMenuPosition}
-           items={contextMenuItems}
-           onClose={() => {
-             setIsContextMenuOpen(false);
-             setOpenContextMenuId(null);
-           }}
-           triggerButtonRef={settingsButtonRef}
-         />
-      </div>
-    );
-  }
-
-  // List layout (original layout)
   return (
     <div
-      className={`relative flex items-center gap-4 p-3 rounded-lg ${variant === "3d" ? "backdrop-blur-md" : "bg-black/20 border border-white/10 hover:border-white/20"} transition-all duration-200 cursor-pointer`}
-      style={variant === "3d" ? get3DStyling() : {}}
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
+      data-layout={layoutMode}
+      data-selected={selected || undefined}
+      data-menu={isContextMenuOpen || undefined}
+      className={`schnitt-profil ${layoutMode === "compact" ? "schnitt-karte" : "schnitt-row"}`}
       onClick={(e) => {
-        // Don't trigger if clicking on action buttons
-        const target = e.target as Element;
-        if (e.target === e.currentTarget || !target.closest('button')) {
-          if (variant === "3d") {
-            // In 3D mode, launch the profile when clicking the card
-            if (onPlay) {
-              onPlay(profile);
-            } else {
-              handleLaunch();
-            }
-          } else {
-            // Default behavior: manage mods
-            if (onMods) {
-              onMods(profile);
-            } else {
-              toast.success(t('profiles.toast.managing_mods', { name: profile.name }));
-              console.log("Managing mods for profile:", profile.name);
-            }
-          }
-        }
+        if (!(e.target as Element).closest(".schnitt-profil-tools")) onSelect?.(profile);
+      }}
+      onDoubleClick={(e) => {
+        if (!(e.target as Element).closest(".schnitt-profil-tools")) openProfile();
       }}
       onContextMenu={(e) => {
         e.preventDefault();
         e.stopPropagation();
-
-        if (openContextMenuId && openContextMenuId !== contextMenuId) {
-          setOpenContextMenuId(null);
-        }
-        setIsContextMenuOpen(true);
-        setOpenContextMenuId(contextMenuId);
-
-        const cardRect = e.currentTarget.getBoundingClientRect();
-        setContextMenuPosition({
-          x: e.clientX - cardRect.left,
-          y: e.clientY - cardRect.top,
-        });
+        openMenuAt({ x: e.clientX, y: e.clientY });
       }}
     >
-      {/* Profile Icon */}
-      <div className="relative">
-        <ProfileIconV2 profile={profile} size="md" />
-        {profile.is_standard_version && (
-          <div className="absolute -top-1 -right-1 z-10">
-            <Tooltip content={<StandardVersionTooltipContent />}>
-              <div className="flex items-center justify-center w-6 h-6 rounded-full ">
-                <Icon icon="solar:star-bold" className="w-4 h-4 text-yellow-400" />
-              </div>
-            </Tooltip>
-          </div>
-        )}
+      <ProfileIconV2 profile={profile} size="sm" className="schnitt-profil-bild" />
+      <div className="schnitt-profil-name">
+        <h3>
+          <button type="button" aria-pressed={selected} title={profile.name}>
+            {nameNode}
+          </button>
+        </h3>
+        {standardMark()}
+        {account}
       </div>
-
-      {/* Profile Info */}
-      <div className="flex-1 min-w-0">
-        <div className="flex items-center gap-2 mb-1">
-          <h3
-            className="text-white font-minecraft text-sm whitespace-nowrap overflow-hidden text-ellipsis normal-case"
-            style={{ textShadow: '0 2px 4px rgba(0,0,0,0.7)' }}
-            title={profile.name}
-          >
-            <span dangerouslySetInnerHTML={{ __html: parseMotdToHtml(profile.name) }} />
-          </h3>
-          {(pinned || isHovered) && (
-            <button
-              onClick={(e) => { e.preventDefault(); e.stopPropagation(); togglePin(profile.id); }}
-              className={`flex-shrink-0 transition-all duration-200 ${pinned ? 'text-white' : 'text-white/40 hover:text-white'}`}
-              title={pinned ? t('profiles.card.unpin') : t('profiles.card.pin')}
-              data-action="pin"
-            >
-              <Icon icon={pinned ? "solar:pin-bold" : "solar:pin-bold-duotone"} className="w-4 h-4" />
-            </button>
-          )}
-          {preferredAccount && (
-            <Tooltip content={t('profiles.launchWith', { account: preferredAccount.username })}>
-              <div className="flex items-center gap-1.5 text-white/60">
-                {preferredAccountAvatarUrl && (
-                  <img
-                    src={preferredAccountAvatarUrl}
-                    alt={preferredAccount.username}
-                    className="w-5 h-5 rounded-sm pixelated flex-shrink-0"
-                    style={{ imageRendering: 'pixelated' }}
-                    onError={(e) => {
-                      e.currentTarget.style.display = 'none';
-                    }}
-                  />
-                )}
-                <span className="truncate max-w-[100px] text-lg">{preferredAccount.username}</span>
-              </div>
-            </Tooltip>
-          )}
-        </div>
-        
-        {isLaunching ? (
-          <div
-            className="text-white/60 text-xs font-minecraft opacity-70 whitespace-nowrap overflow-hidden text-ellipsis max-w-full"
-            style={{ textShadow: '0 1px 2px rgba(0,0,0,0.5)' }}
-          >
-            {statusMessage || t('profiles.card.starting')}
-          </div>
-        ) : (
-          <div className="flex items-center gap-2 text-xs font-minecraft" style={{ textShadow: '0 1px 2px rgba(0,0,0,0.5)' }}>
-          {/* Minecraft Version */}
-          <div className="text-white/70 flex items-center gap-1">
-            <img
-              src="/icons/minecraft.png"
-              alt="Minecraft"
-              className="w-3 h-3 object-contain"
-            />
-            <span>{profile.game_version}</span>
-          </div>
-          
-          <div className="w-px h-3 bg-white/30"></div>
-          
-          {/* Loader Version */}
-          <div className="text-white/60 flex items-center gap-1">
-            <img
-              src={getModLoaderIcon()}
-              alt={profile.loader || t('common.vanilla')}
-              className="w-3 h-3 object-contain"
-            />
-            <span>
-              {profile.loader === "vanilla"
-                ? t('common.vanilla')
-                : `${resolvedLoaderVersion?.version || profile.loader_version || t('common.unknown')}`
-              }
-            </span>
-          </div>
-          
-          <div className="w-px h-3 bg-white/30"></div>
-          
-          {/* Last Played */}
-          <div className="text-white/50">
-            {formatLastPlayed(profile.last_played)}
-          </div>
-        </div>
-        )}
+      <span className="schnitt-profil-version">
+        {profile.game_version}
+        <span>
+          {loaderLabel}
+          {layoutMode === "list" && loaderVersion ? ` ${loaderVersion}` : ""}
+        </span>
+      </span>
+      <span className="schnitt-profil-zeit" title={lastPlayed}>{lastPlayed}</span>
+      <div className="schnitt-tools schnitt-profil-tools">
+        {pinTool}
+        {tool(t("schnitt.profiles.open"), "solar:box-linear", openProfile)}
+        {menuTool}
+        <button
+          type="button"
+          className="schnitt-profil-start"
+          data-running={isLaunching || undefined}
+          title={playTitle}
+          aria-label={`${isLaunching ? t('profiles.stop') : t('profiles.play')}: ${profile.name}`}
+          onClick={() => handleLaunch()}
+        >
+          <Icon icon={isLaunching ? "solar:stop-bold" : "solar:play-linear"} />
+        </button>
       </div>
-
-      {/* Action Buttons */}
-      <ProfileActionButtons
-        profile={profile}
-        actions={actionButtons}
-        useFlexSpacer={true}
-        flexSpacerAfterIndex={1}
-      />
-
-             {/* Settings Context Menu */}
-       <SettingsContextMenu
-         profile={profile}
-         isOpen={isContextMenuOpen}
-         position={contextMenuPosition}
-         items={contextMenuItems}
-         onClose={() => {
-           setIsContextMenuOpen(false);
-           setOpenContextMenuId(null);
-         }}
-         triggerButtonRef={undefined} // List layout doesn't have direct button ref
-       />
-
-
+      {menu}
     </div>
   );
 }

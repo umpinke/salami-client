@@ -4,10 +4,8 @@ import type React from "react";
 import { forwardRef } from "react";
 import { Icon } from "@iconify/react";
 import { cn } from "../../../lib/utils";
-import { DeliLabel } from "../../../themes/salami/SalamiStage";
-import { hexAlpha, KANTE_SOFT, mixHex, SURFACE } from "../../ui/design-system";
 
-/** Kleine Bausteine für Mod-Browser, Mod-Detailseite und Warenkorb: Knöpfe, Abschnittsköpfe, Kartenflächen. */
+/** Kleine Bausteine für Mod-Browser, Mod-Detailseite und Warenkorb. Aussehen: themes/looks/anschnitt/mods.css */
 
 export type KanteTone = "primary" | "secondary" | "danger" | "ghost" | "done";
 
@@ -35,7 +33,7 @@ export const KanteButton = forwardRef<HTMLButtonElement, KanteButtonProps>(
       type={type ?? "button"}
       className={cn(
         "look-btn",
-        `look-btn--${tone === "done" ? "secondary" : tone}`,
+        `look-btn--${tone}`,
         active && "look-btn--active",
         iconOnly ? `look-btn--icon ${SIZE[size].square}` : SIZE[size].text,
         className,
@@ -62,72 +60,59 @@ export function SectionHeading({
   size?: "sm" | "md";
 }) {
   return (
-    <div className={cn("flex items-center justify-between gap-3", className)}>
-      <h3
-        className={cn(
-          "flex min-w-0 items-center gap-2.5 font-minecraft normal-case tracking-normal text-white",
-          size === "sm" ? "text-sm text-white/85" : "text-lg",
-        )}
-      >
-        <span className="truncate">{children}</span>
-      </h3>
+    <div className={cn("look-mod-heading", className)} data-size={size}>
+      <h3>{children}</h3>
       {right}
     </div>
   );
 }
 
-/** Kartenfläche (SURFACE + Haarlinie); mit `hovered` 2px angehoben, Akzentrand und weicher Schein. */
-export function cardSurface(accentHex: string, hovered = false, lift = true): React.CSSProperties {
-  return {
-    backgroundColor: hovered ? SURFACE.hover : SURFACE.base,
-    border: `1px solid ${hovered ? hexAlpha(accentHex, 0.55) : SURFACE.line}`,
-    borderRadius: "var(--border-radius)",
-    transform: hovered && lift ? "translateY(-2px)" : undefined,
-    boxShadow: hovered ? `0 10px 24px -12px ${hexAlpha(accentHex, 0.6)}` : KANTE_SOFT,
-  };
+/** Bild eines Projekts oder Profils; ohne Bild steht der Anfangsbuchstabe (oder `fallback`) auf der Fläche. */
+export function ModImage({
+  src,
+  title,
+  fallback,
+  className,
+}: {
+  src?: string | null;
+  title?: string;
+  fallback?: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <span className={cn("look-mod-img", className)}>
+      {src ? (
+        <img src={src} alt="" loading="lazy" />
+      ) : (
+        (fallback ?? (String(title ?? "?").trim().charAt(0).toUpperCase() || "?"))
+      )}
+    </span>
+  );
 }
 
-/** Schlichte Kartenfläche ohne Hover (Abschnitte, Filterleisten). */
-export const PLAIN_CARD: React.CSSProperties = {
-  backgroundColor: SURFACE.base,
-  border: `1px solid ${SURFACE.line}`,
-  borderRadius: "var(--border-radius)",
-};
-
-/** Gewählter Filter als Theken-Etikett mit Schließen-Kreuz; ein Klick entfernt ihn. */
+/** Gewählter Filter als kleine Pille mit Kreuz; ein Klick entfernt ihn. */
 export function RemovableLabel({
   children,
-  tone = "fat",
   onRemove,
   removeLabel,
 }: {
   children: React.ReactNode;
-  tone?: "fat" | "red";
   onRemove: () => void;
   removeLabel?: string;
 }) {
   return (
-    <button
-      type="button"
-      onClick={onRemove}
-      aria-label={removeLabel}
-      className="flex-shrink-0 transition-[filter,transform] duration-150 hover:brightness-105 active:translate-y-px motion-reduce:transition-none"
-    >
-      <DeliLabel size="sm" tone={tone}>
-        {children}
-        <Icon icon="solar:close-circle-bold" className="h-3.5 w-3.5 opacity-70" />
-      </DeliLabel>
+    <button type="button" onClick={onRemove} aria-label={removeLabel} className="look-label look-filter-chip inline-flex items-center">
+      {children}
+      <Icon icon="lucide:x" className="h-3.5 w-3.5" />
     </button>
   );
 }
 
-/** Ruhiges Kennzeichen (z. B. „Release“) – neutraler als ein Etikett. */
-export function QuietTag({ children, className }: { children: React.ReactNode; className?: string }) {
+/** Eigenschaft in einer Zeile (Loader, Kategorie, Version, „Installiert“): schlichter Text, optional mit Symbol. */
+export function Fact({ children, icon, tone, title }: { children: React.ReactNode; icon?: string; tone?: "ok"; title?: string }) {
   return (
-    <span
-      className={cn("look-tag inline-flex items-center gap-1 px-1.5 py-0.5 font-minecraft text-xs leading-none text-white/70", className)}
-      style={{ backgroundColor: SURFACE.raised, borderRadius: 4 }}
-    >
+    <span className="look-fact" data-tone={tone} title={title}>
+      {icon && <Icon icon={icon} />}
       {children}
     </span>
   );
@@ -162,5 +147,17 @@ export function projectTypeKey(type: string | null | undefined): string | null {
   }
 }
 
-/** Dunkle Fläche hinter Bildern/Symbolen (warm statt grau). */
-export const ICON_WELL = mixHex("#2b1d1a", "#000000", 0.25);
+const compactFormatters = new Map<string, Intl.NumberFormat>();
+/** 286345789 → „286,3 Mio.“ – kurz genug für die Kennzahlenzeile. */
+export function compactNumber(value: number, language: string): string {
+  let formatter = compactFormatters.get(language);
+  if (!formatter) {
+    try {
+      formatter = new Intl.NumberFormat(language, { notation: "compact", maximumFractionDigits: 1 });
+    } catch {
+      formatter = new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 });
+    }
+    compactFormatters.set(language, formatter);
+  }
+  return formatter.format(value);
+}

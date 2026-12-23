@@ -1,3 +1,4 @@
+import { SettingsNote } from "../../ui/settings/SettingsNote";
 import { useState, useEffect } from "react";
 import { Icon } from "@iconify/react";
 import type { Profile, SymlinkInfo } from "../../../types/profile";
@@ -213,10 +214,10 @@ export function SymlinkSettingsTab({
   if (isProfileRunning) {
     return (
       <div className="flex flex-col items-center justify-center h-full text-center space-y-4">
-        <Icon icon="solar:lock-bold" className="w-16 h-16 text-white/40" />
+        <Icon icon="solar:lock-linear" className="w-16 h-16 text-white/40" />
         <div>
-          <h3 className="text-lg font-smallcaps text-white mb-2">{t('symlinks.profile_running')}</h3>
-          <p className="text-xs text-white/70 font-minecraft tracking-wide select-none">
+          <h3 className="look-set-title">{t('symlinks.profile_running')}</h3>
+          <p className="look-set-hint">
             {t('symlinks.stop_profile_to_manage')}
           </p>
         </div>
@@ -227,89 +228,47 @@ export function SymlinkSettingsTab({
   return (
     <>
       {confirmDialog}
-      <div className="space-y-6 overflow-x-hidden" style={{ width: '100%', maxWidth: '100%', boxSizing: 'border-box' }}>
+      <div className="space-y-6" style={{ width: '100%', maxWidth: '100%', boxSizing: 'border-box' }}>
       <div style={{ width: '100%', maxWidth: '100%', boxSizing: 'border-box' }}>
-        <h3 className="text-lg font-smallcaps text-white mb-2">{t('symlinks.title')}</h3>
-        <p className="text-xs text-white/70 font-minecraft tracking-wide select-none">
+        <h3 className="look-set-title">{t('symlinks.title')}</h3>
+        <p className="look-set-hint">
           {t('symlinks.description')}
         </p>
       </div>
 
       {/* Existing Symlinks */}
-      <div className="overflow-x-hidden" style={{ width: '100%', maxWidth: '100%', boxSizing: 'border-box' }}>
-        <h4 className="text-lg font-smallcaps text-white mb-3">{t('symlinks.active_symlinks')}</h4>
-        <div className="space-y-2 overflow-x-hidden" style={{ width: '100%', maxWidth: '100%', boxSizing: 'border-box' }}>
+      <div style={{ width: '100%', maxWidth: '100%', boxSizing: 'border-box' }}>
+        <h4 className="look-set-title">{t('symlinks.active_symlinks')}</h4>
+        <div style={{ width: '100%', maxWidth: '100%', boxSizing: 'border-box' }}>
           {loading ? (
             <p className="text-white/50 text-sm font-minecraft">{t('symlinks.loading')}</p>
           ) : symlinks.length === 0 ? (
             <p className="text-white/50 text-sm font-minecraft">{t('symlinks.no_symlinks')}</p>
           ) : (
             symlinks.map((symlink) => (
-              <div
-                key={symlink.link_path}
-                className="flex items-start justify-between gap-3 p-4 bg-white/5 rounded border border-white/10 hover:bg-white/[0.07] transition-colors overflow-hidden"
-                style={{ 
-                  width: '100%',
-                  maxWidth: '100%',
-                  boxSizing: 'border-box',
-                  minWidth: 0
-                }}
-              >
-                <div className="flex-1 min-w-0 overflow-hidden" style={{ boxSizing: 'border-box' }}>
-                  <div className="flex items-center gap-2 mb-2 min-w-0 overflow-hidden">
-                    <Icon 
-                      icon={symlink.is_directory ? "solar:folder-bold" : "solar:file-bold"} 
-                      className="w-5 h-5 text-accent flex-shrink-0" 
-                    />
-                    <span 
-                      className="text-white text-base font-medium truncate font-minecraft min-w-0 flex-1"
-                      style={{ 
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis',
-                        whiteSpace: 'nowrap',
-                        maxWidth: '100%'
-                      }}
-                      title={symlink.link_path}
-                    >
-                      {symlink.link_path}
-                    </span>
-                    <span className="text-xs text-white/40 font-minecraft flex-shrink-0 whitespace-nowrap">
-                      ({symlink.link_type})
-                    </span>
-                  </div>
-                  <div className="flex items-start gap-2 ml-7 min-w-0 overflow-hidden">
-                    <Icon icon="solar:arrow-right-bold" className="w-3 h-3 text-white/40 mt-0.5 flex-shrink-0" />
-                    <div className="min-w-0 flex-1 overflow-hidden" style={{ maxWidth: '100%' }}>
-                      <span 
-                        className="text-white/60 text-xs font-mono block"
-                        style={{ 
-                          display: 'block',
-                          overflow: 'hidden',
-                          textOverflow: 'ellipsis',
-                          whiteSpace: 'nowrap',
-                          maxWidth: '100%'
-                        }}
-                        title={symlink.target_path}
-                      >
-                        {symlink.target_path}
-                      </span>
-                    </div>
-                  </div>
+              <div key={symlink.link_path} className="schnitt-row look-set-file" data-kind="link">
+                <Icon icon={symlink.is_directory ? "solar:folder-linear" : "solar:file-linear"} />
+                <div className="look-set-file-name">
+                  <span title={symlink.link_path}>
+                    {symlink.link_path} <small>({symlink.link_type})</small>
+                  </span>
+                  <small title={symlink.target_path}>→ {symlink.target_path}</small>
                 </div>
-                <div className="flex items-center gap-2 flex-shrink-0">
+                <div className="flex items-center gap-1 flex-shrink-0">
                   <IconButton
-                    variant="secondary"
+                    variant="ghost"
                     size="sm"
                     onClick={() => openInternalPath(symlink.link_path)}
-                    icon={<Icon icon="solar:folder-bold" className="w-3.5 h-3.5" />}
+                    icon={<Icon icon="solar:folder-linear" className="w-4 h-4" />}
                     title={t('symlink.open_in_profile')}
                     aria-label={t('symlink.open_in_profile')}
                   />
                   <IconButton
-                    variant="destructive"
+                    variant="ghost"
                     size="sm"
+                    className="look-set-remove"
                     onClick={() => removeSymlink(symlink.link_path)}
-                    icon={<Icon icon="solar:trash-bin-minimalistic-bold" className="w-3.5 h-3.5" />}
+                    icon={<Icon icon="solar:trash-bin-minimalistic-linear" className="w-4 h-4" />}
                     title={t('symlink.remove_symlink')}
                     aria-label={t('symlink.remove_symlink')}
                   />
@@ -322,17 +281,15 @@ export function SymlinkSettingsTab({
 
       {/* Add New Symlink */}
       <div>
-        <h4 className="text-lg font-smallcaps text-white mb-3">{t('symlink.add_new')}</h4>
+        <h4 className="look-set-title">{t('symlink.add_new')}</h4>
         <div className="space-y-4">
-          <div className="grid grid-cols-2 gap-3">
+          <div className="flex flex-wrap gap-3">
             <Button
               onClick={openFolderPickerAndConfigure}
               variant="default"
-              size="lg"
-              className="w-full"
             >
               <span className="flex items-center gap-2">
-                <Icon icon="solar:folder-bold" className="w-5 h-5" />
+                <Icon icon="solar:folder-linear" className="w-5 h-5" />
                 <span>{t('symlinks.link_folder')}</span>
               </span>
             </Button>
@@ -340,32 +297,22 @@ export function SymlinkSettingsTab({
             <Button
               onClick={openFilePickerAndConfigure}
               variant="default"
-              size="lg"
-              className="w-full"
             >
               <span className="flex items-center gap-2">
-                <Icon icon="solar:file-bold" className="w-5 h-5" />
+                <Icon icon="solar:file-linear" className="w-5 h-5" />
                 <span>{t('symlinks.link_file')}</span>
               </span>
             </Button>
           </div>
 
-          <div className="p-4 bg-white/5 rounded border border-white/10">
-            <div className="flex items-start gap-3">
-              <Icon icon="solar:info-circle-bold" className="w-5 h-5 text-accent flex-shrink-0 mt-0.5" />
-              <div className="text-xs text-white/70 font-minecraft tracking-wide select-none space-y-2">
-                <p className="text-white">{t('symlinks.how_it_works')}</p>
-                <ol className="list-decimal list-inside space-y-1 text-white/60">
-                  <li>{t('symlinks.step_1')}</li>
-                  <li>{t('symlinks.step_2')}</li>
-                  <li>{t('symlinks.step_3')}</li>
-                </ol>
-                <p className="text-white/50 text-xs mt-2">
-                  {t('symlinks.perfect_for')}
-                </p>
-              </div>
-            </div>
-          </div>
+          <SettingsNote title={t('symlinks.how_it_works')}>
+            <ol>
+              <li>{t('symlinks.step_1')}</li>
+              <li>{t('symlinks.step_2')}</li>
+              <li>{t('symlinks.step_3')}</li>
+            </ol>
+            <p>{t('symlinks.perfect_for')}</p>
+          </SettingsNote>
         </div>
       </div>
     </div>

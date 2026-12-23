@@ -9,7 +9,6 @@ import { StatusMessage } from "../ui/StatusMessage";
 import { useThemeStore } from "../../store/useThemeStore";
 import { exportVertical, type ExportedClip, type ExportProgress } from "../../services/clip-service";
 import { parseErrorMessage } from "../../utils/error-utils";
-import { cn } from "../../lib/utils";
 
 const RATIO = 9 / 16;
 
@@ -87,26 +86,20 @@ export function VerticalExport({ src, path, onClose, onDone, t }: Props) {
       <div className="min-w-0 flex-1">
         {running ? (
           <div className="flex flex-col gap-1.5">
-            <div className="h-1.5 overflow-hidden rounded-full bg-black/40 border border-white/10">
-              <div
-                className={cn(
-                  "h-full rounded-full transition-[width] duration-200",
-                  percent === null && "w-1/3 animate-pulse",
-                )}
-                style={{
-                  backgroundColor: accentColor.value,
-                  width: percent === null ? undefined : `${Math.max(2, percent)}%`,
-                }}
+            <div className="schnitt-bar">
+              <span
+                className={percent === null ? "animate-pulse" : undefined}
+                style={{ width: percent === null ? "33%" : `${Math.max(2, percent)}%` }}
               />
             </div>
-            <p className="font-minecraft text-xs text-white/60">
+            <p className="look-set-hint">
               {percent === null
                 ? t("clips.vertical.starting")
                 : t("clips.vertical.progress", { percent })}
             </p>
           </div>
         ) : (
-          <p className="font-minecraft text-xs text-white/60">
+          <p className="look-set-hint">
             {kept
               ? t("clips.vertical.result", { width: kept.width, height: kept.height })
               : t("clips.vertical.measuring")}
@@ -116,9 +109,9 @@ export function VerticalExport({ src, path, onClose, onDone, t }: Props) {
 
       {!running && (
         <Button
-          variant="default"
+          variant="3d"
           size="sm"
-          icon={<Icon icon="solar:smartphone-bold" className="w-4 h-4" />}
+          icon={<Icon icon="solar:smartphone-linear" className="w-4 h-4" />}
           onClick={() => void start()}
           disabled={!kept}
         >
@@ -131,9 +124,8 @@ export function VerticalExport({ src, path, onClose, onDone, t }: Props) {
   return (
     <Modal
       title={t("clips.vertical.title")}
-      titleIcon={<Icon icon="solar:smartphone-bold" className="w-5 h-5" />}
       titleSubtitle={
-        <span className="font-minecraft text-xs text-white/60">{t("clips.vertical.subtitle")}</span>
+        <span className="look-set-hint">{t("clips.vertical.subtitle")}</span>
       }
       onClose={onClose}
       width="lg"
@@ -145,7 +137,7 @@ export function VerticalExport({ src, path, onClose, onDone, t }: Props) {
           <StatusMessage type="error" message={stage.why} className="mb-0" />
         )}
 
-        <div className="relative overflow-hidden rounded-lg bg-black border border-white/10">
+        <div className="look-clip-video relative">
           <video
             src={src}
             muted

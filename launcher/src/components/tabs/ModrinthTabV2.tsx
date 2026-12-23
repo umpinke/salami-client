@@ -57,9 +57,7 @@ export function ModrinthTabV2({
     <div className="h-full flex flex-col overflow-hidden p-4 relative">
       {error && <ErrorMessage message={error} />}
 
-      <div className="flex-1 overflow-hidden flex space-x-4">
-        <div className="flex-1 overflow-hidden">{memoizedSearch}</div>
-      </div>
+      <div className="min-h-0 flex-1">{memoizedSearch}</div>
       <InstallCart profiles={profiles} />
     </div>
   );

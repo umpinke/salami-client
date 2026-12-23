@@ -8,19 +8,17 @@ import { Fragment } from "react";
 import { Icon } from "@iconify/react";
 import { useTranslation } from "react-i18next";
 import { cn } from "../../lib/utils";
-import { useThemeStore } from "../../store/useThemeStore";
-import { hexAlpha, readableOn } from "../ui/design-system";
 
 export type LevelKey = "ERROR" | "WARN" | "INFO" | "DEBUG" | "TRACE";
 export const LEVEL_ORDER: LevelKey[] = ["ERROR", "WARN", "INFO", "DEBUG", "TRACE"];
 
 /** Farbe je Stufe; Fehler und Warnungen färben zusätzlich die Zeile leicht ein. */
-export const LEVEL_STYLE: Record<LevelKey, { color: string; rowTint?: string; text?: string }> = {
-  ERROR: { color: "#f87171", rowTint: "rgba(248, 113, 113, 0.09)", text: "text-red-200" },
-  WARN: { color: "#fbbf24", rowTint: "rgba(251, 191, 36, 0.06)", text: "text-amber-100" },
-  INFO: { color: "#7dd3fc" },
-  DEBUG: { color: "#a1a1aa" },
-  TRACE: { color: "#c4b5fd" },
+export const LEVEL_STYLE: Record<LevelKey, { color: string; rowTint?: string }> = {
+  ERROR: { color: "var(--schnitt-fehler)", rowTint: "color-mix(in srgb, var(--schnitt-fehler) 10%, transparent)" },
+  WARN: { color: "var(--schnitt-warnung)", rowTint: "color-mix(in srgb, var(--schnitt-warnung) 7%, transparent)" },
+  INFO: { color: "var(--schnitt-leise)" },
+  DEBUG: { color: "var(--schnitt-matt)" },
+  TRACE: { color: "var(--schnitt-matt)" },
 };
 
 export type LevelCounts = Partial<Record<LevelKey, number>>;
@@ -41,10 +39,9 @@ export function LevelChips({
 }) {
   const { t } = useTranslation();
   return (
-    <div className="flex flex-wrap items-end gap-x-5 gap-y-1">
+    <div className="schnitt-log-levels">
       {LEVEL_ORDER.map((level) => {
         const active = !!enabled[level];
-        const { color } = LEVEL_STYLE[level];
         const count = counts[level] ?? 0;
         return (
           <button
@@ -53,20 +50,9 @@ export function LevelChips({
             onClick={() => onToggle(level)}
             aria-pressed={active}
             title={t(`salami_logs.toggle_${active ? "hide" : "show"}`, { level: t(`salami_logs.level.${level}`) })}
-            className={cn(
-              "relative flex flex-shrink-0 items-baseline gap-1.5 pb-2.5 font-minecraft text-xl leading-none transition-colors duration-150",
-              active ? "text-white" : "text-white/35 hover:text-white/70",
-            )}
-            style={{ borderRadius: 0 }}
           >
             {t(`salami_logs.level.${level}`)}
-            <span
-              className="text-xs tabular-nums"
-              style={{ color: active && count > 0 ? color : "rgba(255,255,255,0.3)" }}
-            >
-              {count}
-            </span>
-            {active && <span className="absolute inset-x-0 -bottom-px h-[3px]" style={{ backgroundColor: color }} />}
+            <span style={{ color: active && count > 0 ? LEVEL_STYLE[level].color : undefined }}>{count}</span>
           </button>
         );
       })}
@@ -90,32 +76,31 @@ export function LogSearchField({
   return (
     <label
       className={cn(
-        "flex h-9 items-center gap-2 border border-white/[0.08] bg-black/25 px-3 transition-colors focus-within:border-white/25",
+        "look-input flex h-10 items-center gap-2.5 px-3.5",
         className,
       )}
-      style={{ borderRadius: "var(--border-radius)" }}
     >
-      <Icon icon="solar:magnifer-linear" className="h-4 w-4 shrink-0 text-white/40" />
+      <Icon icon="solar:magnifer-linear" className="h-[18px] w-[18px] shrink-0" />
       <input
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={t("salami_logs.search")}
-        className="min-w-0 flex-1 bg-transparent text-sm text-white outline-none placeholder:text-white/30"
+        className="min-w-0 flex-1 bg-transparent text-[15px] outline-none"
       />
       {value && (
         <>
           {matches !== undefined && (
-            <span className="shrink-0 text-[11px] tabular-nums text-white/45">
+            <span className="schnitt-dlg-hint shrink-0 tabular-nums">
               {t("salami_logs.matches", { count: matches })}
             </span>
           )}
           <button
             type="button"
             onClick={() => onChange("")}
-            className="shrink-0 text-white/40 hover:text-white/80"
+            className="schnitt-dlg-link shrink-0"
             aria-label={t("salami_logs.clear_search")}
           >
-            <Icon icon="solar:close-circle-bold" className="h-4 w-4" />
+            <Icon icon="lucide:x" />
           </button>
         </>
       )}
@@ -125,7 +110,6 @@ export function LogSearchField({
 
 /** Text mit hervorgehobenen Suchtreffern. */
 export function Highlight({ text, query }: { text: string; query: string }) {
-  const accent = useThemeStore((s) => s.accentColor.value);
   const q = query.trim();
   if (!q) return <>{text}</>;
   const lower = text.toLowerCase();
@@ -136,7 +120,7 @@ export function Highlight({ text, query }: { text: string; query: string }) {
   while (hit !== -1) {
     if (hit > from) parts.push(<Fragment key={`t${from}`}>{text.slice(from, hit)}</Fragment>);
     parts.push(
-      <mark key={`m${hit}`} className="px-0.5 text-white" style={{ backgroundColor: `${accent}66` }}>
+      <mark key={`m${hit}`} className="schnitt-log-hit">
         {text.slice(hit, hit + needle.length)}
       </mark>,
     );
@@ -172,37 +156,37 @@ export function LogRowView({
   lineNumber?: number;
   rowProps?: React.HTMLAttributes<HTMLDivElement> & Record<string, unknown>;
 }) {
-  const accent = useThemeStore((s) => s.accentColor.value);
   const style = isLevelKey(level) ? LEVEL_STYLE[level] : null;
   const continuation = !timestamp;
   return (
     <div
       {...rowProps}
-      className={cn("group flex items-stretch gap-3 pr-3", !selected && "hover:bg-white/[0.04]")}
-      style={{ backgroundColor: selected ? `${accent}33` : style?.rowTint }}
+      className="schnitt-log-row group flex items-stretch gap-3 pr-3"
+      data-selected={selected || undefined}
+      style={{ backgroundColor: selected ? undefined : style?.rowTint }}
     >
       <span
         className="w-[3px] shrink-0"
         style={{ backgroundColor: style?.rowTint ? style.color : "transparent" }}
       />
       {lineNumber !== undefined && (
-        <span className="w-9 shrink-0 select-none py-[3px] text-right font-mono text-[11px] tabular-nums leading-[1.75] text-white/[0.18] transition-colors group-hover:text-white/45">
+        <span className="w-9 shrink-0 select-none py-[3px] text-right schnitt-log-leise font-mono text-[12px] tabular-nums leading-[1.6]">
           {lineNumber}
         </span>
       )}
-      <span className="w-[62px] shrink-0 select-none py-[3px] font-mono text-[11px] tabular-nums leading-[1.75] text-white/35">
+      <span className="w-[62px] shrink-0 select-none py-[3px] schnitt-log-leise font-mono text-[12px] tabular-nums leading-[1.6]">
         {timestamp ?? ""}
       </span>
       <span
         className={cn(
           "min-w-0 flex-1 py-[3px] font-mono text-[12.5px] leading-[1.55]",
           wrap ? "whitespace-pre-wrap break-words" : "overflow-x-auto whitespace-pre",
-          continuation && "pl-4 text-white/55",
-          !continuation && (style?.text ?? "text-white/85"),
+          continuation && "schnitt-log-leise pl-4",
+          !continuation && "schnitt-log-text",
         )}
       >
         {showThread && thread && !continuation && (
-          <span className="mr-2 select-none text-[11px] text-white/35">{thread} ›</span>
+          <span className="schnitt-log-leise mr-2 select-none text-[12px]">{thread} ›</span>
         )}
         <Highlight text={message} query={query} />
       </span>
@@ -210,7 +194,7 @@ export function LogRowView({
   );
 }
 
-/** Flacher Knopf mit Symbol und Text für Log-Werkzeugleisten; `primary` füllt ihn mit der Akzentfarbe. */
+/** Flacher Knopf mit Symbol und Text für Log-Werkzeugleisten; `primary` = Hauptaktion in Creme. */
 export function LogToolButton({
   icon,
   label,
@@ -230,7 +214,6 @@ export function LogToolButton({
   primary?: boolean;
   title?: string;
 }) {
-  const accent = useThemeStore((s) => s.accentColor.value);
   return (
     <button
       type="button"
@@ -238,24 +221,11 @@ export function LogToolButton({
       disabled={disabled || busy}
       title={title ?? label}
       aria-label={title ?? label}
-      className={cn(
-        "flex h-8 items-center gap-1.5 px-2.5 font-minecraft text-sm transition-[color,background-color,filter] duration-150 disabled:opacity-40",
-        primary
-          ? "hover:brightness-110"
-          : active
-            ? "text-white"
-            : "text-white/55 hover:bg-white/[0.06] hover:text-white",
-      )}
-      style={
-        primary
-          ? { backgroundColor: accent, color: readableOn(accent) }
-          : active
-            ? { backgroundColor: hexAlpha(accent, 0.16) }
-            : undefined
-      }
+      aria-pressed={active}
+      className={cn("look-btn h-9 text-sm", label ? "px-3.5" : "w-9 px-0", primary ? "look-btn--primary" : active ? "look-btn--active" : "look-btn--ghost")}
     >
-      <Icon icon={busy ? "svg-spinners:ring-resize" : icon} className="h-4 w-4 shrink-0" />
-      {label && <span className="whitespace-nowrap">{label}</span>}
+      <Icon icon={busy ? "svg-spinners:ring-resize" : icon} className="h-[18px] w-[18px] shrink-0" />
+      {label && <span>{label}</span>}
     </button>
   );
 }
@@ -267,16 +237,16 @@ export function LogSummary({ lines, counts }: { lines: number; counts: LevelCoun
   const errors = counts.ERROR ?? 0;
   const warnings = counts.WARN ?? 0;
   return (
-    <div className="flex items-center gap-3 text-xs text-white/45">
+    <div className="schnitt-dlg-hint flex items-center gap-3">
       <span className="tabular-nums">{t("salami_logs.lines", { count: lines, formatted: fmt.format(lines) })}</span>
       {errors > 0 && (
-        <span className="flex items-center gap-1.5 tabular-nums text-red-300/90">
+        <span className="flex items-center gap-1.5 tabular-nums">
           <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: LEVEL_STYLE.ERROR.color }} />
           {t("salami_logs.errors", { count: errors })}
         </span>
       )}
       {warnings > 0 && (
-        <span className="flex items-center gap-1.5 tabular-nums text-amber-200/90">
+        <span className="flex items-center gap-1.5 tabular-nums">
           <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: LEVEL_STYLE.WARN.color }} />
           {t("salami_logs.warnings", { count: warnings })}
         </span>
@@ -294,17 +264,19 @@ export function countLevels(levels: Iterable<string | undefined | null>): LevelC
   return counts;
 }
 
-/** Leerer Zustand: blasses Logo, Titel in der Schriftart des Launchers, Hinweis darunter. */
+/** Leerer Zustand: Logo oder Symbol, Titel, Hinweis darunter. */
 export function LogEmptyState({ icon, title, hint }: { icon?: string; title: string; hint?: string }) {
   return (
-    <div className="flex h-full flex-col items-center justify-center gap-2 px-6 text-center">
+    <div className="look-empty h-full">
       {icon ? (
-        <Icon icon={icon} className="mb-1 h-9 w-9 text-white/20" />
+        <span className="look-empty-icon">
+          <Icon icon={icon} />
+        </span>
       ) : (
-        <img src="/salami-logo-64.png" alt="" className="mb-1 h-10 w-10 rounded-full opacity-40 grayscale" />
+        <img src="/salami-logo-64.png" alt="" className="mb-4 h-14 w-14 rounded-full" />
       )}
-      <p className="font-minecraft text-2xl leading-none text-white/75">{title}</p>
-      {hint && <p className="max-w-sm text-xs text-white/40">{hint}</p>}
+      <p className="look-empty-title">{title}</p>
+      {hint && <p className="look-empty-text">{hint}</p>}
     </div>
   );
 }

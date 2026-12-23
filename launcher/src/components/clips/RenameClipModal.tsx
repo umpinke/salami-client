@@ -33,7 +33,6 @@ export function RenameClipModal({ currentName, onClose, onConfirm }: Props) {
   return (
     <Modal
       title={t("clips.gallery.rename")}
-      titleIcon={<Icon icon="solar:pen-bold" className="w-5 h-5" />}
       onClose={onClose}
       width="md"
       closeOnClickOutside={!saving}
@@ -43,15 +42,15 @@ export function RenameClipModal({ currentName, onClose, onConfirm }: Props) {
             {t("common.cancel")}
           </Button>
           <Button
-            variant="default"
+            variant="3d"
             size="md"
             className="text-base"
             onClick={() => void submit()}
             disabled={saving || unchanged}
             icon={
               <Icon
-                icon={saving ? "svg-spinners:ring-resize" : "solar:pen-bold"}
-                className="w-5 h-5 text-white"
+                icon={saving ? "svg-spinners:ring-resize" : "solar:pen-linear"}
+                className="w-5 h-5 "
               />
             }
           >
@@ -60,13 +59,13 @@ export function RenameClipModal({ currentName, onClose, onConfirm }: Props) {
         </div>
       }
     >
-      <div className="space-y-6 p-6">
-        <p className="text-center font-minecraft text-xs tracking-wide text-white/60 normal-case">
+      <div className="look-set-dialog">
+        <p className="look-set-hint break-all">
           {currentName}
         </p>
 
         <div>
-          <label className="mb-2 block font-smallcaps text-base text-white">
+          <label className="look-set-field-label">
             {t("clips.gallery.rename_label")}
           </label>
           <SearchStyleInput

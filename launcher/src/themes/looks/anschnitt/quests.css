@@ -149,3 +149,194 @@
 :root[data-look="anschnitt"] .schnitt-quest:is([data-state="claimed"], [data-state="blocked"]) {
   opacity: 0.72;
 }
+
+/* ───────────────────────── Fenster der Special Quest (Startseite) ───────────────────────── */
+
+:root[data-look="anschnitt"] .schnitt-special {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: 28px;
+  padding: 4px 28px 28px;
+}
+
+:root[data-look="anschnitt"] .schnitt-special-cape {
+  display: grid;
+  place-items: center;
+  align-self: start;
+  padding: 26px 0;
+  border-radius: var(--schnitt-r-karte);
+  background: var(--schnitt-karte);
+}
+
+:root[data-look="anschnitt"] .schnitt-special-text {
+  color: var(--schnitt-leise);
+  font-size: var(--schnitt-t-text);
+  line-height: 1.5;
+}
+
+:root[data-look="anschnitt"] .schnitt-special-text p {
+  margin: 0;
+}
+
+:root[data-look="anschnitt"] .schnitt-special-text > p:first-child {
+  color: var(--schnitt-text);
+}
+
+:root[data-look="anschnitt"] .schnitt-special-text h3 {
+  margin: 0 0 4px;
+  color: var(--schnitt-creme);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+:root[data-look="anschnitt"] .schnitt-special-text ul {
+  margin: 0 0 18px;
+  color: var(--schnitt-text);
+}
+
+:root[data-look="anschnitt"] .schnitt-special-progress {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 18px 0;
+}
+
+:root[data-look="anschnitt"] .schnitt-special-progress > span {
+  flex: none;
+  width: 64px;
+}
+
+:root[data-look="anschnitt"] .schnitt-special-progress > div {
+  display: grid;
+}
+
+:root[data-look="anschnitt"] .schnitt-special-progress b {
+  color: var(--schnitt-creme);
+  font-size: var(--schnitt-t-abschnitt);
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+:root[data-look="anschnitt"] .schnitt-special-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+/* ───────────────────────── Handy koppeln ───────────────────────── */
+
+:root[data-look="anschnitt"] .schnitt-pair {
+  display: grid;
+  gap: 14px;
+  padding: 0 28px 28px;
+  color: var(--schnitt-leise);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+:root[data-look="anschnitt"] .schnitt-pair p {
+  margin: 0;
+}
+
+:root[data-look="anschnitt"] .schnitt-pair .schnitt-pair-warn {
+  color: var(--schnitt-warnung);
+}
+
+:root[data-look="anschnitt"] .schnitt-pair .schnitt-pair-error {
+  color: var(--schnitt-fehler);
+}
+
+:root[data-look="anschnitt"] .schnitt-pair-code {
+  display: grid;
+  grid-template-columns: 176px minmax(0, 1fr);
+  align-items: center;
+  gap: 24px;
+}
+
+:root[data-look="anschnitt"] .schnitt-pair-code > div:last-child {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+}
+
+:root[data-look="anschnitt"] .schnitt-pair-code b {
+  color: var(--schnitt-creme);
+  font-size: 44px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 850;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  white-space: nowrap;
+  user-select: all;
+}
+
+/* der Code braucht zum Scannen einen weißen Rand */
+:root[data-look="anschnitt"] .schnitt-pair-qr {
+  display: grid;
+  place-items: center;
+  height: 176px;
+  padding: 10px;
+  border-radius: var(--schnitt-r-karte);
+  background: #fff;
+  color: var(--schnitt-auf-creme);
+  font-size: 56px;
+}
+
+:root[data-look="anschnitt"] .schnitt-pair-qr img {
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+
+:root[data-look="anschnitt"] .schnitt-pair h3 {
+  margin: 6px 0 -8px;
+  color: var(--schnitt-creme);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+:root[data-look="anschnitt"] :is(.schnitt-pair-app, .schnitt-pair li) {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 0;
+  text-align: left;
+}
+
+:root[data-look="anschnitt"] .schnitt-pair .schnitt-pair-app {
+  width: calc(100% + 28px);
+  margin: 0 -14px;
+  padding: 12px 14px;
+  border-radius: var(--schnitt-r-karte) !important;
+  background: var(--schnitt-karte);
+  transition: background-color 150ms ease;
+}
+
+:root[data-look="anschnitt"] .schnitt-pair-app:hover {
+  background: var(--schnitt-feld);
+}
+
+:root[data-look="anschnitt"] .schnitt-pair li + li {
+  border-top: 1px solid var(--schnitt-linie);
+}
+
+:root[data-look="anschnitt"] :is(.schnitt-pair-app, .schnitt-pair li) > svg {
+  font-size: 20px;
+}
+
+:root[data-look="anschnitt"] :is(.schnitt-pair-app, .schnitt-pair li) > span {
+  display: grid;
+  min-width: 0;
+  font-size: var(--schnitt-t-klein);
+}
+
+:root[data-look="anschnitt"] :is(.schnitt-pair-app, .schnitt-pair li) b {
+  overflow: hidden;
+  color: var(--schnitt-text);
+  font-size: var(--schnitt-t-text);
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

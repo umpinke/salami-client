@@ -5,9 +5,7 @@ import { Icon } from "@iconify/react";
 import { Button } from ".././ui/buttons/Button";
 import type { LauncherConfig } from "../../types/launcherConfig";
 import * as ConfigService from "../../services/launcher-config-service";
-import { useThemeStore } from "../../store/useThemeStore";
 import { useSettingsModalStore } from "../../store/settings-modal-store";
-import { cn } from "../../lib/utils";
 import { toast } from "react-hot-toast";
 import { ActionButton } from ".././ui/ActionButton";
 import { Modal } from ".././ui/Modal";
@@ -27,7 +25,6 @@ import { setDiscordState } from "../../utils/discordRpc";
 import { parseErrorMessage } from "../../utils/error-utils";
 import { useClipSettingsSync } from "../../hooks/useClipSettingsSync";
 import { isMacOS, supportsClips } from "../../utils/platform";
-import { SURFACE, kante, readableOn } from "../ui/design-system";
 import { LoadingSpinner } from "../ui/LoadingSpinner";
 import { EmptyState } from "../ui/EmptyState";
 
@@ -126,14 +123,14 @@ export function SettingsTab({ onClose }: SettingsTabProps) {
     icon: string;
     children?: { id: string; label: string }[];
   }[] = [
-    { id: "overview", label: t("settings.tabs.overview"), icon: "solar:widget-bold" },
-    { id: "general", label: t("settings.tabs.general"), icon: "solar:settings-bold", children: sectionDefs.general },
-    { id: "appearance", label: t("settings.tabs.appearance"), icon: "solar:palette-bold", children: sectionDefs.appearance },
+    { id: "overview", label: t("settings.tabs.overview"), icon: "solar:widget-linear" },
+    { id: "general", label: t("settings.tabs.general"), icon: "solar:settings-linear", children: sectionDefs.general },
+    { id: "appearance", label: t("settings.tabs.appearance"), icon: "solar:palette-linear", children: sectionDefs.appearance },
     ...(supportsClips()
-      ? [{ id: "clips" as const, label: t("settings.tabs.clips"), icon: "solar:videocamera-record-bold", children: sectionDefs.clips }]
+      ? [{ id: "clips" as const, label: t("settings.tabs.clips"), icon: "solar:videocamera-record-linear", children: sectionDefs.clips }]
       : []),
-    { id: "advanced", label: t("settings.tabs.advanced"), icon: "solar:tuning-bold", children: sectionDefs.advanced },
-    { id: "debug", label: t("settings.tabs.debug"), icon: "solar:bug-bold", children: sectionDefs.debug },
+    { id: "advanced", label: t("settings.tabs.advanced"), icon: "solar:tuning-linear", children: sectionDefs.advanced },
+    { id: "debug", label: t("settings.tabs.debug"), icon: "solar:bug-linear", children: sectionDefs.debug },
   ];
 
   const tabConfig = onlyTab ? allTabs.filter((tab) => tab.id === onlyTab) : allTabs;
@@ -199,7 +196,6 @@ export function SettingsTab({ onClose }: SettingsTabProps) {
   }, [activeTab, sidebarQuery, config, tempConfig]);
 
   const isResettingRef = useRef<boolean>(false);
-  const { accentColor } = useThemeStore();
 
   const loadConfig = useCallback(async () => {
     setLoading(true);
@@ -289,35 +285,18 @@ export function SettingsTab({ onClose }: SettingsTabProps) {
 
     if (error) {
       return (
-        <div className="bg-red-900/30 border-2 border-red-700/50 rounded-lg p-6 my-4">
-          <div className="flex items-start gap-3">
-            <Icon
-              icon="solar:danger-triangle-bold"
-              className="w-8 h-8 text-red-400 flex-shrink-0 mt-1"
-            />
-            <div>
-              <h3 className="text-base text-red-300 font-smallcaps mb-2">
-                {t("settings.error.title")}
-              </h3>
-              <p className="text-sm text-red-200/80 font-smallcaps mb-4">
-                {error}
-              </p>
-              <Button
-                onClick={loadConfig}
-                variant="secondary"
-                size="sm"
-                icon={<Icon icon="solar:refresh-bold" className="w-5 h-5" />}
-              >
-                {t("common.try_again")}
-              </Button>
-            </div>
-          </div>
-        </div>
+        <EmptyState
+          icon="solar:danger-triangle-linear"
+          message={t("settings.error.title")}
+          description={error}
+          action={<Button onClick={loadConfig}>{t("common.try_again")}</Button>}
+          fullHeight={false}
+        />
       );
     }
 
     if (!config || !tempConfig) {
-      return <EmptyState icon="solar:settings-bold" message={t("settings.error.no_config")} compact fullHeight={false} />;
+      return <EmptyState icon="solar:settings-linear" message={t("settings.error.no_config")} compact fullHeight={false} />;
     }
 
     const bodyOf: Partial<Record<SettingsTabId, ReactNode>> = {
@@ -341,11 +320,15 @@ export function SettingsTab({ onClose }: SettingsTabProps) {
         (id) => bodyOf[id],
       ) as SettingsTabId[];
       return (
-        <div className="space-y-6">
-          {ordered.map((id) => (
-            <Fragment key={id}>{bodyOf[id]}</Fragment>
-          ))}
-        </div>
+        <>
+          <div className="look-set-results">
+            {ordered.map((id) => (
+              <Fragment key={id}>{bodyOf[id]}</Fragment>
+            ))}
+          </div>
+          {/* zeigt sich nur, wenn darüber kein Abschnitt übrig ist (settings.css) */}
+          <EmptyState icon="solar:magnifer-linear" message={t("common.no_results")} compact fullHeight={false} />
+        </>
       );
     }
 
@@ -357,12 +340,6 @@ export function SettingsTab({ onClose }: SettingsTabProps) {
     <SettingsHelpProvider>
     <Modal
       title={onlyTab ? tabConfig[0]?.label ?? t("nav.settings") : t("nav.settings")}
-      titleIcon={
-        <Icon
-          icon={onlyTab ? tabConfig[0]?.icon ?? "solar:settings-bold" : "solar:settings-bold"}
-          className="w-8 h-8"
-        />
-      }
       onClose={onClose}
       width="xl"
       className="!max-w-6xl h-[85vh] min-h-[600px] flex flex-col"
@@ -372,7 +349,7 @@ export function SettingsTab({ onClose }: SettingsTabProps) {
         <ActionButton
           id="open-directory"
           label={t("settings.open_directory")}
-          icon="solar:folder-bold"
+          icon="solar:folder-linear"
           variant="highlight"
           tooltip={t("settings.open_directory.tooltip")}
           size="sm"
@@ -388,9 +365,9 @@ export function SettingsTab({ onClose }: SettingsTabProps) {
         </div>
       }
     >
-      <div className="look-settings flex h-full p-4 gap-2">
-        <div className="look-settings-side w-64 flex flex-col flex-shrink-0">
-          <div className="look-settings-search px-1 pb-3">
+      <div className="look-settings flex h-full">
+        <div className="look-settings-side flex flex-col flex-shrink-0">
+          <div className="look-settings-search">
             <SearchWithFilters
               placeholder={t("common.search")}
               searchValue={sidebarSearch}
@@ -401,47 +378,30 @@ export function SettingsTab({ onClose }: SettingsTabProps) {
               className="w-full"
             />
           </div>
-          <div ref={sidebarListRef} className="look-settings-list space-y-0 flex-1 overflow-y-auto custom-scrollbar">
+          <div ref={sidebarListRef} className="look-settings-list flex-1 overflow-y-auto custom-scrollbar">
             {tabConfig.map((tab) => {
               const isActive = activeTab === tab.id;
               return (
                 <div key={tab.id} className="look-settings-entry">
-                  {/* Salami-Feinkost: aktiver Bereich voll im Akzent mit harter Unterkante statt grauer Pille */}
                   <button
                     data-active={isActive || undefined}
-                    className={cn(
-                      "look-settings-tab w-full text-left px-3 py-2.5 transition-[background-color,color] duration-150 border-0 outline-none flex items-center gap-3",
-                      isActive
-                        ? "text-white"
-                        : "bg-transparent text-white/60 hover:text-white/90",
-                      !isActive && "hover:bg-[rgba(255,255,255,0.08)]",
-                    )}
-                    style={
-                      isActive
-                        ? { backgroundColor: accentColor.value, boxShadow: kante(accentColor.value), color: readableOn(accentColor.value) }
-                        : undefined
-                    }
+                    aria-current={isActive || undefined}
+                    className="look-settings-tab"
                     onClick={() => selectTab(tab.id)}
                   >
-                    <Icon icon={tab.icon} className="w-6 h-6 flex-shrink-0" />
-                    <span className="font-minecraft text-base">{tab.label}</span>
+                    <Icon icon={tab.icon} />
+                    <span>{tab.label}</span>
                   </button>
 
                   {isActive && !sidebarQuery && tab.children && (
-                    <div className="look-settings-sub flex flex-col mt-2 mb-1 ml-5 border-l" style={{ borderColor: SURFACE.line }}>
+                    <div className="look-settings-sub">
                       {tab.children.map((child) => {
                         const childActive = activeSection === child.id;
                         return (
                           <button
                             key={child.id}
                             data-section-id={child.id}
-                            className={cn(
-                              "w-full text-left pl-4 pr-2 py-1.5 -ml-px border-l-2 outline-none font-smallcaps text-base transition-[color,border-color] duration-150",
-                              childActive
-                                ? "text-white"
-                                : "border-transparent text-white/40 hover:text-white/75",
-                            )}
-                            style={childActive ? { borderColor: accentColor.value } : undefined}
+                            data-active={childActive || undefined}
                             onClick={() => scrollToSection(child.id)}
                           >
                             {child.label}
@@ -456,14 +416,10 @@ export function SettingsTab({ onClose }: SettingsTabProps) {
           </div>
         </div>
 
-        <div className="look-settings-divider flex items-center">
-          <div className="border-l mx-4 my-3 h-[85%]" style={{ borderColor: SURFACE.line }}></div>
-        </div>
-
         <div className="look-settings-paper flex-1 flex flex-col min-w-0 overflow-hidden">
           <div
             ref={contentRef}
-            className="flex-1 py-2 px-5 overflow-y-auto overflow-x-hidden custom-scrollbar min-w-0"
+            className="flex-1 overflow-y-auto overflow-x-hidden custom-scrollbar min-w-0"
           >
             <SettingsConfigProvider value={{ config, tempConfig, setTempConfig, saving }}>
               <SettingsSearchContext.Provider value={sidebarQuery}>

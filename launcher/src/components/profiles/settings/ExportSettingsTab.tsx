@@ -8,7 +8,6 @@ import { Checkbox } from "../../ui/Checkbox";
 import { Tooltip } from "../../ui/Tooltip";
 import { cn } from "../../../lib/utils";
 import { Button } from "../../ui/buttons/Button";
-import { Card } from "../../ui/Card";
 import { Icon } from "@iconify/react";
 import { FileNodeViewer } from "../../file-explorer/FileNodeViewer"; // Adjust path as needed
 import type { FileNode } from "../../../types/fileSystem"; // Adjust path as needed
@@ -290,10 +289,10 @@ export function ExportSettingsTab({
     <div ref={contentRef} className="space-y-6">
       {!isInModalContext && (
         <div>
-          <h3 className="text-lg font-smallcaps text-white mb-1">
+          <h3 className="look-set-title">
             {t('export.title')}
           </h3>
-          <p className="text-xs text-white/70 mb-4 font-minecraft tracking-wide">
+          <p className="look-set-hint">
             {t('export.description')}
           </p>
         </div>
@@ -305,7 +304,7 @@ export function ExportSettingsTab({
         <div className="space-y-1">
           <label
             htmlFor="exportFilename"
-            className="block text-base text-white font-smallcaps mb-2"
+            className="look-set-title"
           >
             {t('export.filename_label')}
           </label>
@@ -315,7 +314,7 @@ export function ExportSettingsTab({
                 value={exportFilename}
                 onChange={(e) => setExportFilename(e.target.value)}
                 placeholder={t('placeholders.enter_filename')}
-                icon="solar:document-text-bold"
+                icon="solar:document-text-linear"
                 disabled={isExporting}
               />
             </div>
@@ -342,23 +341,8 @@ export function ExportSettingsTab({
                         if (isBlocked) return;
                         setExportFormat(format.value as ExportPackFormat);
                       }}
-                      className={cn(
-                        "w-12 h-12 p-1.5 rounded-lg border-2 bg-black/30 transition-all duration-150",
-                        isSelected ? "" : "border-white/10",
-                        isLocked
-                          ? "opacity-30 grayscale cursor-not-allowed"
-                          : isExporting
-                            ? "opacity-50 cursor-not-allowed"
-                            : "cursor-pointer hover:border-white/25",
-                      )}
-                      style={
-                        isSelected
-                          ? {
-                              borderColor: accentColor.value,
-                              boxShadow: `0 0 0 2px ${accentColor.value}55`,
-                            }
-                          : undefined
-                      }
+                      data-selected={isSelected || undefined}
+                      className="look-option look-set-format"
                     >
                       <img
                         src={format.image}
@@ -385,10 +369,10 @@ export function ExportSettingsTab({
         </div>
         {/* File selection section */}
         <div>
-          <h4 className="text-base font-smallcaps text-white mb-1">
+          <h4 className="look-set-title">
             {t('export.select_files_title')}
           </h4>
-          <p className="text-xs text-white/70 mb-3 font-minecraft tracking-wide">
+          <p className="look-set-hint">
             {t('export.select_files_description')}
           </p>
           <div className="flex gap-2 mb-3">
@@ -422,10 +406,7 @@ export function ExportSettingsTab({
               {t('export.deselect_all')}
             </Button>
           </div>
-          <Card
-            variant="flat"
-            className="p-3 bg-black/20 border border-white/10 max-h-64 min-h-64 overflow-y-auto custom-scrollbar"
-          >
+          <div className="-mx-2 max-h-64 min-h-64 overflow-y-auto px-2 custom-scrollbar">
             <FileNodeViewer
               rootNode={directoryStructure}
               loading={isLoadingDirectory}
@@ -447,7 +428,7 @@ export function ExportSettingsTab({
               defaultRootCollapsed={false}
               className="text-sm"
             />
-          </Card>
+          </div>
         </div>
 
         {/* Progress indicator during export (shown in both contexts) */}
@@ -455,18 +436,9 @@ export function ExportSettingsTab({
           <div className="mt-4 space-y-2">
             <div className="flex justify-between items-center text-sm font-minecraft">
               <span className="text-white/70">{exportMessage}</span>
-              <span className="text-white font-smallcaps">{exportProgress}%</span>
+              <span className="text-white">{exportProgress}%</span>
             </div>
-            <div className="w-full h-2 bg-black/30 border border-white/10 overflow-hidden">
-              <div
-                className="h-full transition-all duration-300 ease-out"
-                style={{
-                  width: `${exportProgress}%`,
-                  backgroundColor: accentColor.value,
-                  boxShadow: `0 0 10px ${accentColor.value}80`,
-                }}
-              />
-            </div>
+            <div className="schnitt-bar"><span style={{ width: `${exportProgress}%` }} /></div>
           </div>
         )}
 
@@ -489,18 +461,9 @@ export function ExportSettingsTab({
               <div className="mt-4 space-y-2">
                 <div className="flex justify-between items-center text-sm font-minecraft">
                   <span className="text-white/70">{exportMessage}</span>
-                  <span className="text-white font-smallcaps">{exportProgress}%</span>
+                  <span className="text-white">{exportProgress}%</span>
                 </div>
-                <div className="w-full h-2 bg-black/30 border border-white/10 overflow-hidden">
-                  <div
-                    className="h-full transition-all duration-300 ease-out"
-                    style={{
-                      width: `${exportProgress}%`,
-                      backgroundColor: `rgb(${accentColor})`,
-                      boxShadow: `0 0 10px rgba(${accentColor}, 0.5)`,
-                    }}
-                  />
-                </div>
+                <div className="schnitt-bar"><span style={{ width: `${exportProgress}%` }} /></div>
               </div>
             )}
 
@@ -511,7 +474,7 @@ export function ExportSettingsTab({
                 disabled={
                   isExporting || !exportFilename.trim() || isLoadingDirectory
                 }
-                icon={<Icon icon="solar:export-bold" className="w-5 h-5" />}
+                icon={<Icon icon="solar:export-linear" className="w-5 h-5" />}
                 size="md"
                 className="text-sm w-full md:w-auto"
               >

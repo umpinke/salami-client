@@ -39,7 +39,7 @@
   --schnitt-matt: #9c9189;
 
   /* Zeichen: Akzent als Fläche, Schrift darauf, Akzent als Schrift */
-  --schnitt-akzent: #c74e4c;
+  --schnitt-akzent: #c34b49;
   --schnitt-auf-akzent: #fff;
   --schnitt-akzent-hell: #f28882;
   --schnitt-online: #63c47c;
@@ -104,9 +104,9 @@
     --schnitt-band: oklch(from var(--accent) 0.405 min(c, 0.15) h);
     --schnitt-band-tief: oklch(from var(--accent) 0.33 min(c, 0.12) h);
     --schnitt-band-tief-hell: oklch(from var(--accent) 0.28 min(c, 0.1) h);
-    --schnitt-akzent: oklch(from var(--accent) max(l, 0.585) c h);
+    --schnitt-akzent: oklch(from var(--accent) max(l, 0.575) c h);
     /* Schrift auf Akzent: weiß, auf hellen Akzenten dunkel */
-    --schnitt-auf-akzent: oklch(from var(--schnitt-akzent) clamp(0.2, (0.61 - l) * 1000, 1) 0.01 h);
+    --schnitt-auf-akzent: oklch(from var(--schnitt-akzent) clamp(0.2, (0.592 - l) * 1000, 1) 0.01 h);
     --schnitt-akzent-hell: oklch(from var(--accent) max(l, 0.74) min(c, 0.13) h);
     --schnitt-fleisch: oklch(from var(--accent) 0.54 min(c, 0.165) h);
     --schnitt-fleisch-tief: oklch(from var(--accent) 0.45 min(c, 0.155) h);
@@ -224,8 +224,8 @@
 
 :root[data-look="anschnitt"] .schnitt-nav {
   display: flex;
+  flex-shrink: 0;
   align-items: flex-end;
-  min-width: 0;
 }
 
 :root[data-look="anschnitt"] .schnitt-nav-item {
@@ -326,6 +326,7 @@
 :root[data-look="anschnitt"] .schnitt-zoom .schnitt-bar-btn {
   min-width: 28px;
   padding: 0 4px;
+  line-height: 20px;
 }
 
 :root[data-look="anschnitt"] .schnitt-zoom svg {
@@ -412,6 +413,13 @@
   }
 }
 
+/* Update-Knopf: die Version steht dann nur noch im Hinweis unter der Maus, damit der Kontoname Platz behält */
+@media (max-width: 1360px) {
+  :root[data-look="anschnitt"] .schnitt-bar-update > span {
+    display: none;
+  }
+}
+
 /* Acht Reiter (mit Clips) oder ein schmales Fenster: enger setzen */
 @media (max-width: 1240px) {
   :root[data-look="anschnitt"] .schnitt-nav-item {
@@ -456,8 +464,14 @@
 /* noch schmaler (starker Zoom): die Reiter lassen sich seitlich schieben */
 @media (max-width: 980px) {
   :root[data-look="anschnitt"] .schnitt-nav {
+    flex-shrink: 1;
+    min-width: 0;
     overflow-x: auto;
     scrollbar-width: none;
+  }
+
+  :root[data-look="anschnitt"] .schnitt-bar-end {
+    flex-shrink: 0;
   }
 
   :root[data-look="anschnitt"] .schnitt-account-name {
