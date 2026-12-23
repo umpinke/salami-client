@@ -1,5 +1,6 @@
 package dev.salamiclient.emotes;
 
+import com.mojang.blaze3d.vertex.PoseStack;
 import dev.salamiclient.capes.EmoteSync;
 import dev.salamiclient.capes.Rewards;
 import dev.salamiclient.cosmetics.BundleCatalog;
@@ -16,7 +17,6 @@ import net.minecraft.client.Options;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -37,14 +37,15 @@ import java.util.UUID;
  *   <li>Emotes anderer enden nach ihrer Dauer oder sobald sich der Spieler bewegt.</li>
  * </ul>
  *
- * Gezeichnet wird über {@code PlayerModelMixin} → {@link #pose}. Was ein Emote sonst mitbringt –
- * Requisiten, einen Wurf, Geräusche, eine Verwandlung –, lösen {@link #tick} und {@link EmoteEffects}
+ * Gezeichnet wird über {@code PlayerModelMixin} → {@link #pose}, die Bewegung der ganzen Figur über
+ * {@code LivingEntityRendererMixin} → {@link #moveBody}. Was ein Emote sonst mitbringt –
+ * Requisiten, einen Wurf, Geräusche, Partikel, eine Verwandlung –, lösen {@link #tick} und {@link EmoteEffects}
  * aus. Alles auf dem Client-/Render-Thread.
  */
 public final class Emotes {
 	/** Weiches Ein- und Ausblenden. */
-	private static final float BLEND_IN_S = 0.18f;
-	private static final long BLEND_OUT_MS = 220L;
+	private static final float BLEND_IN_S = 0.2f;
+	private static final long BLEND_OUT_MS = 200L;
 	/** So weit (Blöcke, waagerecht oder nach oben) darf sich ein anderer Spieler bewegen, ohne dass sein Emote endet. */
 	private static final double REMOTE_MOVE = 0.3;
 
@@ -59,16 +60,29 @@ public final class Emotes {
 		int soundsPlayed;
 		boolean poofedIn;
 		boolean poofedOut;
+		/** Je Partikelquelle: so viele sind schon entstanden. */
+		final int[] particlesBorn;
 
 		Playing(Emote emote, long startAt) {
 			this.emote = emote;
 			this.startAt = startAt;
+			this.particlesBorn = new int[emote.particles().size()];
+		}
+
+		/** Beginn des Ausblendens. */
+		long end() {
+			long natural = startAt + emote.durationMs();
+			return stopAt >= 0 ? Math.min(stopAt, natural) : natural;
+		}
+
+		/** Sekunden seit Beginn; beim Ausblenden bleibt die Zeit stehen, sonst liefe die Bewegung dabei weiter. */
+		float seconds(long now) {
+			return (Math.min(now, end()) - startAt) / 1000f;
 		}
 
 		/** Ende inkl. Ausblenden erreicht? */
 		boolean finished(long now) {
-			long end = stopAt >= 0 ? stopAt : startAt + emote.durationMs();
-			return now >= end + BLEND_OUT_MS;
+			return now >= end() + BLEND_OUT_MS;
 		}
 
 		void stop(long now) {
@@ -78,10 +92,9 @@ public final class Emotes {
 		}
 
 		float weight(long now) {
-			float in = Math.min(1f, (now - startAt) / 1000f / BLEND_IN_S);
-			long end = stopAt >= 0 ? stopAt : startAt + emote.durationMs();
-			float out = now <= end ? 1f : Math.max(0f, 1f - (now - end) / (float) BLEND_OUT_MS);
-			return Math.min(in, out);
+			float in = Math.min(1f, seconds(now) / BLEND_IN_S);
+			long end = end();
+			return now <= end ? in : in * Math.max(0f, 1f - (now - end) / (float) BLEND_OUT_MS);
 		}
 	}
 
@@ -161,7 +174,7 @@ public final class Emotes {
 		}
 		long now = System.currentTimeMillis();
 		float weight = playing.weight(now);
-		return weight <= 0f ? null : new Active(playing.emote, (now - playing.startAt) / 1000f, weight);
+		return weight <= 0f ? null : new Active(playing.emote, playing.seconds(now), weight);
 	}
 
 	/**
@@ -169,22 +182,31 @@ public final class Emotes {
 	 * sein Modell noch Rüstung, Cape und was er hält – an seiner Stelle steht die Figur.
 	 */
 	public static boolean transformed(LivingEntityRenderState state) {
+		Active active = activeOf(state);
+		return active != null && active.emote().costume() != null;
+	}
+
+	private static @Nullable Active activeOf(LivingEntityRenderState state) {
 		if ((own == null && others.isEmpty()) || !(state instanceof AvatarRenderState avatar)) {
-			return false;
+			return null;
 		}
 		Minecraft mc = Minecraft.getInstance();
-		Entity entity = mc.level == null ? null : mc.level.getEntity(avatar.id);
-		if (!(entity instanceof Player player)) {
-			return false;
+		return mc.level != null && mc.level.getEntity(avatar.id) instanceof Player player ? activeOf(player) : null;
+	}
+
+	/** Vom {@code LivingEntityRendererMixin} vor dem Zeichnen: bewegt die ganze Figur samt allem, was an ihr hängt. */
+	public static void moveBody(LivingEntityRenderState state, PoseStack poseStack) {
+		Active active = activeOf(state);
+		if (active != null && active.emote().body() != null) {
+			EmotePoses.applyBody(poseStack, active.emote().body(), active.seconds(), active.weight(), 1f / 16f);
+			moved++;
 		}
-		Active active = activeOf(player);
-		return active != null && active.emote().costume() != null;
 	}
 
 	/** Wurf, Geräusche und Rauch eines laufenden Emotes auslösen, sobald ihre Zeit gekommen ist. */
 	private static void effects(Minecraft mc, Player player, Playing playing, long now) {
 		Emote emote = playing.emote;
-		boolean ending = playing.stopAt >= 0 || now >= playing.startAt + emote.durationMs();
+		boolean ending = now >= playing.end();
 		if (emote.costume() != null) {
 			if (!playing.poofedIn) {
 				playing.poofedIn = true;
@@ -197,7 +219,7 @@ public final class Emotes {
 		if (ending) {
 			return;
 		}
-		float t = (now - playing.startAt) / 1000f;
+		float t = playing.seconds(now);
 		Emote.Throw thrown = emote.thrown();
 		if (thrown != null && !playing.thrown && t >= thrown.t()) {
 			playing.thrown = true;
@@ -208,6 +230,15 @@ public final class Emotes {
 			if ((playing.soundsPlayed & 1 << i) == 0 && t >= sound.t()) {
 				playing.soundsPlayed |= 1 << i;
 				EmoteEffects.sound(mc, player, sound.sound());
+			}
+		}
+		for (int i = 0; i < playing.particlesBorn.length; i++) {
+			Emote.Particles source = emote.particles().get(i);
+			int born = source.bornUntil(t);
+			int fresh = born - playing.particlesBorn[i];
+			if (fresh > 0) {
+				playing.particlesBorn[i] = born;
+				EmoteEffects.particles(mc, player, emote, source, t, playing.weight(now), fresh);
 			}
 		}
 	}
@@ -235,7 +266,7 @@ public final class Emotes {
 				effects(mc, mc.player, playing, now);
 			}
 		}
-		if (own == null || own.stopAt >= 0 || now >= own.startAt + own.emote.durationMs()) {
+		if (own == null || now >= own.end()) {
 			restoreCamera(mc);
 		}
 
@@ -294,32 +325,20 @@ public final class Emotes {
 
 	/** Vom {@code PlayerModelMixin} nach der normalen Animation: Emote-Haltung für dieses Modell. */
 	public static void pose(PlayerModel model, AvatarRenderState state) {
-		if (own == null && others.isEmpty()) {
-			return;
+		Active active = activeOf(state);
+		if (active != null) {
+			EmotePoses.apply(model, active.emote(), active.seconds(), active.weight());
+			posed++;
 		}
-		Minecraft mc = Minecraft.getInstance();
-		if (mc.level == null) {
-			return;
-		}
-		Entity entity = mc.level.getEntity(state.id);
-		if (!(entity instanceof Player player)) {
-			return;
-		}
-		Playing playing = player == mc.player ? own : others.get(player.getUUID());
-		if (playing == null) {
-			return;
-		}
-		long now = System.currentTimeMillis();
-		float weight = playing.weight(now);
-		if (weight <= 0f) {
-			return;
-		}
-		EmotePoses.apply(model, playing.emote, (now - playing.startAt) / 1000f, weight);
-		posed++;
 	}
 
-	/** Wie oft schon eine Emote-Haltung gezeichnet wurde (für Gametests). */
+	/** Wie oft schon eine Emote-Haltung gezeichnet und eine ganze Figur bewegt wurde (für Gametests). */
 	private static long posed;
+	private static long moved;
+
+	public static long movedCount() {
+		return moved;
+	}
 
 	public static long posedCount() {
 		return posed;

@@ -16,8 +16,10 @@ import {
   DoubleSide,
   Float32BufferAttribute,
   Group,
+  InstancedMesh,
   Matrix4,
   Mesh,
+  MeshBasicMaterial,
   MeshStandardMaterial,
   Vector3,
   type Material,
@@ -25,6 +27,7 @@ import {
 } from "three";
 import { SkinObject, type PlayerObject, type SkinViewer } from "skinview3d";
 import {
+  sampleBody,
   sampleTrack,
   type CatalogBelt,
   type CatalogBuddy,
@@ -32,11 +35,14 @@ import {
   type CatalogHat,
   type CatalogWings,
   type EmoteLimb,
+  type EmoteParticles,
   type EmotePart,
   type EmoteTrack,
   type HatPart,
+  type ParticleKind,
   type Vec3,
 } from "../../services/salami-cosmetics-service";
+import type { Piece } from "../../services/salami-outfit";
 import { boxQuads } from "./box-quads";
 
 const radians = (degrees: number) => (degrees * Math.PI) / 180;
@@ -128,6 +134,16 @@ function minecraftSpace(): Group {
   return root;
 }
 
+/** Gruppe an der Figur, die am Boden bleibt, wenn ein Emote die ganze Figur bewegt ({@link poseBody}). */
+function groundSpace(player: PlayerObject): Group {
+  const ground = new Group();
+  ground.userData.ground = true;
+  // Ursprung am Hals der stehenden Figur, wie bei allem, was an `skin` hängt
+  ground.position.copy(player.skin.position);
+  player.add(ground);
+  return ground;
+}
+
 // ------------------------------------------------------------------ Hüte
 
 /** Abstand von der Körpermitte: über der Außenkante der Schulter, frei vom Kopf. */
@@ -177,6 +193,27 @@ export function buildHat(hat: CatalogHat): HatObject {
 export function attachHat(player: PlayerObject, hat: CatalogHat, object: HatObject): void {
   (hat.anchor === "shoulder" ? player.skin : player.skin.head).add(object.root);
 }
+
+const hatTops = new WeakMap<CatalogHat, number>();
+
+/** Höchster Punkt eines Hutes (y im Kopf, nach oben negativ). */
+function topOf(hat: CatalogHat): number {
+  let top = hatTops.get(hat);
+  if (top === undefined) {
+    const builder = new BoxBuilder();
+    const model = new Group();
+    model.scale.setScalar(hat.scale);
+    for (const part of hat.parts) model.add(builder.build(part));
+    top = new Box3().setFromObject(model).min.y;
+    builder.dispose();
+    hatTops.set(hat, top);
+  }
+  return top;
+}
+
+/** Scheitel, auf dem ein Buddy oder Mini Me steht: der Kopf oder der höchste Hut darauf (wie `BuddyLayer`). */
+export const headTop = (pieces: Piece[]): number =>
+  Math.min(-8, ...pieces.flatMap((piece) => (piece.type === "hat" && piece.item.anchor === "head" ? [topOf(piece.item)] : [])));
 
 // ------------------------------------------------------------------ Gürtel und Flügel
 
@@ -261,9 +298,10 @@ export interface BuddyObject {
 
 /**
  * Gibt der Figur einen Buddy mit: er hängt unter der linken Hand, schwebt über der linken Schulter,
- * steht auf dem Kopf oder hüpft neben ihr her. Sein Nullpunkt liegt unten in der Mitte.
+ * steht auf dem Kopf (Scheitel bei `head`, siehe {@link headTop}) oder hüpft neben ihr her. Sein Nullpunkt liegt unten
+ * in der Mitte.
  */
-export function attachBuddy(player: PlayerObject, buddy: CatalogBuddy, place: BuddyPlace): BuddyObject {
+export function attachBuddy(player: PlayerObject, buddy: CatalogBuddy, place: BuddyPlace, head = -8): BuddyObject {
   const builder = new BoxBuilder();
   const root = minecraftSpace();
   const float = new Group();
@@ -276,6 +314,7 @@ export function attachBuddy(player: PlayerObject, buddy: CatalogBuddy, place: Bu
   root.add(float);
 
   const skin = player.skin;
+  let ground: Group | null = null;
   switch (place) {
     case "shoulder":
       skin.add(root);
@@ -283,7 +322,7 @@ export function attachBuddy(player: PlayerObject, buddy: CatalogBuddy, place: Bu
     case "head":
       // steht oben auf dem Kopf und dreht sich mit ihm
       skin.head.add(root);
-      float.position.set(0, -8, 0);
+      float.position.set(0, head, 0);
       break;
     case "hand":
       // hängt an seinem Scheitel unter dem Handende (10 Pixel unter der Schulter)
@@ -292,7 +331,9 @@ export function attachBuddy(player: PlayerObject, buddy: CatalogBuddy, place: Bu
       model.position.y = -top;
       break;
     case "follow":
-      skin.add(root);
+      // läuft auf dem Boden, auch wenn die Figur springt
+      ground = groundSpace(player);
+      ground.add(root);
       break;
   }
 
@@ -319,6 +360,7 @@ export function attachBuddy(player: PlayerObject, buddy: CatalogBuddy, place: Bu
     animate,
     dispose() {
       root.removeFromParent();
+      ground?.removeFromParent();
       builder.dispose();
     },
   };
@@ -326,8 +368,8 @@ export function attachBuddy(player: PlayerObject, buddy: CatalogBuddy, place: Bu
 
 // ------------------------------------------------------------------ Emotes
 
-const BLEND_IN_SECONDS = 0.18;
-const BLEND_OUT_SECONDS = 0.22;
+const BLEND_IN_SECONDS = 0.2;
+const BLEND_OUT_SECONDS = 0.2;
 /** Pause in der Vorschau, bevor ein Emote von vorn beginnt. */
 const REPEAT_PAUSE_SECONDS = 0.7;
 
@@ -349,12 +391,55 @@ const partOf = (skin: SkinObject, part: EmotePart): Object3D => {
 /** Ruhige Haltung mit leicht pendelnden Armen, wie ein stehender Spieler in Minecraft. */
 export function poseIdle(skin: SkinObject, seconds: number): void {
   skin.resetJoints();
+  resetBody(skin);
   const ticks = seconds * TICKS_PER_SECOND;
   const out = Math.cos(ticks * 0.09) * 0.05 + 0.05;
   const swing = Math.sin(ticks * 0.067) * 0.05;
   skin.rightArm.rotation.set(swing, 0, -out);
   skin.leftArm.rotation.set(-swing, 0, out);
 }
+
+/** Stellt die ganze Figur wieder gerade hin (nach einem Emote mit `body`). */
+export function resetBody(skin: SkinObject): void {
+  const player = skin.parent;
+  if (!player?.userData.moved) return;
+  player.userData.moved = false;
+  player.position.set(0, 0, 0);
+  player.rotation.set(0, 0, 0);
+  for (const child of player.children) {
+    if (!child.userData.ground) continue;
+    child.position.copy(skin.position);
+    child.quaternion.identity();
+  }
+}
+
+/**
+ * Bewegt die ganze Figur samt allem, was an ihr hängt: `pos` in Pixeln und `rot` um den Punkt (0, `pivot`, 0), beides
+ * im Modellraum von Minecraft. Was am Boden bleibt ({@link groundSpace}), macht die Bewegung nicht mit.
+ */
+function poseBody(skin: SkinObject, pivot: number, pos: Vec3, rot: Vec3): void {
+  const player = skin.parent;
+  if (!player) return;
+  player.userData.moved = true;
+  // der Hals (y 0 im Modellraum) liegt bei der Figur auf der Höhe von `skin`
+  const turn = new Vector3(0, skin.position.y - pivot, 0);
+  player.rotation.set(rot[0], -rot[1], -rot[2], "ZYX");
+  player.position.set(pos[0], -pos[1], -pos[2]).add(turn).sub(turn.clone().applyEuler(player.rotation));
+  player.updateMatrix();
+  skin.updateMatrix();
+  const still = player.matrix.clone().invert().multiply(skin.matrix);
+  for (const child of player.children) {
+    if (child.userData.ground) still.decompose(child.position, child.quaternion, child.scale);
+  }
+}
+
+const TURN = 2 * Math.PI;
+/** Beim Überblenden auf dem kürzesten Weg: nach einer ganzen Umdrehung dreht sich nichts zurück. */
+const blendAngle = (from: number, to: number, weight: number): number => {
+  if (weight >= 1) return to;
+  const way = to - from;
+  return from + (way - Math.round(way / TURN) * TURN) * weight;
+};
 
 /**
  * Legt die Haltung eines Emotes über die aktuelle: `t` Sekunden seit Beginn, `weight` (0..1) blendet
@@ -365,11 +450,16 @@ export function poseEmote(skin: SkinObject, emote: CatalogEmote, t: number, weig
     const [x, y, z] = sampleTrack(track, t);
     const rotation = partOf(skin, track.part).rotation;
     rotation.set(
-      rotation.x + (x - rotation.x) * weight,
-      rotation.y + (-y - rotation.y) * weight,
-      rotation.z + (-z - rotation.z) * weight,
+      blendAngle(rotation.x, x, weight),
+      blendAngle(rotation.y, -y, weight),
+      blendAngle(rotation.z, -z, weight),
       "ZYX",
     );
+  }
+  if (emote.body) {
+    const { pos, rot } = sampleBody(emote.body, t);
+    const blend = (values: Vec3, way: (value: number) => number) => values.map(way) as Vec3;
+    poseBody(skin, emote.body.pivot, blend(pos, (v) => v * weight), blend(rot, (v) => blendAngle(0, v, weight)));
   }
 }
 
@@ -395,6 +485,101 @@ export interface EmoteExtrasObject {
   dispose(): void;
 }
 
+interface ParticleLook {
+  colors: string[];
+  /** Lebensdauer in Sekunden. */
+  life: number;
+  /** Kantenlänge in Pixeln. */
+  size: number;
+  /** Aufsteigen in Pixeln je Sekunde (negativ: fallen). */
+  rise: number;
+  /** So viel weiter außen beginnen (`< 0`) oder enden (`> 0`) sie, in Vielfachen der Streuung. */
+  out: number;
+}
+
+/** Vereinfacht: im Spiel sind es die Partikel von Minecraft, hier farbige Punkte mit derselben Bewegung. */
+const PARTICLE_LOOKS: Record<ParticleKind, ParticleLook> = {
+  portal: { colors: ["#b04cf0", "#7a22c9", "#d99bff"], life: 1, size: 0.9, rise: 0, out: -1.6 },
+  soul: { colors: ["#7ff4f7", "#35c4cf", "#d6ffff"], life: 1.2, size: 1.2, rise: 9, out: 0.2 },
+  enchant: { colors: ["#e9d9ff", "#b79cf2", "#ffffff"], life: 1.1, size: 0.8, rise: -6, out: -0.8 },
+  flame: { colors: ["#ffb02e", "#ff6a13", "#ffe27a"], life: 0.7, size: 1.1, rise: 8, out: 0 },
+  smoke: { colors: ["#4a4a4a", "#6b6b6b", "#333333"], life: 1.3, size: 1.5, rise: 10, out: 0.5 },
+  heart: { colors: ["#ff3b4e", "#ff6b7a"], life: 1, size: 1.6, rise: 7, out: 0.2 },
+  note: { colors: ["#59d64a", "#2fb6ff", "#ffcf33", "#ff5fb0"], life: 0.9, size: 1.4, rise: 8, out: 0.2 },
+  snow: { colors: ["#ffffff", "#dcecff"], life: 1.6, size: 0.8, rise: -10, out: 0.3 },
+  spark: { colors: ["#fff3b0", "#ffd34d", "#ffffff"], life: 0.5, size: 0.7, rise: -4, out: 2 },
+};
+
+/** Zufallszahl 0..1, für dasselbe Partikel immer dieselbe – so ist jedes Bild einer Vorschau wiederholbar. */
+const chance = (index: number, salt: number): number => {
+  const x = Math.sin(index * 127.1 + salt * 311.7) * 43758.5453;
+  return x - Math.floor(x);
+};
+
+/** Zeichnet eine Partikelquelle: sie sitzt an ihrem Körperteil, die Partikel steigen und fallen aber senkrecht. */
+function particleCloud(player: PlayerObject, source: EmoteParticles) {
+  const look = PARTICLE_LOOKS[source.kind];
+  const slots = Math.ceil(source.rate * look.life) + 1;
+  const mesh = new InstancedMesh(new BoxGeometry(1, 1, 1), new MeshBasicMaterial(), slots);
+  mesh.frustumCulled = false;
+  const ground = groundSpace(player);
+  ground.add(mesh);
+  const colors = look.colors.map((color) => new Color(color));
+  const limb = limbOf(player.skin, source.on);
+  const skin = player.skin;
+  const matrix = new Matrix4();
+  const center = new Vector3();
+  return {
+    update(t: number, weight: number) {
+      mesh.visible = weight > 0;
+      if (!mesh.visible) return;
+      // Mitte der Quelle: vom Körperteil in den Raum am Boden (Ursprung am Hals der stehenden Figur)
+      center.set(source.at[0], -source.at[1], -source.at[2]);
+      if (limb !== skin) {
+        limb.updateMatrix();
+        center.applyMatrix4(limb.matrix);
+      }
+      player.updateMatrix();
+      skin.updateMatrix();
+      center.applyMatrix4(skin.matrix).applyMatrix4(player.matrix).sub(skin.position);
+      const end = source.to ?? Infinity;
+      const newest = Math.floor((t - source.from) * source.rate);
+      for (let slot = 0; slot < slots; slot++) {
+        const index = newest - slot;
+        const born = source.from + index / source.rate;
+        const age = (t - born) / look.life;
+        const alive = index >= 0 && age >= 0 && age < 1 && born < end;
+        if (!alive) {
+          mesh.setMatrixAt(slot, matrix.makeScale(0, 0, 0));
+          continue;
+        }
+        // gleichmäßig in einer Kugel um die Quelle, dazu der Weg nach außen oder innen
+        const turn = chance(index, 1) * TURN;
+        const up = chance(index, 2) * 2 - 1;
+        const flat = Math.sqrt(1 - up * up);
+        const reach = source.spread * (Math.cbrt(chance(index, 3)) + (look.out < 0 ? -look.out * (1 - age) : look.out * age));
+        const size = look.size * (1 - age * age) * (0.7 + 0.6 * chance(index, 4));
+        matrix.makeScale(size, size, size);
+        matrix.setPosition(
+          center.x + Math.cos(turn) * flat * reach,
+          center.y + up * reach + look.rise * look.life * age,
+          center.z + Math.sin(turn) * flat * reach,
+        );
+        mesh.setMatrixAt(slot, matrix);
+        mesh.setColorAt(slot, colors[Math.floor(chance(index, 5) * colors.length)]);
+      }
+      mesh.instanceMatrix.needsUpdate = true;
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    },
+    dispose() {
+      ground.removeFromParent();
+      mesh.geometry.dispose();
+      (mesh.material as Material).dispose();
+      mesh.dispose();
+    },
+  };
+}
+
 /** Körperteil, an dem eine Requisite hängt; der Rumpf dreht sich nicht, sein Gelenk ist der Hals. */
 const limbOf = (skin: SkinObject, limb: EmoteLimb): Object3D => (limb === "body" ? skin : partOf(skin, limb));
 
@@ -403,11 +588,13 @@ const limbOf = (skin: SkinObject, limb: EmoteLimb): Object3D => (limb === "body"
  * geworfen wird, liegt bis zum Wurf als Requisite in der Hand; den Flug zeigt nur das Spiel.
  */
 export function attachEmoteExtras(player: PlayerObject, emote: CatalogEmote): EmoteExtrasObject | null {
-  if (emote.props.length === 0 && !emote.costume) return null;
+  if (emote.props.length === 0 && emote.particles.length === 0 && !emote.costume) return null;
   const builder = new BoxBuilder();
   const roots: Group[] = [];
   const updates: ((t: number, weight: number) => void)[] = [];
   const skin = player.skin;
+  const clouds = emote.particles.map((source) => particleCloud(player, source));
+  updates.push((t, weight) => clouds.forEach((cloud) => cloud.update(t, weight)));
 
   for (const prop of emote.props) {
     const root = minecraftSpace();
@@ -424,6 +611,18 @@ export function attachEmoteExtras(player: PlayerObject, emote: CatalogEmote): Em
       holder.scale.setScalar(Math.max(prop.scale * weight, 1e-4));
     });
   }
+
+  // Cape und Elytra hängen nicht an `skin`: bei einer Verwandlung verschwinden sie mit der Figur
+  let hidden: PlayerObject["backEquipment"] = null;
+  const hideBack = (hide: boolean) => {
+    if (hide && player.backEquipment) {
+      hidden = player.backEquipment;
+      player.backEquipment = null;
+    } else if (!hide && hidden) {
+      player.backEquipment = hidden;
+      hidden = null;
+    }
+  };
 
   const costume = emote.costume;
   if (costume) {
@@ -455,6 +654,7 @@ export function attachEmoteExtras(player: PlayerObject, emote: CatalogEmote): Em
     roots.push(root);
     updates.push((t, weight) => {
       const shown = weight > 0;
+      hideBack(shown);
       root.visible = shown;
       skin.visible = !shown;
       // wächst beim Verwandeln und schrumpft am Ende wieder, wie im Spiel
@@ -474,7 +674,11 @@ export function attachEmoteExtras(player: PlayerObject, emote: CatalogEmote): Em
     update,
     dispose() {
       roots.forEach((root) => root.removeFromParent());
-      if (costume) skin.visible = true;
+      clouds.forEach((cloud) => cloud.dispose());
+      if (costume) {
+        skin.visible = true;
+        hideBack(false);
+      }
       builder.dispose();
     },
   };
@@ -495,11 +699,12 @@ export interface MiniMeObject {
   dispose(): void;
 }
 
-/** Hängt ein kleines Abbild der Figur an sie: an die Hand, auf Schulter oder Kopf, oder es läuft nebenher. */
-export function attachMiniMe(player: PlayerObject, place: MiniMePlace): MiniMeObject {
+/** Hängt ein kleines Abbild der Figur an sie: an die Hand, auf Schulter oder Kopf, oder es läuft nebenher. `head`: siehe {@link headTop}. */
+export function attachMiniMe(player: PlayerObject, place: MiniMePlace, head = -8): MiniMeObject {
   const mini = new SkinObject();
   mini.scale.setScalar(MINI_SCALE);
   const skin = player.skin;
+  let ground: Group | null = null;
   // Position des Halses der kleinen Figur; ihr Rumpf ist 12 Pixel hoch, die Beine noch einmal 12
   switch (place) {
     case "hand":
@@ -514,11 +719,12 @@ export function attachMiniMe(player: PlayerObject, place: MiniMePlace): MiniMeOb
       break;
     case "head":
       skin.head.add(mini);
-      mini.position.set(0, 8.6 + 12 * MINI_SCALE, 0);
+      mini.position.set(0, 0.6 - head + 12 * MINI_SCALE, 0);
       break;
     case "follow":
       // läuft neben der Figur her, die Füße auf dem Boden
-      skin.add(mini);
+      ground = groundSpace(player);
+      ground.add(mini);
       mini.position.set(10, -24 + 24 * MINI_SCALE, 3);
       break;
   }
@@ -556,6 +762,7 @@ export function attachMiniMe(player: PlayerObject, place: MiniMePlace): MiniMeOb
     animate,
     dispose() {
       mini.removeFromParent();
+      ground?.removeFromParent();
       // Geometrie und Material gehören der kleinen Figur, das Skin-Bild der großen
       mini.traverse((object) => {
         if (!(object instanceof Mesh)) return;
@@ -574,10 +781,10 @@ export interface CosmeticsView {
    * `body`: die ganze Figur. `head`: Kopf und Schultern, für Hüte. `top`: Kopf mit Platz darüber, für
    * das, was auf ihm steht. `wide`: mit Platz neben der Figur. `tall`: mit Platz über dem Kopf, für
    * Requisiten, die hoch über die Figur ragen (das Schild bei „Frohe Weihnachten“). `hip`: die Hüfte,
-   * für Gürtel. `back`: der Oberkörper mit Platz für Flügel. `set`: ganze Figur mit etwas Luft für hohe Hüte,
+   * für Gürtel. `chest`: Hals und Brust, für Schal und Kette. `back`: der Oberkörper mit Platz für Flügel. `set`: ganze Figur mit etwas Luft für hohe Hüte,
    * `winged`: dasselbe mit Platz für Flügel an den Seiten; `wings`: Flügel von hinten, im Hochformat weiter weg.
    */
-  focus: "body" | "head" | "top" | "wide" | "tall" | "hip" | "back" | "set" | "winged" | "wings";
+  focus: "body" | "head" | "top" | "wide" | "tall" | "hip" | "chest" | "back" | "set" | "winged" | "wings";
   /** Näher heran als üblich (Cape am Rücken). */
   close?: boolean;
   /** Drehung um die Hochachse (Radiant): positiv holt die rechte Seite der Figur nach vorn, negativ die linke. */
@@ -587,12 +794,26 @@ export interface CosmeticsView {
 /** Leicht nach vorn geneigt, damit man die Figur räumlich sieht. */
 const TILT = 0.1;
 
-/** Ausschnitt, in dem man das gezeigte Cosmetic gut sieht (ohne Cosmetic: die ganze Figur). */
+/** Hängt ein getragenes Teil an die Figur. `head`: siehe {@link headTop}. */
+export function attachPiece(player: PlayerObject, piece: Piece, head: number): BodyObject {
+  switch (piece.type) {
+    case "hat": {
+      const object = buildHat(piece.item);
+      attachHat(player, piece.item, object);
+      return object;
+    }
+    case "belt":
+      return attachBelt(player, piece.item);
+    case "wings":
+      return attachWings(player, piece.item);
+    case "buddy":
+      return attachBuddy(player, piece.item, piece.place, head);
+  }
+}
+
+/** Ausschnitt, in dem man das Gezeigte gut sieht (ohne Cosmetic: die ganze Figur). */
 export function viewOf(shown: {
-  hat?: CatalogHat | null;
-  belt?: CatalogBelt | null;
-  wings?: CatalogWings | null;
-  buddy?: BuddyPlace | null;
+  pieces?: Piece[];
   emote?: CatalogEmote | null;
   miniMe?: MiniMePlace | null;
   /** Cape oder Elytra am Rücken. */
@@ -600,32 +821,51 @@ export function viewOf(shown: {
 }): CosmeticsView {
   // Cape und Elytra sieht man von hinten: die Figur dreht den Rücken schräg zur Kamera
   if (shown.back) return { focus: shown.back === "elytra" ? "wide" : "body", rotation: Math.PI - 0.5, close: shown.back === "cape" };
-  // ein ganzes Set: Kopf und Hüfte müssen zusammen ins Bild, Flügel ragen seitlich hervor
-  if (shown.hat && shown.wings) return { focus: "winged", rotation: -0.3 };
-  if (shown.hat && shown.belt) return { focus: "set", rotation: -0.45 };
-  // Schulter-Hüte schweben links, das Mini Me sitzt rechts oder hängt an der linken Hand
-  if (shown.hat) return { focus: "head", rotation: shown.hat.anchor === "shoulder" ? -0.5 : -0.35 };
-  // Flügel sitzen am Rücken: fast gerade von hinten, damit man beide sieht
-  if (shown.wings) return { focus: "wings", rotation: Math.PI - 0.35 };
-  if (shown.belt) return beltView(shown.belt);
-  // Buddys sind immer links: über der Schulter, unter der Hand oder schräg hinter der Figur
-  if (shown.buddy === "shoulder") return { focus: "head", rotation: -0.5 };
-  if (shown.buddy === "head") return { focus: "top", rotation: -0.35 };
-  if (shown.buddy === "hand") return { focus: "body", rotation: -0.55 };
-  if (shown.buddy) return { focus: "wide", rotation: -0.4 };
+  // auf einem Hut braucht das Mini Me mehr Platz nach oben
+  if (shown.miniMe === "head" && shown.pieces?.some((piece) => piece.type === "hat")) return { focus: "tall", rotation: 0.45 };
   if (shown.miniMe) return { focus: "wide", rotation: shown.miniMe === "hand" || shown.miniMe === "follow" ? -0.4 : 0.45 };
-  // eine Verwandlung ist länger als die Figur breit: etwas mehr von der Seite
-  if (shown.emote?.costume) return { focus: "wide", rotation: 0.6 };
-  if (shown.emote && reachesHigh(shown.emote)) return { focus: "tall", rotation: 0.2 };
-  return { focus: "body", rotation: 0.35 };
+  if (shown.emote) {
+    // eine Verwandlung ist länger als die Figur breit: etwas mehr von der Seite
+    if (shown.emote.costume) return { focus: "wide", rotation: 0.6 };
+    return reachesHigh(shown.emote) ? { focus: "tall", rotation: 0.2 } : { focus: "body", rotation: 0.35 };
+  }
+  const pieces = shown.pieces ?? [];
+  if (pieces.length === 0) return { focus: "body", rotation: 0.35 };
+  if (pieces.length === 1) return pieceView(pieces[0]);
+  // alles sitzt oben; was über der Schulter schwebt, ist links
+  const above = (piece: Piece) => piece.type === "hat" || (piece.type === "buddy" && piece.place === "shoulder");
+  if (pieces.every(above)) return { focus: "head", rotation: -0.35 };
+  // ein ganzes Set: Kopf und Hüfte müssen zusammen ins Bild, Flügel ragen seitlich hervor
+  if (pieces.some((piece) => piece.type === "wings")) return { focus: "winged", rotation: -0.3 };
+  return { focus: pieces.some((piece) => piece.type === "buddy" && piece.place === "head") ? "tall" : "set", rotation: -0.45 };
+}
+
+/** Blick auf ein einzelnes Teil. */
+function pieceView(piece: Piece): CosmeticsView {
+  switch (piece.type) {
+    case "hat":
+      // Schulter-Hüte schweben links
+      return { focus: "head", rotation: piece.item.anchor === "shoulder" ? -0.5 : -0.35 };
+    case "belt":
+      return beltView(piece.item);
+    case "wings":
+      // sitzen am Rücken: fast gerade von hinten, damit man beide sieht
+      return { focus: "wings", rotation: Math.PI - 0.35 };
+    case "buddy":
+      // immer links: über der Schulter, unter der Hand oder schräg hinter der Figur
+      if (piece.place === "shoulder") return { focus: "head", rotation: -0.5 };
+      if (piece.place === "head") return { focus: "top", rotation: -0.35 };
+      return piece.place === "hand" ? { focus: "body", rotation: -0.55 } : { focus: "wide", rotation: -0.4 };
+  }
 }
 
 /**
  * Blick auf einen Gürtel: von der Seite, an der das meiste hängt (Schwert links, Schwanz hinten). Was den
- * Körper nur umschließt (Obi), zählt dafür nicht.
+ * Körper nur umschließt (Obi), zählt dafür nicht. Was am Hals sitzt, sieht man von vorn.
  */
 function beltView(belt: CatalogBelt): CosmeticsView {
-  const weight = { left: 0, right: 0, back: 0 };
+  if (belt.slot === "neck") return { focus: "chest", rotation: -0.35 };
+  const weight = { left: 0, right: 0, back: 0, front: 0 };
   let reach = 0;
   const visit = (parts: HatPart[], parent: Matrix4) => {
     for (const part of parts) {
@@ -641,6 +881,7 @@ function beltView(belt: CatalogBelt): CosmeticsView {
         if (center.x > 4) weight.left += volume;
         else if (center.x < -4) weight.right += volume;
         else if (center.z > 2) weight.back += volume;
+        else if (center.z < -2) weight.front += volume;
         for (const cornerX of [x, x + w]) {
           for (const cornerY of [y, y + h]) {
             for (const cornerZ of [z, z + d]) {
@@ -656,8 +897,8 @@ function beltView(belt: CatalogBelt): CosmeticsView {
   visit(belt.parts, new Matrix4().makeScale(belt.scale, belt.scale, belt.scale));
   // was sehr weit absteht (langer Schwanz), braucht die ganze Figur im Bild
   const focus = reach > 15 ? "body" : "hip";
-  if (weight.back > Math.max(weight.left, weight.right)) return { focus, rotation: Math.PI - 0.7 };
-  if (weight.left > 0 || weight.right > 0) return { focus, rotation: weight.right > weight.left ? 0.9 : -0.9 };
+  if (weight.back > Math.max(weight.left, weight.right, weight.front)) return { focus, rotation: Math.PI - 0.7 };
+  if (Math.max(weight.left, weight.right) > weight.front) return { focus, rotation: weight.right > weight.left ? 0.9 : -0.9 };
   return { focus, rotation: -0.35 };
 }
 
@@ -674,10 +915,25 @@ function reachesHigh(emote: CatalogEmote): boolean {
   return emote.props.some((prop) => (prop.on === "body" || prop.on === "head") && lowest(prop.parts, prop.at[1]) * prop.scale < -14);
 }
 
+/** Höhe der Figur (die Kamera schaut auf ihre Mitte – für den Kopf rückt sie nach unten) und Vergrößerung. */
+const FRAMES: Record<CosmeticsView["focus"], { y: number; zoom: number; /** Höchstens so viel mal das Seitenverhältnis: im Hochformat weiter weg. */ byWidth?: number }> = {
+  body: { y: 0, zoom: 0.8, byWidth: 1.2 },
+  head: { y: -13.5, zoom: 1.35, byWidth: 1.6 },
+  top: { y: -16, zoom: 1.1 },
+  chest: { y: -7, zoom: 1.25, byWidth: 1.7 },
+  hip: { y: 4, zoom: 1.1 },
+  back: { y: -3, zoom: 0.72 },
+  wide: { y: 0, zoom: 0.72 },
+  tall: { y: -7, zoom: 0.6 },
+  set: { y: -3, zoom: 0.68 },
+  winged: { y: -3, zoom: 0.7, byWidth: 0.78 },
+  wings: { y: -3, zoom: 0.72, byWidth: 0.68 },
+};
+
 /** Stellt Abstand, Höhe und Drehung der Figur ein. */
 export function frameFigure(viewer: SkinViewer, view: CosmeticsView): void {
-  // die Kamera schaut auf die Mitte der Figur – für den Kopf rückt die Figur nach unten
-  viewer.playerWrapper.position.y = view.focus === "head" ? -13.5 : view.focus === "top" ? -16 : view.focus === "tall" ? -7 : view.focus === "hip" ? 4 : view.focus === "back" || view.focus === "wings" ? -3 : view.focus === "set" || view.focus === "winged" ? -3 : 0;
+  const { y, zoom, byWidth } = FRAMES[view.focus];
+  viewer.playerWrapper.position.y = y;
   viewer.playerWrapper.rotation.set(TILT, view.rotation, 0);
-  viewer.zoom = view.close ? 0.95 : view.focus === "head" ? 1.35 : view.focus === "top" || view.focus === "hip" ? 1.1 : view.focus === "wide" || view.focus === "back" ? 0.72 : view.focus === "tall" ? 0.6 : view.focus === "set" ? 0.68 : view.focus === "winged" ? 0.47 : view.focus === "wings" ? 0.72 * Math.min(1, (viewer.width / viewer.height) * 0.95) : 0.8;
+  viewer.zoom = view.close ? 0.95 : byWidth ? Math.min(zoom, (viewer.width / viewer.height) * byWidth) : zoom;
 }

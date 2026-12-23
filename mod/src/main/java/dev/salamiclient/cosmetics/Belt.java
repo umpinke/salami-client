@@ -38,18 +38,31 @@ public final class Belt {
 	 */
 	public record Piece(BoxModel model, float[] at, float[] rot, float @Nullable [] swing, int sideX, int sideZ) {}
 
+	/** Platz am Körper: je Platz trägt man ein Teil zugleich. */
+	public enum Slot {
+		/** Schal, Kette. */
+		NECK,
+		/** Rucksack. */
+		BACK,
+		/** Schwert, Tasche. */
+		HIP,
+		TAIL
+	}
+
 	private final String id;
 	private final Map<String, String> names;
+	private final Slot slot;
 	private final float scale;
 	private final boolean glow;
 	private final BoxModel model;
 	private final List<Piece> pieces;
 	private final @Nullable String reward;
 
-	private Belt(String id, Map<String, String> names, float scale, boolean glow, BoxModel model, List<Piece> pieces,
+	private Belt(String id, Map<String, String> names, Slot slot, float scale, boolean glow, BoxModel model, List<Piece> pieces,
 			@Nullable String reward) {
 		this.id = id;
 		this.names = names;
+		this.slot = slot;
 		this.scale = scale;
 		this.glow = glow;
 		this.model = model;
@@ -65,6 +78,11 @@ public final class Belt {
 	/** Belohnung (aus einem Bundle), die der Gürtel braucht ({@code japan_katana}), sonst {@code null}. */
 	public @Nullable String reward() {
 		return reward;
+	}
+
+	/** Geht nur eines von beiden? */
+	public static boolean clash(Belt a, Belt b) {
+		return a.slot == b.slot;
 	}
 
 	/** Größe gegenüber dem Modell in Spieler-Pixeln. */
@@ -147,7 +165,7 @@ public final class Belt {
 			pieces.add(new Piece(BoxModel.merge(side.models), new float[3], new float[3], null, side.x, side.z));
 		}
 		pieces.addAll(swinging);
-		return new Belt(id, names, scale, glow, BoxModel.merge(resting), List.copyOf(pieces),
+		return new Belt(id, names, CatalogEntry.slot(json.get("slot"), Slot.HIP, id), scale, glow, BoxModel.merge(resting), List.copyOf(pieces),
 			CatalogEntry.reward(json, id));
 	}
 

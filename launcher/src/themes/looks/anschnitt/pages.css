@@ -1141,7 +1141,7 @@ html:root[data-look="anschnitt"] .look-settings-tab[data-active]::before {
   opacity: 0.45;
 }
 
-/* Haken = trägst du / gehört dir, Schloss = noch nicht verdient */
+/* Haken = trägst du / gehört dir (Rand nur um Getragenes), Schloss = noch nicht verdient */
 :root[data-look="anschnitt"] .schnitt-ware-mark {
   position: absolute;
   top: 14px;
@@ -1156,11 +1156,30 @@ html:root[data-look="anschnitt"] .look-settings-tab[data-active]::before {
 
 :root[data-look="anschnitt"] .schnitt-ware-mark.is-worn {
   padding: 1px;
-  color: var(--schnitt-haupt-hell);
+  color: var(--schnitt-aktion);
+}
+
+:root[data-look="anschnitt"] .schnitt-ware[data-worn]:not([data-active]) {
+  background: var(--schnitt-s4);
+  box-shadow: inset 0 0 0 2px var(--schnitt-meat);
+}
+
+:root[data-look="anschnitt"] .schnitt-ware-slot {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--schnitt-s2) 72%, transparent);
+  color: var(--schnitt-leise);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 16px;
 }
 
 :root[data-look="anschnitt"] .schnitt-ware-name {
   max-width: 100%;
+  letter-spacing: -0.015em;
   margin-top: 9px;
   color: var(--schnitt-aktion);
   font-size: 15px;
@@ -1242,6 +1261,79 @@ html:root[data-look="anschnitt"] .look-settings-tab[data-active]::before {
 
 :root[data-look="anschnitt"] .schnitt-shop-tag .schnitt-switch {
   margin-top: 12px;
+}
+
+/* rechts, wenn keine Karte gewählt ist: alles, was der Spieler trägt */
+:root[data-look="anschnitt"] .schnitt-outfit {
+  /* die halbe Zeile unten zeigt, dass es weitergeht */
+  max-height: 208px;
+  margin: 10px -8px 0 0;
+  padding-right: 8px;
+  overflow-y: auto;
+}
+
+:root[data-look="anschnitt"] .schnitt-outfit-clear {
+  margin-left: auto;
+  color: var(--schnitt-leise);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-decoration: underline;
+  text-decoration-color: rgba(255, 224, 204, 0.45);
+  text-underline-offset: 4px;
+}
+
+:root[data-look="anschnitt"] .schnitt-outfit-clear:is(:hover, :focus-visible) {
+  color: var(--schnitt-aktion);
+}
+
+:root[data-look="anschnitt"] .schnitt-outfit li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 32px;
+  border-top: 1px solid color-mix(in oklab, var(--schnitt-leise) 18%, transparent);
+}
+
+:root[data-look="anschnitt"] .schnitt-outfit li:first-child {
+  border-top: 0;
+}
+
+:root[data-look="anschnitt"] .schnitt-outfit-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--schnitt-aktion);
+  font-weight: 600;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:root[data-look="anschnitt"] button.schnitt-outfit-name:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+:root[data-look="anschnitt"] .schnitt-outfit-slot {
+  flex: none;
+  font-size: 13px;
+}
+
+:root[data-look="anschnitt"] .schnitt-outfit-remove {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50% !important;
+  color: var(--schnitt-leise);
+}
+
+:root[data-look="anschnitt"] .schnitt-outfit-remove:is(:hover, :focus-visible) {
+  background: var(--schnitt-s5);
+  color: var(--schnitt-aktion);
 }
 
 :root[data-look="anschnitt"] .schnitt-shop-action {

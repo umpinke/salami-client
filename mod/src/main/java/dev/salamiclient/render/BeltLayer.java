@@ -17,7 +17,7 @@ import net.minecraft.core.component.DataComponents;
 import org.joml.Quaternionf;
 
 /**
- * Zeichnet den Gürtel eines Spielers (Cosmetics → Gürtel). Welche es gibt und wie sie aussehen, steht als
+ * Zeichnet, was ein Spieler am Körper trägt (Cosmetics → Gürtel), je Platz ein Teil. Welche es gibt und wie sie aussehen, steht als
  * Daten im Katalog ({@link dev.salamiclient.cosmetics.BeltCatalog}). Er sitzt fest am Oberkörper (Drehen,
  * Schleichen); einzelne Teile schwingen beim Gehen. Über Hose oder Brustpanzer rückt er so weit nach
  * außen, wie die Rüstung absteht: was um den Körper liegt, wird weiter; was daneben hängt, rückt zur Seite.
@@ -36,10 +36,12 @@ public final class BeltLayer extends RenderLayer<AvatarRenderState, PlayerModel>
 		if (state.isInvisible || BoxRender.tooFar(state.distanceToCameraSq, BoxRender.FAR_HAT)) {
 			return;
 		}
-		Belt belt = BeltsModule.beltOf(state.id);
-		if (belt == null) {
-			return;
+		for (Belt belt : BeltsModule.beltsOf(state.id)) {
+			submit(poseStack, collector, light, state, belt);
 		}
+	}
+
+	private void submit(PoseStack poseStack, SubmitNodeCollector collector, int light, AvatarRenderState state, Belt belt) {
 		float armor = armor(state);
 		float walking = Math.max(0f, Math.min(1f, state.walkAnimationSpeed));
 		int brightness = belt.glow() ? BoxRender.FULL_BRIGHT : light;

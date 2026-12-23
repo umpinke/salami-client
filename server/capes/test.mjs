@@ -75,13 +75,13 @@ const beltsFile = join(dataDir, "belts-test.json");
 writeFileSync(beltsFile, JSON.stringify({ belts: [] }));
 const wingsFile = join(dataDir, "wings-test.json");
 writeFileSync(wingsFile, JSON.stringify({ wings: [] }));
-/** Bundles: die aus dem Repo, dazu eins ohne Ende. */
+/** Bundles: die aus dem Repo (Japan mit festen Tagen, die echten verschieben sich), dazu eins ohne Ende. */
 const bundlesFile = join(dataDir, "bundles-test.json");
 writeFileSync(
   bundlesFile,
   JSON.stringify({
     bundles: [
-      ...repoCatalog("bundles"),
+      ...repoCatalog("bundles").map((b) => (b.id === "japan" ? { ...b, from: "2026-12-25", to: "2027-01-07", claimUntil: "2027-01-14" } : b)),
       {
         id: "immer", names: { en_us: "Always" }, texts: { en_us: "Stays" }, colors: ["#000000", "#ffffff"], from: "2026-12-23", always: true,
         items: [{ type: "wings", id: "papier", minutes: 60 }],
@@ -121,6 +121,7 @@ async function startServer(port, mojangPort) {
       APP_SUBMIT_TOKEN: APP_TOKEN,
       MOJANG_SESSION_URL: `http://127.0.0.1:${mojangPort}`,
       RATE_PER_MINUTE: "1000",
+      LOOKUP_RATE_PER_MINUTE: "1000",
       UPLOADS_PER_DAY: "3",
       REPORTS_TO_HIDE: "2",
       EMOTES_FILE: emotesFile,
@@ -181,7 +182,7 @@ async function call(method, path, body, headers = {}) {
 const admin = (method, path, body) => call(method, path, body, { Authorization: `Bearer ${ADMIN}` });
 
 /** Wie salami-core: Challenge holen, bei „Mojang“ anmelden, Cape setzen. */
-async function setCape(name, cape, { join = true, hat, belt, wings, shield, minime, buddy } = {}) {
+async function setCape(name, cape, { join = true, hat, belt, wings, shield, minime, buddy, hats, belts, buddies } = {}) {
   const { body } = await call("POST", "/v1/auth/challenge");
   if (join) joined.add(`${name}|${body.serverId}`);
   return call("PUT", "/v1/capes/me", {
@@ -194,6 +195,9 @@ async function setCape(name, cape, { join = true, hat, belt, wings, shield, mini
     ...(shield !== undefined ? { shield } : {}),
     ...(minime !== undefined ? { minime } : {}),
     ...(buddy !== undefined ? { buddy } : {}),
+    ...(hats !== undefined ? { hats } : {}),
+    ...(belts !== undefined ? { belts } : {}),
+    ...(buddies !== undefined ? { buddies } : {}),
   });
 }
 
@@ -1479,7 +1483,7 @@ test("Texturen und Schwingen: werden wie in scripts/cosmetics geprüft und berei
   assert.throws(() => parseHat(model(swinging([1, 1, 1]))), CatalogError);
   assert.throws(() => parseBuddy(model(swinging([1, 1, 1]))), CatalogError);
 
-  // Emotes kennen beides nicht: die Felder fallen weg wie bisher
+  // Emotes ohne eigene Texturen: beide Felder fallen weg wie bisher
   const emote = {
     id: "test",
     names,
@@ -1534,7 +1538,7 @@ test("Emotes: Requisiten, Wurf, Geräusche und Verwandlung werden geprüft und b
   for (const broken of [
     { props: [{ on: "tail", parts: ball }] },
     { props: [{ on: "head", from: 1, to: 0.5, parts: ball }] },
-    { props: Array(5).fill({ on: "head", parts: ball }) },
+    { props: Array(9).fill({ on: "head", parts: ball }) },
     { props: [{ on: "head", parts: [] }] },
     { throw: { parts: ball } },
     { throw: { t: 0.5, speed: 9, parts: ball } },
@@ -1545,6 +1549,175 @@ test("Emotes: Requisiten, Wurf, Geräusche und Verwandlung werden geprüft und b
     { costume: { parts: [{ at: [0, 0, 0] }] } },
   ]) {
     assert.throws(() => parseEmote({ ...base, ...broken }), CatalogError, JSON.stringify(broken).slice(0, 60));
+  }
+});
+
+test("Emotes: ganze Figur, Wege zwischen Schlüsselbildern, Texturen, Partikel und neue Geräusche", () => {
+  const base = { id: "salto", names: { en_us: "Flip" }, duration: 2, tracks: { head: { keys: [{ t: 0, rot: [0, 0, 0] }] } } };
+  const body = {
+    pivot: 10,
+    cycle: 1.2,
+    keys: [
+      { t: 0, pos: [0, 4, 0], rot: [0, 0, 0], curve: "out" },
+      { t: 0.5, pos: [0, -20, 0], rot: [-360, 0, 0], curve: "bounce" },
+    ],
+  };
+  const lack = { palette: { a: "#7a1420" }, rows: ["aa", "a."] };
+  const plain = { color: "#ffffff", boxes: [[-1, -1, -1, 2, 2, 2]] };
+  const cube = { ...plain, texture: "lack" };
+  const particles = [{ kind: "portal", from: 0.2, to: 1, on: "right_arm", at: [-1, 10, 0], rate: 40, spread: 0 }, { kind: "spark" }];
+  const sounds = ["whoosh", "boom", "portal", "chime", "step", "eat", "guitar"].map((sound, i) => ({ t: i / 4, sound }));
+  const full = {
+    ...base,
+    body,
+    textures: { lack },
+    particles,
+    sounds,
+    props: Array(8).fill({ on: "head", parts: [cube] }),
+    throw: { t: 0.6, parts: [cube] },
+    costume: { parts: [{ ...cube, at: [0, 0, 0], follow: "head" }, { ...cube, texture: { front: "lack" } }] },
+  };
+  assert.deepEqual(parseEmote(full), full, "alles bleibt, wie es ist");
+  assert.deepEqual(parseEmote(parseEmote(full)), full, "zweimal bereinigt ist einmal bereinigt");
+
+  // Standards fallen weg, pos und rot werden ergänzt, Unbekanntes und Schwingen fällt weg
+  assert.deepEqual(
+    parseEmote({
+      ...base,
+      body: { pivot: 12, extra: 1, keys: [{ t: 0, curve: "sine" }] },
+      textures: { lack },
+      particles: [{ kind: "snow", from: 0, on: "body", farbe: 1 }],
+      props: [{ on: "body", parts: [{ ...cube, swing: [99, 0, 0] }] }],
+    }),
+    {
+      ...base,
+      body: { keys: [{ t: 0, pos: [0, 0, 0], rot: [0, 0, 0] }] },
+      textures: { lack },
+      particles: [{ kind: "snow" }],
+      props: [{ on: "body", parts: [cube] }],
+    },
+  );
+  assert.equal(parseEmote({ ...base, particles: [], textures: {} }).particles, undefined);
+
+  // curve geht vor "ease": auf einer gleichmäßigen Spur bleibt "sine" stehen, "linear" ist dort schon der Standard
+  const keys = (...curves) => curves.map((curve, t) => ({ t, rot: [0, 0, 0], ...(curve ? { curve } : {}) }));
+  const track = (ease, ...curves) => parseEmote({ ...base, tracks: { head: { ...(ease ? { ease } : {}), keys: keys(...curves) } } }).tracks.head.keys;
+  assert.deepEqual(track("linear", "sine", "linear", "hold"), keys("sine", undefined, "hold"));
+  assert.deepEqual(track(undefined, "sine", "linear", "in", "back"), keys(undefined, "linear", "in", "back"));
+
+  for (const broken of [
+    { tracks: { head: { keys: [{ t: 0, rot: [0, 0, 0], curve: "wild" }] } } },
+    { tracks: {} },
+    { body: [] },
+    { body: {} },
+    { body: { keys: [] } },
+    { body: { keys: [{ t: 0, pos: [0, 65, 0] }] } },
+    { body: { keys: [{ t: 0, rot: [1081, 0, 0] }] } },
+    { body: { keys: [{ t: 0, pos: [0, 0] }] } },
+    { body: { keys: [{ t: 0 }, { t: 0 }] } },
+    { body: { cycle: 1, keys: [{ t: 1 }] } },
+    { body: { pivot: 25, keys: [{ t: 0 }] } },
+    { body: { keys: [{ t: 0, curve: 3 }] } },
+    { particles: {} },
+    { particles: Array(7).fill({ kind: "snow" }) },
+    { particles: [{ kind: "explosion" }] },
+    { particles: [{ kind: "snow", on: "tail" }] },
+    { particles: [{ kind: "snow", rate: 41 }] },
+    { particles: [{ kind: "snow", rate: 0 }] },
+    { particles: [{ kind: "snow", spread: 33 }] },
+    { particles: [{ kind: "snow", from: 1, to: 1 }] },
+    { textures: { lack: { palette: {}, rows: ["a"] } } },
+    { textures: { lack }, props: [{ on: "head", parts: [{ ...plain, texture: "samt" }] }] },
+  ]) {
+    assert.throws(() => parseEmote({ ...base, ...broken }), CatalogError, JSON.stringify(broken).slice(0, 80));
+  }
+});
+
+test("Plätze: slot und covers werden geprüft, der übliche Platz steht nicht extra da", () => {
+  const model = { id: "teil", names: { en_us: "x" }, parts: [{ color: "#ffffff", boxes: [[0, 0, 0, 1, 1, 1]] }] };
+  assert.deepEqual(parseHat({ ...model, slot: "head" }), model);
+  assert.deepEqual(parseHat({ ...model, slot: "face" }), { ...model, slot: "face" });
+  assert.deepEqual(parseHat({ ...model, covers: ["face", "face", "head"] }), { ...model, covers: ["face"] });
+  assert.deepEqual(parseHat({ ...model, slot: "top", covers: ["top"] }), { ...model, slot: "top" });
+  assert.deepEqual(parseBelt({ ...model, slot: "hip", covers: ["neck"] }), model);
+  for (const slot of ["neck", "back", "tail"]) assert.equal(parseBelt({ ...model, slot }).slot, slot);
+  for (const wrong of [{ slot: "hip" }, { slot: null }, { covers: "face" }, { covers: ["neck"] }, { covers: Array(4).fill("face") }]) {
+    assert.throws(() => parseHat({ ...model, ...wrong }), CatalogError, JSON.stringify(wrong));
+  }
+  assert.throws(() => parseBelt({ ...model, slot: "head" }), CatalogError);
+});
+
+test("Mehrere Cosmetics zugleich: je Platz eins, das erste steht für ältere Spiele im einzelnen Feld", async () => {
+  const names = { en_us: "x" };
+  const write = (file, key, items) => writeFileSync(file, JSON.stringify({ [key]: items }));
+  const live = await openEvents();
+  try {
+    write(hatsFile, "hats", [
+      { id: "test_cap", names, parts: testParts },
+      { ...TEST_BUDDY, anchor: "shoulder" },
+      { id: "m_helm", names, parts: testParts },
+      { id: "m_brille", names, slot: "face", parts: testParts },
+      { id: "m_ring", names, slot: "top", parts: testParts },
+      { id: "m_haube", names, covers: ["face"], parts: testParts },
+      { id: "m_teuer", names, slot: "face", reward: "nie_verdient", parts: testParts },
+    ]);
+    await live.next((e) => e.kind === "hats");
+    write(beltsFile, "belts", [
+      { id: "katana", names, parts: testParts },
+      ...["neck", "back", "hip", "tail"].map((slot) => ({ id: `m_${slot}`, names, slot, parts: testParts })),
+    ]);
+    await live.next((e) => e.kind === "belts");
+    write(buddiesFile, "buddies", [TEST_BUDDY, ...["m_eins", "m_zwei", "m_drei"].map((id) => ({ id, names, parts: testParts }))]);
+    await live.next((e) => e.kind === "buddies");
+
+    const uuid = uuidOf("Brotzeit");
+    const lookup = async () => (await call("POST", "/v1/capes/lookup", { uuids: [uuid] })).body.capes[uuid];
+    const wear = async (worn) => {
+      assert.equal((await setCape("Brotzeit", null, worn)).status, 200);
+      return lookup();
+    };
+
+    // alles voll: drei Hüte, vier Körperteile, drei Buddys – Reihenfolge wie geschickt, Mützen zuerst im einzelnen Feld
+    const buddies = [{ id: "m_eins", place: "hand" }, { id: "m_zwei", place: "head" }, { id: "m_drei", place: "follow" }];
+    const hats = ["m_ring", "m_brille", "m_helm"];
+    const belts = ["m_tail", "m_neck", "m_back", "m_hip"];
+    const all = { hat: "m_helm", belt: "m_tail", buddy: buddies[0], hats, belts, buddies };
+    assert.deepEqual(await wear({ hats, belts, buddies }), all);
+    assert.deepEqual(await live.next((e) => e.uuid === uuid), { uuid, cape: all });
+
+    // ohne Mütze steht der erste Hut im einzelnen Feld; das mitgeschickte einzelne Feld zählt neben einer Liste nicht
+    assert.deepEqual(await wear({ hat: "m_helm", hats: ["m_ring", "m_brille"] }), { hat: "m_ring", hats: ["m_ring", "m_brille"] });
+    // gleicher Platz, doppelt, unbekannt, nicht verdient, kein Text: fällt still weg
+    assert.deepEqual(await wear({ hats: ["gibts_nicht", 7, null, "m_teuer", "m_helm", "test_cap", "m_helm", "m_ring"] }), { hat: "m_helm", hats: ["m_helm", "m_ring"] });
+    // die Haube füllt das Gesicht mit aus – wer zuerst kommt, bleibt
+    assert.deepEqual(await wear({ hats: ["m_haube", "m_brille", "m_ring"] }), { hat: "m_haube", hats: ["m_haube", "m_ring"] });
+    assert.deepEqual(await wear({ hats: ["m_brille", "m_haube"] }), { hat: "m_brille", hats: ["m_brille"] });
+    assert.deepEqual(await wear({ belts: ["m_hip", "katana", "m_neck"] }), { belt: "m_hip", belts: ["m_hip", "m_neck"] });
+    assert.deepEqual(
+      await wear({ buddies: [buddies[0], { id: "m_zwei", place: "hand" }, { id: "m_eins", place: "head" }, { id: "m_drei", place: "rucksack" }, buddies[1]] }),
+      { buddy: buddies[0], buddies: [buddies[0], buddies[1]] },
+    );
+
+    // leere Liste: nichts – nur ein Buddy über der Schulter darf für ältere Spiele als Hut dastehen
+    const shoulder = { id: "test_buddy", place: "shoulder" };
+    assert.deepEqual(await wear({ hats: [], hat: "test_buddy", buddies: [shoulder] }), { hat: "test_buddy", buddy: shoulder, buddies: [shoulder] });
+    assert.equal(await wear({ hats: [], hat: "m_helm", belts: [], belt: "m_hip", buddies: [], buddy: shoulder }), undefined);
+
+    // älterer Client: schickt nur einzelne Felder – die Listen sind weg. Etwas anderes als eine Liste zählt nicht
+    await wear({ hats, belts, buddies });
+    assert.deepEqual(await wear({ hat: "m_brille", belt: "m_neck", buddy: buddies[1] }), { hat: "m_brille", belt: "m_neck", buddy: buddies[1] });
+    assert.deepEqual(await wear({ hats: "m_ring", hat: "m_brille" }), { hat: "m_brille" });
+
+    // übersteht einen Neustart
+    await wear({ hats, belts, buddies });
+    await new Promise((r) => setTimeout(r, 700)); // Speichern ist um 500 ms verzögert
+    live.close();
+    await stopServer();
+    await startServer(serverPort, mojangPort);
+    assert.deepEqual(await lookup(), all);
+    await setCape("Brotzeit", null);
+  } finally {
+    live.close();
   }
 });
 

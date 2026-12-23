@@ -133,18 +133,34 @@ pub fn capes_dir() -> PathBuf {
     LAUNCHER_DIRECTORY.root_dir().join("salami_capes")
 }
 
-/// Datei neben `capes.json`: was der Spieler trägt (Hut, Gürtel, Flügel, Buddy). Launcher und Mod schreiben
-/// sie beide (`LauncherCosmetics` in der Mod) – wer zuletzt ändert, gilt.
+/// Datei neben `capes.json`: was der Spieler trägt (Hüte, Körper-Cosmetics, Flügel, Buddys). Launcher und Mod
+/// schreiben sie beide (`LauncherCosmetics` in der Mod) – wer zuletzt ändert, gilt.
 const WORN_FILE: &str = "cosmetics.json";
 const BUDDY_PLACES: &[&str] = &["hand", "shoulder", "head", "follow"];
+/// So viel trägt man höchstens zugleich, wie auf dem Cape-Server (`MAX_WORN` in `server.mjs`).
+const MAX_HATS: usize = 3;
+const MAX_BELTS: usize = 4;
+const MAX_BUDDIES: usize = 3;
 
-/// Getragene Cosmetics. Leerer Name = nichts.
+/// Ein Buddy und wo er ist.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub struct WornBuddy {
+    pub id: String,
+    pub place: String,
+}
+
+/// Getragene Cosmetics. Es gelten die Listen; die einzelnen Felder daneben tragen für ältere Versionen das erste
+/// Teil. Fehlt eine Liste, hat eine ältere Version die Datei geschrieben, dann gilt das einzelne Feld ([`Worn::read`]).
+/// Welche Teile sich vertragen (Plätze im Katalog), entscheidet das Frontend.
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 pub struct Worn {
+    /// Erster Hut, leer = keiner.
     #[serde(default)]
     pub hat: String,
+    /// Erster Buddy, leer = keiner.
     #[serde(default)]
     pub buddy: String,
+    /// Platz des ersten Buddys.
     #[serde(default = "default_place")]
     pub place: String,
     /// `None`: die Datei nennt keinen Gürtel (ältere Mod oder Launcher). Dann bleibt das Feld auch beim
@@ -154,6 +170,15 @@ pub struct Worn {
     /// Flügel, `None` wie beim Gürtel: nicht genannt, also unverändert lassen.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub wings: Option<String>,
+    /// Nach dem Lesen immer gesetzt.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hats: Option<Vec<String>>,
+    /// `None` wie bei `belt`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub belts: Option<Vec<String>>,
+    /// Nach dem Lesen immer gesetzt.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub buddies: Option<Vec<WornBuddy>>,
 }
 
 fn default_place() -> String {
@@ -162,18 +187,72 @@ fn default_place() -> String {
 
 impl Default for Worn {
     fn default() -> Self {
-        Self { hat: String::new(), buddy: String::new(), place: default_place(), belt: None, wings: None }
+        Self {
+            hat: String::new(),
+            buddy: String::new(),
+            place: default_place(),
+            belt: None,
+            wings: None,
+            hats: Some(Vec::new()),
+            belts: None,
+            buddies: Some(Vec::new()),
+        }
     }
 }
 
 impl Worn {
-    fn is_valid(&self) -> bool {
-        is_valid_cosmetic_id(&self.hat)
-            && is_valid_cosmetic_id(&self.buddy)
-            && self.belt.as_deref().map_or(true, is_valid_cosmetic_id)
-            && self.wings.as_deref().map_or(true, is_valid_cosmetic_id)
-            && BUDDY_PLACES.contains(&self.place.as_str())
+    /// Liest die Datei und ergänzt fehlende Listen aus den einzelnen Feldern.
+    fn read(bytes: &[u8]) -> Option<Self> {
+        let mut worn: Self = serde_json::from_slice(bytes).ok()?;
+        let one = |id: &str| if id.is_empty() { Vec::new() } else { vec![id.to_string()] };
+        if worn.hats.is_none() {
+            worn.hats = Some(one(&worn.hat));
+        }
+        if worn.belts.is_none() {
+            worn.belts = worn.belt.as_deref().map(one);
+        }
+        if worn.buddies.is_none() {
+            let place = worn.place.clone();
+            worn.buddies = Some(one(&worn.buddy).into_iter().map(|id| WornBuddy { id, place: place.clone() }).collect());
+        }
+        worn.fill_single_fields();
+        worn.is_valid().then_some(worn)
     }
+
+    /// Die einzelnen Felder nennen das erste Teil jeder Liste.
+    fn fill_single_fields(&mut self) {
+        self.hat = self.hats.iter().flatten().next().cloned().unwrap_or_default();
+        self.belt = self.belts.as_ref().map(|belts| belts.first().cloned().unwrap_or_default());
+        // ohne Buddy bleibt der Platz stehen: dort fängt der nächste an
+        match self.buddies.iter().flatten().next().cloned() {
+            Some(first) => {
+                self.buddy = first.id;
+                self.place = first.place;
+            }
+            None => self.buddy = String::new(),
+        }
+    }
+
+    fn is_valid(&self) -> bool {
+        let hats: Vec<&str> = self.hats.iter().flatten().map(String::as_str).collect();
+        let belts: Vec<&str> = self.belts.iter().flatten().map(String::as_str).collect();
+        let buddies: Vec<&str> = self.buddies.iter().flatten().map(|buddy| buddy.id.as_str()).collect();
+        let places: Vec<&str> = self.buddies.iter().flatten().map(|buddy| buddy.place.as_str()).collect();
+        let is_list = |ids: &[&str], max: usize| {
+            ids.len() <= max && all_different(ids) && ids.iter().all(|id| !id.is_empty() && is_valid_cosmetic_id(id))
+        };
+        is_list(&hats, MAX_HATS)
+            && is_list(&belts, MAX_BELTS)
+            && is_list(&buddies, MAX_BUDDIES)
+            && all_different(&places)
+            && places.iter().all(|place| BUDDY_PLACES.contains(place))
+            && BUDDY_PLACES.contains(&self.place.as_str())
+            && self.wings.as_deref().map_or(true, is_valid_cosmetic_id)
+    }
+}
+
+fn all_different(values: &[&str]) -> bool {
+    values.iter().enumerate().all(|(index, value)| !values[..index].contains(value))
 }
 
 /// Namen aus dem Katalog: Kleinbuchstaben, Ziffern, Unterstrich (wie in der Mod, höchstens 24 Zeichen).
@@ -182,42 +261,33 @@ fn is_valid_cosmetic_id(id: &str) -> bool {
 }
 
 pub fn worn(dir: &Path) -> Worn {
-    let worn: Worn = std::fs::read(dir.join(WORN_FILE))
-        .ok()
-        .and_then(|bytes| serde_json::from_slice(&bytes).ok())
-        .unwrap_or_default();
-    if worn.is_valid() {
-        worn
-    } else {
-        Worn::default()
-    }
+    std::fs::read(dir.join(WORN_FILE)).ok().and_then(|bytes| Worn::read(&bytes)).unwrap_or_default()
 }
 
-/// Hut, Buddy, Platz, Gürtel oder Flügel ändern; `None` lässt den Wert, wie er ist, ein leerer Name legt ab.
-pub fn set_worn(
-    dir: &Path,
-    hat: Option<&str>,
-    buddy: Option<&str>,
-    place: Option<&str>,
-    belt: Option<&str>,
-    wings: Option<&str>,
-) -> Result<Worn> {
+/// Was [`set_worn`] ändern soll: `None` lässt es, wie es ist, eine leere Liste (bei Flügeln ein leerer Name) legt ab.
+#[derive(Debug, Default)]
+pub struct WornChange {
+    pub hats: Option<Vec<String>>,
+    pub belts: Option<Vec<String>>,
+    pub wings: Option<String>,
+    pub buddies: Option<Vec<WornBuddy>>,
+}
+
+pub fn set_worn(dir: &Path, change: WornChange) -> Result<Worn> {
     let mut next = worn(dir);
-    if let Some(hat) = hat {
-        next.hat = hat.to_string();
+    if change.hats.is_some() {
+        next.hats = change.hats;
     }
-    if let Some(buddy) = buddy {
-        next.buddy = buddy.to_string();
+    if change.belts.is_some() {
+        next.belts = change.belts;
     }
-    if let Some(place) = place {
-        next.place = place.to_string();
+    if change.wings.is_some() {
+        next.wings = change.wings;
     }
-    if let Some(belt) = belt {
-        next.belt = Some(belt.to_string());
+    if change.buddies.is_some() {
+        next.buddies = change.buddies;
     }
-    if let Some(wings) = wings {
-        next.wings = Some(wings.to_string());
-    }
+    next.fill_single_fields();
     if !next.is_valid() {
         return Err(AppError::Other("Unbekanntes Cosmetic".into()));
     }
@@ -848,20 +918,94 @@ pub fn launch_arg(dir: &Path) -> String {
 mod tests {
     use super::*;
 
+    fn wear_hats(ids: &[&str]) -> WornChange {
+        WornChange { hats: Some(names(ids)), ..Default::default() }
+    }
+
+    fn wear_belts(ids: &[&str]) -> WornChange {
+        WornChange { belts: Some(names(ids)), ..Default::default() }
+    }
+
+    fn wear_wings(id: &str) -> WornChange {
+        WornChange { wings: Some(id.to_string()), ..Default::default() }
+    }
+
+    fn wear_buddies(buddies: &[(&str, &str)]) -> WornChange {
+        WornChange { buddies: Some(buddies_at(buddies)), ..Default::default() }
+    }
+
+    fn names(ids: &[&str]) -> Vec<String> {
+        ids.iter().map(|id| id.to_string()).collect()
+    }
+
+    fn buddies_at(buddies: &[(&str, &str)]) -> Vec<WornBuddy> {
+        buddies.iter().map(|(id, place)| WornBuddy { id: id.to_string(), place: place.to_string() }).collect()
+    }
+
     #[test]
     fn worn_cosmetics_are_validated_and_kept() {
         let dir = temp_dir("worn");
         assert_eq!(worn(&dir), Worn::default());
-        let next = set_worn(&dir, Some("snapback"), None, None, None, None).unwrap();
-        assert_eq!(next.hat, "snapback");
-        let next = set_worn(&dir, None, Some("drone_buddy"), Some("head"), None, None).unwrap();
+        let next = set_worn(&dir, wear_hats(&["snapback"])).unwrap();
+        assert_eq!(next.hats, Some(names(&["snapback"])));
+        let next = set_worn(&dir, wear_buddies(&[("drone_buddy", "head")])).unwrap();
         assert_eq!((next.hat.as_str(), next.buddy.as_str(), next.place.as_str()), ("snapback", "drone_buddy", "head"));
-        assert!(set_worn(&dir, Some("../x"), None, None, None, None).is_err());
-        assert!(set_worn(&dir, None, None, Some("moon"), None, None).is_err());
-        assert_eq!(set_worn(&dir, Some(""), None, None, None, None).unwrap().hat, "");
-        assert_eq!(worn(&dir).buddy, "drone_buddy");
+        assert!(set_worn(&dir, wear_hats(&["../x"])).is_err());
+        assert!(set_worn(&dir, wear_hats(&[""])).is_err());
+        assert!(set_worn(&dir, wear_buddies(&[("drone_buddy", "moon")])).is_err());
+        let next = set_worn(&dir, wear_hats(&[])).unwrap();
+        assert_eq!((next.hat.as_str(), next.hats), ("", Some(Vec::new())));
+        assert_eq!(worn(&dir).buddies, Some(buddies_at(&[("drone_buddy", "head")])));
         std::fs::write(dir.join(WORN_FILE), "{kaputt").unwrap();
         assert_eq!(worn(&dir), Worn::default());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn several_pieces_are_worn_at_once() {
+        let dir = temp_dir("worn-many");
+        set_worn(&dir, wear_hats(&["beanie", "shades", "neon_halo"])).unwrap();
+        set_worn(&dir, wear_belts(&["scarf", "backpack", "katana", "dino_tail"])).unwrap();
+        let buddies = [("drone_buddy", "shoulder"), ("dino_buddy", "follow"), ("salami_pal", "hand")];
+        set_worn(&dir, wear_buddies(&buddies)).unwrap();
+        // alles bleibt nebeneinander, die einzelnen Felder nennen für ältere Versionen das erste Teil
+        let now = worn(&dir);
+        assert_eq!(now.hats, Some(names(&["beanie", "shades", "neon_halo"])));
+        assert_eq!(now.belts, Some(names(&["scarf", "backpack", "katana", "dino_tail"])));
+        assert_eq!(now.buddies, Some(buddies_at(&buddies)));
+        assert_eq!((now.hat.as_str(), now.belt.as_deref()), ("beanie", Some("scarf")));
+        assert_eq!((now.buddy.as_str(), now.place.as_str()), ("drone_buddy", "shoulder"));
+        // genau eines ablegen: der nächste Hut rückt nach
+        let next = set_worn(&dir, wear_hats(&["shades", "neon_halo"])).unwrap();
+        assert_eq!((next.hat.as_str(), next.belt.as_deref()), ("shades", Some("scarf")));
+        // zu viele, doppelte Teile und zwei Buddys am selben Platz gehen nicht, und nichts davon steht in der Datei
+        assert!(set_worn(&dir, wear_hats(&["a", "b", "c", "d"])).is_err());
+        assert!(set_worn(&dir, wear_belts(&["a", "b", "c", "d", "e"])).is_err());
+        assert!(set_worn(&dir, wear_buddies(&[("a", "hand"), ("b", "head"), ("c", "follow"), ("d", "shoulder")])).is_err());
+        assert!(set_worn(&dir, wear_hats(&["shades", "shades"])).is_err());
+        assert!(set_worn(&dir, wear_buddies(&[("drone_buddy", "hand"), ("dino_buddy", "hand")])).is_err());
+        assert_eq!(worn(&dir), next);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn single_fields_count_when_the_lists_are_missing() {
+        let dir = temp_dir("worn-old");
+        std::fs::create_dir_all(&dir).unwrap();
+        // eine ältere Version schreibt nur die einzelnen Felder: daraus werden Listen mit einem Teil
+        let old = r#"{"hat":"beanie","buddy":"drone_buddy","place":"follow","belt":"katana","wings":""}"#;
+        std::fs::write(dir.join(WORN_FILE), old).unwrap();
+        let now = worn(&dir);
+        assert_eq!(now.hats, Some(names(&["beanie"])));
+        assert_eq!(now.belts, Some(names(&["katana"])));
+        assert_eq!(now.buddies, Some(buddies_at(&[("drone_buddy", "follow")])));
+        // mit Liste zählt das einzelne Feld nicht, auch wenn es etwas anderes nennt
+        let both = r#"{"hat":"beanie","hats":["snapback","shades"],"buddy":"","place":"head","belt":"katana","belts":[]}"#;
+        std::fs::write(dir.join(WORN_FILE), both).unwrap();
+        let now = worn(&dir);
+        assert_eq!((now.hat.as_str(), now.hats), ("snapback", Some(names(&["snapback", "shades"]))));
+        assert_eq!((now.belt.as_deref(), now.belts), (Some(""), Some(Vec::new())));
+        assert_eq!((now.place.as_str(), now.buddies), ("head", Some(Vec::new())));
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -936,17 +1080,17 @@ mod tests {
         std::fs::create_dir_all(&dir).unwrap();
         // Datei einer älteren Mod: kein Gürtel genannt, und beim Schreiben kommt auch keiner dazu
         std::fs::write(dir.join(WORN_FILE), r#"{"hat":"beanie","buddy":"","place":"head"}"#).unwrap();
-        assert_eq!(worn(&dir).belt, None);
-        assert_eq!(set_worn(&dir, Some("snapback"), None, None, None, None).unwrap().belt, None);
+        assert_eq!((worn(&dir).belt, worn(&dir).belts), (None, None));
+        assert_eq!(set_worn(&dir, wear_hats(&["snapback"])).unwrap().belts, None);
         assert!(!std::fs::read_to_string(dir.join(WORN_FILE)).unwrap().contains("belt"));
         // angelegt: bleibt neben Hut und Buddy, bis er abgelegt wird
-        assert_eq!(set_worn(&dir, None, None, None, Some("katana"), None).unwrap().belt.as_deref(), Some("katana"));
-        let next = set_worn(&dir, Some(""), None, None, None, None).unwrap();
+        assert_eq!(set_worn(&dir, wear_belts(&["katana"])).unwrap().belt.as_deref(), Some("katana"));
+        let next = set_worn(&dir, wear_hats(&[])).unwrap();
         assert_eq!((next.hat.as_str(), next.belt.as_deref()), ("", Some("katana")));
-        assert!(set_worn(&dir, None, None, None, Some("../x"), None).is_err());
+        assert!(set_worn(&dir, wear_belts(&["../x"])).is_err());
         // abgelegt steht ausdrücklich in der Datei, damit das Spiel ihn auch abnimmt
-        assert_eq!(set_worn(&dir, None, None, None, Some(""), None).unwrap().belt.as_deref(), Some(""));
-        assert_eq!(worn(&dir).belt.as_deref(), Some(""));
+        assert_eq!(set_worn(&dir, wear_belts(&[])).unwrap().belt.as_deref(), Some(""));
+        assert_eq!((worn(&dir).belt.as_deref(), worn(&dir).belts), (Some(""), Some(Vec::new())));
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -957,16 +1101,16 @@ mod tests {
         // Datei einer Mod, die Gürtel, aber noch keine Flügel kennt
         std::fs::write(dir.join(WORN_FILE), r#"{"hat":"beanie","buddy":"","place":"head","belt":"katana"}"#).unwrap();
         assert_eq!(worn(&dir).wings, None);
-        assert_eq!(set_worn(&dir, Some("snapback"), None, None, None, None).unwrap().wings, None);
+        assert_eq!(set_worn(&dir, wear_hats(&["snapback"])).unwrap().wings, None);
         assert!(!std::fs::read_to_string(dir.join(WORN_FILE)).unwrap().contains("wings"));
         // angelegt: neben Hut und Gürtel, bis sie abgelegt werden
-        let next = set_worn(&dir, None, None, None, None, Some("cloud_wings")).unwrap();
+        let next = set_worn(&dir, wear_wings("cloud_wings")).unwrap();
         assert_eq!((next.belt.as_deref(), next.wings.as_deref()), (Some("katana"), Some("cloud_wings")));
-        let next = set_worn(&dir, None, None, None, Some(""), None).unwrap();
+        let next = set_worn(&dir, wear_belts(&[])).unwrap();
         assert_eq!((next.hat.as_str(), next.wings.as_deref()), ("snapback", Some("cloud_wings")));
-        assert!(set_worn(&dir, None, None, None, None, Some("../x")).is_err());
+        assert!(set_worn(&dir, wear_wings("../x")).is_err());
         // abgelegt steht ausdrücklich in der Datei, damit das Spiel sie auch abnimmt
-        assert_eq!(set_worn(&dir, None, None, None, None, Some("")).unwrap().wings.as_deref(), Some(""));
+        assert_eq!(set_worn(&dir, wear_wings("")).unwrap().wings.as_deref(), Some(""));
         assert_eq!(worn(&dir).wings.as_deref(), Some(""));
         let _ = std::fs::remove_dir_all(&dir);
     }

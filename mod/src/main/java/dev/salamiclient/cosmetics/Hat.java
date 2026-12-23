@@ -1,11 +1,14 @@
 package dev.salamiclient.cosmetics;
 
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.EnumSet;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Ein Hut als Daten: farbige oder texturierte Würfel ({@link BoxModel}), die gemeinsam verschoben und gedreht werden.
@@ -25,9 +28,21 @@ public final class Hat {
 		SHOULDER
 	}
 
+	/** Platz eines Huts auf dem Kopf: je Platz trägt man einen zugleich. */
+	public enum Slot {
+		/** Mützen, Helme. */
+		HEAD,
+		/** Brillen, Masken. */
+		FACE,
+		/** Was darüber schwebt: ein Heiligenschein. */
+		TOP
+	}
+
 	private final String id;
 	private final Map<String, String> names;
 	private final Anchor anchor;
+	private final Slot slot;
+	private final Set<Slot> covers;
 	private final float scale;
 	private final boolean glow;
 	private final float bob;
@@ -35,11 +50,13 @@ public final class Hat {
 	private final BoxModel model;
 	private final @Nullable String reward;
 
-	private Hat(String id, Map<String, String> names, Anchor anchor, float scale, boolean glow, float bob, float sway,
+	private Hat(String id, Map<String, String> names, Anchor anchor, Slot slot, Set<Slot> covers, float scale, boolean glow, float bob, float sway,
 			BoxModel model, @Nullable String reward) {
 		this.id = id;
 		this.names = names;
 		this.anchor = anchor;
+		this.slot = slot;
+		this.covers = covers;
 		this.scale = scale;
 		this.glow = glow;
 		this.bob = bob;
@@ -60,6 +77,19 @@ public final class Hat {
 
 	public Anchor anchor() {
 		return anchor;
+	}
+
+	/** Sitzt er auf dem Kopf an der Stelle einer Mütze? So einen zeigen auch Versionen, die nur einen Hut kennen. */
+	public boolean isHeadwear() {
+		return anchor == Anchor.HEAD && slot == Slot.HEAD;
+	}
+
+	/** Geht nur einer von beiden Hüten? Gleicher Platz, oder einer füllt den des anderen mit aus. Wie auf dem Server ({@code hatsClash}). */
+	public static boolean clash(Hat a, Hat b) {
+		if (a.anchor == Anchor.SHOULDER || b.anchor == Anchor.SHOULDER) {
+			return a.anchor == b.anchor;
+		}
+		return a.slot == b.slot || a.covers.contains(b.slot) || b.covers.contains(a.slot);
 	}
 
 	/** Größe gegenüber dem Modell in Spieler-Pixeln. */
@@ -127,7 +157,17 @@ public final class Hat {
 		boolean glow = json.has("glow") && json.get("glow").isJsonPrimitive() && json.get("glow").getAsBoolean();
 		float bob = json.has("bob") ? CatalogEntry.number(json.get("bob"), 0f, 4f, id + ": bob") : 0f;
 		float sway = json.has("sway") ? (float) Math.toRadians(CatalogEntry.number(json.get("sway"), 0f, 45f, id + ": sway")) : 0f;
-		return new Hat(id, names, anchor, scale, glow, bob, sway, BoxModel.parseEntry(json, id),
+		Slot slot = CatalogEntry.slot(json.get("slot"), Slot.HEAD, id);
+		Set<Slot> covers = EnumSet.noneOf(Slot.class);
+		if (json.has("covers")) {
+			if (!json.get("covers").isJsonArray() || json.getAsJsonArray("covers").size() > Slot.values().length) {
+				throw new IllegalArgumentException(id + ": covers ist keine Liste von Plätzen");
+			}
+			for (JsonElement covered : json.getAsJsonArray("covers")) {
+				covers.add(CatalogEntry.slot(covered, Slot.HEAD, id));
+			}
+		}
+		return new Hat(id, names, anchor, slot, covers, scale, glow, bob, sway, BoxModel.parseEntry(json, id),
 			CatalogEntry.reward(json, id));
 	}
 }

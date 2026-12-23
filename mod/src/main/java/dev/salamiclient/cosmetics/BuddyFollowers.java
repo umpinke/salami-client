@@ -63,8 +63,10 @@ public final class BuddyFollowers {
 		}
 		Set<UUID> present = new HashSet<>();
 		for (Player player : mc.level.players()) {
-			BuddyModule.Wish wish = BuddyModule.of(player);
-			if (wish == null || wish.place() != BuddyModule.Place.FOLLOW) {
+			// je Platz gibt es nur einen: höchstens einer läuft hinterher
+			BuddyModule.Wish wish = BuddyModule.allOf(player).stream()
+				.filter(buddy -> buddy.place() == BuddyModule.Place.FOLLOW).findFirst().orElse(null);
+			if (wish == null) {
 				SIM.remove(player.getUUID());
 				continue;
 			}

@@ -83,6 +83,18 @@ def quads_object(entry, quads, anchor, lift):
     return obj
 
 
+def use_gpu(scene):
+    """Mit BLENDER_GPU=1 auf der Grafikkarte rechnen (OptiX), sonst bleibt es bei der CPU."""
+    if os.environ.get("BLENDER_GPU") != "1":
+        return
+    prefs = bpy.context.preferences.addons["cycles"].preferences
+    prefs.compute_device_type = "OPTIX"
+    prefs.get_devices()
+    for device in prefs.devices:
+        device.use = device.type == "OPTIX"
+    scene.cycles.device = "GPU"
+
+
 def main():
     args = sys.argv[sys.argv.index("--") + 1 :]
     cosmetic, plain, views = args[0], "--no-texture" in args, "--no-render" not in args
@@ -121,6 +133,7 @@ def main():
     scene = bpy.context.scene
     scene.render.engine = "CYCLES"
     scene.cycles.device = "CPU"
+    use_gpu(scene)
     scene.cycles.samples = 12
     scene.cycles.use_denoising = False
     scene.cycles.max_bounces = 2

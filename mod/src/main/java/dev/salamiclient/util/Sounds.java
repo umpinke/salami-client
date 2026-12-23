@@ -29,6 +29,14 @@ public final class Sounds {
 		return SoundEvents.SNOW_BREAK;
 	}
 
+	/** Ein Schritt auf Stein. */
+	public static SoundEvent step() {
+		//? if >=26.4 {
+		/*return SoundEvents.STONE.stepSound().map(net.minecraft.core.Holder::value).orElse(SoundEvents.PLAYER_SMALL_FALL);
+		*///?} else
+		return SoundEvents.STONE_STEP;
+	}
+
 	/** Fanfare „Herausforderung geschafft“. */
 	public static SoundEvent challengeComplete() {
 		//? if >=26.4 {

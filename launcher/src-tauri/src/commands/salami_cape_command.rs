@@ -70,29 +70,23 @@ pub async fn salami_capes_select(selection: Option<String>) -> CommandResult<()>
     Ok(salami_capes::select(&salami_capes::capes_dir(), selection.as_deref())?)
 }
 
-/// Welchen Hut, Gürtel und Buddy und welche Flügel der Spieler trägt (Shop → Hüte/Körper/Flügel/Buddys).
+/// Welche Hüte, Körper-Cosmetics, Flügel und Buddys der Spieler trägt (Shop → Hüte/Körper/Flügel/Buddys).
 #[tauri::command]
 pub async fn salami_worn() -> CommandResult<salami_capes::Worn> {
     Ok(salami_capes::worn(&salami_capes::capes_dir()))
 }
 
-/// Hut, Buddy, Buddy-Platz, Gürtel oder Flügel ausrüsten; ein leerer Name legt ab. Das laufende Spiel übernimmt es nach etwa einer Sekunde.
+/// Ändern, was der Spieler trägt: jede genannte Liste gilt danach ganz (leer = alles davon ablegen), Fehlendes
+/// bleibt. Das laufende Spiel übernimmt es nach etwa einer Sekunde.
 #[tauri::command]
 pub async fn salami_worn_set(
-    hat: Option<String>,
-    buddy: Option<String>,
-    place: Option<String>,
-    belt: Option<String>,
+    hats: Option<Vec<String>>,
+    belts: Option<Vec<String>>,
     wings: Option<String>,
+    buddies: Option<Vec<salami_capes::WornBuddy>>,
 ) -> CommandResult<salami_capes::Worn> {
-    Ok(salami_capes::set_worn(
-        &salami_capes::capes_dir(),
-        hat.as_deref(),
-        buddy.as_deref(),
-        place.as_deref(),
-        belt.as_deref(),
-        wings.as_deref(),
-    )?)
+    let change = salami_capes::WornChange { hats, belts, wings, buddies };
+    Ok(salami_capes::set_worn(&salami_capes::capes_dir(), change)?)
 }
 
 /// UUID des aktiven Minecraft-Kontos.

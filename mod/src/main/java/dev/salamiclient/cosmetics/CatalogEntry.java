@@ -75,6 +75,19 @@ public final class CatalogEntry {
 		return reward;
 	}
 
+	/** Platz am Spieler ({@code slot}): der Name einer Konstanten von {@code usual}, ohne Angabe {@code usual} selbst. */
+	static <E extends Enum<E>> E slot(@Nullable JsonElement raw, E usual, String id) {
+		if (raw == null) {
+			return usual;
+		}
+		for (E slot : usual.getDeclaringClass().getEnumConstants()) {
+			if (raw.isJsonPrimitive() && slot.name().toLowerCase(Locale.ROOT).equals(raw.getAsString())) {
+				return slot;
+			}
+		}
+		throw new IllegalArgumentException(id + ": Platz unbekannt");
+	}
+
 	public static @Nullable String string(JsonObject json, String key) {
 		JsonElement value = json.get(key);
 		return value != null && value.isJsonPrimitive() && value.getAsJsonPrimitive().isString() ? value.getAsString() : null;

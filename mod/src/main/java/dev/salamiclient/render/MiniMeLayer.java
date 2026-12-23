@@ -78,8 +78,8 @@ public final class MiniMeLayer extends RenderLayer<AvatarRenderState, PlayerMode
 				model.pose(MiniMeModel.Pose.SIT, 0f, 0f, state.ageInTicks);
 			}
 			case HEAD -> {
-				// oben auf dem Kopf, dreht sich mit dem Kopf – kippt beim Nicken aber nur ein wenig mit
-				ModelAnchor.upright(poseStack, parent, parent.head, 0f, -8.6f, 0f, parent.head, BuddyLayer.HEAD_TILT);
+				// oben auf dem Kopf (oder dem höchsten Hut), dreht sich mit dem Kopf – kippt beim Nicken aber nur ein wenig mit
+				ModelAnchor.upright(poseStack, parent, parent.head, 0f, HatLayer.headTop(state) - 0.6f, 0f, parent.head, BuddyLayer.HEAD_TILT);
 				poseStack.scale(SCALE, SCALE, SCALE);
 				poseStack.translate(0f, -12f / 16f, 0f);
 				model.pose(MiniMeModel.Pose.SIT, 0f, 0f, state.ageInTicks);

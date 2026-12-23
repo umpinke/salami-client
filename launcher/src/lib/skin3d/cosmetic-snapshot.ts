@@ -1,22 +1,18 @@
 import { useEffect, useState } from "react";
 import { SkinViewer } from "skinview3d";
-import type { CatalogBelt, CatalogBuddy, CatalogEmote, CatalogHat, CatalogWings } from "../../services/salami-cosmetics-service";
+import type { CatalogEmote } from "../../services/salami-cosmetics-service";
+import type { Piece } from "../../services/salami-outfit";
 import {
-  attachBelt,
-  attachBuddy,
   attachEmoteExtras,
-  attachHat,
   attachMiniMe,
-  attachWings,
-  buildHat,
+  attachPiece,
   frameFigure,
+  headTop,
   poseEmote,
+  resetBody,
   viewOf,
   type BodyObject,
-  type BuddyObject,
-  type BuddyPlace,
   type EmoteExtrasObject,
-  type HatObject,
   type MiniMeObject,
   type MiniMePlace,
 } from "./cosmetics";
@@ -25,17 +21,12 @@ import { disposeViewer } from "./dispose";
 import type { SkinVariant } from "./flat-render";
 import { isWebGLAvailable } from "./webgl";
 
-/** Was auf ein Vorschaubild soll: die Figur mit einem Hut, einem Gürtel, Flügeln, einem Buddy, in der Haltung eines Emotes oder mit Mini Me. */
+/** Was auf ein Vorschaubild soll: die Figur mit Hüten, Gürteln, Flügeln und Buddys, in der Haltung eines Emotes oder mit Mini Me. */
 export interface CosmeticSnapshotRequest {
   /** Skin-Textur; `null` = Standard-Skin (Steve). */
   textureUrl: string | null;
   variant?: SkinVariant | "auto";
-  hat?: CatalogHat;
-  belt?: CatalogBelt;
-  wings?: CatalogWings;
-  /** Buddy und wo er ist (ohne Angabe: über der Schulter). */
-  buddy?: CatalogBuddy;
-  buddyPlace?: BuddyPlace;
+  pieces?: Piece[];
   emote?: CatalogEmote;
   miniMe?: MiniMePlace;
   /** Kantenlänge des quadratischen Bildes in Pixeln. */
@@ -64,10 +55,7 @@ async function draw(request: CosmeticSnapshotRequest): Promise<string> {
     sharedSkin = null;
   }
   const viewer = shared;
-  let hat: HatObject | null = null;
-  let belt: BodyObject | null = null;
-  let wings: BodyObject | null = null;
-  let buddy: BuddyObject | null = null;
+  let worn: BodyObject[] = [];
   let extras: EmoteExtrasObject | null = null;
   let mini: MiniMeObject | null = null;
   try {
@@ -81,30 +69,24 @@ async function draw(request: CosmeticSnapshotRequest): Promise<string> {
     }
     const player = viewer.playerObject;
     player.skin.resetJoints();
-    if (request.hat) {
-      hat = buildHat(request.hat);
-      attachHat(player, request.hat, hat);
-    }
-    if (request.belt) belt = attachBelt(player, request.belt);
-    if (request.wings) wings = attachWings(player, request.wings);
-    if (request.buddy) buddy = attachBuddy(player, request.buddy, request.buddyPlace ?? "shoulder");
+    resetBody(player.skin);
+    const pieces = request.pieces ?? [];
+    const head = headTop(pieces);
+    worn = pieces.map((piece) => attachPiece(player, piece, head));
     if (request.emote) {
       poseEmote(player.skin, request.emote, request.emote.iconTime, 1);
       extras = attachEmoteExtras(player, request.emote);
       extras?.update(request.emote.iconTime, 1);
     }
     if (request.miniMe) {
-      mini = attachMiniMe(player, request.miniMe);
+      mini = attachMiniMe(player, request.miniMe, head);
       mini.syncSkin(player);
     }
-    frameFigure(viewer, viewOf({ ...request, buddy: request.buddy ? (request.buddyPlace ?? "shoulder") : null }));
+    frameFigure(viewer, viewOf(request));
     viewer.render();
     return viewer.canvas.toDataURL("image/png");
   } finally {
-    hat?.dispose();
-    belt?.dispose();
-    wings?.dispose();
-    buddy?.dispose();
+    worn.forEach((object) => object.dispose());
     extras?.dispose();
     mini?.dispose();
     disposeTimer = setTimeout(() => {
@@ -125,12 +107,16 @@ export function renderCosmeticSnapshot(request: CosmeticSnapshotRequest): Promis
 const MINI_ME_KEYS: Record<MiniMePlace, object> = { hand: {}, shoulder: {}, head: {}, follow: {} };
 const cache = new WeakMap<object, Map<string, Promise<string>>>();
 
+/** Was die Figur trägt, als Text zum Vergleichen. */
+const keyOf = (pieces: Piece[] | undefined) =>
+  (pieces ?? []).map((piece) => `${piece.type}:${piece.item.id}${piece.type === "buddy" ? `:${piece.place}` : ""}`).join(",");
+
 function cached(request: CosmeticSnapshotRequest): Promise<string> {
-  const item = request.hat ?? request.belt ?? request.wings ?? request.buddy ?? request.emote ?? (request.miniMe ? MINI_ME_KEYS[request.miniMe] : null);
+  const item = request.pieces?.[0]?.item ?? request.emote ?? (request.miniMe ? MINI_ME_KEYS[request.miniMe] : null);
   if (!item) return renderCosmeticSnapshot(request);
   let images = cache.get(item);
   if (!images) cache.set(item, (images = new Map()));
-  const key = `${request.size}|${request.variant ?? "auto"}|${request.buddy ? (request.buddyPlace ?? "shoulder") : ""}|${request.textureUrl ?? ""}`;
+  const key = `${request.size}|${request.variant ?? "auto"}|${keyOf(request.pieces)}|${request.textureUrl ?? ""}`;
   let image = images.get(key);
   if (!image) {
     image = renderCosmeticSnapshot(request);
@@ -147,13 +133,16 @@ function cached(request: CosmeticSnapshotRequest): Promise<string> {
  */
 export function useCosmeticSnapshot(request: CosmeticSnapshotRequest | null): string | null {
   const [image, setImage] = useState<string | null>(null);
-  const { textureUrl, variant, hat, belt, wings, buddy, buddyPlace, emote, miniMe, size } = request ?? ({} as Partial<CosmeticSnapshotRequest>);
+  const { textureUrl, variant, pieces, emote, miniMe, size } = request ?? ({} as Partial<CosmeticSnapshotRequest>);
+  // die Liste ist bei jedem Aufruf neu, es zählt, was darin steht
+  const key = keyOf(pieces);
+  const first = pieces?.[0]?.item;
   const wanted = request !== null;
   useEffect(() => {
     setImage(null);
     if (!wanted || !isWebGLAvailable()) return;
     let cancelled = false;
-    cached({ textureUrl: textureUrl ?? null, variant, hat, belt, wings, buddy, buddyPlace, emote, miniMe, size: size ?? 128 })
+    cached({ textureUrl: textureUrl ?? null, variant, pieces, emote, miniMe, size: size ?? 128 })
       .then((url) => {
         if (!cancelled) setImage(url);
       })
@@ -161,6 +150,6 @@ export function useCosmeticSnapshot(request: CosmeticSnapshotRequest | null): st
     return () => {
       cancelled = true;
     };
-  }, [wanted, textureUrl, variant, hat, belt, wings, buddy, buddyPlace, emote, miniMe, size]);
+  }, [wanted, textureUrl, variant, key, first, emote, miniMe, size]);
   return image;
 }

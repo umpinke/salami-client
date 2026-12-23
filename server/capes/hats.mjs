@@ -9,6 +9,11 @@
  *     "names": { "en_us": "Horns", "de_de": "Hörner" }, Anzeigename je Sprache (en_us ist der Rückfall)
  *     "anchor": "head",                                head (Standard): sitzt auf dem Kopf und folgt ihm ·
  *                                                      shoulder: schwebt über der Schulter
+ *     "slot": "face",                                  optional: Platz – head (Mützen, Helme; Standard), face
+ *                                                      (Brillen, Masken) oder top (Ringe, Ohren, Geweih). Je Platz
+ *                                                      trägt man einen Hut, verschiedene Plätze zugleich
+ *     "covers": ["face"],                              optional: füllt diese Plätze mit aus (Kapuze) – was dort
+ *                                                      sitzt, wird beim Aufsetzen abgelegt, und umgekehrt
  *     "reward": "japan_kabuto",                        optional: nur für Spieler, die diese Belohnung abgeholt
  *                                                      haben (Bundles, bundles.mjs) – Format wie id
  *     "scale": 1,                                      optional: Größe (0.1–3)
@@ -36,7 +41,7 @@
  *     }
  *   }
  *
- * Texturen gibt es an Hüten, Buddys, Gürteln und Flügeln, nicht bei Emotes. Ältere Spiele kennen sie nicht und zeigen
+ * Texturen gibt es an Hüten, Buddys, Gürteln, Flügeln und an allem, was Emotes mitbringen. Ältere Spiele kennen sie nicht und zeigen
  * nur "color". Genaues Format (Seiten, Kacheln, Zählweise der Bildpunkte): scripts/cosmetics/FORMAT.md.
  *
  * Maße in Pixeln des Spielermodells. Beim Kopf (anchor head) liegt der Nullpunkt mitten im Hals: der
@@ -45,10 +50,12 @@
  *
  * Dieselben Grenzen prüft das Spiel beim Laden noch einmal (salami-core: cosmetics/Hat.java).
  */
-import { CatalogError, number, object, parseId, parseList, parseNames, parseReward } from "./catalog.mjs";
+import { CatalogError, number, object, parseId, parseList, parseNames, parseReward, parseSlot } from "./catalog.mjs";
 
 export const MAX_HATS = 64;
 const ANCHORS = ["head", "shoulder"];
+/** Plätze am Kopf; der erste ist der übliche. */
+export const HAT_SLOTS = ["head", "face", "top"];
 const COLOR = /^#[0-9a-fA-F]{6}$/;
 const MAX_BOXES = 64;
 const MAX_PARTS = 32;
@@ -108,7 +115,7 @@ function parseTexture(raw, name) {
 }
 
 /** Prüft "textures" eines Eintrags ({ Name: Textur }); fehlt es, ist das Ergebnis leer. */
-function parseTextures(raw) {
+export function parseTextures(raw) {
   if (raw === undefined) return {};
   const entries = Object.entries(object(raw, "textures"));
   if (entries.length > MAX_TEXTURES) throw new CatalogError(`mehr als ${MAX_TEXTURES} Texturen`);
@@ -143,7 +150,7 @@ function texturePixels([, , , width, height, depth], use, textures) {
 /**
  * Prüft ein Teil samt Unterteilen; `count` ({ parts, boxes }) zählt Teile und Würfel des ganzen Modells mit.
  * Auch für Buddys (buddies.mjs) und alles, was Emotes mitbringen (emotes.mjs): dasselbe Würfel-Format.
- * Texturen und Schwingen gibt es nur mit `count.textures` (siehe parseParts); bei Emotes fallen sie weg.
+ * Texturen und Schwingen gibt es nur mit `count.textures` (siehe parseParts), `count.noSwing` überliest Schwingen (Emotes).
  */
 export function parsePart(raw, depth, count) {
   object(raw, "Teil");
@@ -152,7 +159,7 @@ export function parsePart(raw, depth, count) {
   const part = {};
   if (raw.at !== undefined) part.at = triple(raw.at, -MAX_PIXELS, MAX_PIXELS, "at");
   if (raw.rot !== undefined) part.rot = triple(raw.rot, -MAX_DEGREES, MAX_DEGREES, "rot");
-  if (count.textures && raw.swing !== undefined) {
+  if (count.textures && !count.noSwing && raw.swing !== undefined) {
     if (count.minSwing === undefined || depth !== 1) {
       throw new CatalogError("swing gibt es nur bei Gürteln und Flügeln in der obersten Ebene");
     }
@@ -187,6 +194,15 @@ export function parsePart(raw, depth, count) {
   return part;
 }
 
+/** Plätze, die ein Hut zusätzlich zu seinem eigenen ausfüllt. */
+function parseCovers(raw, hat) {
+  if (raw.covers === undefined) return;
+  if (!Array.isArray(raw.covers) || raw.covers.length > HAT_SLOTS.length) throw new CatalogError("covers ist keine Liste von Plätzen");
+  for (const slot of raw.covers) if (!HAT_SLOTS.includes(slot)) throw new CatalogError("covers: Platz unbekannt");
+  const covers = [...new Set(raw.covers)].filter((slot) => slot !== (hat.slot ?? HAT_SLOTS[0]));
+  if (covers.length > 0) hat.covers = covers;
+}
+
 /** Prüft einen Hut und gibt ihn bereinigt zurück (unbekannte Felder fallen weg); wirft bei Fehlern. */
 export function parseHat(raw) {
   object(raw, "Hut");
@@ -196,6 +212,8 @@ export function parseHat(raw) {
     if (!ANCHORS.includes(raw.anchor)) throw new CatalogError("anchor unbekannt");
     hat.anchor = raw.anchor;
   }
+  parseSlot(raw, hat, HAT_SLOTS, HAT_SLOTS[0]);
+  parseCovers(raw, hat);
   parseReward(raw, hat);
   parseLook(raw, hat);
   parseModel(raw, hat);
@@ -215,11 +233,11 @@ export function parseModel(raw, into, { minSwing } = {}) {
 
 /**
  * Prüft ein ganzes Modell (Liste von Teilen) mit den Grenzen eines Hutes; wirft bei Fehlern.
- * Ohne `textures` (Emotes) gibt es weder Texturen noch Schwingen.
+ * Ohne `textures` gibt es weder Texturen noch Schwingen, mit `noSwing` (Emotes) kein Schwingen.
  */
-export function parseParts(raw, { textures, minSwing } = {}) {
+export function parseParts(raw, { textures, minSwing, noSwing } = {}) {
   if (!Array.isArray(raw) || raw.length === 0) throw new CatalogError("parts fehlt");
-  const count = { parts: 0, boxes: 0, swings: 0, pixels: 0, textures, minSwing };
+  const count = { parts: 0, boxes: 0, swings: 0, pixels: 0, textures, minSwing, noSwing };
   const parts = raw.map((part) => parsePart(part, 1, count));
   if (count.boxes === 0) throw new CatalogError("mindestens ein Würfel nötig");
   return parts;
@@ -232,6 +250,14 @@ export function parseLook(raw, into) {
   if (raw.bob !== undefined && raw.bob !== 0) into.bob = number(raw.bob, 0, 4, "bob");
   if (raw.sway !== undefined && raw.sway !== 0) into.sway = number(raw.sway, 0, 45, "sway");
   return into;
+}
+
+/** Platz eines Hutes. Schulter-Hüte (Buddys für ältere Spiele) sitzen neben dem Kopf und stören dort niemanden. */
+export const hatSlot = (hat) => (hat.anchor === "shoulder" ? "shoulder" : (hat.slot ?? HAT_SLOTS[0]));
+
+/** Schließen sich zwei Hüte aus? Ja am selben Platz, oder wenn einer den Platz des anderen mit ausfüllt. */
+export function hatsClash(a, b) {
+  return hatSlot(a) === hatSlot(b) || !!a.covers?.includes(hatSlot(b)) || !!b.covers?.includes(hatSlot(a));
 }
 
 /** Prüft den ganzen Katalog ({"hats":[…]}); fehlerhafte oder doppelte Einträge stehen in `skipped`. */

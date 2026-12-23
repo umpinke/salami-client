@@ -1,5 +1,5 @@
 """Gruppenbild: mehrere Figuren mit Cosmetics nebeneinander.
-blender -b --factory-startup --python gruppenbild.py -- <ausgabe.png> <id+id> <id+id:drehung> …"""
+blender -b --factory-startup --python gruppenbild.py -- <ausgabe.png> [--abstand=24] <id+id> <id+id:drehung> …"""
 import json
 import math
 import os
@@ -13,11 +13,11 @@ sys.argv, args = [*sys.argv[: sys.argv.index("--")], "--", "nichts"], sys.argv[s
 source = open(os.path.join(HERE, "werkstatt.py"), encoding="utf-8").read().rsplit("\nmain()", 1)[0]
 exec(compile(source, os.path.join(HERE, "werkstatt.py"), "exec"))
 
-out, groups = args[0], args[1:]
+out, groups = args[0], [a for a in args[1:] if not a.startswith("--")]
 h.setup_scene()
 figure = list(bpy.data.collections[h.REFERENCE].objects)
 scene = bpy.context.scene
-step = 24
+step = next((float(a.partition("=")[2]) for a in args if a.startswith("--abstand=")), 24)
 for i, group in enumerate(groups):
     ids, _, turn = group.partition(":")
     place = Matrix.Translation(((i - (len(groups) - 1) / 2) * step, 0, 0)) @ Matrix.Rotation(math.radians(float(turn or 0)), 4, "Z")
@@ -48,6 +48,7 @@ width = step * len(groups)
 camera.location = (0, -width * 2.55, 14)
 camera.rotation_euler = (Vector((0, 0, -6)) - camera.location).to_track_quat("-Z", "Y").to_euler()
 scene.render.engine = "CYCLES"
+use_gpu(scene)
 scene.cycles.samples, scene.cycles.use_denoising, scene.cycles.max_bounces = 24, False, 3
 scene.render.threads_mode, scene.render.threads = "FIXED", 2
 scene.render.resolution_x, scene.render.resolution_y = 1500, int(1500 * 46 / width)

@@ -11,7 +11,8 @@
  *   POST /v1/auth/challenge                         → {"serverId":"salami-<32 Hex>"}
  *        Das Präfix „salami-“ hat kein echter Minecraft-Server-Hash: die Clients melden nur solche
  *        serverIds bei Mojang an, ein übernommener Server kann sie also keine fremde Anmeldung unterschreiben lassen.
- *   PUT  /v1/capes/me  {"name","serverId","cape","hat"?,"belt"?,"wings"?,"shield"?,"minime"?,"buddy"?} → {"status":"approved"|"pending"|"rejected", …}
+ *   PUT  /v1/capes/me  {"name","serverId","cape","hat"?,"belt"?,"wings"?,"shield"?,"minime"?,"buddy"?,
+ *                      "hats"?,"belts"?,"buddies"?} → {"status":"approved"|"pending"|"rejected", …}
  *        (wie POST /v1/capes/submit) name und serverId zusätzlich als Kopfzeilen X-Salami-Name und
  *        X-Salami-Server-Id: dann prüft der Server die Anmeldung, bevor er das (große) Bild liest.
  *        cape: {"builtin":"neon"} | {"png":"<base64>"} | null (kein Cape)
@@ -25,6 +26,10 @@
  *        (Cosmetics → Mini Me) oder fehlt/null; Ungültiges wird ebenso ignoriert
  *        buddy: {"id":"drone_buddy","place":"hand"|"shoulder"|"head"|"follow"} (Cosmetics → Buddys, ein Buddy
  *        aus dem Katalog buddies.json) oder fehlt/null; Unbekanntes wird ebenso ignoriert
+ *        hats: ["…"] (höchstens 3), belts: ["…"] (höchstens 4), buddies: [{"id","place"}] (höchstens 3): mehrere
+ *        zugleich, je Platz eins ("slot" im Katalog, bei Buddys "place"). Mit Liste zählt das einzelne Feld nicht mehr,
+ *        der Server setzt es selbst auf das erste Teil (bei Hüten bevorzugt den am Platz head) – für ältere Spiele.
+ *        Was es nicht gibt, nicht verdient ist oder keinen freien Platz mehr hat, fällt still weg
  *        Anmeldung wie beim Betreten eines Minecraft-Servers: das Spiel meldet die
  *        serverId bei Mojang an (joinServer), dieser Server fragt Mojang (hasJoined).
  *        Das Zugangstoken des Spielers bekommt der Cape-Server nie zu sehen.
@@ -32,7 +37,8 @@
  *        nur sichtbare Capes: mitgelieferte und freigegebene; trägt der Spieler einen Hut,
  *        steht zusätzlich "hat":"beanie" darin (auch ohne Cape: {"hat":"beanie"}), ebenso sein Gürtel als "belt":"<id>",
  *        seine Flügel als "wings":"<id>", sein Schild als "shield":"<id>",
- *        sein Mini Me als "minime":{"name","place"} und sein Buddy als "buddy":{"id","place"}
+ *        sein Mini Me als "minime":{"name","place"} und sein Buddy als "buddy":{"id","place"}; hat er sie als Listen
+ *        gemeldet, stehen "hats", "belts" und "buddies" zusätzlich darin
  *   GET  /v1/capes/img/<capeId>.png                 → freigegebenes Cape-Bild
  *   GET  /v1/capes/gallery[?uuid=<uuid>]            → {"capes":[{"id","approvedAt","wearers","official"?,"names"?}]}
  *        alle freigegebenen Capes: zuerst die offiziellen (mit "official":true und "names"), dann die
@@ -147,13 +153,13 @@ import { createReadStream, mkdirSync, readFileSync, readdirSync, renameSync, sta
 import { createServer } from "node:http";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { parseBeltCatalog } from "./belts.mjs";
+import { beltsClash, parseBeltCatalog } from "./belts.mjs";
 import { parseBundleCatalog, publishBundles } from "./bundles.mjs";
 import { BUDDY_PLACES, parseBuddyCatalog } from "./buddies.mjs";
 import { parseCatalog } from "./emotes.mjs";
 import { refuseUpgrade } from "./calls.mjs";
 import { createFriends } from "./friends.mjs";
-import { parseHatCatalog } from "./hats.mjs";
+import { hatSlot, hatsClash, parseHatCatalog } from "./hats.mjs";
 import { BodyBuffer, Slots, ipBucket, pushLine } from "./limits.mjs";
 import { ANIM_UNITS_H, ANIM_UNITS_W, parseOfficialCatalog } from "./official.mjs";
 import { capeId, decodeCape, encodeRgba, PngError } from "./png.mjs";
@@ -450,6 +456,9 @@ function visibleCape(player, uuid) {
     ...(player.shield && mayCarry(uuid, player.shield) ? { shield: player.shield } : {}),
     ...(player.minime ? { minime: { name: player.minime.name, place: player.minime.place } } : {}),
     ...(player.buddy ? { buddy: { id: player.buddy.id, place: player.buddy.place } } : {}),
+    ...(player.hats ? { hats: player.hats } : {}),
+    ...(player.belts ? { belts: player.belts } : {}),
+    ...(player.buddies ? { buddies: player.buddies.map(({ id, place }) => ({ id, place })) } : {}),
   };
   return Object.keys(extras).length ? { ...cape, ...extras } : cape;
 }
@@ -470,6 +479,25 @@ function parseBuddyWish(value) {
   if (typeof id !== "string" || !buddyCatalog.ids.has(id)) return null;
   if (typeof place !== "string" || !BUDDY_PLACES.has(place)) return null;
   return { id, place };
+}
+
+/** So viele Einträge einer Liste werden höchstens angesehen (auch ungültige). */
+const MAX_WORN_READ = 16;
+const MAX_WORN = { hats: 3, belts: 4, buddies: 3 };
+
+/**
+ * Mehrere Cosmetics zugleich: geht die Liste der Reihe nach durch und nimmt, was `read` anerkennt (sonst null) und
+ * sich mit dem schon Genommenen verträgt. Alles andere fällt still weg. → null, wenn es keine Liste ist.
+ */
+function parseWorn(list, max, read, clash) {
+  if (!Array.isArray(list)) return null;
+  const worn = [];
+  for (const raw of list.slice(0, MAX_WORN_READ)) {
+    if (worn.length >= max) break;
+    const item = read(raw);
+    if (item && !worn.some((other) => other.id === item.id || clash(other, item))) worn.push(item);
+  }
+  return worn;
 }
 
 // ------------------------------------------------------------------ Hilfen
@@ -802,13 +830,24 @@ async function handleSetCape(req, res, ip) {
   // Hut, Gürtel, Flügel, Schild, Mini Me und Buddy: Unbekanntes (neuere Clients) einfach ignorieren statt die Anfrage abzulehnen
   // Ebenso, was der Spieler noch nicht verdient hat: ältere Clients kennen "reward" nicht und fragen trotzdem danach
   const earned = (catalog, id) => typeof id === "string" && catalog.ids.has(id) && hasReward(uuid, catalog.byId.get(id).reward);
-  const hat = earned(hatCatalog, body.hat) ? body.hat : null;
-  const belt = earned(beltCatalog, body.belt) ? body.belt : null;
+  const entry = (catalog) => (id) => (earned(catalog, id) ? catalog.byId.get(id) : null);
+  // Listen (mehrere Teile zugleich) gehen vor; ohne sie gilt das einzelne Feld, und eine alte Liste ist damit weg
+  const hats = parseWorn(body.hats, MAX_WORN.hats, entry(hatCatalog), hatsClash);
+  const belts = parseWorn(body.belts, MAX_WORN.belts, entry(beltCatalog), beltsClash);
+  const oneHat = earned(hatCatalog, body.hat) ? body.hat : null;
+  // ohne echten Hut darf das einzelne Feld einen Buddy als Schulter-Hut nennen: so sehen ihn ältere Spiele
+  const shoulderHat = oneHat && hatSlot(hatCatalog.byId.get(oneHat)) === "shoulder" ? oneHat : null;
+  const hat = hats ? ((hats.find((item) => hatSlot(item) === "head") ?? hats[0])?.id ?? shoulderHat) : oneHat;
+  const belt = belts ? (belts[0]?.id ?? null) : earned(beltCatalog, body.belt) ? body.belt : null;
   const wings = earned(wingsCatalog, body.wings) ? body.wings : null;
   const shield = typeof body.shield === "string" && mayCarry(uuid, body.shield) ? body.shield : null;
   const minime = parseMiniMe(body.minime);
-  const buddyWish = parseBuddyWish(body.buddy);
-  const buddy = buddyWish && earned(buddyCatalog, buddyWish.id) ? buddyWish : null;
+  const readBuddy = (raw) => {
+    const wish = parseBuddyWish(raw);
+    return wish && earned(buddyCatalog, wish.id) ? wish : null;
+  };
+  const buddies = parseWorn(body.buddies, MAX_WORN.buddies, readBuddy, (a, b) => a.place === b.place);
+  const buddy = buddies ? (buddies[0] ?? null) : readBuddy(body.buddy);
   const withHat = (player) => ({
     ...player,
     ...(hat ? { hat } : {}),
@@ -817,6 +856,9 @@ async function handleSetCape(req, res, ip) {
     ...(shield ? { shield } : {}),
     ...(minime ? { minime } : {}),
     ...(buddy ? { buddy } : {}),
+    ...(hats?.length ? { hats: hats.map((item) => item.id) } : {}),
+    ...(belts?.length ? { belts: belts.map((item) => item.id) } : {}),
+    ...(buddies?.length ? { buddies } : {}),
   });
   const now = new Date().toISOString();
   let result;

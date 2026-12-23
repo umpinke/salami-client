@@ -3,7 +3,8 @@ import { useTranslation } from "react-i18next";
 import { Icon } from "@iconify/react";
 import { SalamiCapesTab } from "../salami-capes/SalamiCapesTab";
 import { BundlesSection } from "./BundlesSection";
-import { BeltsSection, BuddiesSection, EmotesSection, HatsSection, MiniMeSection, WingsSection } from "./CosmeticsSections";
+import { EmotesSection, MiniMeSection, WearSection } from "./CosmeticsSections";
+import { OutfitProvider } from "./outfit";
 import "../salami-capes/i18n";
 
 type CosmeticsSection = "bundles" | "capes" | "hats" | "belts" | "wings" | "buddies" | "emotes" | "minime";
@@ -43,14 +44,16 @@ export function CosmeticsTab() {
           </button>
         ))}
       </nav>
-      {section === "bundles" && <BundlesSection selected={bundle} onSelect={setBundle} />}
-      {section === "capes" && <SalamiCapesTab />}
-      {section === "hats" && <HatsSection onBundle={openBundle} />}
-      {section === "belts" && <BeltsSection onBundle={openBundle} />}
-      {section === "wings" && <WingsSection onBundle={openBundle} />}
-      {section === "buddies" && <BuddiesSection onBundle={openBundle} />}
-      {section === "emotes" && <EmotesSection onBundle={openBundle} />}
-      {section === "minime" && <MiniMeSection />}
+      <OutfitProvider>
+        {section === "bundles" && <BundlesSection selected={bundle} onSelect={setBundle} />}
+        {section === "capes" && <SalamiCapesTab />}
+        {section === "hats" && <WearSection key="hats" type="hat" onBundle={openBundle} />}
+        {section === "belts" && <WearSection key="belts" type="belt" onBundle={openBundle} />}
+        {section === "wings" && <WearSection key="wings" type="wings" onBundle={openBundle} />}
+        {section === "buddies" && <WearSection key="buddies" type="buddy" onBundle={openBundle} />}
+        {section === "emotes" && <EmotesSection onBundle={openBundle} />}
+        {section === "minime" && <MiniMeSection />}
+      </OutfitProvider>
     </div>
   );
 }

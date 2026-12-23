@@ -18,7 +18,9 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
+import org.joml.Matrix4f;
 import org.joml.Quaternionf;
+import org.joml.Vector3f;
 
 import java.util.ArrayList;
 import java.util.Iterator;
@@ -27,7 +29,7 @@ import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * Was Emotes außer der Bewegung zeigen und nicht am Spielermodell hängt: geworfene Dinge (ein
- * Schneeball fliegt los und zerplatzt am nächsten Block), Geräusche und Verwandlungen (der Spieler
+ * Schneeball fliegt los und zerplatzt am nächsten Block), Geräusche, Partikel und Verwandlungen (der Spieler
  * wird zu einer Figur aus Würfeln). Alles nur Optik, nur im Client und bei jedem für sich: ein Wurf
  * trifft niemanden, der Server erfährt nichts davon – er gibt nur weiter, welches Emote läuft.
  *
@@ -132,11 +134,117 @@ public final class EmoteEffects {
 				volume = 0.4f;
 				pitch = 1.2f + vary * 0.4f;
 			}
+			case "whoosh" -> {
+				event = SoundEvents.PLAYER_ATTACK_SWEEP;
+				volume = 0.5f;
+				pitch = 0.8f + vary * 0.2f;
+			}
+			case "boom" -> {
+				event = SoundEvents.GENERIC_EXPLODE.value();
+				volume = 0.5f;
+				pitch = 1.1f + vary * 0.2f;
+			}
+			case "portal" -> {
+				event = SoundEvents.ENDERMAN_TELEPORT;
+				volume = 0.5f;
+				pitch = 0.9f + vary * 0.2f;
+			}
+			case "chime" -> {
+				event = SoundEvents.AMETHYST_BLOCK_CHIME;
+				volume = 1f;
+				pitch = 0.9f + vary * 0.3f;
+			}
+			case "step" -> {
+				event = dev.salamiclient.util.Sounds.step();
+				volume = 0.4f;
+				pitch = 0.9f + vary * 0.2f;
+			}
+			case "eat" -> {
+				event = SoundEvents.GENERIC_EAT.value();
+				volume = 0.5f;
+				pitch = 0.9f + vary * 0.2f;
+			}
+			case "guitar" -> {
+				event = SoundEvents.NOTE_BLOCK_GUITAR.value();
+				volume = 0.7f;
+				// Töne einer Pentatonik: klingt in jeder Reihenfolge
+				pitch = GUITAR[(int) (vary * GUITAR.length)];
+			}
 			default -> {
 				return;
 			}
 		}
 		mc.level.playLocalSound(player.getX(), player.getY() + 1.0, player.getZ(), event, SoundSource.PLAYERS, volume, pitch, false);
+	}
+
+	private static final float[] GUITAR = {0.749f, 0.891f, 1f, 1.122f, 1.335f, 1.498f};
+	/** Das Spielermodell ist etwas kleiner als seine Pixel; so zeichnet es auch Minecraft. */
+	private static final float PLAYER_SCALE = 0.9375f;
+	/** Mehr entstehen je Tick und Quelle nicht, auch wenn das Spiel gehangen hat. */
+	private static final int MAX_FRESH = 4;
+	/** Wie viele Partikel Emotes schon ausgestoßen haben und wo zuletzt (für Gametests). */
+	private static long emitted;
+	private static Vec3 emittedAt = Vec3.ZERO;
+
+	public static long emittedCount() {
+		return emitted;
+	}
+
+	/** Mitte der Quelle des zuletzt entstandenen Partikels. */
+	public static Vec3 lastEmittedAt() {
+		return emittedAt;
+	}
+
+	/**
+	 * {@code count} Partikel einer Quelle: sie sitzt an ihrem Körperteil und macht dessen Bewegung mit, die
+	 * Partikel selbst fliegen danach frei. Ob und wie viele zu sehen sind, bestimmen wie immer die Grafik-Einstellung
+	 * „Partikel“ und das Partikel-Modul.
+	 */
+	static void particles(Minecraft mc, Player player, Emote emote, Emote.Particles source, float t, float weight, int count) {
+		if (mc.level == null || player.isInvisible() || player.isSpectator()
+			|| (player == mc.player && mc.options.getCameraType().isFirstPerson())) {
+			return;
+		}
+		float bodyYaw = player.yBodyRot;
+		float headX = (float) Math.toRadians(player.getXRot());
+		float headY = (float) Math.toRadians(Mth.wrapDegrees(player.yHeadRot - bodyYaw));
+		float scale = player.getScale() * (emote.costume() != null ? emote.costume().scale() : PLAYER_SCALE) / 16f;
+		// vom Körperteil in die Welt, wie beim Zeichnen: auf die Füße gestellt, umgeklappt, gedreht
+		Matrix4f matrix = new Matrix4f()
+			.rotateY((float) Math.toRadians(180f - bodyYaw))
+			.scale(-scale, -scale, scale)
+			.translate(0f, -24.016f, 0f)
+			.mul(EmotePoses.limb(emote, source.on(), t, weight, headX, headY));
+		Vector3f center = matrix.transformPosition(new Vector3f(source.at()[0], source.at()[1], source.at()[2]));
+		emittedAt = player.position().add(center.x, center.y, center.z);
+		ThreadLocalRandom random = ThreadLocalRandom.current();
+		for (int i = 0; i < Math.min(count, MAX_FRESH); i++) {
+			// gleichmäßig in einer Kugel um die Quelle
+			double turn = random.nextDouble() * 2 * Math.PI;
+			double up = random.nextDouble() * 2 - 1;
+			double flat = Math.sqrt(1 - up * up);
+			Vec3 way = new Vec3(Math.cos(turn) * flat, up, Math.sin(turn) * flat);
+			Vec3 at = emittedAt.add(way.scale(source.spread() * scale * Math.cbrt(random.nextDouble())));
+			emit(mc, source.kind(), at, way, random.nextDouble());
+			emitted++;
+		}
+	}
+
+	/** Ein Partikel; was die drei Zahlen nach dem Ort bedeuten, ist in Minecraft je Sorte verschieden. */
+	private static void emit(Minecraft mc, Emote.ParticleKind kind, Vec3 at, Vec3 way, double chance) {
+		switch (kind) {
+			// diese beiden kommen von außen und enden am Ort
+			case PORTAL -> mc.level.addParticle(ParticleTypes.PORTAL, at.x, at.y, at.z, way.x * 0.6, way.y * 0.6, way.z * 0.6);
+			case ENCHANT -> mc.level.addParticle(ParticleTypes.ENCHANT, at.x, at.y, at.z, way.x * 0.8, way.y * 0.8, way.z * 0.8);
+			case SOUL -> mc.level.addParticle(ParticleTypes.SCULK_SOUL, at.x, at.y, at.z, 0.0, 0.03, 0.0);
+			case FLAME -> mc.level.addParticle(ParticleTypes.FLAME, at.x, at.y, at.z, 0.0, 0.02, 0.0);
+			case SMOKE -> mc.level.addParticle(ParticleTypes.SMOKE, at.x, at.y, at.z, 0.0, 0.02, 0.0);
+			case HEART -> mc.level.addParticle(ParticleTypes.HEART, at.x, at.y, at.z, 0.0, 0.0, 0.0);
+			// bei der Note ist die erste Zahl die Farbe
+			case NOTE -> mc.level.addParticle(ParticleTypes.NOTE, at.x, at.y, at.z, chance, 0.0, 0.0);
+			case SNOW -> mc.level.addParticle(ParticleTypes.SNOWFLAKE, at.x, at.y, at.z, 0.0, -0.02, 0.0);
+			case SPARK -> mc.level.addParticle(ParticleTypes.ELECTRIC_SPARK, at.x, at.y, at.z, way.x, way.y, way.z);
+		}
 	}
 
 	/** Rauchwölkchen um den Spieler: er verwandelt sich (oder zurück). */
@@ -275,6 +383,9 @@ public final class EmoteEffects {
 		poseStack.mulPose(new Quaternionf().rotationY((float) Math.toRadians(180f - bodyYaw)));
 		poseStack.scale(-scale, -scale, scale);
 		poseStack.translate(0f, -24.016f - hop, 0f);
+		if (active.emote().body() != null) {
+			EmotePoses.applyBody(poseStack, active.emote().body(), t, active.weight(), 1f);
+		}
 		if (costume.body() != null) {
 			BoxRender.world(context, costume.body(), light);
 		}
@@ -285,9 +396,9 @@ public final class EmoteEffects {
 			Emote.Track track = costume.track(piece.follow());
 			if (track != null) {
 				track.sample(t, ROTATION);
-				x = ROTATION[0] * active.weight();
-				y = ROTATION[1] * active.weight();
-				z = ROTATION[2] * active.weight();
+				x = EmotePoses.blend(0f, ROTATION[0], active.weight());
+				y = EmotePoses.blend(0f, ROTATION[1], active.weight());
+				z = EmotePoses.blend(0f, ROTATION[2], active.weight());
 			}
 			if (piece.follow() == Emote.Part.HEAD) {
 				x += (float) Math.toRadians(headPitch);
