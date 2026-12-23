@@ -11,6 +11,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.function.Function;
 
 /**
  * Ein Emote als Daten: Schlüsselbilder für Kopf, Arme und Beine des Spielermodells. Die Liste kommt
@@ -18,9 +19,10 @@ import java.util.Map;
  * brauchen, sonst aus der Kopie in der Mod. Format und Grenzen wie auf dem Server
  * ({@code server/capes/emotes.mjs}); hier wird alles noch einmal geprüft.
  *
- * <p>Ein Emote kann außerdem etwas mitbringen: Requisiten an einem Körperteil ({@link Prop}), einen
- * Wurf ({@link Throw}), Geräusche ({@link Sound}) und eine Verwandlung ({@link Costume}) – alles aus
- * Würfeln ({@link BoxModel}) und nur zum Ansehen.
+ * <p>Ein Emote kann außerdem die ganze Figur bewegen ({@link Body}) und etwas mitbringen: Requisiten an
+ * einem Körperteil ({@link Prop}), einen Wurf ({@link Throw}), Geräusche ({@link Sound}), Partikel
+ * ({@link Particles}) und eine Verwandlung ({@link Costume}) – die Dinge aus Würfeln ({@link BoxModel}),
+ * mit denselben Texturen wie Hüte, und alles nur zum Ansehen.
  */
 public final class Emote {
 	/** Endlose Emotes (Tanzen, T-Pose) hören spätestens nach dieser Zeit auf. */
@@ -28,6 +30,9 @@ public final class Emote {
 	private static final float MAX_SECONDS = 15f;
 	private static final int MAX_KEYS = 32;
 	private static final float MAX_DEGREES = 720f;
+	/** Die ganze Figur darf weiter weg und sich öfter drehen als ein Arm. */
+	private static final float MAX_BODY_PIXELS = 64f;
+	private static final float MAX_BODY_DEGREES = 1080f;
 
 	/** Körperteile, die ein Emote bewegen kann. */
 	public enum Part {
@@ -66,8 +71,35 @@ public final class Emote {
 	 */
 	public record Throw(float t, float speed, float up, float gravity, float scale, float spin, String impact, BoxModel model) {}
 
-	/** Geräusch zum Zeitpunkt {@code t}: {@code snowball}, {@code snow}, {@code bell} oder {@code pop}. */
+	/** Geräusch zum Zeitpunkt {@code t}; die Namen stehen in {@link #SOUNDS}. */
 	public record Sound(float t, String sound) {}
+
+	/** Welche Partikel von Minecraft eine Quelle ausstößt (siehe {@link EmoteEffects}). */
+	public enum ParticleKind {
+		PORTAL,
+		SOUL,
+		ENCHANT,
+		FLAME,
+		SMOKE,
+		HEART,
+		NOTE,
+		SNOW,
+		SPARK
+	}
+
+	/**
+	 * Partikelquelle an einem Körperteil: von {@code from} bis {@code to} (Sekunden; {@code to} < 0 = bis
+	 * zum Schluss) {@code rate} Stück je Sekunde, bis zu {@code spread} Pixel um {@code at} gestreut.
+	 */
+	public record Particles(ParticleKind kind, float from, float to, Limb on, float[] at, float rate, float spread) {
+		/** So viele Partikel sind bis zur Zeit {@code t} (Sekunden seit Beginn) entstanden. */
+		public int bornUntil(float t) {
+			if (t < from) {
+				return 0;
+			}
+			return (int) Math.floor(((to < 0f ? t : Math.min(t, to)) - from) * rate) + 1;
+		}
+	}
 
 	/** Ein Teil einer Verwandlung, das sich um {@code at} dreht wie das Körperteil {@code follow}. */
 	public record Piece(Part follow, float[] at, float[] rot, BoxModel model) {}
@@ -90,10 +122,11 @@ public final class Emote {
 	}
 
 	/** Wie auf dem Server. */
-	private static final int MAX_PROPS = 4;
+	private static final int MAX_PROPS = 8;
 	private static final int MAX_SOUNDS = 8;
+	private static final int MAX_PARTICLES = 6;
 	private static final List<String> IMPACTS = List.of("none", "snow", "poof");
-	private static final List<String> SOUNDS = List.of("snowball", "snow", "bell", "pop");
+	public static final List<String> SOUNDS = List.of("snowball", "snow", "bell", "pop", "whoosh", "boom", "portal", "chime", "step", "eat", "guitar");
 
 	/** Worauf sich die Winkel beziehen. */
 	public enum Base {
@@ -105,69 +138,127 @@ public final class Emote {
 		HEAD
 	}
 
-	/** Schlüsselbild: Zeit in Sekunden, Drehung in Radiant. */
-	public record Key(float t, float x, float y, float z) {}
-
 	/**
-	 * Bewegung eines Körperteils. Mit {@code cycle > 0} wiederholen sich die Schlüsselbilder in diesem
-	 * Takt (vom letzten zurück zum ersten), sonst laufen sie einmal und halten das letzte.
+	 * Weg von einem Schlüsselbild zum nächsten. Die Formeln stehen genauso im Launcher
+	 * ({@code curveAt} in {@code salami-cosmetics-service.ts}), damit die Vorschau dasselbe zeigt.
 	 */
-	public record Track(Part part, Base base, float cycle, boolean linear, Key[] keys) {
-		/** Drehung zur Zeit {@code t} (Sekunden seit Beginn) nach {@code out} = {x, y, z}. */
-		public void sample(float t, float[] out) {
-			Key from;
-			Key to;
-			float span;
-			float into;
-			int n = keys.length;
-			if (n == 1) {
-				set(out, keys[0]);
-				return;
-			}
-			if (cycle > 0f) {
-				float tt = t % cycle;
-				int next = 0;
-				while (next < n && keys[next].t() <= tt) {
-					next++;
-				}
-				// next = erstes Schlüsselbild nach tt; davor liegt next-1 (oder das letzte aus dem vorigen Durchlauf)
-				from = keys[(next - 1 + n) % n];
-				to = keys[next % n];
-				float fromT = next == 0 ? from.t() - cycle : from.t();
-				float toT = next == n ? to.t() + cycle : to.t();
-				span = toT - fromT;
-				into = tt - fromT;
-			} else {
-				if (t <= keys[0].t()) {
-					set(out, keys[0]);
-					return;
-				}
-				if (t >= keys[n - 1].t()) {
-					set(out, keys[n - 1]);
-					return;
-				}
-				int next = 1;
-				while (keys[next].t() <= t) {
-					next++;
-				}
-				from = keys[next - 1];
-				to = keys[next];
-				span = to.t() - from.t();
-				into = t - from.t();
-			}
-			float f = span <= 0f ? 1f : Math.max(0f, Math.min(1f, into / span));
-			if (!linear) {
-				f = (1f - (float) Math.cos(Math.PI * f)) / 2f;
-			}
-			out[0] = from.x() + (to.x() - from.x()) * f;
-			out[1] = from.y() + (to.y() - from.y()) * f;
-			out[2] = from.z() + (to.z() - from.z()) * f;
+	public enum Curve {
+		/** Weich an und ab. */
+		SINE,
+		LINEAR,
+		/** Zieht an. */
+		IN,
+		/** Bremst ab. */
+		OUT,
+		/** Schwingt ein wenig über das Ziel hinaus. */
+		BACK,
+		/** Federt am Ziel nach. */
+		BOUNCE,
+		/** Bleibt stehen und springt erst am Ende. */
+		HOLD;
+
+		private static final double OVERSHOOT = 1.70158;
+
+		/** Anteil des Wegs (meist 0..1) beim Anteil {@code f} (0..1) der Zeit. */
+		public float at(float f) {
+			double x = f;
+			return (float) switch (this) {
+				case SINE -> (1 - Math.cos(Math.PI * x)) / 2;
+				case LINEAR -> x;
+				case IN -> x * x * x;
+				case OUT -> 1 - (1 - x) * (1 - x) * (1 - x);
+				case BACK -> 1 + (OVERSHOOT + 1) * (x - 1) * (x - 1) * (x - 1) + OVERSHOOT * (x - 1) * (x - 1);
+				case BOUNCE -> bounce(x);
+				case HOLD -> x < 1 ? 0 : 1;
+			};
 		}
 
-		private static void set(float[] out, Key key) {
-			out[0] = key.x();
-			out[1] = key.y();
-			out[2] = key.z();
+		private static double bounce(double x) {
+			double n = 7.5625;
+			double d = 2.75;
+			if (x < 1 / d) {
+				return n * x * x;
+			}
+			if (x < 2 / d) {
+				return n * (x - 1.5 / d) * (x - 1.5 / d) + 0.75;
+			}
+			if (x < 2.5 / d) {
+				return n * (x - 2.25 / d) * (x - 2.25 / d) + 0.9375;
+			}
+			return n * (x - 2.625 / d) * (x - 2.625 / d) + 0.984375;
+		}
+	}
+
+	/** Schlüsselbild: Zeit in Sekunden, Werte (Drehung in Radiant, Platz in Pixeln) und der Weg zum nächsten. */
+	public record Key(float t, float[] values, Curve curve) {}
+
+	/**
+	 * Schlüsselbilder zur Zeit {@code t} nach {@code out}. Mit {@code cycle > 0} wiederholen sie sich in
+	 * diesem Takt (vom letzten zurück zum ersten), sonst laufen sie einmal und halten das letzte.
+	 */
+	private static void sample(Key[] keys, float cycle, float t, float[] out) {
+		int n = keys.length;
+		Key from;
+		Key to;
+		float span;
+		float into;
+		if (n == 1) {
+			System.arraycopy(keys[0].values(), 0, out, 0, out.length);
+			return;
+		}
+		if (cycle > 0f) {
+			float tt = t % cycle;
+			int next = 0;
+			while (next < n && keys[next].t() <= tt) {
+				next++;
+			}
+			// next = erstes Schlüsselbild nach tt; davor liegt next-1 (oder das letzte aus dem vorigen Durchlauf)
+			from = keys[(next - 1 + n) % n];
+			to = keys[next % n];
+			float fromT = next == 0 ? from.t() - cycle : from.t();
+			float toT = next == n ? to.t() + cycle : to.t();
+			span = toT - fromT;
+			into = tt - fromT;
+		} else {
+			if (t <= keys[0].t()) {
+				System.arraycopy(keys[0].values(), 0, out, 0, out.length);
+				return;
+			}
+			if (t >= keys[n - 1].t()) {
+				System.arraycopy(keys[n - 1].values(), 0, out, 0, out.length);
+				return;
+			}
+			int next = 1;
+			while (keys[next].t() <= t) {
+				next++;
+			}
+			from = keys[next - 1];
+			to = keys[next];
+			span = to.t() - from.t();
+			into = t - from.t();
+		}
+		float f = from.curve().at(span <= 0f ? 1f : Math.max(0f, Math.min(1f, into / span)));
+		for (int i = 0; i < out.length; i++) {
+			out[i] = from.values()[i] + (to.values()[i] - from.values()[i]) * f;
+		}
+	}
+
+	/** Bewegung eines Körperteils. */
+	public record Track(Part part, Base base, float cycle, Key[] keys) {
+		/** Drehung zur Zeit {@code t} (Sekunden seit Beginn) nach {@code out} = {x, y, z}. */
+		public void sample(float t, float[] out) {
+			Emote.sample(keys, cycle, t, out);
+		}
+	}
+
+	/**
+	 * Bewegung der ganzen Figur samt allem, was an ihr hängt: Sprung, Salto, Hinlegen. Gedreht wird um den
+	 * Punkt (0, {@code pivot}, 0) im Raum des Spielermodells. Nur Optik – Hitbox, Name und Kamera bleiben.
+	 */
+	public record Body(float pivot, float cycle, Key[] keys) {
+		/** Zur Zeit {@code t} nach {@code out}: Platz (x, y, z in Pixeln, unten ist positiv), dann Drehung (x, y, z). */
+		public void sample(float t, float[] out) {
+			Emote.sample(keys, cycle, t, out);
 		}
 	}
 
@@ -177,6 +268,8 @@ public final class Emote {
 	private final boolean loops;
 	private final float iconTime;
 	private final List<Track> tracks;
+	private final @Nullable Body body;
+	private final List<Particles> particles;
 	private final List<Prop> props;
 	private final @Nullable Throw thrown;
 	private final List<Sound> sounds;
@@ -184,13 +277,15 @@ public final class Emote {
 	private final @Nullable String reward;
 
 	private Emote(String id, Map<String, String> names, long durationMs, boolean loops, float iconTime, List<Track> tracks,
-			List<Prop> props, @Nullable Throw thrown, List<Sound> sounds, @Nullable Costume costume, @Nullable String reward) {
+			@Nullable Body body, List<Particles> particles, List<Prop> props, @Nullable Throw thrown, List<Sound> sounds, @Nullable Costume costume, @Nullable String reward) {
 		this.id = id;
 		this.names = names;
 		this.durationMs = durationMs;
 		this.loops = loops;
 		this.iconTime = iconTime;
 		this.tracks = tracks;
+		this.body = body;
+		this.particles = particles;
 		this.props = props;
 		this.thrown = thrown;
 		this.sounds = sounds;
@@ -201,6 +296,15 @@ public final class Emote {
 	/** Belohnung einer Special Quest, die das Emote braucht ({@code xmas2026}), sonst {@code null}. */
 	public @Nullable String reward() {
 		return reward;
+	}
+
+	/** Bewegung der ganzen Figur oder {@code null}. */
+	public @Nullable Body body() {
+		return body;
+	}
+
+	public List<Particles> particles() {
+		return particles;
 	}
 
 	/** Requisiten, die während des Emotes an Körperteilen hängen. */
@@ -270,6 +374,20 @@ public final class Emote {
 		}
 		float iconTime = json.has("icon") ? number(json.get("icon"), 0f, MAX_SECONDS, id + ": icon") : defaultIconTime(tracks);
 
+		Body body = json.has("body") ? body(id, json.get("body")) : null;
+		List<Particles> particles = new ArrayList<>();
+		JsonElement rawParticles = json.get("particles");
+		if (rawParticles != null) {
+			if (!rawParticles.isJsonArray() || rawParticles.getAsJsonArray().size() > MAX_PARTICLES) {
+				throw new IllegalArgumentException(id + ": particles: höchstens " + MAX_PARTICLES);
+			}
+			for (JsonElement entry : rawParticles.getAsJsonArray()) {
+				particles.add(particles(id, entry));
+			}
+		}
+		// gelten für alles, was das Emote mitbringt
+		BoxModel.Textures textures = BoxModel.Textures.parse(json.get("textures"), id);
+
 		List<Prop> props = new ArrayList<>();
 		JsonElement rawProps = json.get("props");
 		if (rawProps != null) {
@@ -277,10 +395,10 @@ public final class Emote {
 				throw new IllegalArgumentException(id + ": props: höchstens " + MAX_PROPS);
 			}
 			for (JsonElement prop : rawProps.getAsJsonArray()) {
-				props.add(prop(id, prop));
+				props.add(prop(id, prop, textures));
 			}
 		}
-		Throw thrown = json.has("throw") ? thrown(id, json.get("throw")) : null;
+		Throw thrown = json.has("throw") ? thrown(id, json.get("throw"), textures) : null;
 		List<Sound> sounds = new ArrayList<>();
 		JsonElement rawSounds = json.get("sounds");
 		if (rawSounds != null) {
@@ -296,10 +414,11 @@ public final class Emote {
 				sounds.add(new Sound(number(entry.get("t"), 0f, MAX_SECONDS, id + ": sounds: t"), name));
 			}
 		}
-		Costume costume = json.has("costume") ? costume(id, json.get("costume")) : null;
+		Costume costume = json.has("costume") ? costume(id, json.get("costume"), textures) : null;
 		// nur mit Belohnung aus einer Special Quest (wie im Cape-Server: emotes.mjs)
 		String reward = CatalogEntry.reward(json, id);
-		return new Emote(id, names, durationMs, loops, iconTime, List.copyOf(tracks), List.copyOf(props), thrown, List.copyOf(sounds), costume, reward);
+		return new Emote(id, names, durationMs, loops, iconTime, List.copyOf(tracks), body, List.copyOf(particles),
+			List.copyOf(props), thrown, List.copyOf(sounds), costume, reward);
 	}
 
 	private static List<Track> tracks(String id, JsonObject raw) {
@@ -330,33 +449,63 @@ public final class Emote {
 
 	/** {@code [x, y, z]} in Grad → Radiant; fehlt es, gilt {0, 0, 0}. */
 	private static float[] angles(JsonObject json, String what) {
-		float[] rot = json.has("rot") ? BoxModel.triple(json.get("rot"), 360f, what + ": rot") : new float[3];
-		for (int i = 0; i < 3; i++) {
-			rot[i] = (float) Math.toRadians(rot[i]);
-		}
-		return rot;
+		return radians(json.has("rot") ? BoxModel.triple(json.get("rot"), 360f, what + ": rot") : new float[3]);
 	}
 
-	private static Prop prop(String id, JsonElement raw) {
-		String where = id + ": props";
-		JsonObject json = object(raw, where);
-		Limb on;
+	/** Grad → Radiant, im selben Feld. */
+	private static float[] radians(float[] degrees) {
+		for (int i = 0; i < degrees.length; i++) {
+			degrees[i] = (float) Math.toRadians(degrees[i]);
+		}
+		return degrees;
+	}
+
+	private static Limb limb(String where, @Nullable String name) {
 		try {
-			on = Limb.valueOf(String.valueOf(string(json, "on")).toUpperCase(Locale.ROOT));
+			return Limb.valueOf(String.valueOf(name).toUpperCase(Locale.ROOT));
 		} catch (IllegalArgumentException unknown) {
 			throw new IllegalArgumentException(where + ": on unbekannt");
 		}
+	}
+
+	/** Anfang und Ende ({@code from}, {@code to}) in Sekunden; ohne {@code to} ist es -1 (bis zum Schluss). */
+	private static float[] span(JsonObject json, String where) {
 		float from = json.has("from") ? number(json.get("from"), 0f, MAX_SECONDS, where + ": from") : 0f;
 		float to = json.has("to") ? number(json.get("to"), 0f, MAX_SECONDS, where + ": to") : -1f;
 		if (json.has("to") && to <= from) {
 			throw new IllegalArgumentException(where + ": to muss nach from liegen");
 		}
-		float[] at = json.has("at") ? BoxModel.triple(json.get("at"), 32f, where + ": at") : new float[3];
-		float scale = json.has("scale") ? number(json.get("scale"), 0.1f, 3f, where + ": scale") : 1f;
-		return new Prop(on, from, to, at, angles(json, where), scale, BoxModel.parse(json.get("parts"), where));
+		return new float[] {from, to};
 	}
 
-	private static Throw thrown(String id, JsonElement raw) {
+	private static Prop prop(String id, JsonElement raw, BoxModel.Textures textures) {
+		String where = id + ": props";
+		JsonObject json = object(raw, where);
+		Limb on = limb(where, string(json, "on"));
+		float[] span = span(json, where);
+		float[] at = json.has("at") ? BoxModel.triple(json.get("at"), 32f, where + ": at") : new float[3];
+		float scale = json.has("scale") ? number(json.get("scale"), 0.1f, 3f, where + ": scale") : 1f;
+		return new Prop(on, span[0], span[1], at, angles(json, where), scale, BoxModel.parse(json.get("parts"), where, textures));
+	}
+
+	private static Particles particles(String id, JsonElement raw) {
+		String where = id + ": particles";
+		JsonObject json = object(raw, where);
+		ParticleKind kind;
+		try {
+			kind = ParticleKind.valueOf(String.valueOf(string(json, "kind")).toUpperCase(Locale.ROOT));
+		} catch (IllegalArgumentException unknown) {
+			throw new IllegalArgumentException(where + ": kind unbekannt");
+		}
+		float[] span = span(json, where);
+		Limb on = json.has("on") ? limb(where, string(json, "on")) : Limb.BODY;
+		float[] at = json.has("at") ? BoxModel.triple(json.get("at"), 32f, where + ": at") : new float[3];
+		float rate = json.has("rate") ? number(json.get("rate"), 1f, 40f, where + ": rate") : 8f;
+		float spread = json.has("spread") ? number(json.get("spread"), 0f, 32f, where + ": spread") : 4f;
+		return new Particles(kind, span[0], span[1], on, at, rate, spread);
+	}
+
+	private static Throw thrown(String id, JsonElement raw, BoxModel.Textures textures) {
 		String where = id + ": throw";
 		JsonObject json = object(raw, where);
 		float t = number(json.get("t"), 0f, MAX_SECONDS, where + ": t");
@@ -369,10 +518,10 @@ public final class Emote {
 		if (!IMPACTS.contains(impact)) {
 			throw new IllegalArgumentException(where + ": impact unbekannt");
 		}
-		return new Throw(t, speed, up, gravity, scale, spin, impact, BoxModel.parse(json.get("parts"), where));
+		return new Throw(t, speed, up, gravity, scale, spin, impact, BoxModel.parse(json.get("parts"), where, textures));
 	}
 
-	private static Costume costume(String id, JsonElement raw) {
+	private static Costume costume(String id, JsonElement raw, BoxModel.Textures textures) {
 		String where = id + ": costume";
 		JsonObject json = object(raw, where);
 		float scale = json.has("scale") ? number(json.get("scale"), 0.1f, 3f, where + ": scale") : 1f;
@@ -380,7 +529,7 @@ public final class Emote {
 		float hopCycle = json.has("hop_cycle") ? number(json.get("hop_cycle"), 0.1f, MAX_SECONDS, where + ": hop_cycle") : 0.5f;
 		JsonElement rawParts = json.get("parts");
 		// Teile mit "follow" werden je ein eigenes Modell um ihren Drehpunkt, der Rest steht fest
-		List<BoxModel> models = BoxModel.parseSplit(rawParts, where, part -> part.has("follow"));
+		List<BoxModel> models = BoxModel.parseSplit(rawParts, where, textures, part -> part.has("follow"));
 		List<Piece> pieces = new ArrayList<>();
 		int next = 1;
 		for (JsonElement element : rawParts.getAsJsonArray()) {
@@ -412,28 +561,53 @@ public final class Emote {
 		if (ease != null && !ease.equals("sine") && !ease.equals("linear")) {
 			throw new IllegalArgumentException(where + ": ease unbekannt");
 		}
-		JsonElement rawKeys = json.get("keys");
-		if (rawKeys == null || !rawKeys.isJsonArray() || rawKeys.getAsJsonArray().isEmpty() || rawKeys.getAsJsonArray().size() > MAX_KEYS) {
+		Curve usual = "linear".equals(ease) ? Curve.LINEAR : Curve.SINE;
+		return new Track(part, base, cycle, keys(where, json.get("keys"), cycle, usual, key -> {
+			if (!key.has("rot")) {
+				throw new IllegalArgumentException(where + ": Schlüsselbild braucht t und rot [x, y, z]");
+			}
+			return radians(BoxModel.triple(key.get("rot"), MAX_DEGREES, where + ": rot"));
+		}));
+	}
+
+	private static Body body(String id, JsonElement raw) {
+		String where = id + ": body";
+		JsonObject json = object(raw, where);
+		float pivot = json.has("pivot") ? number(json.get("pivot"), -8f, 24f, where + ": pivot") : 12f;
+		float cycle = json.has("cycle") ? number(json.get("cycle"), 0.1f, MAX_SECONDS, where + ": cycle") : 0f;
+		return new Body(pivot, cycle, keys(where, json.get("keys"), cycle, Curve.SINE, key -> {
+			float[] pos = key.has("pos") ? BoxModel.triple(key.get("pos"), MAX_BODY_PIXELS, where + ": pos") : new float[3];
+			float[] rot = key.has("rot") ? radians(BoxModel.triple(key.get("rot"), MAX_BODY_DEGREES, where + ": rot")) : new float[3];
+			return new float[] {pos[0], pos[1], pos[2], rot[0], rot[1], rot[2]};
+		}));
+	}
+
+	/** Schlüsselbilder einer Spur; {@code read} liest die Werte, {@code usual} ist der Weg ohne Angabe ({@code curve}). */
+	private static Key[] keys(String where, @Nullable JsonElement raw, float cycle, Curve usual, Function<JsonObject, float[]> read) {
+		if (raw == null || !raw.isJsonArray() || raw.getAsJsonArray().isEmpty() || raw.getAsJsonArray().size() > MAX_KEYS) {
 			throw new IllegalArgumentException(where + ": 1 bis " + MAX_KEYS + " Schlüsselbilder nötig");
 		}
-		JsonArray array = rawKeys.getAsJsonArray();
+		JsonArray array = raw.getAsJsonArray();
 		Key[] keys = new Key[array.size()];
 		float last = -1f;
 		for (int i = 0; i < keys.length; i++) {
-			JsonElement element = array.get(i);
-			JsonElement rot = element.isJsonObject() ? element.getAsJsonObject().get("rot") : null;
-			if (rot == null || !rot.isJsonArray() || rot.getAsJsonArray().size() != 3) {
-				throw new IllegalArgumentException(where + ": Schlüsselbild braucht t und rot [x, y, z]");
-			}
-			float t = number(element.getAsJsonObject().get("t"), 0f, MAX_SECONDS, where + ": t");
+			JsonObject key = object(array.get(i), where + ": Schlüsselbild");
+			float t = number(key.get("t"), 0f, MAX_SECONDS, where + ": t");
 			if (t <= last || (cycle > 0f && t >= cycle)) {
 				throw new IllegalArgumentException(where + ": Zeiten müssen aufsteigen und vor cycle liegen");
 			}
 			last = t;
-			JsonArray r = rot.getAsJsonArray();
-			keys[i] = new Key(t, radians(r.get(0), where), radians(r.get(1), where), radians(r.get(2), where));
+			Curve curve = usual;
+			if (key.has("curve")) {
+				try {
+					curve = Curve.valueOf(String.valueOf(string(key, "curve")).toUpperCase(Locale.ROOT));
+				} catch (IllegalArgumentException unknown) {
+					throw new IllegalArgumentException(where + ": curve unbekannt");
+				}
+			}
+			keys[i] = new Key(t, read.apply(key), curve);
 		}
-		return new Track(part, base, cycle, "linear".equals(ease), keys);
+		return keys;
 	}
 
 	/** Ohne Angabe: das zweite Schlüsselbild der ersten bewegten Spur – meist der Ausschlag der Bewegung. */
@@ -444,10 +618,6 @@ public final class Emote {
 			}
 		}
 		return 0f;
-	}
-
-	private static float radians(JsonElement value, String where) {
-		return (float) Math.toRadians(number(value, -MAX_DEGREES, MAX_DEGREES, where + ": Winkel"));
 	}
 
 	private static float number(@Nullable JsonElement value, float min, float max, String what) {

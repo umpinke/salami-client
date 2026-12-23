@@ -25,8 +25,8 @@ import java.util.regex.Pattern;
  * <p>Beim Einlesen werden die Würfel einmal in Flächen umgerechnet (in Pixeln des Spielermodells,
  * oben ist negativ). Gezeichnet werden sie ohne eigenes Bild: weiße Textur, Farbe je Fläche.
  *
- * <p>Texturen ({@code "textures"}, nur an Hüten, Buddys und Gürteln) sind kleine Pixelbilder als Text;
- * jede Zelle wird eine eigene farbige Fläche. Gerechnet wird genau wie in {@code scripts/cosmetics/baker.py}
+ * <p>Texturen ({@code "textures"}) sind kleine Pixelbilder als Text; jede Zelle wird eine eigene farbige
+ * Fläche. Gerechnet wird genau wie in {@code scripts/cosmetics/baker.py}
  * (Format: {@code FORMAT.md} daneben). Dazu gibt es das Modell nur in den Grundfarben ({@link #plain}) –
  * das reicht aus der Ferne.
  */
@@ -131,15 +131,15 @@ public final class BoxModel {
 	/**
 	 * Rechnet eine Liste von Teilen in ein Modell um; wirft {@link IllegalArgumentException} mit dem
 	 * Grund, wenn etwas nicht stimmt. {@code what} steht vorn in der Meldung (die id des Eintrags).
-	 * Ohne Texturen (Emotes): {@code texture} und {@code swing} an den Teilen zählen nicht.
+	 * Für alles, was Emotes mitbringen: {@code swing} an den Teilen zählt dort nicht.
 	 */
-	public static BoxModel parse(JsonElement rawParts, String what) {
-		return parse(rawParts, new Baker(what, null, false));
+	public static BoxModel parse(JsonElement rawParts, String what, Textures textures) {
+		return parse(rawParts, new Baker(what, textures.byName, Swing.IGNORED));
 	}
 
 	/** Das Modell eines Eintrags ({@code parts} und {@code textures}): Hüte und Buddys. */
 	public static BoxModel parseEntry(JsonObject entry, String what) {
-		return parse(entry.get("parts"), new Baker(what, textures(entry.get("textures"), what), false));
+		return parse(entry.get("parts"), new Baker(what, textures(entry.get("textures"), what), Swing.FORBIDDEN));
 	}
 
 	private static BoxModel parse(JsonElement rawParts, Baker baker) {
@@ -155,7 +155,7 @@ public final class BoxModel {
 	 * also ohne ihr {@code at} und {@code rot} – die liest der Aufrufer selbst ({@link Belt}, {@link Wings}).
 	 */
 	static List<BoxModel> parseSwinging(JsonObject entry, String what) {
-		Baker baker = new Baker(what, textures(entry.get("textures"), what), true);
+		Baker baker = new Baker(what, textures(entry.get("textures"), what), Swing.TOP_LEVEL);
 		List<BoxModel> models = new ArrayList<>();
 		for (JsonElement part : list(entry.get("parts"), what)) {
 			baker.part(part, new Matrix4f(), 1, part.isJsonObject() && part.getAsJsonObject().has("swing"));
@@ -216,9 +216,9 @@ public final class BoxModel {
 	 * zusammen das erste Modell der Liste ({@code null}, wenn es keine gibt). Für Verwandlungen, deren
 	 * Teile sich einzeln bewegen.
 	 */
-	public static List<BoxModel> parseSplit(JsonElement rawParts, String what, java.util.function.Predicate<JsonObject> own) {
+	public static List<BoxModel> parseSplit(JsonElement rawParts, String what, Textures textures, java.util.function.Predicate<JsonObject> own) {
 		JsonArray parts = list(rawParts, what);
-		Baker counter = new Baker(what, null, false);
+		Baker counter = new Baker(what, textures.byName, Swing.IGNORED);
 		List<BoxModel> models = new ArrayList<>();
 		models.add(null);
 		for (JsonElement part : parts) {
@@ -258,6 +258,27 @@ public final class BoxModel {
 
 	/** Ein Pixelbild: Zeilen aus Zeichen, Farbe (ARGB) je Zeichen; {@code '.'} ist durchsichtig. */
 	private record Texture(String[] rows, int[] palette, double texel, boolean fit) {}
+
+	/** Die Texturen eines Emotes, geteilt von Requisiten, Wurf und Verwandlung. Hat es keine, zählt {@code texture} an den Teilen nicht. */
+	public static final class Textures {
+		private final @Nullable Map<String, Texture> byName;
+
+		private Textures(@Nullable Map<String, Texture> byName) {
+			this.byName = byName;
+		}
+
+		public static Textures parse(@Nullable JsonElement raw, String what) {
+			Map<String, Texture> byName = textures(raw, what);
+			return new Textures(byName.isEmpty() ? null : byName);
+		}
+	}
+
+	/** Was {@code swing} an einem Teil bedeutet: verboten, nur in der obersten Ebene erlaubt (Gürtel, Flügel) oder egal. */
+	private enum Swing {
+		FORBIDDEN,
+		TOP_LEVEL,
+		IGNORED
+	}
 
 	/** {@code "textures"} eines Eintrags; fehlt es, gibt es keine (leere Liste). */
 	private static Map<String, Texture> textures(@Nullable JsonElement raw, String what) {
@@ -353,10 +374,9 @@ public final class BoxModel {
 	/** Rechnet Teile in Flächen um und zählt dabei die Grenzen mit. */
 	private static final class Baker {
 		private final String id;
-		/** {@code null} bei Emotes: dort zählen weder {@code texture} noch {@code swing}. */
+		/** {@code null} bei Emotes ohne Texturen: dort zählt {@code texture} nicht. */
 		private final @Nullable Map<String, Texture> textures;
-		/** Dürfen Teile der obersten Ebene schwingen (Gürtel, Flügel)? */
-		private final boolean mayTurn;
+		private final Swing swing;
 		/** Alle Flächen mit Texturen, und dieselben Würfel nur in der Grundfarbe. */
 		private List<float[]> quads = new ArrayList<>();
 		private List<Integer> colors = new ArrayList<>();
@@ -368,10 +388,10 @@ public final class BoxModel {
 		private int cells;
 		private int swings;
 
-		Baker(String id, @Nullable Map<String, Texture> textures, boolean mayTurn) {
+		Baker(String id, @Nullable Map<String, Texture> textures, Swing swing) {
 			this.id = id;
 			this.textures = textures;
-			this.mayTurn = mayTurn;
+			this.swing = swing;
 		}
 
 		/** Bisher gesammelte Flächen als Modell. */
@@ -428,8 +448,8 @@ public final class BoxModel {
 					matrix.rotateZYX((float) Math.toRadians(rot[2]), (float) Math.toRadians(rot[1]), (float) Math.toRadians(rot[0]));
 				}
 			}
-			if (textures != null && json.has("swing")) {
-				if (!mayTurn || depth != 1) {
+			if (swing != Swing.IGNORED && json.has("swing")) {
+				if (swing != Swing.TOP_LEVEL || depth != 1) {
 					throw new IllegalArgumentException(id + ": swing gibt es nur bei Gürteln und Flügeln in der obersten Ebene");
 				}
 				if (++swings > MAX_SWINGS) {

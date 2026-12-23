@@ -1,25 +1,44 @@
 package dev.salamiclient.mixin;
 
+import com.mojang.blaze3d.vertex.PoseStack;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import dev.salamiclient.emotes.Emotes;
 import dev.salamiclient.modules.visual.NameTagsModule;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.client.renderer.rendertype.RenderType;
+//? if >=26.1 {
+/*import net.minecraft.client.renderer.state.level.CameraRenderState;
+*///?} else
+import net.minecraft.client.renderer.state.CameraRenderState;
 import net.minecraft.world.entity.LivingEntity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
  * NameTags: eigenen Namen in der Third-Person-Ansicht zeigen, andere nur bis zur eingestellten Reichweite.
  * Emotes mit Verwandlung: das Modell eines verwandelten Spielers nicht zeichnen – an seiner Stelle steht
  * die Figur ({@link dev.salamiclient.emotes.EmoteEffects}); was an ihm hängt, lässt {@code AvatarRendererMixin} weg.
+ * Emotes, die die ganze Figur bewegen: sobald das Modell an seinem Platz steht und bevor es und alle Ebenen
+ * (Rüstung, Cape, Cosmetics) gezeichnet werden. Der Name bleibt, wo er ist – er kommt nach dem Zurücksetzen.
  */
 @Mixin(LivingEntityRenderer.class)
 public abstract class LivingEntityRendererMixin {
 	@ModifyReturnValue(method = "shouldShowName(Lnet/minecraft/world/entity/LivingEntity;D)Z", at = @At("RETURN"))
 	private boolean salami$ownNameTag(boolean show, LivingEntity entity, double distanceSq) {
 		return (show && NameTagsModule.inRange(distanceSq)) || NameTagsModule.showOwn(entity);
+	}
+
+	//? if >=26.1 {
+	/*@Inject(method = "submit(Lnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/state/level/CameraRenderState;)V",
+	*///?} else
+	@Inject(method = "submit(Lnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/state/CameraRenderState;)V",
+		at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/entity/LivingEntityRenderer;isBodyVisible(Lnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;)Z"))
+	private void salami$moveBody(LivingEntityRenderState state, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera, CallbackInfo ci) {
+		Emotes.moveBody(state, poseStack);
 	}
 
 	@ModifyReturnValue(method = "getRenderType", at = @At("RETURN"))
