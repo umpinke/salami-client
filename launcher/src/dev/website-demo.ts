@@ -142,8 +142,8 @@ const launcherConfig = {
 };
 
 const capeStore = {
-  selected: "builtin:salami" as string | null,
-  builtin: ["salami", "aurora", "magma", "galaxy", "neon", "prism", "sakura", "storm", "dragon", "pepperoni", "board"],
+  selected: "builtin:neon" as string | null,
+  builtin: ["neon", "prism"],
   capes: [{ id: "vorlage", name: "Vorlage", created: now, image: capeTemplateUrl }] as {
     id: string;
     name: string;
@@ -335,7 +335,7 @@ function demoQuestBoard() {
     q("a-hours10", "achievement", 10, 23, 100, { sticker: "pickaxe" }), q("a-hours50", "achievement", 50, 23, 250, { sticker: "trophy" }),
     q("a-streak7", "achievement", 7, 4, 100, { sticker: "rocket" }),
     ...sampleBundleQuests(135, demoQuestsClaimed),
-    q("x-xmas2026", "event", 600, 205, 300, { cosmetics: [{ type: "cape", id: "winter" }, { type: "emote", id: "merry_christmas" }] }),
+    q("x-xmas2026", "event", 600, 205, 300, { cosmetics: [{ type: "emote", id: "merry_christmas" }] }),
   ];
   const earned = quests.filter((x) => x.claimed && !["d-play5", "a-hours10"].includes(x.id)).reduce((sum, x) => sum + x.reward.points, 0);
   return {
@@ -480,7 +480,7 @@ mockIPC(
 
       // Quests: Beispielstand, Belohnungen lassen sich abholen (gilt bis zum Neuladen)
       case "salami_rewards":
-        return { rewards: sampleRewards(demoQuestsClaimed), capes: { winter: "xmas2026" } };
+        return { rewards: sampleRewards(demoQuestsClaimed), capes: {} };
       case "salami_quest_board":
       case "salami_quest_board_enable":
       case "salami_quest_board_claim": {

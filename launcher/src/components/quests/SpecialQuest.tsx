@@ -9,8 +9,6 @@ import { toast } from "react-hot-toast";
 import { useTranslation } from "react-i18next";
 import { Modal } from "../ui/Modal";
 import { Button } from "../ui/buttons/Button";
-import { CapeFace } from "../salami-capes/CapeFace";
-import { builtinCapeImage } from "../../services/salami-cape-service";
 import {
   REWARDS_CHANGED,
   claimSpecialQuest,
@@ -134,7 +132,7 @@ export function SpecialQuestBadge({ className, style }: { className?: string; st
         }}
       >
         <Snow />
-        <CapeFace src={builtinCapeImage("winter")} width={34} className="relative flex-shrink-0 rounded-sm" />
+        <Icon icon="solar:gift-bold" className="relative h-9 w-9 flex-shrink-0" style={{ color: GOLD }} />
         <span className="relative flex min-w-0 flex-1 flex-col gap-1">
           <span className="flex items-center justify-between gap-2">
             <span className="truncate font-minecraft text-base leading-none">{title(quest)}</span>
@@ -210,7 +208,7 @@ function SpecialQuestModal({
         <Snow />
         <div className="relative flex gap-6">
           <div className="flex-shrink-0 self-start rounded-md p-1" style={{ background: "#0b1533", boxShadow: "0 0 0 2px rgba(232, 242, 255, 0.7), 0 6px 18px rgba(0, 0, 0, 0.45)" }}>
-            <CapeFace src={builtinCapeImage("winter")} width={120} />
+            <Icon icon="solar:gift-bold" className="h-28 w-28" style={{ color: GOLD }} />
           </div>
           <div className="flex min-w-0 flex-1 flex-col gap-3">
             <div className="flex flex-wrap items-center gap-2">

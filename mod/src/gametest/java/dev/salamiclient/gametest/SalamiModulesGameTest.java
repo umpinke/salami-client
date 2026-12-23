@@ -169,18 +169,18 @@ public final class SalamiModulesGameTest implements FabricClientGameTest {
 
 	// ------------------------------------------------------------------ Capes
 
-	/** Salami-Cape: gemalt und animiert, die Textur heißt {@code cape/salami/…}. */
-	private static boolean salamiCape(Identifier texture) {
-		return texture.getNamespace().equals("salami") && texture.getPath().startsWith("cape/salami/");
+	/** Neon-Cape: gemalt und animiert, die Textur heißt {@code cape/neon/…}. */
+	private static boolean neonCape(Identifier texture) {
+		return texture.getNamespace().equals("salami") && texture.getPath().startsWith("cape/neon/");
 	}
 
 	private static void testCapes(ClientGameTestContext context, TestServerContext server, ModuleManager modules) {
 		Module capes = modules.get(CapesModule.class);
-		set(capes, "cape", CapesModule.Cape.SALAMI);
+		set(capes, "cape", CapesModule.Cape.NEON);
 		context.runOnClient(c -> modules.setEnabled(capes, true));
 		// das Cape wird erst gemalt – das dauert ein paar Zehntelsekunden
 		check(waitFor(context, 200, c -> c.player.getSkin().cape() != null
-				&& salamiCape(c.player.getSkin().cape().texturePath())),
+				&& neonCape(c.player.getSkin().cape().texturePath())),
 			"Capes: own player has no salami cape");
 		context.runOnClient(c -> c.options.setCameraType(CameraType.THIRD_PERSON_BACK));
 		context.waitTicks(5);
@@ -190,7 +190,7 @@ public final class SalamiModulesGameTest implements FabricClientGameTest {
 		server.runCommand("item replace entity @p armor.chest with minecraft:elytra");
 		context.waitTicks(5);
 		check(context.computeOnClient(c -> c.player.getSkin().elytra() != null
-				&& salamiCape(c.player.getSkin().elytra().texturePath())),
+				&& neonCape(c.player.getSkin().elytra().texturePath())),
 			"Capes: elytra does not use the cape texture");
 		context.takeScreenshot("salami-10b-elytra-salami");
 		// eigenes HD-Cape (512x256) – hier die Vorlage aus dem Launcher
@@ -200,30 +200,30 @@ public final class SalamiModulesGameTest implements FabricClientGameTest {
 		context.waitTicks(5);
 		context.takeScreenshot("salami-10c-elytra-template");
 		System.clearProperty("salami.cape");
-		set(capes, "cape", CapesModule.Cape.SALAMI);
+		set(capes, "cape", CapesModule.Cape.NEON);
 		server.runCommand("item replace entity @p armor.chest with minecraft:air");
 		context.runOnClient(c -> c.options.setCameraType(CameraType.FIRST_PERSON));
 
 		// Auswahl aus dem Launcher (-Dsalami.cape)
 		set(capes, "cape", CapesModule.Cape.LAUNCHER);
-		System.setProperty("salami.cape", "builtin:pepperoni");
-		check(capeIs(context, "pepperoni"),
-			"Capes: launcher selection builtin:pepperoni not applied");
+		System.setProperty("salami.cape", "builtin:prism");
+		check(capeIs(context, "prism"),
+			"Capes: launcher selection builtin:prism not applied");
 		System.setProperty("salami.cape", "none");
 		check(context.computeOnClient(c -> c.player.getSkin().cape() == null
 				|| !c.player.getSkin().cape().texturePath().getNamespace().equals("salami")),
 			"Capes: launcher selection none still shows a salami cape");
 
 		// Alte Config mit festem Cape: die Launcher-Auswahl muss trotzdem gelten …
-		set(capes, "cape", CapesModule.Cape.SALAMI);
-		System.setProperty("salami.cape", "builtin:board");
-		check(capeIs(context, "board"), "Capes: config cape SALAMI overrides the launcher selection");
+		set(capes, "cape", CapesModule.Cape.PRISM);
+		System.setProperty("salami.cape", "builtin:dragon"); // entferntes Cape → Neon
+		check(capeIs(context, "neon"), "Capes: config cape overrides the launcher selection");
 		check(context.computeOnClient(c -> capes.settings().stream()
 				.anyMatch(s -> s.id().equals("cape") && s.get() == CapesModule.Cape.LAUNCHER)),
 			"Capes: mode was not switched to LAUNCHER");
 		// … und im Spiel umstellen geht danach weiterhin
-		set(capes, "cape", CapesModule.Cape.PEPPERONI);
-		check(capeIs(context, "pepperoni"), "Capes: changing the cape in game after launch has no effect");
+		set(capes, "cape", CapesModule.Cape.PRISM);
+		check(capeIs(context, "prism"), "Capes: changing the cape in game after launch has no effect");
 		set(capes, "cape", CapesModule.Cape.LAUNCHER);
 		System.clearProperty("salami.cape");
 	}
@@ -241,7 +241,7 @@ public final class SalamiModulesGameTest implements FabricClientGameTest {
 		String customId = "ab".repeat(32);
 		// Was der Server gerade für jeden Spieler meldet (wie capes.json auf dem echten Server)
 		Map<UUID, String> visible = new ConcurrentHashMap<>();
-		visible.put(builtinPlayer, "{\"builtin\":\"pepperoni\"}");
+		visible.put(builtinPlayer, "{\"builtin\":\"prism\"}");
 		visible.put(customPlayer, "{\"id\":\"" + customId + "\"}");
 		BlockingQueue<String> events = new LinkedBlockingQueue<>();
 		AtomicBoolean live = new AtomicBoolean();
@@ -306,7 +306,7 @@ public final class SalamiModulesGameTest implements FabricClientGameTest {
 				new RemotePlayer(c.level, new GameProfile(unknownPlayer, "KeinSalami")),
 			});
 			Identifier custom = Identifier.fromNamespaceAndPath("salami", "cape/shared/" + customId);
-			check(waitFor(context, 200, c -> painted(capePath(others[0]), "pepperoni") && capePath(others[1]).equals(custom)),
+			check(waitFor(context, 200, c -> painted(capePath(others[0]), "prism") && capePath(others[1]).equals(custom)),
 				"Shared capes: other players' capes not shown (" + context.computeOnClient(c -> capePath(others[0]) + ", " + capePath(others[1])) + ")");
 			check(context.computeOnClient(c -> capePath(others[2]).getNamespace().equals("minecraft")),
 				"Shared capes: player without Salami cape got one");
@@ -314,9 +314,9 @@ public final class SalamiModulesGameTest implements FabricClientGameTest {
 			// Live: Wechsel kommen ohne neue Abfrage innerhalb einer Sekunde an
 			check(waitFor(context, 100, c -> live.get()), "Shared capes: no live connection to the cape server");
 			context.waitTicks(5);
-			visible.put(builtinPlayer, "{\"builtin\":\"board\"}");
-			events.add("{\"uuid\":\"" + builtinPlayer + "\",\"cape\":{\"builtin\":\"board\"}}");
-			check(waitFor(context, 200, c -> painted(capePath(others[0]), "board")),
+			visible.put(builtinPlayer, "{\"builtin\":\"neon\"}");
+			events.add("{\"uuid\":\"" + builtinPlayer + "\",\"cape\":{\"builtin\":\"neon\"}}");
+			check(waitFor(context, 200, c -> painted(capePath(others[0]), "neon")),
 				"Shared capes: live change to board not applied (" + context.computeOnClient(c -> capePath(others[0])) + ")");
 			visible.remove(customPlayer);
 			events.add("{\"uuid\":\"" + customPlayer + "\",\"cape\":null}");
@@ -361,8 +361,8 @@ public final class SalamiModulesGameTest implements FabricClientGameTest {
 		check(context.computeOnClient(c -> HatCatalog.all().size()) == 2, "Catalogs: server hat list not applied");
 
 		// ein Mitspieler trägt den neuen Hut und einen Gürtel
-		visible.put(otherPlayer, "{\"builtin\":\"board\",\"hat\":\"wizard\",\"belt\":\"katana\"}");
-		events.add("{\"uuid\":\"" + otherPlayer + "\",\"cape\":{\"builtin\":\"board\",\"hat\":\"wizard\",\"belt\":\"katana\"}}");
+		visible.put(otherPlayer, "{\"builtin\":\"neon\",\"hat\":\"wizard\",\"belt\":\"katana\"}");
+		events.add("{\"uuid\":\"" + otherPlayer + "\",\"cape\":{\"builtin\":\"neon\",\"hat\":\"wizard\",\"belt\":\"katana\"}}");
 		check(waitFor(context, 20, c -> "wizard".equals(SharedCapes.hatOf(otherPlayer))), "Catalogs: new hat of another player not received");
 		check("katana".equals(context.computeOnClient(c -> SharedCapes.beltOf(otherPlayer))), "Catalogs: belt of another player not received");
 
@@ -443,12 +443,12 @@ public final class SalamiModulesGameTest implements FabricClientGameTest {
 		}
 		System.setProperty("salami.capes.dir", dir.toString());
 		try {
-			writeCapeStore(dir, "\"builtin:pepperoni\"", 1);
-			check(waitFor(context, 200, c -> painted(ownCape(c), "pepperoni")),
-				"Launcher live: selection pepperoni not applied");
+			writeCapeStore(dir, "\"builtin:prism\"", 1);
+			check(waitFor(context, 200, c -> painted(ownCape(c), "prism")),
+				"Launcher live: selection prism not applied");
 			writeCapeStore(dir, "\"builtin:board\"", 2);
-			check(waitFor(context, 200, c -> painted(ownCape(c), "board")),
-				"Launcher live: switching to board while playing has no effect");
+			check(waitFor(context, 200, c -> painted(ownCape(c), "neon")),
+				"Launcher live: switching to neon while playing has no effect");
 			writeCapeStore(dir, "\"meins\"", 3);
 			check(waitFor(context, 40, c -> ownCape(c).equals(Identifier.fromNamespaceAndPath("salami", "cape/custom"))),
 				"Launcher live: own cape from the launcher not applied (" + context.computeOnClient(SalamiModulesGameTest::ownCape) + ")");
@@ -468,8 +468,8 @@ public final class SalamiModulesGameTest implements FabricClientGameTest {
 
 			// Cosmetics im Spiel: anlegen und hochladen landen in derselben capes.json wie im Launcher
 			try {
-				context.runOnClient(c -> CapeLibrary.select(dir, "builtin:board"));
-				check(waitFor(context, 200, c -> painted(ownCape(c), "board")),
+				context.runOnClient(c -> CapeLibrary.select(dir, "builtin:neon"));
+				check(waitFor(context, 200, c -> painted(ownCape(c), "neon")),
 					"Cosmetics: equipping a built-in cape from the game has no effect");
 				CapeLibrary.OwnCape uploaded = context.computeOnClient(c -> CapeLibrary.add(dir, capeTemplate()));
 				check(context.computeOnClient(c -> CapeLibrary.ownCapes(dir).stream().anyMatch(own -> own.id().equals(uploaded.id()))),

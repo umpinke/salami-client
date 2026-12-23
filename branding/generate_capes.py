@@ -1,13 +1,12 @@
 """Salami-Capes für salami-core (CapesModule) und den Launcher (Cape-Galerie, Vorlage).
 
-Die animierten Capes (Salami, Polarlicht, Magma …) sind in der Mod als Rechenvorschrift
+Die animierten Capes (Neon, Prisma) sind in der Mod als Rechenvorschrift
 gemalt (mod/src/main/java/dev/salamiclient/capes/art) und werden im Spiel in der gewählten
 Auflösung berechnet. Dieses Skript lässt denselben Code laufen (branding/CapeExport.java,
 braucht ein JDK 21+) und legt für den Launcher die Vorschau ab: ein Standbild und alle
 Frames als WebP-Raster.
 
-Die beiden Pixel-Capes, mit denen man im Cape-Editor anfangen kann (Peperoni, Schneidebrett), und
-die Vorlage zum Selbermalen entstehen hier direkt im Minecraft-Layout (64x32, hier 4-fach =
+Die Vorlage zum Selbermalen entsteht hier direkt im Minecraft-Layout (64x32, hier 4-fach =
 256x128): Cape-Box bei (0,0) mit 10x16x1, Elytra-Box bei (22,0) mit 10x20x2.
 
     python branding/generate_capes.py
@@ -15,9 +14,7 @@ die Vorlage zum Selbermalen entstehen hier direkt im Minecraft-Layout (64x32, hi
 
 from __future__ import annotations
 
-import math
 import os
-import random
 import shutil
 import subprocess
 import tempfile
@@ -28,16 +25,6 @@ from PIL import Image, ImageDraw
 ROOT = Path(__file__).resolve().parent.parent
 
 S = 4  # Skalierung gegenüber 64x32
-RED = (178, 58, 58, 255)
-RED_LIGHT = (208, 96, 96, 255)
-FAT = (243, 227, 211, 255)
-FAT_DIM = (222, 196, 180, 255)
-CASING_DARK = (74, 40, 30, 255)
-PEPPERONI = (196, 52, 38, 255)
-PEPPERONI_DARK = (150, 30, 24, 255)
-WOOD = (196, 150, 98, 255)
-WOOD_DARK = (164, 118, 72, 255)
-WOOD_LIGHT = (214, 172, 120, 255)
 
 # Flächen im 64x32-Raster: (x, y, breite, höhe)
 CAPE_FRONT = (1, 1, 10, 16)   # Außenseite, von hinten sichtbar
@@ -49,74 +36,6 @@ ELYTRA_BACK = (36, 2, 10, 20)
 def box(area):
     x, y, w, h = area
     return (x * S, y * S, (x + w) * S - 1, (y + h) * S - 1)
-
-
-def border(draw: ImageDraw.ImageDraw, area, outer, inner, width=S) -> None:
-    x0, y0, x1, y1 = box(area)
-    draw.rectangle((x0, y0, x1, y1), outline=outer, width=width)
-    draw.rectangle((x0 + width, y0 + width, x1 - width, y1 - width), outline=inner, width=max(1, width // 2))
-
-
-def slice_disc(draw: ImageDraw.ImageDraw, cx: int, cy: int, r: int, rng: random.Random) -> None:
-    """Salamischeibe: Pelle, Fleisch, Fettpunkte."""
-    draw.ellipse((cx - r, cy - r, cx + r, cy + r), fill=CASING_DARK)
-    draw.ellipse((cx - r + 2, cy - r + 2, cx + r - 2, cy + r - 2), fill=RED)
-    inner = r - 4
-    for _ in range(r + 4):
-        a = rng.uniform(0, 6.283)
-        d = (inner - 2) * math.sqrt(rng.random())  # gleichmäßig über die Fläche
-        px, py = cx + int(math.cos(a) * d), cy + int(math.sin(a) * d)
-        s = rng.choice((0, 0, 1))
-        draw.ellipse((px - s, py - s, px + s, py + s), fill=FAT)
-
-
-def canvas() -> tuple[Image.Image, ImageDraw.ImageDraw]:
-    img = Image.new("RGBA", (64 * S, 32 * S), (0, 0, 0, 0))
-    return img, ImageDraw.Draw(img)
-
-
-def pepperoni() -> Image.Image:
-    rng = random.Random(11)
-    img, draw = canvas()
-    draw.rectangle((0, 0, 22 * S - 1, 17 * S - 1), fill=PEPPERONI_DARK)
-    draw.rectangle((22 * S, 0, 46 * S - 1, 22 * S - 1), fill=PEPPERONI_DARK)
-    for area in (CAPE_FRONT, CAPE_BACK, ELYTRA_FRONT, ELYTRA_BACK):
-        x0, y0, x1, y1 = box(area)
-        draw.rectangle((x0, y0, x1, y1), fill=FAT if area is not CAPE_BACK else FAT_DIM)
-        step = 5 * S
-        for row, cy in enumerate(range(y0 + step // 2, y1, step)):
-            offset = step // 2 if row % 2 else 0
-            for cx in range(x0 + step // 2 - offset, x1 + step, step):
-                if x0 <= cx <= x1:
-                    r = 2 * S
-                    draw.ellipse((cx - r, cy - r, cx + r, cy + r), fill=PEPPERONI)
-                    draw.ellipse((cx - r + 2, cy - r + 2, cx - 1, cy - 1), fill=RED_LIGHT)
-                    for _ in range(3):
-                        px, py = cx + rng.randint(-r + 3, r - 3), cy + rng.randint(-r + 3, r - 3)
-                        draw.rectangle((px, py, px + 1, py + 1), fill=PEPPERONI_DARK)
-        if area not in (ELYTRA_FRONT, ELYTRA_BACK):
-            border(draw, area, PEPPERONI_DARK, PEPPERONI, width=S // 2)
-    return img
-
-
-def board() -> Image.Image:
-    rng = random.Random(3)
-    img, draw = canvas()
-    draw.rectangle((0, 0, 22 * S - 1, 17 * S - 1), fill=WOOD_DARK)
-    draw.rectangle((22 * S, 0, 46 * S - 1, 22 * S - 1), fill=WOOD_DARK)
-    for area in (CAPE_FRONT, CAPE_BACK, ELYTRA_FRONT, ELYTRA_BACK):
-        x0, y0, x1, y1 = box(area)
-        draw.rectangle((x0, y0, x1, y1), fill=WOOD)
-        for y in range(y0, y1, 3):  # Maserung
-            if rng.random() < 0.55:
-                start = rng.randint(x0, x1 - 6)
-                draw.line((start, y, min(x1, start + rng.randint(6, 24)), y), fill=rng.choice((WOOD_DARK, WOOD_LIGHT)))
-        if area not in (ELYTRA_FRONT, ELYTRA_BACK):
-            border(draw, area, WOOD_DARK, WOOD_LIGHT, width=S // 2)
-    for area, radius in ((CAPE_FRONT, 4 * S), (ELYTRA_FRONT, 4 * S), (ELYTRA_BACK, 4 * S)):
-        x0, y0, x1, y1 = box(area)
-        slice_disc(draw, (x0 + x1) // 2, (y0 + y1) // 2, radius, rng)
-    return img
 
 
 TEMPLATE_SCALE = 8  # 512x256: groß genug für Beschriftungen, Verhältnis wie 64x32
@@ -214,29 +133,6 @@ def template() -> Image.Image:
     return img
 
 
-def elytra_wing_shape(img: Image.Image, outline) -> Image.Image:
-    """Elytra-Bereich (22..46 x 0..22) auf die Original-Flügelform zuschneiden, mit Rand.
-
-    Minecraft zeichnet jedes deckende Pixel der Elytra-Box. Ein voll bemalter Bereich ergibt
-    deshalb rechteckige Platten statt Flügeln – so behält die Elytra ihre normale Form und
-    bekommt nur ein anderes Design.
-    """
-    s = img.width // 64
-    draw = ImageDraw.Draw(img)
-
-    def cell(x, y, color):
-        draw.rectangle((x * s, y * s, (x + 1) * s - 1, (y + 1) * s - 1), fill=color)
-
-    inside = lambda x, y: elytra_part(x, y) is not None
-    for y in range(22):
-        for x in range(22, 46):
-            if not inside(x, y):
-                cell(x, y, (0, 0, 0, 0))
-            elif not all(inside(nx, ny) for nx, ny in ((x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1))):
-                cell(x, y, outline)
-    return img
-
-
 ART = ROOT / "mod/src/main/java/dev/salamiclient/capes/art"
 ANIMATION_INFO = ROOT / "launcher/src/components/salami-capes/animated-capes.json"
 # Launcher-Vorschau: große Frames (ganzer Ausschnitt, 3D-Vorschau) und kleine (nur Außenseite, Karten)
@@ -283,14 +179,6 @@ def animated() -> None:
 
 def main() -> None:
     LAUNCHER_CAPES.mkdir(parents=True, exist_ok=True)
-    for name, make, outline in (
-        ("pepperoni", pepperoni, PEPPERONI_DARK),
-        ("board", board, WOOD_DARK),
-    ):
-        image = elytra_wing_shape(make(), outline)
-        target = LAUNCHER_CAPES / f"start-{name}.png"
-        image.save(target)
-        print(target.relative_to(ROOT))
     TEMPLATE_OUT.parent.mkdir(parents=True, exist_ok=True)
     template().save(TEMPLATE_OUT)
     print(TEMPLATE_OUT.relative_to(ROOT))

@@ -14,7 +14,7 @@
  *   PUT  /v1/capes/me  {"name","serverId","cape","hat"?,"belt"?,"wings"?,"shield"?,"minime"?,"buddy"?} → {"status":"approved"|"pending"|"rejected", …}
  *        (wie POST /v1/capes/submit) name und serverId zusätzlich als Kopfzeilen X-Salami-Name und
  *        X-Salami-Server-Id: dann prüft der Server die Anmeldung, bevor er das (große) Bild liest.
- *        cape: {"builtin":"salami"} | {"png":"<base64>"} | null (kein Cape)
+ *        cape: {"builtin":"neon"} | {"png":"<base64>"} | null (kein Cape)
  *        hat: "beanie", "snapback" … (Cosmetics → Hüte, ein Hut aus dem Katalog hats.json) oder fehlt/null;
  *        unbekannte Hüte werden ignoriert
  *        belt: "<id>" (Cosmetics → Gürtel, ein Gürtel aus dem Katalog belts.json), genau wie hat
@@ -28,7 +28,7 @@
  *        Anmeldung wie beim Betreten eines Minecraft-Servers: das Spiel meldet die
  *        serverId bei Mojang an (joinServer), dieser Server fragt Mojang (hasJoined).
  *        Das Zugangstoken des Spielers bekommt der Cape-Server nie zu sehen.
- *   POST /v1/capes/lookup {"uuids":[…]}             → {"capes":{"<uuid>":{"builtin":"salami"}|{"id":"<capeId>"}}}
+ *   POST /v1/capes/lookup {"uuids":[…]}             → {"capes":{"<uuid>":{"builtin":"neon"}|{"id":"<capeId>"}}}
  *        nur sichtbare Capes: mitgelieferte und freigegebene; trägt der Spieler einen Hut,
  *        steht zusätzlich "hat":"beanie" darin (auch ohne Cape: {"hat":"beanie"}), ebenso sein Gürtel als "belt":"<id>",
  *        seine Flügel als "wings":"<id>", sein Schild als "shield":"<id>",
@@ -69,7 +69,7 @@
  *        "reward" im Katalog trägt nur, wer sie hat: PUT /v1/capes/me lässt nicht verdiente Hüte, Gürtel, Flügel
  *        und Buddys still weg.
  *   GET  /v1/capes/events                           → Server-Sent Events, eine Zeile pro Änderung:
- *        data: {"uuid":"…","cape":{"builtin":"salami"}|{"id":"…"}|null}
+ *        data: {"uuid":"…","cape":{"builtin":"neon"}|{"id":"…"}|null}
  *        (Cape gewechselt oder von einem Admin freigegeben/gesperrt) – so sehen alle
  *        Mitspieler einen Wechsel sofort. Emotes kommen auf derselben Verbindung als
  *        data: {"emote":{"uuid":"…","id":"wave"}} (ohne "uuid" oben, ältere Spiele überspringen sie).
@@ -94,7 +94,7 @@
  *        Eine Meldung pro Spieler und Cape. Ab REPORTS_TO_HIDE Meldungen ist es sofort für alle
  *        unsichtbar, bis ein Admin es behält oder sperrt.
  * Belohnungen (Special Quests der Salami-App):
- *   GET  /v1/rewards?uuid=<uuid>                    → {"rewards":["xmas2026"],"capes":{"winter":"xmas2026"}}
+ *   GET  /v1/rewards?uuid=<uuid>                    → {"rewards":["xmas2026"],"capes":{}}
  *        was der Spieler freigeschaltet hat; capes = mitgelieferte Capes, die eine Belohnung brauchen.
  *        Emotes mit Belohnung haben "reward" im Katalog. Ohne Belohnung: PUT /v1/capes/me mit so einem
  *        Cape und POST /v1/emotes mit so einem Emote → 403.
@@ -234,14 +234,19 @@ const MINIME_PLACES = new Set(["hand", "shoulder", "head", "follow"]);
 /** Gültiger Minecraft-Name – nur dessen Skin zeigt das Mini Me. */
 const MC_NAME = /^[A-Za-z0-9_]{1,16}$/;
 /** Mitgelieferte Capes von salami-core (dort `CapesModule.Cape`); neue Namen hier nachtragen. */
-const BUILTIN = new Set([
-  "salami", "aurora", "magma", "galaxy", "neon", "prism", "sakura", "storm", "dragon", "pepperoni", "board", "winter",
-]);
+const BUILTIN = new Set(["neon", "prism"]);
+/**
+ * Mitgelieferte Capes, die es nicht mehr gibt (entfernt am 23.12.2026). Ältere Clients schicken sie noch
+ * und in den Spielerdaten stehen sie auch noch: Angenommen werden sie weiter, getragen wird das Ersatz-Cape.
+ */
+const RETIRED = new Set(["salami", "aurora", "magma", "galaxy", "sakura", "storm", "dragon", "pepperoni", "board", "winter"]);
+const RETIRED_TO = "neon";
+const currentBuiltin = (name) => (RETIRED.has(name) ? RETIRED_TO : name);
 /**
  * Mitgelieferte Capes, die erst eine Belohnung freischaltet (Special Quest der Salami-App, POST /v1/app/rewards).
  * Emotes, Hüte, Gürtel und Buddys mit Belohnung stehen in ihren Katalogen ("reward").
  */
-const BUILTIN_REWARDS = { winter: "xmas2026" };
+const BUILTIN_REWARDS = {};
 const REWARD_ID = /^[a-z0-9_]{1,24}$/;
 const STATUSES = ["pending", "approved", "rejected"];
 /** Reiter der Prüf-Webseite: die drei Status und alle Capes mit offenen Meldungen. */
@@ -432,7 +437,7 @@ function mayCarry(uuid, id) {
 function visibleCape(player, uuid) {
   if (!player) return null;
   let cape = null;
-  if (player.cape?.builtin) cape = { builtin: player.cape.builtin };
+  if (player.cape?.builtin) cape = { builtin: currentBuiltin(player.cape.builtin) };
   else if (player.cape?.id && db.capes[player.cape.id]?.status === "approved" && mayWear(uuid, player.cape.id)) {
     // Exklusives Cape ohne Besitzer zu sein: unsichtbar, die Daten des Spielers bleiben aber stehen
     cape = { id: player.cape.id };
@@ -821,10 +826,11 @@ async function handleSetCape(req, res, ip) {
     else delete db.players[uuid];
     result = { status: "none" };
   } else if (typeof cape.builtin === "string") {
-    if (!BUILTIN.has(cape.builtin)) throw new HttpError(400, "unbekanntes Cape");
-    if (!hasReward(uuid, BUILTIN_REWARDS[cape.builtin])) throw new HttpError(403, "Dieses Cape gibt es nur als Belohnung einer Special Quest");
-    db.players[uuid] = withHat({ name, cape: { builtin: cape.builtin }, updatedAt: now });
-    result = { status: "approved", builtin: cape.builtin };
+    const builtin = currentBuiltin(cape.builtin);
+    if (!BUILTIN.has(builtin)) throw new HttpError(400, "unbekanntes Cape");
+    if (!hasReward(uuid, BUILTIN_REWARDS[builtin])) throw new HttpError(403, "Dieses Cape gibt es nur als Belohnung einer Special Quest");
+    db.players[uuid] = withHat({ name, cape: { builtin }, updatedAt: now });
+    result = { status: "approved", builtin };
   } else if (typeof cape.png === "string") {
     const id = storeCape(cape.png, uuid, name, now);
     db.players[uuid] = withHat({ name, cape: { id }, updatedAt: now });
