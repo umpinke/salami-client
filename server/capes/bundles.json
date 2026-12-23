@@ -79,10 +79,12 @@
       "to": "2027-02-04",
       "claimUntil": "2027-02-11",
       "items": [
+        { "type": "emote", "id": "void_step", "minutes": 30, "points": 15 },
         { "type": "hat", "id": "rune_halo", "minutes": 60, "points": 25 },
         { "type": "belt", "id": "grimoire", "minutes": 120, "points": 50 },
         { "type": "hat", "id": "void_hood", "minutes": 240, "points": 75 },
         { "type": "buddy", "id": "spirit_buddy", "minutes": 360, "points": 100 },
+        { "type": "emote", "id": "levitate", "minutes": 480, "points": 100 },
         { "type": "hat", "id": "third_eye", "minutes": 600, "points": 125 },
         { "type": "wings", "id": "void_wings", "minutes": 900, "points": 150 }
       ]

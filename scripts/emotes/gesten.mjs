@@ -7,7 +7,7 @@ const RUHE_R = [0, 0, 5], RUHE_L = [0, 0, -5];
 const wave = {
   id: "wave", names: { en_us: "Wave", de_de: "Winken" }, duration: 2.3, icon: 0.3,
   ...figur({
-    dauer: 2.3,
+    dauer: 2.3, weicherAnfang: true,
     rumpf: [
       [0, 0, null, 0, 0, 0, 0], [0.14, 0.6, null, 0, 6, 0, 3, "hoch"], [0.32, 1, 3.2, 0, -4, -6, 5, "fall"], [0.5, 1.2, null, 0, 3, -6, 5],
       [0.95, 0.9, null, 0, -1, -9, 3], [1.4, 1.2, null, 0, -1, -4, 5], [1.8, 0.8, null, 0, 2, -5, 3], [2.25, 0, null, 0, 0, 0, 0],
@@ -41,10 +41,10 @@ const cheer = {
 
 /** Klatschen: erst zweimal langsam und anerkennend, dann schneller Applaus. */
 const ZU_R = zeig(4.4, 3.2, -8.2), ZU_L = zeig(-4.4, 3.2, -8.2), AUF_R = zeig(-3.6, 3.6, -8.4), AUF_L = zeig(3.6, 3.6, -8.4);
-const HOCH_ZU_R = zeig(4.6, -1.6, -8.8), HOCH_ZU_L = zeig(-4.6, -1.6, -8.8), HOCH_AUF_R = zeig(-0.6, -0.8, -9.6), HOCH_AUF_L = zeig(0.6, -0.8, -9.6);
+const HOCH_ZU_R = zeig(6, -1.4, -7.9), HOCH_ZU_L = zeig(-6, -1.4, -7.9), HOCH_AUF_R = zeig(-0.6, -0.8, -9.6), HOCH_AUF_L = zeig(0.6, -0.8, -9.6);
 const klatscher = (auf, zu, hochAuf, hochZu, ruhe) => {
   const keys = [[0, ...ruhe], [0.26, ...auf, "in"], [0.38, ...zu], [0.48, ...zu], [0.72, ...auf, "in"], [0.84, ...zu], [0.94, ...zu]];
-  for (let i = 0, t = 1.08; i < 6; i++, t += 0.18) keys.push([t, ...hochAuf, "in"], [t + 0.08, ...hochZu, "out"]);
+  for (let i = 0, t = 1.08; i < 6; i++, t += 0.19) keys.push([t, ...hochAuf, "in"], [t + 0.07, ...hochZu], [t + 0.11, ...hochZu]);
   return [...keys, [2.22, ...auf], [2.5, ...ruhe]];
 };
 const clap = {
@@ -60,7 +60,7 @@ const clap = {
     ra: klatscher(AUF_R, ZU_R, HOCH_AUF_R, HOCH_ZU_R, RUHE_R),
     la: klatscher(AUF_L, ZU_L, HOCH_AUF_L, HOCH_ZU_L, RUHE_L),
     kopf: [[0, 0, 0, 0], [0.26, -8, 0, 0], [0.44, 12, 0, 0], [0.72, -6, 0, 5], [0.9, 13, 0, 5], [1.2, -8, 6, 6], [1.65, -8, -6, -6], [2.05, -6, 3, 3], [2.25, 10, 0, 0], [2.5, 0, 0, 0]],
-    feder: { ra: [11, 0.75], la: [11, 0.75] },
+    feder: { ra: [13, 0.75], la: [13, 0.75] },
     genau: { ra: 1.1, la: 1.1 },
   }),
 };

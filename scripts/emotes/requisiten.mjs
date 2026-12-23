@@ -223,7 +223,7 @@ const wurst = (l) => [
   ...achteck("#6d181e", [0, l / 2 + 0.25, 0], 1.05, 0.5, "y"), teil("#e9e1d2", [um(0, l / 2 + 0.65, 0, 0.8, 0.35, 0.8), um(0, l / 2 + 1.2, 0, 0.3, 1, 0.3)]),
   ...achteck("#efe4d3", [0, l / 2 - 1.2, 0], 1.63, 1.1, "y"), ...achteck("#c4212f", [0, l / 2 - 1.2, 0], 1.66, 0.4, "y"),
 ];
-const MUND = zeig(4.7, 3.2, -7.2), MUND2 = zeig(4.7, 1.4, -7.4), ZEIGEN = zeig(-0.5, -2, -9);
+const MUND = zeig(4.7, 3.2, -7.2), MUND2 = zeig(4.7, 1.4, -7.4), ZEIGEN = zeig(-1.6, 1.2, -9);
 const hoch = (teile, y) => [{ at: [0, y, 0], parts: teile }];
 const salami_snack = {
   id: "salami_snack", names: { en_us: "Salami break", de_de: "Salami-Pause" }, duration: 3.7, icon: 0.6,
@@ -241,9 +241,9 @@ const salami_snack = {
     dazu: { kopf: (t) => ((t > 1.24 && t < 1.8) || (t > 2.24 && t < 2.72) ? [2.6 * Math.sin(t * PI2 * 5), 0, 0] : [0, 0, 0]) },
   }),
   props: [
-    { on: "right_arm", from: 0.12, to: 1.06, at: [-1, 9.8, 0], rot: [64, 0, 0], parts: hoch(wurst(9), -3) },
-    { on: "right_arm", from: 1.06, to: 2.06, at: [-1, 9.8, 0], rot: [64, 0, 0], parts: hoch(wurst(6.6), -1.8) },
-    { on: "right_arm", from: 2.06, to: 3.5, at: [-1, 9.8, 0], rot: [64, 0, 0], parts: hoch(wurst(4.2), -0.6) },
+    { on: "right_arm", from: 0.12, to: 1.06, at: [-1, 9.8, 0], rot: [72, 0, 0], parts: hoch(wurst(9), -3) },
+    { on: "right_arm", from: 1.06, to: 2.06, at: [-1, 9.8, 0], rot: [72, 0, 0], parts: hoch(wurst(6.6), -1.8) },
+    { on: "right_arm", from: 2.06, to: 3.5, at: [-1, 9.8, 0], rot: [72, 0, 0], parts: hoch(wurst(4.2), -0.6) },
   ],
   particles: [{ kind: "heart", from: 2.7, to: 3.2, on: "head", at: [0, -9, 0], rate: 7, spread: 3 }],
   sounds: [{ t: 1.06, sound: "eat" }, { t: 1.5, sound: "eat" }, { t: 2.06, sound: "eat" }, { t: 2.45, sound: "eat" }],
