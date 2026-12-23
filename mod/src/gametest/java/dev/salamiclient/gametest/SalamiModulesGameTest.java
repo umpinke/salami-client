@@ -43,6 +43,7 @@ import java.io.UncheckedIOException;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.BlockingQueue;
@@ -365,6 +366,23 @@ public final class SalamiModulesGameTest implements FabricClientGameTest {
 		events.add("{\"uuid\":\"" + otherPlayer + "\",\"cape\":{\"builtin\":\"neon\",\"hat\":\"wizard\",\"belt\":\"katana\"}}");
 		check(waitFor(context, 20, c -> "wizard".equals(SharedCapes.hatOf(otherPlayer))), "Catalogs: new hat of another player not received");
 		check("katana".equals(context.computeOnClient(c -> SharedCapes.beltOf(otherPlayer))), "Catalogs: belt of another player not received");
+		// mehrere Teile zugleich: die Listen gelten, die Felder daneben sind für ältere Spiele
+		String many = "{\"hat\":\"wizard\",\"belt\":\"katana\",\"buddy\":{\"id\":\"dino_buddy\",\"place\":\"follow\"},"
+			+ "\"hats\":[\"wizard\",\"snapback\"],\"belts\":[\"katana\",\"scarf\",\"backpack\"],"
+			+ "\"buddies\":[{\"id\":\"dino_buddy\",\"place\":\"follow\"},{\"id\":\"drone_buddy\",\"place\":\"hand\"}]}";
+		visible.put(otherPlayer, many);
+		events.add("{\"uuid\":\"" + otherPlayer + "\",\"cape\":" + many + "}");
+		check(waitFor(context, 20, c -> SharedCapes.hatsOf(otherPlayer).equals(List.of("wizard", "snapback"))), "Catalogs: several hats of another player not received");
+		check(context.computeOnClient(c -> SharedCapes.beltsOf(otherPlayer)).equals(List.of("katana", "scarf", "backpack")), "Catalogs: several belts of another player not received");
+		check(context.computeOnClient(c -> SharedCapes.buddiesOf(otherPlayer)).equals(List.of(new SharedCapes.SharedBuddy("dino_buddy", "follow"),
+			new SharedCapes.SharedBuddy("drone_buddy", "hand"))), "Catalogs: several buddies of another player not received");
+		// ein älteres Spiel oder ein älterer Server: ohne Listen gelten wieder die einzelnen Felder
+		String single = "{\"hat\":\"wizard\",\"buddy\":{\"id\":\"drone_buddy\",\"place\":\"head\"}}";
+		visible.put(otherPlayer, single);
+		events.add("{\"uuid\":\"" + otherPlayer + "\",\"cape\":" + single + "}");
+		check(waitFor(context, 20, c -> SharedCapes.hatsOf(otherPlayer).equals(List.of("wizard")) && SharedCapes.beltsOf(otherPlayer).isEmpty()
+			&& SharedCapes.buddiesOf(otherPlayer).equals(List.of(new SharedCapes.SharedBuddy("drone_buddy", "head")))),
+			"Catalogs: single fields of an older game not received");
 
 		// der Server meldet eine Änderung: der Katalog wird neu geholt, ohne Neustart
 		hats.set("{\"version\":\"h2\",\"hats\":[" + snapback + "," + wizard + "," + ghost + "]}");

@@ -2,6 +2,7 @@ package dev.salamiclient.gametest;
 
 import dev.salamiclient.SalamiClient;
 import dev.salamiclient.capes.AnimatedCapes;
+import dev.salamiclient.emotes.EmoteCatalog;
 import dev.salamiclient.emotes.Emotes;
 import dev.salamiclient.module.Module;
 import dev.salamiclient.module.ModuleManager;
@@ -161,9 +162,11 @@ public final class SalamiFpsGameTest implements FabricClientGameTest {
 
 	private static void testEmoteOfAbsentPlayer(ClientGameTestContext context) {
 		UUID stranger = UUID.fromString("5b0e7a51-93c4-4d2f-8e1a-6c7d9f3b2a10");
-		context.runOnClient(c -> Emotes.onRemote(stranger, "dance"));
+		TestEmotes.install(context);
+		context.runOnClient(c -> Emotes.onRemote(stranger, "test_dance"));
 		context.waitTicks(2);
 		check(!Emotes.playingFor(stranger), "Emotes: an emote of a player who is not in this world was kept");
+		context.runOnClient(c -> EmoteCatalog.clearRemote());
 	}
 
 	private static Object get(Module module, String settingId) {

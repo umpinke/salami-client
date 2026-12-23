@@ -7,11 +7,13 @@
  *
  *   figur({ dauer: 2.2 | takt: 1.2 (Schleife) | lang: 15 (Schleife, nicht wiederholt),
  *     rumpf: [[t, x, y, z, rx, ry, rz, kurve]],  Drehung um die Hüfte. y = null: am Boden, Zahl: Hüfte so hoch über dem Stand
+ *     hoehe: [[t, y, kurve]],                    nur die Höhe, wenn sie eine andere Kurve braucht als die Drehung (Salto)
  *     kopf | ra | la: [[t, x, y, z, kurve]],     rechter und linker Arm
  *     fr | fl: [[t, dx, dz, kurve]],             Fußpunkt rechts/links, verschoben gegenüber dem Stand (in der Welt)
  *     rb | lb: [[t, x, y, z, kurve]],            statt fr/fl: Bein als Drehung wie im Format
  *     feder: { ra: [4, 0.5] },                   Frequenz (Hz) und Dämpfung (1 = kein Überschwingen); false = keine
  *     dazu: { ra: (t) => [x, y, z] },            kommt nach der Feder obendrauf (Zittern, Pendeln)
+ *     weicherAnfang: true,                      das erste Schlüsselbild kommt ohne `curve` aus
  *     pivot, kopfBasis, boden: "beine" | "alles" | false, genau: { ra: 1 } })
  */
 const RAD = Math.PI / 180;
@@ -125,7 +127,7 @@ function rechne(plan) {
   const rumpfAm = (t) => (rumpfOhneHoehe ? lies(rumpfOhneHoehe, 6, t, takt) : [0, 0, 0, 0, 0, 0]);
   /** Hüfthöhe: zwischen zwei Boden-Schlüsseln steht die Figur, sonst fliegt sie zwischen den Höhen. */
   const hoehe = (t, stand) => {
-    const liste = plan.rumpf;
+    const liste = plan.hoehe ? plan.hoehe.map((k) => [k[0], 0, k[1], 0, 0, 0, 0, k[2]]) : plan.rumpf;
     if (!liste) return stand;
     const hoehen = liste.map((k) => [k[0], k[2] ?? stand, k[7]]);
     const am = takt ? ((t % takt) + takt) % takt : t;
@@ -177,15 +179,16 @@ function rechne(plan) {
 const MAX_BILDER = 32;
 
 /** Wenige Schlüsselbilder, die höchstens `grenze` danebenliegen: jedes Stück so lang wie möglich, mit dem besten Weg. */
-function lege(zeiten, werte, grenze) {
+function lege(zeiten, werte, grenze, weicherAnfang) {
   const stuecke = [];
   let von = 0;
   while (von < zeiten.length - 1) {
-    let gut = { bis: von + 1, kurve: "linear" };
+    const wege = Object.entries(FORMAT).filter(([kurve]) => von > 0 || !weicherAnfang || kurve === "sine");
+    let gut = { bis: von + 1, kurve: wege.length > 1 ? "linear" : "sine" };
     let daneben = 0;
     for (let bis = von + 2; bis < zeiten.length && daneben < 14; bis++) {
       let treffer = null;
-      for (const [kurve, weg] of Object.entries(FORMAT)) {
+      for (const [kurve, weg] of wege) {
         let schlimm = 0;
         for (let i = von + 1; i < bis && schlimm <= grenze; i++) {
           const f = weg((zeiten[i] - zeiten[von]) / (zeiten[bis] - zeiten[von]));
@@ -202,12 +205,12 @@ function lege(zeiten, werte, grenze) {
   return stuecke;
 }
 
-function spur({ bilder, takt }, lesen, grenze, schreiben) {
+function spur({ bilder, takt }, lesen, grenze, schreiben, weicherAnfang = false) {
   const zeiten = bilder.map((b) => b.t), werte = bilder.map(lesen);
   if (werte.every((w) => w.every((v, j) => Math.abs(v - werte[0][j]) < grenze * 0.3))) return [schreiben({ t: 0 }, werte[0])];
   let stuecke, g = grenze;
   // in der Schleife ist das letzte Bild wieder das erste
-  while ((stuecke = lege(zeiten, werte, g)).length - (takt ? 1 : 0) > MAX_BILDER) g *= 1.15;
+  while ((stuecke = lege(zeiten, werte, g, weicherAnfang)).length - (takt ? 1 : 0) > MAX_BILDER) g *= 1.15;
   if (g > grenze * 2.2) console.warn(`  Spur nur auf ${g.toFixed(2)} genau`);
   if (takt) stuecke.pop();
   return stuecke.map(({ i, kurve }) => {
@@ -224,7 +227,7 @@ export function figur(plan) {
   const tracks = {};
   for (const [name, part] of Object.entries(SPUR)) {
     const genau = plan.genau?.[name] ?? (name === "rb" || name === "lb" ? 0.45 : name === "kopf" ? 0.5 : 0.8);
-    const keys = spur(lauf, (b) => b[name], genau, (bild, wert) => ({ ...bild, rot: wert.map((v) => runden(v, 1)) }));
+    const keys = spur(lauf, (b) => b[name], genau, (bild, wert) => ({ ...bild, rot: wert.map((v) => runden(v, 1)) }), plan.weicherAnfang);
     tracks[part] = { ...(name === "kopf" && (plan.kopfBasis ?? "current") !== "none" ? { base: plan.kopfBasis ?? "current" } : {}), ...(name === "ra" && plan.armBasis ? { base: plan.armBasis } : {}), ...(keys.length > 1 ? takt : {}), keys };
   }
   // Pixel und Grad zugleich: ein Pixel zählt wie vier Grad

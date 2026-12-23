@@ -2,6 +2,7 @@ package dev.salamiclient.gametest;
 
 import com.mojang.authlib.GameProfile;
 import dev.salamiclient.SalamiClient;
+import dev.salamiclient.emotes.EmoteCatalog;
 import dev.salamiclient.emotes.Emotes;
 import dev.salamiclient.friends.CallMachine;
 import dev.salamiclient.friends.Calls;
@@ -180,8 +181,9 @@ public final class SalamiLooseEndsGameTest implements FabricClientGameTest {
 			return player;
 		});
 		UUID uuid = other.getUUID();
+		TestEmotes.install(context);
 		// nichts passiert: das Emote läuft weiter
-		context.runOnClient(c -> Emotes.onRemote(uuid, "dance"));
+		context.runOnClient(c -> Emotes.onRemote(uuid, "test_dance"));
 		context.waitTicks(20);
 		check(Emotes.playingFor(uuid), "Emotes: remote emote stopped although the player did nothing");
 		// schleichen
@@ -191,7 +193,7 @@ public final class SalamiLooseEndsGameTest implements FabricClientGameTest {
 		context.runOnClient(c -> other.setPose(Pose.STANDING));
 		context.waitTicks(2);
 		// schlagen
-		context.runOnClient(c -> Emotes.onRemote(uuid, "dance"));
+		context.runOnClient(c -> Emotes.onRemote(uuid, "test_dance"));
 		context.waitTicks(5);
 		check(Emotes.playingFor(uuid), "Emotes: remote emote did not restart");
 		//? if >=26.3 {
@@ -202,7 +204,7 @@ public final class SalamiLooseEndsGameTest implements FabricClientGameTest {
 		check(!Emotes.playingFor(uuid), "Emotes: remote emote did not stop when the player hit");
 		context.waitTicks(10);
 		// springen (nur nach oben, nicht zur Seite)
-		context.runOnClient(c -> Emotes.onRemote(uuid, "dance"));
+		context.runOnClient(c -> Emotes.onRemote(uuid, "test_dance"));
 		context.waitTicks(5);
 		check(Emotes.playingFor(uuid), "Emotes: remote emote did not restart after the hit");
 		context.runOnClient(c -> other.snapTo(2.5, Y + 1.0, 4.5, 180F, 0F));
@@ -211,7 +213,7 @@ public final class SalamiLooseEndsGameTest implements FabricClientGameTest {
 		// getroffen werden
 		context.runOnClient(c -> {
 			other.snapTo(2.5, Y, 4.5, 180F, 0F);
-			Emotes.onRemote(uuid, "dance");
+			Emotes.onRemote(uuid, "test_dance");
 		});
 		context.waitTicks(5);
 		context.runOnClient(c -> other.hurtTime = 10);
@@ -220,6 +222,7 @@ public final class SalamiLooseEndsGameTest implements FabricClientGameTest {
 		context.runOnClient(c -> {
 			other.discard();
 			Emotes.clear();
+			EmoteCatalog.clearRemote();
 		});
 	}
 

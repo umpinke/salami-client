@@ -13,7 +13,7 @@ import { parseBelt, parseBeltCatalog } from "./belts.mjs";
 import { parseBuddy, parseBuddyCatalog } from "./buddies.mjs";
 import { berlinMidnight, parseBundle, parseBundleCatalog, publishBundles } from "./bundles.mjs";
 import { CatalogError } from "./catalog.mjs";
-import { parseEmote } from "./emotes.mjs";
+import { parseCatalog as parseEmoteCatalog, parseEmote } from "./emotes.mjs";
 import { parseHat, parseHatCatalog } from "./hats.mjs";
 import { capeId, decodeCape, encodeRgba } from "./png.mjs";
 import { parseShield, parseShieldCatalog } from "./shields.mjs";
@@ -1347,7 +1347,9 @@ test("Bundles im Repo: gültig, jedes Teil hat genau eine eigene Belohnung", () 
     belt: parseBeltCatalog(read("belts")).belts,
     wings: parseWingsCatalog(read("wings")).wings,
     buddy: parseBuddyCatalog(read("buddies")).buddies,
+    emote: parseEmoteCatalog(read("emotes")).emotes,
   };
+  assert.equal(items.emote.length, read("emotes").emotes.length, "ein Emote ist ungültig");
   const { bundles, skipped } = parseBundleCatalog(read("bundles"));
   assert.deepEqual(skipped, []);
   const published = publishBundles(bundles, (type, id) => items[type].find((i) => i.id === id));
@@ -1355,7 +1357,9 @@ test("Bundles im Repo: gültig, jedes Teil hat genau eine eigene Belohnung", () 
   assert.equal(rewards.length, bundles.flatMap((b) => b.items).length);
   assert.equal(new Set(rewards).size, rewards.length);
   // was eine Belohnung braucht, muss auch irgendwo zu verdienen sein – Buddys als Schulter-Hut mit derselben
-  for (const item of Object.values(items).flat()) if (item.reward) assert.ok(rewards.includes(item.reward), item.id);
+  // einzige Ausnahme: Frohe Weihnachten gibt es für die Special Quest xmas2026 der Salami-App, nicht in einem Bundle
+  const fromQuest = (item) => item.id === "merry_christmas" && item.reward === "xmas2026" && items.emote.includes(item);
+  for (const item of Object.values(items).flat()) if (item.reward && !fromQuest(item)) assert.ok(rewards.includes(item.reward), item.id);
   for (const buddy of items.buddy) {
     const hat = items.hat.find((h) => h.id === buddy.id);
     if (hat) assert.equal(hat.reward, buddy.reward, buddy.id);
