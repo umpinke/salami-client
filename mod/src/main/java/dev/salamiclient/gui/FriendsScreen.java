@@ -65,6 +65,8 @@ public final class FriendsScreen extends Screen {
 	/** Abstand vom unteren Ende des Chats (0 = neueste Nachricht sichtbar). */
 	private double chatScroll;
 	private boolean sending;
+	/** Stand von {@link #unavailable()} beim letzten Zeichnen. */
+	private boolean closed;
 	private @Nullable UUID confirmRemove;
 	private long confirmUntil;
 
@@ -93,7 +95,16 @@ public final class FriendsScreen extends Screen {
 			selected = null;
 		}
 		Friends.view(selected);
-		focused = selected != null ? chatField : addField;
+		closed = unavailable();
+		focused = closed ? null : selected != null ? chatField : addField;
+	}
+
+	/** Freunde gehen gerade gar nicht (aus, ohne Launcher, ohne Account): statt leerer Liste und Eingabe nur der Grund. */
+	private static boolean unavailable() {
+		return switch (Friends.status()) {
+			case OFF, NO_SERVER, NO_ACCOUNT -> Friends.friends().isEmpty() && Friends.requests().isEmpty() && Calls.idle();
+			default -> false;
+		};
 	}
 
 	@Override
@@ -260,8 +271,17 @@ public final class FriendsScreen extends Screen {
 		return new int[] {box[2] + 3, box[1], p[2], box[3]};
 	}
 
+	/** Fläche für den Hinweis, wenn es keinen Chat gibt: neben der Liste, ohne Liste in der Mitte des Fensters. */
+	private int[] infoPanel() {
+		if (!closed) {
+			return chatPanel();
+		}
+		int[] f = frame();
+		return new int[] {f[0] + 50, SalamiWindow.contentTop(f), f[2] - 50, f[3] - PAD};
+	}
+
 	private int[] enableButton() {
-		int[] p = chatPanel();
+		int[] p = infoPanel();
 		String label = I18n.get("salami.friends.enable");
 		int w = TextFit.lineWidth(font, label) + 14;
 		int cx = (p[0] + p[2]) / 2;
@@ -341,6 +361,10 @@ public final class FriendsScreen extends Screen {
 	public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
 		super.render(g, mouseX, mouseY, partialTick);
 	//?}
+		if (closed != unavailable()) {
+			closed = !closed;
+			focused = closed ? null : selected != null ? chatField : addField;
+		}
 		TextInput.sync(this, isTyping());
 		Skin skin = SalamiWindow.skin();
 		Skin.Ink ink = skin.ink(Skin.Surface.WINDOW);
@@ -357,11 +381,11 @@ public final class FriendsScreen extends Screen {
 		SalamiWindow.draw(g, font, f, I18n.get("salami.module.friends"), mx, my, statusWidth() + 14);
 		renderStatus(g, skin, f);
 
-		renderAddField(g, skin, mx, my);
-		renderList(g, skin, mx, my);
-		int sepX = f[0] + PAD + LIST_W + PAD / 2;
-		for (int y = SalamiWindow.contentTop(f); y < f[3] - PAD - NOTICE_H; y += 2) {
-			g.fill(sepX, y, sepX + 1, y + 1, ink.line());
+		if (!closed) {
+			renderAddField(g, skin, mx, my);
+			renderList(g, skin, mx, my);
+			int sepX = f[0] + PAD + LIST_W + PAD / 2;
+			g.fill(sepX, SalamiWindow.contentTop(f), sepX + 1, f[3] - PAD - NOTICE_H, ink.line());
 		}
 		renderCall(g, skin, mx, my);
 		renderChat(g, skin, mx, my);
@@ -474,7 +498,7 @@ public final class FriendsScreen extends Screen {
 		Skin.ButtonKind kind = ready ? Skin.ButtonKind.PRIMARY : Skin.ButtonKind.SECONDARY;
 		Skin.UiState state = SalamiWindow.state(add, mx, my);
 		skin.iconButton(g, add[0], add[1], add[2] - add[0], kind, state);
-		Icons.plus(g, add[0] + (add[2] - add[0] - 7) / 2, add[1] + (add[3] - add[1] - 7) / 2 - (kind == Skin.ButtonKind.GHOST ? 0 : 1),
+		Icons.plus(g, add[0] + (add[2] - add[0] - 7) / 2, add[1] + (add[3] - add[1] - 7) / 2 - (skin.lineIcons() ? 0 : 1),
 			skin.buttonInk(kind, state));
 	}
 
@@ -542,7 +566,7 @@ public final class FriendsScreen extends Screen {
 
 	private void renderChat(GuiGraphics g, Skin skin, int mx, int my) {
 		Skin.Ink ink = skin.ink(Skin.Surface.WINDOW);
-		int[] p = chatPanel();
+		int[] p = infoPanel();
 		Friends.Status status = Friends.status();
 		Friends.Friend friend = selected != null ? Friends.friend(selected) : null;
 		if (status != Friends.Status.ONLINE && friend == null) {
@@ -550,6 +574,9 @@ public final class FriendsScreen extends Screen {
 			Component text = status == Friends.Status.ERROR && Friends.error() != null
 				? Component.translatable(key, Friends.error())
 				: Component.translatable(key);
+			if (closed) {
+				Icons.line(g, "friends", (p[0] + p[2]) / 2F, (p[1] + p[3]) / 2F - 38, 24, ink.dim());
+			}
 			centeredLines(g, ink, text, p, (p[1] + p[3]) / 2 - 10);
 			if (status == Friends.Status.OFF) {
 				int[] b = enableButton();
@@ -710,7 +737,7 @@ public final class FriendsScreen extends Screen {
 		skin.iconButton(g, r[0], r[1], r[2] - r[0], kind, state);
 		int color = accept && state != Skin.UiState.HOVER ? ONLINE : skin.buttonInk(kind, state);
 		if (accept) {
-			Icons.check(g, r[0] + (r[2] - r[0] - 7) / 2, r[1] + (r[3] - r[1] - 5) / 2 - 1, color);
+			Icons.check(g, r[0] + (r[2] - r[0] - 7) / 2, r[1] + (r[3] - r[1] - 5) / 2 - (SalamiWindow.skin().lineIcons() ? 0 : 1), color);
 		} else {
 			Icons.cross(g, r[0] + (r[2] - r[0] - 5) / 2, r[1] + (r[3] - r[1] - 5) / 2, color);
 		}
@@ -727,6 +754,12 @@ public final class FriendsScreen extends Screen {
 		}
 		if (inside(backButton(), x, y)) {
 			onClose();
+			return true;
+		}
+		if (closed) {
+			if (Friends.status() == Friends.Status.OFF && inside(enableButton(), x, y)) {
+				enable();
+			}
 			return true;
 		}
 		if (inside(addFieldBox(), x, y)) {
@@ -756,10 +789,7 @@ public final class FriendsScreen extends Screen {
 		Friends.Friend friend = selected != null ? Friends.friend(selected) : null;
 		if (friend == null) {
 			if (Friends.status() == Friends.Status.OFF && inside(enableButton(), x, y)) {
-				FriendsModule module = FriendsModule.instance();
-				if (module != null) {
-					SalamiClient.get().modules().setEnabled(module, true);
-				}
+				enable();
 			}
 			return true;
 		}
@@ -786,6 +816,13 @@ public final class FriendsScreen extends Screen {
 			return true;
 		}
 		return true;
+	}
+
+	private static void enable() {
+		FriendsModule module = FriendsModule.instance();
+		if (module != null) {
+			SalamiClient.get().modules().setEnabled(module, true);
+		}
 	}
 
 	private boolean clickList(double x, double y) {
@@ -872,6 +909,9 @@ public final class FriendsScreen extends Screen {
 			return true;
 		}
 		if (event.key() == InputConstants.KEY_ESCAPE) {
+			return super.keyPressed(event);
+		}
+		if (closed) {
 			return super.keyPressed(event);
 		}
 		if (event.key() == InputConstants.KEY_TAB) {

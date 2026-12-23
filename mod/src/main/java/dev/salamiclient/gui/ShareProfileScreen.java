@@ -7,6 +7,7 @@ import dev.salamiclient.friends.Friends;
 import dev.salamiclient.friends.ProfileShares;
 import dev.salamiclient.friends.ProfileShares.Access;
 import dev.salamiclient.friends.ProfileShares.Share;
+import dev.salamiclient.gui.skin.Icons;
 import dev.salamiclient.gui.skin.Skin;
 import dev.salamiclient.gui.skin.TextFit;
 import dev.salamiclient.modules.client.GuiScaleModule;
@@ -291,7 +292,10 @@ public final class ShareProfileScreen extends Screen {
 		}
 		int[] add = addButton();
 		boolean ok = PLAYER_NAME.matcher(input).matches() && !chosen(input);
-		skin.button(g, font, add[0], add[1], BUTTON, BUTTON, "+", ok ? Skin.ButtonKind.PRIMARY : Skin.ButtonKind.SECONDARY, Skin.UiState.of(SalamiWindow.inside(add, mx, my), ok));
+		Skin.ButtonKind addKind = ok ? Skin.ButtonKind.PRIMARY : Skin.ButtonKind.SECONDARY;
+		Skin.UiState addState = Skin.UiState.of(SalamiWindow.inside(add, mx, my), ok);
+		skin.iconButton(g, add[0], add[1], BUTTON, addKind, addState);
+		Icons.plus(g, add[0] + (BUTTON - 7) / 2, add[1] + (BUTTON - 7) / 2, skin.buttonInk(addKind, addState));
 		for (Chip chip : chips()) {
 			int[] c = chip.r();
 			Skin.ButtonKind kind = chip.chosen() ? Skin.ButtonKind.SELECTED : Skin.ButtonKind.SECONDARY;
@@ -325,7 +329,9 @@ public final class ShareProfileScreen extends Screen {
 			String who = share.access() == Access.PEOPLE ? String.join(", ", share.people()) : I18n.get("salami.shares.access." + share.access().id());
 			TextFit.draw(g, font, who + " · " + I18n.get("salami.shares.uses", share.uses()), a[0] + 7, y + 15, w, card.dim());
 			int[] d = deleteButton(i);
-			skin.button(g, font, d[0], d[1], 16, 16, "×", Skin.ButtonKind.DANGER, Skin.UiState.of(over && SalamiWindow.inside(d, mx, my), !busy));
+			Skin.UiState state = Skin.UiState.of(over && SalamiWindow.inside(d, mx, my), !busy);
+			skin.iconButton(g, d[0], d[1], 16, Skin.ButtonKind.DANGER, state);
+			Icons.cross(g, d[0] + 5, d[1] + 5, skin.buttonInk(Skin.ButtonKind.DANGER, state));
 		}
 		g.disableScissor();
 	}

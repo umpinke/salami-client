@@ -42,6 +42,16 @@ public interface Skin {
 	 */
 	int backdropTop();
 
+	/** Linien-Symbole ({@code textures/gui/mods/menu_*}) statt der Pixel-Symbole aus {@link Icons}. */
+	default boolean lineIcons() {
+		return false;
+	}
+
+	/** Kopfzeilen mit reinem Pfeil als „Zurück“ und dem Titel links daneben, sonst „Zurück“ als Text und der Titel mittig. */
+	default boolean titleLeft() {
+		return false;
+	}
+
 	/** Eine Fläche der Art {@code kind}. */
 	void surface(GuiGraphics g, Surface kind, int x, int y, int width, int height);
 

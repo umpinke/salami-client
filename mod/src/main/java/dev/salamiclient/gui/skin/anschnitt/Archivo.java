@@ -63,6 +63,11 @@ final class Archivo {
 		return Math.max(1, (int) Minecraft.getInstance().getWindow().getGuiScale());
 	}
 
+	/** „→“ gibt es in der Schrift nicht; das einzelne Zeichen soll nicht die ganze Zeile in Pixelschrift setzen. */
+	private static String arrows(String text) {
+		return text.indexOf('→') < 0 ? text : text.replace('→', '›');
+	}
+
 	private static boolean covered(String text) {
 		for (int i = 0; i < text.length(); i++) {
 			char c = text.charAt(i);
@@ -87,6 +92,7 @@ final class Archivo {
 		if (text == null || text.isEmpty()) {
 			return 0F;
 		}
+		text = arrows(text);
 		if (!covered(text)) {
 			return font.width(fallback(face, text)) * fallbackScale(size);
 		}
@@ -107,6 +113,7 @@ final class Archivo {
 		if (text == null || text.isEmpty()) {
 			return 0F;
 		}
+		text = arrows(text);
 		int gui = guiScale();
 		float ratio = gui * Math.max(0.01F, Math.abs(g.pose().m00()));
 		Component shown;

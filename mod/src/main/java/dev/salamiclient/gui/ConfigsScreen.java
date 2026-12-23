@@ -2,6 +2,7 @@ package dev.salamiclient.gui;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.salamiclient.SalamiClient;
+import dev.salamiclient.gui.skin.Icons;
 import dev.salamiclient.gui.skin.Skin;
 import dev.salamiclient.gui.skin.TextFit;
 import dev.salamiclient.modules.client.GuiScaleModule;
@@ -152,7 +153,7 @@ public final class ConfigsScreen extends Screen {
 			TextFit.draw(g, font, I18n.get(action.key), r[0] + 8, r[1] + 5, room, labelColor);
 			TextFit.draw(g, font, I18n.get(action.descKey), r[0] + 8, r[1] + 16, room, card.dim());
 			int arrowX = r[2] - 12 + (hovered ? 2 : 0);
-			TextFit.line(g, font, ">", arrowX, r[1] + 10, hovered ? labelColor : card.dim(), false);
+			Icons.chevron(g, arrowX, r[1] + ACTION_H / 2 - 2, false, hovered ? labelColor : card.dim());
 		}
 
 		if (!status.getString().isEmpty()) {

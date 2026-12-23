@@ -57,8 +57,9 @@ public final class ModSettingsScreen extends Screen {
 	/** Breite der Seitenleiste. */
 	private static final int MIN_W = 190;
 	private static final int MAX_W = 260;
-	/** Kopf: „Zurück“ und Schalter, darunter der Name. */
+	/** Kopf: „Zurück“ und Schalter, darunter der Name – oder alles in einer Zeile ({@link Skin#titleLeft}). */
 	private static final int HEADER = 41;
+	private static final int HEADER_LEFT = 32;
 	private static final String MORE = "@more";
 	/** Höhe der Live-Vorschau oben ({@link Module#hasPreview()}). */
 	private static final int PREVIEW_H = 52;
@@ -333,8 +334,25 @@ public final class ModSettingsScreen extends Screen {
 		return (c[2] - c[0]) * 46 / 100;
 	}
 
+	private static boolean titleLeft() {
+		return SalamiWindow.skin().titleLeft();
+	}
+
+	private static int headerHeight() {
+		return titleLeft() ? HEADER_LEFT : HEADER;
+	}
+
 	private int[] backButton() {
-		return SalamiWindow.backButton(font, frame());
+		int[] f = frame();
+		if (titleLeft()) {
+			f[1] += 4;
+		}
+		return SalamiWindow.backButton(font, f);
+	}
+
+	/** Rechte Kante der Leiste in GUI-Pixeln. */
+	public float sidebarWidth() {
+		return frame()[2] * uiScale;
 	}
 
 	/** Schalter des Moduls oben rechts samt „An“/„Aus“ davor. */
@@ -342,7 +360,8 @@ public final class ModSettingsScreen extends Screen {
 		int[] f = frame();
 		int label = Math.max(TextFit.lineWidth(font, I18n.get("salami.on")), TextFit.lineWidth(font, I18n.get("salami.off")));
 		int size = SalamiWindow.skin().toggleSize()[0];
-		return new int[] {f[2] - PAD - size - 4 - label, f[1] + 6, f[2] - PAD, f[1] + 6 + Math.max(11, SalamiWindow.skin().toggleSize()[1])};
+		int top = f[1] + (titleLeft() ? 11 : 6);
+		return new int[] {f[2] - PAD - size - 4 - label, top, f[2] - PAD, top + Math.max(11, SalamiWindow.skin().toggleSize()[1])};
 	}
 
 	private List<String> description() {
@@ -371,7 +390,7 @@ public final class ModSettingsScreen extends Screen {
 	private int belowDescription() {
 		int[] f = frame();
 		List<String> desc = description();
-		return f[1] + HEADER + desc.size() * 10 + (desc.isEmpty() ? 0 : 5);
+		return f[1] + headerHeight() + desc.size() * 10 + (desc.isEmpty() ? 0 : 5);
 	}
 
 	/**
@@ -386,7 +405,7 @@ public final class ModSettingsScreen extends Screen {
 		int desc = description().size();
 		int available = f[3] - f[1];
 		// unter der Vorschau sollen mindestens 4 Einstellungen sichtbar bleiben, sonst lieber keine Vorschau
-		int fixed = HEADER + desc * 10 + (desc > 0 ? 5 : 0) + TOOLBAR_H + 6 + PAD + 2 + 4 * ROW + 4;
+		int fixed = headerHeight() + desc * 10 + (desc > 0 ? 5 : 0) + TOOLBAR_H + 6 + PAD + 2 + 4 * ROW + 4;
 		int room = available - fixed;
 		return room >= PREVIEW_H ? PREVIEW_H : room >= 30 ? 30 : 0;
 	}
@@ -658,19 +677,22 @@ public final class ModSettingsScreen extends Screen {
 		skin.surface(g, Skin.Surface.WINDOW, f[0] - 32, f[1] - 8, f[2] - f[0] + 32, f[3] - f[1] + 16);
 		skin.surface(g, Skin.Surface.WINDOW, f[0] - 32, f[1] - 8, f[2] - f[0] + 32, f[3] - f[1] + 16);
 		int[] back = backButton();
-		skin.button(g, font, back[0], back[1], back[2] - back[0], back[3] - back[1], I18n.get("salami.mods.back"), Skin.ButtonKind.GHOST,
-			Skin.UiState.of(inside(back, hx, my)));
+		SalamiWindow.drawBack(g, font, back, hx, my);
 		String title = I18n.get(module.translationKey());
-		int titleW = f[2] - f[0] - 2 * PAD;
-		float titleScale = skin.headingWidth(font, title, 1.5F) <= titleW ? 1.5F : 1F;
-		skin.heading(g, font, title, f[0] + PAD, f[1] + (titleScale > 1F ? 23 : 26), ink.text(), titleScale);
+		if (titleLeft()) {
+			SalamiWindow.drawLeftTitle(g, font, back, title, toggle[0] - 6);
+		} else {
+			int titleW = f[2] - f[0] - 2 * PAD;
+			float titleScale = skin.headingWidth(font, title, 1.5F) <= titleW ? 1.5F : 1F;
+			skin.heading(g, font, title, f[0] + PAD, f[1] + (titleScale > 1F ? 23 : 26), ink.text(), titleScale);
+		}
 		boolean on = module.isEnabled();
 		int size = skin.toggleSize()[0];
 		skin.toggle(g, toggle[2] - size, toggle[1], on, Skin.UiState.of(inside(toggle, hx, my)));
 		String state = I18n.get(on ? "salami.on" : "salami.off");
-		TextFit.line(g, font, state, toggle[2] - size - 4 - TextFit.lineWidth(font, state), toggle[1] + 2, on ? ink.accent() : ink.dim(), false);
+		TextFit.line(g, font, state, toggle[2] - size - 4 - TextFit.lineWidth(font, state), toggle[1] + 1, on ? ink.accent() : ink.dim(), false);
 
-		int dy = f[1] + HEADER;
+		int dy = f[1] + headerHeight();
 		for (String line : description()) {
 			TextFit.line(g, font, line, f[0] + PAD, dy, ink.dim(), false);
 			if (hx >= f[0] + PAD && hx < f[2] - PAD && my >= dy && my < dy + 10 && descriptionCut()) {
@@ -755,7 +777,7 @@ public final class ModSettingsScreen extends Screen {
 		Skin.Ink inputInk = skin.ink(Skin.Surface.INPUT);
 		int[] s = searchBox();
 		skin.input(g, s[0], s[1], s[2] - s[0], s[3] - s[1], searchFocused);
-		Icons.magnifier(g, s[0] + 3, s[1] + 2, false, searchFocused || !query.isEmpty() ? inputInk.text() : inputInk.dim());
+		Icons.search(g, s[0] + 3, s[1] + 2, searchFocused || !query.isEmpty() ? inputInk.text() : inputInk.dim());
 		int tx = s[0] + 16;
 		if (query.isEmpty() && !searchFocused) {
 			TextFit.draw(g, font, I18n.get("salami.settings.search"), tx, s[1] + 3, s[2] - tx - 3, inputInk.dim());
@@ -940,7 +962,7 @@ public final class ModSettingsScreen extends Screen {
 		Skin.Ink inputInk = skin.ink(Skin.Surface.INPUT);
 		int[] r = control(row);
 		int h = r[3] - r[1];
-		int textY = r[1] + (h - 8) / 2 + 1;
+		int textY = r[1] + (h - 8) / 2; // gleiche Grundlinie wie der Name links
 		boolean hovered = inside(new int[] {r[0], row.y(), r[2], row.y() + ROW}, mx, my);
 		Skin.UiState state = Skin.UiState.of(hovered);
 		if (setting instanceof BoolSetting bool) {
@@ -968,27 +990,27 @@ public final class ModSettingsScreen extends Screen {
 			skin.slider(g, r[0], r[1], trackRight - r[0], h, (float) number.fraction(), draggedSlider == number ? Skin.UiState.PRESSED : state);
 		} else if (setting instanceof ModeSetting<?> mode) {
 			String value = SettingText.modeLabel(mode);
-			int w = Math.min(r[2] - r[0], TextFit.lineWidth(font, value) + 22);
+			int w = Math.min(r[2] - r[0], TextFit.lineWidth(font, value) + 28);
 			skin.button(g, font, r[2] - w, r[1], w, h, value, Skin.ButtonKind.SECONDARY, state);
 			int arrows = skin.buttonInk(Skin.ButtonKind.SECONDARY, state);
 			if (usesDropdown(mode)) {
 				// Auswahlliste: Pfeil nach unten statt Durchklicken
 				Icons.chevron(g, r[2] - 9, r[1] + h / 2 - 1, true, GuiDraw.fade(arrows, hovered ? 0.9F : 0.6F));
 			} else {
-				TextFit.line(g, font, "<", r[2] - w + 4, textY - 1, GuiDraw.fade(arrows, hovered ? 0.9F : 0.55F), false);
-				TextFit.line(g, font, ">", r[2] - 8, textY - 1, GuiDraw.fade(arrows, hovered ? 0.9F : 0.55F), false);
+				Icons.chevronLeft(g, r[2] - w + 3, r[1] + h / 2 - 2, GuiDraw.fade(arrows, hovered ? 0.9F : 0.6F));
+				Icons.chevron(g, r[2] - 9, r[1] + h / 2 - 2, false, GuiDraw.fade(arrows, hovered ? 0.9F : 0.6F));
 			}
 		} else if (setting instanceof DeviceSetting device) {
 			String value = GuiDraw.ellipsize(font, SettingText.deviceLabel(device.get()), r[2] - r[0] - 22);
-			int w = Math.min(r[2] - r[0], TextFit.lineWidth(font, value) + 22);
+			int w = Math.min(r[2] - r[0], TextFit.lineWidth(font, value) + 28);
 			skin.button(g, font, r[2] - w, r[1], w, h, value, Skin.ButtonKind.SECONDARY, state);
 			Icons.chevron(g, r[2] - 9, r[1] + h / 2 - 1, true, GuiDraw.fade(skin.buttonInk(Skin.ButtonKind.SECONDARY, state), hovered ? 0.9F : 0.6F));
 		} else if (setting instanceof KeybindSetting keybind) {
 			boolean listening = listeningKeybind == keybind;
-			String value = listening ? I18n.get("salami.settings.press_key") : keybind.keyName();
+			String value = listening ? I18n.get("salami.settings.press_key") : keybind.shownName();
 			int w = Math.min(r[2] - r[0], Math.max(40, TextFit.lineWidth(font, value) + 10));
 			skin.input(g, r[2] - w, r[1], w, h, listening);
-			TextFit.line(g, font, value, r[2] - w + (w - TextFit.lineWidth(font, value)) / 2, textY, listening ? inputInk.accent() : inputInk.text(), false);
+			TextFit.line(g, font, value, r[2] - w + (w - TextFit.lineWidth(font, value)) / 2, textY, listening ? inputInk.accent() : keybind.isBound() ? inputInk.text() : inputInk.dim(), false);
 		} else if (setting instanceof ColorSetting color) {
 			String hex = color.isAnimated()
 				? I18n.get("salami.colorpicker.effect." + color.effect().name().toLowerCase(Locale.ROOT))

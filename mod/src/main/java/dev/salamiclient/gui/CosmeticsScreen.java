@@ -1076,6 +1076,9 @@ public final class CosmeticsScreen extends Screen {
 		// Name in bis zu zwei Zeilen; passt er in eine, steht darunter „Eigenes“, „Offiziell“ oder woher Gesperrtes kommt
 		int labelY = py + PREVIEW_H + 3;
 		List<String> lines = TextFit.wrap(font, card.label(), CARD_W - 6, 2);
+		if (lines.size() == 1) {
+			lines = List.of(card.label()); // ein langes Wort wird beim Zeichnen kleiner statt abgeschnitten
+		}
 		String badge = card.key().startsWith("own:") || card.key().equals("custom") ? I18n.get("salami.cosmetics.own_badge")
 			: card.key().startsWith("official:") ? I18n.get("salami.cosmetics.official_badge")
 			: locked ? BundleCatalog.lockedBadge(reward(card.key())) : null;

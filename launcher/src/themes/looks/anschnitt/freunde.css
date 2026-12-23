@@ -698,6 +698,12 @@
   margin-top: 4px;
 }
 
+/* kleiner geht der Strich im Ein-Aus-Zeichen verloren */
+:root[data-look="anschnitt"] .schnitt-call-menu > .look-menu-item > svg {
+  width: 18px;
+  height: 18px;
+}
+
 :root[data-look="anschnitt"] .schnitt-call-field {
   display: grid;
   gap: 6px;

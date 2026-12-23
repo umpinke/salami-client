@@ -148,13 +148,13 @@ export function NavigationHistory({ className }: NavigationHistoryProps) {
   return (
     <div className={`flex items-center gap-1 ${className}`}>
       {createNavButton(
-        <Icon icon="solar:arrow-left-bold" className="w-4 h-4 text-current" />,
+        <Icon icon="solar:alt-arrow-left-linear" className="w-4 h-4 text-current" />,
         handleGoBack,
         !canGoBack,
         "Go back"
       )}
       {createNavButton(
-        <Icon icon="solar:arrow-right-bold" className="w-4 h-4 text-current" />,
+        <Icon icon="solar:alt-arrow-right-linear" className="w-4 h-4 text-current" />,
         handleGoForward,
         !canGoForward,
         "Go forward"

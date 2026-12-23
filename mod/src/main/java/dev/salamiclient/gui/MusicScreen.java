@@ -451,7 +451,11 @@ public final class MusicScreen extends Screen {
 			int ix = c[0] + (c[2] - c[0] - 7) / 2;
 			int iy = c[1] + (c[3] - c[1] - 7) / 2;
 			switch (i) {
-				case 0 -> MusicModule.skip(g, ix, iy, false, color);
+				case 0, 2 -> {
+					if (!Icons.line(g, i == 0 ? "previous" : "next", ix + 3.5F, iy + 3.5F, 10, color)) {
+						MusicModule.skip(g, ix, iy, i == 2, color);
+					}
+				}
 				case 1 -> {
 					if (playing) {
 						Icons.pause(g, ix, iy, color);
@@ -459,7 +463,6 @@ public final class MusicScreen extends Screen {
 						Icons.play(g, ix + 1, iy, color);
 					}
 				}
-				case 2 -> MusicModule.skip(g, ix, iy, true, color);
 				default -> g.fill(ix, iy, ix + 7, iy + 7, color);
 			}
 		}

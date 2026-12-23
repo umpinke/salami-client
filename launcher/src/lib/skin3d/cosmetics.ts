@@ -676,6 +676,8 @@ function reachesHigh(emote: CatalogEmote): boolean {
 
 /** Stellt Abstand, Höhe und Drehung der Figur ein. */
 export function frameFigure(viewer: SkinViewer, view: CosmeticsView): void {
+  // Hochkant ist Platz für die ganze Figur; nah an der Hüfte wäre dort der Kopf abgeschnitten
+  if (view.focus === "hip" && viewer.height > viewer.width) view = { ...view, focus: "body" };
   // die Kamera schaut auf die Mitte der Figur – für den Kopf rückt die Figur nach unten
   viewer.playerWrapper.position.y = view.focus === "head" ? -13.5 : view.focus === "top" ? -16 : view.focus === "tall" ? -7 : view.focus === "hip" ? 4 : view.focus === "back" || view.focus === "wings" ? -3 : view.focus === "set" || view.focus === "winged" ? -3 : 0;
   viewer.playerWrapper.rotation.set(TILT, view.rotation, 0);

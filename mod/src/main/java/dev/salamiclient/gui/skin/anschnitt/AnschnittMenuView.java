@@ -26,8 +26,10 @@ final class AnschnittMenuView implements MenuView {
 	private static final int COLS = 3;
 	private static final int TILE_H = 27;
 	private static final int QUICK_H = 16;
-	/** Abstand der Spalten bei den Schnellschaltern. */
-	private static final int QUICK_GAP = 18;
+	/** Abstand der Kacheln; die Schnellschalter liegen auf demselben Raster. */
+	private static final int GAP = 4;
+	/** Einzug in den Kacheln, für die Schnellschalter genauso. */
+	private static final int INSET = 8;
 
 	private final Anim anim = new Anim();
 	/** Wann zuletzt gezeichnet wurde – nach einer Pause gilt das Menü als neu geöffnet. */
@@ -52,10 +54,10 @@ final class AnschnittMenuView implements MenuView {
 	}
 
 	/** Spalte {@code col} über die volle Breite – die letzte schließt mit dem Mods-Knopf ab. */
-	private static Rect column(int col, int gap, int y, int h) {
-		int span = W - PAD * 2 + gap;
+	private static Rect column(int col, int y, int h) {
+		int span = W - PAD * 2 + GAP;
 		int x0 = col * span / COLS;
-		return new Rect(PAD + x0, y, (col + 1) * span / COLS - gap - x0, h);
+		return new Rect(PAD + x0, y, (col + 1) * span / COLS - GAP - x0, h);
 	}
 
 	private Layout layout(Model model, int uiW, int uiH) {
@@ -66,17 +68,16 @@ final class AnschnittMenuView implements MenuView {
 		entries.add(new Rect(PAD, y, inner, 30));
 		y += 30 + 5;
 		int others = Math.max(0, model.entries().size() - 1);
-		int gap = 4;
 		for (int i = 0; i < others; i++) {
-			entries.add(column(i % COLS, gap, y + (i / COLS) * (TILE_H + gap), TILE_H));
+			entries.add(column(i % COLS, y + (i / COLS) * (TILE_H + GAP), TILE_H));
 		}
-		y += ((others + COLS - 1) / COLS) * (TILE_H + gap);
+		y += ((others + COLS - 1) / COLS) * (TILE_H + GAP);
 		int quickLabelY = -1;
 		if (!model.quick().isEmpty()) {
 			quickLabelY = y + 9;
 			y += 17;
 			for (int i = 0; i < model.quick().size(); i++) {
-				quick.add(column(i % COLS, QUICK_GAP, y + (i / COLS) * QUICK_H, QUICK_H));
+				quick.add(column(i % COLS, y + (i / COLS) * QUICK_H, QUICK_H));
 			}
 			y += ((model.quick().size() + COLS - 1) / COLS) * QUICK_H;
 		}
@@ -132,7 +133,7 @@ final class AnschnittMenuView implements MenuView {
 			}
 		}
 		if (!l.quick().isEmpty()) {
-			Archivo.fitted(g, font, Archivo.Face.BOLD, Component.translatable("salami.clean.quick").getString(), PAD, l.quickLabelY(), 8F, W - PAD * 2, Schnitt.CREAM);
+			Archivo.fitted(g, font, Archivo.Face.BOLD, Component.translatable("salami.clean.quick").getString(), PAD + INSET, l.quickLabelY(), 8F, W - PAD * 2 - INSET, Schnitt.CREAM);
 			for (int i = 0; i < l.quick().size(); i++) {
 				Rect r = l.quick().get(i);
 				int h = model.entries().size() + i;
@@ -149,8 +150,7 @@ final class AnschnittMenuView implements MenuView {
 
 	private void header(GuiGraphics g, Font font, Model model) {
 		Schnitt.slice(g, PAD, 10, 24);
-		float title = Archivo.fitted(g, font, Archivo.Face.WIDE, model.title(), PAD + 31, 22, 17F, 200, Schnitt.CREAM);
-		Archivo.right(g, font, Archivo.Face.TEXT, model.status(), W - PAD, 22, 8F, W - PAD * 2 - 31 - title - 12, Schnitt.TEXT);
+		Archivo.fitted(g, font, Archivo.Face.WIDE, model.title(), PAD + 31, 22, 17F, 200, Schnitt.CREAM);
 	}
 
 	/** Der Mods-Knopf: die eine Hauptaktion, cremefarben gefüllt. */
@@ -171,8 +171,8 @@ final class AnschnittMenuView implements MenuView {
 
 	private void tile(GuiGraphics g, Font font, Entry entry, Rect r, float t) {
 		GuiDraw.rounded(g, r.x(), r.y(), r.w(), r.h(), Schnitt.R_CARD, Schnitt.mix(Schnitt.S2, Schnitt.S4, t));
-		ModIcons.draw(g, icon(entry.kind()), r.x() + 8, r.y() + 7, 13, Schnitt.CREAM);
-		int right = r.x() + r.w() - 8;
+		ModIcons.draw(g, icon(entry.kind()), r.x() + INSET, r.y() + 7, 13, Schnitt.CREAM);
+		int right = r.x() + r.w() - INSET;
 		if (entry.badge() > 0) {
 			String text = String.valueOf(entry.badge());
 			int w = Math.max(11, (int) Math.ceil(Archivo.width(font, Archivo.Face.BOLD, text, 7.5F)) + 6);
@@ -191,16 +191,17 @@ final class AnschnittMenuView implements MenuView {
 	/** Schnellschalter: Name, Taste im Kästchen, Schalter rechts. */
 	private void quick(GuiGraphics g, Font font, Quick q, Rect r, boolean over) {
 		if (over) {
-			GuiDraw.rounded(g, r.x() - 5, r.y(), r.w() + 10, r.h(), Schnitt.R_FIELD, Schnitt.S2);
+			GuiDraw.rounded(g, r.x(), r.y(), r.w(), r.h(), Schnitt.R_FIELD, Schnitt.S2);
 		}
 		float centerY = r.y() + r.h() / 2F;
-		int toggleX = r.x() + r.w() - 18;
+		int x = r.x() + INSET;
+		int toggleX = r.x() + r.w() - INSET - 18;
 		int keyW = q.key() == null ? 0 : Math.max(11, (int) Math.ceil(Archivo.width(font, Archivo.Face.BOLD, q.key(), 7F)) + 6);
-		int room = toggleX - 5 - r.x() - (keyW == 0 ? 0 : keyW + 5);
-		float w = Archivo.fitted(g, font, q.on() ? Archivo.Face.BOLD : Archivo.Face.TEXT, q.label(), r.x(), centerY, 8F, room,
+		int room = toggleX - 5 - x - (keyW == 0 ? 0 : keyW + 5);
+		float w = Archivo.fitted(g, font, q.on() ? Archivo.Face.BOLD : Archivo.Face.TEXT, q.label(), x, centerY, 8F, room,
 			q.on() || over ? Schnitt.CREAM : Schnitt.TEXT);
 		if (keyW > 0) {
-			int kx = r.x() + (int) Math.ceil(w) + 5;
+			int kx = x + (int) Math.ceil(w) + 5;
 			Schnitt.box(g, kx, r.y() + 3, keyW, 10, 2, Schnitt.S2, Schnitt.LINE_STRONG);
 			Archivo.centered(g, font, Archivo.Face.BOLD, q.key(), kx + keyW / 2F, centerY, 7F, keyW, Schnitt.TEXT);
 		}

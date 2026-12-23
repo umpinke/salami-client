@@ -29,6 +29,7 @@ const STRINGS: Record<string, Record<string, string>> = {
     "schnitt.skins.delete_confirm": "„{{name}}“ wirklich löschen?",
     "schnitt.item.enable": "Einschalten",
     "schnitt.item.disable": "Ausschalten",
+    "schnitt.item.local": "Eigene Datei",
   },
   en: {
     "schnitt.play.welcome": "Hi, {{name}}",
@@ -57,6 +58,7 @@ const STRINGS: Record<string, Record<string, string>> = {
     "schnitt.skins.delete_confirm": "Really delete “{{name}}”?",
     "schnitt.item.enable": "Enable",
     "schnitt.item.disable": "Disable",
+    "schnitt.item.local": "Local file",
   },
 };
 

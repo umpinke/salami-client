@@ -227,8 +227,6 @@ public final class ClickGuiScreen extends Screen {
 		SalamiWindow.hint(graphics, font, I18n.get("salami.clickgui.hint"), uiWidth(), uiHeight());
 		boolean overPicker = picker != null && picker.contains(mx, my);
 		int bx = overPicker ? -1 : mx;
-		// dunkler Streifen hinter der Knopfleiste: das HUD (Wasserzeichen oben links) scheint sonst durch die Knöpfe
-		graphics.fill(0, 0, uiWidth(), controlBottom() + 3, 0xA0101012);
 		topButton(graphics, skin, modsButton(), I18n.get("salami.clickgui.mods"), bx, my, Skin.ButtonKind.SELECTED);
 		topButton(graphics, skin, configsButton(), I18n.get("salami.clickgui.configs"), bx, my, Skin.ButtonKind.SECONDARY);
 		topButton(graphics, skin, cosmeticsButton(), I18n.get("salami.clickgui.cosmetics"), bx, my, Skin.ButtonKind.SECONDARY);
@@ -328,6 +326,11 @@ public final class ClickGuiScreen extends Screen {
 	/** Oberkante der Knopfleiste (unter der Deko des Hintergrunds); auch für Tests. */
 	public static int barTop() {
 		return 3;
+	}
+
+	/** Höhe der Knopfleiste in GUI-Pixeln – HUD-Elemente darunter bleiben weg. */
+	public float barHeight() {
+		return controlBottom() * uiScale;
 	}
 
 	/** Oberkante des Standard-Layouts der Panels; auch für Tests. */
@@ -538,7 +541,7 @@ public final class ClickGuiScreen extends Screen {
 			value = GuiDraw.ellipsize(font, SettingText.deviceLabel(device.get()), (right - left) / 2);
 			valueColor = ink.accent();
 		} else if (setting instanceof KeybindSetting keybind) {
-			value = listeningKeybind == keybind ? "..." : keybind.keyName();
+			value = listeningKeybind == keybind ? "..." : keybind.shownName();
 			chip = true;
 			valueColor = listeningKeybind == keybind ? inputInk.accent() : inputInk.text();
 		} else if (setting instanceof ColorSetting color) {

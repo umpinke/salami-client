@@ -7,23 +7,24 @@ import net.minecraft.client.gui.GuiGraphics;
 /**
  * Farben und Formen des Looks „Anschnitt“ im Spiel: warmes, durchscheinendes Fast-Schwarz, Fett-Creme als Schrift und für
  * die eine Hauptaktion, Salami-Rot nur als Zeichen (an, gewählt, wartet auf dich). Kein Gold, kein Verlauf. Flächen haben
- * kleine Rundungen und liegen als heller Hauch auf dem Fenster, damit die Welt durch alles gleich stark scheint.
+ * kleine Rundungen. Nur der Fenstergrund lässt die Welt durchscheinen; Kacheln, Karten und Knöpfe sind fast deckend, sonst
+ * liefe der Horizont durch die Beschriftungen und Kacheln einer Reihe sähen verschieden aus.
  *
  * <p>Was allein über der Welt steht oder über anderem Text aufklappt (Popups, Schilder), nimmt {@link #SOLID}.
  */
 public final class Schnitt {
-	/** Fenstergrund, durchscheinend – so dicht, dass Schrift auch vor Schnee lesbar bleibt. */
-	public static final int PELLE = 0xB8171413;
+	/** Fenstergrund, etwa 85 % deckend. Der rötliche Ton gleicht das Himmelsblau aus, sonst wird das Fenster blaugrau. */
+	public static final int PELLE = 0xD826150E;
 	/** Fast deckend: Popups und Schilder. */
-	public static final int SOLID = 0xF21C1817;
+	public static final int SOLID = 0xF41E1614;
 	/** Köpfe der Panels, die einzeln über der Welt stehen. */
-	public static final int PANEL_HEAD = 0xDC171413;
-	/** Flächen im Fenster (Creme-Hauch auf dem Fenstergrund), von ruhig nach hell. */
-	public static final int S1 = 0x10F8EBDC;
-	public static final int S2 = 0x17F8EBDC;
-	public static final int S3 = 0x2AF8EBDC;
-	public static final int S4 = 0x3CF8EBDC;
-	public static final int INPUT = 0x700A0807;
+	public static final int PANEL_HEAD = 0xF02B201D;
+	/** Flächen im Fenster (warmes Braungrau, fast deckend), von ruhig nach hell. */
+	public static final int S1 = 0xEB3F3531;
+	public static final int S2 = 0xEB473C38;
+	public static final int S3 = 0xF05A4D48;
+	public static final int S4 = 0xF46C5E58;
+	public static final int INPUT = 0xD0130D0B;
 	/** Salami-Rot: an, gewählt, Zähler. */
 	public static final int MEAT = 0xFFD0362F;
 	public static final int MEAT_HI = 0xFFDB443C;

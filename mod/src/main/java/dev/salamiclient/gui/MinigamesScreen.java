@@ -425,8 +425,17 @@ public final class MinigamesScreen extends Screen {
 		int[] f = frame();
 		Skin.Ink ink = skin.ink(Skin.Surface.WINDOW);
 		skin.surface(g, Skin.Surface.WINDOW, f[0], f[1], f[2] - f[0], f[3] - f[1]);
-		int backRight = textButton(g, skin, f[0] + 5, f[1] + 5, back, Skin.ButtonKind.GHOST, backAction);
 		int muteX = f[2] - 6 - 18;
+		if (skin.titleLeft()) {
+			int[] arrow = SalamiWindow.backButton(font, f);
+			skin.windowHeader(g, f[0], f[1], f[2] - f[0], HEADER);
+			SalamiWindow.drawBack(g, font, arrow, (int) mouseX, (int) mouseY);
+			buttons.add(new Button(arrow[0], arrow[1], arrow[2], arrow[3], backAction));
+			SalamiWindow.drawLeftTitle(g, font, arrow, title, muteX - 6);
+			iconButton(g, skin, muteX, f[1] + 5, highscores().muted() ? Icon.MUTED : Icon.SOUND, this::toggleMute);
+			return muteX - 4;
+		}
+		int backRight = textButton(g, skin, f[0] + 5, f[1] + 5, back, Skin.ButtonKind.GHOST, backAction);
 		iconButton(g, skin, muteX, f[1] + 5, highscores().muted() ? Icon.MUTED : Icon.SOUND, this::toggleMute);
 		int center = (f[0] + f[2]) / 2;
 		int half = Math.min(center - backRight - 6, muteX - 6 - center);

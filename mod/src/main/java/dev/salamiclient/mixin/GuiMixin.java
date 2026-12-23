@@ -42,7 +42,7 @@ public abstract class GuiMixin {
 	/**
 	 * Eigenes Fadenkreuz: nur das Kreuz-Bild wird ersetzt. Ob überhaupt ein Fadenkreuz erscheint
 	 * (Ich-Sicht, Zuschauer nur über Wesen und Blöcken mit Menü), das F3-Fadenkreuz und die
-	 * Angriffsanzeige darunter bleiben bei Minecraft.
+	 * Angriffsanzeige darunter bleiben bei Minecraft. Unter einem Salami-Fenster in der Mitte bleibt es weg.
 	 */
 	@WrapOperation(method = "renderCrosshair",
 		at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphics;blitSprite(" + MixinTargets.GUI_PIPELINE + "Lnet/minecraft/resources/Identifier;IIII)V"))
@@ -54,6 +54,10 @@ public abstract class GuiMixin {
 		//?}
 		Identifier sprite, int x, int y, int width, int height,
 		Operation<Void> original) {
+		net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+		if (dev.salamiclient.gui.SalamiWindow.compactOpen(mc.screen)) {
+			return; // schiene mitten durch die Beschriftungen des Fensters
+		}
 		if (!CrosshairModule.replaceVanilla(graphics, sprite)) {
 			original.call(graphics, pipeline, sprite, x, y, width, height);
 		}

@@ -97,7 +97,6 @@
 
 :root[data-look="anschnitt"] .schnitt-log-levels > button > span {
   color: var(--schnitt-leise);
-  font-size: var(--schnitt-t-klein);
   font-variant-numeric: tabular-nums;
 }
 

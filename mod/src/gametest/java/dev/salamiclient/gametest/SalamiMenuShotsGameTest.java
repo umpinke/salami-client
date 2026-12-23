@@ -5,6 +5,7 @@ import dev.salamiclient.gui.ConfigsScreen;
 import dev.salamiclient.gui.CosmeticsScreen;
 import dev.salamiclient.gui.FriendsScreen;
 import dev.salamiclient.gui.HudEditorScreen;
+import dev.salamiclient.gui.MinigamesScreen;
 import dev.salamiclient.gui.ModSettingsScreen;
 import dev.salamiclient.gui.ModsScreen;
 import dev.salamiclient.gui.MusicScreen;
@@ -101,6 +102,13 @@ public final class SalamiMenuShotsGameTest implements FabricClientGameTest {
 			context.runOnClient(c -> Popups.push(Popups.Kind.SUCCESS, Component.literal("Profil gespeichert"), 6000));
 			shot(context, () -> new HudEditorScreen(null), "menue-de-6-hud");
 			shot(context, () -> new ModSettingsScreen(modules, modules.get("crosshair").orElseThrow(), null), "menue-de-7-settings");
+			shot(context, () -> new CosmeticsScreen(null, CosmeticsScreen.Tab.WINGS), "menue-de-8-wings");
+			shot(context, () -> new CosmeticsScreen(null, CosmeticsScreen.Tab.BELTS), "menue-de-9-body");
+			shot(context, () -> new CosmeticsScreen(null, CosmeticsScreen.Tab.BUDDIES), "menue-de-10-buddies");
+			shot(context, () -> new ModSettingsScreen(modules, modules.get("watermark").orElseThrow(), null), "menue-de-11-settings-preview");
+			context.runOnClient(c -> MinigamesScreen.open(null));
+			context.waitTicks(12);
+			context.takeScreenshot("menue-de-12-minigames");
 		} finally {
 			language(context, "en_us");
 		}

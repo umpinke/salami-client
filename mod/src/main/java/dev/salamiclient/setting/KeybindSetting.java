@@ -30,6 +30,11 @@ public final class KeybindSetting extends Setting<Integer> {
 		return InputConstants.Type.KEYSYM.getOrCreate(get()).getDisplayName().getString();
 	}
 
+	/** Tastenname für das Feld in den Menüs; ohne Taste „keine“. */
+	public String shownName() {
+		return isBound() ? keyName() : Component.translatable("salami.setting.no_key").getString();
+	}
+
 	/** Tastenname für Texte („Zoom-Taste (C) halten …“); ohne Taste „nicht belegt“. */
 	public Component label() {
 		return isBound() ? Component.literal(keyName()) : Component.translatable("salami.setting.unbound");

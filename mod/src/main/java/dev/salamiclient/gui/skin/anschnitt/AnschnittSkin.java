@@ -46,6 +46,16 @@ public final class AnschnittSkin implements Skin {
 		return 0;
 	}
 
+	@Override
+	public boolean lineIcons() {
+		return true;
+	}
+
+	@Override
+	public boolean titleLeft() {
+		return true;
+	}
+
 	/** Fenster: durchscheinender Grund, kaum sichtbarer heller Rand (hält es nachts von der Welt ab). */
 	static void window(GuiGraphics g, int x, int y, int w, int h) {
 		Schnitt.box(g, x, y, w, h, Schnitt.R_WINDOW, Schnitt.PELLE, Schnitt.LINE);
@@ -189,6 +199,9 @@ public final class AnschnittSkin implements Skin {
 		boolean card = height > 24;
 		int r = card ? Schnitt.R_CARD : 3;
 		if (selected) {
+			if (card) {
+				GuiDraw.rounded(g, x, y, width, height, r, Schnitt.S1);
+			}
 			Schnitt.box(g, x, y, width, height, r, Schnitt.alpha(Schnitt.MEAT, hover ? 0x4C : 0x38), card ? Schnitt.MEAT_HI : 0);
 			if (!card) {
 				GuiDraw.rounded(g, x, y + 2, 2, height - 4, 1, Schnitt.MEAT_HI);
@@ -196,7 +209,7 @@ public final class AnschnittSkin implements Skin {
 		} else if (hover) {
 			GuiDraw.rounded(g, x, y, width, height, r, card ? Schnitt.S3 : Schnitt.S2);
 		} else if (card) {
-			GuiDraw.rounded(g, x, y, width, height, r, state == UiState.DISABLED ? Schnitt.alpha(Schnitt.S1, 0x08) : Schnitt.S1);
+			GuiDraw.rounded(g, x, y, width, height, r, state == UiState.DISABLED ? Schnitt.alpha(Schnitt.S1, 0x80) : Schnitt.S1);
 		}
 	}
 

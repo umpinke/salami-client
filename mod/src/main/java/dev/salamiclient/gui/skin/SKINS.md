@@ -38,17 +38,19 @@ Passend zu Launcher und App („Anschnitt 2“), aber leiser: das Menü ist klei
 Fett-Creme als Schrift, **Creme gefüllt nur für die eine Hauptaktion**, Salami-Rot nur als Zeichen (an, gewählt, Zähler).
 Kein Gold, kein Verlauf, kein rotes Band, keine schrägen Ecken.
 
-- `Schnitt.java`: Farben und Formen. Flächen im Fenster (`S1`–`S4`) sind ein Creme-Hauch *auf* dem Fenstergrund, so
-  scheint die Welt überall gleich stark durch. `PELLE` nicht dünner machen, ohne den Kontrast vor weißem Grund neu zu
-  messen. `toggle` = der Schalter, `slice` = die Scheibe (Bild `textures/gui/mods/menu_slice.png`).
+- `Schnitt.java`: Farben und Formen. Nur der Fenstergrund (`PELLE`, etwa 85 %, rötlich gegen das Himmelsblau) lässt die Welt
+  durch; Kacheln, Karten und Knöpfe (`S1`–`S4`) sind fast deckend, damit der Horizont nicht durch Beschriftungen läuft.
+  `PELLE` nicht dünner oder neutraler machen, ohne es vor Himmel, Wiese und weißem Grund anzusehen. `toggle` = der Schalter, `slice` = die Scheibe (Bild `textures/gui/mods/menu_slice.png`).
 - `Archivo.java`: Hausschrift in drei Schnitten (`WIDE` Titel, `BOLD` Namen und Knöpfe, `TEXT` übrige Texte der eigenen
   Aufbauten). Jede Größe liegt in **Bildschirmpixeln** vor (`font/archivo/<schnitt>_<px>.json`) und wird 1:1 gezeichnet –
   nie selbst skalieren, sonst wird sie ausgefranst. Größenlisten stehen in `Archivo.java` und
   `mod/tools/skin-textures/archivo.py` und müssen übereinstimmen. Zeichen außerhalb von Latin-1 (z. B. „ł“): der ganze Text
   erscheint in Minecrafts Schrift. Lizenz: `font/archivo-OFL.txt`.
-- `AnschnittSkin.java`: Bausteine. Kopfzeile ohne Band, nur eine feine Linie; Fokus im Feld = Creme.
-- `AnschnittMenuView.java`: Scheibe + „Salami“, cremefarbener Mods-Knopf, 3 × 2 Kacheln, Schnellschalter mit echten
-  Schaltern und der Taste im Kästchen.
+- `AnschnittSkin.java`: Bausteine. Kopfzeile ohne Band, nur eine feine Linie; Fokus im Feld = Creme. `titleLeft`: „Zurück“ ist
+  ein Pfeil, der Titel steht links daneben (`SalamiWindow.drawBack`/`drawLeftTitle`). `lineIcons`: alle `Icons.*` werden an
+  derselben Stelle als Linien-Symbol gezeichnet.
+- `AnschnittMenuView.java`: Scheibe + „Salami“, cremefarbener Mods-Knopf, 3 × 2 Kacheln, Schnellschalter auf demselben
+  Raster mit echten Schaltern und der Taste im Kästchen.
 - `AnschnittModsView.java`: Kopfzeile, Kategorien, Kacheln (Symbol, kleiner Schalter, Name); Stern und Zahnrad stehen beim
   Hover zwischen Symbol und Schalter. Klick schaltet, Zahnrad/Rechtsklick → Einstellungen, Beschreibung im Tooltip.
 - Symbole (`menu_*`): Lucide, erzeugt von `scripts/render_mod_icons.py`.
@@ -81,6 +83,9 @@ Fadenkreuze sichtbar sind; nur Hilfslinien und Radierer nehmen `ink.accent()`).
 - **Eigene Aufbauten:** `menuView()` (Startmenü) und `modsView()` (Mod-Liste). Model-Records rein,
   `render` und `hit` rechnen mit **derselben** Layout-Methode. `ModsView.Tab.count()` (Extras ohne „an“),
   `ModsView.Tool.kind()` (Symbol), `tooltip`, `scrollArea`, `contentHeight`.
+- **HUD unter Leisten:** `SalamiWindow.covers` – HUD-Elemente, die unter einem Salami-Fenster, der Einstellungsleiste
+  oder der Knopfleiste der Panel-Ansicht liegen (Wasserzeichen), werden solange nicht gezeichnet; unter den Fenstern in
+  der Mitte auch das Fadenkreuz nicht (`compactOpen`, `GuiMixin`).
 - **Freiwillige Extras** (Default-Methoden bzw. zusätzliche Record-Felder mit altem Konstruktor – ein
   Look, der sie nicht nutzt, bleibt unverändert):
   - `MenuView.Model.quick()` – Schnellschalter (`MenuView.Quick`: Modul-ID, Name, Beschreibung, an,
