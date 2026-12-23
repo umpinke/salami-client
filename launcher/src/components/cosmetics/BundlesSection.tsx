@@ -4,16 +4,18 @@ import { toast } from "react-hot-toast";
 import { errorText } from "../../utils/error-text";
 import { useCosmeticSnapshot, type CosmeticSnapshotRequest } from "../../lib/skin3d/cosmetic-snapshot";
 import type { CosmeticsViewerProps } from "../../lib/skin3d/CosmeticsViewer";
-import { bundlePhase, type Bundle, type BundleItem } from "../../services/salami-bundle-service";
+import { bundleOrder, bundlePhase, type Bundle, type BundleItem } from "../../services/salami-bundle-service";
 import {
   getBeltCatalog,
   getBuddyCatalog,
   getEmoteCatalog,
   getHatCatalog,
+  getWingsCatalog,
   type CatalogBelt,
   type CatalogBuddy,
   type CatalogEmote,
   type CatalogHat,
+  type CatalogWings,
 } from "../../services/salami-cosmetics-service";
 import { REWARDS_CHANGED, claimQuest, enableQuests } from "../../services/salami-quest-service";
 import type { Worn } from "../../services/salami-worn-service";
@@ -29,12 +31,13 @@ import { hoursText, useBundleTexts, useLocks, useNow } from "./shop-texts";
 /** So oft den Fortschritt neu holen, solange die Seite offen ist. */
 const REFRESH_MS = 2 * 60_000;
 
-type Dress = Pick<CosmeticsViewerProps, "hat" | "belt" | "buddy" | "buddyPlace" | "emote">;
+type Dress = Pick<CosmeticsViewerProps, "hat" | "belt" | "wings" | "buddy" | "buddyPlace" | "emote">;
 
 /** Modelle aus den Katalogen, um Teile eines Bundles an der Figur zu zeigen. */
 function useModels() {
   const hats = useCatalog<CatalogHat>(getHatCatalog)?.items;
   const belts = useCatalog<CatalogBelt>(getBeltCatalog)?.items;
+  const wings = useCatalog<CatalogWings>(getWingsCatalog)?.items;
   const buddies = useCatalog<CatalogBuddy>(getBuddyCatalog)?.items;
   const emotes = useCatalog<CatalogEmote>(getEmoteCatalog)?.items;
   return useMemo(() => {
@@ -42,11 +45,12 @@ function useModels() {
       const find = <T extends { id: string }>(items: T[] | undefined) => items?.find((item) => item.id === id);
       if (type === "hat") return { hat: find(hats) };
       if (type === "belt") return { belt: find(belts) };
+      if (type === "wings") return { wings: find(wings) };
       if (type === "buddy") return { buddy: find(buddies), buddyPlace: "shoulder" };
       return { emote: find(emotes) };
     };
-    return { ready: Boolean(hats && belts && buddies && emotes), dress };
-  }, [hats, belts, buddies, emotes]);
+    return { ready: Boolean(hats && belts && wings && buddies && emotes), dress };
+  }, [hats, belts, wings, buddies, emotes]);
 }
 
 type Models = ReturnType<typeof useModels>;
@@ -57,7 +61,7 @@ const wholeSet = (bundle: Bundle, models: Models): Dress =>
 
 function Picture({ dress, icon }: { dress: Dress; icon: string }) {
   const skin = useSnapshotSkin();
-  const filled = dress.hat || dress.belt || dress.buddy || dress.emote;
+  const filled = dress.hat || dress.belt || dress.wings || dress.buddy || dress.emote;
   const request = skin && filled ? ({ ...skin, ...dress } as CosmeticSnapshotRequest) : null;
   const image = useCosmeticSnapshot(request);
   return image ? <img src={image} alt="" draggable={false} /> : <Icon icon={icon} />;
@@ -98,12 +102,12 @@ function TurnOn({ syncOn }: { syncOn: boolean }) {
 }
 
 interface BundlesSectionProps {
-  /** Welches Bundle groß zu sehen ist; ohne Wahl das laufende, sonst das nächste. */
+  /** Welches Bundle groß zu sehen ist; ohne Wahl das laufende – ein zeitlich begrenztes vor denen, die es immer gibt. */
   selected: string | null;
   onSelect: (id: string) => void;
 }
 
-/** Shop → Bundles: das laufende Set mit Restzeit und Etappen zum Abholen, darunter, was danach kommt. */
+/** Shop → Bundles: das laufende Set mit Restzeit und Etappen zum Abholen, darunter die Dauer-Bundles und was danach kommt. */
 export function BundlesSection({ selected, onSelect }: BundlesSectionProps) {
   const { t, name, day, when } = useBundleTexts();
   const now = useNow();
@@ -128,7 +132,7 @@ export function BundlesSection({ selected, onSelect }: BundlesSectionProps) {
   }, [account, loadBoard]);
 
   if (!all || !rewardsReady || !models.ready) return <LoadingSpinner size="md" shadowDepth="none" message={t("salami.cosmetics.loading")} className="mt-10" />;
-  const bundles = all.filter((bundle) => bundlePhase(bundle, now) !== "over");
+  const bundles = bundleOrder(all, now).filter((bundle) => bundlePhase(bundle, now) !== "over");
   const phaseOf = (wanted: string) => bundles.find((bundle) => bundlePhase(bundle, now) === wanted);
   const bundle = bundles.find((entry) => entry.id === selected) ?? phaseOf("running") ?? bundles[0];
   if (!bundle) {
@@ -148,6 +152,7 @@ export function BundlesSection({ selected, onSelect }: BundlesSectionProps) {
   const claimable = (item: BundleItem) => !owns(item) && Boolean(quests.get(item.quest)?.done);
   const next = bundle.items.find((item) => !owns(item) && !claimable(item));
   const owned = bundle.items.filter(owns).length;
+  const ready = bundle.items.filter(claimable).length;
 
   const shown = bundle.items.find((item) => item.quest === picked) ?? null;
   const slot = shown && shown.type !== "emote" ? shown.type : null;
@@ -178,7 +183,7 @@ export function BundlesSection({ selected, onSelect }: BundlesSectionProps) {
   const status = () => {
     if (phase === "soon") return t("salami.bundles.status.soon", { date: day(bundle.startsAt) });
     if (owned === bundle.items.length) return t("salami.bundles.status.complete");
-    if (bundle.items.some(claimable)) return t("salami.bundles.status.ready");
+    if (ready) return t("salami.bundles.status.ready", { count: ready });
     if (phase === "claim") return t("salami.bundles.status.claim");
     return next ? t("salami.bundles.status.next", { left: hoursText(next.minutes - minutes), name: name(next) }) : "";
   };
@@ -208,13 +213,22 @@ export function BundlesSection({ selected, onSelect }: BundlesSectionProps) {
       heading={name(bundle)}
       tools={
         <span className="schnitt-bundle-time">
-          <Icon icon="solar:clock-circle-bold" />
+          <Icon icon={bundle.always ? "solar:infinity-bold" : "solar:clock-circle-bold"} />
           {when(bundle, now)}
         </span>
       }
       viewer={shown ? models.dress(shown) : wholeSet(bundle, models)}
       title={shown ? name(shown) : t("salami.bundles.whole_set")}
-      details={line(shown ? t(`salami.bundles.type.${shown.type}`) : t("salami.bundles.keep"))}
+      details={
+        shown ? (
+          line(t(`salami.bundles.type.${shown.type}`))
+        ) : (
+          <>
+            {account && phase !== "soon" && line(t("salami.bundles.owned_count", { owned, total: bundle.items.length }))}
+            {line(t("salami.bundles.keep"))}
+          </>
+        )
+      }
       actions={actions}
       icon="solar:gift-bold"
     >
@@ -269,7 +283,7 @@ export function BundlesSection({ selected, onSelect }: BundlesSectionProps) {
                       onSelect(entry.id);
                     }}
                   >
-                    <Picture dress={{ ...wholeSet(entry, models), belt: undefined }} icon="solar:gift-bold" />
+                    <Picture dress={{ ...wholeSet(entry, models), belt: undefined, wings: undefined }} icon="solar:gift-bold" />
                   </ShopCard>
                 </div>
               ))}

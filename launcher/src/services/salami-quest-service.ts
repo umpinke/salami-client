@@ -62,7 +62,7 @@ export const capeLocked = (rewards: Rewards | null, cape: string): boolean => {
   return needed !== undefined && !(rewards?.rewards ?? []).includes(needed);
 };
 
-/** Braucht das Cosmetic (Emote, Hut, Gürtel, Buddy) eine Belohnung, die fehlt? */
+/** Braucht das Cosmetic (Emote, Hut, Gürtel, Flügel, Buddy) eine Belohnung, die fehlt? */
 export const rewardLocked = (rewards: Rewards | null, reward: string | null): boolean =>
   reward !== null && !(rewards?.rewards ?? []).includes(reward);
 
@@ -83,9 +83,15 @@ export interface Quest {
   endsAt?: string;
   claimUntil?: string;
   /** Nur Bundles: zu welchem die Etappe gehört und wie ihr Teil heißt (Namen je Sprache). */
-  bundle?: { id: string; names: Record<string, string> };
+  bundle?: { id: string; names: Record<string, string>; always?: boolean };
   names?: Record<string, string>;
 }
+
+/** Ab hier gilt ein Ende als „nie“: Dauer-Bundles stehen auf dem 31.12.2099. */
+const FOREVER = Date.UTC(2099, 0);
+
+/** Etappe eines Bundles, das es immer gibt? Ein App-Server ohne `always` nennt nur das ferne Ende. */
+export const isAlways = (quest: Quest): boolean => quest.bundle?.always === true || new Date(quest.endsAt ?? 0).getTime() >= FOREVER;
 
 export interface QuestState {
   points: number;

@@ -29,7 +29,7 @@ for i, group in enumerate(groups):
     for cosmetic in ids.split("+"):
         data = json.load(open(os.path.join(HERE, cosmetic, "entry.json"), encoding="utf-8"))
         kind = data["kind"]
-        quads, _ = baker.bake(data["entry"], belt=kind == "belts")
+        quads, _ = baker.bake(data["entry"], kind)
         made.append(quads_object(data["entry"], quads, "shoulder" if kind == "buddies" else "head", 0))
     for obj in made:
         obj.matrix_world = place @ obj.matrix_basis

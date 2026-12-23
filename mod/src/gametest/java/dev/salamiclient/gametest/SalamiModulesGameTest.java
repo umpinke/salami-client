@@ -207,8 +207,7 @@ public final class SalamiModulesGameTest implements FabricClientGameTest {
 		// Auswahl aus dem Launcher (-Dsalami.cape)
 		set(capes, "cape", CapesModule.Cape.LAUNCHER);
 		System.setProperty("salami.cape", "builtin:pepperoni");
-		check(context.computeOnClient(c -> c.player.getSkin().cape() != null
-				&& c.player.getSkin().cape().texturePath().equals(Identifier.fromNamespaceAndPath("salami", "textures/cape/pepperoni.png"))),
+		check(capeIs(context, "pepperoni"),
 			"Capes: launcher selection builtin:pepperoni not applied");
 		System.setProperty("salami.cape", "none");
 		check(context.computeOnClient(c -> c.player.getSkin().cape() == null
@@ -248,10 +247,10 @@ public final class SalamiModulesGameTest implements FabricClientGameTest {
 		AtomicBoolean live = new AtomicBoolean();
 		AtomicBoolean stopped = new AtomicBoolean();
 		// Kataloge, wie sie der Server aus hats.json und official-capes.json ausliefert
-		String crown = "{\"id\":\"crown\",\"names\":{\"en_us\":\"Crown\"},\"parts\":[{\"color\":\"#ecbe3a\",\"boxes\":[[-4.5,-9.5,-4.5,9,2,9]]}]}";
+		String snapback = "{\"id\":\"snapback\",\"names\":{\"en_us\":\"Snapback\"},\"parts\":[{\"color\":\"#ecbe3a\",\"boxes\":[[-4.5,-9.5,-4.5,9,2,9]]}]}";
 		String wizard = "{\"id\":\"wizard\",\"names\":{\"en_us\":\"Wizard hat\"},\"parts\":[{\"color\":\"#4b2a9e\",\"boxes\":[[-6,-8.75,-6,12,0.75,12],[-3,-13,-3,6,4.25,6]]}]}";
 		String ghost = "{\"id\":\"ghost\",\"names\":{\"en_us\":\"Ghost\"},\"anchor\":\"shoulder\",\"scale\":0.5,\"parts\":[{\"color\":\"#f4f6ff\",\"boxes\":[[-2.5,-6,-2.5,5,6,5]]}]}";
-		AtomicReference<String> hats = new AtomicReference<>("{\"version\":\"h1\",\"hats\":[" + crown + "," + wizard + "]}");
+		AtomicReference<String> hats = new AtomicReference<>("{\"version\":\"h1\",\"hats\":[" + snapback + "," + wizard + "]}");
 		AtomicReference<String> official = new AtomicReference<>("{\"version\":\"c0\",\"capes\":[]}");
 		ExecutorService handlers = Executors.newCachedThreadPool();
 		HttpServer http;
@@ -306,10 +305,8 @@ public final class SalamiModulesGameTest implements FabricClientGameTest {
 				new RemotePlayer(c.level, new GameProfile(customPlayer, "Pepper_99")),
 				new RemotePlayer(c.level, new GameProfile(unknownPlayer, "KeinSalami")),
 			});
-			Identifier pepperoni = Identifier.fromNamespaceAndPath("salami", "textures/cape/pepperoni.png");
-			Identifier board = Identifier.fromNamespaceAndPath("salami", "textures/cape/board.png");
 			Identifier custom = Identifier.fromNamespaceAndPath("salami", "cape/shared/" + customId);
-			check(waitFor(context, 100, c -> capePath(others[0]).equals(pepperoni) && capePath(others[1]).equals(custom)),
+			check(waitFor(context, 200, c -> painted(capePath(others[0]), "pepperoni") && capePath(others[1]).equals(custom)),
 				"Shared capes: other players' capes not shown (" + context.computeOnClient(c -> capePath(others[0]) + ", " + capePath(others[1])) + ")");
 			check(context.computeOnClient(c -> capePath(others[2]).getNamespace().equals("minecraft")),
 				"Shared capes: player without Salami cape got one");
@@ -319,7 +316,7 @@ public final class SalamiModulesGameTest implements FabricClientGameTest {
 			context.waitTicks(5);
 			visible.put(builtinPlayer, "{\"builtin\":\"board\"}");
 			events.add("{\"uuid\":\"" + builtinPlayer + "\",\"cape\":{\"builtin\":\"board\"}}");
-			check(waitFor(context, 20, c -> capePath(others[0]).equals(board)),
+			check(waitFor(context, 200, c -> painted(capePath(others[0]), "board")),
 				"Shared capes: live change to board not applied (" + context.computeOnClient(c -> capePath(others[0])) + ")");
 			visible.remove(customPlayer);
 			events.add("{\"uuid\":\"" + customPlayer + "\",\"cape\":null}");
@@ -331,7 +328,7 @@ public final class SalamiModulesGameTest implements FabricClientGameTest {
 				"Shared capes: still shown with 'others' off");
 			set(capes, "others", true);
 
-			testCatalogsOverNetwork(context, capes, builtinPlayer, visible, events, hats, crown, wizard, ghost);
+			testCatalogsOverNetwork(context, capes, builtinPlayer, visible, events, hats, snapback, wizard, ghost);
 
 			// ohne Cape-Server (Launcher ohne Adresse): keine fremden Salami-Capes, Cache wird geleert
 			System.clearProperty("salami.capes.url");
@@ -358,7 +355,7 @@ public final class SalamiModulesGameTest implements FabricClientGameTest {
 	 * Server zu den eigenen Capes und zieht es an.
 	 */
 	private static void testCatalogsOverNetwork(ClientGameTestContext context, Module capes, UUID otherPlayer, Map<UUID, String> visible,
-			BlockingQueue<String> events, AtomicReference<String> hats, String crown, String wizard, String ghost) {
+			BlockingQueue<String> events, AtomicReference<String> hats, String snapback, String wizard, String ghost) {
 		check(waitFor(context, 200, c -> HatCatalog.get("wizard") != null && OfficialCapes.get("frost") != null),
 			"Catalogs: hats and official capes not loaded from the cape server");
 		check(context.computeOnClient(c -> HatCatalog.all().size()) == 2, "Catalogs: server hat list not applied");
@@ -370,7 +367,7 @@ public final class SalamiModulesGameTest implements FabricClientGameTest {
 		check("katana".equals(context.computeOnClient(c -> SharedCapes.beltOf(otherPlayer))), "Catalogs: belt of another player not received");
 
 		// der Server meldet eine Änderung: der Katalog wird neu geholt, ohne Neustart
-		hats.set("{\"version\":\"h2\",\"hats\":[" + crown + "," + wizard + "," + ghost + "]}");
+		hats.set("{\"version\":\"h2\",\"hats\":[" + snapback + "," + wizard + "," + ghost + "]}");
 		events.add("{\"catalog\":\"h2\",\"kind\":\"hats\"}");
 		check(waitFor(context, 200, c -> HatCatalog.get("ghost") != null), "Catalogs: change announced by the server not loaded");
 
@@ -447,10 +444,10 @@ public final class SalamiModulesGameTest implements FabricClientGameTest {
 		System.setProperty("salami.capes.dir", dir.toString());
 		try {
 			writeCapeStore(dir, "\"builtin:pepperoni\"", 1);
-			check(waitFor(context, 40, c -> ownCape(c).equals(Identifier.fromNamespaceAndPath("salami", "textures/cape/pepperoni.png"))),
+			check(waitFor(context, 200, c -> painted(ownCape(c), "pepperoni")),
 				"Launcher live: selection pepperoni not applied");
 			writeCapeStore(dir, "\"builtin:board\"", 2);
-			check(waitFor(context, 40, c -> ownCape(c).equals(Identifier.fromNamespaceAndPath("salami", "textures/cape/board.png"))),
+			check(waitFor(context, 200, c -> painted(ownCape(c), "board")),
 				"Launcher live: switching to board while playing has no effect");
 			writeCapeStore(dir, "\"meins\"", 3);
 			check(waitFor(context, 40, c -> ownCape(c).equals(Identifier.fromNamespaceAndPath("salami", "cape/custom"))),
@@ -472,7 +469,7 @@ public final class SalamiModulesGameTest implements FabricClientGameTest {
 			// Cosmetics im Spiel: anlegen und hochladen landen in derselben capes.json wie im Launcher
 			try {
 				context.runOnClient(c -> CapeLibrary.select(dir, "builtin:board"));
-				check(waitFor(context, 10, c -> ownCape(c).equals(Identifier.fromNamespaceAndPath("salami", "textures/cape/board.png"))),
+				check(waitFor(context, 200, c -> painted(ownCape(c), "board")),
 					"Cosmetics: equipping a built-in cape from the game has no effect");
 				CapeLibrary.OwnCape uploaded = context.computeOnClient(c -> CapeLibrary.add(dir, capeTemplate()));
 				check(context.computeOnClient(c -> CapeLibrary.ownCapes(dir).stream().anyMatch(own -> own.id().equals(uploaded.id()))),
@@ -555,17 +552,22 @@ public final class SalamiModulesGameTest implements FabricClientGameTest {
 		}
 	}
 
+	/** Ob der eigene Spieler dieses mitgelieferte Cape trägt (gemalte brauchen beim ersten Mal einen Moment). */
 	private static boolean capeIs(ClientGameTestContext context, String name) {
-		return context.computeOnClient(c -> c.player.getSkin().cape() != null
-			&& c.player.getSkin().cape().texturePath().equals(Identifier.fromNamespaceAndPath("salami", "textures/cape/" + name + ".png")));
+		return waitFor(context, 200, c -> painted(ownCape(c), name));
+	}
+
+	/** Textur eines gemalten Capes: {@code salami:cape/<name>/<Nummer>} (siehe {@code AnimatedCapes}). */
+	private static boolean painted(Identifier texture, String name) {
+		return texture.getNamespace().equals("salami") && texture.getPath().startsWith("cape/" + name + "/");
 	}
 
 	// ------------------------------------------------------------------ Hüte
 
-	/** Weihnachtsmütze auf der Schulter: trägt man sie, wird sie geteilt und von vorne gezeigt. */
+	/** Ein Hut: trägt man ihn, wird er geteilt und von vorne gezeigt. */
 	private static void testHats(ClientGameTestContext context, ModuleManager modules) {
 		Module hats = modules.get(HatsModule.class);
-		set(hats, "hat", "santa");
+		set(hats, "hat", "beanie");
 		context.runOnClient(c -> {
 			modules.setEnabled(hats, true);
 			c.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
@@ -573,14 +575,14 @@ public final class SalamiModulesGameTest implements FabricClientGameTest {
 		context.waitTicks(5);
 		check(context.computeOnClient(c -> {
 			dev.salamiclient.cosmetics.Hat worn = HatsModule.hatOf(c.player.getId());
-			return worn != null && worn.id().equals("santa");
-		}), "Hats: own player does not wear the santa hat");
-		check("santa".equals(HatsModule.sharedHat()), "Hats: santa hat is not shared");
-		context.takeScreenshot("salami-10d-santa-hat");
+			return worn != null && worn.id().equals("beanie");
+		}), "Hats: own player does not wear the beanie");
+		check("beanie".equals(HatsModule.sharedHat()), "Hats: beanie is not shared");
+		context.takeScreenshot("salami-10d-hat");
 		context.runOnClient(c -> c.options.setCameraType(CameraType.FIRST_PERSON));
-		// Einstellungen aus älteren Versionen (Auswahl als SANTA/NONE gespeichert) gelten weiter
-		set(hats, "hat", "SANTA");
-		check("santa".equals(HatsModule.sharedHat()), "Hats: old setting SANTA is not understood");
+		// Einstellungen aus älteren Versionen (Auswahl groß geschrieben, keine als NONE) gelten weiter
+		set(hats, "hat", "BEANIE");
+		check("beanie".equals(HatsModule.sharedHat()), "Hats: old upper-case setting is not understood");
 		set(hats, "hat", "NONE");
 		check(HatsModule.sharedHat() == null, "Hats: old setting NONE is not understood");
 		set(hats, "hat", "");

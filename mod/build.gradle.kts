@@ -184,11 +184,11 @@ tasks.processResources {
 		expand(props)
 	}
 
-	// Emote-, Hut-, Buddy- und Gürtel-Katalog: dieselben Dateien, die der Cape-Server ausliefert (dort kommt
+	// Emote-, Hut-, Buddy-, Gürtel- und Flügel-Katalog: dieselben Dateien, die der Cape-Server ausliefert (dort kommt
 	// Neues ohne Update dazu), als Notfall-Kopie in die Jar – für Starts ohne Launcher oder wenn der Server
 	// nicht erreichbar ist
 	from(rootProject.layout.projectDirectory.files("../server/capes/emotes.json", "../server/capes/hats.json", "../server/capes/buddies.json",
-		"../server/capes/belts.json")) {
+		"../server/capes/belts.json", "../server/capes/wings.json")) {
 		into("assets/salami")
 	}
 

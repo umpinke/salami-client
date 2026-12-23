@@ -11,26 +11,27 @@
  *   POST /v1/auth/challenge                         → {"serverId":"salami-<32 Hex>"}
  *        Das Präfix „salami-“ hat kein echter Minecraft-Server-Hash: die Clients melden nur solche
  *        serverIds bei Mojang an, ein übernommener Server kann sie also keine fremde Anmeldung unterschreiben lassen.
- *   PUT  /v1/capes/me  {"name","serverId","cape","hat"?,"belt"?,"shield"?,"minime"?,"buddy"?} → {"status":"approved"|"pending"|"rejected", …}
+ *   PUT  /v1/capes/me  {"name","serverId","cape","hat"?,"belt"?,"wings"?,"shield"?,"minime"?,"buddy"?} → {"status":"approved"|"pending"|"rejected", …}
  *        (wie POST /v1/capes/submit) name und serverId zusätzlich als Kopfzeilen X-Salami-Name und
  *        X-Salami-Server-Id: dann prüft der Server die Anmeldung, bevor er das (große) Bild liest.
  *        cape: {"builtin":"salami"} | {"png":"<base64>"} | null (kein Cape)
- *        hat: "santa", "crown" … (Cosmetics → Hüte, ein Hut aus dem Katalog hats.json) oder fehlt/null;
+ *        hat: "beanie", "snapback" … (Cosmetics → Hüte, ein Hut aus dem Katalog hats.json) oder fehlt/null;
  *        unbekannte Hüte werden ignoriert
  *        belt: "<id>" (Cosmetics → Gürtel, ein Gürtel aus dem Katalog belts.json), genau wie hat
+ *        wings: "<id>" (Cosmetics → Flügel, Flügel aus dem Katalog wings.json), genau wie hat
  *        shield: "<id>" (Cosmetics → Schilde, ein Schild aus dem Katalog shields.json), genau wie hat; exklusive
  *        Schilde ("owners") nur für ihre Besitzer
  *        minime: {"name":"<Minecraft-Name>","place":"hand"|"shoulder"|"head"|"follow"}
  *        (Cosmetics → Mini Me) oder fehlt/null; Ungültiges wird ebenso ignoriert
- *        buddy: {"id":"tree_buddy","place":"hand"|"shoulder"|"head"|"follow"} (Cosmetics → Buddys, ein Buddy
+ *        buddy: {"id":"drone_buddy","place":"hand"|"shoulder"|"head"|"follow"} (Cosmetics → Buddys, ein Buddy
  *        aus dem Katalog buddies.json) oder fehlt/null; Unbekanntes wird ebenso ignoriert
  *        Anmeldung wie beim Betreten eines Minecraft-Servers: das Spiel meldet die
  *        serverId bei Mojang an (joinServer), dieser Server fragt Mojang (hasJoined).
  *        Das Zugangstoken des Spielers bekommt der Cape-Server nie zu sehen.
  *   POST /v1/capes/lookup {"uuids":[…]}             → {"capes":{"<uuid>":{"builtin":"salami"}|{"id":"<capeId>"}}}
  *        nur sichtbare Capes: mitgelieferte und freigegebene; trägt der Spieler einen Hut,
- *        steht zusätzlich "hat":"santa" darin (auch ohne Cape: {"hat":"santa"}), ebenso sein Gürtel als "belt":"<id>",
- *        sein Schild als "shield":"<id>",
+ *        steht zusätzlich "hat":"beanie" darin (auch ohne Cape: {"hat":"beanie"}), ebenso sein Gürtel als "belt":"<id>",
+ *        seine Flügel als "wings":"<id>", sein Schild als "shield":"<id>",
  *        sein Mini Me als "minime":{"name","place"} und sein Buddy als "buddy":{"id","place"}
  *   GET  /v1/capes/img/<capeId>.png                 → freigegebenes Cape-Bild
  *   GET  /v1/capes/gallery[?uuid=<uuid>]            → {"capes":[{"id","approvedAt","wearers","official"?,"names"?}]}
@@ -56,14 +57,17 @@
  *        alle Buddys als Daten (buddies.json, Format in buddies.mjs).
  *   GET  /v1/belts/catalog                          → {"version":"…","belts":[…]}
  *        alle Gürtel als Daten (belts.json, Format in belts.mjs).
+ *   GET  /v1/wings/catalog                          → {"version":"…","wings":[…]}
+ *        alle Flügel als Daten (wings.json, Format in wings.mjs).
  *   GET  /v1/shields/catalog[?uuid=<uuid>]          → {"version":"…","shields":[…]}
  *        alle Schilde (shields.json, Format in shields.mjs) mit dem Stand ihrer Bilder ("v"). Exklusive stehen für
  *        alle drin, damit Mitspieler sie am Besitzer sehen; wer sie nicht tragen darf, bekommt "exclusive":true.
  *   GET  /v1/shields/img/<id>.png, /v1/shields/anim/<id>.png → Bild und Animations-Streifen
  *   GET  /v1/bundles/catalog                        → {"version":"…","bundles":[…]}
  *        Sets, die es eine Zeit lang zu verdienen gibt (bundles.json, Format in bundles.mjs), mit Zeitpunkten
- *        und der Belohnung je Teil. Hüte, Gürtel, Buddys und Emotes mit "reward" im Katalog trägt nur, wer sie hat:
- *        PUT /v1/capes/me lässt nicht verdiente Hüte, Gürtel und Buddys still weg.
+ *        und der Belohnung je Teil; "always":true heißt ohne Ende. Hüte, Gürtel, Flügel, Buddys und Emotes mit
+ *        "reward" im Katalog trägt nur, wer sie hat: PUT /v1/capes/me lässt nicht verdiente Hüte, Gürtel, Flügel
+ *        und Buddys still weg.
  *   GET  /v1/capes/events                           → Server-Sent Events, eine Zeile pro Änderung:
  *        data: {"uuid":"…","cape":{"builtin":"salami"}|{"id":"…"}|null}
  *        (Cape gewechselt oder von einem Admin freigegeben/gesperrt) – so sehen alle
@@ -76,9 +80,9 @@
  *        spielt ein Emote aus dem Katalog für alle Mitspieler ab; nichts davon wird gespeichert.
  *   GET  /v1/emotes/catalog                          → {"version":"…","emotes":[…]}
  *        alle Emotes als Daten (emotes.json, Format in emotes.mjs). Das Spiel lädt sie beim Start.
- *        Ändert sich einer der sieben Kataloge (Emotes, Hüte, Buddys, Gürtel, Schilde, Bundles, offizielle Capes), lädt der Server ihn
- *        von selbst neu und meldet es auf /v1/capes/events als
- *        data: {"catalog":"<version>","kind":"emotes"|"hats"|"buddies"|"belts"|"shields"|"bundles"|"capes"} – Neues braucht kein Update.
+ *        Ändert sich einer der acht Kataloge (Emotes, Hüte, Buddys, Gürtel, Flügel, Schilde, Bundles, offizielle Capes),
+ *        lädt der Server ihn von selbst neu und meldet es auf /v1/capes/events als
+ *        data: {"catalog":"<version>","kind":"emotes"|"hats"|"buddies"|"belts"|"wings"|"shields"|"bundles"|"capes"} – Neues braucht kein Update.
  * Launcher:
  *   POST /v1/capes/status {"ids":[…]}               → {"status":{"<capeId>":{"status":"pending"|…,"reason"?}}}
  *   POST /v1/capes/submit {"name","serverId","png"} → {"status":"approved"|"pending"|"rejected","id","reason"?}
@@ -155,6 +159,7 @@ import { ANIM_UNITS_H, ANIM_UNITS_W, parseOfficialCatalog } from "./official.mjs
 import { capeId, decodeCape, encodeRgba, PngError } from "./png.mjs";
 import { createShares } from "./shares.mjs";
 import { parseShieldCatalog } from "./shields.mjs";
+import { parseWingsCatalog } from "./wings.mjs";
 
 const env = (name, fallback) => {
   const raw = process.env[name];
@@ -204,6 +209,8 @@ const HATS_FILE = process.env.HATS_FILE || fileURLToPath(new URL("./hats.json", 
 const BUDDIES_FILE = process.env.BUDDIES_FILE || fileURLToPath(new URL("./buddies.json", import.meta.url));
 /** Gürtel-Katalog (Format: belts.mjs): welche Gürtel es gibt und wie sie aussehen. */
 const BELTS_FILE = process.env.BELTS_FILE || fileURLToPath(new URL("./belts.json", import.meta.url));
+/** Flügel-Katalog (Format: wings.mjs): welche Flügel es gibt und wie sie aussehen. */
+const WINGS_FILE = process.env.WINGS_FILE || fileURLToPath(new URL("./wings.json", import.meta.url));
 /** Schilde (Format: shields.mjs): die Liste, die Bilder liegen als <id>.png im Ordner daneben. */
 const SHIELDS_FILE = process.env.SHIELDS_FILE || fileURLToPath(new URL("./shields.json", import.meta.url));
 const SHIELDS_DIR = process.env.SHIELDS_DIR || join(dirname(SHIELDS_FILE), "shields");
@@ -430,10 +437,11 @@ function visibleCape(player, uuid) {
     // Exklusives Cape ohne Besitzer zu sein: unsichtbar, die Daten des Spielers bleiben aber stehen
     cape = { id: player.cape.id };
   }
-  // Hut, Gürtel, Schild, Mini Me und Buddy (Cosmetics) reisen im selben Objekt mit; ältere Clients lesen nur, was sie kennen
+  // Hut, Gürtel, Flügel, Schild, Mini Me und Buddy (Cosmetics) reisen im selben Objekt mit; ältere Clients lesen nur, was sie kennen
   const extras = {
     ...(player.hat ? { hat: player.hat } : {}),
     ...(player.belt ? { belt: player.belt } : {}),
+    ...(player.wings ? { wings: player.wings } : {}),
     ...(player.shield && mayCarry(uuid, player.shield) ? { shield: player.shield } : {}),
     ...(player.minime ? { minime: { name: player.minime.name, place: player.minime.place } } : {}),
     ...(player.buddy ? { buddy: { id: player.buddy.id, place: player.buddy.place } } : {}),
@@ -786,11 +794,12 @@ async function handleSetCape(req, res, ip) {
   const previous = db.players[uuid]?.cape?.id;
   const visibleBefore = JSON.stringify(visibleCape(db.players[uuid], uuid));
   const cape = body.cape ?? null;
-  // Hut, Gürtel, Schild, Mini Me und Buddy: Unbekanntes (neuere Clients) einfach ignorieren statt die Anfrage abzulehnen
+  // Hut, Gürtel, Flügel, Schild, Mini Me und Buddy: Unbekanntes (neuere Clients) einfach ignorieren statt die Anfrage abzulehnen
   // Ebenso, was der Spieler noch nicht verdient hat: ältere Clients kennen "reward" nicht und fragen trotzdem danach
   const earned = (catalog, id) => typeof id === "string" && catalog.ids.has(id) && hasReward(uuid, catalog.byId.get(id).reward);
   const hat = earned(hatCatalog, body.hat) ? body.hat : null;
   const belt = earned(beltCatalog, body.belt) ? body.belt : null;
+  const wings = earned(wingsCatalog, body.wings) ? body.wings : null;
   const shield = typeof body.shield === "string" && mayCarry(uuid, body.shield) ? body.shield : null;
   const minime = parseMiniMe(body.minime);
   const buddyWish = parseBuddyWish(body.buddy);
@@ -799,6 +808,7 @@ async function handleSetCape(req, res, ip) {
     ...player,
     ...(hat ? { hat } : {}),
     ...(belt ? { belt } : {}),
+    ...(wings ? { wings } : {}),
     ...(shield ? { shield } : {}),
     ...(minime ? { minime } : {}),
     ...(buddy ? { buddy } : {}),
@@ -807,7 +817,7 @@ async function handleSetCape(req, res, ip) {
   let result;
 
   if (cape === null) {
-    if (hat || belt || shield || minime || buddy) db.players[uuid] = withHat({ name, updatedAt: now });
+    if (hat || belt || wings || shield || minime || buddy) db.players[uuid] = withHat({ name, updatedAt: now });
     else delete db.players[uuid];
     result = { status: "none" };
   } else if (typeof cape.builtin === "string") {
@@ -1399,6 +1409,16 @@ const beltCatalog = fileCatalog({
   },
 });
 
+const wingsCatalog = fileCatalog({
+  kind: "wings",
+  label: "Flügel",
+  file: WINGS_FILE,
+  parse: (root) => {
+    const { wings, skipped } = parseWingsCatalog(root);
+    return { items: wings, skipped };
+  },
+});
+
 /** Stand aller Bilder in einem Ordner (offizielle Capes, Schilde) – ein neues oder ersetztes Bild lädt den Katalog neu. */
 function imagesStamp(dir) {
   try {
@@ -1574,9 +1594,9 @@ const bundleCatalog = fileCatalog({
   },
 });
 
-const BUNDLE_SOURCES = { hat: hatCatalog, belt: beltCatalog, buddy: buddyCatalog, emote: emoteCatalog };
+const BUNDLE_SOURCES = { hat: hatCatalog, belt: beltCatalog, wings: wingsCatalog, buddy: buddyCatalog, emote: emoteCatalog };
 
-const CATALOGS = [emoteCatalog, hatCatalog, buddyCatalog, beltCatalog, shieldCatalog, bundleCatalog, officialCatalog];
+const CATALOGS = [emoteCatalog, hatCatalog, buddyCatalog, beltCatalog, wingsCatalog, shieldCatalog, bundleCatalog, officialCatalog];
 
 // ------------------------------------------------------------------ Emotes
 
@@ -1777,6 +1797,11 @@ async function route(req, res) {
   if (req.method === "GET" && path === "/v1/belts/catalog") {
     if (rateLimited("lookup", ip, LOOKUP_RATE_PER_MINUTE)) throw new HttpError(429, "zu viele Anfragen");
     return send(res, 200, { version: beltCatalog.version, belts: beltCatalog.items });
+  }
+
+  if (req.method === "GET" && path === "/v1/wings/catalog") {
+    if (rateLimited("lookup", ip, LOOKUP_RATE_PER_MINUTE)) throw new HttpError(429, "zu viele Anfragen");
+    return send(res, 200, { version: wingsCatalog.version, wings: wingsCatalog.items });
   }
 
   if (req.method === "GET" && path === "/v1/shields/catalog") {

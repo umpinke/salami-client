@@ -1,0 +1,572 @@
+{
+ "kind": "hats",
+ "entry": {
+  "id": "bucket_hat",
+  "names": {
+   "en_us": "Bucket hat",
+   "de_de": "Fischerhut"
+  },
+  "textures": {
+   "krone": {
+    "palette": {
+     "l": "#9db08d",
+     "m": "#94a784",
+     "d": "#84976f",
+     "k": "#6b7d5e"
+    },
+    "rows": [
+     "d",
+     "l",
+     "m",
+     "m",
+     "m",
+     "m",
+     "m",
+     "m",
+     "d",
+     "k",
+     "k"
+    ],
+    "fit": true
+   },
+   "krone_seite": {
+    "palette": {
+     "l": "#9db08d",
+     "m": "#94a784",
+     "d": "#84976f",
+     "k": "#6b7d5e"
+    },
+    "rows": [
+     "ddddddddddddddddddddddddd",
+     "lllllllllllllllllllllllll",
+     "mmmmmmmmmmmmmmmmmmmmmmmmm",
+     "mmmmmmmmmmmmmmmmmmmmmmmmm",
+     "mmmmmmmmmkmmmmmkmmmmmmmmm",
+     "mmmmmmmmmmmmmmmmmmmmmmmmm",
+     "mmmmmmmmmmmmmmmmmmmmmmmmm",
+     "mmmmmmmmmmmmmmmmmmmmmmmmm",
+     "ddddddddddddddddddddddddd",
+     "kkkkkkkkkkkkkkkkkkkkkkkkk",
+     "kkkkkkkkkkkkkkkkkkkkkkkkk"
+    ],
+    "fit": true
+   },
+   "kante": {
+    "palette": {
+     "l": "#9db08d",
+     "m": "#94a784",
+     "d": "#84976f"
+    },
+    "rows": [
+     "l",
+     "m",
+     "d"
+    ],
+    "fit": true
+   },
+   "deckel": {
+    "palette": {
+     "l": "#9db08d",
+     "m": "#94a784",
+     "d": "#84976f"
+    },
+    "rows": [
+     "lllllllllllllllllllllllll",
+     "ldddddddddddddddddddddddl",
+     "ldmmmmmmmmmmmmmmmmmmmmmdl",
+     "ldmmmmmmmmmmmmmmmmmmmmmdl",
+     "ldmmmmmmmmmmmmmmmmmmmmmdl",
+     "ldmmmmmmmmmmmmmmmmmmmmmdl",
+     "ldmmmmmmmmmmmmmmmmmmmmmdl",
+     "ldmmmmmmmmmmmmmmmmmmmmmdl",
+     "ldmmmmmmmmmmmmmmmmmmmmmdl",
+     "ldmmmmmmmmmmmmmmmmmmmmmdl",
+     "ldmmmmmmmmmmmmmmmmmmmmmdl",
+     "ldmmmmmmmmmmmmmmmmmmmmmdl",
+     "ldmmmmmmmmmmmmmmmmmmmmmdl",
+     "ldmmmmmmmmmmmmmmmmmmmmmdl",
+     "ldmmmmmmmmmmmmmmmmmmmmmdl",
+     "ldmmmmmmmmmmmmmmmmmmmmmdl",
+     "ldmmmmmmmmmmmmmmmmmmmmmdl",
+     "ldmmmmmmmmmmmmmmmmmmmmmdl",
+     "ldmmmmmmmmmmmmmmmmmmmmmdl",
+     "ldmmmmmmmmmmmmmmmmmmmmmdl",
+     "ldmmmmmmmmmmmmmmmmmmmmmdl",
+     "ldmmmmmmmmmmmmmmmmmmmmmdl",
+     "ldmmmmmmmmmmmmmmmmmmmmmdl",
+     "ldddddddddddddddddddddddl",
+     "lllllllllllllllllllllllll"
+    ],
+    "fit": true
+   },
+   "krempe": {
+    "palette": {
+     "l": "#9db08d",
+     "m": "#94a784",
+     "d": "#84976f",
+     "k": "#6b7d5e"
+    },
+    "rows": [
+     "k",
+     "m",
+     "m",
+     "m",
+     "m",
+     "d",
+     "m",
+     "m",
+     "m",
+     "m",
+     "d",
+     "m",
+     "m",
+     "m",
+     "d",
+     "l"
+    ],
+    "fit": true
+   },
+   "futter": {
+    "palette": {
+     "c": "#e6dfca",
+     "e": "#d3cab1",
+     "f": "#bdb397"
+    },
+    "rows": [
+     "f",
+     "e",
+     "c",
+     "c",
+     "c",
+     "e",
+     "c",
+     "c",
+     "c",
+     "c",
+     "e",
+     "c",
+     "c",
+     "c",
+     "c",
+     "f"
+    ],
+    "fit": true
+   },
+   "ecke": {
+    "palette": {
+     "l": "#9db08d",
+     "m": "#94a784",
+     "d": "#84976f",
+     "k": "#6b7d5e"
+    },
+    "rows": [
+     ".......k.......",
+     ".......m.......",
+     "......mmm......",
+     "......mmm......",
+     ".....mmmmm.....",
+     ".....ddddd.....",
+     "....mmmmmmm....",
+     "....mmmmmmm....",
+     "...mmmmmmmmm...",
+     "...mmmmmmmmm...",
+     "..ddddddddddd..",
+     "..mmmmmmmmmmm..",
+     ".mmmmmmmmmmmmm.",
+     ".mmmmmmmmmmmmm.",
+     "ddddddddddddddd",
+     "lllllllllllllll"
+    ],
+    "fit": true
+   },
+   "ecke_futter": {
+    "palette": {
+     "c": "#e6dfca",
+     "e": "#d3cab1",
+     "f": "#bdb397"
+    },
+    "rows": [
+     "fffffffffffffff",
+     "eeeeeeeeeeeeeee",
+     ".ccccccccccccc.",
+     ".ccccccccccccc.",
+     "..ccccccccccc..",
+     "..eeeeeeeeeee..",
+     "...ccccccccc...",
+     "...ccccccccc...",
+     "....ccccccc....",
+     "....ccccccc....",
+     ".....eeeee.....",
+     ".....ccccc.....",
+     "......ccc......",
+     "......ccc......",
+     ".......c.......",
+     ".......f......."
+    ],
+    "fit": true
+   },
+   "saum": {
+    "palette": {
+     "h": "#a9ba99"
+    },
+    "rows": [
+     "h"
+    ],
+    "fit": true
+   },
+   "etikett": {
+    "palette": {
+     "c": "#e6dfca",
+     "f": "#bdb397"
+    },
+    "rows": [
+     "c",
+     "c",
+     "c",
+     "f"
+    ],
+    "fit": true
+   },
+   "leer": {
+    "palette": {
+     "m": "#94a784"
+    },
+    "rows": [
+     "."
+    ],
+    "fit": true
+   }
+  },
+  "parts": [
+   {
+    "color": "#e6dfca",
+    "texture": {
+     "front": "etikett"
+    },
+    "boxes": [
+     [
+      2.2,
+      -8.3,
+      -5.17,
+      1.3,
+      0.8,
+      0.27
+     ]
+    ]
+   },
+   {
+    "color": "#93a683",
+    "texture": {
+     "front": "kante",
+     "back": "kante",
+     "left": "kante",
+     "right": "kante"
+    },
+    "boxes": [
+     [
+      -4.62,
+      -10.15,
+      -4.1,
+      9.24,
+      0.75,
+      8.2
+     ]
+    ]
+   },
+   {
+    "color": "#93a683",
+    "texture": {
+     "front": "kante",
+     "back": "kante",
+     "left": "kante",
+     "right": "kante",
+     "top": "deckel"
+    },
+    "boxes": [
+     [
+      -4.1,
+      -10.2,
+      -4.62,
+      8.2,
+      0.8,
+      9.24
+     ]
+    ]
+   },
+   {
+    "color": "#93a683",
+    "texture": {
+     "front": "krone",
+     "back": "krone",
+     "left": "krone_seite",
+     "right": "krone_seite"
+    },
+    "boxes": [
+     [
+      -5.02,
+      -9.5,
+      -4.66,
+      10.04,
+      3.1,
+      9.32
+     ]
+    ]
+   },
+   {
+    "color": "#93a683",
+    "texture": {
+     "front": "krone",
+     "back": "krone",
+     "left": "krone",
+     "right": "krone"
+    },
+    "boxes": [
+     [
+      -4.66,
+      -9.55,
+      -5.02,
+      9.32,
+      3.15,
+      10.04
+     ]
+    ]
+   },
+   {
+    "at": [
+     0,
+     -7.15,
+     -4.72
+    ],
+    "rot": [
+     30.374,
+     0,
+     0
+    ],
+    "color": "#93a683",
+    "texture": {
+     "top": "krempe",
+     "bottom": "futter",
+     "front": "saum"
+    },
+    "boxes": [
+     [
+      -4.72,
+      0,
+      -3.164,
+      9.44,
+      0.3,
+      3.164
+     ]
+    ]
+   },
+   {
+    "at": [
+     4.72,
+     -7.15,
+     -4.72
+    ],
+    "rot": [
+     39.653,
+     -45,
+     0
+    ],
+    "color": "#93a683",
+    "texture": {
+     "top": "ecke",
+     "bottom": "ecke_futter",
+     "front": "saum",
+     "left": "leer",
+     "right": "leer",
+     "back": "leer"
+    },
+    "boxes": [
+     [
+      -1.93,
+      0,
+      -2.507,
+      3.861,
+      0.3,
+      2.507
+     ]
+    ]
+   },
+   {
+    "at": [
+     4.72,
+     -7.15,
+     0
+    ],
+    "rot": [
+     30.374,
+     -90,
+     0
+    ],
+    "color": "#93a683",
+    "texture": {
+     "top": "krempe",
+     "bottom": "futter",
+     "front": "saum"
+    },
+    "boxes": [
+     [
+      -4.72,
+      0,
+      -3.164,
+      9.44,
+      0.3,
+      3.164
+     ]
+    ]
+   },
+   {
+    "at": [
+     4.72,
+     -7.15,
+     4.72
+    ],
+    "rot": [
+     39.653,
+     -135,
+     0
+    ],
+    "color": "#93a683",
+    "texture": {
+     "top": "ecke",
+     "bottom": "ecke_futter",
+     "front": "saum",
+     "left": "leer",
+     "right": "leer",
+     "back": "leer"
+    },
+    "boxes": [
+     [
+      -1.93,
+      0,
+      -2.507,
+      3.861,
+      0.3,
+      2.507
+     ]
+    ]
+   },
+   {
+    "at": [
+     0,
+     -7.15,
+     4.72
+    ],
+    "rot": [
+     30.374,
+     180,
+     0
+    ],
+    "color": "#93a683",
+    "texture": {
+     "top": "krempe",
+     "bottom": "futter",
+     "front": "saum"
+    },
+    "boxes": [
+     [
+      -4.72,
+      0,
+      -3.164,
+      9.44,
+      0.3,
+      3.164
+     ]
+    ]
+   },
+   {
+    "at": [
+     -4.72,
+     -7.15,
+     4.72
+    ],
+    "rot": [
+     39.653,
+     135,
+     0
+    ],
+    "color": "#93a683",
+    "texture": {
+     "top": "ecke",
+     "bottom": "ecke_futter",
+     "front": "saum",
+     "left": "leer",
+     "right": "leer",
+     "back": "leer"
+    },
+    "boxes": [
+     [
+      -1.93,
+      0,
+      -2.507,
+      3.861,
+      0.3,
+      2.507
+     ]
+    ]
+   },
+   {
+    "at": [
+     -4.72,
+     -7.15,
+     0
+    ],
+    "rot": [
+     30.374,
+     90,
+     0
+    ],
+    "color": "#93a683",
+    "texture": {
+     "top": "krempe",
+     "bottom": "futter",
+     "front": "saum"
+    },
+    "boxes": [
+     [
+      -4.72,
+      0,
+      -3.164,
+      9.44,
+      0.3,
+      3.164
+     ]
+    ]
+   },
+   {
+    "at": [
+     -4.72,
+     -7.15,
+     -4.72
+    ],
+    "rot": [
+     39.653,
+     45,
+     0
+    ],
+    "color": "#93a683",
+    "texture": {
+     "top": "ecke",
+     "bottom": "ecke_futter",
+     "front": "saum",
+     "left": "leer",
+     "right": "leer",
+     "back": "leer"
+    },
+    "boxes": [
+     [
+      -1.93,
+      0,
+      -2.507,
+      3.861,
+      0.3,
+      2.507
+     ]
+    ]
+   }
+  ]
+ }
+}

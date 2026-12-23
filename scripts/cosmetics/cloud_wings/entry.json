@@ -1,0 +1,1168 @@
+{
+ "kind": "wings",
+ "entry": {
+  "id": "cloud_wings",
+  "names": {
+   "en_us": "Cloud Wings",
+   "de_de": "Wolkenflügel"
+  },
+  "textures": {
+   "schwung": {
+    "palette": {
+     "w": "#ffffff",
+     "l": "#f3f7fc",
+     "k": "#dde7f3",
+     "b": "#dcecfd",
+     "B": "#bcdcfa"
+    },
+    "rows": [
+     "klllw",
+     "klllw",
+     "klllw",
+     "klllw",
+     "klllw",
+     "klllw",
+     "klllw",
+     "klllw",
+     "klllw",
+     "klllw",
+     "bbbbb",
+     "bbbbb",
+     "BBBBB",
+     ".BBB."
+    ],
+    "fit": true
+   },
+   "schwung_m": {
+    "palette": {
+     "w": "#ffffff",
+     "l": "#f3f7fc",
+     "k": "#dde7f3",
+     "b": "#dcecfd",
+     "B": "#bcdcfa"
+    },
+    "rows": [
+     "wlllk",
+     "wlllk",
+     "wlllk",
+     "wlllk",
+     "wlllk",
+     "wlllk",
+     "wlllk",
+     "wlllk",
+     "wlllk",
+     "wlllk",
+     "bbbbb",
+     "bbbbb",
+     "BBBBB",
+     ".BBB."
+    ],
+    "fit": true
+   },
+   "schwung_v": {
+    "palette": {
+     "w": "#ffffff",
+     "b": "#dcecfd",
+     "B": "#bcdcfa"
+    },
+    "rows": [
+     "w",
+     "w",
+     "w",
+     "w",
+     "w",
+     "w",
+     "w",
+     "w",
+     "w",
+     "w",
+     "b",
+     "b",
+     "B",
+     "."
+    ],
+    "fit": true
+   },
+   "schwung_h": {
+    "palette": {
+     "k": "#dde7f3",
+     "b": "#dcecfd",
+     "B": "#bcdcfa"
+    },
+    "rows": [
+     "k",
+     "k",
+     "k",
+     "k",
+     "k",
+     "k",
+     "k",
+     "k",
+     "k",
+     "k",
+     "b",
+     "b",
+     "B",
+     "."
+    ],
+    "fit": true
+   },
+   "offen": {
+    "palette": {
+     "w": "#ffffff"
+    },
+    "rows": [
+     "."
+    ],
+    "fit": true
+   },
+   "deck": {
+    "palette": {
+     "w": "#ffffff",
+     "l": "#f3f7fc",
+     "k": "#dde7f3",
+     "s": "#cbd9ea"
+    },
+    "rows": [
+     "klllw",
+     "klllw",
+     "klllw",
+     "klllw",
+     "klllw",
+     "klllw",
+     "klllw",
+     "kkkkk",
+     ".sss."
+    ],
+    "fit": true
+   },
+   "deck_m": {
+    "palette": {
+     "w": "#ffffff",
+     "l": "#f3f7fc",
+     "k": "#dde7f3",
+     "s": "#cbd9ea"
+    },
+    "rows": [
+     "wlllk",
+     "wlllk",
+     "wlllk",
+     "wlllk",
+     "wlllk",
+     "wlllk",
+     "wlllk",
+     "kkkkk",
+     ".sss."
+    ],
+    "fit": true
+   },
+   "deck_v": {
+    "palette": {
+     "w": "#ffffff",
+     "k": "#dde7f3"
+    },
+    "rows": [
+     "w",
+     "w",
+     "w",
+     "w",
+     "w",
+     "w",
+     "w",
+     "k",
+     "."
+    ],
+    "fit": true
+   },
+   "deck_h": {
+    "palette": {
+     "k": "#dde7f3"
+    },
+    "rows": [
+     "k",
+     "k",
+     "k",
+     "k",
+     "k",
+     "k",
+     "k",
+     "k",
+     "."
+    ],
+    "fit": true
+   },
+   "arm": {
+    "palette": {
+     "w": "#ffffff",
+     "l": "#f3f7fc",
+     "k": "#dde7f3"
+    },
+    "rows": [
+     "wwwwwwwwwwwwwwww",
+     "llllllllllllllll",
+     "llllllllllllllll",
+     "llllllllllllllll",
+     "llllllllllllllll",
+     ".kk..kk..kk..kk."
+    ],
+    "fit": true
+   },
+   "arm_v": {
+    "palette": {
+     "w": "#ffffff",
+     "l": "#f3f7fc"
+    },
+    "rows": [
+     "w",
+     "l",
+     "l",
+     "l",
+     "l",
+     "."
+    ],
+    "fit": true
+   },
+   "arm_h": {
+    "palette": {
+     "w": "#ffffff",
+     "l": "#f3f7fc"
+    },
+    "rows": [
+     "w",
+     "l",
+     "l",
+     "l",
+     "l",
+     "."
+    ],
+    "fit": true
+   },
+   "hand": {
+    "palette": {
+     "w": "#ffffff",
+     "l": "#f3f7fc",
+     "k": "#dde7f3"
+    },
+    "rows": [
+     "wwwwwwww",
+     "llllllll",
+     "llllllll",
+     "llllllll",
+     "llllllll",
+     ".kk..kk."
+    ],
+    "fit": true
+   },
+   "hand_v": {
+    "palette": {
+     "w": "#ffffff",
+     "l": "#f3f7fc"
+    },
+    "rows": [
+     "w",
+     "l",
+     "l",
+     "l",
+     "l",
+     "."
+    ],
+    "fit": true
+   },
+   "hand_h": {
+    "palette": {
+     "w": "#ffffff",
+     "l": "#f3f7fc"
+    },
+    "rows": [
+     "w",
+     "l",
+     "l",
+     "l",
+     "l",
+     "."
+    ],
+    "fit": true
+   }
+  },
+  "parts": [
+   {
+    "swing": [
+     0,
+     9,
+     4
+    ],
+    "at": [
+     1.5,
+     3.9,
+     3.45
+    ],
+    "rot": [
+     0,
+     -27,
+     0
+    ],
+    "parts": [
+     {
+      "at": [
+       -0.6,
+       0.5,
+       0
+      ],
+      "rot": [
+       0,
+       0,
+       -34
+      ],
+      "color": "#fbfcfe",
+      "texture": {
+       "front": "arm",
+       "back": "arm",
+       "left": "arm_v",
+       "right": "arm_h",
+       "bottom": "offen"
+      },
+      "boxes": [
+       [
+        -0.4,
+        -0.9,
+        -0.55,
+        10.3,
+        3.1,
+        1.1
+       ]
+      ]
+     },
+     {
+      "at": [
+       7.3,
+       -4.95,
+       0
+      ],
+      "rot": [
+       0,
+       0,
+       15
+      ],
+      "color": "#fbfcfe",
+      "texture": {
+       "front": "hand",
+       "back": "hand",
+       "left": "hand_v",
+       "right": "hand_h",
+       "bottom": "offen"
+      },
+      "boxes": [
+       [
+        -0.2,
+        -0.9,
+        -0.45,
+        5.6,
+        2.8,
+        0.9
+       ]
+      ]
+     },
+     {
+      "at": [
+       10.4,
+       -3.5,
+       0
+      ],
+      "rot": [
+       0,
+       -5,
+       -75
+      ],
+      "color": "#eef3f9",
+      "texture": {
+       "front": "schwung",
+       "back": "schwung_m",
+       "left": "schwung_v",
+       "right": "schwung_h",
+       "bottom": "offen"
+      },
+      "boxes": [
+       [
+        -1.5,
+        0,
+        -0.1,
+        3,
+        10,
+        0.2
+       ]
+      ]
+     },
+     {
+      "at": [
+       10,
+       -3.6,
+       0.13
+      ],
+      "rot": [
+       0,
+       -5,
+       -63
+      ],
+      "color": "#eef3f9",
+      "texture": {
+       "front": "schwung",
+       "back": "schwung_m",
+       "left": "schwung_v",
+       "right": "schwung_h",
+       "bottom": "offen"
+      },
+      "boxes": [
+       [
+        -1.5,
+        0,
+        -0.1,
+        3,
+        11.6,
+        0.2
+       ]
+      ]
+     },
+     {
+      "at": [
+       9.2,
+       -4.2,
+       0
+      ],
+      "rot": [
+       0,
+       -5,
+       -51.5
+      ],
+      "color": "#eef3f9",
+      "texture": {
+       "front": "schwung",
+       "back": "schwung_m",
+       "left": "schwung_v",
+       "right": "schwung_h",
+       "bottom": "offen"
+      },
+      "boxes": [
+       [
+        -1.5,
+        0,
+        -0.1,
+        3,
+        12.2,
+        0.2
+       ]
+      ]
+     },
+     {
+      "at": [
+       7.9,
+       -4.6,
+       0.13
+      ],
+      "rot": [
+       0,
+       -5,
+       -40.5
+      ],
+      "color": "#eef3f9",
+      "texture": {
+       "front": "schwung",
+       "back": "schwung_m",
+       "left": "schwung_v",
+       "right": "schwung_h",
+       "bottom": "offen"
+      },
+      "boxes": [
+       [
+        -1.5,
+        0,
+        -0.1,
+        3,
+        12.8,
+        0.2
+       ]
+      ]
+     },
+     {
+      "at": [
+       6,
+       -4,
+       0
+      ],
+      "rot": [
+       0,
+       -5,
+       -30
+      ],
+      "color": "#eef3f9",
+      "texture": {
+       "front": "schwung",
+       "back": "schwung_m",
+       "left": "schwung_v",
+       "right": "schwung_h",
+       "bottom": "offen"
+      },
+      "boxes": [
+       [
+        -1.5,
+        0,
+        -0.1,
+        3,
+        12.6,
+        0.2
+       ]
+      ]
+     },
+     {
+      "at": [
+       4,
+       -2.6,
+       0.13
+      ],
+      "rot": [
+       0,
+       -5,
+       -20
+      ],
+      "color": "#eef3f9",
+      "texture": {
+       "front": "schwung",
+       "back": "schwung_m",
+       "left": "schwung_v",
+       "right": "schwung_h",
+       "bottom": "offen"
+      },
+      "boxes": [
+       [
+        -1.5,
+        0,
+        -0.1,
+        3,
+        11.8,
+        0.2
+       ]
+      ]
+     },
+     {
+      "at": [
+       2.1,
+       -1.2,
+       0
+      ],
+      "rot": [
+       0,
+       -5,
+       -10
+      ],
+      "color": "#eef3f9",
+      "texture": {
+       "front": "schwung",
+       "back": "schwung_m",
+       "left": "schwung_v",
+       "right": "schwung_h",
+       "bottom": "offen"
+      },
+      "boxes": [
+       [
+        -1.5,
+        0,
+        -0.1,
+        3,
+        10.6,
+        0.2
+       ]
+      ]
+     },
+     {
+      "at": [
+       9.8,
+       -3.3,
+       0
+      ],
+      "rot": [
+       0,
+       -3,
+       -72
+      ],
+      "color": "#f3f6fb",
+      "texture": {
+       "front": "deck",
+       "back": "deck_m",
+       "left": "deck_v",
+       "right": "deck_h",
+       "bottom": "offen"
+      },
+      "boxes": [
+       [
+        -1.6,
+        0,
+        -0.3,
+        3.2,
+        6.2,
+        0.6
+       ]
+      ]
+     },
+     {
+      "at": [
+       9,
+       -4.2,
+       0.14
+      ],
+      "rot": [
+       0,
+       -3,
+       -51
+      ],
+      "color": "#f3f6fb",
+      "texture": {
+       "front": "deck",
+       "back": "deck_m",
+       "left": "deck_v",
+       "right": "deck_h",
+       "bottom": "offen"
+      },
+      "boxes": [
+       [
+        -1.6,
+        0,
+        -0.3,
+        3.2,
+        7,
+        0.6
+       ]
+      ]
+     },
+     {
+      "at": [
+       6.9,
+       -4.4,
+       0
+      ],
+      "rot": [
+       0,
+       -3,
+       -35
+      ],
+      "color": "#f3f6fb",
+      "texture": {
+       "front": "deck",
+       "back": "deck_m",
+       "left": "deck_v",
+       "right": "deck_h",
+       "bottom": "offen"
+      },
+      "boxes": [
+       [
+        -1.6,
+        0,
+        -0.3,
+        3.2,
+        7.4,
+        0.6
+       ]
+      ]
+     },
+     {
+      "at": [
+       4.6,
+       -2.9,
+       0.14
+      ],
+      "rot": [
+       0,
+       -3,
+       -22
+      ],
+      "color": "#f3f6fb",
+      "texture": {
+       "front": "deck",
+       "back": "deck_m",
+       "left": "deck_v",
+       "right": "deck_h",
+       "bottom": "offen"
+      },
+      "boxes": [
+       [
+        -1.6,
+        0,
+        -0.3,
+        3.2,
+        7,
+        0.6
+       ]
+      ]
+     },
+     {
+      "at": [
+       2.2,
+       -1.4,
+       0
+      ],
+      "rot": [
+       0,
+       -3,
+       -11
+      ],
+      "color": "#f3f6fb",
+      "texture": {
+       "front": "deck",
+       "back": "deck_m",
+       "left": "deck_v",
+       "right": "deck_h",
+       "bottom": "offen"
+      },
+      "boxes": [
+       [
+        -1.6,
+        0,
+        -0.3,
+        3.2,
+        6.4,
+        0.6
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "swing": [
+     0,
+     -9,
+     -4
+    ],
+    "at": [
+     -1.5,
+     3.9,
+     3.45
+    ],
+    "rot": [
+     0,
+     27,
+     0
+    ],
+    "parts": [
+     {
+      "at": [
+       0.6,
+       0.5,
+       0
+      ],
+      "rot": [
+       0,
+       0,
+       34
+      ],
+      "color": "#fbfcfe",
+      "texture": {
+       "front": "arm",
+       "back": "arm",
+       "left": "arm_h",
+       "right": "arm_v",
+       "bottom": "offen"
+      },
+      "boxes": [
+       [
+        -9.9,
+        -0.9,
+        -0.55,
+        10.3,
+        3.1,
+        1.1
+       ]
+      ]
+     },
+     {
+      "at": [
+       -7.3,
+       -4.95,
+       0
+      ],
+      "rot": [
+       0,
+       0,
+       -15
+      ],
+      "color": "#fbfcfe",
+      "texture": {
+       "front": "hand",
+       "back": "hand",
+       "left": "hand_h",
+       "right": "hand_v",
+       "bottom": "offen"
+      },
+      "boxes": [
+       [
+        -5.4,
+        -0.9,
+        -0.45,
+        5.6,
+        2.8,
+        0.9
+       ]
+      ]
+     },
+     {
+      "at": [
+       -10.4,
+       -3.5,
+       0
+      ],
+      "rot": [
+       0,
+       5,
+       75
+      ],
+      "color": "#eef3f9",
+      "texture": {
+       "front": "schwung_m",
+       "back": "schwung",
+       "left": "schwung_h",
+       "right": "schwung_v",
+       "bottom": "offen"
+      },
+      "boxes": [
+       [
+        -1.5,
+        0,
+        -0.1,
+        3,
+        10,
+        0.2
+       ]
+      ]
+     },
+     {
+      "at": [
+       -10,
+       -3.6,
+       0.13
+      ],
+      "rot": [
+       0,
+       5,
+       63
+      ],
+      "color": "#eef3f9",
+      "texture": {
+       "front": "schwung_m",
+       "back": "schwung",
+       "left": "schwung_h",
+       "right": "schwung_v",
+       "bottom": "offen"
+      },
+      "boxes": [
+       [
+        -1.5,
+        0,
+        -0.1,
+        3,
+        11.6,
+        0.2
+       ]
+      ]
+     },
+     {
+      "at": [
+       -9.2,
+       -4.2,
+       0
+      ],
+      "rot": [
+       0,
+       5,
+       51.5
+      ],
+      "color": "#eef3f9",
+      "texture": {
+       "front": "schwung_m",
+       "back": "schwung",
+       "left": "schwung_h",
+       "right": "schwung_v",
+       "bottom": "offen"
+      },
+      "boxes": [
+       [
+        -1.5,
+        0,
+        -0.1,
+        3,
+        12.2,
+        0.2
+       ]
+      ]
+     },
+     {
+      "at": [
+       -7.9,
+       -4.6,
+       0.13
+      ],
+      "rot": [
+       0,
+       5,
+       40.5
+      ],
+      "color": "#eef3f9",
+      "texture": {
+       "front": "schwung_m",
+       "back": "schwung",
+       "left": "schwung_h",
+       "right": "schwung_v",
+       "bottom": "offen"
+      },
+      "boxes": [
+       [
+        -1.5,
+        0,
+        -0.1,
+        3,
+        12.8,
+        0.2
+       ]
+      ]
+     },
+     {
+      "at": [
+       -6,
+       -4,
+       0
+      ],
+      "rot": [
+       0,
+       5,
+       30
+      ],
+      "color": "#eef3f9",
+      "texture": {
+       "front": "schwung_m",
+       "back": "schwung",
+       "left": "schwung_h",
+       "right": "schwung_v",
+       "bottom": "offen"
+      },
+      "boxes": [
+       [
+        -1.5,
+        0,
+        -0.1,
+        3,
+        12.6,
+        0.2
+       ]
+      ]
+     },
+     {
+      "at": [
+       -4,
+       -2.6,
+       0.13
+      ],
+      "rot": [
+       0,
+       5,
+       20
+      ],
+      "color": "#eef3f9",
+      "texture": {
+       "front": "schwung_m",
+       "back": "schwung",
+       "left": "schwung_h",
+       "right": "schwung_v",
+       "bottom": "offen"
+      },
+      "boxes": [
+       [
+        -1.5,
+        0,
+        -0.1,
+        3,
+        11.8,
+        0.2
+       ]
+      ]
+     },
+     {
+      "at": [
+       -2.1,
+       -1.2,
+       0
+      ],
+      "rot": [
+       0,
+       5,
+       10
+      ],
+      "color": "#eef3f9",
+      "texture": {
+       "front": "schwung_m",
+       "back": "schwung",
+       "left": "schwung_h",
+       "right": "schwung_v",
+       "bottom": "offen"
+      },
+      "boxes": [
+       [
+        -1.5,
+        0,
+        -0.1,
+        3,
+        10.6,
+        0.2
+       ]
+      ]
+     },
+     {
+      "at": [
+       -9.8,
+       -3.3,
+       0
+      ],
+      "rot": [
+       0,
+       3,
+       72
+      ],
+      "color": "#f3f6fb",
+      "texture": {
+       "front": "deck_m",
+       "back": "deck",
+       "left": "deck_h",
+       "right": "deck_v",
+       "bottom": "offen"
+      },
+      "boxes": [
+       [
+        -1.6,
+        0,
+        -0.3,
+        3.2,
+        6.2,
+        0.6
+       ]
+      ]
+     },
+     {
+      "at": [
+       -9,
+       -4.2,
+       0.14
+      ],
+      "rot": [
+       0,
+       3,
+       51
+      ],
+      "color": "#f3f6fb",
+      "texture": {
+       "front": "deck_m",
+       "back": "deck",
+       "left": "deck_h",
+       "right": "deck_v",
+       "bottom": "offen"
+      },
+      "boxes": [
+       [
+        -1.6,
+        0,
+        -0.3,
+        3.2,
+        7,
+        0.6
+       ]
+      ]
+     },
+     {
+      "at": [
+       -6.9,
+       -4.4,
+       0
+      ],
+      "rot": [
+       0,
+       3,
+       35
+      ],
+      "color": "#f3f6fb",
+      "texture": {
+       "front": "deck_m",
+       "back": "deck",
+       "left": "deck_h",
+       "right": "deck_v",
+       "bottom": "offen"
+      },
+      "boxes": [
+       [
+        -1.6,
+        0,
+        -0.3,
+        3.2,
+        7.4,
+        0.6
+       ]
+      ]
+     },
+     {
+      "at": [
+       -4.6,
+       -2.9,
+       0.14
+      ],
+      "rot": [
+       0,
+       3,
+       22
+      ],
+      "color": "#f3f6fb",
+      "texture": {
+       "front": "deck_m",
+       "back": "deck",
+       "left": "deck_h",
+       "right": "deck_v",
+       "bottom": "offen"
+      },
+      "boxes": [
+       [
+        -1.6,
+        0,
+        -0.3,
+        3.2,
+        7,
+        0.6
+       ]
+      ]
+     },
+     {
+      "at": [
+       -2.2,
+       -1.4,
+       0
+      ],
+      "rot": [
+       0,
+       3,
+       11
+      ],
+      "color": "#f3f6fb",
+      "texture": {
+       "front": "deck_m",
+       "back": "deck",
+       "left": "deck_h",
+       "right": "deck_v",
+       "bottom": "offen"
+      },
+      "boxes": [
+       [
+        -1.6,
+        0,
+        -0.3,
+        3.2,
+        6.4,
+        0.6
+       ]
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}

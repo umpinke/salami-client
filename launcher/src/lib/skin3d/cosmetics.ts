@@ -1,5 +1,5 @@
 /**
- * Cosmetics an der 3D-Figur (skinview3d): Hüte, Gürtel und Buddys aus ihren Katalogen, Emotes als Haltung –
+ * Cosmetics an der 3D-Figur (skinview3d): Hüte, Gürtel, Flügel und Buddys aus ihren Katalogen, Emotes als Haltung –
  * samt dem, was sie mitbringen (Requisiten, Verwandlung) – und das Mini Me. Alles so wie im Spiel
  * (`HatLayer`, `BuddyLayer`, `BuddyFollowers`, `EmotePoses`, `EmotePropLayer`, `EmoteEffects`,
  * `MiniMeLayer` in salami-core), damit der Shop zeigt, was man dort bekommt.
@@ -30,6 +30,7 @@ import {
   type CatalogBuddy,
   type CatalogEmote,
   type CatalogHat,
+  type CatalogWings,
   type EmoteLimb,
   type EmotePart,
   type EmoteTrack,
@@ -39,7 +40,7 @@ import {
 import { boxQuads } from "./box-quads";
 
 const radians = (degrees: number) => (degrees * Math.PI) / 180;
-/** Hüte, Gürtel, Buddys und Mini Me bewegen sich im Takt des Spiels (20 Ticks pro Sekunde). */
+/** Hüte, Gürtel, Flügel, Buddys und Mini Me bewegen sich im Takt des Spiels (20 Ticks pro Sekunde). */
 const TICKS_PER_SECOND = 20;
 
 // ------------------------------------------------------------------ Würfel
@@ -177,25 +178,37 @@ export function attachHat(player: PlayerObject, hat: CatalogHat, object: HatObje
   (hat.anchor === "shoulder" ? player.skin : player.skin.head).add(object.root);
 }
 
-// ------------------------------------------------------------------ Gürtel
+// ------------------------------------------------------------------ Gürtel und Flügel
 
-/** Anteil des Schwingens, den man auch im Stehen sieht; den Rest gibt es im Spiel nur beim Gehen. */
-const BELT_IDLE_SWING = 0.35;
+/** Takt des Schwingens im Stehen; den Rest der Bewegung gibt es im Spiel nur beim Gehen. */
+interface IdleSwing {
+  share: number;
+  /** Radiant je Tick. */
+  speed: number;
+}
+const BELT_SWING: IdleSwing = { share: 0.35, speed: 0.07 };
+const WINGS_SWING: IdleSwing = { share: 0.6, speed: 0.09 };
 
-export interface BeltObject {
+/** Etwas, das fest am Oberkörper sitzt: Gürtel oder Flügel. */
+export interface BodyObject {
   /** Schwingen zur Zeit `seconds`. */
   animate(seconds: number): void;
   dispose(): void;
 }
 
 /** Legt der Figur einen Gürtel an: fest am Oberkörper, der Nullpunkt liegt mitten im Hals. */
-export function attachBelt(player: PlayerObject, belt: CatalogBelt): BeltObject {
+export const attachBelt = (player: PlayerObject, belt: CatalogBelt): BodyObject => attachToBody(player, belt, BELT_SWING);
+
+/** Setzt der Figur Flügel an den Rücken – derselbe Nullpunkt wie beim Gürtel, eigener Takt. */
+export const attachWings = (player: PlayerObject, wings: CatalogWings): BodyObject => attachToBody(player, wings, WINGS_SWING);
+
+function attachToBody(player: PlayerObject, item: CatalogBelt | CatalogWings, idle: IdleSwing): BodyObject {
   const builder = new BoxBuilder();
   const root = minecraftSpace();
   const model = new Group();
-  model.scale.setScalar(belt.scale);
+  model.scale.setScalar(item.scale);
   const swinging: { pivot: Group; swing: Vec3 }[] = [];
-  for (const part of belt.parts) {
+  for (const part of item.parts) {
     if (!part.swing) {
       model.add(builder.build(part));
       continue;
@@ -214,7 +227,7 @@ export function attachBelt(player: PlayerObject, belt: CatalogBelt): BeltObject 
   player.skin.add(root);
 
   const animate = (seconds: number) => {
-    const wave = BELT_IDLE_SWING * Math.sin(seconds * TICKS_PER_SECOND * 0.07);
+    const wave = idle.share * Math.sin(seconds * TICKS_PER_SECOND * idle.speed);
     for (const { pivot, swing } of swinging) {
       pivot.rotation.set(radians(swing[0]) * wave, radians(swing[1]) * wave, radians(swing[2]) * wave, "ZYX");
     }
@@ -561,9 +574,10 @@ export interface CosmeticsView {
    * `body`: die ganze Figur. `head`: Kopf und Schultern, für Hüte. `top`: Kopf mit Platz darüber, für
    * das, was auf ihm steht. `wide`: mit Platz neben der Figur. `tall`: mit Platz über dem Kopf, für
    * Requisiten, die hoch über die Figur ragen (das Schild bei „Frohe Weihnachten“). `hip`: die Hüfte,
-   * für Gürtel. `set`: ganze Figur mit etwas Luft für hohe Hüte.
+   * für Gürtel. `back`: der Oberkörper mit Platz für Flügel. `set`: ganze Figur mit etwas Luft für hohe Hüte,
+   * `winged`: dasselbe mit Platz für Flügel an den Seiten; `wings`: Flügel von hinten, im Hochformat weiter weg.
    */
-  focus: "body" | "head" | "top" | "wide" | "tall" | "hip" | "set";
+  focus: "body" | "head" | "top" | "wide" | "tall" | "hip" | "back" | "set" | "winged" | "wings";
   /** Näher heran als üblich (Cape am Rücken). */
   close?: boolean;
   /** Drehung um die Hochachse (Radiant): positiv holt die rechte Seite der Figur nach vorn, negativ die linke. */
@@ -577,6 +591,7 @@ const TILT = 0.1;
 export function viewOf(shown: {
   hat?: CatalogHat | null;
   belt?: CatalogBelt | null;
+  wings?: CatalogWings | null;
   buddy?: BuddyPlace | null;
   emote?: CatalogEmote | null;
   miniMe?: MiniMePlace | null;
@@ -585,10 +600,13 @@ export function viewOf(shown: {
 }): CosmeticsView {
   // Cape und Elytra sieht man von hinten: die Figur dreht den Rücken schräg zur Kamera
   if (shown.back) return { focus: shown.back === "elytra" ? "wide" : "body", rotation: Math.PI - 0.5, close: shown.back === "cape" };
-  // ein ganzes Set: Kopf und Hüfte müssen zusammen ins Bild
+  // ein ganzes Set: Kopf und Hüfte müssen zusammen ins Bild, Flügel ragen seitlich hervor
+  if (shown.hat && shown.wings) return { focus: "winged", rotation: -0.3 };
   if (shown.hat && shown.belt) return { focus: "set", rotation: -0.45 };
   // Schulter-Hüte schweben links, das Mini Me sitzt rechts oder hängt an der linken Hand
   if (shown.hat) return { focus: "head", rotation: shown.hat.anchor === "shoulder" ? -0.5 : -0.35 };
+  // Flügel sitzen am Rücken: fast gerade von hinten, damit man beide sieht
+  if (shown.wings) return { focus: "wings", rotation: Math.PI - 0.35 };
   if (shown.belt) return beltView(shown.belt);
   // Buddys sind immer links: über der Schulter, unter der Hand oder schräg hinter der Figur
   if (shown.buddy === "shoulder") return { focus: "head", rotation: -0.5 };
@@ -659,7 +677,7 @@ function reachesHigh(emote: CatalogEmote): boolean {
 /** Stellt Abstand, Höhe und Drehung der Figur ein. */
 export function frameFigure(viewer: SkinViewer, view: CosmeticsView): void {
   // die Kamera schaut auf die Mitte der Figur – für den Kopf rückt die Figur nach unten
-  viewer.playerWrapper.position.y = view.focus === "head" ? -13.5 : view.focus === "top" ? -16 : view.focus === "tall" ? -7 : view.focus === "hip" ? 4 : view.focus === "set" ? -3 : 0;
+  viewer.playerWrapper.position.y = view.focus === "head" ? -13.5 : view.focus === "top" ? -16 : view.focus === "tall" ? -7 : view.focus === "hip" ? 4 : view.focus === "back" || view.focus === "wings" ? -3 : view.focus === "set" || view.focus === "winged" ? -3 : 0;
   viewer.playerWrapper.rotation.set(TILT, view.rotation, 0);
-  viewer.zoom = view.close ? 0.95 : view.focus === "head" ? 1.35 : view.focus === "top" || view.focus === "hip" ? 1.1 : view.focus === "wide" ? 0.72 : view.focus === "tall" ? 0.6 : view.focus === "set" ? 0.68 : 0.8;
+  viewer.zoom = view.close ? 0.95 : view.focus === "head" ? 1.35 : view.focus === "top" || view.focus === "hip" ? 1.1 : view.focus === "wide" || view.focus === "back" ? 0.72 : view.focus === "tall" ? 0.6 : view.focus === "set" ? 0.68 : view.focus === "winged" ? 0.47 : view.focus === "wings" ? 0.72 * Math.min(1, (viewer.width / viewer.height) * 0.95) : 0.8;
 }

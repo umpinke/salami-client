@@ -27,7 +27,6 @@ import java.nio.file.FileSystemException;
 import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
-import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -43,9 +42,9 @@ import java.util.function.Supplier;
  * Salami-Designs und {@code CUSTOM} = {@code config/salami/cape.png} (Cape-Layout 64x32
  * oder ein Vielfaches).
  *
- * <p>Die meisten mitgelieferten Capes sind gemalt und animiert ({@link AnimatedCapes}): Sie
- * liegen nicht als Bild in der Jar, sondern werden in der unter {@code quality} gewählten
- * Auflösung berechnet. {@code PEPPERONI} und {@code BOARD} sind die alten festen Bilder.
+ * <p>Die mitgelieferten Capes sind gemalt und animiert ({@link AnimatedCapes}): Sie liegen
+ * nicht als Bild in der Jar, sondern werden in der unter {@code resolution} gewählten Auflösung
+ * berechnet.
  *
  * <p>Andere Salami-Spieler sehen dein Cape über den Cape-Server ({@link SharedCapes}):
  * mitgelieferte sofort, eigene Bilder erst nach Freigabe durch einen Admin. Ein eigenes Bild
@@ -74,12 +73,12 @@ public final class CapesModule extends Module {
 	private static final int MAX_FILE_BYTES = 4 * 1024 * 1024;
 	private static final int MIN_WIDTH = 64;
 	private static final int MAX_WIDTH = 2048;
-	/** Capes, die als festes Bild in der Jar liegen ({@code textures/cape/<name>.png}). */
-	private static final java.util.Set<Cape> STATIC = java.util.EnumSet.of(Cape.PEPPERONI, Cape.BOARD);
 	private static CapesModule instance;
 
 	private final ModeSetting<Cape> cape = add(new ModeSetting<>("cape", Cape.LAUNCHER));
-	private final ModeSetting<Quality> quality = add(new ModeSetting<>("quality", Quality.QHD));
+	private final ModeSetting<Quality> quality = add(new ModeSetting<>("resolution", Quality.UHD));
+	/** Auflösung vor den 4K-Capes, damaliger Standard 2K: nur eine andere, also selbst gewählte, gilt weiter. */
+	private final ModeSetting<Quality> oldQuality = add(new ModeSetting<>("quality", Quality.QHD));
 	private final BoolSetting animated = add(new BoolSetting("animated", true));
 	private final BoolSetting elytra = add(new BoolSetting("elytra", true));
 	private final BoolSetting others = add(new BoolSetting("others", true));
@@ -92,7 +91,6 @@ public final class CapesModule extends Module {
 	private CapeShare customShare = CapeShare.NONE;
 	/** Was andere vom eigenen Cape sehen sollen – gesetzt von {@link #texture}. */
 	private CapeShare share = CapeShare.NONE;
-	private final Map<Cape, ClientAsset.Texture> builtIn = new EnumMap<>(Cape.class);
 	/** getSkin() läuft jedes Frame für jeden Spieler – Ergebnis je Spieler wiederverwenden. */
 	private final Map<UUID, SkinCache> skins = new HashMap<>();
 	/** Zuletzt übernommene Launcher-Auswahl (siehe {@link #texture}). */
@@ -103,7 +101,16 @@ public final class CapesModule extends Module {
 	public CapesModule() {
 		super("capes", Category.VISUAL, true);
 		instance = this;
+		oldQuality.hide();
 		cape.onChange(value -> customTried = false);
+	}
+
+	@Override
+	public void afterLoad() {
+		if (oldQuality.get() != oldQuality.defaultValue()) {
+			quality.set(oldQuality.get());
+			oldQuality.reset();
+		}
 	}
 
 	@Override
@@ -138,13 +145,13 @@ public final class CapesModule extends Module {
 		customTried = false;
 	}
 
-	/** Mitgeliefertes Cape für die Vorschau im Cosmetics-Menü (HD, Standbild); {@code null}, solange es gemalt wird. */
+	/** Mitgeliefertes Cape für die Vorschau im Cosmetics-Menü (HD); {@code null}, solange es gemalt wird. */
 	public static ClientAsset.@Nullable Texture preview(Cape selected) {
 		CapesModule module = instance;
 		if (module == null || selected == Cape.LAUNCHER || selected == Cape.CUSTOM || selected == Cape.NONE) {
 			return null;
 		}
-		return module.builtIn(selected, false);
+		return AnimatedCapes.texture(name(selected), AnimatedCapes.SCALE_HD, module.animated.isOn());
 	}
 
 	public static Path customCapeFile() {
@@ -239,7 +246,7 @@ public final class CapesModule extends Module {
 
 	/**
 	 * @param seen ob das Cape gerade zu sehen ist; sonst bleibt seine Animation stehen und es wird
-	 *             nichts auf die Grafikkarte geladen (bei QHD sind das 4 MB je Bild)
+	 *             nichts auf die Grafikkarte geladen (bei UHD sind das mehrere MB je Bild)
 	 */
 	private ClientAsset.Texture texture(boolean seen) {
 		ownSeen = seen;
@@ -285,42 +292,26 @@ public final class CapesModule extends Module {
 	 * ({@link Rewards}) gibt es erst nach dem Abholen – bis dahin das Salami-Cape.
 	 */
 	private ClientAsset.Texture own(Cape selected) {
-		String name = selected.name().toLowerCase(Locale.ROOT);
+		String name = name(selected);
 		if (selected != Cape.SALAMI && !Rewards.capeUnlocked(name)) {
 			return own(Cape.SALAMI);
 		}
 		if (!name.equals(share.builtin())) {
 			share = CapeShare.builtin(name);
 		}
-		return builtIn(selected, true);
+		return AnimatedCapes.texture(name, quality.get().scale, animated.isOn(), ownSeen);
 	}
 
-	/** Mitgeliefertes Cape eines anderen Spielers ({@code "salami"} …), unbekannte Namen → {@code null}. */
-	private ClientAsset.@Nullable Texture builtInNamed(String name) {
-		for (Cape cape : Cape.values()) {
-			if (cape != Cape.LAUNCHER && cape != Cape.CUSTOM && cape != Cape.NONE && cape.name().toLowerCase(Locale.ROOT).equals(name)) {
-				return builtIn(cape, false);
-			}
-		}
-		return null;
+	private static String name(Cape cape) {
+		return cape.name().toLowerCase(Locale.ROOT);
 	}
 
 	/**
-	 * Mitgeliefertes Cape: gemalt und animiert, sonst das feste Bild aus der Jar. Das eigene
-	 * Cape kommt in der gewählten Auflösung, die der anderen in HD – sie sind meist weit weg.
-	 * {@code null}, solange ein gemaltes Cape ohne festes Bild noch berechnet wird.
+	 * Mitgeliefertes Cape eines anderen Spielers ({@code "salami"} …), höchstens in 2K – die anderen sind
+	 * meist weit weg. {@code null} bei unbekannten Namen und solange es noch berechnet wird.
 	 */
-	private ClientAsset.@Nullable Texture builtIn(Cape selected, boolean own) {
-		String name = selected.name().toLowerCase(Locale.ROOT);
-		if (AnimatedCapes.has(name)) {
-			int scale = own ? quality.get().scale : Math.min(quality.get().scale, AnimatedCapes.SCALE_HD);
-			ClientAsset.Texture painted = AnimatedCapes.texture(name, scale, animated.isOn(), !own || ownSeen);
-			if (painted != null || !STATIC.contains(selected)) {
-				return painted;
-			}
-		}
-		return builtIn.computeIfAbsent(selected, c -> new ClientAsset.ResourceTexture(
-			Identifier.fromNamespaceAndPath(SalamiClient.MOD_ID, "cape/" + name)));
+	private ClientAsset.@Nullable Texture builtInNamed(String name) {
+		return AnimatedCapes.texture(name, AnimatedCapes.othersScale(quality.get().scale), animated.isOn());
 	}
 
 	/** {@code null}/leer = Spiel ohne Launcher gestartet → Salami-Cape. */

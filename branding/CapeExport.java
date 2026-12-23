@@ -15,20 +15,20 @@ import java.util.stream.IntStream;
  * {@code python branding/generate_capes.py}, das übersetzt und startet diese Datei.
  *
  * <pre>
- * CapeExport frames &lt;ordner&gt; &lt;scale&gt; &lt;spalten&gt; &lt;scale klein&gt; &lt;spalten klein&gt;
+ * CapeExport frames &lt;ordner&gt; &lt;scale&gt; &lt;spalten&gt; &lt;scale klein&gt; &lt;spalten klein&gt; [name]
  *     je Cape name.png (ein Frame, ganzes Layout), name.frames.png (alle Frames als Raster,
  *     nur der benutzte Ausschnitt), name.face.png (alle Frames, nur die Außenseite, klein)
  *     sowie capes.json mit Frame-Zahl und Tempo
  * CapeExport sheet  &lt;ordner&gt; &lt;scale&gt; [name]      Übersicht: Außenseite zu mehreren Zeitpunkten
- * CapeExport time   &lt;scale&gt;                       Rechenzeit je Cape messen
+ * CapeExport time   &lt;scale&gt; [name]                Rechenzeit je Cape messen
  * </pre>
  */
 public final class CapeExport {
 	public static void main(String[] args) throws IOException {
 		switch (args[0]) {
-			case "frames" -> frames(new File(args[1]), Integer.parseInt(args[2]), Integer.parseInt(args[3]), Integer.parseInt(args[4]), Integer.parseInt(args[5]));
+			case "frames" -> frames(new File(args[1]), Integer.parseInt(args[2]), Integer.parseInt(args[3]), Integer.parseInt(args[4]), Integer.parseInt(args[5]), args.length > 6 ? args[6] : null);
 			case "sheet" -> sheet(new File(args[1]), Integer.parseInt(args[2]), args.length > 3 ? args[3] : null);
-			case "time" -> time(Integer.parseInt(args[1]));
+			case "time" -> time(Integer.parseInt(args[1]), args.length > 2 ? args[2] : null);
 			default -> throw new IllegalArgumentException(args[0]);
 		}
 	}
@@ -53,16 +53,13 @@ public final class CapeExport {
 		}
 	}
 
-	/** Motive mit feinen Details bekommen eine schärfere Vorschau: Name → {scale, scale klein}. */
-	private static final java.util.Map<String, int[]> DETAILED = java.util.Map.of("winter", new int[] {18, 20});
-
-	private static void frames(File dir, int baseScale, int columns, int baseFaceScale, int faceColumns) throws IOException {
+	private static void frames(File dir, int scale, int columns, int faceScale, int faceColumns, String only) throws IOException {
 		dir.mkdirs();
 		StringBuilder json = new StringBuilder();
 		for (CapeDesign design : CapeDesigns.all()) {
-			int[] detailed = DETAILED.get(design.name);
-			int scale = detailed != null ? detailed[0] : baseScale;
-			int faceScale = detailed != null ? detailed[1] : baseFaceScale;
+			if (only != null && !only.equals(design.name)) {
+				continue;
+			}
 			int w = CapeRaster.width(scale);
 			int h = CapeRaster.height(scale);
 			BufferedImage atlas = new BufferedImage(w * columns, h * rows(design, columns), BufferedImage.TYPE_INT_ARGB);
@@ -88,12 +85,11 @@ public final class CapeExport {
 			ImageIO.write(faces, "png", new File(dir, design.name + ".face.png"));
 			json.append(json.isEmpty() ? "" : ",\n")
 				.append("    \"").append(design.name).append("\": {\"frames\": ").append(design.frames)
-				.append(", \"frameMs\": ").append(design.frameMs)
-				.append(detailed != null ? ", \"sheetScale\": " + scale + ", \"faceScale\": " + faceScale : "").append("}");
+				.append(", \"frameMs\": ").append(design.frameMs).append("}");
 			System.out.println(design.name);
 		}
-		String head = "{\n  \"sheet\": {\"scale\": " + baseScale + ", \"columns\": " + columns + "},\n"
-			+ "  \"face\": {\"scale\": " + baseFaceScale + ", \"columns\": " + faceColumns + "},\n  \"capes\": {\n";
+		String head = "{\n  \"sheet\": {\"scale\": " + scale + ", \"columns\": " + columns + "},\n"
+			+ "  \"face\": {\"scale\": " + faceScale + ", \"columns\": " + faceColumns + "},\n  \"capes\": {\n";
 		java.nio.file.Files.writeString(new File(dir, "capes.json").toPath(), head + json + "\n  }\n}\n");
 	}
 
@@ -126,14 +122,17 @@ public final class CapeExport {
 		}
 	}
 
-	private static void time(int scale) {
+	private static void time(int scale, String only) {
 		for (CapeDesign design : CapeDesigns.all()) {
+			if (only != null && !only.equals(design.name)) {
+				continue;
+			}
 			render(design, scale, 0);
 			long start = System.nanoTime();
 			for (int f = 0; f < design.frames; f++) {
 				render(design, scale, f);
 			}
-			System.out.printf("%-8s %2d Frames  %6.2f s%n", design.name, design.frames, (System.nanoTime() - start) / 1e9);
+			System.out.printf("%-9s %2d Frames  %6.2f s%n", design.name, design.frames, (System.nanoTime() - start) / 1e9);
 		}
 	}
 }

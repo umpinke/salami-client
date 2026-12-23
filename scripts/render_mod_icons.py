@@ -26,7 +26,7 @@ ICONS = {
     "resource_pack_display": "package", "jump_reset": "chevrons-up", "music": "music", "auto_text": "message-square-quote",
     "streamer_mode": "cast", "no_advancement": "bell-off", "auto_reconnect": "refresh-cw", "confirm_disconnect": "log-out",
     "panic_disconnect": "siren", "chat_tweaks": "message-square", "tab_tweaks": "table-2", "borderless_fullscreen": "maximize",
-    "friends": "users", "emotes": "smile", "hats": "hat-glasses", "belts": "sword", "shields": "shield-plus", "buddy": "paw-print", "minime": "person-standing",
+    "friends": "users", "emotes": "smile", "hats": "hat-glasses", "belts": "sword", "wings": "feather", "shields": "shield-plus", "buddy": "paw-print", "minime": "person-standing",
     # Startmenü und Kopfleisten im Look „Anschnitt“
     "menu_hud": "monitor", "menu_configs": "sliders-vertical", "menu_panels": "panels-top-left", "menu_friends": "users",
     "menu_cosmetics": "crown", "menu_minigames": "dices", "menu_settings": "settings", "menu_search": "search", "menu_open": "chevron-right",

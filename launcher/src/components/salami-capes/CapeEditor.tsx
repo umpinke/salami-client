@@ -4,7 +4,7 @@ import { Icon } from "@iconify/react";
 import { toast } from "react-hot-toast";
 import { cn } from "../../lib/utils";
 import { useThemeStore } from "../../store/useThemeStore";
-import { builtinCapeImage, saveCape, type SalamiCape } from "../../services/salami-cape-service";
+import { saveCape, type SalamiCape } from "../../services/salami-cape-service";
 import { Cape3D } from "./Cape3D";
 import { EDITOR_AREAS, TEXTURE_HEIGHT, TEXTURE_WIDTH, areaAt } from "./cape-layout";
 import "./i18n";
@@ -40,7 +40,7 @@ const PALETTE = [
   "#ffffff", "#aaaaaa", "#555555", "#000000", "#ff5555", "#ffaa00", "#ffff55", "#55ff55",
   "#55ffff", "#5555ff", "#ff55ff", "#c4966a",
 ];
-// Nur die Pixel-Capes: die animierten sind fein gemalt und taugen nicht als Vorlage zum Pixeln
+// Eigene Pixel-Bilder (`/capes/start-<name>.png`): die gemalten Capes sind zu fein als Vorlage zum Pixeln
 const STARTERS = ["pepperoni", "board"] as const;
 
 const hexToRgba = (hex: string): Rgba => [
@@ -497,7 +497,7 @@ export function CapeEditor({ target, onClose, onSaved }: CapeEditorProps) {
                   <button
                     key={starter}
                     type="button"
-                    onClick={() => void loadFrom(builtinCapeImage(starter))}
+                    onClick={() => void loadFrom(`/capes/start-${starter}.png`)}
                     className={SOFT_BUTTON_SMALL}
                     style={SOFT_BUTTON_STYLE}
                   >

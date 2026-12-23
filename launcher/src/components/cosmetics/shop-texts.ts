@@ -38,6 +38,7 @@ export function useBundleTexts() {
     return hours < 48 ? t("salami.bundles.left.hours", { count: hours }) : t("salami.bundles.left.days", { count: Math.ceil(hours / 24) });
   };
   const when = (bundle: Bundle, now: number) => {
+    if (bundle.always) return t("salami.bundles.always");
     const phase = bundlePhase(bundle, now);
     if (phase === "soon") return t("salami.bundles.from", { date: day(bundle.startsAt) });
     if (phase === "running") return left(bundle.endsAt, now);
@@ -74,7 +75,7 @@ export function useLocks() {
       bundle: name(bundle), hours: hoursText(step.minutes), left: left(bundle.endsAt, now),
       from: day(bundle.startsAt), until: day(bundle.claimEndsAt, true),
     };
-    return t(`salami.bundles.hint.${bundlePhase(bundle, now)}`, values);
+    return t(`salami.bundles.hint.${bundle.always ? "always" : bundlePhase(bundle, now)}`, values);
   };
   /** Bundle, zu dem ein Knopf führen kann (nicht, wenn es vorbei ist). */
   const bundleId = (item: Rewarded) => {

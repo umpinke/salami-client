@@ -41,10 +41,10 @@ public final class SalamiCosmeticsMotionGameTest implements FabricClientGameTest
 	private record Look(String id, String hat, String buddy, BuddyModule.Place buddyPlace, MiniMeModule.Place miniPlace, CapesModule.Cape cape) {}
 
 	private static final List<Look> LOOKS = List.of(
-		new Look("a", "halo", "salami_buddy", BuddyModule.Place.SHOULDER, MiniMeModule.Place.HAND, CapesModule.Cape.SALAMI),
-		new Look("b", "crown", "tree_buddy", BuddyModule.Place.HEAD, MiniMeModule.Place.SHOULDER, CapesModule.Cape.AURORA),
-		new Look("c", null, "snowman_buddy", BuddyModule.Place.HAND, MiniMeModule.Place.HEAD, CapesModule.Cape.DRAGON),
-		new Look("d", "top_hat", "reindeer_buddy", BuddyModule.Place.FOLLOW, MiniMeModule.Place.FOLLOW, CapesModule.Cape.GALAXY));
+		new Look("a", "neon_halo", "drone_buddy", BuddyModule.Place.SHOULDER, MiniMeModule.Place.HAND, CapesModule.Cape.SALAMI),
+		new Look("b", "snapback", "drone_buddy", BuddyModule.Place.HEAD, MiniMeModule.Place.SHOULDER, CapesModule.Cape.AURORA),
+		new Look("c", null, "drone_buddy", BuddyModule.Place.HAND, MiniMeModule.Place.HEAD, CapesModule.Cape.DRAGON),
+		new Look("d", "bucket_hat", "drone_buddy", BuddyModule.Place.FOLLOW, MiniMeModule.Place.FOLLOW, CapesModule.Cape.GALAXY));
 
 	private enum State { STAND, WALK, SPRINT, SNEAK, LOOK, JUMP }
 
@@ -73,7 +73,7 @@ public final class SalamiCosmeticsMotionGameTest implements FabricClientGameTest
 				minis.setName("Steve");
 			});
 			set(capes, "animated", true);
-			set(capes, "quality", CapesModule.Quality.HD);
+			set(capes, "resolution", CapesModule.Quality.HD);
 			try {
 				capeSequence(context, world, capes);
 				for (Look look : LOOKS) {
@@ -123,7 +123,7 @@ public final class SalamiCosmeticsMotionGameTest implements FabricClientGameTest
 		});
 		CapesModule.Cape cape = Files.isRegularFile(CapesModule.customCapeFile()) ? CapesModule.Cape.CUSTOM : CapesModule.Cape.SALAMI;
 		try {
-			set(capes, "quality", CapesModule.Quality.QHD);
+			set(capes, "resolution", CapesModule.Quality.QHD);
 			set(capes, "cape", cape);
 			for (State state : new State[] {State.WALK, State.SPRINT, State.LOOK}) {
 				home(context, world);
@@ -146,7 +146,7 @@ public final class SalamiCosmeticsMotionGameTest implements FabricClientGameTest
 				context.getInput().releaseKey(o -> o.keySprint);
 			}
 		} finally {
-			set(capes, "quality", CapesModule.Quality.HD);
+			set(capes, "resolution", CapesModule.Quality.HD);
 			context.runOnClient(c -> {
 				c.getWindow().setWindowed(window[0], window[1]);
 				c.options.fov().set(70);

@@ -70,7 +70,7 @@ interface ShopRoomProps {
   /** Schalter oben rechts, z. B. „Alle / Meine“. */
   tools?: React.ReactNode;
   /** Was die Figur gerade anprobiert. */
-  viewer: Pick<CosmeticsViewerProps, "hat" | "belt" | "buddy" | "buddyPlace" | "emote" | "miniMe" | "cape" | "back">;
+  viewer: Pick<CosmeticsViewerProps, "hat" | "belt" | "wings" | "buddy" | "buddyPlace" | "emote" | "miniMe" | "cape" | "back">;
   title: string;
   badge?: React.ReactNode;
   details?: React.ReactNode;

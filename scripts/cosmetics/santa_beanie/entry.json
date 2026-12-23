@@ -1,0 +1,726 @@
+{
+ "kind": "hats",
+ "entry": {
+  "id": "santa_beanie",
+  "names": {
+   "en_us": "Santa beanie",
+   "de_de": "Weihnachtsmütze"
+  },
+  "textures": {
+   "rippen_2": {
+    "palette": {
+     "h": "#ca303c",
+     "m": "#b32330",
+     "d": "#8c1622"
+    },
+    "rows": [
+     "dmhmdmhmd"
+    ],
+    "fit": true
+   },
+   "rippen_3": {
+    "palette": {
+     "h": "#ca303c",
+     "m": "#b32330",
+     "d": "#8c1622"
+    },
+    "rows": [
+     "dmhmdmhmdmhmd"
+    ],
+    "fit": true
+   },
+   "rippen_4": {
+    "palette": {
+     "h": "#ca303c",
+     "m": "#b32330",
+     "d": "#8c1622"
+    },
+    "rows": [
+     "dmhmdmhmdmhmdmhmd"
+    ],
+    "fit": true
+   },
+   "rippen_5": {
+    "palette": {
+     "h": "#ca303c",
+     "m": "#b32330",
+     "d": "#8c1622"
+    },
+    "rows": [
+     "dmhmdmhmdmhmdmhmdmhmd"
+    ],
+    "fit": true
+   },
+   "rippen_6": {
+    "palette": {
+     "h": "#ca303c",
+     "m": "#b32330",
+     "d": "#8c1622"
+    },
+    "rows": [
+     "dmhmdmhmdmhmdmhmdmhmdmhmd"
+    ],
+    "fit": true
+   },
+   "rippen_7": {
+    "palette": {
+     "h": "#ca303c",
+     "m": "#b32330",
+     "d": "#8c1622"
+    },
+    "rows": [
+     "dmhmdmhmdmhmdmhmdmhmdmhmdmhmd"
+    ],
+    "fit": true
+   },
+   "strick": {
+    "palette": {
+     "m": "#b32330"
+    },
+    "rows": [
+     "m"
+    ],
+    "fit": true
+   },
+   "bundrippe": {
+    "palette": {
+     "h": "#fdf8ee",
+     "l": "#f6eee0",
+     "m": "#ece2d1"
+    },
+    "rows": [
+     "lhl",
+     "lhl",
+     "lhl",
+     "lhl",
+     "lhl",
+     "lhl",
+     "lhl",
+     "mlm"
+    ],
+    "fit": true
+   },
+   "bund_oben": {
+    "palette": {
+     "d": "#d9ccb7"
+    },
+    "rows": [
+     "d"
+    ],
+    "fit": true
+   },
+   "rille": {
+    "palette": {
+     "k": "#b0a08a"
+    },
+    "rows": [
+     "k"
+    ],
+    "fit": true
+   },
+   "bommel": {
+    "palette": {
+     "h": "#fdf8ee",
+     "l": "#f6eee0",
+     "m": "#ece2d1"
+    },
+    "rows": [
+     "hhlhl",
+     "hlhhl",
+     "lhhlh",
+     "hhlhl",
+     "lllml"
+    ],
+    "fit": true
+   },
+   "etikett": {
+    "palette": {
+     "g": "#e2b954",
+     "t": "#1f4d38"
+    },
+    "rows": [
+     "ttttttt",
+     "tttgttt",
+     "ttgggtt",
+     "ttgggtt",
+     "tgggggt",
+     "tgggggt",
+     "tttgttt",
+     "ttttttt"
+    ],
+    "fit": true
+   }
+  },
+  "parts": [
+   {
+    "color": "#f3ebdc",
+    "texture": "bommel",
+    "boxes": [
+     [
+      5.45,
+      -8.4,
+      1.45,
+      4,
+      2.6,
+      2.6
+     ],
+     [
+      6.15,
+      -8.4,
+      0.75,
+      2.6,
+      2.6,
+      4
+     ],
+     [
+      6.15,
+      -9.1,
+      1.45,
+      2.6,
+      4,
+      2.6
+     ],
+     [
+      5.77,
+      -8.78,
+      1.07,
+      3.36,
+      3.36,
+      3.36
+     ]
+    ]
+   },
+   {
+    "color": "#efe6d6",
+    "texture": {
+     "all": "rille",
+     "top": "bund_oben"
+    },
+    "boxes": [
+     [
+      -5.2,
+      -7.75,
+      -5.2,
+      10.4,
+      2.75,
+      10.4
+     ]
+    ]
+   },
+   {
+    "color": "#efe6d6",
+    "texture": {
+     "left": "bundrippe",
+     "right": "bundrippe"
+    },
+    "boxes": [
+     [
+      -5.65,
+      -7.84,
+      -5.07,
+      11.3,
+      3,
+      1.14
+     ],
+     [
+      -5.65,
+      -7.84,
+      -3.57,
+      11.3,
+      3,
+      1.14
+     ],
+     [
+      -5.65,
+      -7.84,
+      -2.07,
+      11.3,
+      3,
+      1.14
+     ],
+     [
+      -5.65,
+      -7.84,
+      -0.57,
+      11.3,
+      3,
+      1.14
+     ],
+     [
+      -5.65,
+      -7.84,
+      0.93,
+      11.3,
+      3,
+      1.14
+     ],
+     [
+      -5.65,
+      -7.84,
+      2.43,
+      11.3,
+      3,
+      1.14
+     ],
+     [
+      -5.65,
+      -7.84,
+      3.93,
+      11.3,
+      3,
+      1.14
+     ]
+    ]
+   },
+   {
+    "color": "#efe6d6",
+    "texture": {
+     "front": "bundrippe",
+     "back": "bundrippe"
+    },
+    "boxes": [
+     [
+      -5.07,
+      -7.9,
+      -5.65,
+      1.14,
+      3,
+      11.3
+     ],
+     [
+      -3.57,
+      -7.9,
+      -5.65,
+      1.14,
+      3,
+      11.3
+     ],
+     [
+      -2.07,
+      -7.9,
+      -5.65,
+      1.14,
+      3,
+      11.3
+     ],
+     [
+      -0.57,
+      -7.9,
+      -5.65,
+      1.14,
+      3,
+      11.3
+     ],
+     [
+      0.93,
+      -7.9,
+      -5.65,
+      1.14,
+      3,
+      11.3
+     ],
+     [
+      2.43,
+      -7.9,
+      -5.65,
+      1.14,
+      3,
+      11.3
+     ],
+     [
+      3.93,
+      -7.9,
+      -5.65,
+      1.14,
+      3,
+      11.3
+     ]
+    ]
+   },
+   {
+    "color": "#1f4d38",
+    "texture": {
+     "front": "etikett"
+    },
+    "boxes": [
+     [
+      -3.87,
+      -7.4,
+      -5.85,
+      1.74,
+      2,
+      0.35
+     ]
+    ]
+   },
+   {
+    "color": "#b3202c",
+    "texture": {
+     "all": "strick",
+     "front": "rippen_7",
+     "back": "rippen_7",
+     "left": "rippen_5",
+     "right": "rippen_5"
+    },
+    "boxes": [
+     [
+      -4.5,
+      -10.45,
+      -3.33,
+      9,
+      1.15,
+      6.66
+     ]
+    ]
+   },
+   {
+    "color": "#b3202c",
+    "texture": {
+     "all": "strick",
+     "front": "rippen_5",
+     "back": "rippen_5",
+     "left": "rippen_7",
+     "right": "rippen_7"
+    },
+    "boxes": [
+     [
+      -3.33,
+      -10.51,
+      -4.5,
+      6.66,
+      1.27,
+      9
+     ]
+    ]
+   },
+   {
+    "color": "#b3202c",
+    "texture": {
+     "all": "strick",
+     "front": "rippen_7",
+     "back": "rippen_7",
+     "left": "rippen_7",
+     "right": "rippen_7"
+    },
+    "boxes": [
+     [
+      -4.8,
+      -9.5,
+      -4.8,
+      9.6,
+      1.9,
+      9.6
+     ]
+    ]
+   },
+   {
+    "at": [
+     0,
+     -9.4,
+     0.2
+    ],
+    "rot": [
+     -6.569,
+     0,
+     14.676
+    ],
+    "parts": [
+     {
+      "color": "#b3202c",
+      "texture": {
+       "all": "strick",
+       "front": "rippen_6",
+       "back": "rippen_6",
+       "left": "rippen_4",
+       "right": "rippen_4"
+      },
+      "boxes": [
+       [
+        -4,
+        -3.065,
+        -2.96,
+        8,
+        4.265,
+        5.92
+       ]
+      ]
+     },
+     {
+      "color": "#b3202c",
+      "texture": {
+       "all": "strick",
+       "front": "rippen_4",
+       "back": "rippen_4",
+       "left": "rippen_6",
+       "right": "rippen_6"
+      },
+      "boxes": [
+       [
+        -2.96,
+        -3.125,
+        -4,
+        5.92,
+        4.385,
+        8
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "at": [
+     0.55,
+     -11.5,
+     0.45
+    ],
+    "rot": [
+     -13.869,
+     0,
+     44.091
+    ],
+    "parts": [
+     {
+      "color": "#b3202c",
+      "texture": {
+       "all": "strick",
+       "front": "rippen_5",
+       "back": "rippen_5",
+       "left": "rippen_4",
+       "right": "rippen_4"
+      },
+      "boxes": [
+       [
+        -3.2,
+        -2.999,
+        -2.368,
+        6.4,
+        3.959,
+        4.736
+       ]
+      ]
+     },
+     {
+      "color": "#b3202c",
+      "texture": {
+       "all": "strick",
+       "front": "rippen_4",
+       "back": "rippen_4",
+       "left": "rippen_5",
+       "right": "rippen_5"
+      },
+      "boxes": [
+       [
+        -2.368,
+        -3.059,
+        -3.2,
+        4.736,
+        4.079,
+        6.4
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "at": [
+     2.1,
+     -13.1,
+     1
+    ],
+    "rot": [
+     -17.582,
+     0,
+     84.806
+    ],
+    "parts": [
+     {
+      "color": "#b3202c",
+      "texture": {
+       "all": "strick",
+       "front": "rippen_4",
+       "back": "rippen_4",
+       "left": "rippen_3",
+       "right": "rippen_3"
+      },
+      "boxes": [
+       [
+        -2.5,
+        -2.867,
+        -1.85,
+        5,
+        3.617,
+        3.7
+       ]
+      ]
+     },
+     {
+      "color": "#b3202c",
+      "texture": {
+       "all": "strick",
+       "front": "rippen_3",
+       "back": "rippen_3",
+       "left": "rippen_4",
+       "right": "rippen_4"
+      },
+      "boxes": [
+       [
+        -1.85,
+        -2.927,
+        -2.5,
+        3.7,
+        3.737,
+        5
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "at": [
+     4.3,
+     -13.3,
+     1.7
+    ],
+    "rot": [
+     -14.861,
+     0,
+     125.096
+    ],
+    "parts": [
+     {
+      "color": "#b3202c",
+      "texture": {
+       "all": "strick",
+       "front": "rippen_3",
+       "back": "rippen_3",
+       "left": "rippen_2",
+       "right": "rippen_2"
+      },
+      "boxes": [
+       [
+        -1.95,
+        -2.768,
+        -1.443,
+        3.9,
+        3.353,
+        2.886
+       ]
+      ]
+     },
+     {
+      "color": "#b3202c",
+      "texture": {
+       "all": "strick",
+       "front": "rippen_2",
+       "back": "rippen_2",
+       "left": "rippen_3",
+       "right": "rippen_3"
+      },
+      "boxes": [
+       [
+        -1.443,
+        -2.828,
+        -1.95,
+        2.886,
+        3.473,
+        3.9
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "at": [
+     6.15,
+     -12,
+     2.3
+    ],
+    "rot": [
+     -7.641,
+     0,
+     153.435
+    ],
+    "parts": [
+     {
+      "color": "#b3202c",
+      "texture": {
+       "all": "strick",
+       "front": "rippen_3",
+       "back": "rippen_3",
+       "left": "rippen_2",
+       "right": "rippen_2"
+      },
+      "boxes": [
+       [
+        -1.5,
+        -2.586,
+        -1.11,
+        3,
+        3.036,
+        2.22
+       ]
+      ]
+     },
+     {
+      "color": "#b3202c",
+      "texture": {
+       "all": "strick",
+       "front": "rippen_2",
+       "back": "rippen_2",
+       "left": "rippen_3",
+       "right": "rippen_3"
+      },
+      "boxes": [
+       [
+        -1.11,
+        -2.646,
+        -1.5,
+        2.22,
+        3.156,
+        3
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "at": [
+     7.15,
+     -10,
+     2.6
+    ],
+    "rot": [
+     -3.762,
+     0,
+     170.538
+    ],
+    "color": "#b3202c",
+    "texture": {
+     "all": "strick",
+     "front": "rippen_2",
+     "back": "rippen_2",
+     "left": "rippen_2",
+     "right": "rippen_2"
+    },
+    "boxes": [
+     [
+      -1.12,
+      -1.77,
+      -0.829,
+      2.24,
+      2.106,
+      1.658
+     ],
+     [
+      -0.829,
+      -1.83,
+      -1.12,
+      1.658,
+      2.226,
+      2.24
+     ]
+    ]
+   }
+  ]
+ }
+}

@@ -3,7 +3,7 @@
 Erweitert das Würfel-Format aus `server/capes/hats.mjs`. Gilt gleich für Server, Mod und Launcher;
 `scripts/cosmetics/baker.py` ist die Referenz-Umsetzung (bei Zweifeln dort nachsehen).
 
-## 1. Texturen (Hüte, Buddys, Gürtel – nicht Emotes)
+## 1. Texturen (Hüte, Buddys, Gürtel, Flügel – nicht Emotes)
 
 Am Eintrag (neben `parts`):
 
@@ -59,9 +59,28 @@ gedrehten Teil, ZYX wie `rot`), Winkel je Achse:
     amplitude · (0.35 · sin(ticks · 0.07) + 0.65 · gehen · sin(ticks · 0.35))
 
 `gehen` = Laufbewegung 0…1 (Mod: `walkAnimationSpeed` auf 0…1 begrenzt; Launcher: 0). `swing` außerhalb von
-Gürteln oder tiefer als Ebene 1 ist ein Fehler.
+Gürteln und Flügeln oder tiefer als Ebene 1 ist ein Fehler.
 
 Auf dem Server heißt die Auswahl `"belt": "<id>"` genau wie `hat` (PUT /v1/capes/me, lookup, Ereignisse),
 Katalog `GET /v1/belts/catalog` → `{"version","belts":[…]}`, Ereignis-`kind` `"belts"`, Datei `belts.json`
 (`BELTS_FILE`), höchstens 64. Launcher ↔ Mod (`LauncherCosmetics`): Feld `belt` neben `hat`; fehlt es (alte
 Datei), bleibt der Gürtel, wie er ist. Anzeigename der Art: de „Gürtel“, en „Belt“.
+
+## 3. Flügel (`wings.json`, `{"wings":[…]}`)
+
+Eigene Art Cosmetic mit eigenem Platz: mit Hut, Gürtel, Buddy und Cape zugleich tragbar. Eintrag und Lage genau wie
+beim Gürtel (Nullpunkt mitten im Hals, folgt dem Körperteil `body`), nur sitzen die Teile am Rücken: Die Rückseite des
+Oberkörpers liegt bei z 2, mit zweiter Skin-Schicht bei 2,25. Ein Cape hängt dahinter von der Schulter; die Flügel
+setzen deshalb zwischen den Schulterblättern an (y 2 bis 6) und gehen nach außen und hinten.
+
+`swing` wie beim Gürtel (oberste Ebene, höchstens 4 Teile, dreht um `at` nach `rot`), aber je Achse **−45 bis 45** –
+der rechte Flügel bekommt die Werte des linken mit umgekehrtem Vorzeichen bei y und z – und mit eigenem Takt:
+
+    amplitude · (0.6 · sin(ticks · 0.09) + 0.4 · gehen · sin(ticks · 0.3))
+
+Beim echten Elytra-Tragen (Elytra im Brust-Platz) zeichnet die Mod keine Flügel. In der Ich-Sicht ebenfalls nicht.
+
+Auf dem Server heißt die Auswahl `"wings": "<id>"` genau wie `belt` (PUT /v1/capes/me, lookup, Ereignisse), Katalog
+`GET /v1/wings/catalog` → `{"version","wings":[…]}`, Ereignis-`kind` `"wings"`, Datei `wings.json` (`WINGS_FILE`),
+höchstens 64. In Bundles heißt der Typ `"wings"`. Launcher ↔ Mod (`LauncherCosmetics`): Feld `wings` neben `belt`;
+fehlt es (alte Datei), bleiben die Flügel, wie sie sind. Anzeigename der Art: de „Flügel“, en „Wings“.

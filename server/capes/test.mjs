@@ -17,6 +17,7 @@ import { parseEmote } from "./emotes.mjs";
 import { parseHat, parseHatCatalog } from "./hats.mjs";
 import { capeId, decodeCape, encodeRgba } from "./png.mjs";
 import { parseShield, parseShieldCatalog } from "./shields.mjs";
+import { parseWings, parseWingsCatalog } from "./wings.mjs";
 
 const ADMIN = "test-admin-token-1234567890";
 const APP_TOKEN = "test-app-token-1234567890";
@@ -48,16 +49,47 @@ const dataDir = mkdtempSync(join(tmpdir(), "salami-capes-test-"));
 /** Kopie des Emote-Katalogs, damit die Tests ihn ändern können, ohne die echte Datei anzufassen. */
 const emotesFile = join(dataDir, "emotes-test.json");
 copyFileSync(fileURLToPath(new URL("./emotes.json", import.meta.url)), emotesFile);
-/** Ebenso die Hüte; die offiziellen Capes beginnen leer (Bilder im Ordner official-capes daneben). */
+/**
+ * Hüte und Buddys: was Belohnungen braucht aus dem Repo (für die Bundles), dazu eigene freie Stücke – welche freien
+ * es wirklich gibt, ändert sich zu oft, um die Tests daran zu hängen.
+ */
+const repoCatalog = (name) => JSON.parse(readFileSync(fileURLToPath(new URL(`./${name}.json`, import.meta.url)), "utf8"))[name];
+const testParts = [{ color: "#96181e", at: [0, -8, 0], boxes: [[-4.5, -1, -4.5, 9, 2, 9]] }];
+const TEST_BUDDY = { id: "test_buddy", names: { en_us: "Test buddy", de_de: "Test-Kumpel" }, bob: 0.5, sway: 10, parts: testParts };
 const hatsFile = join(dataDir, "hats-test.json");
-copyFileSync(fileURLToPath(new URL("./hats.json", import.meta.url)), hatsFile);
-/** Und die Buddys. */
+writeFileSync(
+  hatsFile,
+  JSON.stringify({
+    hats: [
+      { id: "test_cap", names: { en_us: "Test cap", de_de: "Testmütze" }, parts: testParts },
+      { id: "test_ring", names: { en_us: "Test ring", de_de: "Testring" }, glow: true, bob: 0.4, parts: testParts },
+      { ...TEST_BUDDY, anchor: "shoulder" },
+      ...repoCatalog("hats").filter((hat) => hat.reward),
+    ],
+  }),
+);
 const buddiesFile = join(dataDir, "buddies-test.json");
-copyFileSync(fileURLToPath(new URL("./buddies.json", import.meta.url)), buddiesFile);
-/** Die Gürtel beginnen leer. */
+writeFileSync(buddiesFile, JSON.stringify({ buddies: [TEST_BUDDY, ...repoCatalog("buddies").filter((buddy) => buddy.reward)] }));
+/** Gürtel und Flügel beginnen leer. */
 const beltsFile = join(dataDir, "belts-test.json");
 writeFileSync(beltsFile, JSON.stringify({ belts: [] }));
-/** Ebenso die Schilde (Bilder im Ordner shields daneben). */
+const wingsFile = join(dataDir, "wings-test.json");
+writeFileSync(wingsFile, JSON.stringify({ wings: [] }));
+/** Bundles: die aus dem Repo, dazu eins ohne Ende. */
+const bundlesFile = join(dataDir, "bundles-test.json");
+writeFileSync(
+  bundlesFile,
+  JSON.stringify({
+    bundles: [
+      ...repoCatalog("bundles"),
+      {
+        id: "immer", names: { en_us: "Always" }, texts: { en_us: "Stays" }, colors: ["#000000", "#ffffff"], from: "2026-12-23", always: true,
+        items: [{ type: "wings", id: "papier", minutes: 60 }],
+      },
+    ],
+  }),
+);
+/** Ebenso die Schilde (Bilder im Ordner shields daneben) und die offiziellen Capes (Ordner official-capes). */
 const shieldsFile = join(dataDir, "shields.json");
 const shieldsDir = join(dataDir, "shields");
 mkdirSync(shieldsDir);
@@ -95,6 +127,8 @@ async function startServer(port, mojangPort) {
       HATS_FILE: hatsFile,
       BUDDIES_FILE: buddiesFile,
       BELTS_FILE: beltsFile,
+      WINGS_FILE: wingsFile,
+      BUNDLES_FILE: bundlesFile,
       SHIELDS_FILE: shieldsFile,
       OFFICIAL_CAPES_FILE: officialFile,
       CATALOG_RELOAD_MS: "100",
@@ -147,7 +181,7 @@ async function call(method, path, body, headers = {}) {
 const admin = (method, path, body) => call(method, path, body, { Authorization: `Bearer ${ADMIN}` });
 
 /** Wie salami-core: Challenge holen, bei „Mojang“ anmelden, Cape setzen. */
-async function setCape(name, cape, { join = true, hat, belt, shield, minime, buddy } = {}) {
+async function setCape(name, cape, { join = true, hat, belt, wings, shield, minime, buddy } = {}) {
   const { body } = await call("POST", "/v1/auth/challenge");
   if (join) joined.add(`${name}|${body.serverId}`);
   return call("PUT", "/v1/capes/me", {
@@ -156,6 +190,7 @@ async function setCape(name, cape, { join = true, hat, belt, shield, minime, bud
     cape,
     ...(hat !== undefined ? { hat } : {}),
     ...(belt !== undefined ? { belt } : {}),
+    ...(wings !== undefined ? { wings } : {}),
     ...(shield !== undefined ? { shield } : {}),
     ...(minime !== undefined ? { minime } : {}),
     ...(buddy !== undefined ? { buddy } : {}),
@@ -553,7 +588,7 @@ test("Melden: eine Meldung pro Spieler, ab REPORTS_TO_HIDE sofort versteckt, Adm
   assert.equal((await admin("GET", "/v1/admin/capes?status=bogus")).status, 400);
 });
 
-test("Hüte: Weihnachtsmütze wird mit dem Cape geteilt, auch ohne Cape", async () => {
+test("Hüte: der Hut wird mit dem Cape geteilt, auch ohne Cape", async () => {
   const live = await openEvents();
   try {
     const uuid = uuidOf("Brotzeit");
@@ -561,19 +596,19 @@ test("Hüte: Weihnachtsmütze wird mit dem Cape geteilt, auch ohne Cape", async 
     const lookup = async () => (await call("POST", "/v1/capes/lookup", { uuids: [uuid] })).body.capes[uuid];
 
     // Cape und Mütze zusammen
-    assert.equal((await setCape("Brotzeit", { builtin: "board" }, { hat: "santa" })).status, 200);
-    assert.deepEqual(await lookup(), { builtin: "board", hat: "santa" });
-    assert.deepEqual(await live.next(mine), { uuid, cape: { builtin: "board", hat: "santa" } });
+    assert.equal((await setCape("Brotzeit", { builtin: "board" }, { hat: "test_cap" })).status, 200);
+    assert.deepEqual(await lookup(), { builtin: "board", hat: "test_cap" });
+    assert.deepEqual(await live.next(mine), { uuid, cape: { builtin: "board", hat: "test_cap" } });
 
     // nur die Mütze, kein Cape: der Spieler bleibt gespeichert
-    await setCape("Brotzeit", null, { hat: "santa" });
-    assert.deepEqual(await lookup(), { hat: "santa" });
-    assert.deepEqual(await live.next(mine), { uuid, cape: { hat: "santa" } });
+    await setCape("Brotzeit", null, { hat: "test_cap" });
+    assert.deepEqual(await lookup(), { hat: "test_cap" });
+    assert.deepEqual(await live.next(mine), { uuid, cape: { hat: "test_cap" } });
 
-    // die neuen Hüte (Krone, Zylinder …) gehen genauso
-    assert.equal((await setCape("Brotzeit", { builtin: "board" }, { hat: "top_hat" })).status, 200);
-    assert.deepEqual(await lookup(), { builtin: "board", hat: "top_hat" });
-    assert.deepEqual(await live.next(mine), { uuid, cape: { builtin: "board", hat: "top_hat" } });
+    // ein Wechsel auf einen anderen Hut geht genauso
+    assert.equal((await setCape("Brotzeit", { builtin: "board" }, { hat: "test_ring" })).status, 200);
+    assert.deepEqual(await lookup(), { builtin: "board", hat: "test_ring" });
+    assert.deepEqual(await live.next(mine), { uuid, cape: { builtin: "board", hat: "test_ring" } });
 
     // unbekannter Hut (neuerer Client) wird ignoriert, nicht abgelehnt
     assert.equal((await setCape("Brotzeit", { builtin: "board" }, { hat: "zylinder" })).status, 200);
@@ -728,17 +763,12 @@ test("Hut-Katalog: Hüte sind Daten, neue kommen ohne Neustart und lassen sich s
     before.hats.map((h) => h.id),
     inFile.map((h) => h.id),
   );
-  assert.ok(before.hats.length >= 9);
-  const santa = before.hats.find((h) => h.id === "santa");
-  assert.equal(santa.anchor, "shoulder");
-  // Optionen wie bob und sway kommen an, wie sie in der Datei stehen
-  assert.deepEqual(santa, inFile.find((h) => h.id === "santa"));
-  assert.equal(santa.names.de_de, "Weihnachtsmütze");
-  const halo = before.hats.find((h) => h.id === "halo");
-  assert.equal(halo.glow, true);
-  assert.equal(halo.anchor, undefined, "head ist der Standard und steht nicht drin");
-  assert.deepEqual(halo.parts, inFile.find((h) => h.id === "halo").parts);
-  assert.equal(halo.parts[0].boxes[0].length, 6);
+  // Optionen wie glow, bob und sway kommen an, wie sie in der Datei stehen
+  assert.deepEqual(before.hats.slice(0, 3), inFile.slice(0, 3));
+  const [cap, , shoulder] = before.hats;
+  assert.equal(shoulder.anchor, "shoulder");
+  assert.equal(cap.anchor, undefined, "head ist der Standard und steht nicht drin");
+  assert.equal(cap.parts[0].boxes[0].length, 6);
 
   const uuid = uuidOf("Brotzeit");
   const lookup = async () => (await call("POST", "/v1/capes/lookup", { uuids: [uuid] })).body.capes[uuid];
@@ -766,7 +796,7 @@ test("Hut-Katalog: Hüte sind Daten, neue kommen ohne Neustart und lassen sich s
       { id: "leer", names: { en_us: "Empty" }, parts: [{ at: [0, 0, 0] }] },
       { id: "none", names: { en_us: "None" }, parts: [{ color: "#ffffff", boxes: [box] }] },
       { id: "riesig", names: { en_us: "Huge" }, parts: [{ color: "#ffffff", boxes: Array(65).fill(box) }] },
-      { id: "crown", names: { en_us: "Crown again" }, parts: [{ color: "#ffffff", boxes: [box] }] },
+      { id: "test_cap", names: { en_us: "Cap again" }, parts: [{ color: "#ffffff", boxes: [box] }] },
     );
     writeFileSync(hatsFile, JSON.stringify(file));
 
@@ -782,7 +812,7 @@ test("Hut-Katalog: Hüte sind Daten, neue kommen ohne Neustart und lassen sich s
         { at: [0, -9, 0], rot: [0, 0, 8], parts: [{ color: "#3a1f80", boxes: [[-2.5, -6, -2.5, 5, 6, 5]] }] },
       ],
     });
-    assert.equal(after.hats.find((h) => h.id === "crown").names.de_de, "Krone");
+    assert.equal(after.hats.find((h) => h.id === "test_cap").names.de_de, "Testmütze");
 
     // der neue Hut lässt sich sofort tragen und ist für alle sichtbar
     await setCape("Brotzeit", { builtin: "board" }, { hat: "wizard" });
@@ -943,13 +973,13 @@ test("Mini Me: Name und Platz werden mit dem Cape geteilt, Ungültiges ignoriert
 
     // mit Cape und Mütze zusammen; zusätzliche Felder fallen weg
     assert.equal(
-      (await setCape("Brotzeit", { builtin: "board" }, { hat: "santa", minime: { name: "Pepper_99", place: "head", x: 1 } })).status,
+      (await setCape("Brotzeit", { builtin: "board" }, { hat: "test_cap", minime: { name: "Pepper_99", place: "head", x: 1 } })).status,
       200,
     );
-    assert.deepEqual(await lookup(), { builtin: "board", hat: "santa", minime: { name: "Pepper_99", place: "head" } });
+    assert.deepEqual(await lookup(), { builtin: "board", hat: "test_cap", minime: { name: "Pepper_99", place: "head" } });
     assert.deepEqual(await live.next(mine), {
       uuid,
-      cape: { builtin: "board", hat: "santa", minime: { name: "Pepper_99", place: "head" } },
+      cape: { builtin: "board", hat: "test_cap", minime: { name: "Pepper_99", place: "head" } },
     });
 
     // ungültiger Name oder Platz wird ignoriert, nicht abgelehnt
@@ -975,12 +1005,12 @@ test("Buddys: Katalog wird ausgeliefert, Buddy und Platz werden geteilt, neue ko
   // welche Buddys es gibt, steht in der Datei – hier zählt, dass sie so ankommen
   const inFile = JSON.parse(readFileSync(buddiesFile, "utf8")).buddies;
   assert.deepEqual(before.buddies, inFile);
-  assert.ok(before.buddies.some((b) => b.id === "salami_buddy"));
+  assert.ok(before.buddies.some((b) => b.id === "test_buddy"));
   for (const buddy of before.buddies) assert.equal(buddy.anchor, undefined, "den Platz wählt der Spieler");
 
   // jeder Buddy steht für ältere Spiele auch noch als Schulter-Hut in hats.json, mit demselben Modell
-  const hats = JSON.parse(readFileSync(fileURLToPath(new URL("./hats.json", import.meta.url)), "utf8")).hats;
-  for (const buddy of inFile) {
+  const hats = repoCatalog("hats");
+  for (const buddy of repoCatalog("buddies")) {
     const hat = hats.find((h) => h.id === buddy.id);
     assert.ok(hat, `${buddy.id} fehlt in hats.json`);
     assert.deepEqual({ ...buddy, anchor: "shoulder" }, hat);
@@ -993,26 +1023,26 @@ test("Buddys: Katalog wird ausgeliefert, Buddy und Platz werden geteilt, neue ko
     const lookup = async () => (await call("POST", "/v1/capes/lookup", { uuids: [uuid] })).body.capes[uuid];
 
     // nur ein Buddy, kein Cape: der Spieler bleibt gespeichert
-    await setCape("Brotzeit", null, { buddy: { id: "salami_buddy", place: "follow" } });
-    assert.deepEqual(await lookup(), { buddy: { id: "salami_buddy", place: "follow" } });
-    assert.deepEqual(await live.next(mine), { uuid, cape: { buddy: { id: "salami_buddy", place: "follow" } } });
+    await setCape("Brotzeit", null, { buddy: { id: "test_buddy", place: "follow" } });
+    assert.deepEqual(await lookup(), { buddy: { id: "test_buddy", place: "follow" } });
+    assert.deepEqual(await live.next(mine), { uuid, cape: { buddy: { id: "test_buddy", place: "follow" } } });
 
     // zusammen mit Cape, Hut und Mini Me; zusätzliche Felder fallen weg
     await setCape("Brotzeit", { builtin: "board" }, {
-      hat: "crown",
+      hat: "test_ring",
       minime: { name: "Pepper_99", place: "head" },
-      buddy: { id: "salami_buddy", place: "hand", x: 1 },
+      buddy: { id: "test_buddy", place: "hand", x: 1 },
     });
     assert.deepEqual(await lookup(), {
       builtin: "board",
-      hat: "crown",
+      hat: "test_ring",
       minime: { name: "Pepper_99", place: "head" },
-      buddy: { id: "salami_buddy", place: "hand" },
+      buddy: { id: "test_buddy", place: "hand" },
     });
     await live.next(mine);
 
     // unbekannter Buddy oder Platz wird ignoriert, nicht abgelehnt
-    for (const buddy of [{ id: "drache", place: "hand" }, { id: "salami_buddy", place: "rucksack" }, "salami_buddy", [1]]) {
+    for (const buddy of [{ id: "drache", place: "hand" }, { id: "test_buddy", place: "rucksack" }, "test_buddy", [1]]) {
       assert.equal((await setCape("Brotzeit", { builtin: "board" }, { buddy })).status, 200);
       assert.deepEqual(await lookup(), { builtin: "board" });
     }
@@ -1097,15 +1127,96 @@ test("Gürtel: eigener Platz neben Hut und Buddy, neue kommen ohne Neustart, alt
     assert.deepEqual(await live.next(mine), { uuid, cape: { belt: "katana" } });
 
     // zusammen mit Cape, Hut und Buddy
-    const buddy = { id: "salami_buddy", place: "hand" };
-    await setCape("Brotzeit", { builtin: "board" }, { hat: "crown", belt: "katana", buddy });
-    assert.deepEqual(await lookup(), { builtin: "board", hat: "crown", belt: "katana", buddy });
-    assert.deepEqual(await live.next(mine), { uuid, cape: { builtin: "board", hat: "crown", belt: "katana", buddy } });
+    const buddy = { id: "test_buddy", place: "hand" };
+    await setCape("Brotzeit", { builtin: "board" }, { hat: "test_ring", belt: "katana", buddy });
+    assert.deepEqual(await lookup(), { builtin: "board", hat: "test_ring", belt: "katana", buddy });
+    assert.deepEqual(await live.next(mine), { uuid, cape: { builtin: "board", hat: "test_ring", belt: "katana", buddy } });
 
     // älterer Client: schickt kein "belt" und bekommt genau das, was er vor den Gürteln bekam
-    assert.equal((await setCape("Brotzeit", { builtin: "board" }, { hat: "crown" })).status, 200);
-    assert.deepEqual(await lookup(), { builtin: "board", hat: "crown" });
-    assert.deepEqual(await live.next(mine), { uuid, cape: { builtin: "board", hat: "crown" } });
+    assert.equal((await setCape("Brotzeit", { builtin: "board" }, { hat: "test_ring" })).status, 200);
+    assert.deepEqual(await lookup(), { builtin: "board", hat: "test_ring" });
+    assert.deepEqual(await live.next(mine), { uuid, cape: { builtin: "board", hat: "test_ring" } });
+    await setCape("Brotzeit", null);
+    assert.equal(await lookup(), undefined);
+  } finally {
+    live.close();
+  }
+});
+
+test("Flügel: eigener Platz neben Gürtel und Cape, gesperrte erst nach der Belohnung, alte Clients merken nichts", async () => {
+  const catalog = async () => (await call("GET", "/v1/wings/catalog")).body;
+  const before = await catalog();
+  assert.match(before.version, /^[0-9a-f]{16}$/);
+  assert.deepEqual(before.wings, []);
+
+  const live = await openEvents();
+  try {
+    const uuid = uuidOf("Brotzeit");
+    const mine = (e) => e.uuid === uuid;
+    const lookup = async () => (await call("POST", "/v1/capes/lookup", { uuids: [uuid] })).body.capes[uuid];
+
+    // die Flügel gibt es noch nicht: werden ignoriert, nicht abgelehnt
+    for (const wings of ["wolke", { id: "wolke" }, 1, null]) {
+      assert.equal((await setCape("Brotzeit", { builtin: "board" }, { wings })).status, 200);
+      assert.deepEqual(await lookup(), { builtin: "board" });
+    }
+    assert.deepEqual(await live.next(mine), { uuid, cape: { builtin: "board" } });
+
+    const names = { en_us: "Cloud wings", de_de: "Wolkenflügel" };
+    const parts = [
+      { at: [1, 3, 2.6], swing: [0, 14, 4], color: "#f4f0e6", boxes: [[0, -3, 0, 11, 9, 0.5]] },
+      { at: [-1, 3, 2.6], swing: [0, -14, -4], color: "#f4f0e6", boxes: [[-11, -3, 0, 11, 9, 0.5]] },
+    ];
+    writeFileSync(
+      wingsFile,
+      JSON.stringify({
+        wings: [
+          { id: "wolke", names, anchor: "shoulder", bob: 1, sway: 5, glow: true, parts },
+          { id: "papier", names, reward: "immer_papier", parts },
+          { id: "kaputt", names, parts: [{ ...parts[0], swing: [0, -46, 0] }] },
+          { id: "none", names, parts },
+        ],
+      }),
+    );
+    const changed = await live.next((e) => e.kind === "wings");
+    const after = await catalog();
+    assert.equal(changed.catalog, after.version);
+    assert.deepEqual(after.wings, [{ id: "wolke", names, glow: true, parts }, { id: "papier", names, reward: "immer_papier", parts }]);
+
+    // nur Flügel, kein Cape: der Spieler bleibt gespeichert
+    await setCape("Brotzeit", null, { wings: "wolke" });
+    assert.deepEqual(await lookup(), { wings: "wolke" });
+    assert.deepEqual(await live.next(mine), { uuid, cape: { wings: "wolke" } });
+
+    // zusammen mit Cape, Hut und Gürtel
+    const all = { hat: "test_ring", belt: "katana", wings: "wolke" };
+    await setCape("Brotzeit", { builtin: "board" }, all);
+    assert.deepEqual(await lookup(), { builtin: "board", ...all });
+    assert.deepEqual(await live.next(mine), { uuid, cape: { builtin: "board", ...all } });
+
+    // nicht verdient: das Cape geht durch, die Flügel fallen still weg
+    await setCape("Brotzeit", { builtin: "board" }, { wings: "papier" });
+    assert.deepEqual(await lookup(), { builtin: "board" });
+    const granted = await call("POST", "/v1/app/rewards", { uuid, reward: "immer_papier" }, { Authorization: `Bearer ${APP_TOKEN}` });
+    assert.equal(granted.status, 200);
+    await setCape("Brotzeit", { builtin: "board" }, { wings: "papier" });
+    assert.deepEqual(await lookup(), { builtin: "board", wings: "papier" });
+
+    // älterer Client: schickt keine "wings" und bekommt genau das, was er vorher bekam
+    await setCape("Brotzeit", { builtin: "board" }, { hat: "test_ring" });
+    assert.deepEqual(await lookup(), { builtin: "board", hat: "test_ring" });
+
+    // das Bundle ohne Ende: mit Ende in ferner Zukunft für alle, die "always" nicht kennen
+    const { bundles } = (await call("GET", "/v1/bundles/catalog")).body;
+    const { names: itemNames, ...item } = bundles.find((b) => b.id === "immer").items[0];
+    assert.deepEqual(itemNames, names);
+    assert.deepEqual(item, { type: "wings", id: "papier", minutes: 60, points: 0, quest: "b-immer-papier", reward: "immer_papier" });
+    const { always, to, claimUntil, claimEndsAt } = bundles.find((b) => b.id === "immer");
+    assert.deepEqual({ always, to, claimUntil, claimEndsAt }, {
+      always: true, to: "2099-12-31", claimUntil: "2099-12-31", claimEndsAt: "2099-12-31T23:00:00.000Z",
+    });
+    assert.equal("always" in bundles.find((b) => b.id === "japan"), false);
+
     await setCape("Brotzeit", null);
     assert.equal(await lookup(), undefined);
   } finally {
@@ -1225,6 +1336,7 @@ test("Bundles im Repo: gültig, jedes Teil hat genau eine eigene Belohnung", () 
   const items = {
     hat: parseHatCatalog(read("hats")).hats,
     belt: parseBeltCatalog(read("belts")).belts,
+    wings: parseWingsCatalog(read("wings")).wings,
     buddy: parseBuddyCatalog(read("buddies")).buddies,
   };
   const { bundles, skipped } = parseBundleCatalog(read("bundles"));
@@ -1248,21 +1360,31 @@ test("Bundles: Tage gelten in Berlin, Unsinn wird abgelehnt", () => {
   const good = {
     id: "x", names: { en_us: "X" }, texts: { en_us: "X" }, colors: ["#000000", "#ffffff"],
     from: "2027-01-01", to: "2027-01-02", claimUntil: "2027-01-03",
-    items: [{ type: "hat", id: "crown", minutes: 60 }, { type: "belt", id: "b", minutes: 90, points: 5 }],
+    items: [{ type: "hat", id: "a", minutes: 60 }, { type: "belt", id: "b", minutes: 90, points: 5 }],
   };
   assert.equal(parseBundle(good).items[0].points, 0);
   for (const bad of [
     { from: "2027-02-30" }, { to: "2026-12-31" }, { claimUntil: "2027-01-01" }, { colors: ["red", "#ffffff"] }, { items: [] },
     { texts: { de_de: "X" } }, { items: [good.items[1], good.items[0]] }, { items: [good.items[0], good.items[0]] },
     { items: [{ type: "sword", id: "a", minutes: 1 }] },
+    { always: 1 }, { always: true }, { always: true, to: undefined },
   ]) assert.throws(() => parseBundle({ ...good, ...bad }), CatalogError, JSON.stringify(bad));
+  // ohne Ende: to und claimUntil dürfen fehlen oder genau so dastehen, from bleibt Pflicht
+  const { to, claimUntil, ...open } = good;
+  const forever = { ...parseBundle(good), always: true, to: "2099-12-31", claimUntil: "2099-12-31" };
+  assert.deepEqual(parseBundle({ ...open, always: true }), forever);
+  assert.deepEqual(parseBundle(forever), forever);
+  assert.throws(() => parseBundle({ ...open, always: true, from: undefined }), CatalogError);
+  assert.throws(() => parseBundle(open), CatalogError);
+  assert.equal("always" in parseBundle({ ...good, always: false }), false);
 });
 
-test("Kataloge im Repo: jeder Hut, Buddy und Gürtel ist gültig", () => {
+test("Kataloge im Repo: Hüte, Buddys, Gürtel und Flügel sind gültig", () => {
   const read = (name) => JSON.parse(readFileSync(fileURLToPath(new URL(name, import.meta.url)), "utf8"));
   assert.deepEqual(parseHatCatalog(read("./hats.json")).skipped, []);
   assert.deepEqual(parseBuddyCatalog(read("./buddies.json")).skipped, []);
   assert.deepEqual(parseBeltCatalog(read("./belts.json")).skipped, []);
+  assert.deepEqual(parseWingsCatalog(read("./wings.json")).skipped, []);
 });
 
 test("Texturen und Schwingen: werden wie in scripts/cosmetics geprüft und bereinigt", () => {
@@ -1274,7 +1396,7 @@ test("Texturen und Schwingen: werden wie in scripts/cosmetics geprüft und berei
     textures,
     parts: [{ color: "#7a1420", texture, boxes }],
   });
-  const parsers = [parseHat, parseBuddy, parseBelt];
+  const parsers = [parseHat, parseBuddy, parseBelt, parseWings];
 
   for (const parse of parsers) {
     // Grundform und je Fläche kommen unverändert an, Unbekanntes fällt weg
@@ -1337,7 +1459,7 @@ test("Texturen und Schwingen: werden wie in scripts/cosmetics geprüft und berei
   // texel wird nicht gerundet: 8 / (1/3) = 24 Spalten, nicht 25 (10 × 24 × 24 = 5760, 10 × 25 × 25 = 6250)
   assert.ok(parseHat(entry({ front: "lack" }, { lack: { ...lack, texel: 1 / 3 } }, Array(10).fill([0, 0, 0, 8, 8, 8]))));
 
-  // swing: nur bei Gürteln, oberste Ebene, je 0 bis 45 Grad, höchstens 4 Teile
+  // swing: nur bei Gürteln (je 0 bis 45 Grad) und Flügeln (je -45 bis 45), oberste Ebene, höchstens 4 Teile
   const swinging = (swing) => ({ color: "#7a1420", swing, boxes: [[0, 0, 0, 1, 1, 1]] });
   const model = (...parts) => ({ id: "test", names, parts });
   assert.deepEqual(parseBelt(model(swinging([0, 45, 4.5]))), model(swinging([0, 45, 4.5])));
@@ -1345,6 +1467,10 @@ test("Texturen und Schwingen: werden wie in scripts/cosmetics geprüft und berei
   assert.throws(() => parseBelt(model(...Array(5).fill(swinging([1, 1, 1])))), CatalogError);
   for (const swing of [[46, 0, 0], [-1, 0, 0], [1, 1], 5, null]) assert.throws(() => parseBelt(model(swinging(swing))), CatalogError);
   assert.throws(() => parseBelt(model({ parts: [swinging([1, 1, 1])] })), CatalogError);
+  assert.deepEqual(parseWings(model(swinging([-45, 45, -4.5]))), model(swinging([-45, 45, -4.5])));
+  assert.throws(() => parseWings(model(...Array(5).fill(swinging([1, 1, 1])))), CatalogError);
+  for (const swing of [[46, 0, 0], [0, -46, 0], [1, 1], null]) assert.throws(() => parseWings(model(swinging(swing))), CatalogError);
+  assert.throws(() => parseWings(model({ parts: [swinging([1, 1, 1])] })), CatalogError);
   assert.throws(() => parseHat(model(swinging([1, 1, 1]))), CatalogError);
   assert.throws(() => parseBuddy(model(swinging([1, 1, 1]))), CatalogError);
 

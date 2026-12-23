@@ -43,6 +43,8 @@ So ist die Szene (``hats.blend``) aufgebaut:
 - Gürtel (``anchor = belt``, ``belts.json``) baut man um die Hüfte der Figur: der Körper reicht von z −12
   (Hüfte) bis 0. Ein Empty der obersten Ebene mit der Eigenschaft ``swing`` ([x, y, z] in Grad, Achsen des
   Spiels) schwingt beim Gehen um seinen Drehpunkt.
+- Flügel (``anchor = wings``, ``wings.json``) baut man an den Rücken der Figur (Rückseite des Oberkörpers bei
+  y 2); jeder Flügel ist ein Empty der obersten Ebene mit ``swing``, links und rechts mit umgekehrten Vorzeichen.
 - Texturen stehen als Eigenschaft ``textures`` (JSON) an der Sammlung, welche ein Würfel trägt als Eigenschaft
   ``texture`` (JSON) am Würfel. Format: ``scripts/cosmetics/FORMAT.md``, gebaut mit ``scripts/cosmetics/werkstatt.py``.
 
@@ -394,8 +396,8 @@ def export_hat(coll):
     if not names.get("en_us"):
         raise ValueError(f"{coll.name}: names braucht mindestens en_us")
     anchor = coll.get("anchor", "head")
-    if anchor not in ("head", "shoulder", "belt"):
-        raise ValueError(f"{coll.name}: anchor muss head, shoulder oder belt sein")
+    if anchor not in ("head", "shoulder", "belt", "wings"):
+        raise ValueError(f"{coll.name}: anchor muss head, shoulder, belt oder wings sein")
     entry = {"id": hat_id, "names": names}
     if anchor == "shoulder":
         entry["anchor"] = "shoulder"
@@ -440,7 +442,7 @@ def export_emote_model(coll):
 
 def export_hats():
     """Alle Hüte der Szene, in der Reihenfolge ihrer Namen."""
-    hats = [c for c in bpy.data.collections if c.name.startswith(PREFIX) and c.get("anchor", "head") != "belt"]
+    hats = [c for c in bpy.data.collections if c.name.startswith(PREFIX) and c.get("anchor", "head") not in ("belt", "wings")]
     return [export_hat(c) for c in sorted(hats, key=lambda c: c.name)]
 
 

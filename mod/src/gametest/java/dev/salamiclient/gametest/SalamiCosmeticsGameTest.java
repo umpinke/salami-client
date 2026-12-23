@@ -18,6 +18,8 @@ import dev.salamiclient.cosmetics.BundleCatalog;
 import dev.salamiclient.cosmetics.Catalogs;
 import dev.salamiclient.cosmetics.Hat;
 import dev.salamiclient.cosmetics.HatCatalog;
+import dev.salamiclient.cosmetics.Wings;
+import dev.salamiclient.cosmetics.WingsCatalog;
 import dev.salamiclient.emotes.Emote;
 import dev.salamiclient.emotes.EmoteCatalog;
 import dev.salamiclient.emotes.EmoteEffects;
@@ -29,6 +31,7 @@ import dev.salamiclient.modules.social.EmotesModule;
 import dev.salamiclient.modules.visual.BeltsModule;
 import dev.salamiclient.modules.visual.BuddyModule;
 import dev.salamiclient.modules.visual.HatsModule;
+import dev.salamiclient.modules.visual.WingsModule;
 import dev.salamiclient.render.BoxRender;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -53,8 +56,8 @@ import java.util.function.Function;
 
 /**
  * Cosmetics und Emotes: jeder Hut aus dem Katalog (Screenshot von vorn), jeder Buddy an jedem Platz
- * (Hand, Schulter, Kopf, läuft hinterher), Texturen, Gürtel (auch über Rüstung), Cosmetics-Menü mit Hüten, Buddys und Emotes, Emote-Rad mit
- * Seiten, alle Emotes aus dem Katalog (Haltung wird gezeichnet, Bewegen beendet sie, Kamera kommt
+ * (Hand, Schulter, Kopf, läuft hinterher), Texturen, Gürtel und Flügel (auch über Rüstung), Cosmetics-Menü mit Hüten, Buddys und Emotes,
+ * Emote-Rad mit Seiten, alle Emotes aus dem Katalog (Haltung wird gezeichnet, Bewegen beendet sie, Kamera kommt
  * zurück), was Emotes mitbringen (der Schneeball fliegt los, die Verwandlung zum Rentier), Kataloge
  * vom Server mit einem neuen Emote, einem neuen Hut und einem offiziellen Cape (kein Update nötig)
  * und das Emote eines anderen Spielers, wie es vom Cape-Server käme.
@@ -79,6 +82,7 @@ public final class SalamiCosmeticsGameTest implements FabricClientGameTest {
 				testBuddies(context, world, modules);
 				context.runOnClient(c -> testTextures()); // BoxRender gehört in den Render-Thread
 				testBelts(context, world, modules);
+				testWings(context, world, modules);
 				testMenu(context);
 			} finally {
 				context.runOnClient(c -> Rewards.unlockAllForTests(false));
@@ -101,14 +105,14 @@ public final class SalamiCosmeticsGameTest implements FabricClientGameTest {
 		});
 		// ohne Server gilt die Kopie des Katalogs aus der Jar (beim Bauen aus server/capes/hats.json genommen)
 		List<Hat> all = context.computeOnClient(c -> HatCatalog.all());
-		check(all.size() >= 9 && HatCatalog.get("crown") != null && HatCatalog.get("beret") != null,
+		check(all.size() >= 8 && HatCatalog.get("beanie") != null && HatCatalog.get("neon_halo") != null,
 			"Hats: bundled catalog missing or incomplete (" + all.size() + ")");
-		Hat santa = HatCatalog.get("santa");
-		check(santa != null && santa.anchor() == Hat.Anchor.SHOULDER && santa.colors().length >= 6, "Hats: santa hat read wrong");
-		Hat halo = HatCatalog.get("halo");
-		// wie viele Würfel der Heiligenschein hat, steht in hats.json und darf sich ändern – sechs Flächen je Würfel bleiben
-		check(halo != null && halo.glow() && halo.anchor() == Hat.Anchor.HEAD
-			&& halo.colors().length >= 6 && halo.colors().length % 6 == 0, "Hats: halo read wrong");
+		// wie die Hüte im Katalog aussehen, darf sich ändern: Platz und Leuchten an einem eigenen Beispiel
+		String example = "{\"id\":\"x\",\"names\":{\"en_us\":\"x\"}%s,\"parts\":[{\"color\":\"#ffffff\",\"boxes\":[[0,0,0,1,1,1]]}]}";
+		Hat plain = Hat.parse(JsonParser.parseString(example.formatted("")).getAsJsonObject());
+		Hat floating = Hat.parse(JsonParser.parseString(example.formatted(",\"anchor\":\"shoulder\",\"glow\":true")).getAsJsonObject());
+		check(plain.anchor() == Hat.Anchor.HEAD && !plain.glow() && plain.colors().length == 6
+			&& floating.anchor() == Hat.Anchor.SHOULDER && floating.glow(), "Hats: anchor or glow read wrong");
 		for (Hat hat : all) {
 			if (BuddyCatalog.isBuddy(hat.id())) {
 				continue; // nur noch für ältere Versionen im Hut-Katalog: siehe testBuddies
@@ -120,7 +124,7 @@ public final class SalamiCosmeticsGameTest implements FabricClientGameTest {
 			context.takeScreenshot("salami-80-hat-" + hat.id());
 		}
 		// über einem Helm
-		context.runOnClient(c -> hats.choose("crown"));
+		context.runOnClient(c -> hats.choose("beanie"));
 		context.waitTick();
 		world.getServer().runCommand("item replace entity @p armor.head with minecraft:diamond_helmet");
 		context.waitTicks(5);
@@ -130,7 +134,7 @@ public final class SalamiCosmeticsGameTest implements FabricClientGameTest {
 			c.options.setCameraType(CameraType.FIRST_PERSON);
 		});
 		world.getServer().runCommand("item replace entity @p armor.head with minecraft:air");
-		check(HatCatalog.get("zylinder") == null && HatCatalog.get("top_hat") != null && HatsModule.sharedHat() == null,
+		check(HatCatalog.get("zylinder") == null && HatCatalog.get("bucket_hat") != null && HatsModule.sharedHat() == null,
 			"Hats: name lookup wrong");
 	}
 
@@ -150,7 +154,7 @@ public final class SalamiCosmeticsGameTest implements FabricClientGameTest {
 		});
 		// ohne Server gilt die Kopie des Katalogs aus der Jar (beim Bauen aus server/capes/buddies.json genommen)
 		List<Hat> all = context.computeOnClient(c -> BuddyCatalog.all());
-		check(all.size() >= 7 && BuddyCatalog.get("salami_buddy") != null && BuddyCatalog.get("tree_buddy") != null,
+		check(all.size() >= 4 && BuddyCatalog.get("drone_buddy") != null && BuddyCatalog.get("dino_buddy") != null,
 			"Buddies: bundled catalog missing or incomplete (" + all.size() + ")");
 		for (Hat buddy : all) {
 			check(HatCatalog.get(buddy.id()) != null, "Buddies: " + buddy.id() + " is missing as a hat for older versions");
@@ -158,12 +162,12 @@ public final class SalamiCosmeticsGameTest implements FabricClientGameTest {
 		check(BuddyModule.own() == null, "Buddies: a buddy without choosing one");
 
 		// als Hut gewählt (ältere Einstellung): wird zum Buddy über der Schulter
-		context.runOnClient(c -> hats.choose("salami_buddy"));
+		context.runOnClient(c -> hats.choose("drone_buddy"));
 		context.waitTicks(3);
-		check(context.computeOnClient(c -> hats.selected()) == null && buddies.selected() == BuddyCatalog.get("salami_buddy")
+		check(context.computeOnClient(c -> hats.selected()) == null && buddies.selected() == BuddyCatalog.get("drone_buddy")
 			&& buddies.place() == BuddyModule.Place.SHOULDER, "Buddies: a buddy worn as a hat did not become a buddy");
 		check(context.computeOnClient(c -> HatsModule.hatOf(c.player.getId())) == null, "Buddies: buddy is still drawn as a hat");
-		check("salami_buddy".equals(HatsModule.sharedHat()), "Buddies: shoulder buddy is not shared as a hat for older versions");
+		check("drone_buddy".equals(HatsModule.sharedHat()), "Buddies: shoulder buddy is not shared as a hat for older versions");
 
 		for (Hat buddy : all) {
 			context.runOnClient(c -> buddies.choose(buddy.id()));
@@ -175,21 +179,21 @@ public final class SalamiCosmeticsGameTest implements FabricClientGameTest {
 
 		// die anderen Plätze – auf dem Kopf steht er auf dem Hut
 		context.runOnClient(c -> {
-			buddies.choose("snowman_buddy");
+			buddies.choose("drone_buddy");
 			buddies.setPlace(BuddyModule.Place.HAND);
 		});
 		context.waitTicks(5);
 		check(HatsModule.sharedHat() == null, "Buddies: a buddy that is not on the shoulder is shared as a hat");
 		context.takeScreenshot("salami-91-buddy-place-hand");
 		context.runOnClient(c -> {
-			hats.choose("crown");
+			hats.choose("snapback");
 			buddies.setPlace(BuddyModule.Place.HEAD);
 		});
 		context.waitTicks(5);
 		context.takeScreenshot("salami-91-buddy-place-head");
 		context.runOnClient(c -> {
 			hats.choose(null);
-			buddies.choose("reindeer_buddy");
+			buddies.choose("dino_buddy");
 			buddies.setPlace(BuddyModule.Place.FOLLOW);
 		});
 		context.waitTicks(10);
@@ -212,9 +216,9 @@ public final class SalamiCosmeticsGameTest implements FabricClientGameTest {
 		context.takeScreenshot("salami-92-cosmetics-buddies");
 		context.runOnClient(c -> {
 			screen.pick("buddyplace:head");
-			screen.pick("buddy:tree_buddy");
+			screen.pick("buddy:drone_buddy");
 		});
-		check(buddies.selected() == BuddyCatalog.get("tree_buddy") && buddies.place() == BuddyModule.Place.HEAD, "Buddies: picking in the menu did nothing");
+		check(buddies.selected() == BuddyCatalog.get("drone_buddy") && buddies.place() == BuddyModule.Place.HEAD, "Buddies: picking in the menu did nothing");
 		context.waitTicks(3);
 		check(context.computeOnClient(c -> BuddyFollowers.positionOf(me)) == null, "Buddies: follower stays although the buddy is on the head");
 		context.runOnClient(c -> screen.pick("buddy:none"));
@@ -350,7 +354,7 @@ public final class SalamiCosmeticsGameTest implements FabricClientGameTest {
 			Hat.parse(JsonParser.parseString("{\"id\":\"x\",\"names\":{\"en_us\":\"x\"},\"parts\":[{\"swing\":[1,0,0],\"color\":\"#ffffff\",\"boxes\":[[0,0,0,1,1,1]]}]}").getAsJsonObject());
 			throw new AssertionError("Belts: a hat may swing");
 		} catch (IllegalArgumentException expected) {
-			// swing gibt es nur bei Gürteln
+			// swing gibt es nur bei Gürteln und Flügeln
 		}
 
 		CosmeticsScreen screen = context.computeOnClient(c -> new CosmeticsScreen(null, CosmeticsScreen.Tab.BELTS));
@@ -362,8 +366,8 @@ public final class SalamiCosmeticsGameTest implements FabricClientGameTest {
 		check(context.computeOnClient(c -> BeltsModule.beltOf(c.player.getId())) == obi && "test_obi".equals(BeltsModule.sharedBelt()),
 			"Belts: picking in the menu did nothing");
 		HatsModule hats = modules.get(HatsModule.class);
-		context.runOnClient(c -> hats.choose("crown"));
-		check("crown".equals(HatsModule.sharedHat()) && "test_obi".equals(BeltsModule.sharedBelt()), "Belts: hat and belt exclude each other");
+		context.runOnClient(c -> hats.choose("snapback"));
+		check("snapback".equals(HatsModule.sharedHat()) && "test_obi".equals(BeltsModule.sharedBelt()), "Belts: hat and belt exclude each other");
 		context.waitTicks(3);
 		context.takeScreenshot("salami-96b-belt-with-hat");
 		world.getServer().runCommand("item replace entity @p armor.legs with minecraft:iron_leggings");
@@ -388,6 +392,99 @@ public final class SalamiCosmeticsGameTest implements FabricClientGameTest {
 	}
 
 	/**
+	 * Flügel: aus dem Katalog des Servers im Menü gewählt, geteilt, neben Gürtel, Hut und Cape getragen, über
+	 * einem Brustpanzer, beim Gehen und nicht zur echten Elytra. Dazu alle mitgelieferten von hinten und vorn.
+	 */
+	private static void testWings(ClientGameTestContext context, TestSingleplayerContext world, ModuleManager modules) {
+		WingsModule module = modules.get(WingsModule.class);
+		context.runOnClient(c -> {
+			modules.setEnabled(module, true);
+			module.choose(null);
+			c.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+		});
+		check(WingsModule.sharedWings() == null, "Wings: wings without choosing any");
+		for (Wings wings : context.computeOnClient(c -> WingsCatalog.all())) {
+			context.runOnClient(c -> module.choose(wings.id()));
+			check(context.computeOnClient(c -> WingsModule.wingsOf(c.player.getId())) == wings, "Wings: own player does not wear " + wings.id());
+			context.waitTicks(3);
+			context.takeScreenshot("salami-98-wings-" + wings.id());
+			context.runOnClient(c -> c.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
+			context.waitTicks(3);
+			context.takeScreenshot("salami-98b-wings-front-" + wings.id());
+			context.runOnClient(c -> c.options.setCameraType(CameraType.THIRD_PERSON_BACK));
+		}
+
+		JsonObject fromServer = JsonParser.parseString("""
+			{"version":"wings1","wings":[
+			  {"id":"test_wings","names":{"en_us":"Test wings","de_de":"Testflügel"},"glow":true,
+			   "textures":{"feder":{"palette":{"a":"#30c0ff","b":"#1060a0"},"rows":["ab","ba"]}},
+			   "parts":[
+			     {"color":"#404858","boxes":[[-1.5,2,2.3,3,4,0.8]]},
+			     {"color":"#2090d0","texture":"feder","at":[1,3,2.8],"rot":[0,-25,0],"swing":[0,14,4],"boxes":[[0,-3,0,11,9,0.5]]},
+			     {"color":"#2090d0","texture":"feder","at":[-1,3,2.8],"rot":[0,25,0],"swing":[0,-14,-4],"boxes":[[-11,-3,0,11,9,0.5]]}
+			   ]},
+			  {"id":"zu_weit","names":{"en_us":"x"},"parts":[{"swing":[0,-46,0],"color":"#ffffff","boxes":[[0,0,0,1,1,1]]}]},
+			  {"id":"zu_tief","names":{"en_us":"x"},"parts":[{"parts":[{"swing":[5,0,0],"color":"#ffffff","boxes":[[0,0,0,1,1,1]]}]}]},
+			  {"id":"none","names":{"en_us":"x"},"parts":[{"color":"#ffffff","boxes":[[0,0,0,1,1,1]]}]}
+			]}""").getAsJsonObject();
+		check(context.computeOnClient(c -> WingsCatalog.applyRemote(fromServer)) && context.computeOnClient(c -> WingsCatalog.all().size()) == 1,
+			"Wings: server catalog not applied");
+		Wings test = WingsCatalog.get("test_wings");
+		// drei Stücke: der Ansatz fest am Rücken, beide Flügel schlagen spiegelverkehrt
+		check(test != null && test.glow() && test.pieces().size() == 3 && test.pieces().get(0).swing() == null
+			&& test.pieces().get(1).swing() != null && test.pieces().get(2).swing() != null
+			&& test.pieces().get(1).swing()[1] == -test.pieces().get(2).swing()[1] && test.pieces().get(1).swing()[1] > 0f, "Wings: read wrong");
+		check(test.model().plain().colors().length == 3 * 6, "Wings: the icon does not show both wings");
+		check(Wings.swingAngle(1f, 0f, 1f) == 0f && Math.abs(Wings.swingAngle(1f, 10f, 0f) - 0.6 * Math.sin(0.9)) < 1e-5
+			&& Math.abs(Wings.swingAngle(-1f, 10f, 1f) + 0.6 * Math.sin(0.9) + 0.4 * Math.sin(3)) < 1e-5, "Wings: flapping is wrong");
+
+		CosmeticsScreen screen = context.computeOnClient(c -> new CosmeticsScreen(null, CosmeticsScreen.Tab.WINGS));
+		context.setScreen(() -> screen);
+		context.runOnClient(c -> screen.pick("wings:test_wings"));
+		context.waitTicks(2);
+		context.takeScreenshot("salami-99-cosmetics-wings");
+		context.setScreen(() -> null);
+		check(context.computeOnClient(c -> WingsModule.wingsOf(c.player.getId())) == test && "test_wings".equals(WingsModule.sharedWings()),
+			"Wings: picking in the menu did nothing");
+		HatsModule hats = modules.get(HatsModule.class);
+		BeltsModule belts = modules.get(BeltsModule.class);
+		context.runOnClient(c -> {
+			hats.choose("snapback");
+			belts.choose("katana");
+		});
+		check("snapback".equals(HatsModule.sharedHat()) && "katana".equals(BeltsModule.sharedBelt()) && "test_wings".equals(WingsModule.sharedWings()),
+			"Wings: hat, belt and wings exclude each other");
+		context.waitTicks(3);
+		context.takeScreenshot("salami-99b-wings-with-hat-and-belt");
+		context.getInput().holdKey(options -> options.keyUp);
+		context.waitTicks(12);
+		context.takeScreenshot("salami-99c-wings-walking");
+		context.getInput().releaseKey(options -> options.keyUp);
+		world.getServer().runCommand("tp @p 0.5 -60 0.5 0 0");
+		world.getServer().runCommand("item replace entity @p armor.chest with minecraft:diamond_chestplate");
+		context.waitTicks(5);
+		context.takeScreenshot("salami-99d-wings-over-chestplate");
+		// zur echten Elytra gibt es keine Flügel zu sehen, gemeldet bleiben sie
+		world.getServer().runCommand("item replace entity @p armor.chest with minecraft:elytra");
+		context.waitTicks(5);
+		check("test_wings".equals(WingsModule.sharedWings()), "Wings: an elytra takes the wings off");
+		context.takeScreenshot("salami-99e-wings-hidden-by-elytra");
+		world.getServer().runCommand("item replace entity @p armor.chest with minecraft:air");
+
+		CosmeticsScreen again = context.computeOnClient(c -> new CosmeticsScreen(null, CosmeticsScreen.Tab.WINGS));
+		context.setScreen(() -> again);
+		context.runOnClient(c -> again.pick("wings:none"));
+		check(WingsModule.sharedWings() == null, "Wings: taking the wings off did nothing");
+		context.setScreen(() -> null);
+		context.runOnClient(c -> {
+			hats.choose(null);
+			belts.choose(null);
+			WingsCatalog.clearRemote();
+			c.options.setCameraType(CameraType.FIRST_PERSON);
+		});
+	}
+
+	/**
 	 * Teile aus Bundles: Solange sie nicht abgeholt sind, trägt und meldet der Spieler sie nicht, die Auswahl
 	 * bleibt aber stehen und gilt nach dem Abholen von selbst. Belohnungen und Bundles kommen wie im Betrieb
 	 * vom Cape-Server (hier ein kleiner nachgebauter).
@@ -395,14 +492,15 @@ public final class SalamiCosmeticsGameTest implements FabricClientGameTest {
 	private static void testLocked(ClientGameTestContext context, ModuleManager modules) {
 		HatsModule hats = modules.get(HatsModule.class);
 		BeltsModule belts = modules.get(BeltsModule.class);
+		WingsModule wings = modules.get(WingsModule.class);
 		BuddyModule buddies = modules.get(BuddyModule.class);
 		check("japan_kabuto".equals(HatCatalog.get("kabuto").reward()) && "japan_katana".equals(BeltCatalog.get("katana").reward())
-			&& "dino_dino_buddy".equals(BuddyCatalog.get("dino_buddy").reward()) && HatCatalog.get("crown").reward() == null,
+			&& "dino_dino_buddy".equals(BuddyCatalog.get("dino_buddy").reward()) && HatCatalog.get("beanie").reward() == null,
 			"Locked: rewards read wrong");
 		String part = "\"names\":{\"en_us\":\"x\"},\"parts\":[{\"color\":\"#ffffff\",\"boxes\":[[0,0,0,1,1,1]]}]}";
 		for (String broken : List.of("\"Kabuto\"", "\"\"", "7", "\"" + "a".repeat(25) + "\"")) {
 			JsonObject json = JsonParser.parseString("{\"id\":\"x\",\"reward\":" + broken + "," + part).getAsJsonObject();
-			for (Function<JsonObject, Object> parser : List.<Function<JsonObject, Object>>of(Hat::parse, Belt::parse)) {
+			for (Function<JsonObject, Object> parser : List.<Function<JsonObject, Object>>of(Hat::parse, Belt::parse, Wings::parse)) {
 				boolean rejected;
 				try {
 					parser.apply(json);
@@ -415,7 +513,11 @@ public final class SalamiCosmeticsGameTest implements FabricClientGameTest {
 		}
 
 		// ohne Server: nichts davon ist zu sehen oder wird gemeldet, gewählt bleibt es
+		JsonObject lockedWings = JsonParser.parseString("{\"version\":\"wings-locked\",\"wings\":[{\"id\":\"test_wings\",\"reward\":\"immer_wings\"," + part + "]}").getAsJsonObject();
 		context.runOnClient(c -> {
+			check(WingsCatalog.applyRemote(lockedWings) && "immer_wings".equals(WingsCatalog.get("test_wings").reward()), "Locked: wings not applied");
+			modules.setEnabled(wings, true);
+			wings.choose("test_wings");
 			modules.setEnabled(hats, true);
 			modules.setEnabled(belts, true);
 			modules.setEnabled(buddies, true);
@@ -428,9 +530,12 @@ public final class SalamiCosmeticsGameTest implements FabricClientGameTest {
 		context.waitTicks(3);
 		context.runOnClient(c -> {
 			int me = c.player.getId();
-			check(HatsModule.hatOf(me) == null && BeltsModule.beltOf(me) == null && BuddyModule.of(c.player) == null, "Locked: worn without earning it");
-			check(HatsModule.sharedHat() == null && BeltsModule.sharedBelt() == null && BuddyModule.own() == null, "Locked: shared without earning it");
-			check(hats.selectedId().equals("kabuto") && belts.selectedId().equals("katana") && buddies.selectedId().equals("dino_buddy"),
+			check(HatsModule.hatOf(me) == null && BeltsModule.beltOf(me) == null && WingsModule.wingsOf(me) == null
+				&& BuddyModule.of(c.player) == null, "Locked: worn without earning it");
+			check(HatsModule.sharedHat() == null && BeltsModule.sharedBelt() == null && WingsModule.sharedWings() == null
+				&& BuddyModule.own() == null, "Locked: shared without earning it");
+			check(hats.selectedId().equals("kabuto") && belts.selectedId().equals("katana") && wings.selectedId().equals("test_wings")
+				&& buddies.selectedId().equals("dino_buddy"),
 				"Locked: the choice was forgotten");
 			check(BundleCatalog.running() == null && BundleCatalog.lockedHint("japan_kabuto").getString().startsWith("Not earned yet")
 				&& BundleCatalog.lockedHint("xmas2026").getString().contains("Christmas"), "Locked: hint without a bundle wrong");
@@ -439,6 +544,9 @@ public final class SalamiCosmeticsGameTest implements FabricClientGameTest {
 
 		Instant now = Instant.now();
 		String bundles = "{\"version\":\"b1\",\"bundles\":["
+			// ohne Ende: steht vorn, trotzdem zählt für die Zeile im Menü das Bundle auf Zeit
+			+ bundle("immer", "Salami", now.minus(Duration.ofDays(1)), Instant.parse("2099-12-31T23:00:00Z"),
+				"{\"type\":\"wings\",\"id\":\"test_wings\",\"minutes\":1200,\"reward\":\"immer_wings\"}").replace("\"items\"", "\"always\":true,\"items\"") + ","
 			+ bundle("japan", "Japan", now.minus(Duration.ofDays(4)), now.plus(Duration.ofHours(9 * 24 + 5)),
 				"{\"type\":\"hat\",\"id\":\"kasa_hat\",\"minutes\":60,\"reward\":\"japan_kasa_hat\"},{\"type\":\"hat\",\"id\":\"kitsune_mask\",\"minutes\":90,\"reward\":\"japan_kitsune_mask\"},"
 				+ "{\"type\":\"hat\",\"id\":\"kabuto\",\"minutes\":240,\"reward\":\"japan_kabuto\"},{\"type\":\"belt\",\"id\":\"katana\",\"minutes\":360,\"reward\":\"japan_katana\"}") + ","
@@ -472,7 +580,7 @@ public final class SalamiCosmeticsGameTest implements FabricClientGameTest {
 		System.setProperty("salami.capes.url", "http://127.0.0.1:" + http.getAddress().getPort());
 		try {
 			context.runOnClient(c -> Catalogs.refreshSoon("bundles"));
-			check(waitFor(context, 200, c -> BundleCatalog.all().size() == 4), "Locked: bundles not loaded from the server");
+			check(waitFor(context, 200, c -> BundleCatalog.all().size() == 5), "Locked: bundles not loaded from the server");
 			context.runOnClient(c -> {
 				check(hint("japan_kabuto").equals("Japan bundle: claim it in the launcher shop after 4 hours of playtime (9 days left)"), "Locked: " + hint("japan_kabuto"));
 				check(hint("japan_kasa_hat").contains("after 1 hour of playtime"), "Locked: " + hint("japan_kasa_hat"));
@@ -480,6 +588,9 @@ public final class SalamiCosmeticsGameTest implements FabricClientGameTest {
 				check(hint("dino_dino_buddy").startsWith("Comes with the Dino bundle on "), "Locked: " + hint("dino_dino_buddy"));
 				check(hint("mystery_void_hood").equals("Mystery bundle: playtime no longer counts, claim only in the launcher shop (1 day left)"), "Locked: " + hint("mystery_void_hood"));
 				check(hint("china_lion_dance").equals("The China bundle is not available right now"), "Locked: " + hint("china_lion_dance"));
+				check(hint("immer_wings").equals("Salami bundle: claim it in the launcher shop after 20 hours of playtime (Always available)"), "Locked: " + hint("immer_wings"));
+				check(BundleCatalog.all().get(0).remaining().getString().equals("Always available") && !BundleCatalog.all().get(1).always(),
+					"Locked: bundle without an end read wrong");
 				check(BundleCatalog.running() != null && BundleCatalog.running().id().equals("japan"), "Locked: wrong bundle is running");
 			});
 			// gezeichnet wird jedes Bild – gefragt wird der Server trotzdem höchstens einmal pro Minute
@@ -487,12 +598,15 @@ public final class SalamiCosmeticsGameTest implements FabricClientGameTest {
 			check(asked.get() == 1, "Locked: server asked " + asked.get() + " times for the rewards");
 
 			// Menü: Gesperrtes hinten mit Schloss, ein Klick sagt, woher es kommt, und ändert nichts
-			context.runOnClient(c -> hats.choose("crown"));
+			context.runOnClient(c -> hats.choose("beanie"));
 			lockedMenu(context, CosmeticsScreen.Tab.HATS, "hat:kabuto", "salami-97b-cosmetics-hats");
-			check(hats.selectedId().equals("crown"), "Locked: a locked hat can be picked in the menu");
+			check(hats.selectedId().equals("beanie"), "Locked: a locked hat can be picked in the menu");
 			context.runOnClient(c -> belts.choose(null));
 			lockedMenu(context, CosmeticsScreen.Tab.BELTS, "belt:katana", "salami-97c-cosmetics-belts");
 			check(belts.selectedId().isEmpty(), "Locked: a locked belt can be picked in the menu");
+			context.runOnClient(c -> wings.choose(null));
+			lockedMenu(context, CosmeticsScreen.Tab.WINGS, "wings:test_wings", "salami-97i-cosmetics-wings");
+			check(wings.selectedId().isEmpty(), "Locked: locked wings can be picked in the menu");
 			context.runOnClient(c -> buddies.choose(null));
 			lockedMenu(context, CosmeticsScreen.Tab.BUDDIES, "buddy:dino_buddy", "salami-97d-cosmetics-buddies");
 			check(buddies.selectedId().isEmpty(), "Locked: a locked buddy can be picked in the menu");
@@ -505,15 +619,18 @@ public final class SalamiCosmeticsGameTest implements FabricClientGameTest {
 			context.runOnClient(c -> {
 				hats.choose("kabuto");
 				belts.choose("katana");
+				wings.choose("test_wings");
 				buddies.choose("dino_buddy");
 			});
 			check(context.computeOnClient(c -> HatsModule.sharedHat()) == null, "Locked: shared before claiming it");
-			owned.set("\"japan_kabuto\",\"japan_katana\"");
+			owned.set("\"japan_kabuto\",\"japan_katana\",\"immer_wings\"");
 			context.runOnClient(c -> Rewards.refresh(true));
-			check(waitFor(context, 100, c -> "kabuto".equals(HatsModule.sharedHat()) && "katana".equals(BeltsModule.sharedBelt())),
+			check(waitFor(context, 100, c -> "kabuto".equals(HatsModule.sharedHat()) && "katana".equals(BeltsModule.sharedBelt())
+				&& "test_wings".equals(WingsModule.sharedWings())),
 				"Locked: claimed items are not shared");
 			context.runOnClient(c -> {
-				check(HatsModule.hatOf(c.player.getId()) == HatCatalog.get("kabuto") && BeltsModule.beltOf(c.player.getId()) == BeltCatalog.get("katana"),
+				check(HatsModule.hatOf(c.player.getId()) == HatCatalog.get("kabuto") && BeltsModule.beltOf(c.player.getId()) == BeltCatalog.get("katana")
+					&& WingsModule.wingsOf(c.player.getId()) == WingsCatalog.get("test_wings"),
 					"Locked: claimed items are not worn");
 				check(BuddyModule.own() == null, "Locked: claiming one item unlocked another");
 			});
@@ -529,6 +646,8 @@ public final class SalamiCosmeticsGameTest implements FabricClientGameTest {
 			http.stop(0);
 			context.runOnClient(c -> {
 				BundleCatalog.clearRemote();
+				WingsCatalog.clearRemote();
+				wings.choose(null);
 				hats.choose(null);
 				belts.choose(null);
 				buddies.choose(null);
@@ -677,7 +796,7 @@ public final class SalamiCosmeticsGameTest implements FabricClientGameTest {
 		int bundled = context.computeOnClient(c -> HatCatalog.all().size());
 		JsonObject fromServer = JsonParser.parseString("""
 			{"version":"hats1","hats":[
-			  {"id":"crown","names":{"en_us":"Crown","de_de":"Krone"},
+			  {"id":"snapback","names":{"en_us":"Snapback","de_de":"Snapback"},
 			   "parts":[{"color":"#ecbe3a","boxes":[[-4.5,-9.5,-4.5,9,2,9]]}]},
 			  {"id":"wizard","names":{"en_us":"Wizard hat","de_de":"Zauberhut"},
 			   "parts":[
@@ -698,7 +817,7 @@ public final class SalamiCosmeticsGameTest implements FabricClientGameTest {
 			  {"id":"zu_tief","names":{"en_us":"x"},"parts":[{"parts":[{"parts":[{"parts":[{"color":"#ffffff","boxes":[[0,0,0,1,1,1]]}]}]}]}]},
 			  {"id":"none","names":{"en_us":"x"},"parts":[{"color":"#ffffff","boxes":[[0,0,0,1,1,1]]}]},
 			  {"id":"leer","names":{"en_us":"x"},"parts":[]},
-			  {"id":"crown","names":{"en_us":"Twice"},"parts":[{"color":"#ffffff","boxes":[[0,0,0,1,1,1]]}]}
+			  {"id":"snapback","names":{"en_us":"Twice"},"parts":[{"color":"#ffffff","boxes":[[0,0,0,1,1,1]]}]}
 			]}""").getAsJsonObject();
 		int revision = HatCatalog.revision();
 		check(context.computeOnClient(c -> HatCatalog.applyRemote(fromServer)), "Hats: server catalog rejected");
@@ -927,7 +1046,7 @@ public final class SalamiCosmeticsGameTest implements FabricClientGameTest {
 		RemotePlayer other = context.computeOnClient(c -> fakePlayer(c, 910_001, "Tanzbein", 2.5, -60, 4.5));
 		UUID uuid = other.getUUID();
 		context.runOnClient(c -> {
-			hats.choose("party");
+			hats.choose("neon_ears");
 			c.options.setCameraType(CameraType.THIRD_PERSON_BACK);
 			Emotes.onRemote(uuid, "dance");
 			Emotes.play(EmoteCatalog.get("cheer"));

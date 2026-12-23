@@ -8,6 +8,7 @@ import {
   REWARDS_CHANGED,
   claimQuest,
   enableQuests,
+  isAlways,
   type Quest,
   type QuestState,
 } from "../../services/salami-quest-service";
@@ -175,7 +176,9 @@ function Board({ state, paired }: { state: QuestState; paired: boolean }) {
     return hours < 48 ? t("salami.quests.resets_hours", { hours }) : t("salami.quests.resets_days", { days: Math.round(hours / 24) });
   };
   /** Restzeit zum Spielen, danach bis wann man noch abholen kann. */
-  const bundleNote = ({ endsAt, claimUntil }: Quest) => {
+  const bundleNote = (quest: Quest) => {
+    if (isAlways(quest)) return t("salami.bundles.always");
+    const { endsAt, claimUntil } = quest;
     const end = new Date(endsAt ?? 0).getTime();
     if (Date.now() < end) return bundleTexts.left(end, Date.now());
     return claimUntil ? t("salami.bundles.claim_until", { date: bundleTexts.day(new Date(claimUntil).getTime(), true) }) : "";

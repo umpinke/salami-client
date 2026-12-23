@@ -16,7 +16,7 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * Bundles: Sets aus Cosmetics, die es nur eine Zeit lang zu verdienen gibt. Verdient (Spielzeit) und
+ * Bundles: Sets aus Cosmetics, die es nur eine Zeit lang (oder mit {@code always} immer) zu verdienen gibt. Verdient (Spielzeit) und
  * abgeholt werden sie im Launcher (Shop → Bundles) – das Spiel braucht die Liste nur, um bei einem
  * gesperrten Teil zu sagen, woher es kommt. Sie kommt vom Salami-Server ({@code GET /v1/bundles/catalog},
  * Format in {@code server/capes/bundles.mjs}); ohne Verbindung ist sie leer.
@@ -43,8 +43,8 @@ public final class BundleCatalog {
 		OVER
 	}
 
-	/** Ein Bundle; Zeitpunkte in Millisekunden. */
-	public record Bundle(String id, Map<String, String> names, long startsAt, long endsAt, long claimEndsAt, List<Item> items) {
+	/** Ein Bundle; Zeitpunkte in Millisekunden. {@code always}: ohne Ende, eine Restzeit wird nicht gezeigt. */
+	public record Bundle(String id, Map<String, String> names, long startsAt, long endsAt, long claimEndsAt, boolean always, List<Item> items) {
 		/** Anzeigename in der Sprache des Spiels, sonst englisch. */
 		public String displayName() {
 			return CatalogEntry.displayName(names, id);
@@ -52,6 +52,11 @@ public final class BundleCatalog {
 
 		public Phase phase(long now) {
 			return now < startsAt ? Phase.UPCOMING : now < endsAt ? Phase.RUNNING : now < claimEndsAt ? Phase.CLAIM : Phase.OVER;
+		}
+
+		/** Wie lange die Spielzeit noch zählt: „noch 9 Tage“ oder „Immer verfügbar“. */
+		public Component remaining() {
+			return always ? Component.translatable("salami.cosmetics.bundle.always") : timeLeft(endsAt);
 		}
 	}
 
@@ -65,6 +70,7 @@ public final class BundleCatalog {
 		long startsAt = time(json, "startsAt", id);
 		long endsAt = time(json, "endsAt", id);
 		long claimEndsAt = time(json, "claimEndsAt", id);
+		boolean always = json.has("always") && json.get("always").isJsonPrimitive() && json.get("always").getAsBoolean();
 		List<Item> items = new ArrayList<>();
 		for (JsonElement element : json.getAsJsonArray("items")) {
 			JsonObject item = element.getAsJsonObject();
@@ -74,7 +80,7 @@ public final class BundleCatalog {
 			}
 			items.add(new Item(reward, Math.round(CatalogEntry.number(item.get("minutes"), 1f, 6000f, id + ": minutes"))));
 		}
-		return new Bundle(id, names, startsAt, endsAt, claimEndsAt, List.copyOf(items));
+		return new Bundle(id, names, startsAt, endsAt, claimEndsAt, always, List.copyOf(items));
 	}
 
 	private static long time(JsonObject json, String key, String id) {
@@ -85,15 +91,19 @@ public final class BundleCatalog {
 		return Instant.parse(raw).toEpochMilli();
 	}
 
-	/** Das Bundle, das gerade läuft, oder {@code null}. */
+	/** Das Bundle, das gerade läuft, oder {@code null}. Eins auf Zeit geht vor: das ohne Ende läuft nicht weg. */
 	public static @Nullable Bundle running() {
 		long now = System.currentTimeMillis();
+		Bundle always = null;
 		for (Bundle bundle : CATALOG.all()) {
 			if (bundle.phase(now) == Phase.RUNNING) {
-				return bundle;
+				if (!bundle.always()) {
+					return bundle;
+				}
+				always = always == null ? bundle : always;
 			}
 		}
-		return null;
+		return always;
 	}
 
 	/** Woher es die Belohnung gibt; stünde sie in mehreren Bundles, zählt das nächstliegende. */
@@ -122,7 +132,7 @@ public final class BundleCatalog {
 		String name = source.bundle().displayName();
 		return switch (source.phase()) {
 			case RUNNING -> Component.translatable("salami.cosmetics.bundle.open", name, playtime(source.item().minutes()),
-				timeLeft(source.bundle().endsAt()));
+				source.bundle().remaining());
 			case CLAIM -> Component.translatable("salami.cosmetics.bundle.claim", name, timeLeft(source.bundle().claimEndsAt()));
 			case UPCOMING -> Component.translatable("salami.cosmetics.bundle.upcoming", name, date(source.bundle().startsAt()));
 			case OVER -> Component.translatable("salami.cosmetics.bundle.over", name);

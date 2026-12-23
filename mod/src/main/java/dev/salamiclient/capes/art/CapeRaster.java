@@ -5,10 +5,51 @@ package dev.salamiclient.capes.art;
  * 10x16x1 bei (0,0), Elytra-Box 10x20x2 bei (22,0)).
  *
  * <p>Gemalt wird nur der benutzte Ausschnitt ({@link #UNITS_W} x {@link #UNITS_H} Einheiten
- * oben links), ein Bild je Frame mit 16 Bit pro Pixel (RGB 5-6-5, fein gerastert). Welche
- * Pixel durchsichtig sind, steht fest ({@link #opaque}) und wird nicht mitgespeichert.
+ * oben links) mit 16 Bit pro Pixel (RGB 5-6-5, fein gerastert). Welche Pixel durchsichtig sind,
+ * steht fest ({@link #opaque}) und wird nicht mitgespeichert. {@link #render} malt ein ganzes Bild
+ * in einer Auflösung (Vorschau im Launcher), {@link #renderCell} eine einzelne Einheit – damit malt
+ * das Spiel jeden {@link Area Bereich} so fein, wie man ihn sieht.
  */
 public final class CapeRaster {
+	/** Zusammenhängende Rechtecke des Layouts, alle benutzten Einheiten kommen genau einmal vor. */
+	public enum Area {
+		/** Außenseite: volle Auflösung. */
+		OUTSIDE(1, 1, 10, 16, 64),
+		/** Innenseite und die schmalen Kanten: sieht man kaum. */
+		INSIDE(12, 1, 10, 16, 16),
+		EDGE_TOP(1, 0, 20, 1, 16),
+		EDGE_LEFT(0, 1, 1, 16, 16),
+		EDGE_RIGHT(11, 1, 1, 16, 16),
+		/** Elytra. */
+		WING(34, 2, 12, 20, 32),
+		WING_TOP(31, 0, 9, 1, 32),
+		WING_FRONT(32, 1, 2, 1, 32),
+		WING_SIDE(22, 11, 1, 11, 32);
+
+		public final int x;
+		public final int y;
+		public final int w;
+		public final int h;
+		private final int finest;
+
+		Area(int x, int y, int w, int h, int finest) {
+			this.x = x;
+			this.y = y;
+			this.w = w;
+			this.h = h;
+			this.finest = finest;
+		}
+
+		public boolean elytra() {
+			return ordinal() >= WING.ordinal();
+		}
+
+		/** Auflösung (Pixel je Einheit), in der dieser Bereich bei einem Cape mit {@code scale} gemalt wird. */
+		public int scale(int scale) {
+			return Math.min(scale, finest);
+		}
+	}
+
 	/** Breite des ganzen Layouts in Einheiten; die Textur ist {@code 64 * scale} breit. */
 	public static final int LAYOUT_W = 64;
 	public static final int LAYOUT_H = 32;
@@ -84,7 +125,7 @@ public final class CapeRaster {
 	 */
 	public static void render(CapeDesign design, int scale, int frame, short[] out, int rowFrom, int rowTo, Rgb rgb) {
 		int w = width(scale);
-		double t = frame / (double) design.frames;
+		double t = time(design, frame);
 		double px = 0.1 / scale;
 		double[] pre = design.prepare(t);
 		for (int py = rowFrom; py < rowTo; py++) {
@@ -95,14 +136,39 @@ public final class CapeRaster {
 				if (!OPAQUE[cy * UNITS_W + cx]) {
 					continue;
 				}
-				double ux = (qx + 0.5) / scale;
-				if (cx < 22) {
-					capeBox(design, rgb, ux, uy, t, px, pre);
-				} else {
-					wing(design, rgb, cx, cy, ux, uy, t, px, pre);
-				}
+				shade(design, rgb, cx, cy, (qx + 0.5) / scale, uy, t, px, pre);
 				out[py * w + qx] = pack(rgb, qx, py);
 			}
+		}
+	}
+
+	private static double time(CapeDesign design, int frame) {
+		return frame / (double) design.frames;
+	}
+
+	/** Was {@link #renderCell} für diesen Frame braucht; einmal je Frame rechnen, dann für alle Einheiten benutzen. */
+	public static double[] prepare(CapeDesign design, int frame) {
+		return design.prepare(time(design, frame));
+	}
+
+	/** Malt die Einheit (cx, cy) des Layouts nach {@code out} ({@code scale * scale} Werte, RGB 5-6-5). */
+	public static void renderCell(CapeDesign design, int scale, int frame, double[] pre, int cx, int cy, short[] out, Rgb rgb) {
+		double t = time(design, frame);
+		double px = 0.1 / scale;
+		for (int y = 0; y < scale; y++) {
+			double uy = cy + (y + 0.5) / scale;
+			for (int x = 0; x < scale; x++) {
+				shade(design, rgb, cx, cy, cx + (x + 0.5) / scale, uy, t, px, pre);
+				out[y * scale + x] = pack(rgb, x, y);
+			}
+		}
+	}
+
+	private static void shade(CapeDesign design, Rgb rgb, int cx, int cy, double ux, double uy, double t, double px, double[] pre) {
+		if (cx < 22) {
+			capeBox(design, rgb, ux, uy, t, px, pre);
+		} else {
+			wing(design, rgb, cx, cy, ux, uy, t, px, pre);
 		}
 	}
 

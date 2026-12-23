@@ -12,6 +12,7 @@ import dev.salamiclient.modules.visual.HatsModule;
 import dev.salamiclient.modules.visual.BuddyModule;
 import dev.salamiclient.modules.visual.MiniMeModule;
 import dev.salamiclient.modules.visual.ShieldsModule;
+import dev.salamiclient.modules.visual.WingsModule;
 import dev.salamiclient.util.Chat;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
@@ -163,7 +164,7 @@ public final class SharedCapes {
 	}
 
 	/**
-	 * Hut eines anderen Salami-Spielers ({@code "santa"}) oder {@code null} – vom Cape-Server,
+	 * Hut eines anderen Salami-Spielers ({@code "beanie"}) oder {@code null} – vom Cape-Server,
 	 * zusammen mit dem Cape abgefragt. Nur im Render-Thread aufrufen.
 	 */
 	public static @Nullable String hatOf(UUID player) {
@@ -181,6 +182,15 @@ public final class SharedCapes {
 		}
 		Entry entry = entry(server(), player);
 		return entry == null || entry.remote() == null ? null : entry.remote().belt();
+	}
+
+	/** Flügel eines anderen Salami-Spielers ({@code "cloud_wings"}) oder {@code null} – wie {@link #hatOf}. */
+	public static @Nullable String wingsOf(UUID player) {
+		if (!Minecraft.getInstance().isSameThread()) {
+			return null;
+		}
+		Entry entry = entry(server(), player);
+		return entry == null || entry.remote() == null ? null : entry.remote().wings();
 	}
 
 	/** Schild eines anderen Salami-Spielers oder {@code null} – wie {@link #hatOf}. */
@@ -500,10 +510,11 @@ public final class SharedCapes {
 		if (wanted == null || publishing) {
 			return;
 		}
-		// Hut, Gürtel, Schild und Mini Me (Cosmetics) werden mit dem Cape geteilt; der Schlüssel umfasst alles.
+		// Hut, Gürtel, Flügel, Schild und Mini Me (Cosmetics) werden mit dem Cape geteilt; der Schlüssel umfasst alles.
 		// Nicht verdiente Teile fehlen darin – nach dem Abholen ändert sich der Schlüssel, und es wird neu geteilt
 		String hat = HatsModule.sharedHat();
 		String belt = BeltsModule.sharedBelt();
+		String wings = WingsModule.sharedWings();
 		String shield = ShieldsModule.sharedShield();
 		MiniMeModule.Wish mini = MiniMeModule.own();
 		JsonObject miniMe = null;
@@ -523,7 +534,8 @@ public final class SharedCapes {
 			return; // gleich steht fest, ob ein Teil mit Belohnung dabei ist – nicht erst ohne es melden
 		}
 		JsonObject sharedBuddy = buddy;
-		String key = wanted.key() + "|hat:" + hat + "|belt:" + belt + "|shield:" + shield + "|minime:" + miniMe + "|buddy:" + buddy;
+		String key = wanted.key() + "|hat:" + hat + "|belt:" + belt + "|wings:" + wings + "|shield:" + shield
+			+ "|minime:" + miniMe + "|buddy:" + buddy;
 		if (key.equals(publishedKey)) {
 			wantedKey = null;
 			return;
@@ -537,7 +549,7 @@ public final class SharedCapes {
 			return;
 		}
 		publishing = true;
-		cs.publish(mc.getUser(), mc.services().sessionService(), wanted, hat, belt, shield, miniMe, sharedBuddy).whenComplete((result, error) -> mc.execute(() -> {
+		cs.publish(mc.getUser(), mc.services().sessionService(), wanted, hat, belt, wings, shield, miniMe, sharedBuddy).whenComplete((result, error) -> mc.execute(() -> {
 			publishing = false;
 			if (error == null) {
 				publishedKey = key;

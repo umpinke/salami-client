@@ -1,6 +1,6 @@
 /**
- * Bundles prüfen – wird von server.mjs eingebunden. Ein Bundle ist ein Set aus Cosmetics, das es nur eine
- * Zeit lang zu verdienen gibt: Spielzeit im Zeitraum schaltet Teil für Teil frei, abgeholt wird im Launcher
+ * Bundles prüfen – wird von server.mjs eingebunden. Ein Bundle ist ein Set aus Cosmetics, das es (meist) nur
+ * eine Zeit lang zu verdienen gibt: Spielzeit im Zeitraum schaltet Teil für Teil frei, abgeholt wird im Launcher
  * oder in der App, danach gehört das Teil dem Spieler für immer. Ein neues Bundle braucht kein Update:
  * Eintrag in bundles.json, dazu die Cosmetics mit "reward" in ihren Katalogen.
  *
@@ -11,21 +11,27 @@
  *     "colors": ["#2a0f16", "#d8343f"],            Hintergrund und Akzent im Shop
  *     "from": "2026-12-25", "to": "2027-01-07",    Tage, an denen Spielzeit zählt (Berlin, beide einschließlich)
  *     "claimUntil": "2027-01-14",                  letzter Tag zum Abholen
+ *     "always": true,                              optional: Bundle ohne Ende – "to" und "claimUntil" entfallen dann
  *     "items": [                                   Etappen, 1 bis 8, "minutes" aufsteigend
  *       { "type": "hat", "id": "kasa_hat", "minutes": 60, "points": 25 }
  *     ]
  *   }
  *
- * type ist hat, belt, buddy oder emote. Welche Belohnung ein Teil freischaltet, steht nur beim Teil selbst
+ * type ist hat, belt, wings, buddy oder emote. Welche Belohnung ein Teil freischaltet, steht nur beim Teil selbst
  * ("reward" im jeweiligen Katalog); der Server trägt sie beim Ausliefern ein. Die Spielzeit zählt der
  * App-Server: Er liest die Bundles von hier und macht aus jeder Etappe eine Quest ("quest").
+ *
+ * Bei "always" liefert der Server "to" und "claimUntil" als 2099-12-31 mit aus: Ältere Clients und der App-Server
+ * kennen "always" nicht und sehen einfach ein sehr langes Bundle.
  */
 import { CatalogError, number, object, parseId, parseList, parseNames } from "./catalog.mjs";
 
 export const MAX_BUNDLES = 32;
 const MAX_ITEMS = 8;
 const MAX_TEXT = 160;
-const TYPES = new Set(["hat", "belt", "buddy", "emote"]);
+const TYPES = new Set(["hat", "belt", "wings", "buddy", "emote"]);
+/** Ende eines Bundles mit "always". */
+const FOREVER = "2099-12-31";
 const COLOR = /^#[0-9a-f]{6}$/i;
 /** So lang darf eine Quest-id im Launcher höchstens sein. */
 const MAX_QUEST_ID = 40;
@@ -80,15 +86,22 @@ export function parseBundle(raw) {
   }
   bundle.colors = raw.colors.map((c) => c.toLowerCase());
   bundle.from = parseDay(raw.from, "from");
-  bundle.to = parseDay(raw.to, "to");
-  bundle.claimUntil = parseDay(raw.claimUntil, "claimUntil");
+  if (raw.always !== undefined && typeof raw.always !== "boolean") throw new CatalogError("always muss true oder false sein");
+  if (raw.always) {
+    for (const end of ["to", "claimUntil"]) {
+      if (raw[end] !== undefined && raw[end] !== FOREVER) throw new CatalogError(`${end} passt nicht zu always (weglassen oder ${FOREVER})`);
+    }
+    bundle.always = true;
+  }
+  bundle.to = parseDay(raw.always ? FOREVER : raw.to, "to");
+  bundle.claimUntil = parseDay(raw.always ? FOREVER : raw.claimUntil, "claimUntil");
   if (bundle.to < bundle.from || bundle.claimUntil < bundle.to) throw new CatalogError("from, to und claimUntil müssen aufeinander folgen");
   if (!Array.isArray(raw.items) || raw.items.length < 1 || raw.items.length > MAX_ITEMS) throw new CatalogError(`1 bis ${MAX_ITEMS} items nötig`);
   const quests = new Set();
   let before = 0;
   bundle.items = raw.items.map((entry) => {
     object(entry, "items");
-    if (!TYPES.has(entry.type)) throw new CatalogError("items: type muss hat, belt, buddy oder emote sein");
+    if (!TYPES.has(entry.type)) throw new CatalogError("items: type muss hat, belt, wings, buddy oder emote sein");
     const id = parseId(entry.id);
     const minutes = Math.round(number(entry.minutes, 1, 6000, "minutes"));
     if (minutes < before) throw new CatalogError("items: minutes müssen aufsteigen");

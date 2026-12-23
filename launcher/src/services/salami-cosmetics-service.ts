@@ -1,6 +1,6 @@
 /**
- * Hüte, Gürtel, Buddys und Emotes für den Shop. Alle vier sind Listen auf dem Cape-Server
- * (`server/capes/hats.json`, `belts.json`, `buddies.json`, `emotes.json`) – der Launcher holt sie von dort, damit
+ * Hüte, Gürtel, Flügel, Buddys und Emotes für den Shop. Alle fünf sind Listen auf dem Cape-Server
+ * (`server/capes/hats.json`, `belts.json`, `wings.json`, `buddies.json`, `emotes.json`) – der Launcher holt sie von dort, damit
  * Neues ohne Update erscheint. Ist der Server nicht erreichbar, gilt die Kopie, die beim Bauen in den
  * Launcher kommt.
  *
@@ -12,6 +12,7 @@ import bundledBelts from "../../../server/capes/belts.json";
 import bundledBuddies from "../../../server/capes/buddies.json";
 import bundledEmotes from "../../../server/capes/emotes.json";
 import bundledHats from "../../../server/capes/hats.json";
+import bundledWings from "../../../server/capes/wings.json";
 
 export type Vec3 = [number, number, number];
 /** Würfel in Spieler-Pixeln: x, y, z, Breite, Höhe, Tiefe. */
@@ -21,7 +22,7 @@ export const BOX_FACES = ["front", "back", "left", "right", "top", "bottom"] as 
 /** Seite eines Würfels aus Sicht des Spielers (`left` = links vom Spieler). */
 export type BoxFace = (typeof BOX_FACES)[number];
 
-/** Pixelbild für Würfelflächen (Hüte, Buddys, Gürtel) – Format und Rechnung: `scripts/cosmetics/FORMAT.md`. */
+/** Pixelbild für Würfelflächen (Hüte, Buddys, Gürtel, Flügel) – Format und Rechnung: `scripts/cosmetics/FORMAT.md`. */
 export interface CosmeticTexture {
   /** Farbe (`#rrggbb`) je Zeichen. */
   palette: Record<string, string>;
@@ -43,7 +44,7 @@ export interface HatPart {
   boxes: HatBox[];
   /** Textur je Fläche; Flächen ohne Eintrag haben `color`. `null`: das ganze Teil ist einfarbig. */
   texture: Partial<Record<BoxFace, CosmeticTexture>> | null;
-  /** So weit schwingt das Teil um seinen Drehpunkt (Grad je Achse) – nur bei Gürteln, oberste Ebene. */
+  /** So weit schwingt das Teil um seinen Drehpunkt (Grad je Achse) – nur bei Gürteln und Flügeln, oberste Ebene. */
   swing: Vec3 | null;
   parts: HatPart[];
 }
@@ -78,6 +79,9 @@ export type CatalogBuddy = CatalogHat;
  * Er sitzt fest, der Nullpunkt liegt mitten im Hals; einzelne Teile dürfen schwingen (`swing`).
  */
 export type CatalogBelt = Omit<CatalogHat, "anchor" | "bob" | "sway">;
+
+/** Flügel: Eintrag und Lage wie beim Gürtel, aber am Rücken, mit eigenem Platz und eigenem Takt. */
+export type CatalogWings = CatalogBelt;
 
 export const EMOTE_PARTS = ["head", "right_arm", "left_arm", "right_leg", "left_leg"] as const;
 export type EmotePart = (typeof EMOTE_PARTS)[number];
@@ -263,11 +267,13 @@ interface ModelCount {
   swings: number;
   /** Texturen des Eintrags; `null` bei Emotes: dort gibt es weder Texturen noch Schwingen, beides wird überlesen. */
   textures: Textures | null;
-  /** Gürtel: Teile der obersten Ebene dürfen schwingen. */
-  belt: boolean;
+  /** Kleinster erlaubter Wert von `swing` in der obersten Ebene (Gürtel, Flügel); `null` = Schwingen gibt es nicht. */
+  swingFrom: number | null;
 }
 
-const newCount = (textures: Textures | null = null, belt = false): ModelCount => ({ parts: 0, boxes: 0, pixels: 0, swings: 0, textures, belt });
+const newCount = (textures: Textures | null = null, swingFrom: number | null = null): ModelCount => ({
+  parts: 0, boxes: 0, pixels: 0, swings: 0, textures, swingFrom,
+});
 
 function parseTexture(what: string, raw: unknown): CosmeticTexture {
   if (!isObject(raw) || !isObject(raw.palette)) throw new Invalid(`${what}: palette fehlt`);
@@ -355,10 +361,11 @@ function parsePart(what: string, raw: unknown, depth: number, count: ModelCount)
     parts: [],
   };
   if (count.textures && raw.swing !== undefined) {
-    if (!count.belt || depth !== 1) throw new Invalid(`${what}: swing gibt es nur bei Gürteln in der obersten Ebene`);
+    const from = count.swingFrom;
+    if (from === null || depth !== 1) throw new Invalid(`${what}: swing gibt es nur bei Gürteln und Flügeln in der obersten Ebene`);
     if (++count.swings > MAX_SWINGS) throw new Invalid(`${what}: mehr als ${MAX_SWINGS} schwingende Teile`);
     const swing = triple(raw.swing, MAX_SWING, `${what}: swing`);
-    if (swing.some((degrees) => degrees < 0)) throw new Invalid(`${what}: swing muss von 0 bis ${MAX_SWING} sein`);
+    if (swing.some((degrees) => degrees < from)) throw new Invalid(`${what}: swing muss von ${from} bis ${MAX_SWING} sein`);
     part.swing = swing;
   }
   if (count.textures && raw.texture !== undefined) part.texture = parseTextureUse(what, raw.texture, count.textures);
@@ -429,17 +436,17 @@ function parseHat(json: Record<string, unknown>, kind = "Hut"): CatalogHat {
   };
 }
 
-/** Gürtel: wie ein Hut, aber fest am Körper (kein `anchor`, `bob`, `sway`) und mit schwingenden Teilen. */
-function parseBelt(json: Record<string, unknown>): CatalogBelt {
+/** Gürtel oder Flügel: wie ein Hut, aber fest am Körper (kein `anchor`, `bob`, `sway`) und mit schwingenden Teilen. */
+function parseOnBody(json: Record<string, unknown>, kind: string, swingFrom: number): CatalogBelt {
   const id = parseId(json);
-  if (id === "none") throw new Invalid('id "none" ist vergeben (kein Gürtel)');
+  if (id === "none") throw new Invalid(`id "none" ist vergeben (${kind})`);
   return {
     id,
     names: parseNames(json, id),
     scale: json.scale === undefined ? 1 : number(json.scale, 0.1, 3, `${id}: scale`),
     glow: json.glow === true,
     reward: parseReward(json, id),
-    parts: parseParts(id, json.parts, newCount(parseTextures(id, json.textures), true)),
+    parts: parseParts(id, json.parts, newCount(parseTextures(id, json.textures), swingFrom)),
   };
 }
 
@@ -574,7 +581,11 @@ function parseEmote(json: Record<string, unknown>): CatalogEmote {
 export const parseHatCatalog = (root: unknown): CatalogHat[] => parseList(root, "hats", (json) => parseHat(json));
 
 /** Gürtel aus einem Katalog (`{"belts": […]}`); wirft, wenn die Liste fehlt. */
-export const parseBeltCatalog = (root: unknown): CatalogBelt[] => parseList(root, "belts", parseBelt);
+export const parseBeltCatalog = (root: unknown): CatalogBelt[] => parseList(root, "belts", (json) => parseOnBody(json, "kein Gürtel", 0));
+
+/** Flügel aus einem Katalog (`{"wings": […]}`); wirft, wenn die Liste fehlt. Links und rechts schwingen gegengleich, daher auch negativ. */
+export const parseWingsCatalog = (root: unknown): CatalogWings[] =>
+  parseList(root, "wings", (json) => parseOnBody(json, "keine Flügel", -MAX_SWING));
 
 /** Buddys aus einem Katalog (`{"buddies": […]}`); wirft, wenn die Liste fehlt. */
 export const parseBuddyCatalog = (root: unknown): CatalogBuddy[] => parseList(root, "buddies", (json) => parseHat(json, "Buddy"));
@@ -584,7 +595,7 @@ export const parseEmoteCatalog = (root: unknown): CatalogEmote[] => parseList(ro
 
 // ------------------------------------------------------------------ laden
 
-async function load<T>(kind: "hats" | "belts" | "buddies" | "emotes", parse: (root: unknown) => T[], bundled: unknown): Promise<CosmeticsCatalog<T>> {
+async function load<T>(kind: "hats" | "belts" | "wings" | "buddies" | "emotes", parse: (root: unknown) => T[], bundled: unknown): Promise<CosmeticsCatalog<T>> {
   try {
     const items = parse(await invoke<unknown>("salami_cosmetics_catalog", { kind }));
     if (items.length > 0) return { items, live: true };
@@ -600,6 +611,9 @@ export const getHatCatalog = () => load("hats", parseHatCatalog, bundledHats);
 
 /** Alle Gürtel, vom Cape-Server oder (ohne Verbindung, oder wenn der Server noch keine Gürtel kennt) aus dem Launcher. */
 export const getBeltCatalog = () => load("belts", parseBeltCatalog, bundledBelts);
+
+/** Alle Flügel, vom Cape-Server oder (ohne Verbindung, oder wenn der Server noch keine Flügel kennt) aus dem Launcher. */
+export const getWingsCatalog = () => load("wings", parseWingsCatalog, bundledWings);
 
 /** Alle Buddys, vom Cape-Server oder (ohne Verbindung) aus dem Launcher. */
 export const getBuddyCatalog = () => load("buddies", parseBuddyCatalog, bundledBuddies);

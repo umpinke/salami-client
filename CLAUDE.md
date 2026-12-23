@@ -8,13 +8,14 @@ Emotes, Hüte, Buddys und offizielle Capes sind Daten auf dem Cape-Server, kein 
 - Hüte: `server/capes/hats.json` (Würfel mit Farbe; Modell und Symbol zeichnet das Spiel daraus)
 - Buddys: `server/capes/buddies.json` (dasselbe Format ohne Platz) und zusätzlich als Schulter-Hut in `hats.json`
 - Gürtel: `server/capes/belts.json` (eigener Platz am Körper, zusätzlich zu Hut und Buddy tragbar; Teile können schwingen)
+- Flügel: `server/capes/wings.json` (eigener Platz am Rücken, Format wie Gürtel, `swing` auch negativ; bei echter Elytra unsichtbar)
 - Offizielle Capes: `server/capes/official-capes.json` und das Bild als `server/capes/official-capes/<id>.png`
 - Schilde: `server/capes/shields.json` und die Bilder im Ordner `server/capes/shields/` (Bild statt Würfel, exklusiv per `owners`; in der Ich-Sicht sieht der Träger nur das obere Drittel der Rückseite). Nur im Spiel wählbar, der Shop im Launcher kennt sie nicht
 
 Aufbau jeweils in `server/capes/README.md` („… hinzufügen“). Für etwas Neues nur diese Dateien ändern, committen
 und der „salami“-Session zum Hochladen auf den Server geben – der Cape-Server lädt sie von selbst neu und alle
 Spiele bekommen es ohne Launcher-Update. Der Nutzer will ausdrücklich kein Update pro Cosmetic. Die Mod bündelt
-`emotes.json`, `hats.json`, `buddies.json` und `belts.json` beim Bauen nur als Notfall-Kopie. Neue Arten von Cosmetics genauso bauen (Katalog
+`emotes.json`, `hats.json`, `buddies.json`, `belts.json` und `wings.json` beim Bauen nur als Notfall-Kopie. Neue Arten von Cosmetics genauso bauen (Katalog
 auf dem Server, `RemoteCatalog` in der Mod), nicht fest in den Code.
 
 Hüte baut man am einfachsten in Blender: `scripts/hats/hats.blend` (Würfel an einer Figur, eine Sammlung
@@ -22,7 +23,7 @@ Hüte baut man am einfachsten in Blender: `scripts/hats/hats.blend` (Würfel an 
 Blender-Anbindung geht das nur, wenn Blender läuft. Die id `wizard` ist in den Tests (Server und Gametest) der
 Hut, den es nicht gibt – nie als echte id vergeben (der Zauberhut heißt deshalb `wizard_hat`).
 
-Hüte, Buddys und Gürtel mit Textur entstehen ohne offenes Blender in `scripts/cosmetics/<id>/` (`model.py` Form,
+Hüte, Buddys, Gürtel und Flügel mit Textur entstehen ohne offenes Blender in `scripts/cosmetics/<id>/` (`model.py` Form,
 `texture.py` Bilder): `werkstatt.sh <id>` baut und rendert, `gruppenbild.py` zeigt mehrere an Figuren, `eintragen.py`
 schreibt sie in die Kataloge. Format in `scripts/cosmetics/FORMAT.md`, Richtwert höchstens etwa 2000 Flächen je Stück.
 
@@ -38,7 +39,7 @@ Geräusche (`sounds`) und eine Verwandlung (`costume`, der Spieler wird nicht ge
 eine Figur). Das alles sind Daten in `emotes.json` aus denselben Würfeln wie Hüte (`BoxModel`); die Modelle
 stehen in `hats.blend` als Sammlungen `emote:<id>:<platz>` (`write_emote_models`).
 
-Bundles (`server/capes/bundles.json`) sind Sets auf Zeit, die man sich mit Spielzeit verdient. Ein Teil mit
+Bundles (`server/capes/bundles.json`) sind Sets auf Zeit (oder mit `"always": true` ohne Ende), die man sich mit Spielzeit verdient. Ein Teil mit
 `"reward"` im Katalog ist gesperrt, bis es abgeholt ist – neue Cosmetics für ein Bundle nie ohne `reward`
 hochladen, sonst hat sie jeder gratis. Etappen zählt der Server der Salami-App (eigenes Repo).
 

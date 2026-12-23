@@ -65,13 +65,13 @@ public final class SalamiFpsGameTest implements FabricClientGameTest {
 		String oldProperty = System.getProperty("salami.cape");
 		System.clearProperty("salami.cape");
 		Object oldCape = get(capes, "cape");
-		Object oldQuality = get(capes, "quality");
+		Object oldQuality = get(capes, "resolution");
 		Object oldAnimated = get(capes, "animated");
 		boolean wasEnabled = capes.isEnabled();
 		try {
 			context.runOnClient(c -> {
 				modules.setEnabled(capes, true);
-				set(capes, "quality", CapesModule.Quality.HD);
+				set(capes, "resolution", CapesModule.Quality.HD);
 				set(capes, "animated", true);
 				set(capes, "cape", CapesModule.Cape.SALAMI);
 				c.options.setCameraType(CameraType.THIRD_PERSON_BACK);
@@ -106,7 +106,7 @@ public final class SalamiFpsGameTest implements FabricClientGameTest {
 			context.runOnClient(c -> {
 				c.options.setCameraType(CameraType.FIRST_PERSON);
 				set(capes, "cape", oldCape);
-				set(capes, "quality", oldQuality);
+				set(capes, "resolution", oldQuality);
 				set(capes, "animated", oldAnimated);
 				modules.setEnabled(capes, wasEnabled);
 			});

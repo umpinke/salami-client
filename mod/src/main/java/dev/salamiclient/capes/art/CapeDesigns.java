@@ -6,6 +6,8 @@ import java.util.List;
 public final class CapeDesigns {
 	private static final List<CapeDesign> ALL = List.of(
 		new SalamiCape(),
+		new PepperoniCape(),
+		new BoardCape(),
 		new AuroraCape(),
 		new MagmaCape(),
 		new GalaxyCape(),
