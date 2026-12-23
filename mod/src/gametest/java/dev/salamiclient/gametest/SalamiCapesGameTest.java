@@ -95,7 +95,7 @@ public final class SalamiCapesGameTest implements FabricClientGameTest {
 
 				// Elytra trägt dasselbe Motiv
 				server.runCommand("item replace entity @p armor.chest with minecraft:elytra");
-				for (String name : new String[] {"aurora", "salami"}) {
+				for (String name : new String[] {"neon", "prism"}) {
 					CapeDesign design = CapeDesigns.byName(name);
 					wear(context, capes, design, AnimatedCapes.SCALE_2K);
 					show(context, design, design.frames / 3);
@@ -147,9 +147,9 @@ public final class SalamiCapesGameTest implements FabricClientGameTest {
 		throw new AssertionError("Capes: " + design.name + " never showed frame " + frame);
 	}
 
-	/** Galaxie (die meisten Frames) als Standbild und animiert in HD, 2K und 4K. */
+	/** Prisma (die meisten Frames) als Standbild und animiert in HD, 2K und 4K. */
 	private static void benchmark(ClientGameTestContext context, Module capes) {
-		CapeDesign design = CapeDesigns.byName("galaxy");
+		CapeDesign design = CapeDesigns.byName("prism");
 		set(capes, "animated", false);
 		wear(context, capes, design, AnimatedCapes.SCALE_2K);
 		double still = fps(context);
@@ -176,7 +176,7 @@ public final class SalamiCapesGameTest implements FabricClientGameTest {
 			if (quality == CapesModule.Quality.UHD) {
 				context.runOnClient(c -> AnimatedCapes.freeze(design.frames / 3));
 				show(context, design, design.frames / 3);
-				context.takeScreenshot("salami-cape-galaxy-4k");
+				context.takeScreenshot("salami-cape-prism-4k");
 				AnimatedCapes.freeze(-1);
 			}
 		}

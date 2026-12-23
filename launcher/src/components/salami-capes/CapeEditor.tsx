@@ -40,8 +40,6 @@ const PALETTE = [
   "#ffffff", "#aaaaaa", "#555555", "#000000", "#ff5555", "#ffaa00", "#ffff55", "#55ff55",
   "#55ffff", "#5555ff", "#ff55ff", "#c4966a",
 ];
-// Eigene Pixel-Bilder (`/capes/start-<name>.png`): die gemalten Capes sind zu fein als Vorlage zum Pixeln
-const STARTERS = ["pepperoni", "board"] as const;
 
 const hexToRgba = (hex: string): Rgba => [
   parseInt(hex.slice(1, 3), 16),
@@ -493,17 +491,6 @@ export function CapeEditor({ target, onClose, onSaved }: CapeEditorProps) {
                 <button type="button" onClick={() => void loadFrom(null)} className={SOFT_BUTTON_SMALL} style={SOFT_BUTTON_STYLE}>
                   {t("salami.capes.editor.blank")}
                 </button>
-                {STARTERS.map((starter) => (
-                  <button
-                    key={starter}
-                    type="button"
-                    onClick={() => void loadFrom(`/capes/start-${starter}.png`)}
-                    className={SOFT_BUTTON_SMALL}
-                    style={SOFT_BUTTON_STYLE}
-                  >
-                    {t(`salami.capes.${starter}`)}
-                  </button>
-                ))}
               </div>
             </div>
           </aside>

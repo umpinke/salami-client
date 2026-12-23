@@ -26,7 +26,7 @@ import java.util.UUID;
  * die gar nicht in der Welt sind, werden nicht eingetragen.
  */
 public final class SalamiFpsGameTest implements FabricClientGameTest {
-	private static final String CAPE = "salami";
+	private static final String CAPE = "neon";
 
 	@Override
 	public void runTest(ClientGameTestContext context) {
@@ -73,7 +73,7 @@ public final class SalamiFpsGameTest implements FabricClientGameTest {
 				modules.setEnabled(capes, true);
 				set(capes, "resolution", CapesModule.Quality.HD);
 				set(capes, "animated", true);
-				set(capes, "cape", CapesModule.Cape.SALAMI);
+				set(capes, "cape", CapesModule.Cape.NEON);
 				c.options.setCameraType(CameraType.THIRD_PERSON_BACK);
 			});
 			boolean painted = false;

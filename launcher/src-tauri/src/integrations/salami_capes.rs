@@ -34,25 +34,16 @@ use uuid::Uuid;
 /// Mitgelieferte Capes (Dateinamen in salami-core und `launcher/public/capes`).
 /// Reihenfolge der Galerie. Alle sind in der
 /// Mod gemalt und animiert (`capes/art` in salami-core).
-pub const BUILTIN_CAPES: [&str; 12] = [
-    "salami",
-    "pepperoni",
-    "board",
-    "aurora",
-    "magma",
-    "galaxy",
-    "neon",
-    "prism",
-    "sakura",
-    "storm",
-    "dragon",
-    "winter",
-];
+pub const BUILTIN_CAPES: [&str; 2] = ["neon", "prism"];
+/// Capes, die es nicht mehr gibt. Wer eins gewählt hatte, trägt die Vorgabe.
+const RETIRED_CAPES: [&str; 10] =
+    ["salami", "pepperoni", "board", "aurora", "magma", "galaxy", "sakura", "storm", "dragon", "winter"];
 pub const BUILTIN_PREFIX: &str = "builtin:";
 /// Capes aus Special Quests und die Belohnung, die sie brauchen (wie `BUILTIN_REWARDS` im
-/// Cape-Server). Ohne die Belohnung lehnt der Cape-Server sie ab und das Spiel zeigt das Salami-Cape.
-pub const BUILTIN_REWARDS: [(&str, &str); 1] = [("winter", "xmas2026")];
-const DEFAULT_SELECTION: &str = "builtin:salami";
+/// Cape-Server). Ohne die Belohnung lehnt der Cape-Server sie ab und das Spiel zeigt das Neon-Cape.
+/// Zurzeit braucht keins eine.
+pub const BUILTIN_REWARDS: [(&str, &str); 0] = [];
+const DEFAULT_SELECTION: &str = "builtin:neon";
 const STORE_FILE: &str = "capes.json";
 /// Vorlage zum Selbermalen (erzeugt von `branding/generate_capes.py`).
 pub const TEMPLATE_PNG: &[u8] = include_bytes!("../../assets/salami_cape_template.png");
@@ -250,10 +241,15 @@ fn png_path(dir: &Path, id: &str) -> PathBuf {
 
 impl CapeStore {
     pub fn load(dir: &Path) -> CapeStore {
-        std::fs::read(dir.join(STORE_FILE))
+        let mut store: CapeStore = std::fs::read(dir.join(STORE_FILE))
             .ok()
             .and_then(|bytes| serde_json::from_slice(&bytes).ok())
-            .unwrap_or_default()
+            .unwrap_or_default();
+        let retired = store.selected.as_deref().and_then(|s| s.strip_prefix(BUILTIN_PREFIX)).is_some_and(|n| RETIRED_CAPES.contains(&n));
+        if retired {
+            store.selected = Some(DEFAULT_SELECTION.to_string());
+        }
+        store
     }
 
     fn save(&self, dir: &Path) -> Result<()> {
@@ -495,7 +491,7 @@ async fn cape_server_json<T: DeserializeOwned>(response: reqwest::Response) -> R
         .map_err(|e| AppError::Other(format!("Antwort des Cape-Servers unlesbar: {e}")))
 }
 
-/// Belohnung, die ein mitgeliefertes Cape braucht (`winter` → `xmas2026`).
+/// Belohnung, die ein mitgeliefertes Cape braucht.
 pub fn builtin_reward(name: &str) -> Option<&'static str> {
     BUILTIN_REWARDS.iter().find(|(cape, _)| *cape == name).map(|(_, reward)| *reward)
 }
@@ -1011,9 +1007,9 @@ mod tests {
     }
 
     #[test]
-    fn default_selection_is_salami() {
+    fn default_selection_is_neon() {
         let dir = temp_dir("default");
-        assert_eq!(launch_arg(&dir), "builtin:salami");
+        assert_eq!(launch_arg(&dir), "builtin:neon");
     }
 
     #[test]
@@ -1033,18 +1029,28 @@ mod tests {
 
         delete_cape(&dir, &cape.id).unwrap();
         assert!(overview(&dir).capes.is_empty());
-        assert_eq!(launch_arg(&dir), "builtin:salami");
+        assert_eq!(launch_arg(&dir), "builtin:neon");
     }
 
     #[test]
     fn selection_is_validated() {
         let dir = temp_dir("select");
-        assert!(select(&dir, Some("builtin:pepperoni")).is_ok());
-        assert_eq!(launch_arg(&dir), "builtin:pepperoni");
+        assert!(select(&dir, Some("builtin:prism")).is_ok());
+        assert_eq!(launch_arg(&dir), "builtin:prism");
         assert!(select(&dir, Some("builtin:gibtsnicht")).is_err());
         assert!(select(&dir, Some("unbekannte-id")).is_err());
         select(&dir, None).unwrap();
         assert_eq!(launch_arg(&dir), "none");
+    }
+
+    #[test]
+    fn retired_capes_become_the_default() {
+        let dir = temp_dir("retired");
+        for name in RETIRED_CAPES {
+            std::fs::write(dir.join(STORE_FILE), format!(r#"{{"selected":"builtin:{name}","capes":[]}}"#)).unwrap();
+            assert_eq!(launch_arg(&dir), "builtin:neon");
+            assert!(select(&dir, Some(&format!("builtin:{name}"))).is_err());
+        }
     }
 
     #[test]

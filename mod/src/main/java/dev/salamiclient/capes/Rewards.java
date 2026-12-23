@@ -25,7 +25,7 @@ import java.util.regex.Pattern;
  */
 public final class Rewards {
 	/** Capes mit Belohnung, falls der Server (noch) nichts gemeldet hat. Wie {@code BUILTIN_REWARDS} im Cape-Server. */
-	private static final Map<String, String> DEFAULT_CAPES = Map.of("winter", "xmas2026");
+	private static final Map<String, String> DEFAULT_CAPES = Map.of();
 	private static final Pattern ID = Pattern.compile("[a-z0-9_]{1,24}");
 	/** So oft höchstens nachfragen; nach dem Abholen der Quest reicht ein neuer Blick ins Menü. */
 	private static final long REFRESH_MS = 60_000L;

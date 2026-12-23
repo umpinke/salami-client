@@ -41,10 +41,10 @@ public final class SalamiCosmeticsMotionGameTest implements FabricClientGameTest
 	private record Look(String id, String hat, String buddy, BuddyModule.Place buddyPlace, MiniMeModule.Place miniPlace, CapesModule.Cape cape) {}
 
 	private static final List<Look> LOOKS = List.of(
-		new Look("a", "neon_halo", "drone_buddy", BuddyModule.Place.SHOULDER, MiniMeModule.Place.HAND, CapesModule.Cape.SALAMI),
-		new Look("b", "snapback", "drone_buddy", BuddyModule.Place.HEAD, MiniMeModule.Place.SHOULDER, CapesModule.Cape.AURORA),
-		new Look("c", null, "drone_buddy", BuddyModule.Place.HAND, MiniMeModule.Place.HEAD, CapesModule.Cape.DRAGON),
-		new Look("d", "bucket_hat", "drone_buddy", BuddyModule.Place.FOLLOW, MiniMeModule.Place.FOLLOW, CapesModule.Cape.GALAXY));
+		new Look("a", "neon_halo", "drone_buddy", BuddyModule.Place.SHOULDER, MiniMeModule.Place.HAND, CapesModule.Cape.NEON),
+		new Look("b", "snapback", "drone_buddy", BuddyModule.Place.HEAD, MiniMeModule.Place.SHOULDER, CapesModule.Cape.PRISM),
+		new Look("c", null, "drone_buddy", BuddyModule.Place.HAND, MiniMeModule.Place.HEAD, CapesModule.Cape.NEON),
+		new Look("d", "bucket_hat", "drone_buddy", BuddyModule.Place.FOLLOW, MiniMeModule.Place.FOLLOW, CapesModule.Cape.PRISM));
 
 	private enum State { STAND, WALK, SPRINT, SNEAK, LOOK, JUMP }
 
@@ -121,7 +121,7 @@ public final class SalamiCosmeticsMotionGameTest implements FabricClientGameTest
 			c.options.fov().set(50);
 			c.options.setCameraType(CameraType.THIRD_PERSON_BACK);
 		});
-		CapesModule.Cape cape = Files.isRegularFile(CapesModule.customCapeFile()) ? CapesModule.Cape.CUSTOM : CapesModule.Cape.SALAMI;
+		CapesModule.Cape cape = Files.isRegularFile(CapesModule.customCapeFile()) ? CapesModule.Cape.CUSTOM : CapesModule.Cape.NEON;
 		try {
 			set(capes, "resolution", CapesModule.Quality.QHD);
 			set(capes, "cape", cape);

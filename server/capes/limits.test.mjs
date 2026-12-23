@@ -454,7 +454,7 @@ test("Speichern: schlägt das Schreiben fehl (z. B. Platte voll), läuft der Ser
     mkdirSync(join(s.dataDir, "capes.json.tmp"));
     mkdirSync(join(s.dataDir, "friends.json.tmp"));
     const serverId = await joinedChallenge(s, "Salamander");
-    assert.equal((await call(s, "PUT", "/v1/capes/me", { name: "Salamander", serverId, cape: { builtin: "salami" } })).status, 200);
+    assert.equal((await call(s, "PUT", "/v1/capes/me", { name: "Salamander", serverId, cape: { builtin: "neon" } })).status, 200);
     assert.equal((await login(s, "Pepper_99", "/v1/friends/session")).status, 200);
     await sleep(1200);
     assert.equal(s.running(), true);

@@ -2,17 +2,7 @@
   "sheet": {"scale": 15, "columns": 8},
   "face": {"scale": 16, "columns": 9},
   "capes": {
-    "salami": {"frames": 48, "frameMs": 83},
-    "pepperoni": {"frames": 48, "frameMs": 83},
-    "board": {"frames": 48, "frameMs": 83},
-    "aurora": {"frames": 48, "frameMs": 83},
-    "magma": {"frames": 48, "frameMs": 75},
-    "galaxy": {"frames": 48, "frameMs": 83},
     "neon": {"frames": 40, "frameMs": 70},
-    "prism": {"frames": 48, "frameMs": 83},
-    "sakura": {"frames": 48, "frameMs": 83},
-    "storm": {"frames": 48, "frameMs": 70},
-    "dragon": {"frames": 40, "frameMs": 62},
-    "winter": {"frames": 48, "frameMs": 83}
+    "prism": {"frames": 48, "frameMs": 83}
   }
 }
