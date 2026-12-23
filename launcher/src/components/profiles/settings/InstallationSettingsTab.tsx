@@ -609,7 +609,6 @@ export function InstallationSettingsTab({
                       })),
                     ]}
                     className="text-base py-3"
-                    variant="flat"
                     disabled={!editedProfile.settings.use_overwrite_loader_version}
                   />
                 </div>

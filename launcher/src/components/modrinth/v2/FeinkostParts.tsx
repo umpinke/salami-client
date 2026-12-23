@@ -1,18 +1,13 @@
 "use client";
 
 import type React from "react";
-import { forwardRef, useState } from "react";
+import { forwardRef } from "react";
 import { Icon } from "@iconify/react";
 import { cn } from "../../../lib/utils";
 import { DeliLabel } from "../../../themes/salami/SalamiStage";
-import { useThemeStore } from "../../../store/useThemeStore";
-import { hexAlpha, kante, KANTE_SOFT, mixHex, readableOn, SURFACE } from "../../ui/design-system";
+import { hexAlpha, KANTE_SOFT, mixHex, SURFACE } from "../../ui/design-system";
 
-/**
- * Kleine Feinkost-Bausteine für Mod-Browser, Mod-Detailseite und Warenkorb
- * (siehe themes/salami/DESIGN.md): Knöpfe mit harter Unterkante, Abschnittsköpfe
- * mit Akzentstrich und die Kartenfläche mit Hover-Anheben.
- */
+/** Kleine Bausteine für Mod-Browser, Mod-Detailseite und Warenkorb: Knöpfe, Abschnittsköpfe, Kartenflächen. */
 
 export type KanteTone = "primary" | "secondary" | "danger" | "ghost" | "done";
 
@@ -32,90 +27,29 @@ const SIZE: Record<NonNullable<KanteButtonProps["size"]>, { text: string; square
   lg: { text: "h-11 px-5 text-base", square: "h-11 w-11" },
 };
 
-const DANGER = "#e0705f";
-
-/** Feinkost-Knopf: volle Akzentfarbe mit harter Unterkante, beim Drücken 1px nach unten. */
+/** Knopf des Mod-Browsers. Aussehen über `look-btn--*` (themes/looks/anschnitt/bausteine.css). */
 export const KanteButton = forwardRef<HTMLButtonElement, KanteButtonProps>(
-  ({ tone = "secondary", size = "md", icon, iconOnly, active, className, style, disabled, children, type, ...rest }, ref) => {
-    const accent = useThemeStore((s) => s.accentColor);
-    const [pressed, setPressed] = useState(false);
-    const down = pressed && !disabled;
-
-    let skin: React.CSSProperties;
-    switch (tone) {
-      case "primary":
-        skin = {
-          backgroundColor: accent.value,
-          color: readableOn(accent.value),
-          boxShadow: kante(accent.value, down ? 1 : 3),
-        };
-        break;
-      case "done":
-        // Erledigt (z. B. „Installiert“): ruhige Fläche, kein Aufruf zum Klicken
-        skin = {
-          backgroundColor: SURFACE.raised,
-          color: "#f3e3d3",
-          border: `1px solid ${SURFACE.line}`,
-          boxShadow: KANTE_SOFT,
-        };
-        break;
-      case "danger":
-        skin = {
-          backgroundColor: hexAlpha(DANGER, 0.14),
-          color: "#f4b2a6",
-          border: `1px solid ${hexAlpha(DANGER, 0.35)}`,
-          boxShadow: down ? "none" : KANTE_SOFT,
-        };
-        break;
-      case "ghost":
-        skin = { backgroundColor: "transparent", color: "rgba(255,255,255,0.7)" };
-        break;
-      default:
-        skin = {
-          backgroundColor: active ? hexAlpha(accent.value, 0.2) : SURFACE.hover,
-          color: active ? "#ffffff" : "rgba(255,255,255,0.8)",
-          border: `1px solid ${active ? hexAlpha(accent.value, 0.55) : SURFACE.line}`,
-          boxShadow: down ? "none" : KANTE_SOFT,
-        };
-    }
-
-    return (
-      <button
-        ref={ref}
-        type={type ?? "button"}
-        disabled={disabled}
-        onPointerDown={() => setPressed(true)}
-        onPointerUp={() => setPressed(false)}
-        onPointerLeave={() => setPressed(false)}
-        className={cn(
-          "look-btn",
-          `look-btn--${tone === "done" ? "secondary" : tone}`,
-          active && "look-btn--active",
-          "inline-flex flex-shrink-0 items-center justify-center gap-1.5 whitespace-nowrap font-minecraft leading-none",
-          "transition-[filter,background-color,transform,box-shadow] duration-150 motion-reduce:transition-none",
-          iconOnly ? SIZE[size].square : SIZE[size].text,
-          disabled
-            ? tone === "done" ? "cursor-default" : "cursor-not-allowed opacity-50"
-            : tone === "ghost" ? "hover:bg-white/[0.08] hover:text-white" : "hover:brightness-110",
-          className,
-        )}
-        style={{
-          borderRadius: "calc(var(--border-radius) * 0.8)",
-          transform: down ? "translateY(1px)" : undefined,
-          ...skin,
-          ...style,
-        }}
-        {...rest}
-      >
-        {icon}
-        {!iconOnly && children}
-      </button>
-    );
-  },
+  ({ tone = "secondary", size = "md", icon, iconOnly, active, className, children, type, ...rest }, ref) => (
+    <button
+      ref={ref}
+      type={type ?? "button"}
+      className={cn(
+        "look-btn",
+        `look-btn--${tone === "done" ? "secondary" : tone}`,
+        active && "look-btn--active",
+        iconOnly ? `look-btn--icon ${SIZE[size].square}` : SIZE[size].text,
+        className,
+      )}
+      {...rest}
+    >
+      {icon}
+      {!iconOnly && children}
+    </button>
+  ),
 );
 KanteButton.displayName = "KanteButton";
 
-/** Abschnittskopf wie auf der Startseite: kurzer Akzentstrich vor dem Titel. */
+/** Abschnittskopf, rechts Platz für eine Angabe. */
 export function SectionHeading({
   children,
   right,
@@ -127,7 +61,6 @@ export function SectionHeading({
   className?: string;
   size?: "sm" | "md";
 }) {
-  const accent = useThemeStore((s) => s.accentColor);
   return (
     <div className={cn("flex items-center justify-between gap-3", className)}>
       <h3
@@ -136,7 +69,6 @@ export function SectionHeading({
           size === "sm" ? "text-sm text-white/85" : "text-lg",
         )}
       >
-        <span className="h-[3px] w-5 flex-shrink-0" style={{ backgroundColor: accent.value }} aria-hidden="true" />
         <span className="truncate">{children}</span>
       </h3>
       {right}

@@ -35,7 +35,6 @@ export function SignedOutState({ icon, title, description }: SignedOutStateProps
       icon={icon}
       message={title}
       description={description}
-      smallDescription
       action={
         <Button
           onClick={startLogin}

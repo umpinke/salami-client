@@ -5,9 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Icon } from "@iconify/react";
 import { cn } from "../../lib/utils";
-import { useThemeStore } from "../../store/useThemeStore";
 import { IconButton } from "./buttons/IconButton";
-import { kopfband, mixHex, SURFACE } from "./design-system";
 
 interface ModalProps {
   title: string;
@@ -44,10 +42,6 @@ export function Modal({
   const headerRef = useRef<HTMLDivElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const mouseDownTargetRef = useRef<EventTarget | null>(null);
-  const accentColor = useThemeStore((state) => state.accentColor);
-  const isBackgroundAnimationEnabled = useThemeStore(
-    (state) => state.isBackgroundAnimationEnabled,
-  );
   const [isClosing, setIsClosing] = useState(false);
   useEffect(() => {
     const handleEscape = (e: KeyboardEvent) => {
@@ -104,43 +98,22 @@ export function Modal({
     full: "max-w-[95vw] w-full",
   };
 
-  const getBorderClasses = () => {
-    if (variant === "3d") {
-      return "border";
-    }
-    return "border";
-  };
-
-  const getBoxShadow = () => "0 30px 80px -20px rgba(0,0,0,0.8)";
   return (
     <div
       ref={modalRef}
-      className="fixed inset-0 z-[1000] flex items-center justify-center p-4 bg-black/70 backdrop-blur-md-anyos"
+      className="fixed inset-0 z-[1000] flex items-center justify-center p-4 bg-black/70"
       onClick={handleBackdropClick}
     >
       <div
         className={cn(
-          "look-modal relative flex flex-col w-full rounded-lg overflow-hidden max-h-[90vh]",
-          getBorderClasses(),
-          variant === "3d" ? "shadow-2xl" : "",
+          "look-modal relative flex flex-col w-full overflow-hidden max-h-[90vh]",
           widthClasses[width],
           className,
         )}
-        style={{
-          backgroundColor: SURFACE.solid,
-          borderColor: SURFACE.line,
-          boxShadow: getBoxShadow(),
-        }}
       >
-        {/* Salami: schmales Kopfband im Anschnitt-Muster über jedem Dialog */}
-        <div className="salami-fat-spots h-2.5 flex-shrink-0" style={kopfband(accentColor.value)} aria-hidden="true" />
         <div
           ref={headerRef}
-          className="flex items-center justify-between px-6 py-4 border-b flex-shrink-0"
-          style={{
-            borderColor: SURFACE.line,
-            backgroundColor: "transparent",
-          }}
+          className="look-modal-head flex flex-shrink-0 items-center justify-between gap-4"
         >
           <div className="flex items-center space-x-3">
             {titleIcon && (
@@ -149,9 +122,7 @@ export function Modal({
               </span>
             )}
             <div className="flex flex-col">
-              <h2 className="text-lg font-minecraft text-white">
-                {title}
-              </h2>
+              <h2>{title}</h2>
               {titleSubtitle && <div className="mt-0.5">{titleSubtitle}</div>}
             </div>
           </div>
@@ -159,7 +130,7 @@ export function Modal({
             {headerActions}
             <IconButton
               ref={closeButtonRef}
-              icon={<Icon icon="solar:close-circle-bold" />}
+              icon={<Icon icon="lucide:x" />}
               onClick={(e) => {
                 e.stopPropagation();
                 onClose();
@@ -180,12 +151,7 @@ export function Modal({
         </div>
 
         {footer && (
-          <div className="flex-shrink-0">
-            <div className="border-t border-white/10 mx-6 mt-4 mb-4"></div>
-            <div className="px-6 pb-4">
-              {footer}
-            </div>
-          </div>
+          <div className="look-modal-foot flex-shrink-0">{footer}</div>
         )}
       </div>
     </div>

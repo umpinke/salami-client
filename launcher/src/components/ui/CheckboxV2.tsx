@@ -2,7 +2,7 @@
 
 import React from "react";
 import { Icon } from "@iconify/react";
-import { useThemeStore } from "../../store/useThemeStore";
+import { cn } from "../../lib/utils";
 
 export interface CheckboxV2Props {
   /** Whether the checkbox is checked */
@@ -25,6 +25,7 @@ export interface CheckboxV2Props {
   onClick?: (e: React.MouseEvent) => void;
 }
 
+/** Kästchen für Listen: Klick und Tasten gelten nur ihm, nicht der Zeile darunter. */
 export function CheckboxV2({
   checked,
   onChange,
@@ -36,120 +37,34 @@ export function CheckboxV2({
   className = "",
   onClick,
 }: CheckboxV2Props) {
-  const accentColor = useThemeStore((state) => state.accentColor);
-
   const handleClick = (e: React.MouseEvent) => {
     e.stopPropagation();
-    if (!disabled) {
-      onChange(!checked);
-      if (onClick) {
-        onClick(e);
-      }
-    }
+    if (disabled) return;
+    onChange(!checked);
+    onClick?.(e);
   };
-
-  const getSizeClasses = () => {
-    switch (size) {
-      case "sm":
-        return "w-4 h-4";
-      case "lg":
-        return "w-6 h-6";
-      default: // md
-        return "w-5 h-5";
-    }
-  };
-
-  const getIconSize = () => {
-    switch (size) {
-      case "sm":
-        return "w-3 h-3";
-      case "lg":
-        return "w-4 h-4";
-      default: // md
-        return "w-3.5 h-3.5";
-    }
-  };
-
-  const getLabelSize = () => {
-    switch (size) {
-      case "sm":
-        return "text-xs";
-      case "lg":
-        return "text-base";
-      default: // md
-        return "text-sm";
-    }
-  };
-
-  const getCheckboxStyles = () => {
-    const baseClasses = `transition-all duration-200 border font-smallcaps rounded flex items-center justify-center cursor-pointer ${getSizeClasses()}`;
-    
-    if (checked || indeterminate) {
-      return {
-        className: `${baseClasses} text-white`,
-        style: {
-          backgroundColor: `${accentColor.value}50`,
-          borderColor: `${accentColor.value}90`,
-          color: 'white',
-        },
-        onMouseEnter: (e: React.MouseEvent<HTMLDivElement>) => {
-          if (!disabled) {
-            e.currentTarget.style.backgroundColor = `${accentColor.value}60`;
-            e.currentTarget.style.borderColor = `${accentColor.value}`;
-          }
-        },
-        onMouseLeave: (e: React.MouseEvent<HTMLDivElement>) => {
-          if (!disabled) {
-            e.currentTarget.style.backgroundColor = `${accentColor.value}50`;
-            e.currentTarget.style.borderColor = `${accentColor.value}90`;
-          }
-        },
-      };
-    } else {
-      return {
-        className: `${baseClasses} bg-black/50 hover:bg-black/60 text-white/70 hover:text-white border-white/30 hover:border-white/50`,
-        style: {},
-      };
-    }
-  };
-
-  const checkboxStyles = getCheckboxStyles();
-  const isDisabled = disabled;
 
   return (
-    <div className={`flex items-center gap-2 ${className}`}>
-      <div
-        onClick={handleClick}
-        className={`${checkboxStyles.className} ${isDisabled ? 'opacity-50 cursor-not-allowed' : ''}`}
-        style={!isDisabled ? checkboxStyles.style : { ...checkboxStyles.style, opacity: 0.5 }}
-        onMouseEnter={!isDisabled ? checkboxStyles.onMouseEnter : undefined}
-        onMouseLeave={!isDisabled ? checkboxStyles.onMouseLeave : undefined}
-        title={tooltip}
+    <div className={cn("flex items-center gap-2", className)}>
+      <button
+        type="button"
         role="checkbox"
         aria-checked={indeterminate ? "mixed" : checked}
-        aria-disabled={disabled}
-        tabIndex={disabled ? -1 : 0}
-        onKeyDown={(e) => {
-          if ((e.key === "Enter" || e.key === " ") && !disabled) {
-            e.preventDefault();
-            handleClick(e as any);
-          }
-        }}
+        aria-label={label ?? tooltip}
+        title={tooltip}
+        disabled={disabled}
+        data-size={size}
+        className="schnitt-check"
+        onClick={handleClick}
+        onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && e.stopPropagation()}
       >
-        {(checked || indeterminate) && (
-          <Icon
-            icon={indeterminate ? "mdi:minus" : "mingcute:check-line"}
-            className={`${getIconSize()} transition-all duration-200`}
-          />
-        )}
-      </div>
+        {(checked || indeterminate) && <Icon icon={indeterminate ? "mdi:minus" : "mingcute:check-line"} />}
+      </button>
 
       {label && (
         <label
-          onClick={!disabled ? handleClick : undefined}
-          className={`font-smallcaps text-white cursor-pointer select-none ${getLabelSize()} ${
-            disabled ? 'opacity-50 cursor-not-allowed' : 'hover:text-white/80'
-          }`}
+          onClick={handleClick}
+          className={cn("select-none text-sm text-white", disabled ? "cursor-not-allowed opacity-50" : "cursor-pointer hover:text-white/80")}
         >
           {label}
         </label>

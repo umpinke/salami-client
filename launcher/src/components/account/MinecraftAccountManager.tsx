@@ -318,7 +318,7 @@ function AccountItem({
             variant="ghost"
             onClick={handleRemoveClick}
             disabled={effectiveIsLoading}
-            shadowDepth="short"
+           
             icon={
               isRemoving ? (
                 <Icon

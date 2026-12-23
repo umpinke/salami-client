@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect } from "react";
 import { Icon } from "@iconify/react";
-import { useThemeStore } from "../../store/useThemeStore";
+import { getSizeClasses } from "./design-system";
 
 export interface DropdownOption {
   value: string;
@@ -33,7 +33,8 @@ export function CustomDropdown({
   const isSm = size === 'sm';
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
-  const accentColor = useThemeStore((state) => state.accentColor);
+  // mit Beschriftung oder als „search“ ein Feld, sonst nur ein Symbol (in der Suchleiste)
+  const asField = variant === 'search' || Boolean(label);
 
   const selectedOption = options.find(opt => opt.value === value) || options[0];
 
@@ -62,94 +63,40 @@ export function CustomDropdown({
         </label>
       )}
 
-      {/* Dropdown Button */}
       <button
+        type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className={`flex items-center gap-2 transition-all duration-200 focus:outline-none focus:ring-0 focus:border-transparent ${
-          variant === 'search'
-            ? `w-full justify-between bg-black/50 rounded-lg px-4 py-3 border border-white/10 hover:border-white/20 text-white font-minecraft ${isSm ? 'text-sm' : 'text-xl'}`
-            : label
-            ? `w-full justify-between bg-transparent rounded-md px-2 py-1 border border-white/10 hover:border-white/20 bg-black/50 hover:bg-black/60 px-4 py-3 text-white font-minecraft ${isSm ? 'text-sm' : 'text-xl'}`
-            : `bg-transparent rounded-md px-2 py-1 text-white font-minecraft ${isSm ? 'text-sm' : 'text-xl'}`
-        }`}
-        style={{
-          boxShadow: isOpen ? `0 0 0 1px ${accentColor.value}40` : 'none',
-          outline: 'none',
-          border: label ? undefined : 'none',
-        }}
-        onMouseEnter={(e) => {
-          if (!label) {
-            e.currentTarget.style.backgroundColor = `${accentColor.value}15`;
-          } else if (variant === 'search') {
-            // Search variant hover effect - border color change
-            e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.3)';
-          }
-        }}
-        onMouseLeave={(e) => {
-          if (!label) {
-            e.currentTarget.style.backgroundColor = 'transparent';
-          } else if (variant === 'search') {
-            // Reset search variant border
-            e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.1)';
-          }
-        }}
+        className={
+          asField
+            ? `look-input flex w-full items-center justify-between gap-2 ${getSizeClasses(isSm ? 'sm' : 'lg', 'input')}`
+            : 'look-btn look-btn--ghost look-btn--icon h-8 w-8'
+        }
+        aria-haspopup="menu"
+        aria-expanded={isOpen}
+        aria-label={asField ? undefined : selectedOption?.label}
         title={selectedOption?.label}
       >
-        <div className="flex items-center gap-2">
-          {selectedOption?.icon && (
-            <Icon icon={selectedOption.icon} className="w-4 h-4 text-white/70" />
-          )}
-          {label && <span>{selectedOption?.label}</span>}
-        </div>
+        <span className="flex min-w-0 items-center gap-2">
+          {selectedOption?.icon && <Icon icon={selectedOption.icon} className="h-4 w-4 flex-shrink-0" />}
+          {label && <span className="truncate">{selectedOption?.label}</span>}
+        </span>
         {label && (
-          <Icon 
-            icon="solar:alt-arrow-down-bold" 
-            className={`w-4 h-4 text-white/50 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}
-          />
+          <Icon icon="solar:alt-arrow-down-linear" className={`h-4 w-4 flex-shrink-0 transition-transform duration-150 ${isOpen ? 'rotate-180' : ''}`} />
         )}
       </button>
 
-      {/* Dropdown Menu */}
       {isOpen && (
-        <div className={`absolute top-full mt-2 bg-black/90 backdrop-blur-sm border border-white/20 rounded-lg shadow-xl z-50 overflow-hidden ${
-          variant === 'search' ? 'left-0 right-0' : label ? 'left-0 right-0' : 'left-0 w-56'
-        }`}>
-          <div className="py-2">
-            {options.map((option, index) => (
-              <div key={option.value}>
-                {option.separator && index > 0 && (
-                  <div className={`border-t border-white/10 ${isSm ? 'my-1 mx-2' : 'my-1.5 mx-3'}`} />
-                )}
-                <button
-                  onClick={() => handleOptionClick(option.value)}
-                  className={`w-full flex items-center gap-2.5 text-left font-minecraft transition-colors duration-150 ${
-                    isSm ? 'px-2.5 py-1.5 text-xs' : 'px-4 py-3 text-base'
-                  } ${
-                    option.value === value
-                      ? 'bg-white/10 text-white'
-                      : 'text-white/80 hover:bg-white/5 hover:text-white'
-                  }`}
-                  style={{
-                    backgroundColor: option.value === value ? `${accentColor.value}20` : undefined,
-                  }}
-                >
-                  {option.icon && (
-                    <Icon icon={option.icon} className="w-4 h-4 text-white/70 flex-shrink-0" />
-                  )}
-                  <span className="flex-1">{option.label}</span>
-                  <div className="w-4 h-4 flex items-center justify-center flex-shrink-0">
-                    {option.value === value && (
-                      <Icon
-                        icon="solar:check-circle-bold"
-                        className="w-4 h-4"
-                        style={{ color: accentColor.value }}
-                      />
-                    )}
-                  </div>
-                </button>
-              </div>
-            ))}
-          </div>
+        <div className={`look-menu absolute top-full mt-2 z-50 overflow-hidden left-0 ${asField ? 'right-0' : 'w-56'}`}>
+          {options.map((option, index) => (
+            <div key={option.value}>
+              {option.separator && index > 0 && <div className="look-menu-line" />}
+              <button type="button" onClick={() => handleOptionClick(option.value)} className="look-menu-item" data-active={option.value === value || undefined}>
+                {option.icon && <Icon icon={option.icon} className="h-4 w-4 flex-shrink-0" />}
+                <span className="flex-1">{option.label}</span>
+                {option.value === value && <Icon icon="mingcute:check-line" className="h-4 w-4 flex-shrink-0" />}
+              </button>
+            </div>
+          ))}
         </div>
       )}
     </div>

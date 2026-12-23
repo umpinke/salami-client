@@ -20,7 +20,7 @@ function buildSlice() {
     return `${d}Z`;
   };
 
-  const rim = [505, 499, 478].map((radius) => blob(MID, MID, radius, 40, 0.012));
+  const rim = [505, 478].map((radius) => blob(MID, MID, radius, 40, 0.012));
   const placed: [number, number, number][] = [];
   const fat: { d: string; light: boolean }[] = [];
   for (let i = 0; i < 900 && placed.length < 120; i++) {
@@ -48,7 +48,7 @@ function buildSlice() {
 
 const SLICE = buildSlice();
 
-/** Die große Salamischeibe der Startseite. Farben kommen aus `look.css` (`schnitt-s-*`). */
+/** Die große Salamischeibe. Farben kommen aus `look.css` (`schnitt-s-*`). */
 export function Slice() {
   return (
     <svg className="schnitt-slice" viewBox={`0 0 ${N} ${N}`} aria-hidden="true">
@@ -58,9 +58,8 @@ export function Slice() {
           <stop offset="1" className="schnitt-s-meat-out" />
         </radialGradient>
       </defs>
-      <path d={SLICE.rim[0]} className="schnitt-s-gold" />
-      <path d={SLICE.rim[1]} className="schnitt-s-rind" />
-      <path d={SLICE.rim[2]} fill="url(#schnitt-meat)" />
+      <path d={SLICE.rim[0]} className="schnitt-s-rind" />
+      <path d={SLICE.rim[1]} fill="url(#schnitt-meat)" />
       {SLICE.fat.map((piece, i) => (
         <path key={i} d={piece.d} className={piece.light ? "schnitt-s-fat-2" : "schnitt-s-fat"} />
       ))}

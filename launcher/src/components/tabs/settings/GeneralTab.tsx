@@ -86,7 +86,6 @@ export function GeneralTab() {
                 icon: <Icon icon={opt.flag} className="w-5 h-5" />,
               }))}
               size="sm"
-              variant="flat"
             />
           </div>
         </SettingRow>

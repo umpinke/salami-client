@@ -1,9 +1,9 @@
 "use client";
 
-// Special Quest auf der Startseite: kleines verschneites Abzeichen unten rechts, ein Klick öffnet
+// Special Quest auf der Startseite: Karte in der Fußleiste, ein Klick öffnet
 // das Fenster mit Fortschritt, Belohnungen und „Abholen“. Ohne gekoppeltes Handy fragt „Abholen“
 // erst, ob die Spielzeit hochgeladen werden darf.
-import { useCallback, useEffect, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Icon } from "@iconify/react";
 import { toast } from "react-hot-toast";
 import { useTranslation } from "react-i18next";
@@ -27,7 +27,6 @@ const NIGHT = "linear-gradient(170deg, #0b1533 0%, #18305e 55%, #2b4c80 100%)";
 const CANDY = "repeating-linear-gradient(-45deg, #c8202a 0 8px, #f4f8ff 8px 16px)";
 const RED = "#c8202a";
 const GREEN = "#1f7a3a";
-const GOLD = "#ffd84a";
 
 const SNOW_CSS = `
 @keyframes salami-snowfall { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(8px, 60px, 0); } }
@@ -37,8 +36,7 @@ const SNOW_CSS = `
   background-size: 46px 46px, 31px 31px; background-position: 0 0, 15px 20px; opacity: .55; animation: salami-snowfall 9s linear infinite; }
 .salami-snow i:nth-child(2) { background-size: 67px 67px, 53px 53px; background-position: 20px 10px, 40px 33px; opacity: .4; animation-duration: 14s; }
 .salami-snow i:nth-child(3) { background-image: radial-gradient(circle, #fff 1.8px, transparent 2.3px); background-size: 89px 89px; background-position: 50px 0; opacity: .7; animation-duration: 6.5s; }
-@keyframes salami-quest-glow { 50% { box-shadow: 0 0 0 2px ${GOLD}, 0 0 26px rgba(255, 216, 74, .55); } }
-@media (prefers-reduced-motion: reduce) { .salami-snow i, .salami-quest-ready { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .salami-snow i { animation: none !important; } }
 `;
 
 function Snow() {
@@ -80,7 +78,7 @@ function useQuestTexts() {
   return { t, title, when };
 }
 
-function ProgressBar({ quest, height = 10 }: { quest: SpecialQuest; height?: number }) {
+function ProgressBar({ quest, height }: { quest: SpecialQuest; height: number }) {
   const pct = Math.min(100, Math.round((quest.progress / quest.goal) * 100));
   return (
     <div
@@ -96,8 +94,8 @@ function ProgressBar({ quest, height = 10 }: { quest: SpecialQuest; height?: num
   );
 }
 
-/** Abzeichen auf der Startseite; unsichtbar ohne laufende Special Quest. */
-export function SpecialQuestBadge({ className, style }: { className?: string; style?: CSSProperties }) {
+/** Karte in der Fußleiste der Startseite (`spielen.css`); unsichtbar ohne laufende Special Quest. */
+export function SpecialQuestBadge() {
   const { t, title, when } = useQuestTexts();
   const [overview, setOverview] = useState<QuestOverview | null>(null);
   const [open, setOpen] = useState(false);
@@ -117,39 +115,22 @@ export function SpecialQuestBadge({ className, style }: { className?: string; st
   const quest = overview?.quests[0];
   if (!quest) return null;
   const ready = quest.done && !quest.claimed;
+  const percent = Math.min(100, Math.round((quest.progress / quest.goal) * 100));
 
   return (
     <>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className={`relative flex w-[260px] items-center gap-3 overflow-hidden rounded-lg px-3 py-2.5 text-left text-white outline-none transition-transform duration-150 hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-white/60 ${ready ? "salami-quest-ready" : ""} ${className ?? ""}`}
-        style={{
-          background: NIGHT,
-          border: `1px solid ${ready ? GOLD : "rgba(190, 215, 255, 0.35)"}`,
-          borderBottom: `3px solid ${RED}`,
-          boxShadow: "0 6px 22px rgba(10, 20, 50, 0.45)",
-          animation: ready ? "salami-quest-glow 1.6s ease-in-out infinite" : undefined,
-          ...style,
-        }}
-      >
-        <Snow />
-        <CapeFace src={builtinCapeImage("winter")} width={34} className="relative flex-shrink-0 rounded-sm" />
-        <span className="relative flex min-w-0 flex-1 flex-col gap-1">
-          <span className="flex items-center justify-between gap-2">
-            <span className="truncate font-minecraft text-base leading-none">{title(quest)}</span>
-            {ready && (
-              <span className="rounded-full px-2 py-0.5 text-xs font-semibold" style={{ background: RED }}>
-                {t("salami.quests.ready")}
-              </span>
-            )}
+      <span className="schnitt-foot-label">{title(quest)}</span>
+      <button type="button" onClick={() => setOpen(true)} className="schnitt-foot-card schnitt-foot-quest" data-ready={ready || undefined} aria-label={title(quest)}>
+        <CapeFace src={builtinCapeImage("winter")} width={34} className="flex-shrink-0" />
+        <span className="schnitt-foot-quest-text">
+          <b>
+            {quest.claimed ? t("salami.quests.claimed") : t("salami.quests.progress", { done: hoursText(quest.progress), goal: quest.goal / 60 })}
+            {ready && <span className="schnitt-count">{t("salami.quests.ready")}</span>}
+          </b>
+          <span className="schnitt-bar" role="progressbar" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100}>
+            <span style={{ width: `${percent}%` }} />
           </span>
-          <ProgressBar quest={quest} height={7} />
-          <span className="text-xs text-white/75">
-            {quest.claimed
-              ? t("salami.quests.claimed")
-              : `${t("salami.quests.progress", { done: hoursText(quest.progress), goal: quest.goal / 60 })} · ${when(quest)}`}
-          </span>
+          {!quest.claimed && <span>{when(quest)}</span>}
         </span>
       </button>
       {open && overview && (

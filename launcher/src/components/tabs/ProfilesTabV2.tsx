@@ -9,7 +9,7 @@ import { LoadingState } from "../ui/LoadingState";
 import { EmptyState } from "../ui/EmptyState";
 import { Button } from "../ui/buttons/Button";
 
-import { GroundSlot, HeadSlot, placeProfileSlice, turnSlice } from "../../themes/looks/anschnitt/PageHead";
+import { DiscSlot, HeadSlot, turnSlice } from "../../themes/looks/anschnitt/PageHead";
 import { useWheelStep } from "../../themes/looks/anschnitt/useWheelStep";
 import { ProfileIconV2 } from "../profiles/ProfileIconV2";
 import { ProfileCardV2 } from "../profiles/ProfileCardV2";
@@ -369,7 +369,6 @@ export function ProfilesTabV2() {
   const picked = shownProfiles.find((profile) => profile.id === pickedId) ?? shownProfiles[0] ?? null;
   const pickedIndex = picked ? shownProfiles.indexOf(picked) : 0;
   useEffect(() => {
-    placeProfileSlice(menu);
     turnSlice(menu ? pickedIndex * -38 : 0);
   }, [menu, pickedIndex]);
 
@@ -445,39 +444,24 @@ export function ProfilesTabV2() {
               selected={selectedVersions}
               onToggle={toggleProfilesTabVersionFilter}
               onClear={() => setProfilesTabVersionFilters([])}
-              size="sm"
             />
           }
         />
 
-        {/* Salami: Ansicht als drei Knöpfe (aktiv = Akzent mit Unterkante) statt eines Durchschalt-Knopfs */}
-        <div
-          className="flex flex-shrink-0 items-center gap-1 border p-1"
-          style={{ backgroundColor: SURFACE.base, borderColor: SURFACE.line, borderRadius: "var(--border-radius)" }}
-        >
-          {LAYOUT_OPTIONS.map((option) => {
-            const active = layoutMode === option.mode;
-            return (
-              <button
-                key={option.mode}
-                type="button"
-                onClick={() => setProfilesTabLayoutMode(option.mode)}
-                aria-pressed={active}
-                title={t(option.titleKey)}
-                className={`flex h-9 w-10 items-center justify-center transition-[background-color,color,transform] duration-150 active:translate-y-px ${
-                  active ? "" : "text-white/55 hover:bg-white/[0.08] hover:text-white"
-                }`}
-                style={{
-                  borderRadius: "calc(var(--border-radius) * 0.7)",
-                  ...(active
-                    ? { backgroundColor: accentColor.value, color: readableOn(accentColor.value), boxShadow: kante(accentColor.value, 2) }
-                    : {}),
-                }}
-              >
-                <Icon icon={option.icon} className="h-5 w-5" />
-              </button>
-            );
-          })}
+        {/* Ansicht: Speisekarte, Liste, kompakt */}
+        <div className="schnitt-switch">
+          {LAYOUT_OPTIONS.map((option) => (
+            <button
+              key={option.mode}
+              type="button"
+              onClick={() => setProfilesTabLayoutMode(option.mode)}
+              aria-pressed={layoutMode === option.mode}
+              aria-label={t(option.titleKey)}
+              title={t(option.titleKey)}
+            >
+              <Icon icon={option.icon} />
+            </button>
+          ))}
         </div>
         <button type="button" onClick={actionButtons[0].onClick} title={actionButtons[0].tooltip} className="schnitt-pill">
           <Icon icon="solar:add-circle-bold" />
@@ -486,11 +470,11 @@ export function ProfilesTabV2() {
       </HeadSlot>
 
       {menu && picked?.banner && (
-        <GroundSlot>
+        <DiscSlot>
           <div className="schnitt-cover">
             <ProfileIconV2 profile={picked} size="lg" className="h-full w-full" />
           </div>
-        </GroundSlot>
+        </DiscSlot>
       )}
 
       {groups.length > 1 && (

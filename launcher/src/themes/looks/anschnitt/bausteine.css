@@ -1,0 +1,772 @@
+/*
+ * Look „anschnitt“ – gemeinsame Bausteine. Seiten benutzen sie, statt eigene Knöpfe, Felder und Kästen zu bauen:
+ * 1 Fokus · 2 Knöpfe · 3 Felder · 4 Umschalter und Reiter · 5 Schalter und Kästchen · 6 Karten und Zeilen ·
+ * 7 Text statt Plaketten, Zähler, Balken · 8 Menüs · 9 Dialoge · 10 Leere Zustände. Siehe ../CONTRACT.md
+ */
+
+/* ───────────────────────── 1 Fokus ───────────────────────── */
+
+:root[data-look="anschnitt"] :focus-visible {
+  outline: 2px solid var(--schnitt-creme) !important;
+  outline-offset: 3px !important;
+}
+
+/* Klick mit der Maus zeigt keinen Ring (Tailwinds `focus:ring-*`) */
+:root[data-look="anschnitt"] :focus {
+  --tw-ring-shadow: 0 0 #0000;
+  --tw-ring-offset-shadow: 0 0 #0000;
+}
+
+/* in einer Liste, die am Rand abschneidet, liegt der Rahmen innen */
+:root[data-look="anschnitt"] :is(.look-menu-item, .look-friend-row, .schnitt-row, .look-settings-tab):focus-visible {
+  outline-offset: -3px !important;
+}
+
+/* ───────────────────────── 2 Knöpfe: Creme, Feld, nur Symbol ───────────────────────── */
+/* Grundform über :where(), damit eine einzelne Klasse sie ändern kann */
+
+:root[data-look="anschnitt"] :where(.look-btn, .schnitt-pill, .schnitt-icon-btn, .schnitt-tools button) {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 0;
+  border-radius: var(--schnitt-pille) !important;
+  background: var(--schnitt-feld);
+  color: var(--schnitt-text);
+  font-family: var(--schnitt-sans);
+  font-weight: 650;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+:root[data-look="anschnitt"] .schnitt-pill {
+  height: 40px;
+  padding: 0 20px;
+  font-size: var(--schnitt-t-text);
+}
+
+:root[data-look="anschnitt"] :where(.look-btn, .schnitt-pill, .schnitt-icon-btn, .schnitt-tools button):where(:not(:disabled)):hover {
+  background: var(--schnitt-feld-hell);
+  color: var(--schnitt-creme);
+}
+
+:root[data-look="anschnitt"] :where(.look-btn, .schnitt-pill, .schnitt-icon-btn):disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Stufe 1: die eine Hauptaktion der Seite. Creme bleibt Creme, egal welcher Akzent. */
+:root[data-look="anschnitt"] :is(.look-btn--primary, .schnitt-pill--lg, .schnitt-bundle-claim) {
+  background: var(--schnitt-creme);
+  color: var(--schnitt-auf-creme);
+  font-stretch: 108%;
+  font-weight: 800;
+}
+
+:root[data-look="anschnitt"] :is(.look-btn--primary, .schnitt-pill--lg, .schnitt-bundle-claim):not(:disabled):hover {
+  background: #fff;
+  color: var(--schnitt-auf-creme);
+}
+
+:root[data-look="anschnitt"] .schnitt-pill--lg {
+  height: 44px;
+  padding: 0 26px;
+  font-size: 16px;
+}
+
+/* in Listen ist sie erst cremefarben, wenn die Zeile dran ist (Maus oder Tastatur) */
+:root[data-look="anschnitt"] :is(.look-card[class*="transition"], .look-mod-row, .schnitt-row):not(:hover, :focus-within) :is(.look-btn--primary, .schnitt-pill--lg) {
+  background: var(--schnitt-feld);
+  color: var(--schnitt-text);
+}
+
+/* Stufe 3: nur ein Symbol, ohne Fläche */
+:root[data-look="anschnitt"] :where(.look-btn--ghost, .look-btn--text, .schnitt-icon-btn, .schnitt-tools button) {
+  background: transparent;
+  color: var(--schnitt-leise);
+}
+
+:root[data-look="anschnitt"] :where(.schnitt-icon-btn, .schnitt-tools button) {
+  width: 40px;
+  height: 40px;
+  font-size: 19px;
+}
+
+:root[data-look="anschnitt"] .look-btn--icon {
+  padding: 0;
+}
+
+:root[data-look="anschnitt"] .schnitt-tools {
+  display: inline-flex;
+  gap: 4px;
+}
+
+:root[data-look="anschnitt"] .schnitt-tools--sm button {
+  width: 30px;
+  height: 30px;
+  font-size: 16px;
+}
+
+:root[data-look="anschnitt"] .schnitt-tools button[aria-pressed="true"] {
+  color: var(--schnitt-akzent-hell);
+}
+
+/* Umschalt-Knopf, der gerade an ist (Filter offen, im Warenkorb) */
+:root[data-look="anschnitt"] .look-btn--active {
+  background: var(--schnitt-feld-hell);
+  color: var(--schnitt-creme);
+}
+
+/* Zustände */
+:root[data-look="anschnitt"] :is(.look-btn--destructive, .look-btn--danger, .schnitt-pill--danger) {
+  background: rgba(229, 72, 77, 0.2);
+  color: var(--schnitt-fehler);
+}
+
+:root[data-look="anschnitt"] :is(.look-btn--destructive, .look-btn--danger, .schnitt-pill--danger):not(:disabled):hover {
+  background: rgba(229, 72, 77, 0.32);
+  color: #fff;
+}
+
+:root[data-look="anschnitt"] .look-btn--warning {
+  background: rgba(235, 201, 138, 0.16);
+  color: var(--schnitt-warnung);
+}
+
+:root[data-look="anschnitt"] .look-btn--success {
+  background: rgba(99, 196, 124, 0.16);
+  color: var(--schnitt-online);
+}
+
+/* Ältere Knöpfe, die sich selbst voll im Akzent füllen (`kante()`): gewöhnliche Knöpfe in Feldfarbe */
+:root[data-look="anschnitt"] :is(button, a, span)[style*="var(--look-kante"]:not(.look-btn) {
+  border-color: transparent !important;
+  background-color: var(--schnitt-feld) !important;
+  color: var(--schnitt-text) !important;
+  box-shadow: none !important;
+}
+
+:root[data-look="anschnitt"] :is(button, a, span)[style*="var(--look-kante,"]:not(.look-btn):is(:hover, [aria-pressed="true"]) {
+  background-color: var(--schnitt-feld-hell) !important;
+  color: var(--schnitt-creme) !important;
+}
+
+/* schwebende Leiste der Mehrfachauswahl */
+:root[data-look="anschnitt"] div[style*="var(--look-kante,"] {
+  border-color: var(--schnitt-linie-stark) !important;
+  box-shadow: var(--schnitt-schatten) !important;
+}
+
+/* ───────────────────────── 3 Felder ───────────────────────── */
+
+:root[data-look="anschnitt"] .look-input {
+  border: 0 !important;
+  border-radius: var(--schnitt-r-feld) !important;
+  background-color: var(--schnitt-feld) !important;
+  box-shadow: none !important;
+  color: var(--schnitt-text);
+  font-weight: 500;
+}
+
+:root[data-look="anschnitt"] .look-input :is(input, textarea) {
+  color: var(--schnitt-text);
+  font-weight: 500;
+}
+
+:root[data-look="anschnitt"] .look-input :is(input, textarea):focus-visible {
+  outline: 0 !important;
+}
+
+:root[data-look="anschnitt"] .look-input:has(:is(input, textarea):focus-visible) {
+  outline: 2px solid var(--schnitt-creme);
+  outline-offset: 3px;
+}
+
+:root[data-look="anschnitt"] .look-input[data-error] {
+  box-shadow: inset 0 0 0 2px var(--schnitt-fehler) !important;
+}
+
+:root[data-look="anschnitt"] :is(input, textarea)::placeholder {
+  color: var(--schnitt-leise);
+  opacity: 1;
+}
+
+:root[data-look="anschnitt"] .look-input > div > svg {
+  color: var(--schnitt-leise);
+}
+
+:root[data-look="anschnitt"] button.look-input:not(:disabled):hover {
+  background-color: var(--schnitt-feld-hell) !important;
+}
+
+:root[data-look="anschnitt"] .look-input:is(:disabled, :has(:disabled)) {
+  opacity: 0.5;
+}
+
+/* ───────────────────────── 4 Umschalter und Reiter ───────────────────────── */
+
+/* wenige gleichrangige Möglichkeiten nebeneinander: gewählt = hellere Fläche */
+:root[data-look="anschnitt"] .schnitt-switch {
+  display: inline-flex;
+  flex: none;
+  gap: 2px;
+  max-width: 100%;
+  padding: 4px;
+  border-radius: var(--schnitt-r-feld);
+  background: var(--schnitt-feld);
+}
+
+:root[data-look="anschnitt"] .schnitt-switch button {
+  flex: none;
+  min-height: 30px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 0 13px;
+  border-radius: 7px !important;
+  color: var(--schnitt-leise);
+  font-size: 14px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+:root[data-look="anschnitt"] .schnitt-switch button:hover {
+  color: var(--schnitt-creme);
+}
+
+:root[data-look="anschnitt"] .schnitt-switch button[aria-pressed="true"] {
+  background: var(--schnitt-feld-hell);
+  color: var(--schnitt-creme);
+}
+
+:root[data-look="anschnitt"] .schnitt-switch button > :is(svg, img) {
+  width: 17px;
+  height: 17px;
+}
+
+:root[data-look="anschnitt"] .schnitt-switch--wrap {
+  flex-wrap: wrap;
+}
+
+/* Reiter innerhalb einer Seite: Text mit Linie im Akzent */
+:root[data-look="anschnitt"] :is(.look-tabs, .schnitt-tabs) {
+  display: flex;
+  gap: 22px;
+  width: fit-content;
+  max-width: 100%;
+  padding: 0 !important;
+  overflow-x: auto;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  scrollbar-width: none;
+}
+
+:root[data-look="anschnitt"] :is(.look-tabs > button, .schnitt-tab, [role="tablist"]:not(.look-tabs, .schnitt-tabs) > [role="tab"]) {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 7px;
+  height: 40px;
+  padding: 0;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--schnitt-leise) !important;
+  font-size: var(--schnitt-t-text);
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+:root[data-look="anschnitt"] :is(.look-tabs > button, .schnitt-tab, [role="tablist"] > [role="tab"]):is(:hover, [aria-selected="true"], [aria-pressed="true"]) {
+  color: var(--schnitt-creme) !important;
+}
+
+:root[data-look="anschnitt"] :is(.look-tabs > button, .schnitt-tab, [role="tablist"] > [role="tab"]):is([aria-selected="true"], [aria-pressed="true"])::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--schnitt-akzent);
+}
+
+:root[data-look="anschnitt"] :is(.look-tabs > button, .schnitt-tab):focus-visible {
+  outline-offset: -2px !important;
+}
+
+/* ───────────────────────── 5 Schalter und Kästchen ───────────────────────── */
+
+/* an = Akzent, aus = Umriss. Entweder selbst ein Knopf (role="switch") oder hinter einem versteckten Eingabefeld. */
+:root[data-look="anschnitt"] .schnitt-toggle {
+  --h: 24px;
+  position: relative;
+  flex-shrink: 0;
+  width: calc(var(--h) * 1.75);
+  height: var(--h);
+  border-radius: var(--schnitt-pille) !important;
+  background: transparent;
+  box-shadow: inset 0 0 0 2px var(--schnitt-matt);
+  transition: background-color 150ms ease;
+}
+
+:root[data-look="anschnitt"] .schnitt-toggle[data-size="sm"] {
+  --h: 20px;
+}
+
+:root[data-look="anschnitt"] .schnitt-toggle[data-size="lg"] {
+  --h: 28px;
+}
+
+:root[data-look="anschnitt"] .schnitt-toggle-knob {
+  position: absolute;
+  top: 5px;
+  left: 5px;
+  width: calc(var(--h) - 10px);
+  height: calc(var(--h) - 10px);
+  border-radius: 50%;
+  background: var(--schnitt-leise);
+  transition: transform 150ms ease;
+}
+
+:root[data-look="anschnitt"] :is(.schnitt-toggle[aria-checked="true"], input:checked + .schnitt-toggle) {
+  background: var(--schnitt-akzent);
+  box-shadow: none;
+}
+
+:root[data-look="anschnitt"] :is(.schnitt-toggle[aria-checked="true"], input:checked + .schnitt-toggle) > .schnitt-toggle-knob {
+  background: var(--schnitt-auf-akzent);
+  transform: translateX(calc(var(--h) * 0.75));
+}
+
+:root[data-look="anschnitt"] input:focus-visible + .schnitt-toggle {
+  outline: 2px solid var(--schnitt-creme);
+  outline-offset: 3px;
+}
+
+:root[data-look="anschnitt"] .schnitt-toggle[data-busy] {
+  opacity: 0.55;
+}
+
+:root[data-look="anschnitt"] .schnitt-check {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 6px !important;
+  box-shadow: inset 0 0 0 2px var(--schnitt-matt);
+  color: var(--schnitt-auf-akzent);
+}
+
+:root[data-look="anschnitt"] .schnitt-check[data-size="sm"] {
+  width: 18px;
+  height: 18px;
+}
+
+:root[data-look="anschnitt"] .schnitt-check:is([aria-checked="true"], [aria-checked="mixed"]) {
+  background: var(--schnitt-akzent);
+  box-shadow: none;
+}
+
+:root[data-look="anschnitt"] .schnitt-check > svg {
+  width: 14px;
+  height: 14px;
+}
+
+:root[data-look="anschnitt"] .schnitt-check:disabled {
+  opacity: 0.45;
+}
+
+/* ───────────────────────── 6 Karten und Zeilen ───────────────────────── */
+
+/* Karte: hält etwas Eigenes (Bild, Figur, Clip). Nie eine Karte in der Karte. */
+:root[data-look="anschnitt"] :is(.look-card, .schnitt-karte) {
+  --fk-line-hover: transparent !important;
+  --fk-glow: 0 0 0 0 transparent !important;
+  --shop-hover: transparent !important;
+  --shop-glow: transparent !important;
+  border-color: transparent !important;
+  border-radius: var(--schnitt-r-karte) !important;
+  background-color: var(--schnitt-karte) !important;
+  box-shadow: none !important;
+}
+
+:root[data-look="anschnitt"] .look-card[class*="transition"]:hover {
+  background-color: var(--schnitt-feld) !important;
+  transform: none !important;
+}
+
+:root[data-look="anschnitt"] [style*="0px 10px 24px -1"] {
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+
+/* Zeile einer Liste: Linie statt Kasten, Fläche erst unter der Maus. Die Spalten setzt die Seite. */
+:root[data-look="anschnitt"] .schnitt-row {
+  position: relative;
+  display: grid;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  padding: 8px 12px;
+  border-radius: var(--schnitt-r-karte);
+}
+
+/* Linie oben; sie fehlt an der ersten Zeile. Virtuelle Listen packen jede Zeile in ein eigenes div. */
+:root[data-look="anschnitt"] :is(.schnitt-row + .schnitt-row, div + div > .schnitt-row:first-child)::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 12px;
+  left: 12px;
+  height: 1px;
+  background: var(--schnitt-linie);
+}
+
+:root[data-look="anschnitt"] .schnitt-row:is(:hover, [data-selected]) {
+  background: var(--schnitt-karte);
+}
+
+/* wählbare Kachel oder Zeile in Dialogen und Einstellungen */
+:root[data-look="anschnitt"] .look-option {
+  border: 0 !important;
+  border-radius: var(--schnitt-r-karte) !important;
+  background-color: var(--schnitt-karte) !important;
+  box-shadow: none !important;
+  transition: background-color 150ms ease;
+}
+
+:root[data-look="anschnitt"] .look-option:not([aria-disabled="true"]):hover {
+  background-color: var(--schnitt-feld) !important;
+}
+
+:root[data-look="anschnitt"] :is(.look-option[data-selected], .look-option--selected) {
+  background-color: var(--schnitt-feld) !important;
+  box-shadow: inset 0 0 0 2px var(--schnitt-akzent) !important;
+}
+
+:root[data-look="anschnitt"] :is(.look-option[aria-disabled="true"], .look-option--disabled) {
+  opacity: 0.45;
+}
+
+/* ───────────────────────── 7 Text statt Plaketten, Zähler, Balken ───────────────────────── */
+
+/* Eigenschaften (Fabric, Optimierung, 1.21.11) sind schlichter Text */
+:root[data-look="anschnitt"] body :is(.look-label, .look-tag) {
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--schnitt-matt) !important;
+  font-family: var(--schnitt-sans);
+  font-size: var(--schnitt-t-klein);
+  font-weight: 550;
+  letter-spacing: 0;
+  line-height: 1.3;
+}
+
+:root[data-look="anschnitt"] .look-label > span:first-child:empty {
+  display: none;
+}
+
+:root[data-look="anschnitt"] body .look-label--red {
+  color: var(--schnitt-leise) !important;
+}
+
+/* anklickbar (Version, Loader, Gruppe eines Profils): kleine Pille */
+:root[data-look="anschnitt"] body button.look-label {
+  min-height: 30px;
+  padding: 0 12px;
+  border-radius: var(--schnitt-pille) !important;
+  background: var(--schnitt-feld) !important;
+  color: var(--schnitt-text) !important;
+}
+
+:root[data-look="anschnitt"] body button.look-label:hover {
+  background: var(--schnitt-feld-hell) !important;
+}
+
+/* auf Vorschaubildern braucht die Schrift einen Grund */
+:root[data-look="anschnitt"] .pointer-events-none.absolute > .look-label {
+  padding: 3px 9px;
+  border-radius: var(--schnitt-pille) !important;
+  background: var(--schnitt-leiste) !important;
+  color: var(--schnitt-creme) !important;
+}
+
+/* kleine runde Zahl oder „Abholen!“: wartet auf dich */
+:root[data-look="anschnitt"] .schnitt-count {
+  display: inline-grid;
+  flex-shrink: 0;
+  place-items: center;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 5px;
+  border-radius: 10px;
+  background: var(--schnitt-akzent);
+  color: var(--schnitt-auf-akzent);
+  font-size: 12px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+:root[data-look="anschnitt"] .schnitt-bar {
+  display: block;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--schnitt-feld-hell);
+}
+
+:root[data-look="anschnitt"] .schnitt-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--schnitt-akzent);
+}
+
+:root[data-look="anschnitt"] .schnitt-online {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--schnitt-text);
+  font-size: var(--schnitt-t-klein);
+  font-weight: 600;
+}
+
+:root[data-look="anschnitt"] .schnitt-online::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--schnitt-online);
+}
+
+/* ───────────────────────── 8 Menüs ───────────────────────── */
+
+:root[data-look="anschnitt"] .look-menu {
+  padding: 6px;
+  border: 1px solid var(--schnitt-linie) !important;
+  border-radius: var(--schnitt-r-karte) !important;
+  background-color: var(--schnitt-karte) !important;
+  box-shadow: var(--schnitt-schatten) !important;
+  color: var(--schnitt-text);
+}
+
+:root[data-look="anschnitt"] .look-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  min-height: 38px;
+  padding: 6px 10px;
+  border-radius: 8px !important;
+  color: var(--schnitt-text);
+  font-size: 14px;
+  font-weight: 550;
+  text-align: left;
+}
+
+:root[data-look="anschnitt"] .look-menu-item > svg {
+  color: var(--schnitt-leise);
+}
+
+:root[data-look="anschnitt"] .look-menu-item:not(:disabled):is(:hover, [data-active]) {
+  background: var(--schnitt-feld);
+  color: var(--schnitt-creme);
+}
+
+:root[data-look="anschnitt"] .look-menu-item:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+:root[data-look="anschnitt"] .look-menu-item[data-tone="danger"],
+:root[data-look="anschnitt"] .look-menu-item[data-tone="danger"] > svg {
+  color: var(--schnitt-fehler);
+}
+
+:root[data-look="anschnitt"] .look-menu-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 10px 8px;
+  color: var(--schnitt-leise);
+  font-size: var(--schnitt-t-klein);
+  font-weight: 600;
+}
+
+:root[data-look="anschnitt"] .look-menu-line {
+  height: 1px;
+  margin: 6px 10px;
+  background: var(--schnitt-linie);
+}
+
+/* ───────────────────────── 9 Dialoge ───────────────────────── */
+
+:root[data-look="anschnitt"] .look-modal {
+  border: 1px solid var(--schnitt-linie) !important;
+  border-radius: var(--schnitt-r-dialog) !important;
+  background-color: var(--schnitt-blatt) !important;
+  box-shadow: var(--schnitt-schatten) !important;
+}
+
+:root[data-look="anschnitt"] .look-modal-head {
+  padding: 22px 20px 16px 28px;
+}
+
+:root[data-look="anschnitt"] .look-modal-head h2 {
+  margin: 0;
+  color: var(--schnitt-creme);
+  font-size: 26px;
+  font-stretch: 116%;
+  font-weight: 850;
+  letter-spacing: -0.025em;
+  line-height: 1.1;
+}
+
+:root[data-look="anschnitt"] .look-modal-foot {
+  padding: 16px 28px 22px;
+  border-top: 1px solid var(--schnitt-linie);
+}
+
+/* Blur hinter Dialogen und Leisten kostet auf schwachen PCs zu viel */
+:root[data-look="anschnitt"] [class*="backdrop-blur"] {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+/* ───────────────────────── 10 Leere Zustände ───────────────────────── */
+
+:root[data-look="anschnitt"] .look-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 32px;
+  text-align: center;
+}
+
+:root[data-look="anschnitt"] .look-empty-icon {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  margin-bottom: 18px;
+  border-radius: 50%;
+  background: var(--schnitt-karte);
+  color: var(--schnitt-leise);
+}
+
+:root[data-look="anschnitt"] .look-empty-icon svg {
+  width: 28px;
+  height: 28px;
+}
+
+:root[data-look="anschnitt"] .look-empty-title {
+  margin: 0;
+  color: var(--schnitt-creme);
+  font-size: var(--schnitt-t-abschnitt);
+  font-weight: 750;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+}
+
+:root[data-look="anschnitt"] .look-empty-text {
+  max-width: 440px;
+  margin: 8px 0 0;
+  color: var(--schnitt-leise);
+  font-size: var(--schnitt-t-text);
+  line-height: 1.5;
+}
+
+:root[data-look="anschnitt"] .look-empty-action {
+  margin-top: 20px;
+}
+
+:root[data-look="anschnitt"] .look-empty[data-compact] {
+  padding: 16px;
+}
+
+:root[data-look="anschnitt"] .look-empty[data-compact] .look-empty-icon {
+  width: 48px;
+  height: 48px;
+  margin-bottom: 12px;
+}
+
+:root[data-look="anschnitt"] .look-empty[data-compact] .look-empty-icon svg {
+  width: 22px;
+  height: 22px;
+}
+
+:root[data-look="anschnitt"] .look-empty[data-compact] .look-empty-title {
+  font-size: var(--schnitt-t-name);
+}
+
+/* ───────────────────────── Kleinteile ───────────────────────── */
+
+/* Umriss-Symbole der Solar-Reihe etwas kräftiger, damit sie neben der fetten Schrift bestehen */
+:root[data-look="anschnitt"] svg [stroke-width="1.5"] {
+  stroke-width: 1.8;
+}
+
+/* runde Punkte und Bilder bleiben rund (globals.css setzt sonst den Eckenradius) */
+:root[data-look="anschnitt"] .rounded-full {
+  border-radius: var(--schnitt-pille) !important;
+}
+
+/* Symbole und Balken, die das Salami-Rot fest eintragen, in der auf dunklen Flächen lesbaren Fassung */
+:root[data-look="anschnitt"] svg[style*="color: rgb(178, 58, 58)"] {
+  color: var(--schnitt-akzent-hell) !important;
+}
+
+:root[data-look="anschnitt"] .rounded-full > .rounded-full[style*="background-color: rgb(178, 58, 58)"] {
+  background-color: var(--schnitt-akzent) !important;
+}
+
+/* Hinweis-Kästen in Blau: neutral */
+:root[data-look="anschnitt"] [class*="bg-blue-"][class*="border-blue-"] {
+  border-color: transparent !important;
+  background-color: var(--schnitt-karte) !important;
+}
+
+/* Kopfstreifen älterer Fenster (`kopfband()`): schlichte Fläche */
+:root[data-look="anschnitt"] .salami-fat-spots {
+  border-bottom: 0 !important;
+  background: transparent !important;
+}
+
+/* Bühne unter Figuren: Schatten statt Scheibe */
+:root[data-look="anschnitt"] .look-stage > div > div {
+  visibility: hidden;
+}
+
+:root[data-look="anschnitt"] * {
+  scrollbar-color: var(--schnitt-feld-hell) transparent;
+}
+
+:root[data-look="anschnitt"] ::-webkit-scrollbar-track {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+:root[data-look="anschnitt"] ::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: 8px;
+  background: var(--schnitt-feld-hell) content-box;
+  box-shadow: none;
+}

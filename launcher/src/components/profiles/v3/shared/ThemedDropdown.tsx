@@ -30,8 +30,7 @@ import type React from "react";
 import { useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Icon } from "@iconify/react";
-import { useThemeStore } from "../../../../store/useThemeStore";
-import { SURFACE, hexAlpha } from "../../../ui/design-system";
+import { SURFACE } from "../../../ui/design-system";
 
 interface ThemedDropdownProps {
   open: boolean;
@@ -113,11 +112,7 @@ export function ThemedDropdown({
   // min-width wird als Inline-Style gesetzt damit Tailwind JIT mit
   // unterschiedlichen `w-*` Werten vom Caller klarkommt.
   const minWidthPx = WIDTH_TO_PX[width] ?? 192; // 192px = w-48 default
-  // Salami: deckendes, warmes Menü mit Haarlinie statt akzentgetöntem Glas
   const panelStyle: React.CSSProperties = {
-    backgroundColor: SURFACE.solid,
-    borderColor: SURFACE.lineStrong,
-    boxShadow: "0 3px 0 rgba(0,0,0,0.35), 0 14px 30px -12px rgba(0,0,0,0.7)",
     minWidth: `${minWidthPx}px`,
   };
 
@@ -136,7 +131,7 @@ export function ThemedDropdown({
             left: pos.left,
             ...(pos.width ? { minWidth: pos.width, width: pos.width } : {}),
           }}
-          className={`${pos.width ? "" : `w-max ${maxWidth}`} rounded-md border shadow-2xl z-[1001] py-1 ${scrollClass} ${className}`}
+          className={`${pos.width ? "" : `w-max ${maxWidth}`} look-menu z-[1001] py-1 ${scrollClass} ${className}`}
         >
           {children}
         </div>
@@ -152,7 +147,7 @@ export function ThemedDropdown({
       <div className="fixed inset-0 z-10" onClick={onClose} />
       <div
         style={panelStyle}
-        className={`absolute top-full ${alignClass} mt-1 w-max ${maxWidth} rounded-md border shadow-2xl z-20 py-1 ${scrollClass} ${className}`}
+        className={`absolute top-full ${alignClass} mt-1 w-max ${maxWidth} look-menu z-20 py-1 ${scrollClass} ${className}`}
       >
         {children}
       </div>
@@ -192,35 +187,14 @@ interface ThemedDropdownItemProps {
 export function ThemedDropdownItem({
   onClick, children, icon, selected, disabled, tone = "default",
 }: ThemedDropdownItemProps) {
-  const accent = useThemeStore((s) => s.accentColor.value);
-
-  const toneText =
-    tone === "danger"
-      ? "text-rose-300 hover:text-rose-200"
-      : selected
-        ? "text-white"
-        : "text-white/80 hover:text-white";
-
-  const style: React.CSSProperties = selected
-    ? { backgroundColor: hexAlpha(accent, 0.3) }
-    : {};
-
   return (
     <button
+      type="button"
       onClick={(e) => { e.stopPropagation(); onClick(); }}
       disabled={disabled}
-      style={style}
-      onMouseEnter={(e) => {
-        if (selected || disabled) return;
-        e.currentTarget.style.backgroundColor = tone === "danger"
-          ? "rgba(244, 63, 94, 0.12)"
-          : SURFACE.raised;
-      }}
-      onMouseLeave={(e) => {
-        if (selected || disabled) return;
-        e.currentTarget.style.backgroundColor = "transparent";
-      }}
-      className={`w-full flex items-center gap-2 px-3 py-2 text-sm font-minecraft text-left transition-colors whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed ${toneText}`}
+      className="look-menu-item whitespace-nowrap"
+      data-active={selected || undefined}
+      data-tone={tone}
     >
       {icon && <Icon icon={icon} className="w-4 h-4 flex-shrink-0" />}
       <span className="flex-1 min-w-0">{children}</span>

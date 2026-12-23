@@ -16,7 +16,6 @@ export const EmptyStateV3: React.FC<EmptyStateV3Props> = ({ icon, title, hint })
     message={title}
     description={hint}
     compact
-    smallDescription
     fullHeight={false}
     className="py-12"
   />

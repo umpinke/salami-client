@@ -52,7 +52,6 @@ import { listen, type UnlistenFn } from '@tauri-apps/api/event';
 import { EventType, type EventPayload } from '../../../types/events';
 import { ProgressToast } from '../../ui/ProgressToast';
 import { Button } from '../../ui/buttons/Button';
-import { SearchInput } from '../../ui/SearchInput';
 import { Dropdown } from '../../ui/dropdown/Dropdown';
 import { Icon } from '@iconify/react';
 import { cn } from '../../../lib/utils';

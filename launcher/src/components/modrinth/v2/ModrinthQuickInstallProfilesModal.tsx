@@ -397,7 +397,6 @@ export function ModrinthQuickInstallProfilesModal({
               icon="solar:folder-error-bold"
               message={profiles.length === 0 ? t('modrinth.no_profiles_available') : t('modrinth.no_profiles_found')}
               description={profiles.length === 0 ? t('modrinth.create_profile_first') : t('modrinth.adjust_search_filters')}
-              smallDescription
               compact
               fullHeight={false}
             />

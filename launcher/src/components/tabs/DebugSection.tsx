@@ -194,7 +194,6 @@ export function DebugSection() {
               onChange={(value) => tempConfig && setTempConfig({ ...tempConfig, log_level: value as LogLevel })}
               options={LOG_LEVELS.map((level) => ({ value: level, label: t(`debug.log_level.${level}`) }))}
               size="sm"
-              variant="flat"
               disabled={saving}
             />
           </div>

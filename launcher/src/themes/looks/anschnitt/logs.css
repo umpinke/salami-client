@@ -1,28 +1,22 @@
-/* Look „anschnitt“ – Log-Fenster: dieselben ruhigen Flächen wie im Hauptfenster. Siehe ../CONTRACT.md */
+/* Look „anschnitt“ – Log-Fenster: Leiste oben, darunter das Blatt; die Liste rechts ist eine Stufe heller. */
 
 :root[data-look="anschnitt"] .look-log-window {
-  background-color: var(--schnitt-bg) !important;
-  border-color: var(--schnitt-line) !important;
+  border: 0 !important;
+  background-color: var(--schnitt-blatt) !important;
 }
 
 :root[data-look="anschnitt"] .look-log-titlebar {
-  background-color: var(--schnitt-bg) !important;
-  border-bottom: 1px solid var(--schnitt-line) !important;
-}
-
-:root[data-look="anschnitt"] .look-log-titlebar :is(.look-log-brand, .look-log-title) {
-  font-family: var(--schnitt-sans) !important;
-  font-weight: 600;
+  border-bottom: 0 !important;
+  background-color: var(--schnitt-leiste) !important;
 }
 
 :root[data-look="anschnitt"] .look-log-window .look-log-viewer {
-  border-color: var(--schnitt-line-2) !important;
-  border-radius: 12px;
-  background-color: var(--schnitt-panel) !important;
+  border-color: transparent !important;
+  background-color: transparent !important;
 }
 
 :root[data-look="anschnitt"] .look-log-window .look-log-toolbar {
-  border-color: var(--schnitt-line) !important;
+  border-color: var(--schnitt-linie) !important;
 }
 
 :root[data-look="anschnitt"] .look-log-window .look-log-lines {
@@ -30,15 +24,11 @@
 }
 
 :root[data-look="anschnitt"] .look-log-window .look-log-side {
-  border-color: var(--schnitt-line) !important;
-  background-color: var(--schnitt-bg) !important;
-}
-
-:root[data-look="anschnitt"] .look-log-instance {
-  border-radius: 8px;
+  border-color: transparent !important;
+  background-color: var(--schnitt-karte) !important;
 }
 
 :root[data-look="anschnitt"] .look-log-instance[data-active] {
-  background-color: rgba(var(--schnitt-text-rgb), 0.07) !important;
-  box-shadow: inset 3px 0 0 var(--schnitt-aktion);
+  background-color: var(--schnitt-feld) !important;
+  box-shadow: inset 3px 0 0 var(--schnitt-akzent);
 }

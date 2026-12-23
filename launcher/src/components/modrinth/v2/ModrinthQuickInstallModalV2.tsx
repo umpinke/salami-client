@@ -294,7 +294,6 @@ export const ModrinthQuickInstallModalV2: React.FC<ModrinthQuickInstallModalV2Pr
         icon="solar:check-circle-bold"
         compact
         fullHeight={false}
-        smallDescription
         message={sourceProfileToCopyId ? t('modrinth.profile_copied_installed') : t('modrinth.profile_created_installed')}
         description={
           t('modrinth.install_success_message', { title: project.title, version: versions?.[0]?.version_number || 'latest', profile: quickProfileName.trim() }) +
@@ -310,7 +309,6 @@ export const ModrinthQuickInstallModalV2: React.FC<ModrinthQuickInstallModalV2Pr
         icon="solar:close-circle-bold"
         compact
         fullHeight={false}
-        smallDescription
         message={t('modrinth.operation_failed')}
         description={lastCreationErrorMessage || t('modrinth.error_creating_or_installing')}
       />
@@ -341,7 +339,7 @@ export const ModrinthQuickInstallModalV2: React.FC<ModrinthQuickInstallModalV2Pr
         <div className="flex justify-between items-center w-full">
           {creationResult ? (
             <div className="w-full flex justify-end">
-              <Button onClick={handleModalClose} variant="secondary" shadowDepth="short">
+              <Button onClick={handleModalClose} variant="secondary">
                 {t('common.close')}
               </Button>
             </div>
@@ -351,7 +349,7 @@ export const ModrinthQuickInstallModalV2: React.FC<ModrinthQuickInstallModalV2Pr
                 variant="secondary"
                 onClick={switchToProfileListView}
                 disabled={isCreatingProfile}
-                shadowDepth="short"
+               
                 size="sm"
                 icon={<Icon icon="solar:arrow-left-linear" className="w-4 h-4" />}
                 className="mr-auto"
@@ -376,7 +374,7 @@ export const ModrinthQuickInstallModalV2: React.FC<ModrinthQuickInstallModalV2Pr
                   variant="secondary"
                   onClick={switchToQuickProfileView}
                   icon={<Icon icon="solar:add-folder-line-duotone" className="w-4 h-4 mr-1" />}
-                  shadowDepth="short"
+                 
                   size="sm"
                   className="mr-auto"
                 >
@@ -386,7 +384,7 @@ export const ModrinthQuickInstallModalV2: React.FC<ModrinthQuickInstallModalV2Pr
               <Button
                 onClick={handleModalClose}
                 variant="secondary"
-                shadowDepth="short"
+               
                 size="sm"
               >
                 {t('common.close')}

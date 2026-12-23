@@ -1,0 +1,89 @@
+/* Look „anschnitt“ – Freunde: links die Liste, rechts das Gespräch auf einer Karte. */
+
+:root[data-look="anschnitt"] .look-friends {
+  gap: var(--schnitt-luecke);
+  padding-bottom: 28px;
+}
+
+:root[data-look="anschnitt"] .look-friends-side {
+  margin-left: -12px;
+  border: 0 !important;
+}
+
+:root[data-look="anschnitt"] .look-friends-side .px-4 {
+  padding-right: 12px;
+  padding-left: 12px;
+}
+
+:root[data-look="anschnitt"] .look-friend-row {
+  padding-top: 10px;
+  padding-bottom: 10px;
+  border: 0 !important;
+  border-radius: var(--schnitt-r-karte) !important;
+  box-shadow: none !important;
+}
+
+:root[data-look="anschnitt"] .look-friend-row:hover {
+  background-color: var(--schnitt-karte) !important;
+}
+
+:root[data-look="anschnitt"] .look-friend-row[data-active] {
+  background-color: var(--schnitt-feld) !important;
+}
+
+:root[data-look="anschnitt"] .look-friend-row .text-base {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+:root[data-look="anschnitt"] .look-friend-row .text-\[11px\] {
+  font-size: var(--schnitt-t-klein);
+}
+
+/* offline: gedämpft, aber lesbar */
+:root[data-look="anschnitt"] .look-friend-row .opacity-50 {
+  opacity: 0.8;
+}
+
+:root[data-look="anschnitt"] .look-friend-row .text-\[11px\][style*="rgba(255, 255, 255, 0.35)"] {
+  color: var(--schnitt-matt) !important;
+}
+
+:root[data-look="anschnitt"] .look-friends > :is(.look-chat, div) {
+  overflow: hidden;
+  border-radius: var(--schnitt-r-karte);
+  background: var(--schnitt-karte);
+}
+
+:root[data-look="anschnitt"] .look-friends .look-empty-icon {
+  background: var(--schnitt-feld);
+}
+
+:root[data-look="anschnitt"] .look-chat-msg {
+  padding: 9px 15px;
+  border-radius: 18px 18px 18px 6px !important;
+  background-color: var(--schnitt-feld) !important;
+  box-shadow: none !important;
+}
+
+:root[data-look="anschnitt"] .look-chat-msg[data-own] {
+  border-radius: 18px 18px 6px 18px !important;
+  background-color: var(--schnitt-feld-hell) !important;
+}
+
+:root[data-look="anschnitt"] .look-chat-msg :is(p, span, svg) {
+  color: var(--schnitt-text) !important;
+}
+
+:root[data-look="anschnitt"] .look-chat-msg p {
+  font-size: var(--schnitt-t-text);
+}
+
+:root[data-look="anschnitt"] .look-chat-msg p:last-child:not(:first-child) {
+  color: var(--schnitt-leise) !important;
+  font-size: 12px;
+}
+
+:root[data-look="anschnitt"] .look-chat form button[type="submit"] {
+  border-radius: var(--schnitt-pille) !important;
+}

@@ -95,11 +95,6 @@ export interface LookSearchCardProps {
 
 export interface LookDefinition {
   id: LookId;
-  /**
-   * Wo die Navigation sitzt: "top" in der Mitte der oberen Leiste, "below-top" als eigene Zeile
-   * darunter, "bottom" als Leiste am unteren Fensterrand, "left" als schmale Leiste links neben dem Inhalt.
-   */
-  navPlacement: "top" | "below-top" | "bottom" | "left";
   Nav: ComponentType<LookNavProps>;
   /** Die Startseite (Reiter „Spielen“). */
   PlayView: ComponentType<LookPlayViewProps>;

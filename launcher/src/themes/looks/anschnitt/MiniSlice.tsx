@@ -64,7 +64,7 @@ interface MiniSliceProps {
   fill?: number;
 }
 
-/** Kleine Salamischeibe im Stil der großen auf der Startseite. Farben aus `look.css` (`schnitt-s-*`). */
+/** Kleine Salamischeibe im Stil der großen. Farben aus `look.css` (`schnitt-s-*`). */
 export function MiniSlice({ seed, className, fill }: MiniSliceProps) {
   const id = useId().replace(/:/g, "");
   const spots = useMemo(() => fatSpots(seed), [seed]);
@@ -80,8 +80,7 @@ export function MiniSlice({ seed, className, fill }: MiniSliceProps) {
       )}
       {part > 0 && (
         <g clipPath={cut ? `url(#${id})` : undefined}>
-          <circle r={R} className="schnitt-s-gold" />
-          <circle r={R - 2.6} className="schnitt-s-rind" />
+          <circle r={R} className="schnitt-s-rind" />
           <circle r={R - 8} className="schnitt-s-meat" />
           {spots.map((spot, i) => (
             <path key={i} d={spot.d} className={spot.light ? "schnitt-s-fat-2" : "schnitt-s-fat"} />

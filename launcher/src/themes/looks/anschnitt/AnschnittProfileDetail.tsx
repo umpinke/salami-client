@@ -62,7 +62,7 @@ export function AnschnittProfileDetail({
             <div className="schnitt-profile-actions">
               <button
                 type="button"
-                className={cn("schnitt-btn schnitt-btn--lg", launch.isLaunching ? "schnitt-btn--danger" : "schnitt-btn--accent")}
+                className={cn("schnitt-pill", launch.isLaunching ? "schnitt-pill--danger" : "schnitt-pill--lg")}
                 onClick={launch.onLaunch}
                 title={launch.isLaunching ? launch.statusMessage ?? undefined : undefined}
               >
@@ -90,6 +90,9 @@ export function AnschnittProfileDetail({
           </div>
         )}
 
+      </div>
+
+      <div className="schnitt-profile-content">
         <nav className="schnitt-tabs" role="tablist">
           {nav.items.map((item, index) => {
             const active = item.key === nav.active;
@@ -109,9 +112,9 @@ export function AnschnittProfileDetail({
             );
           })}
         </nav>
+        {/* die Inhalte bringen 16 px eigenen Innenabstand mit */}
+        <div className="-mx-4 min-h-0 flex-1">{content}</div>
       </div>
-
-      <div className="schnitt-profile-content">{content}</div>
     </div>
   );
 }

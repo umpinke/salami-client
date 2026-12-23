@@ -104,11 +104,8 @@ export function SettingsContextMenu({
   return (
     <div
       ref={menuRef}
-      className="look-menu absolute border rounded-lg shadow-xl z-50 overflow-hidden"
+      className="look-menu absolute z-50 overflow-hidden"
       style={{
-        // Salami: deckend und warm statt schwarzem Glas
-        backgroundColor: SURFACE.solid,
-        borderColor: SURFACE.lineStrong,
         left: position.x,
         top: position.y,
         minWidth: "200px",
@@ -129,34 +126,11 @@ export function SettingsContextMenu({
                   onClose();
                 }
               }}
-              className={`w-full flex items-center gap-3 px-4 py-3 text-left font-minecraft text-sm transition-colors duration-150 ${
-                item.disabled
-                  ? 'text-white/30 cursor-not-allowed opacity-50'
-                  : item.destructive
-                    ? 'text-red-400 hover:bg-red-600/10 hover:text-red-300'
-                    : 'text-white/80 hover:text-white'
-              }`}
-              style={{
-                backgroundColor: item.destructive ? undefined : 'transparent',
-              }}
-              onMouseEnter={!item.destructive && !item.disabled ? (e) => {
-                e.currentTarget.style.backgroundColor = `${accentColor.value}15`;
-              } : undefined}
-              onMouseLeave={!item.destructive && !item.disabled ? (e) => {
-                e.currentTarget.style.backgroundColor = 'transparent';
-              } : undefined}
+              className="look-menu-item"
+              data-tone={item.destructive ? "danger" : undefined}
               disabled={item.disabled}
             >
-              <Icon 
-                icon={item.icon} 
-                className={`w-4 h-4 flex-shrink-0 ${
-                  item.disabled
-                    ? 'text-white/30'
-                    : item.destructive 
-                      ? 'text-red-400' 
-                      : 'text-white/70'
-                }`} 
-              />
+              <Icon icon={item.icon} className="h-4 w-4 flex-shrink-0" />
               <span className="flex-1">{item.label}</span>
             </button>
           </React.Fragment>

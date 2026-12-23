@@ -527,13 +527,11 @@ export function JavaSettingsTab({
                     onChange={(e) => handleJavaPathInputChange(e.target.value)}
                     placeholder={t('placeholders.java_path')}
                     className="flex-1 text-base py-3"
-                    variant="flat"
                   />
                   <Button
-                    variant="secondary"
                     size="md"
                     onClick={browseForJavaPath}
-                    shadowDepth="short"
+                   
                     icon={
                       <Icon
                         icon="solar:folder-with-files-bold"

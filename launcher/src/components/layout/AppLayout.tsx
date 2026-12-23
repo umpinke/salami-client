@@ -14,7 +14,6 @@ import { Icon } from "@iconify/react";
 
 import type { TopNavItem } from ".././navigation/TopNav";
 import { SalamiBackdrop } from "../effects/SalamiBackdrop";
-import { mixHex, SURFACE } from "../ui/design-system";
 import { Logo } from "../ui/Logo";
 import { CreditsModal } from "../modals/CreditsModal";
 import { UserProfileBar } from ".././header/UserProfileBar";
@@ -47,8 +46,7 @@ import { checkUpdateAvailable, downloadAndInstallUpdate } from "../../services/n
 import type { UpdateInfo } from "../../types/updater";
 import { ProfileWizardV2Modal } from "../modals/ProfileWizardV2Modal";
 import { useLook } from "../../themes/looks/registry";
-import { PageHead } from "../../themes/looks/anschnitt/PageHead";
-import { useSliceRoll } from "../../themes/looks/anschnitt/SliceRoll";
+import { PAGE_BAND, PageHead } from "../../themes/looks/anschnitt/PageHead";
 import { ProfileSettingsModal } from "../modals/ProfileSettingsModal";
 import { SettingsModal } from "../modals/SettingsModal";
 import { ProfileDuplicateModal } from "../modals/ProfileDuplicateModal";
@@ -116,17 +114,13 @@ export function AppLayout({
     { id: "skins", icon: "solar:emoji-funny-circle-bold", label: t("nav.skins") },
     // Shop (früher „Cosmetics“): Route bleibt /capes
     { id: "capes", icon: "solar:shop-bold", label: t("nav.capes") },
-    {
-      id: "friends",
-      icon: "solar:users-group-rounded-bold",
-      // ungelesene Nachrichten und offene Anfragen stehen hinter dem Namen
-      label: friendsBadge > 0 ? `${t("nav.friends")} · ${friendsBadge}` : t("nav.friends"),
-    },
-    { id: "quests", icon: "solar:cup-star-bold", label: readyQuests > 0 ? `${t("nav.quests")} · ${readyQuests}` : t("nav.quests") },
+    // Zähler: ungelesene Nachrichten und offene Anfragen bzw. abholbereite Quests
+    { id: "friends", icon: "solar:users-group-rounded-bold", label: t("nav.friends"), count: friendsBadge },
+    { id: "quests", icon: "solar:cup-star-bold", label: t("nav.quests"), count: readyQuests },
     ...(clipsEnabled
       ? [{ id: "clips", icon: "solar:videocamera-record-bold", label: t("nav.clips") }]
       : []),
-    { id: "settings", icon: "solar:settings-bold", label: t("nav.settings"), isAction: true },
+    { id: "settings", icon: "solar:settings-linear", label: t("nav.settings"), isAction: true },
   ];
   const { qualityLevel } = useQualitySettingsStore();
   const { isBackgroundAnimationEnabled, accentColor: themeAccentColor, accentColor } = useThemeStore();
@@ -134,25 +128,11 @@ export function AppLayout({
   const { selectedTheme, isThemeActive } = useLauncherTheme();
   const look = useLook();
 
-  // Salami: beim Wechsel des Reiters rollt eine Scheibe durchs Fenster (Richtung wie in der Leiste)
-  const { start: startRoll, overlay: rollOverlay } = useSliceRoll();
-  const pageTab = navItems.find((item) => item.id === activeTab && !item.isAction && item.id !== "play");
-  const handleNav = (tabId: string) => {
-    const from = navItems.findIndex((item) => item.id === navItemFor(activeTab));
-    const to = navItems.findIndex((item) => item.id === tabId);
-    if (to < 0 || navItems[to].isAction || tabId === activeTab) {
-      onNavChange(tabId);
-      return;
-    }
-    startRoll(to < from ? -1 : 1, () => onNavChange(tabId));
-  };
-  // Salami: warmes Pfefferbraun als Grund statt neutralem Schwarz
-  const getComplementaryBackground = () => mixHex("#15100e", themeAccentColor.value, 0.04);
-
-  const getComplementaryBackgroundWithAlpha = (alpha: number) =>
-    getComplementaryBackground().replace("rgb(", "rgba(").replace(")", `, ${alpha})`);
-
-  const backgroundColor = getComplementaryBackground();
+  // Salami: jede Seite außer der Startseite hat oben das Band mit ihrem Namen. Detailseiten zeigen das Band ihres
+  // Reiters; die Profilseite bringt ihr eigenes mit (AnschnittProfileDetail).
+  const pageTab = activeTab.startsWith("profilesv2/")
+    ? undefined
+    : navItems.find((item) => item.id === navItemFor(activeTab) && !item.isAction && item.id !== "play");
 
   const getQualityParams = () => {
     switch (qualityLevel) {
@@ -345,11 +325,8 @@ export function AppLayout({
   return (
     <div
       ref={launcherRef}
-      className="look-shell h-screen w-full border overflow-hidden relative flex flex-col"
-      style={{
-        backgroundColor: isCustomMediaVisible ? getComplementaryBackgroundWithAlpha(0.55) : backgroundColor,
-        borderColor: SURFACE.line,
-      }}
+      className="look-shell h-screen w-full overflow-hidden relative flex flex-col"
+      data-media={isCustomMediaVisible || undefined}
     >
       {/* Hintergrund liegt unter Leiste und Inhalt – die Leiste ist kein eigener Kasten mehr */}
       <div className="absolute inset-0">
@@ -364,49 +341,22 @@ export function AppLayout({
       <TopBar
         items={navItems}
         activeTab={activeTab}
-        onNavChange={handleNav}
+        onNavChange={onNavChange}
         minimizeRef={minimizeRef}
         maximizeRef={maximizeRef}
         closeRef={closeRef}
       />
 
-      {look.navPlacement === "below-top" && (
-        <div className="look-nav-row relative z-20 flex-shrink-0">
-          <look.Nav items={navItems} activeItem={navItemFor(activeTab)} onItemClick={handleNav} />
-        </div>
-      )}
-
-      {look.navPlacement === "left" ? (
-        // Salami: schmale Leiste links neben dem Inhalt (Look „klar“)
-        <div className="relative z-10 flex min-h-0 flex-1">
-          <div className="look-nav-row look-nav-row--left relative z-20 flex flex-shrink-0 flex-col">
-            <look.Nav items={navItems} activeItem={navItemFor(activeTab)} onItemClick={handleNav} />
+      <div className="look-content relative z-10 flex-1 overflow-hidden custom-scrollbar">
+        {pageTab ? (
+          <div className="schnitt-page" data-tab={activeTab}>
+            <PageHead key={PAGE_BAND[activeTab] ? activeTab : "flach"} title={pageTab.label} band={PAGE_BAND[activeTab]} />
+            <div className="schnitt-page-body">{children}</div>
           </div>
-          <div className="look-content relative z-10 min-w-0 flex-1 overflow-hidden custom-scrollbar">
-            {children}
-          </div>
-        </div>
-      ) : (
-        <div className="look-content relative z-10 flex-1 overflow-hidden custom-scrollbar">
-          {pageTab ? (
-            <div className="schnitt-page" data-tab={pageTab.id}>
-              {/* ohne den Zähler („Freunde · 3“) */}
-              <PageHead title={pageTab.label.split(" · ")[0]} />
-              <div className="schnitt-page-body">{children}</div>
-            </div>
-          ) : (
-            children
-          )}
-        </div>
-      )}
-
-      {look.navPlacement === "bottom" && (
-        <div className="look-nav-row relative z-20 flex-shrink-0">
-          <look.Nav items={navItems} activeItem={navItemFor(activeTab)} onItemClick={handleNav} />
-        </div>
-      )}
-
-      {rollOverlay}
+        ) : (
+          children
+        )}
+      </div>
 
       {/* Global Modals Portal */}
       <ProfileWizardV2Modal />
@@ -428,10 +378,6 @@ interface TopBarProps {
   closeRef: React.RefObject<HTMLDivElement>;
 }
 
-/**
- * Leiste oben: Marke, Navigation als Reiter, Konto und Fenster-Knöpfe in einer Zeile –
- * statt NoRisks Seitenleiste mit eigener Kopfzeile.
- */
 /** Salami: Detailseiten (profilesv2/<id>, mods/<quelle>/<id>, sync-packs) markieren ihren Reiter mit. */
 function navItemFor(path: string): string {
   const first = path.split("/")[0];
@@ -439,10 +385,10 @@ function navItemFor(path: string): string {
   return first;
 }
 
+/** Leiste oben: Marke, Reiter, dann Zoom, laufende Spiele, Konto, Einstellungen und Fensterknöpfe. Maße in look.css. */
 function TopBar({ items, activeTab, onNavChange, minimizeRef, maximizeRef, closeRef }: TopBarProps) {
   const { t } = useTranslation();
   const look = useLook();
-  const accentColor = useThemeStore((state) => state.accentColor);
   const [appVersion, setAppVersion] = useState<string | null>(null);
   const [availableUpdate, setAvailableUpdate] = useState<UpdateInfo | null>(null);
   const [isUpdating, setIsUpdating] = useState(false);
@@ -503,62 +449,34 @@ function TopBar({ items, activeTab, onNavChange, minimizeRef, maximizeRef, close
   const settingsItem = items.find((item) => item.isAction);
 
   return (
-    <header
-      className="look-topbar relative z-20 grid h-[60px] flex-shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(max-content,1fr)] items-center gap-3 pl-4 pr-2"
-      data-tauri-drag-region
-    >
-      <div className="flex min-w-0 items-center gap-2" data-tauri-drag-region>
-        <button
-          type="button"
-          onClick={() => setShowCredits(true)}
-          aria-label={BRAND.name}
-          title={`${BRAND.name} v${appVersion ?? "?.?.?"}`}
-          className="flex flex-shrink-0 items-center gap-2.5 py-1 pl-1 pr-2 transition-colors hover:bg-white/5"
-        >
-          <Logo size="sm" className="!h-8 !w-8" />
-          <span className="hidden flex-col leading-none min-[1180px]:flex">
-            <span className="font-minecraft text-[17px] text-white">{BRAND.shortName}</span>
-            <span className="mt-0.5 text-[10px] text-white/40">v{appVersion ?? "?.?.?"}</span>
-          </span>
-        </button>
+    <header className="look-topbar" data-tauri-drag-region>
+      <button
+        type="button"
+        onClick={() => setShowCredits(true)}
+        aria-label={BRAND.name}
+        title={`${BRAND.name} v${appVersion ?? "?.?.?"}`}
+        className="schnitt-logo"
+      >
+        <Logo size="sm" />
+      </button>
 
-        <NavigationHistory className="text-white/60" />
+      <look.Nav items={items} activeItem={navItemFor(activeTab)} onItemClick={onNavChange} />
+      <NavigationHistory className="schnitt-history" />
 
+      <div className="schnitt-bar-end" data-tauri-drag-region>
         {availableUpdate && (
           <Tooltip content={isUpdating ? t('header.update.tooltip_updating') : t('header.update.tooltip_available', { version: availableUpdate.version })}>
-            <button
-              type="button"
-              onClick={handleUpdateClick}
-              disabled={isUpdating}
-              className="flex h-8 items-center gap-1.5 px-2.5 text-xs disabled:cursor-not-allowed disabled:opacity-60"
-              style={{ backgroundColor: accentColor.value, color: "#fff" }}
-            >
-              <Icon icon="solar:download-minimalistic-bold" className={`h-4 w-4 ${isUpdating ? "animate-pulse" : ""}`} />
+            <button type="button" onClick={handleUpdateClick} disabled={isUpdating} className="schnitt-bar-btn schnitt-bar-update">
+              <Icon icon="solar:download-minimalistic-linear" className={isUpdating ? "animate-pulse" : undefined} />
               <span>{availableUpdate.version}</span>
             </button>
           </Tooltip>
         )}
-      </div>
-
-      {/* Salami: jeder Look bringt seine eigene Navigation mit – hier nur, wenn sie in die Leiste gehört */}
-      {look.navPlacement === "top" ? (
-        <look.Nav items={items} activeItem={navItemFor(activeTab)} onItemClick={onNavChange} />
-      ) : (
-        <div data-tauri-drag-region className="h-full" />
-      )}
-
-      <div className="flex min-w-0 items-center justify-end gap-2" data-tauri-drag-region>
         <UserProfileBar />
 
         {settingsItem && (
-          <button
-            type="button"
-            onClick={() => onNavChange(settingsItem.id)}
-            title={settingsItem.label}
-            aria-label={settingsItem.label}
-            className="flex h-9 w-9 flex-shrink-0 items-center justify-center text-white/60 transition-colors hover:bg-white/10 hover:text-white"
-          >
-            <Icon icon={settingsItem.icon} className="h-5 w-5" />
+          <button type="button" onClick={() => onNavChange(settingsItem.id)} title={settingsItem.label} aria-label={settingsItem.label} className="schnitt-bar-btn">
+            <Icon icon={settingsItem.icon} />
           </button>
         )}
 
@@ -586,19 +504,18 @@ function WindowControls({
   closeRef,
 }: WindowControlsProps) {
   const { t } = useTranslation();
-  const glyph = "h-[11px] w-[11px]";
-  const base = "titlebar-button-borderless flex h-9 w-10 items-center justify-center text-white/55 transition-colors cursor-pointer";
+  const buttons = [
+    { id: "minimize", ref: minimizeRef, label: t('window.minimize'), glyph: <path d="M1 5.5h9" /> },
+    { id: "maximize", ref: maximizeRef, label: t('window.maximize'), glyph: <rect x="1.5" y="1.5" width="8" height="8" rx="1.5" /> },
+    { id: "close", ref: closeRef, label: t('window.close'), glyph: <path d="M1.5 1.5l8 8M9.5 1.5l-8 8" /> },
+  ];
   return (
-    <div className="ml-1 flex flex-shrink-0 items-center">
-      <div ref={minimizeRef} className={`${base} hover:bg-white/10 hover:text-white`} title={t('window.minimize')}>
-        <svg viewBox="0 0 11 11" className={glyph} fill="none" stroke="currentColor" strokeWidth="1.2"><path d="M1 5.5h9" /></svg>
-      </div>
-      <div ref={maximizeRef} className={`${base} hover:bg-white/10 hover:text-white`} title={t('window.maximize')}>
-        <svg viewBox="0 0 11 11" className={glyph} fill="none" stroke="currentColor" strokeWidth="1.2"><rect x="1.5" y="1.5" width="8" height="8" rx="1.5" /></svg>
-      </div>
-      <div ref={closeRef} className={`${base} hover:bg-red-500 hover:text-white`} title={t('window.close')}>
-        <svg viewBox="0 0 11 11" className={glyph} fill="none" stroke="currentColor" strokeWidth="1.2"><path d="M1.5 1.5l8 8M9.5 1.5l-8 8" /></svg>
-      </div>
+    <div className="schnitt-window">
+      {buttons.map(({ id, ref, label, glyph }) => (
+        <div key={id} data-id={id} ref={ref} className="titlebar-button-borderless" title={label}>
+          <svg viewBox="0 0 11 11" fill="none" stroke="currentColor" strokeWidth="1.2">{glyph}</svg>
+        </div>
+      ))}
     </div>
   );
 }

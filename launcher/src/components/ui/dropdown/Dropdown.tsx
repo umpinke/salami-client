@@ -4,15 +4,7 @@ import type React from "react";
 import { forwardRef, useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { cn } from "../../../lib/utils";
-import { useThemeStore } from "../../../store/useThemeStore";
-import { 
-  getVariantColors,
-  mixHex,
-  SURFACE,
-  getBorderRadiusClass,
-  createRadiusStyle,
-  getAccessibilityProps
-} from "../design-system";
+import { getAccessibilityProps } from "../design-system";
 
 interface DropdownProps {
   isOpen: boolean;
@@ -48,14 +40,10 @@ export const Dropdown = forwardRef<HTMLDivElement, DropdownProps>(
     const [animationState, setAnimationState] = useState<
       "entering" | "entered" | "exiting" | "exited"
     >("exited");
-    const accentColor = useThemeStore((state) => state.accentColor);
-    const borderRadius = useThemeStore((state) => state.borderRadius);
     const previousIsOpen = useRef(isOpen);
     const closeTimeoutRef = useRef<NodeJS.Timeout | null>(null);
     const [dropdownHeight, setDropdownHeight] = useState(300);
 
-    const colors = getVariantColors("default", accentColor);
-    const radiusClass = getBorderRadiusClass(borderRadius);
     const accessibilityProps = getAccessibilityProps({
       label: ariaLabel
     });
@@ -265,9 +253,7 @@ export const Dropdown = forwardRef<HTMLDivElement, DropdownProps>(
         role={role}
         className={cn(
           "fixed font-smallcaps z-[1001] overflow-hidden",
-          radiusClass,
           "look-menu text-white transition-all duration-200",
-          "border shadow-[0_12px_32px_rgba(0,0,0,0.45)]",
           animationState === "entering" && animationClasses.entering,
           animationState === "entered" && animationClasses.entered,
           animationState === "exiting" && animationClasses.exiting,
@@ -277,10 +263,6 @@ export const Dropdown = forwardRef<HTMLDivElement, DropdownProps>(
           top: `${dropdownTop}px`,
           left: `${dropdownLeft}px`,
           width: `${width}px`,
-          backgroundColor: SURFACE.solid,
-          borderColor: SURFACE.line,
-          boxShadow: "0 24px 60px -16px rgba(0,0,0,0.75)",
-          ...createRadiusStyle(borderRadius),
         }}
         {...accessibilityProps}
       >

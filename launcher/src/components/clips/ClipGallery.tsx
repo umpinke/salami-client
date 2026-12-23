@@ -201,7 +201,6 @@ export function ClipGallery({
         icon="solar:video-library-bold"
         message={t("clips.gallery.empty")}
         description={t("clips.gallery.empty_hint")}
-        smallDescription
       />
     );
   }
@@ -227,7 +226,6 @@ export function ClipGallery({
               : t("clips.gallery.no_favourites")
           }
           description={search.trim() ? undefined : t("clips.gallery.no_favourites_hint")}
-          smallDescription
           compact
           fullHeight={false}
         />

@@ -53,7 +53,7 @@ export function SearchWithFilters({
   filterValue = "",
   onFilterChange,
   className = "",
-  searchIcon = "solar:magnifer-bold",
+  searchIcon = "solar:magnifer-linear",
   showSort = true,
   showFilter = true,
   filterSlot,
@@ -87,12 +87,10 @@ export function SearchWithFilters({
     <div className={`flex items-center gap-4 ${className}`}>
       {/* Search with integrated filters */}
       <div
-        className={`look-input flex items-center gap-2 bg-white/[0.045] rounded-lg border border-white/[0.09] hover:border-white/20 transition-colors ${
-          compact ? "px-3 py-2 w-full" : "px-4 py-3 flex-1 max-w-md"
-        }`}
+        className={`look-input flex items-center gap-2 ${compact ? "h-10 px-3 w-full" : "h-11 pl-4 pr-2 flex-1 max-w-md"}`}
       >
         <div className="flex items-center gap-2 flex-1 min-w-0">
-          <StableIcon icon={searchIcon} className="w-4 h-4 text-white/50 shrink-0" />
+          <StableIcon icon={searchIcon} className="w-[18px] h-[18px] shrink-0" />
           <input
             ref={inputRef}
             type="text"
@@ -100,7 +98,7 @@ export function SearchWithFilters({
             value={searchValue}
             onChange={handleSearchChange}
             onKeyDown={handleSearchKeyDown}
-            className="bg-transparent text-white placeholder-white/50 font-minecraft text-sm flex-1 min-w-0 outline-none"
+            className="bg-transparent text-[15px] flex-1 min-w-0 outline-none"
           />
           {hasSearchValue && (
             <button

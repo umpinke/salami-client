@@ -302,14 +302,16 @@ export function SymlinkSettingsTab({
                     size="sm"
                     onClick={() => openInternalPath(symlink.link_path)}
                     icon={<Icon icon="solar:folder-bold" className="w-3.5 h-3.5" />}
-                    label={t('symlink.open_in_profile')}
+                    title={t('symlink.open_in_profile')}
+                    aria-label={t('symlink.open_in_profile')}
                   />
                   <IconButton
                     variant="destructive"
                     size="sm"
                     onClick={() => removeSymlink(symlink.link_path)}
                     icon={<Icon icon="solar:trash-bin-minimalistic-bold" className="w-3.5 h-3.5" />}
-                    label={t('symlink.remove_symlink')}
+                    title={t('symlink.remove_symlink')}
+                    aria-label={t('symlink.remove_symlink')}
                   />
                 </div>
               </div>

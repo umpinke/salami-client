@@ -147,13 +147,9 @@ export const ModrinthSearchControlsV2: React.FC<
 
   return (
     <>
-      {/* Feinkost: Inhaltsarten als Theken-Reiter (aktiv = volle Akzentfarbe mit Unterkante), rechts die Quelle */}
+      {/* Inhaltsarten als Reiter, rechts die Quelle als Umschalter */}
       <div className="look-search-types mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <div
-          className="look-card look-tabs flex min-w-0 flex-wrap items-center gap-1 p-1"
-          style={{ ...PLAIN_CARD, borderRadius: "calc(var(--border-radius) * 0.9)" }}
-          role="tablist"
-        >
+        <div className="look-tabs" role="tablist">
           {groups.map((group) => {
             const active = group.id === projectType;
             return (
@@ -163,20 +159,6 @@ export const ModrinthSearchControlsV2: React.FC<
                 role="tab"
                 aria-selected={active}
                 onClick={() => onProjectTypeChange(group.id as ModrinthProjectType)}
-                className={cn(
-                  "flex h-9 flex-shrink-0 items-center px-3.5 font-minecraft text-base leading-none transition-[background-color,color,filter] duration-150 motion-reduce:transition-none",
-                  active ? "hover:brightness-110" : "text-white/55 hover:bg-white/[0.06] hover:text-white",
-                )}
-                style={{
-                  borderRadius: "calc(var(--border-radius) * 0.7)",
-                  ...(active
-                    ? {
-                        backgroundColor: accentColor.value,
-                        color: readableOn(accentColor.value),
-                        boxShadow: kante(accentColor.value),
-                      }
-                    : {}),
-                }}
               >
                 {group.name}
               </button>
@@ -184,11 +166,7 @@ export const ModrinthSearchControlsV2: React.FC<
           })}
         </div>
 
-        {/* Quelle: kleiner Umschalter, die gewählte Plattform liegt erhaben */}
-        <div
-          className="look-card look-tabs flex flex-shrink-0 items-center gap-1 p-1 text-sm"
-          style={{ ...PLAIN_CARD, borderRadius: "calc(var(--border-radius) * 0.9)" }}
-        >
+        <div className="schnitt-switch">
           {sources.map((source) => {
             const active = modSource === source.id;
             return (
@@ -198,15 +176,6 @@ export const ModrinthSearchControlsV2: React.FC<
                 onClick={() => onModSourceChange(source.id)}
                 title={source.title}
                 aria-pressed={active}
-                className={cn(
-                  "flex h-8 items-center gap-1.5 px-2.5 font-minecraft transition-colors duration-150 motion-reduce:transition-none",
-                  active ? "text-white" : "text-white/45 hover:text-white/80",
-                )}
-                style={{
-                  borderRadius: "calc(var(--border-radius) * 0.7)",
-                  backgroundColor: active ? SURFACE.raised : "transparent",
-                  boxShadow: active ? `inset 0 0 0 1px ${SURFACE.lineStrong}, ${KANTE_SOFT}` : undefined,
-                }}
               >
                 <img
                   src={source.icon}

@@ -179,7 +179,6 @@ export function ClipsTab() {
         icon="solar:videocamera-record-bold"
         message={t("settings.clips.windows_only")}
         description={t("settings.clips.windows_only.hint")}
-        smallDescription
         fullHeight={false}
       />
     );
@@ -402,7 +401,6 @@ export function ClipsTab() {
                     label: `${r.label}  ·  ${r.width} × ${r.height}`,
                   }))}
                   size="sm"
-                  variant="flat"
                   disabled={!clips.enabled || saving}
                 />
               </div>
@@ -420,7 +418,6 @@ export function ClipsTab() {
                   onChange={(value) => patch({ fps: Number(value) })}
                   options={CUSTOM_FPS.map((fps) => ({ value: String(fps), label: `${fps} fps` }))}
                   size="sm"
-                  variant="flat"
                   disabled={!clips.enabled || saving}
                 />
               </div>
@@ -442,7 +439,6 @@ export function ClipsTab() {
                     label: `${kbps / 1000} Mbps`,
                   }))}
                   size="sm"
-                  variant="flat"
                   disabled={!clips.enabled || saving}
                 />
               </div>
@@ -502,7 +498,6 @@ export function ClipsTab() {
               onChange={(encoder) => patch({ encoder: encoder as ClipEncoder })}
               options={encoderOptions(matrix, clips.codec, t)}
               size="sm"
-              variant="flat"
               disabled={!clips.enabled || saving}
             />
           </div>
@@ -559,7 +554,6 @@ export function ClipsTab() {
                     })),
                   ]}
                   size="sm"
-                  variant="flat"
                   disabled={!clips.enabled || saving}
                 />
               </div>
@@ -640,7 +634,6 @@ export function ClipsTab() {
                       t,
                     )}
                     size="sm"
-                    variant="flat"
                     disabled={!clips.enabled || saving}
                   />
                 </div>
@@ -682,7 +675,6 @@ export function ClipsTab() {
                         t,
                       )}
                       size="sm"
-                      variant="flat"
                       disabled={!clips.enabled || saving}
                     />
                   </div>

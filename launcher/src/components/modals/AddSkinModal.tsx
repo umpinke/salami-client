@@ -527,7 +527,6 @@ export const AddSkinModal = memo(
                     placeholder={t('skins.skinInputPlaceholder')}
                     disabled={isLoading}
                     size="md"
-                    variant="flat"
                     className="flex-grow"
                   />
                   <IconButton
@@ -535,7 +534,6 @@ export const AddSkinModal = memo(
                     title={t('skins.uploadSkinFromFile')}
                     disabled={isLoading}
                     size="md"
-                    variant="flat-secondary"
                     icon={<Icon icon="solar:folder-bold" className="w-5 h-5" />}
                   />
                 </div>

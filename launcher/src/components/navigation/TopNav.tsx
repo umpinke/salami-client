@@ -8,6 +8,8 @@ export interface TopNavItem {
   id: string;
   icon: string;
   label: string;
+  /** Zähler neben dem Namen (ungelesene Nachrichten, abholbereite Quests); 0 blendet ihn aus. */
+  count?: number;
   /** Aktion statt Seite (Einstellungen) – steht nicht in der Reiterleiste. */
   isAction?: boolean;
 }

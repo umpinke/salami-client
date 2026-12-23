@@ -1,0 +1,149 @@
+/* Look „anschnitt“ – Skins: links der gewählte Skin vor der Scheibe, rechts Name und die anderen. */
+
+:root[data-look="anschnitt"] .schnitt-page[data-tab="skins"] {
+  --figur: 40vw;
+}
+
+/* die Scheibe beginnt unter dem Titel und wird rechts vom Blatt angeschnitten */
+:root[data-look="anschnitt"] .schnitt-figurband[data-side="links"] > .schnitt-disc {
+  --d: calc(var(--figur) * 1.14);
+  top: calc(38px + 50% - var(--d) / 2);
+  left: calc(var(--figur) * 0.52 - var(--d) / 2);
+  width: var(--d);
+}
+
+:root[data-look="anschnitt"] .schnitt-page-body > .schnitt-wardrobe {
+  display: grid;
+  grid-template-columns: var(--figur) minmax(0, 1fr);
+  gap: 40px;
+  height: 100%;
+  padding-top: 0;
+  padding-left: 0;
+}
+
+:root[data-look="anschnitt"] .schnitt-wardrobe-stage {
+  height: 100%;
+  min-height: 0;
+  padding: 12px 0;
+  cursor: grab;
+}
+
+:root[data-look="anschnitt"] .schnitt-wardrobe-stage:active {
+  cursor: grabbing;
+}
+
+:root[data-look="anschnitt"] .schnitt-wardrobe-side {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding-top: 28px;
+}
+
+:root[data-look="anschnitt"] .schnitt-wardrobe-info h2 {
+  display: -webkit-box;
+  margin: 0 0 8px -0.04em;
+  padding-bottom: 0.04em;
+  overflow: hidden;
+  font-size: clamp(44px, 5.4vw, 84px);
+  font-stretch: 118%;
+  font-weight: 900;
+  letter-spacing: -0.045em;
+  line-height: 1;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+:root[data-look="anschnitt"] .schnitt-wardrobe-info h2[data-long] {
+  font-size: clamp(34px, 3.8vw, 58px);
+}
+
+:root[data-look="anschnitt"] .schnitt-wardrobe-info p,
+:root[data-look="anschnitt"] .schnitt-wardrobe-empty {
+  margin: 0;
+  color: var(--schnitt-leise);
+  font-size: 16px;
+}
+
+:root[data-look="anschnitt"] .schnitt-worn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  color: var(--schnitt-akzent-hell);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+:root[data-look="anschnitt"] .schnitt-skin-rack {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(auto-fill, 116px);
+  grid-auto-rows: max-content;
+  gap: 18px 8px;
+  min-height: 0;
+  margin-top: 26px;
+  padding: 6px 0 28px;
+  overflow-y: auto;
+}
+
+:root[data-look="anschnitt"] .schnitt-skin-thumb {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--schnitt-leise);
+}
+
+:root[data-look="anschnitt"] .schnitt-skin-figure {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 112px;
+  height: 179px;
+}
+
+:root[data-look="anschnitt"] .schnitt-skin-thumb:not(:hover, :focus-visible, [aria-pressed="true"], .schnitt-skin-thumb--add) .schnitt-skin-figure {
+  opacity: 0.6;
+}
+
+:root[data-look="anschnitt"] .schnitt-skin-figure > svg {
+  position: absolute;
+  right: 2px;
+  bottom: 4px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--schnitt-blatt);
+  color: var(--schnitt-akzent-hell);
+}
+
+:root[data-look="anschnitt"] .schnitt-skin-thumb--add .schnitt-skin-figure > svg {
+  position: static;
+  width: 52px;
+  height: 52px;
+  background: none;
+  color: var(--schnitt-leise);
+}
+
+:root[data-look="anschnitt"] .schnitt-skin-name {
+  max-width: 100%;
+  padding: 2px 2px 5px;
+  overflow: hidden;
+  border-bottom: 3px solid transparent;
+  font-size: 14px;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:root[data-look="anschnitt"] .schnitt-skin-thumb[aria-pressed="true"] .schnitt-skin-name {
+  border-bottom-color: var(--schnitt-akzent);
+  color: var(--schnitt-creme);
+}
+
+:root[data-look="anschnitt"] .schnitt-skin-thumb--add .schnitt-skin-name {
+  white-space: normal;
+}

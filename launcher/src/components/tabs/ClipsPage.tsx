@@ -191,7 +191,6 @@ export function ClipsPage() {
           icon="solar:videocamera-record-bold"
           message={permissionsBlocked ? state.label : t("clips.page.off.title")}
           description={permissionsBlocked ? state.detail : t("clips.page.off.hint")}
-          smallDescription
           action={
             <Button
               variant="3d"

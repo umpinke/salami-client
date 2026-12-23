@@ -278,7 +278,6 @@ export function SyncPacksPage() {
             message={t("syncPacks.title")}
             description={t("syncPacks.description")}
             compact
-            smallDescription
             fullHeight={false}
             className="py-10"
           />

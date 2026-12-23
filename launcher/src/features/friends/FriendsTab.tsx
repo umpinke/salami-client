@@ -458,7 +458,6 @@ function Conversation() {
           icon="solar:chat-round-dots-bold"
           message={t("salami.friends.chat.pick")}
           description={t("salami.friends.chat.pick_hint")}
-          smallDescription
           className="min-h-0 flex-1"
         />
       </div>

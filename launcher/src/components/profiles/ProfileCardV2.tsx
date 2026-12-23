@@ -491,7 +491,7 @@ export function ProfileCardV2({
                 {isLaunching && <Icon icon="solar:stop-bold" />}
                 {isLaunching ? t('profiles.stop') : t('profiles.play')}
               </button>
-              <button type="button" className="schnitt-pill schnitt-pill--lg schnitt-pill--dark" onClick={openProfile}>
+              <button type="button" className="schnitt-pill" onClick={openProfile}>
                 {t("schnitt.profiles.open")}
               </button>
               <span className="schnitt-tools">

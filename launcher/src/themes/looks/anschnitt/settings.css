@@ -1,6 +1,7 @@
 /*
- * Look „anschnitt“ – Einstellungsfenster (dunkle Spalte links, gewählter Bereich mit Akzentstrich, Überschriften in Kapitälchen). Haken: look-settings-* (SettingsTab.tsx),
- * look-set-section/-head/-desc/-body (SettingsSection.tsx), look-set-row (SettingRow.tsx).
+ * Look „anschnitt“ – Einstellungsfenster und „Profileinstellungen“: links die Bereiche, rechts Zeilen mit Linien.
+ * Haken: look-settings-* (SettingsTab.tsx), look-set-section/-head/-desc/-body (SettingsSection.tsx),
+ * look-set-row (SettingRow.tsx).
  */
 
 :root[data-look="anschnitt"] .look-settings {
@@ -12,6 +13,16 @@
   display: none !important;
 }
 
+:root[data-look="anschnitt"] .look-settings-side {
+  padding: 18px 12px;
+  border: 0 !important;
+  background: var(--schnitt-karte) !important;
+}
+
+:root[data-look="anschnitt"] .look-settings-search {
+  padding: 0 0 12px !important;
+}
+
 :root[data-look="anschnitt"] .look-settings-entry {
   border: 0 !important;
   background: transparent !important;
@@ -19,12 +30,17 @@
 }
 
 :root[data-look="anschnitt"] .look-settings-tab {
+  margin: 2px 0;
+  border: 0 !important;
+  border-radius: var(--schnitt-r-feld) !important;
+  background: transparent !important;
   box-shadow: none !important;
-  font-weight: 500;
+  color: var(--schnitt-leise) !important;
+  font-weight: 600;
 }
 
 :root[data-look="anschnitt"] .look-settings-tab span {
-  font-size: 14.5px !important;
+  font-size: var(--schnitt-t-text) !important;
 }
 
 :root[data-look="anschnitt"] .look-settings-tab svg {
@@ -32,12 +48,25 @@
   height: 20px !important;
 }
 
+:root[data-look="anschnitt"] .look-settings-tab:is(:hover, [data-active]) {
+  color: var(--schnitt-creme) !important;
+}
+
+:root[data-look="anschnitt"] .look-settings-tab[data-active] {
+  background: var(--schnitt-feld) !important;
+}
+
+:root[data-look="anschnitt"] .look-settings-tab[data-active] svg {
+  color: var(--schnitt-akzent-hell) !important;
+}
+
 :root[data-look="anschnitt"] .look-settings-sub {
-  border-color: var(--schnitt-line) !important;
+  margin-left: 32px !important;
+  border-color: var(--schnitt-linie) !important;
 }
 
 :root[data-look="anschnitt"] .look-settings-sub button {
-  font-size: 13.5px !important;
+  font-size: 14px !important;
 }
 
 :root[data-look="anschnitt"] .look-settings-paper > div {
@@ -45,90 +74,39 @@
 }
 
 :root[data-look="anschnitt"] .look-set-section + .look-set-section {
-  margin-top: 8px;
-}
-
-:root[data-look="anschnitt"] .look-set-head {
-  border-color: var(--schnitt-line) !important;
-}
-
-:root[data-look="anschnitt"] .look-set-head h3 {
-  font-size: 16px !important;
-  font-weight: 650;
-}
-
-:root[data-look="anschnitt"] .look-set-desc {
-  color: var(--schnitt-faint) !important;
-  font-size: 12.5px !important;
-}
-
-:root[data-look="anschnitt"] .look-set-row {
-  border-color: var(--schnitt-line) !important;
-}
-
-:root[data-look="anschnitt"] .look-set-row > div:first-child > span {
-  font-size: 14px !important;
-  font-weight: 500;
-}
-
-:root[data-look="anschnitt"] .look-settings-side {
-  padding: 18px 0 18px 0;
-  background: var(--schnitt-frame) !important;
-  border-right: 1px solid var(--schnitt-line) !important;
-}
-
-:root[data-look="anschnitt"] .look-settings-search {
-  padding: 0 14px 12px !important;
-}
-
-:root[data-look="anschnitt"] .look-settings-tab {
-  position: relative;
-  border-radius: 0 !important;
-  padding-left: 22px !important;
-  background: transparent !important;
-}
-
-:root[data-look="anschnitt"] .look-settings-tab:hover {
-  background: rgba(255, 255, 255, 0.04) !important;
-}
-
-:root[data-look="anschnitt"] .look-settings-tab[data-active] {
-  background: rgba(255, 255, 255, 0.05) !important;
-  color: var(--schnitt-text) !important;
-}
-
-:root[data-look="anschnitt"] .look-settings-tab[data-active]::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 6px;
-  bottom: 6px;
-  width: 3px;
-  border-radius: 0 3px 3px 0;
-  background: var(--schnitt-aktion);
-}
-
-:root[data-look="anschnitt"] .look-settings-sub {
-  margin-left: 32px !important;
+  margin-top: 28px;
 }
 
 :root[data-look="anschnitt"] .look-set-head {
   padding-bottom: 8px !important;
+  border: 0 !important;
 }
 
 :root[data-look="anschnitt"] .look-set-head h3 {
-  color: var(--schnitt-muted) !important;
-  font-size: 12px !important;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  color: var(--schnitt-creme) !important;
+  font-size: var(--schnitt-t-abschnitt) !important;
+  font-weight: 750;
 }
 
-:root[data-look="anschnitt"] .look-set-head svg {
-  width: 16px !important;
-  height: 16px !important;
+/* kein Symbol vor Abschnitten: die Überschrift reicht */
+:root[data-look="anschnitt"] .look-set-head > div:first-child > svg {
+  display: none;
 }
 
-:root[data-look="anschnitt"] .look-set-section + .look-set-section {
-  margin-top: 22px;
+:root[data-look="anschnitt"] .look-set-desc {
+  color: var(--schnitt-leise) !important;
+  font-size: 14px !important;
+}
+
+:root[data-look="anschnitt"] .look-set-row {
+  border-color: var(--schnitt-linie) !important;
+}
+
+:root[data-look="anschnitt"] .look-set-row .text-base {
+  font-size: var(--schnitt-t-text);
+  font-weight: 600;
+}
+
+:root[data-look="anschnitt"] .look-set-row .text-xs {
+  font-size: var(--schnitt-t-klein);
 }

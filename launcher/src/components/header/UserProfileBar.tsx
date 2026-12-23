@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { gsap } from "gsap";
 import { cn } from "../../lib/utils";
 import { useMinecraftAuthStore } from "../../store/minecraft-auth-store";
 import { RunningInstancesIndicator } from "../process/RunningInstancesIndicator";
@@ -22,26 +21,10 @@ export function UserProfileBar({ className }: UserProfileBarProps) {
   const [isAccountDropdownOpen, setIsAccountDropdownOpen] = useState(false);
   const { initializeAccounts } = useMinecraftAuthStore();
   const accountCount = useMinecraftAuthStore((s) => s.accounts.length);
-  const [_, setMounted] = useState(false);
 
   useEffect(() => {
-    setMounted(true);
     initializeAccounts();
-    return () => setMounted(false);
   }, [initializeAccounts]);
-
-  useEffect(() => {
-    const ctx = gsap.context(() => {
-      gsap.from(".profile-bar-container", {
-        opacity: 0,
-        y: -10,
-        duration: 0.5,
-        ease: "power3.out",
-      });
-    });
-
-    return () => ctx.revert();
-  }, []);
 
   // Removing the last account hands the screen over to the welcome gate. That
   // gate has to render below this dropdown (it opens the browser-login modal
@@ -61,21 +44,13 @@ export function UserProfileBar({ className }: UserProfileBarProps) {
   };
 
   return (
-    <div className={cn("relative flex items-center gap-3", className)}>
-      <div className="profile-bar-container flex items-center gap-2">
-        <UiZoomControls />
-        <RunningInstancesIndicator />
+    <div className={cn("flex min-w-0 items-center", className)}>
+      <UiZoomControls />
+      <RunningInstancesIndicator />
 
-        <div ref={profileButtonRef}>
-          <CurrentAccountDisplay
-            onClick={toggleAccountDropdown}
-            className="h-9"
-          />
-        </div>
-
+      <div ref={profileButtonRef} className="min-w-0">
+        <CurrentAccountDisplay onClick={toggleAccountDropdown} />
       </div>
-
-  
 
       <Dropdown
         ref={dropdownRef}

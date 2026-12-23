@@ -1,0 +1,20 @@
+/* Look „anschnitt“ – Clips. */
+
+:root[data-look="anschnitt"] .look-clip-card {
+  overflow: hidden;
+  border: 0 !important;
+  border-radius: var(--schnitt-r-karte) !important;
+  background-color: var(--schnitt-karte) !important;
+  box-shadow: none !important;
+}
+
+:root[data-look="anschnitt"] .look-clip-title {
+  color: var(--schnitt-creme);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+:root[data-look="anschnitt"] .look-clip-meta {
+  color: var(--schnitt-leise);
+  font-size: var(--schnitt-t-klein);
+}

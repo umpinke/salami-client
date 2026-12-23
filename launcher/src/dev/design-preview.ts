@@ -32,7 +32,8 @@ const sampleProfiles = [
   },
   {
     id: "4fc38730-fe87-431d-81bc-9668b31359f4",
-    name: "PVP",
+    // ?profil=Ein langer Name – zum Prüfen der großen Schrift auf „Spielen“ und „Profile“
+    name: new URLSearchParams(location.search).get("profil") ?? "PVP",
     path: "PVP",
     game_version: "1.21.11",
     loader: "fabric",

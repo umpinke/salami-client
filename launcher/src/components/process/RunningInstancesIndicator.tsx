@@ -137,26 +137,24 @@ export function RunningInstancesIndicator({
 
   const instanceCount = processes.length;
   const hasInstances = instanceCount > 0;
+  const runningLabel = hasInstances
+    ? `${instanceCount} ${t('common.instance', { count: instanceCount })}`
+    : isLoading ? t('instances.loading') : t('instances.no_instances');
 
   return (
     <div className={cn("relative", className)}>
       <div ref={buttonRef} className="relative">
-        <Button
-          variant={hasInstances ? "success" : "secondary"}
-          size="sm"
+        <button
+          type="button"
           onClick={handleOpenLogWindow}
-          icon={<Icon icon="solar:monitor-bold" className="w-4 h-4" />}
-          className="!h-9 !px-3"
-          title={instanceCount === 0 ? t('instances.no_instances') : undefined}
+          className="schnitt-bar-btn"
+          data-running={hasInstances || undefined}
+          title={runningLabel}
+          aria-label={runningLabel}
         >
-          <span className={hasInstances ? undefined : "hidden min-[1400px]:inline"}>
-          {isLoading && instanceCount === 0
-            ? t('instances.loading')
-            : instanceCount === 0
-              ? t('instances.no_instances')
-              : `${instanceCount} ${t('common.instance', { count: instanceCount })}`}
-          </span>
-        </Button>
+          <Icon icon="solar:monitor-linear" />
+          {hasInstances && <span>{instanceCount}</span>}
+        </button>
       </div>
 
       <Dropdown

@@ -1,0 +1,75 @@
+/* Look „anschnitt“ – Mods: Suche und Detailseite. */
+
+/* ───────────── Suche: Liste mit Linien statt Kästen ───────────── */
+
+:root[data-look="anschnitt"] .look-search-bar {
+  border-color: transparent !important;
+}
+
+:root[data-look="anschnitt"] .schnitt-page-body .border-b:has(> .flex > .flex-1) {
+  border-bottom-color: transparent !important;
+  padding-bottom: 0;
+}
+
+/* Namen in einer Flucht mit der Überschrift */
+:root[data-look="anschnitt"] .schnitt-page .search-results-area {
+  margin-left: -12px;
+}
+
+:root[data-look="anschnitt"] .look-mod-row {
+  border: 0 !important;
+  border-radius: var(--schnitt-r-karte) !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+:root[data-look="anschnitt"] .look-mod-row:hover {
+  background: var(--schnitt-karte) !important;
+}
+
+:root[data-look="anschnitt"] .look-mod-row > .group {
+  margin-left: 0;
+  padding: 12px;
+}
+
+:root[data-look="anschnitt"] .look-mod-row > .group > .h-14 {
+  border: 0 !important;
+  border-radius: var(--schnitt-r-karte) !important;
+  box-shadow: none !important;
+}
+
+:root[data-look="anschnitt"] .look-mod-row .text-lg {
+  color: var(--schnitt-creme);
+  font-size: var(--schnitt-t-name);
+  font-weight: 700;
+}
+
+:root[data-look="anschnitt"] .look-mod-row p {
+  color: var(--schnitt-leise);
+  font-size: 14px;
+}
+
+:root[data-look="anschnitt"] .filters-sidebar {
+  width: 250px;
+  border-color: transparent !important;
+}
+
+:root[data-look="anschnitt"] .filters-sidebar > * {
+  border-radius: var(--schnitt-r-karte) !important;
+  box-shadow: none !important;
+}
+
+/* ───────────── Detailseite ───────────── */
+
+:root[data-look="anschnitt"] :is(.look-mod-header, .look-mod-section) {
+  border: 0 !important;
+  border-radius: var(--schnitt-r-karte) !important;
+  background-color: var(--schnitt-karte) !important;
+  box-shadow: none !important;
+}
+
+:root[data-look="anschnitt"] :is(.look-mod-shot, .look-version-row) {
+  overflow: hidden;
+  border-radius: var(--schnitt-r-feld) !important;
+}

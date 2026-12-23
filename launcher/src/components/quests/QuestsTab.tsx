@@ -61,7 +61,6 @@ export function QuestsTab() {
         icon="solar:cloud-cross-bold"
         message={t("salami.quests.load_error")}
         description={error}
-        smallDescription
         action={<Button onClick={() => void load()}>{t("salami.quests.retry")}</Button>}
       />
     );
