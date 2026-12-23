@@ -92,7 +92,7 @@ export function AppearanceTab() {
             size="md"
           />
         </SettingRow>
-        <SettingRow label={t("settings.nav_labels")} help={t("settings.help.settings.nav_labels")} description={t("settings.nav_labels.tooltip")} searchKeywords={kw("settings.nav_labels", "sidebar", "labels", "text", "beschriftung", "navigation", "nav", "icons")}>
+        <SettingRow label={t("settings.nav_labels")} help={t("settings.help.settings.nav_labels")} description={t("settings.nav_labels.tooltip")} searchKeywords={kw("settings.nav_labels", "sidebar", "tabs", "reiter", "labels", "text", "beschriftung", "navigation", "nav", "icons")}>
           <ToggleSwitch checked={showNavLabels} onChange={toggleNavLabels} size="md" />
         </SettingRow>
         <SettingRow label={t("settings.background.snow")} help={t("settings.help.settings.background.snow")} searchKeywords={kw("settings.background.snow", "snow", "schnee", "winter")} disabled={saving}>

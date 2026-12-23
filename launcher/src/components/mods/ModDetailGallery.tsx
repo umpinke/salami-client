@@ -84,7 +84,8 @@ export function ModDetailGallery({ images }: ModDetailGalleryProps) {
           {/* Image Container */}
           <div
             ref={scrollContainerRef}
-            className="flex gap-3 overflow-x-auto [&::-webkit-scrollbar]:hidden"
+            data-few={images.length <= 3 || undefined}
+            className="look-mod-shots flex gap-3 overflow-x-auto [&::-webkit-scrollbar]:hidden"
             style={{
               scrollSnapType: "x mandatory",
               scrollbarWidth: "none",

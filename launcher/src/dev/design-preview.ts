@@ -775,8 +775,14 @@ mockIPC((cmd, args) => {
           { team_id: "team", role: "Owner", ordering: 0, user: { id: "u1", username: "jellysquid3", avatar_url: icon("#7a4a35", "J"), bio: null, role: null } },
           { team_id: "team", role: "Mitwirkende", ordering: 1, user: { id: "u2", username: "IMS212", avatar_url: null, bio: null, role: null } },
         ];
+      // je Anfrage ein Status, wie das Backend; ohne fragt die Mod-Suche in der Schublade endlos nach
       case "batch_check_content_installed":
-        return { results: [] };
+        return {
+          results: (a.params as { requests: { request_id: string }[] }).requests.map(({ request_id }) => ({
+            request_id,
+            status: { is_included_in_norisk_pack: false, is_installed: false, is_specific_version_in_pack: false },
+          })),
+        };
     }
   }
   // ── Profil-Detail (Welten, Server, Screenshots) und Sync Packs ──

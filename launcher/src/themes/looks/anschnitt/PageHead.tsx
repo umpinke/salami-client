@@ -6,6 +6,7 @@ const SLOT = "schnitt-head-slot";
 const BAND_SLOT = "schnitt-band-slot";
 const BACK_SLOT = "schnitt-back-slot";
 const DISC_SLOT = "schnitt-disc-slot";
+const TITLE_SLOT = "schnitt-title-slot";
 
 export interface PageBand {
   /** flach = eine Zeile (76 px), mittel = Titel und Unterzeile, gross = eigene Bühne; Bedienung dann darunter. */
@@ -32,7 +33,10 @@ export function PageHead({ title, band = { size: "flach" } }: { title: string; b
       <header className="schnitt-head" data-size={band.size}>
         {band.disc === "band" && <Disc />}
         <div id={BACK_SLOT} />
-        <h1>{title}</h1>
+        <h1>
+          <span id={TITLE_SLOT} />
+          <span>{title}</span>
+        </h1>
         <div id={large ? BAND_SLOT : SLOT} />
       </header>
       {large && <div id={SLOT} className="schnitt-werkzeug" />}
@@ -74,6 +78,11 @@ export function BandSlot({ children }: { children: ReactNode }) {
 /** `BackButton` links oben im Band, über dem Titel; das flache Band wird dafür etwas höher. */
 export function BackSlot({ children }: { children: ReactNode }) {
   return <Slot id={BACK_SLOT}>{children}</Slot>;
+}
+
+/** Eigener Titel einer Unterseite im flachen Band statt des Reiternamens (Mod-Detailseite, Sync Packs). */
+export function HeadTitle({ children }: { children: ReactNode }) {
+  return <Slot id={TITLE_SLOT}>{children}</Slot>;
 }
 
 /** Etwas mitten auf die Scheibe legen (Profilbild). */

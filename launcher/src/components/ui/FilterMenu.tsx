@@ -69,7 +69,7 @@ export function FilterMenu({
     <>
       <FilterMenuButton kind={kind} value={selected?.label ?? ""} open={open} buttonRef={buttonRef} onClick={() => setOpen(!open)} />
       <ThemedDropdown open={open} onClose={() => setOpen(false)} width="w-52" align="left" triggerRef={buttonRef}>
-        <div onKeyDown={(event) => onMenuKeys(event, close)} ref={(node) => focusSelected(node)}>
+        <div onKeyDown={(event) => onMenuKeys(event, close)} ref={focusSelected}>
           {options.map((option, index) => (
             <div key={option.value}>
               {option.separator && index > 0 && <ThemedDropdownDivider />}
@@ -91,6 +91,7 @@ export function FilterMenu({
   );
 }
 
+/** Beim Öffnen auf den gewählten Eintrag. Als feste Funktion übergeben, sonst holt jedes Rendern den Fokus zurück. */
 function focusSelected(menu: HTMLElement | null) {
   if (!menu || menu.contains(document.activeElement)) return;
   (menu.querySelector<HTMLElement>("[data-active]") ?? menu.querySelector("button"))?.focus({ preventScroll: true });

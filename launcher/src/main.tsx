@@ -21,6 +21,9 @@ if (isOverlay) {
   document.documentElement.classList.add("overlay-window");
   document.documentElement.style.background = "transparent";
   document.body.style.background = "transparent";
+} else {
+  // Schon vor dem ersten Rendern: bricht es ab, ist auch die Fehlerseite gestaltet (sonst setzt es erst LookSync)
+  document.documentElement.dataset.look = "anschnitt";
 }
 
 const render = () => ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(

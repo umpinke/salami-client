@@ -573,11 +573,11 @@ export interface CosmeticsView {
   /**
    * `body`: die ganze Figur. `head`: Kopf und Schultern, für Hüte. `top`: Kopf mit Platz darüber, für
    * das, was auf ihm steht. `wide`: mit Platz neben der Figur. `tall`: mit Platz über dem Kopf, für
-   * Requisiten, die hoch über die Figur ragen (das Schild bei „Frohe Weihnachten“). `hip`: die Hüfte,
-   * für Gürtel. `back`: der Oberkörper mit Platz für Flügel. `set`: ganze Figur mit etwas Luft für hohe Hüte,
+   * Requisiten, die hoch über die Figur ragen (das Schild bei „Frohe Weihnachten“). `hip`: Hüfte und Beine nah,
+   * für Gürtel. `chest`: Kopf bis Hüfte, für Schal und Taschen. `back`: der Oberkörper mit Platz für Flügel. `set`: ganze Figur mit etwas Luft für hohe Hüte,
    * `winged`: dasselbe mit Platz für Flügel an den Seiten; `wings`: Flügel von hinten, im Hochformat weiter weg.
    */
-  focus: "body" | "head" | "top" | "wide" | "tall" | "hip" | "back" | "set" | "winged" | "wings";
+  focus: "body" | "head" | "top" | "wide" | "tall" | "hip" | "chest" | "back" | "set" | "winged" | "wings";
   /** Näher heran als üblich (Cape am Rücken). */
   close?: boolean;
   /** Drehung um die Hochachse (Radiant): positiv holt die rechte Seite der Figur nach vorn, negativ die linke. */
@@ -627,6 +627,7 @@ export function viewOf(shown: {
 function beltView(belt: CatalogBelt): CosmeticsView {
   const weight = { left: 0, right: 0, back: 0 };
   let reach = 0;
+  let lowest = 0;
   const visit = (parts: HatPart[], parent: Matrix4) => {
     for (const part of parts) {
       const place = new Group();
@@ -645,6 +646,7 @@ function beltView(belt: CatalogBelt): CosmeticsView {
           for (const cornerY of [y, y + h]) {
             for (const cornerZ of [z, z + d]) {
               const corner = new Vector3(cornerX, cornerY, cornerZ).applyMatrix4(matrix);
+              lowest = Math.max(lowest, corner.y);
               reach = Math.max(reach, Math.hypot(corner.x, corner.z), Math.abs(corner.y - 12));
             }
           }
@@ -655,7 +657,8 @@ function beltView(belt: CatalogBelt): CosmeticsView {
   };
   visit(belt.parts, new Matrix4().makeScale(belt.scale, belt.scale, belt.scale));
   // was sehr weit absteht (langer Schwanz), braucht die ganze Figur im Bild
-  const focus = reach > 15 ? "body" : "hip";
+  // y läuft vom Hals (0) nach unten, die Hüfte liegt bei 12
+  const focus = reach > 15 ? "body" : lowest < 12 ? "chest" : "hip";
   if (weight.back > Math.max(weight.left, weight.right)) return { focus, rotation: Math.PI - 0.7 };
   if (weight.left > 0 || weight.right > 0) return { focus, rotation: weight.right > weight.left ? 0.9 : -0.9 };
   return { focus, rotation: -0.35 };
@@ -676,10 +679,10 @@ function reachesHigh(emote: CatalogEmote): boolean {
 
 /** Stellt Abstand, Höhe und Drehung der Figur ein. */
 export function frameFigure(viewer: SkinViewer, view: CosmeticsView): void {
-  // Hochkant ist Platz für die ganze Figur; nah an der Hüfte wäre dort der Kopf abgeschnitten
-  if (view.focus === "hip" && viewer.height > viewer.width) view = { ...view, focus: "body" };
+  // Hochkant ist Platz für die ganze Figur
+  if ((view.focus === "hip" || view.focus === "chest") && viewer.height > viewer.width) view = { ...view, focus: "body" };
   // die Kamera schaut auf die Mitte der Figur – für den Kopf rückt die Figur nach unten
-  viewer.playerWrapper.position.y = view.focus === "head" ? -13.5 : view.focus === "top" ? -16 : view.focus === "tall" ? -7 : view.focus === "hip" ? 4 : view.focus === "back" || view.focus === "wings" ? -3 : view.focus === "set" || view.focus === "winged" ? -3 : 0;
+  viewer.playerWrapper.position.y = view.focus === "head" ? -13.5 : view.focus === "top" ? -16 : view.focus === "tall" ? -7 : view.focus === "hip" ? 6.4 : view.focus === "chest" ? -5 : view.focus === "back" || view.focus === "wings" ? -3 : view.focus === "set" || view.focus === "winged" ? -3 : 0;
   viewer.playerWrapper.rotation.set(TILT, view.rotation, 0);
-  viewer.zoom = view.close ? 0.95 : view.focus === "head" ? 1.35 : view.focus === "top" || view.focus === "hip" ? 1.1 : view.focus === "wide" || view.focus === "back" ? 0.72 : view.focus === "tall" ? 0.6 : view.focus === "set" ? 0.68 : view.focus === "winged" ? 0.47 : view.focus === "wings" ? 0.72 * Math.min(1, (viewer.width / viewer.height) * 0.95) : 0.8;
+  viewer.zoom = view.close ? 0.95 : view.focus === "head" ? 1.35 : view.focus === "top" ? 1.1 : view.focus === "hip" ? 1.65 : view.focus === "chest" ? 1.42 : view.focus === "wide" || view.focus === "back" ? 0.72 : view.focus === "tall" ? 0.6 : view.focus === "set" ? 0.68 : view.focus === "winged" ? 0.47 : view.focus === "wings" ? 0.72 * Math.min(1, (viewer.width / viewer.height) * 0.95) : 0.8;
 }

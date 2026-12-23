@@ -38,6 +38,8 @@ export function ModDetailLightbox({
     const handleKeyDown = (e: KeyboardEvent) => {
       switch (e.key) {
         case "Escape":
+          // nur das Bild schließen, nicht auch die Schublade dahinter
+          e.stopPropagation();
           onClose();
           break;
         case "ArrowLeft":
@@ -53,8 +55,8 @@ export function ModDetailLightbox({
       }
     };
 
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
+    window.addEventListener("keydown", handleKeyDown, true);
+    return () => window.removeEventListener("keydown", handleKeyDown, true);
   }, [isOpen, onClose]);
 
   const goToPrevious = useCallback(() => {
@@ -71,10 +73,10 @@ export function ModDetailLightbox({
 
   const currentImage = images[currentIndex];
 
-  // an <body>, sonst liegt die Leiste über dem Schließen-Knopf
+  // an <body>, sonst liegt die Leiste über dem Schließen-Knopf; über der Schublade „Mods hinzufügen“ (1001)
   return createPortal(
     <div
-      className="look-lightbox fixed inset-0 z-[1000] flex items-center justify-center"
+      className="look-lightbox fixed inset-0 z-[1050] flex items-center justify-center"
       onClick={onClose}
     >
       {/* Close Button */}

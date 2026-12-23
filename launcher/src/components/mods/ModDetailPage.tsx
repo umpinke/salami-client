@@ -445,6 +445,7 @@ export function ModDetailPage({
           onToggleVersions={() => setShowVersions(!showVersions)}
           targetProfile={targetProfile}
           installTarget={installTarget}
+          titleInBand={!hideBackButton}
         />
 
         {showVersions ? (

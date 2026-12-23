@@ -77,7 +77,7 @@
   align-items: center;
   gap: 8px;
   height: 44px;
-  color: var(--schnitt-akzent-hell);
+  color: var(--schnitt-creme);
   font-size: 16px;
   font-weight: 700;
 }
@@ -139,7 +139,7 @@
   padding: 1px;
   border-radius: 50%;
   background: var(--schnitt-leiste);
-  color: var(--schnitt-akzent-hell);
+  color: var(--schnitt-creme);
 }
 
 :root[data-look="anschnitt"] .schnitt-skin-thumb--add .schnitt-skin-figure > svg {

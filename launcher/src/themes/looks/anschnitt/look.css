@@ -270,15 +270,30 @@
   color: var(--schnitt-auf-band);
 }
 
-/* Zurück/Vor nur, wo neben den Reitern Platz ist; auf der Startseite gibt es nichts zum Zurückgehen */
+/* Zurück/Vor: nimmt nur den Platz, den Reiter und Konto übrig lassen, und zeigt sich, sobald beide Knöpfe hineinpassen.
+   Sonst bleiben Alt+Pfeil und die Maus-Tasten. */
 :root[data-look="anschnitt"] .schnitt-history {
+  flex: 1 1 0;
   align-self: center;
-  margin-left: 14px;
+  min-width: 0;
+  gap: 0;
   color: var(--schnitt-leise);
+  container-type: inline-size;
 }
 
-:root[data-look="anschnitt"] .look-shell:has(.schnitt-home) .schnitt-history {
-  display: none;
+:root[data-look="anschnitt"] .schnitt-history > button {
+  flex-shrink: 0;
+  width: 28px;
+}
+
+:root[data-look="anschnitt"] .schnitt-history > button:first-child {
+  margin-left: 8px;
+}
+
+@container (max-width: 63.9px) {
+  :root[data-look="anschnitt"] .schnitt-history > button {
+    display: none;
+  }
 }
 
 :root[data-look="anschnitt"] .schnitt-bar-end {
@@ -420,12 +435,6 @@
   height: 11px;
 }
 
-@media (max-width: 1560px) {
-  :root[data-look="anschnitt"] .schnitt-history {
-    display: none;
-  }
-}
-
 /* Update-Knopf: die Version steht dann nur noch im Hinweis unter der Maus, damit der Kontoname Platz behält */
 @media (max-width: 1360px) {
   :root[data-look="anschnitt"] .schnitt-bar-update > span {
@@ -536,6 +545,25 @@
 :root[data-look="anschnitt"] .look-content .schnitt-head[data-size="gross"] h1 {
   font-size: clamp(72px, 9vw, 120px);
   letter-spacing: -0.045em;
+}
+
+/* eigener Titel (HeadTitle) statt des Seitennamens; lange Namen enden mit „…“ */
+:root[data-look="anschnitt"] .look-content .schnitt-head h1:has(> #schnitt-title-slot:not(:empty)) {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+:root[data-look="anschnitt"] .schnitt-head h1 > #schnitt-title-slot:not(:empty) {
+  display: block;
+  margin-block: -0.15em;
+  overflow: hidden;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:root[data-look="anschnitt"] .schnitt-head h1 > #schnitt-title-slot:not(:empty) + span {
+  display: none;
 }
 
 /* Inhalt im großen Band (BandSlot) ersetzt den Seitennamen */

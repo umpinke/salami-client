@@ -83,6 +83,9 @@ export function useConfirmDialog() {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (!isOpen) return;
 
+      // Enter auf einem anderen Knopf (Abbrechen, Schließen) drückt diesen
+      if (e.target instanceof HTMLButtonElement && e.target !== confirmButtonRef.current) return;
+
       if (e.key === "Enter" && isValid) {
         e.preventDefault();
         handleConfirm();

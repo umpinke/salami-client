@@ -121,7 +121,8 @@ export function ThemedDropdown({
     if (!pos) return null;
     return createPortal(
       <>
-        <div className="fixed inset-0 z-[1000]" onClick={onClose} />
+        {/* über Dialogen (1000) und Schubladen (1001), damit ein Klick daneben das Menü auch dort schließt */}
+        <div className="fixed inset-0 z-[1010]" onClick={onClose} />
         <div
           ref={panelRef}
           style={{
@@ -131,7 +132,7 @@ export function ThemedDropdown({
             left: pos.left,
             ...(pos.width ? { minWidth: pos.width, width: pos.width } : {}),
           }}
-          className={`${pos.width ? "" : `w-max ${maxWidth}`} look-menu z-[1001] py-1 ${scrollClass} ${className}`}
+          className={`${pos.width ? "" : `w-max ${maxWidth}`} look-menu z-[1011] py-1 ${scrollClass} ${className}`}
         >
           {children}
         </div>

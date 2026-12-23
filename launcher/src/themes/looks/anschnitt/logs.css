@@ -86,12 +86,12 @@
   height: 16px;
   border-radius: 5px;
   box-shadow: inset 0 0 0 1.5px var(--schnitt-matt);
-  color: var(--schnitt-auf-akzent);
+  color: var(--schnitt-auf-creme);
   font-size: 12px;
 }
 
 :root[data-look="anschnitt"] .schnitt-log-levels > button[aria-pressed="true"] > i {
-  background: var(--schnitt-akzent);
+  background: var(--schnitt-creme);
   box-shadow: none;
 }
 

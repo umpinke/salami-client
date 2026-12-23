@@ -23,6 +23,7 @@ import { errorText } from "../../utils/error-text";
 import { ContentType, type ContentInstallTarget, type InstallContentPayload } from "../../types/content";
 import { EventType, type EventPayload } from "../../types/events";
 import { useNavigate } from "react-router-dom";
+import { HeadTitle } from "../../themes/looks/anschnitt/PageHead";
 import { findBestVersionFor } from '../../features/mod-downloader/version-selection';
 
 interface ModDetailHeaderProps {
@@ -32,6 +33,8 @@ interface ModDetailHeaderProps {
   onToggleVersions: () => void;
   targetProfile?: Profile;
   installTarget?: ContentInstallTarget;
+  /** Der Name steht im Band der Seite statt hier (nicht in der Schublade, dort gibt es kein Band). */
+  titleInBand?: boolean;
 }
 
 function getProjectTypeIcon(type: string): string {
@@ -68,7 +71,7 @@ function findBestVersionForProfile(profile: Profile, versions: UnifiedVersion[])
   return findBestVersionFor(profile, versions);
 }
 
-export function ModDetailHeader({ project, accentColor, showVersions, onToggleVersions, targetProfile, installTarget }: ModDetailHeaderProps) {
+export function ModDetailHeader({ project, accentColor, showVersions, onToggleVersions, targetProfile, installTarget, titleInBand }: ModDetailHeaderProps) {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const { profiles, fetchProfiles } = useProfileStore();
@@ -387,6 +390,12 @@ export function ModDetailHeader({ project, accentColor, showVersions, onToggleVe
   const categoryTags = project.categories.filter((c) => !isLoaderTag(c));
   const loaderTags = project.categories.filter((c) => isLoaderTag(c));
 
+  const title = (
+    <button type="button" onClick={handleOpenProjectPage} title={project.title} className="look-mod-title">
+      {project.title}
+    </button>
+  );
+
   return (
     <div className="look-mod-header">
       <ModImage
@@ -396,9 +405,7 @@ export function ModDetailHeader({ project, accentColor, showVersions, onToggleVe
       />
 
       <div className="min-w-0 flex-1">
-        <button type="button" onClick={handleOpenProjectPage} className="look-mod-title">
-          {project.title}
-        </button>
+        {titleInBand ? <HeadTitle>{title}</HeadTitle> : title}
         {project.author && <p className="look-mod-by">{t('content.by_creator', { creator: project.author })}</p>}
         <p className="look-mod-lead">{project.description}</p>
         <div className="look-facts">

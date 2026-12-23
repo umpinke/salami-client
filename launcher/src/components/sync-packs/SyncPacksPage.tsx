@@ -25,9 +25,9 @@ import { useSyncPacks } from "./useSyncPacks";
 import { BetaNotice } from "../ui/BetaNotice";
 import { EmptyState } from "../ui/EmptyState";
 import { BackButton } from "../../themes/looks/anschnitt/BackButton";
-import { BackSlot } from "../../themes/looks/anschnitt/PageHead";
+import { BackSlot, HeadSlot, HeadTitle } from "../../themes/looks/anschnitt/PageHead";
 import { useDelayedTrue } from "../../hooks/useDelayedTrue";
-import { FK_CARD_CLASS, FK_PRIMARY_BUTTON_CLASS, FK_SOFT_BUTTON_CLASS, fkCardStyle, fkPrimaryStyle } from "../profiles/v3/shared/feinkost";
+import { FK_CARD_CLASS, FK_SOFT_BUTTON_CLASS, fkCardStyle } from "../profiles/v3/shared/feinkost";
 
 const SYNC_PACKS_DISCORD_URL = "https://github.com/umpinke/salami-client/issues";
 
@@ -217,24 +217,21 @@ export function SyncPacksPage() {
 
   return (
     <div className="h-full flex flex-col overflow-hidden relative select-none">
-      <div className="flex items-center justify-between gap-4 px-5 pt-3 pb-1 flex-shrink-0">
-        <div className="min-w-0">
-          <BackSlot><BackButton onClick={() => navigate(-1)} /></BackSlot>
-          <h1 className="font-minecraft text-3xl leading-tight text-white">{t("syncPacks.title")}</h1>
-        </div>
-
+      <BackSlot><BackButton onClick={() => navigate(-1)} /></BackSlot>
+      <HeadTitle>{t("syncPacks.title")}</HeadTitle>
+      <HeadSlot>
         <button
+          type="button"
           onClick={() => setIsCreating(true)}
           disabled={showBusy || isCreating}
-          className={`flex h-10 flex-shrink-0 items-center gap-2 px-4 text-base disabled:opacity-40 ${FK_PRIMARY_BUTTON_CLASS}`}
-          style={fkPrimaryStyle(accentColor.value)}
+          className="schnitt-pill schnitt-pill--lg ml-auto"
         >
-          <Icon icon="solar:add-circle-bold" className="h-5 w-5" />
+          <Icon icon="solar:add-circle-linear" className="h-5 w-5" />
           {t("syncPacks.create")}
         </button>
-      </div>
+      </HeadSlot>
 
-      <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar px-5 pb-5 pt-3">
+      <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar -mr-[var(--rand)] pb-5 pr-[var(--rand)]">
         <BetaNotice
           className="mb-4"
           tag={t("syncPacks.betaTag")}
@@ -309,8 +306,7 @@ export function SyncPacksPage() {
               <button
                 onClick={submitDraft}
                 disabled={!draftName.trim() || showBusy}
-                className={`h-9 px-3.5 text-sm disabled:opacity-40 ${FK_PRIMARY_BUTTON_CLASS}`}
-                style={fkPrimaryStyle(accentColor.value)}
+                className="look-btn look-btn--primary h-9 px-3.5 text-sm"
               >
                 {t("syncPacks.create")}
               </button>

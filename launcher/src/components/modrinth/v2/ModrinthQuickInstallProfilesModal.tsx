@@ -398,7 +398,21 @@ export function ModrinthQuickInstallProfilesModal({
                 </span>
 
                 <div className="min-w-0 flex-1">
-                  <h4 title={profile.name}>{profile.name}</h4>
+                  <h4 title={profile.name}>
+                    {onProfileClick ? (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleProfileCardClick(profile);
+                        }}
+                      >
+                        {profile.name}
+                      </button>
+                    ) : (
+                      profile.name
+                    )}
+                  </h4>
                   <div className="look-facts">
                     <Fact>{profile.game_version}</Fact>
                     <Fact>
