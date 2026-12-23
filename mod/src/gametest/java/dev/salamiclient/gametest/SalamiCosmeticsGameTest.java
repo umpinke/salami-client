@@ -9,6 +9,7 @@ import dev.salamiclient.SalamiClient;
 import dev.salamiclient.capes.CapeLibrary;
 import dev.salamiclient.capes.OfficialCapes;
 import dev.salamiclient.capes.Rewards;
+import dev.salamiclient.capes.SharedCapes;
 import dev.salamiclient.cosmetics.Belt;
 import dev.salamiclient.cosmetics.BeltCatalog;
 import dev.salamiclient.cosmetics.BoxModel;
@@ -26,6 +27,7 @@ import dev.salamiclient.emotes.EmoteEffects;
 import dev.salamiclient.emotes.Emotes;
 import dev.salamiclient.gui.CosmeticsScreen;
 import dev.salamiclient.gui.EmoteWheelScreen;
+import dev.salamiclient.module.Module;
 import dev.salamiclient.module.ModuleManager;
 import dev.salamiclient.modules.social.EmotesModule;
 import dev.salamiclient.modules.visual.BeltsModule;
@@ -33,6 +35,7 @@ import dev.salamiclient.modules.visual.BuddyModule;
 import dev.salamiclient.modules.visual.HatsModule;
 import dev.salamiclient.modules.visual.WingsModule;
 import dev.salamiclient.render.BoxRender;
+import dev.salamiclient.setting.TextSetting;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
@@ -46,9 +49,13 @@ import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.FileTime;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
@@ -56,7 +63,7 @@ import java.util.function.Function;
 
 /**
  * Cosmetics und Emotes: jeder Hut aus dem Katalog (Screenshot von vorn), jeder Buddy an jedem Platz
- * (Hand, Schulter, Kopf, läuft hinterher), Texturen, Gürtel und Flügel (auch über Rüstung), Cosmetics-Menü mit Hüten, Buddys und Emotes,
+ * (Hand, Schulter, Kopf, läuft hinterher), mehrere Teile zugleich (Menü, Server, Launcher), Texturen, Gürtel und Flügel (auch über Rüstung), Cosmetics-Menü mit Hüten, Buddys und Emotes,
  * Emote-Rad mit Seiten, alle Emotes aus dem Katalog (Haltung wird gezeichnet, Bewegen beendet sie, Kamera kommt
  * zurück), was Emotes mitbringen (der Schneeball fliegt los, die Verwandlung zum Rentier), Kataloge
  * vom Server mit einem neuen Emote, einem neuen Hut und einem offiziellen Cape (kein Update nötig)
@@ -83,12 +90,15 @@ public final class SalamiCosmeticsGameTest implements FabricClientGameTest {
 				context.runOnClient(c -> testTextures()); // BoxRender gehört in den Render-Thread
 				testBelts(context, world, modules);
 				testWings(context, world, modules);
+				testOutfit(context, modules);
+				testLauncherOutfit(context, modules);
 				testMenu(context);
 			} finally {
 				context.runOnClient(c -> Rewards.unlockAllForTests(false));
 			}
 			testLocked(context, modules);
 			testOwnEmotes(context, modules);
+			testEmoteFormat(context);
 			testEmoteExtras(context, world);
 			testServerCatalog(context);
 			testHatCatalog(context, modules);
@@ -218,9 +228,30 @@ public final class SalamiCosmeticsGameTest implements FabricClientGameTest {
 			screen.pick("buddyplace:head");
 			screen.pick("buddy:drone_buddy");
 		});
-		check(buddies.selected() == BuddyCatalog.get("drone_buddy") && buddies.place() == BuddyModule.Place.HEAD, "Buddies: picking in the menu did nothing");
+		// der Drache läuft weiter hinterher, die Drohne kommt dazu
+		check(buddies.choices().equals(List.of(new BuddyModule.Choice("dino_buddy", BuddyModule.Place.FOLLOW),
+			new BuddyModule.Choice("drone_buddy", BuddyModule.Place.HEAD))), "Buddies: picking in the menu did nothing (" + buddies.choices() + ")");
+		context.waitTicks(3);
+		check(context.computeOnClient(c -> BuddyFollowers.positionOf(me)) != null, "Buddies: a second buddy sent the follower away");
+		// noch ein Klick auf den Drachen packt nur ihn weg
+		context.runOnClient(c -> screen.pick("buddy:dino_buddy"));
+		check(buddies.selected() == BuddyCatalog.get("drone_buddy") && buddies.place() == BuddyModule.Place.HEAD, "Buddies: the wrong buddy was put away");
 		context.waitTicks(3);
 		check(context.computeOnClient(c -> BuddyFollowers.positionOf(me)) == null, "Buddies: follower stays although the buddy is on the head");
+		// wer an einen Platz kommt, an dem schon einer ist, löst ihn ab
+		context.runOnClient(c -> {
+			screen.pick("buddyplace:head");
+			screen.pick("buddy:dino_buddy");
+		});
+		check(buddies.choices().equals(List.of(new BuddyModule.Choice("dino_buddy", BuddyModule.Place.HEAD))),
+			"Buddies: two buddies at one place (" + buddies.choices() + ")");
+		// anderer Platz und Klick auf einen, der dabei ist: er zieht um
+		context.runOnClient(c -> {
+			screen.pick("buddyplace:hand");
+			screen.pick("buddy:dino_buddy");
+		});
+		check(buddies.choices().equals(List.of(new BuddyModule.Choice("dino_buddy", BuddyModule.Place.HAND))),
+			"Buddies: a worn buddy did not move (" + buddies.choices() + ")");
 		context.runOnClient(c -> screen.pick("buddy:none"));
 		check(BuddyModule.own() == null, "Buddies: putting the buddy away did nothing");
 		context.setScreen(() -> null);
@@ -706,18 +737,20 @@ public final class SalamiCosmeticsGameTest implements FabricClientGameTest {
 	 * Optik), die Glocke hängt in der Hand, und beim Rentier steht eine Figur anstelle des Spielers.
 	 */
 	private static void testEmoteExtras(ClientGameTestContext context, TestSingleplayerContext world) {
-		Emote snowball = EmoteCatalog.get("snowball");
-		Emote bell = EmoteCatalog.get("bell");
-		Emote gift = EmoteCatalog.get("gift");
-		Emote reindeer = EmoteCatalog.get("reindeer");
+		TestEmotes.install(context);
+		Emote snowball = TestEmotes.get("test_snowball");
+		Emote bell = TestEmotes.get("test_bell");
+		Emote gift = TestEmotes.get("test_gift");
+		Emote reindeer = TestEmotes.get("test_reindeer");
+		Emote wave = TestEmotes.get("test_wave");
 		check(snowball != null && snowball.thrown() != null && snowball.props().size() == 1 && snowball.sounds().size() == 1,
 			"Emote extras: snowball has no throw");
 		check(bell != null && bell.props().size() == 1 && bell.sounds().size() == 8, "Emote extras: bell has no bell");
 		check(gift != null && gift.props().size() == 1, "Emote extras: gift has no present");
 		check(reindeer != null && reindeer.costume() != null && reindeer.costume().body() != null
 			&& reindeer.costume().pieces().size() == 5 && reindeer.costume().tracks().size() == 5, "Emote extras: reindeer has no costume");
-		check(EmoteCatalog.get("wave").props().isEmpty() && EmoteCatalog.get("wave").thrown() == null
-			&& EmoteCatalog.get("wave").costume() == null, "Emote extras: wave has extras");
+		check(wave.props().isEmpty() && wave.thrown() == null && wave.costume() == null && wave.body() == null
+			&& wave.particles().isEmpty(), "Emote extras: wave has extras");
 
 		// kaputte Angaben: das ganze Emote fällt weg
 		String base = "{\"id\":\"x\",\"names\":{\"en_us\":\"x\"},\"duration\":1,\"tracks\":{\"head\":{\"keys\":[{\"t\":0,\"rot\":[0,0,0]}]}},";
@@ -785,6 +818,7 @@ public final class SalamiCosmeticsGameTest implements FabricClientGameTest {
 		world.getServer().runCommand("item replace entity @p weapon.mainhand with minecraft:air");
 		context.waitTicks(3);
 		check(context.computeOnClient(c -> Emotes.activeOf(c.player)) == null, "Emote extras: emote still running after clear");
+		context.runOnClient(c -> EmoteCatalog.clearRemote());
 	}
 
 	/**
@@ -932,10 +966,406 @@ public final class SalamiCosmeticsGameTest implements FabricClientGameTest {
 		context.runOnClient(c -> OfficialCapes.clearRemote());
 	}
 
+	/** Ein Beispiel für den Hut- oder Körper-Katalog: ein Kasten, mit dem Platz aus {@code extra}. */
+	private static String item(String id, String extra, String box) {
+		return "{\"id\":\"" + id + "\",\"names\":{\"en_us\":\"" + id + "\"}" + extra + ",\"parts\":[{\"color\":\"#40c0ff\",\"boxes\":[" + box + "]}]}";
+	}
+
+	/**
+	 * Mehrere Teile zugleich, je Platz eines: Hüte und Körper-Teile kommen im Menü dazu, was denselben Platz
+	 * braucht, wird getauscht, ein zweiter Klick legt nur dieses Teil ab. Geteilt wird alles als Liste, das
+	 * einzelne Feld für ältere Versionen nennt das erste. Hat eine ältere Version nur das Feld geändert, gilt das.
+	 */
+	private static void testOutfit(ClientGameTestContext context, ModuleManager modules) {
+		HatsModule hats = modules.get(HatsModule.class);
+		BeltsModule belts = modules.get(BeltsModule.class);
+		BuddyModule buddies = modules.get(BuddyModule.class);
+		for (String broken : List.of(",\"slot\":\"shoe\"", ",\"slot\":\"hip\"", ",\"covers\":\"face\"", ",\"covers\":[\"tail\"]")) {
+			boolean rejected;
+			try {
+				Hat.parse(JsonParser.parseString(item("x", broken, "[0,0,0,1,1,1]")).getAsJsonObject());
+				rejected = false;
+			} catch (IllegalArgumentException expected) {
+				rejected = true;
+			}
+			check(rejected, "Outfit: accepted " + broken);
+		}
+		JsonObject hatCatalog = JsonParser.parseString("{\"version\":\"outfit\",\"hats\":["
+			+ item("t_halo", ",\"slot\":\"top\"", "[-4,-14,-4,8,1,8]") + ","
+			+ item("t_glasses", ",\"slot\":\"face\"", "[-4,-5,-5,8,2,1]") + ","
+			+ item("t_cap", "", "[-4.5,-9,-4.5,9,3,9]") + ","
+			+ item("t_cap_b", ",\"slot\":\"head\"", "[-4.5,-10,-4.5,9,4,9]") + ","
+			+ item("t_hood", ",\"covers\":[\"face\",\"top\"]", "[-5,-9,-5,10,9,10]") + ","
+			+ item("t_parrot", ",\"anchor\":\"shoulder\"", "[-2,-4,-2,4,4,4]") + "]}").getAsJsonObject();
+		JsonObject beltCatalog = JsonParser.parseString("{\"version\":\"outfit\",\"belts\":["
+			+ item("t_scarf", ",\"slot\":\"neck\"", "[-4.5,-0.5,-2.6,9,2,5.2]") + ","
+			+ item("t_pack", ",\"slot\":\"back\"", "[-3,1,2,6,7,3]") + ","
+			+ item("t_sword", "", "[4.2,8,-6,1,1,14]") + ","
+			+ item("t_pouch", ",\"slot\":\"hip\"", "[-5.5,9,-1,1.5,3,3]") + ","
+			+ item("t_tail", ",\"slot\":\"tail\"", "[-1,10,2,2,2,9]") + "]}").getAsJsonObject();
+		context.runOnClient(c -> {
+			modules.setEnabled(hats, true);
+			modules.setEnabled(belts, true);
+			modules.setEnabled(buddies, true);
+			hats.choose(null);
+			belts.choose(null);
+			buddies.choose(null);
+			buddies.setPlace(BuddyModule.Place.SHOULDER);
+			check(HatCatalog.applyRemote(hatCatalog) && HatCatalog.all().size() == 6, "Outfit: hat catalog not applied");
+			check(BeltCatalog.applyRemote(beltCatalog) && BeltCatalog.all().size() == 5, "Outfit: belt catalog not applied");
+			c.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+		});
+
+		CosmeticsScreen hatMenu = context.computeOnClient(c -> new CosmeticsScreen(null, CosmeticsScreen.Tab.HATS));
+		context.setScreen(() -> hatMenu);
+		pick(context, hatMenu, "hat:t_halo", "hat:t_glasses", "hat:t_cap");
+		// der Hut auf dem Kopf steht vorn: ihn zeigen auch Versionen, die nur einen kennen
+		check(HatsModule.sharedHats().equals(List.of("t_cap", "t_halo", "t_glasses")) && "t_cap".equals(HatsModule.sharedHat()),
+			"Outfit: three hats at three places do not go together (" + HatsModule.sharedHats() + ")");
+		check(context.computeOnClient(c -> HatsModule.hatsOf(c.player.getId()).size()) == 3, "Outfit: not all hats are drawn");
+		context.waitTicks(22); // das Menü liest die Auswahl einmal pro Sekunde
+		context.takeScreenshot("salami-97-outfit-hats-menu");
+		pick(context, hatMenu, "hat:t_cap_b");
+		check(HatsModule.sharedHats().equals(List.of("t_cap_b", "t_halo", "t_glasses")), "Outfit: hats at one place are not swapped (" + HatsModule.sharedHats() + ")");
+		pick(context, hatMenu, "hat:t_halo");
+		check(HatsModule.sharedHats().equals(List.of("t_cap_b", "t_glasses")), "Outfit: a second click does not take off one hat");
+		pick(context, hatMenu, "hat:t_hood");
+		check(HatsModule.sharedHats().equals(List.of("t_hood")), "Outfit: a hood does not cover glasses");
+		pick(context, hatMenu, "hat:t_glasses");
+		check(HatsModule.sharedHats().equals(List.of("t_glasses")), "Outfit: glasses do not replace the hood that covers them");
+		// ein Hut über der Schulter stört die auf dem Kopf nicht, und mehr als drei sind es nie
+		pick(context, hatMenu, "hat:t_cap", "hat:t_parrot");
+		check(HatsModule.sharedHats().equals(List.of("t_cap", "t_glasses", "t_parrot")), "Outfit: shoulder and head exclude each other (" + HatsModule.sharedHats() + ")");
+		pick(context, hatMenu, "hat:t_halo");
+		check(HatsModule.sharedHats().size() == HatsModule.MAX && HatsModule.sharedHats().contains("t_halo"), "Outfit: more hats than the server takes");
+		pick(context, hatMenu, "hat:none", "hat:t_halo", "hat:t_glasses", "hat:t_cap");
+
+		CosmeticsScreen bodyMenu = context.computeOnClient(c -> new CosmeticsScreen(null, CosmeticsScreen.Tab.BELTS));
+		context.setScreen(() -> bodyMenu);
+		pick(context, bodyMenu, "belt:t_scarf", "belt:t_pack", "belt:t_sword", "belt:t_tail");
+		check(BeltsModule.sharedBelts().equals(List.of("t_scarf", "t_pack", "t_sword", "t_tail")) && "t_scarf".equals(BeltsModule.sharedBelt()),
+			"Outfit: four body items do not go together (" + BeltsModule.sharedBelts() + ")");
+		check(context.computeOnClient(c -> BeltsModule.beltsOf(c.player.getId()).size()) == 4, "Outfit: not all body items are drawn");
+		pick(context, bodyMenu, "belt:t_pouch");
+		check(BeltsModule.sharedBelts().equals(List.of("t_scarf", "t_pack", "t_tail", "t_pouch")), "Outfit: items at the hip are not swapped");
+		pick(context, bodyMenu, "belt:t_scarf");
+		check(BeltsModule.sharedBelts().equals(List.of("t_pack", "t_tail", "t_pouch")), "Outfit: a second click does not take off one item");
+		pick(context, bodyMenu, "belt:t_scarf");
+		context.waitTicks(22);
+		context.takeScreenshot("salami-97-outfit-body-menu");
+
+		// Buddys ohne Platzwahl: jeder bekommt den nächsten freien Platz, der vierte löst den ersten ab
+		CosmeticsScreen buddyMenu = context.computeOnClient(c -> new CosmeticsScreen(null, CosmeticsScreen.Tab.BUDDIES));
+		context.setScreen(() -> buddyMenu);
+		List<String> pals = context.computeOnClient(c -> BuddyCatalog.all().stream().map(Hat::id).limit(4).toList());
+		pick(context, buddyMenu, "buddy:" + pals.get(0), "buddy:" + pals.get(1), "buddy:" + pals.get(2));
+		check(buddies.choices().equals(List.of(new BuddyModule.Choice(pals.get(0), BuddyModule.Place.SHOULDER),
+			new BuddyModule.Choice(pals.get(1), BuddyModule.Place.FOLLOW), new BuddyModule.Choice(pals.get(2), BuddyModule.Place.HAND))),
+			"Outfit: buddies do not take free places (" + buddies.choices() + ")");
+		context.waitTicks(22);
+		context.takeScreenshot("salami-97-outfit-buddies-menu");
+		pick(context, buddyMenu, "buddy:" + pals.get(3));
+		check(buddies.choices().equals(List.of(new BuddyModule.Choice(pals.get(1), BuddyModule.Place.FOLLOW),
+			new BuddyModule.Choice(pals.get(2), BuddyModule.Place.HAND), new BuddyModule.Choice(pals.get(3), BuddyModule.Place.SHOULDER))),
+			"Outfit: the fourth buddy did not replace the first (" + buddies.choices() + ")");
+		context.setScreen(() -> null);
+
+		// so bekommt es der Server: Listen, daneben das erste Teil für alles Ältere
+		JsonObject shared = context.computeOnClient(c -> SharedCapes.worn());
+		check(shared.get("hats").toString().equals("[\"t_cap\",\"t_halo\",\"t_glasses\"]") && shared.get("hat").getAsString().equals("t_cap"),
+			"Outfit: hats are sent wrong: " + shared);
+		check(shared.get("belts").toString().equals("[\"t_pack\",\"t_tail\",\"t_pouch\",\"t_scarf\"]") && shared.get("belt").getAsString().equals("t_pack"),
+			"Outfit: body items are sent wrong: " + shared);
+		check(shared.getAsJsonArray("buddies").size() == 3 && shared.get("buddy").equals(shared.getAsJsonArray("buddies").get(0))
+			&& shared.get("buddy").toString().equals("{\"id\":\"" + pals.get(1) + "\",\"place\":\"follow\"}"), "Outfit: buddies are sent wrong: " + shared);
+
+		// alles zusammen am Spieler, von vorn und von hinten
+		context.waitTicks(10);
+		context.takeScreenshot("salami-97-outfit-front");
+		context.runOnClient(c -> c.options.setCameraType(CameraType.THIRD_PERSON_BACK));
+		context.waitTicks(5);
+		context.takeScreenshot("salami-97-outfit-back");
+
+		// eine ältere Version kennt nur die einzelnen Felder: was sie ändert, gilt allein
+		context.runOnClient(c -> {
+			text(hats, "hat").set("t_hood");
+			text(belts, "belt").set("");
+			text(buddies, "buddy").set(pals.get(0));
+		});
+		check(HatsModule.sharedHats().equals(List.of("t_hood")) && BeltsModule.sharedBelts().isEmpty()
+			&& buddies.choices().equals(List.of(new BuddyModule.Choice(pals.get(0), BuddyModule.Place.FOLLOW))),
+			"Outfit: a change by an older version is ignored");
+		// ohne Hut sehen ältere Spiele den Buddy über der Schulter als Hut; hier steht er nicht im Hut-Katalog
+		context.runOnClient(c -> {
+			hats.choose(null);
+			HatCatalog.clearRemote();
+			buddies.select(List.of(new BuddyModule.Choice("dino_buddy", BuddyModule.Place.HAND), new BuddyModule.Choice("drone_buddy", BuddyModule.Place.SHOULDER)));
+		});
+		JsonObject forOlder = context.computeOnClient(c -> SharedCapes.worn());
+		check("drone_buddy".equals(forOlder.get("hat").getAsString()) && forOlder.getAsJsonArray("hats").isEmpty(),
+			"Outfit: the shoulder buddy is not shown to older versions: " + forOlder);
+		context.runOnClient(c -> {
+			belts.choose(null);
+			buddies.choose(null);
+			buddies.setPlace(BuddyModule.Place.SHOULDER);
+			BeltCatalog.clearRemote();
+			c.options.setCameraType(CameraType.FIRST_PERSON);
+		});
+		check(!context.computeOnClient(c -> SharedCapes.worn()).has("hat"), "Outfit: something is still worn");
+	}
+
+	private static void pick(ClientGameTestContext context, CosmeticsScreen screen, String... keys) {
+		context.runOnClient(c -> {
+			for (String key : keys) {
+				screen.pick(key);
+			}
+		});
+	}
+
+	private static TextSetting text(Module module, String id) {
+		return (TextSetting) module.settings().stream().filter(setting -> setting.id().equals(id)).findFirst().orElseThrow();
+	}
+
+	/**
+	 * {@code cosmetics.json} zwischen Launcher und Spiel: Listen in beide Richtungen, ein älterer Launcher ohne
+	 * Listen, und eine Datei, die der Launcher so nie schriebe.
+	 */
+	private static void testLauncherOutfit(ClientGameTestContext context, ModuleManager modules) {
+		HatsModule hats = modules.get(HatsModule.class);
+		BeltsModule belts = modules.get(BeltsModule.class);
+		BuddyModule buddies = modules.get(BuddyModule.class);
+		Path dir;
+		try {
+			dir = Files.createTempDirectory("salami-outfit");
+		} catch (IOException e) {
+			throw new UncheckedIOException(e);
+		}
+		Path file = dir.resolve("cosmetics.json");
+		writeOutfit(file, 1, """
+			{"hat":"beanie","buddy":"dino_buddy","place":"follow","belt":"scarf","wings":"",
+			 "hats":["beanie","shades"],"belts":["scarf","katana"],
+			 "buddies":[{"id":"dino_buddy","place":"follow"},{"id":"drone_buddy","place":"head"}]}""");
+		String before = System.getProperty("salami.capes.dir");
+		System.setProperty("salami.capes.dir", dir.toString());
+		try {
+			List<BuddyModule.Choice> pals = List.of(new BuddyModule.Choice("dino_buddy", BuddyModule.Place.FOLLOW),
+				new BuddyModule.Choice("drone_buddy", BuddyModule.Place.HEAD));
+			check(waitFor(context, 60, c -> hats.selectedIds().equals(List.of("beanie", "shades")) && belts.selectedIds().equals(List.of("scarf", "katana"))
+				&& buddies.choices().equals(pals)), "Launcher outfit: lists not applied (" + hats.selectedIds() + ", " + belts.selectedIds() + ", " + buddies.choices() + ")");
+
+			// im Spiel geändert: steht danach in der Datei
+			context.runOnClient(c -> {
+				hats.putOn(HatCatalog.get("neon_halo"));
+				belts.takeOff("scarf");
+				buddies.putOn("drone_buddy", BuddyModule.Place.HAND);
+			});
+			check(waitFor(context, 60, c -> readOutfit(file).get("hats").getAsJsonArray().size() == 3), "Launcher outfit: a change in the game is not written");
+			JsonObject written = readOutfit(file);
+			check(written.get("hats").toString().equals("[\"beanie\",\"shades\",\"neon_halo\"]") && written.get("hat").getAsString().equals("beanie")
+				&& written.get("belts").toString().equals("[\"katana\"]") && written.get("belt").getAsString().equals("katana")
+				&& written.get("buddies").toString().equals("[{\"id\":\"dino_buddy\",\"place\":\"follow\"},{\"id\":\"drone_buddy\",\"place\":\"hand\"}]")
+				&& written.get("buddy").getAsString().equals("dino_buddy") && written.get("place").getAsString().equals("follow"),
+				"Launcher outfit: written wrong: " + written);
+
+			// kaputt (zwei Buddys an einem Platz): ignorieren
+			writeOutfit(file, 2, """
+				{"hat":"","buddy":"","place":"hand","hats":[],"belts":[],"buddies":[{"id":"dino_buddy","place":"hand"},{"id":"drone_buddy","place":"hand"}]}""");
+			context.waitTicks(45);
+			check(hats.selectedIds().size() == 3 && buddies.choices().size() == 2, "Launcher outfit: a broken file was applied");
+
+			// älterer Launcher: ohne Listen gelten die einzelnen Felder, ohne belt bleibt der Körper, wie er ist
+			writeOutfit(file, 3, "{\"hat\":\"snapback\",\"buddy\":\"drone_buddy\",\"place\":\"head\"}");
+			check(waitFor(context, 60, c -> hats.selectedIds().equals(List.of("snapback"))
+				&& buddies.choices().equals(List.of(new BuddyModule.Choice("drone_buddy", BuddyModule.Place.HEAD)))), "Launcher outfit: an older launcher is ignored");
+			check(belts.selectedIds().equals(List.of("katana")), "Launcher outfit: an older launcher took the belt off");
+
+			// alles abgelegt; der Platz bleibt eingestellt
+			writeOutfit(file, 4, "{\"hat\":\"\",\"buddy\":\"\",\"place\":\"hand\",\"belt\":\"\",\"wings\":\"\",\"hats\":[],\"belts\":[],\"buddies\":[]}");
+			check(waitFor(context, 60, c -> hats.selectedIds().isEmpty() && belts.selectedIds().isEmpty() && buddies.choices().isEmpty()),
+				"Launcher outfit: taking everything off has no effect");
+			check(buddies.place() == BuddyModule.Place.HAND, "Launcher outfit: the place for the next buddy is lost");
+		} finally {
+			if (before == null) {
+				System.clearProperty("salami.capes.dir");
+			} else {
+				System.setProperty("salami.capes.dir", before);
+			}
+			context.runOnClient(c -> {
+				hats.choose(null);
+				belts.choose(null);
+				buddies.choose(null);
+				buddies.setPlace(BuddyModule.Place.SHOULDER);
+			});
+			try (var files = Files.list(dir)) {
+				for (Path left : files.toList()) {
+					Files.deleteIfExists(left);
+				}
+				Files.deleteIfExists(dir);
+			} catch (IOException ignored) {
+				// Temp-Ordner
+			}
+		}
+	}
+
+	/** Schreibt die Datei wie der Launcher; {@code version} macht den Zeitstempel sicher neu. */
+	private static void writeOutfit(Path file, int version, String json) {
+		try {
+			Files.writeString(file, json);
+			Files.setLastModifiedTime(file, FileTime.fromMillis(System.currentTimeMillis() + version * 10_000L));
+		} catch (IOException e) {
+			throw new UncheckedIOException(e);
+		}
+	}
+
+	private static JsonObject readOutfit(Path file) {
+		try {
+			return JsonParser.parseString(Files.readString(file)).getAsJsonObject();
+		} catch (IOException e) {
+			throw new UncheckedIOException(e);
+		}
+	}
+
+	/**
+	 * Das Emote-Format ab der neuen Reihe: Kurven (dieselben Werte wie {@code curveAt} im Launcher), die ganze Figur
+	 * bewegen, Texturen, Partikel, neue Geräusche, acht Requisiten, weiches Ein- und Ausblenden.
+	 */
+	private static void testEmoteFormat(ClientGameTestContext context) {
+		// feste Werte, mit curveAt aus dem Launcher gerechnet
+		float[] at = {0f, 0.1f, 0.25f, 0.5f, 0.75f, 0.9f, 1f};
+		Map<Emote.Curve, double[]> curves = Map.of(
+			Emote.Curve.SINE, new double[] {0, 0.024472, 0.146447, 0.5, 0.853553, 0.975528, 1},
+			Emote.Curve.LINEAR, new double[] {0, 0.1, 0.25, 0.5, 0.75, 0.9, 1},
+			Emote.Curve.IN, new double[] {0, 0.001, 0.015625, 0.125, 0.421875, 0.729, 1},
+			Emote.Curve.OUT, new double[] {0, 0.271, 0.578125, 0.875, 0.984375, 0.999, 1},
+			Emote.Curve.BACK, new double[] {0, 0.408828, 0.81741, 1.087697, 1.064137, 1.014314, 1},
+			Emote.Curve.BOUNCE, new double[] {0, 0.075625, 0.472656, 0.765625, 0.972656, 0.988125, 1},
+			Emote.Curve.HOLD, new double[] {0, 0, 0, 0, 0, 0, 1});
+		check(curves.size() == Emote.Curve.values().length, "Emote format: a curve has no test");
+		curves.forEach((curve, expected) -> {
+			for (int i = 0; i < at.length; i++) {
+				check(Math.abs(curve.at(at[i]) - expected[i]) < 1e-5, "Emote format: " + curve + " at " + at[i] + " is " + curve.at(at[i]));
+			}
+		});
+
+		// der Weg steht am Schlüsselbild, von dem er ausgeht; "ease" gilt für alle ohne eigene Angabe
+		String start = "{\"id\":\"x\",\"names\":{\"en_us\":\"x\"},\"duration\":2,\"tracks\":{\"head\":";
+		String still = start + "{\"keys\":[{\"t\":0,\"rot\":[0,0,0]}]}},";
+		Emote paths = emote(start + "{\"ease\":\"linear\",\"keys\":[{\"t\":0,\"rot\":[0,0,0],\"curve\":\"in\"},{\"t\":1,\"rot\":[90,0,0]},{\"t\":2,\"rot\":[0,0,0]}]}},"
+			+ "\"body\":{\"pivot\":6,\"cycle\":2,\"keys\":[{\"t\":0,\"pos\":[0,0,0]},{\"t\":1,\"pos\":[4,-16,2],\"rot\":[0,360,0],\"curve\":\"hold\"}]}}");
+		float[] rot = new float[3];
+		paths.tracks().get(0).sample(0.5f, rot);
+		check(Math.abs(Math.toDegrees(rot[0]) - 90 * 0.125) < 1e-3, "Emote format: curve of the key is not used");
+		paths.tracks().get(0).sample(1.25f, rot);
+		check(Math.abs(Math.toDegrees(rot[0]) - 67.5) < 1e-3, "Emote format: ease does not apply to the other keys");
+		float[] body = new float[6];
+		paths.body().sample(0.5f, body);
+		check(paths.body().pivot() == 6f && Math.abs(body[0] - 2) < 1e-4 && Math.abs(body[1] + 8) < 1e-4 && Math.abs(body[2] - 1) < 1e-4
+			&& Math.abs(Math.toDegrees(body[4]) - 180) < 1e-3, "Emote format: body is sampled wrong");
+		paths.body().sample(1.9f, body);
+		check(Math.abs(body[1] + 16) < 1e-4, "Emote format: hold does not hold");
+		paths.body().sample(2.5f, body);
+		check(Math.abs(body[1] + 8) < 1e-4, "Emote format: body does not repeat");
+
+		// Partikel: 10 je Sekunde von 0,5 s bis 1 s
+		Emote.Particles source = emote(still + "\"particles\":[{\"kind\":\"heart\",\"from\":0.5,\"to\":1,\"rate\":10}]}").particles().get(0);
+		check(source.bornUntil(0.4f) == 0 && source.bornUntil(0.5f) == 1 && source.bornUntil(0.76f) == 3 && source.bornUntil(5f) == source.bornUntil(1f)
+			&& source.on() == Emote.Limb.BODY, "Emote format: particles are born at the wrong time");
+
+		// was nicht geht: das ganze Emote fällt weg
+		String prop = "{\"on\":\"head\",\"parts\":[{\"color\":\"#ffffff\",\"boxes\":[[0,0,0,1,1,1]]}]}";
+		check(emote(still + "\"props\":[" + String.join(",", Collections.nCopies(8, prop)) + "]}").props().size() == 8, "Emote format: eight props rejected");
+		String source7 = String.join(",", Collections.nCopies(7, "{\"kind\":\"heart\"}"));
+		for (String broken : List.of(
+			start + "{\"keys\":[{\"t\":0,\"rot\":[0,0,0],\"curve\":\"zigzag\"}]}}}",
+			still + "\"props\":[" + String.join(",", Collections.nCopies(9, prop)) + "]}",
+			still + "\"particles\":[" + source7 + "]}",
+			still + "\"particles\":[{\"kind\":\"lava\"}]}",
+			still + "\"particles\":[{\"kind\":\"heart\",\"on\":\"tail\"}]}",
+			still + "\"particles\":[{\"kind\":\"heart\",\"rate\":1000}]}",
+			still + "\"body\":{\"keys\":[]}}",
+			still + "\"body\":{\"pivot\":99,\"keys\":[{\"t\":0}]}}",
+			still + "\"body\":{\"keys\":[{\"t\":0,\"pos\":[0,-999,0]}]}}",
+			still + "\"props\":[{\"on\":\"head\",\"parts\":[{\"texture\":\"fehlt\",\"color\":\"#ffffff\",\"boxes\":[[0,0,0,1,1,1]]}]}],"
+				+ "\"textures\":{\"da\":{\"palette\":{\"a\":\"#7a1420\"},\"rows\":[\"a\"]}}}")) {
+			boolean rejected;
+			try {
+				emote(broken);
+				rejected = false;
+			} catch (IllegalArgumentException expected) {
+				rejected = true;
+			}
+			check(rejected, "Emote format: accepted " + broken);
+		}
+
+		TestEmotes.install(context);
+		Emote show = TestEmotes.get("test_show");
+		Emote lift = TestEmotes.get("test_lift");
+		check(show.props().size() == 8 && show.sounds().size() == 7 && show.body() == null && lift.body() != null, "Emote format: read wrong");
+		check(Arrays.stream(show.props().get(0).model().colors()).distinct().count() == 2, "Emote format: textures do not reach the props");
+
+		// am Spieler: erst steht er, dann hebt ihn body einen Block hoch – samt Requisiten und Partikeln
+		long moved = Emotes.movedCount();
+		long emitted = EmoteEffects.emittedCount();
+		context.runOnClient(c -> Emotes.play(show));
+		context.waitTicks(20);
+		check(EmoteEffects.emittedCount() >= emitted + 5, "Emote format: no particles");
+		check(Emotes.movedCount() == moved, "Emote format: an emote without body moves the player");
+		double standing = context.computeOnClient(c -> EmoteEffects.lastEmittedAt().y - c.player.getY());
+		context.takeScreenshot("salami-98-emote-props-particles");
+		context.runOnClient(c -> Emotes.play(lift));
+		context.waitTicks(20);
+		check(Emotes.movedCount() > moved, "Emote format: body does not move the player");
+		double lifted = context.computeOnClient(c -> EmoteEffects.lastEmittedAt().y - c.player.getY());
+		check(Math.abs(lifted - standing - 0.9375) < 0.01, "Emote format: particles do not follow the body (" + standing + " -> " + lifted + ")");
+		context.takeScreenshot("salami-98-emote-lifted");
+		context.runOnClient(c -> Emotes.play(TestEmotes.get("test_flip")));
+		context.waitTicks(20);
+		context.takeScreenshot("salami-98-emote-flipped-particles");
+		context.runOnClient(c -> Emotes.play(TestEmotes.get("test_smoke")));
+		context.waitTicks(20);
+		context.takeScreenshot("salami-98-emote-smoke-snow");
+
+		// weich hinein (0,2 s) und wieder heraus; dabei bleibt die Bewegung stehen
+		context.runOnClient(c -> {
+			Emotes.clear();
+			Emotes.play(show);
+			sleep(100);
+			Emotes.Active active = Emotes.activeOf(c.player);
+			check(active != null && Math.abs(active.weight() - Math.min(1f, active.seconds() / 0.2f)) < 1e-4, "Emote format: does not fade in");
+		});
+		boolean faded = false;
+		for (int i = 0; i < 5 && !faded; i++) {
+			faded = context.computeOnClient(c -> {
+				Emotes.clear();
+				Emotes.play(TestEmotes.get("test_short"));
+				sleep(400);
+				Emotes.Active active = Emotes.activeOf(c.player);
+				return active != null && active.weight() < 1f && Math.abs(active.seconds() - 0.3f) < 1e-4;
+			});
+		}
+		check(faded, "Emote format: does not fade out");
+		context.runOnClient(c -> {
+			Emotes.clear();
+			EmoteCatalog.clearRemote();
+		});
+	}
+
+	private static Emote emote(String json) {
+		return Emote.parse(JsonParser.parseString(json).getAsJsonObject());
+	}
+
+	private static void sleep(long millis) {
+		try {
+			Thread.sleep(millis);
+		} catch (InterruptedException e) {
+			Thread.currentThread().interrupt();
+		}
+	}
+
 	private static void testMenu(ClientGameTestContext context) {
 		// ohne Server gilt die Kopie des Katalogs aus der Jar (beim Bauen aus server/capes/emotes.json genommen)
 		List<Emote> builtin = context.computeOnClient(c -> EmoteCatalog.all());
-		check(builtin.size() >= 8 && EmoteCatalog.get("wave") != null && EmoteCatalog.get("tpose") != null,
+		check(builtin.size() >= 8,
 			"Emotes: bundled catalog missing or incomplete (" + builtin.size() + ")");
 		context.setScreen(() -> new CosmeticsScreen(null, CosmeticsScreen.Tab.HATS));
 		context.waitTicks(2);
@@ -977,7 +1407,8 @@ public final class SalamiCosmeticsGameTest implements FabricClientGameTest {
 			Rewards.unlockAllForTests(false);
 		}
 		// Bewegen beendet das Emote, die Kamera kommt zurück
-		context.runOnClient(c -> Emotes.play(EmoteCatalog.get("dance")));
+		TestEmotes.install(context);
+		context.runOnClient(c -> Emotes.play(TestEmotes.get("test_dance")));
 		context.waitTicks(2);
 		context.getInput().holdKey(options -> options.keyUp);
 		context.waitTicks(3);
@@ -985,6 +1416,7 @@ public final class SalamiCosmeticsGameTest implements FabricClientGameTest {
 		check(context.computeOnClient(c -> Emotes.current()) == null, "Emotes: moving did not stop the emote");
 		context.waitTicks(10);
 		check(context.computeOnClient(c -> c.options.getCameraType()) == CameraType.FIRST_PERSON, "Emotes: camera did not come back");
+		context.runOnClient(c -> EmoteCatalog.clearRemote());
 	}
 
 	/**
@@ -1043,13 +1475,14 @@ public final class SalamiCosmeticsGameTest implements FabricClientGameTest {
 	/** Emote eines anderen Spielers, wie es über die Live-Verbindung des Cape-Servers ankäme. */
 	private static void testRemoteEmote(ClientGameTestContext context, ModuleManager modules) {
 		HatsModule hats = modules.get(HatsModule.class);
+		TestEmotes.install(context);
 		RemotePlayer other = context.computeOnClient(c -> fakePlayer(c, 910_001, "Tanzbein", 2.5, -60, 4.5));
 		UUID uuid = other.getUUID();
 		context.runOnClient(c -> {
 			hats.choose("neon_ears");
 			c.options.setCameraType(CameraType.THIRD_PERSON_BACK);
-			Emotes.onRemote(uuid, "dance");
-			Emotes.play(EmoteCatalog.get("cheer"));
+			Emotes.onRemote(uuid, "test_dance");
+			Emotes.play(TestEmotes.get("test_cheer"));
 		});
 		check(Emotes.playingFor(uuid), "Emotes: remote emote not started");
 		context.waitTicks(15);
@@ -1067,13 +1500,13 @@ public final class SalamiCosmeticsGameTest implements FabricClientGameTest {
 			other.snapTo(5.5, -60, 4.5, 90F, 0F);
 			other.setYHeadRot(90F);
 			other.yBodyRot = 90F;
-			Emotes.onRemote(uuid, "snowball");
+			Emotes.onRemote(uuid, "test_snowball");
 		});
 		context.waitTicks(15);
 		check(EmoteEffects.launchedCount() == launched + 1, "Emotes: remote snowball was not thrown");
 		check(context.computeOnClient(c -> EmoteEffects.flyingCount()) == 1, "Emotes: remote snowball is not flying");
 		context.takeScreenshot("salami-86c-emote-remote-snowball");
-		context.runOnClient(c -> Emotes.onRemote(uuid, "reindeer"));
+		context.runOnClient(c -> Emotes.onRemote(uuid, "test_reindeer"));
 		context.waitTicks(14);
 		Emotes.Active theirs = context.computeOnClient(c -> Emotes.activeOf(other));
 		check(theirs != null && theirs.emote().costume() != null, "Emotes: remote player did not turn into the reindeer");
@@ -1081,6 +1514,7 @@ public final class SalamiCosmeticsGameTest implements FabricClientGameTest {
 		context.runOnClient(c -> {
 			other.discard();
 			Emotes.clear();
+			EmoteCatalog.clearRemote();
 			hats.choose(null);
 			c.options.setCameraType(CameraType.FIRST_PERSON);
 		});
