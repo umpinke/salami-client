@@ -39,7 +39,7 @@ export function parseBelt(raw) {
   parseReward(raw, belt);
   // bob und sway gibt es bei Gürteln nicht: sie sitzen fest am Körper
   parseLook({ scale: raw.scale, glow: raw.glow }, belt);
-  return parseModel(raw, belt, { belt: true });
+  return parseModel(raw, belt, { minSwing: 0 });
 }
 
 /** Prüft den ganzen Katalog ({"belts":[…]}); fehlerhafte oder doppelte Einträge stehen in `skipped`. */

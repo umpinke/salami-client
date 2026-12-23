@@ -13,8 +13,8 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Symbole der Hüte, Buddys und Gürtel fürs Cosmetics-Menü: das Modell (mit Texturen), schräg von vorn oben
- * gesehen und aus seinen Daten gezeichnet. So braucht ein neuer Hut vom Server kein eigenes Bild.
+ * Symbole der Hüte, Buddys, Gürtel und Flügel fürs Cosmetics-Menü: das Modell (mit Texturen), schräg von vorn
+ * oben gesehen (Flügel von hinten) und aus seinen Daten gezeichnet. So braucht ein neuer Hut vom Server kein eigenes Bild.
  *
  * <p>Gezeichnet wird ohne die Grafikkarte, einmal je Hut: die Flächen werden in dreifacher Größe
  * mit Tiefenprüfung gefüllt und dann verkleinert, damit die Kanten glatt sind. Nur im Render-Thread
@@ -29,6 +29,8 @@ public final class HatIcons {
 	private static final float MARGIN = 5f;
 	/** Blickwinkel: von vorn, etwas von der Seite und von oben. */
 	private static final float YAW = (float) Math.toRadians(32);
+	/** Flügel: von hinten, nur ein wenig von der Seite – so sind beide zu sehen. */
+	private static final float YAW_BACK = (float) Math.toRadians(180 + 16);
 	private static final float PITCH = (float) Math.toRadians(24);
 
 	private record Icon(BoxModel model, Identifier texture) {}
@@ -44,20 +46,25 @@ public final class HatIcons {
 
 	/** Dasselbe für Buddys ({@code kind} = {@code buddy}): eigene Textur, auch wenn es einen Hut mit derselben id gibt. */
 	public static Identifier texture(String kind, Hat hat) {
-		return texture(kind, hat.id(), hat.model());
+		return texture(kind, hat.id(), hat.model(), YAW);
 	}
 
 	/** Dasselbe für Gürtel: der ganze Gürtel in Ruhe. */
 	public static Identifier texture(Belt belt) {
-		return texture("belt", belt.id(), belt.model());
+		return texture("belt", belt.id(), belt.model(), YAW);
 	}
 
-	private static Identifier texture(String kind, String name, BoxModel model) {
+	/** Dasselbe für Flügel: beide in Ruhe, vom Rücken her gesehen. */
+	public static Identifier texture(Wings wings) {
+		return texture("wings", wings.id(), wings.model(), YAW_BACK);
+	}
+
+	private static Identifier texture(String kind, String name, BoxModel model, float yaw) {
 		String key = kind + "_icon_" + name;
 		Icon icon = ICONS.get(key);
 		if (icon == null || icon.model() != model) {
 			Identifier id = Identifier.fromNamespaceAndPath(SalamiClient.MOD_ID, "cosmetics/" + key);
-			NativeImage image = draw(model);
+			NativeImage image = draw(model, yaw);
 			// register ersetzt und schließt eine ältere Textur mit derselben ID
 			Textures.register(id, () -> "salami " + key, image);
 			icon = new Icon(model, id);
@@ -66,12 +73,12 @@ public final class HatIcons {
 		return icon.texture();
 	}
 
-	private static NativeImage draw(BoxModel model) {
+	private static NativeImage draw(BoxModel model, float yaw) {
 		float[] quads = model.quads();
 		int[] colors = model.colors();
 		int count = colors.length;
 		// Ansicht: im Modell ist oben negativ und vorn bei -z – nach dem Drehen ist x rechts, y unten, z die Tiefe
-		Matrix4f view = new Matrix4f().rotateX(PITCH).rotateY(YAW);
+		Matrix4f view = new Matrix4f().rotateX(PITCH).rotateY(yaw);
 		float[] points = new float[count * 12];
 		float[] shade = new float[count];
 		Vector3f v = new Vector3f();

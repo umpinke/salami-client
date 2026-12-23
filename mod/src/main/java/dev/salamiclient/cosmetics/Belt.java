@@ -112,7 +112,7 @@ public final class Belt {
 		float scale = json.has("scale") ? CatalogEntry.number(json.get("scale"), 0.1f, 3f, id + ": scale") : 1f;
 		boolean glow = json.has("glow") && json.get("glow").isJsonPrimitive() && json.get("glow").getAsBoolean();
 
-		List<BoxModel> parts = BoxModel.parseBelt(json, id);
+		List<BoxModel> parts = BoxModel.parseSwinging(json, id);
 		List<BoxModel> resting = new ArrayList<>();
 		List<Piece> swinging = new ArrayList<>();
 		List<Side> sides = new ArrayList<>();
@@ -124,7 +124,7 @@ public final class Belt {
 				float[] rot = part.has("rot") ? radians(BoxModel.triple(part.get("rot"), 360f, id + ": rot")) : new float[3];
 				rest = rest.moved(new Matrix4f().translation(at[0], at[1], at[2]).rotateZYX(rot[2], rot[1], rot[0]));
 				Side side = Side.of(rest, scale, true);
-				swinging.add(new Piece(parts.get(i), at, rot, swing(part.get("swing"), id + ": swing"), side.x, side.z));
+				swinging.add(new Piece(parts.get(i), at, rot, swing(part.get("swing"), 0f, id + ": swing"), side.x, side.z));
 			} else {
 				Side side = Side.of(rest, scale, false);
 				Side same = null;
@@ -186,20 +186,20 @@ public final class Belt {
 		}
 	}
 
-	/** {@code [x, y, z]} in Grad, je 0 bis {@value BoxModel#MAX_SWING}. */
-	private static float[] swing(JsonElement raw, String what) {
+	/** {@code [x, y, z]} in Grad, je {@code min} bis {@value BoxModel#MAX_SWING}, als Bogenmaß (auch für {@link Wings}). */
+	static float[] swing(JsonElement raw, float min, String what) {
 		JsonArray array = raw.isJsonArray() ? raw.getAsJsonArray() : new JsonArray();
 		if (array.size() != 3) {
 			throw new IllegalArgumentException(what + " braucht [x, y, z]");
 		}
 		float[] degrees = new float[3];
 		for (int i = 0; i < 3; i++) {
-			degrees[i] = CatalogEntry.number(array.get(i), 0f, BoxModel.MAX_SWING, what);
+			degrees[i] = CatalogEntry.number(array.get(i), min, BoxModel.MAX_SWING, what);
 		}
 		return radians(degrees);
 	}
 
-	private static float[] radians(float[] degrees) {
+	static float[] radians(float[] degrees) {
 		return new float[] {(float) Math.toRadians(degrees[0]), (float) Math.toRadians(degrees[1]), (float) Math.toRadians(degrees[2])};
 	}
 }

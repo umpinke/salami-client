@@ -26,7 +26,7 @@ ICONS = {
     "resource_pack_display": "package", "jump_reset": "chevrons-up", "music": "music", "auto_text": "message-square-quote",
     "streamer_mode": "cast", "no_advancement": "bell-off", "auto_reconnect": "refresh-cw", "confirm_disconnect": "log-out",
     "panic_disconnect": "siren", "chat_tweaks": "message-square", "tab_tweaks": "table-2", "borderless_fullscreen": "maximize",
-    "friends": "users", "emotes": "smile", "hats": "hat-glasses", "belts": "sword", "shields": "shield-plus", "buddy": "paw-print", "minime": "person-standing",
+    "friends": "users", "emotes": "smile", "hats": "hat-glasses", "belts": "sword", "wings": "feather", "shields": "shield-plus", "buddy": "paw-print", "minime": "person-standing",
 }
 data = json.loads((ROOT / "launcher/node_modules/@iconify-json/lucide/icons.json").read_text())
 OUT.mkdir(parents=True, exist_ok=True)

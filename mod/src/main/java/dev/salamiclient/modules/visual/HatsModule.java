@@ -90,7 +90,7 @@ public final class HatsModule extends Module {
 	}
 
 	/**
-	 * Was andere Salami-Spieler von dir sehen sollen ({@code "santa"}, {@code "crown"} …) oder {@code null}.
+	 * Was andere Salami-Spieler von dir sehen sollen ({@code "beanie"}, {@code "snapback"} …) oder {@code null}.
 	 * Ohne Hut wird ein Buddy über der Schulter auch als Hut gemeldet: so sehen ihn Spieler mit einer
 	 * älteren Version weiter, die Buddys nur als Schulter-Hut kennt.
 	 */

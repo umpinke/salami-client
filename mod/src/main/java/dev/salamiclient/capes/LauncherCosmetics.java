@@ -6,6 +6,7 @@ import dev.salamiclient.SalamiClient;
 import dev.salamiclient.modules.visual.BeltsModule;
 import dev.salamiclient.modules.visual.BuddyModule;
 import dev.salamiclient.modules.visual.HatsModule;
+import dev.salamiclient.modules.visual.WingsModule;
 import org.jetbrains.annotations.Nullable;
 
 import java.io.IOException;
@@ -16,20 +17,20 @@ import java.util.Locale;
 import java.util.regex.Pattern;
 
 /**
- * Hut, Buddy und Gürtel aus dem Launcher, live – wie {@link LauncherCapes} fürs Cape. Im Cape-Ordner des
+ * Hut, Buddy, Gürtel und Flügel aus dem Launcher, live – wie {@link LauncherCapes} fürs Cape. Im Cape-Ordner des
  * Launchers ({@code -Dsalami.capes.dir}) steht in {@code cosmetics.json}, was der Spieler trägt
  * (siehe {@code salami_capes.rs}, {@code Worn}). Beide Seiten schreiben die Datei: Rüstet man im
  * Launcher etwas aus, gilt es im Spiel nach etwa einer Sekunde; wählt man im Cosmetics-Menü des
- * Spiels, steht es danach im Launcher. Ein älterer Launcher kennt {@code belt} nicht und schreibt die
- * Datei ohne das Feld – dann bleibt der Gürtel, wie er ist.
+ * Spiels, steht es danach im Launcher. Ein älterer Launcher kennt {@code belt} oder
+ * {@code wings} nicht und schreibt die Datei ohne das Feld – dann bleiben Gürtel und Flügel, wie sie sind.
  */
 public final class LauncherCosmetics {
 	private static final String FILE = "cosmetics.json";
 	private static final int CHECK_TICKS = 20;
 	private static final Pattern ID = Pattern.compile("[a-z0-9_]{0,24}");
 
-	/** Hut, Buddy, Platz, Gürtel ({@code null}: die Datei sagt dazu nichts). */
-	private record Worn(String hat, String buddy, String place, @Nullable String belt) {}
+	/** Hut, Buddy, Platz, Gürtel und Flügel (beide {@code null}: die Datei sagt dazu nichts). */
+	private record Worn(String hat, String buddy, String place, @Nullable String belt, @Nullable String wings) {}
 
 	private static int ticks;
 	private static long modified = Long.MIN_VALUE;
@@ -46,8 +47,10 @@ public final class LauncherCosmetics {
 		HatsModule hats = HatsModule.instance();
 		BuddyModule buddies = BuddyModule.instance();
 		BeltsModule belts = BeltsModule.instance();
+		WingsModule wings = WingsModule.instance();
 		String configured = System.getProperty(LauncherCapes.DIR_PROPERTY);
-		if (hats == null || buddies == null || belts == null || configured == null || configured.isBlank()) {
+		if (hats == null || buddies == null || belts == null || wings == null || configured == null
+			|| configured.isBlank()) {
 			return;
 		}
 		Path file;
@@ -61,23 +64,24 @@ public final class LauncherCosmetics {
 			modified = now;
 			Worn fromFile = read(file);
 			if (fromFile != null) {
-				boolean silent = fromFile.belt == null;
-				Worn wanted = silent ? new Worn(fromFile.hat, fromFile.buddy, fromFile.place, belts.selectedId()) : fromFile;
+				Worn wanted = new Worn(fromFile.hat, fromFile.buddy, fromFile.place,
+					fromFile.belt == null ? belts.selectedId() : fromFile.belt, fromFile.wings == null ? wings.selectedId() : fromFile.wings);
+				boolean missing = fromFile.belt == null && !wanted.belt.isEmpty() || fromFile.wings == null && !wanted.wings.isEmpty();
 				boolean changed = !wanted.equals(synced);
 				if (changed) {
-					apply(fromFile, hats, buddies, belts);
+					apply(fromFile, hats, buddies, belts, wings);
 				}
-				// steht der getragene Gürtel nicht in der Datei, schreibt ihn das Spiel gleich dazu
-				synced = silent && !wanted.belt.isEmpty() ? null : wanted;
+				// stehen Gürtel oder Flügel, die er trägt, nicht in der Datei, schreibt sie das Spiel gleich dazu
+				synced = missing ? null : wanted;
 				if (changed) {
 					return;
 				}
 			}
 		}
 		Worn inGame = new Worn(hats.selectedId(), buddies.selectedId(), buddies.place().name().toLowerCase(Locale.ROOT),
-			belts.selectedId());
+			belts.selectedId(), wings.selectedId());
 		if (!inGame.equals(synced) && ID.matcher(inGame.hat).matches() && ID.matcher(inGame.buddy).matches()
-			&& ID.matcher(inGame.belt).matches()) {
+			&& ID.matcher(inGame.belt).matches() && ID.matcher(inGame.wings).matches()) {
 			if (write(file, inGame)) {
 				synced = inGame;
 				modified = lastModified(file);
@@ -85,7 +89,7 @@ public final class LauncherCosmetics {
 		}
 	}
 
-	private static void apply(Worn worn, HatsModule hats, BuddyModule buddies, BeltsModule belts) {
+	private static void apply(Worn worn, HatsModule hats, BuddyModule buddies, BeltsModule belts, WingsModule wings) {
 		SalamiClient client = SalamiClient.get();
 		hats.choose(worn.hat);
 		buddies.choose(worn.buddy);
@@ -107,6 +111,12 @@ public final class LauncherCosmetics {
 				client.modules().setEnabled(belts, true);
 			}
 		}
+		if (worn.wings != null) {
+			wings.choose(worn.wings);
+			if (!worn.wings.isEmpty() && !wings.isEnabled()) {
+				client.modules().setEnabled(wings, true);
+			}
+		}
 		// vielleicht gerade erst im Shop abgeholt: gleich nachsehen, nicht erst in einer Minute
 		Rewards.refresh(true);
 		client.config().markDirty();
@@ -119,8 +129,9 @@ public final class LauncherCosmetics {
 			String buddy = text(json, "buddy", "");
 			String place = text(json, "place", "shoulder");
 			String belt = text(json, "belt", null);
+			String wings = text(json, "wings", null);
 			return ID.matcher(hat).matches() && ID.matcher(buddy).matches() && (belt == null || ID.matcher(belt).matches())
-				? new Worn(hat, buddy, place, belt) : null;
+				&& (wings == null || ID.matcher(wings).matches()) ? new Worn(hat, buddy, place, belt, wings) : null;
 		} catch (IOException | RuntimeException e) {
 			// fehlt oder gerade halb geschrieben: beim nächsten Mal
 			return null;
@@ -137,6 +148,7 @@ public final class LauncherCosmetics {
 		json.addProperty("buddy", worn.buddy);
 		json.addProperty("place", worn.place);
 		json.addProperty("belt", worn.belt);
+		json.addProperty("wings", worn.wings);
 		try {
 			Path tmp = file.resolveSibling(FILE + ".game.tmp");
 			Files.writeString(tmp, json.toString());

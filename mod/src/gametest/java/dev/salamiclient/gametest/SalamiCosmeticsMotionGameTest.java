@@ -41,10 +41,10 @@ public final class SalamiCosmeticsMotionGameTest implements FabricClientGameTest
 	private record Look(String id, String hat, String buddy, BuddyModule.Place buddyPlace, MiniMeModule.Place miniPlace, CapesModule.Cape cape) {}
 
 	private static final List<Look> LOOKS = List.of(
-		new Look("a", "halo", "salami_buddy", BuddyModule.Place.SHOULDER, MiniMeModule.Place.HAND, CapesModule.Cape.SALAMI),
-		new Look("b", "crown", "tree_buddy", BuddyModule.Place.HEAD, MiniMeModule.Place.SHOULDER, CapesModule.Cape.AURORA),
-		new Look("c", null, "snowman_buddy", BuddyModule.Place.HAND, MiniMeModule.Place.HEAD, CapesModule.Cape.DRAGON),
-		new Look("d", "top_hat", "reindeer_buddy", BuddyModule.Place.FOLLOW, MiniMeModule.Place.FOLLOW, CapesModule.Cape.GALAXY));
+		new Look("a", "neon_halo", "drone_buddy", BuddyModule.Place.SHOULDER, MiniMeModule.Place.HAND, CapesModule.Cape.SALAMI),
+		new Look("b", "snapback", "drone_buddy", BuddyModule.Place.HEAD, MiniMeModule.Place.SHOULDER, CapesModule.Cape.AURORA),
+		new Look("c", null, "drone_buddy", BuddyModule.Place.HAND, MiniMeModule.Place.HEAD, CapesModule.Cape.DRAGON),
+		new Look("d", "bucket_hat", "drone_buddy", BuddyModule.Place.FOLLOW, MiniMeModule.Place.FOLLOW, CapesModule.Cape.GALAXY));
 
 	private enum State { STAND, WALK, SPRINT, SNEAK, LOOK, JUMP }
 

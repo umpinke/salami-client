@@ -36,7 +36,7 @@
  *     }
  *   }
  *
- * Texturen gibt es an Hüten, Buddys und Gürteln, nicht bei Emotes. Ältere Spiele kennen sie nicht und zeigen
+ * Texturen gibt es an Hüten, Buddys, Gürteln und Flügeln, nicht bei Emotes. Ältere Spiele kennen sie nicht und zeigen
  * nur "color". Genaues Format (Seiten, Kacheln, Zählweise der Bildpunkte): scripts/cosmetics/FORMAT.md.
  *
  * Maße in Pixeln des Spielermodells. Beim Kopf (anchor head) liegt der Nullpunkt mitten im Hals: der
@@ -65,7 +65,7 @@ const MAX_ROWS = 32;
 /** Bildpunkte aller texturierten Flächen eines Modells zusammen, gezählt wie in scripts/cosmetics/baker.py. */
 const MAX_TEXTURE_PIXELS = 6000;
 const MAX_SWINGS = 4;
-const MAX_SWING = 45;
+export const MAX_SWING = 45;
 
 function triple(raw, min, max, what) {
   if (!Array.isArray(raw) || raw.length !== 3) throw new CatalogError(`${what} braucht [x, y, z]`);
@@ -153,9 +153,11 @@ export function parsePart(raw, depth, count) {
   if (raw.at !== undefined) part.at = triple(raw.at, -MAX_PIXELS, MAX_PIXELS, "at");
   if (raw.rot !== undefined) part.rot = triple(raw.rot, -MAX_DEGREES, MAX_DEGREES, "rot");
   if (count.textures && raw.swing !== undefined) {
-    if (!count.belt || depth !== 1) throw new CatalogError("swing gibt es nur bei Gürteln in der obersten Ebene");
+    if (count.minSwing === undefined || depth !== 1) {
+      throw new CatalogError("swing gibt es nur bei Gürteln und Flügeln in der obersten Ebene");
+    }
     if (++count.swings > MAX_SWINGS) throw new CatalogError(`mehr als ${MAX_SWINGS} schwingende Teile`);
-    part.swing = triple(raw.swing, 0, MAX_SWING, "swing");
+    part.swing = triple(raw.swing, count.minSwing, MAX_SWING, "swing");
   }
   const texture = count.textures && raw.texture !== undefined ? parseTextureUse(raw.texture, count.textures) : undefined;
   const boxes = raw.boxes ?? [];
@@ -200,11 +202,14 @@ export function parseHat(raw) {
   return hat;
 }
 
-/** Texturen und Teile eines Eintrags – gelten für Hüte, Buddys und Gürtel gleich; `belt`: Teile dürfen schwingen. */
-export function parseModel(raw, into, { belt = false } = {}) {
+/**
+ * Texturen und Teile eines Eintrags – gelten für Hüte, Buddys, Gürtel und Flügel gleich. Mit `minSwing` dürfen Teile
+ * schwingen, je Achse von `minSwing` (Gürtel 0, Flügel −45) bis 45 Grad.
+ */
+export function parseModel(raw, into, { minSwing } = {}) {
   const textures = parseTextures(raw.textures);
   if (Object.keys(textures).length > 0) into.textures = textures;
-  into.parts = parseParts(raw.parts, { textures, belt });
+  into.parts = parseParts(raw.parts, { textures, minSwing });
   return into;
 }
 
@@ -212,9 +217,9 @@ export function parseModel(raw, into, { belt = false } = {}) {
  * Prüft ein ganzes Modell (Liste von Teilen) mit den Grenzen eines Hutes; wirft bei Fehlern.
  * Ohne `textures` (Emotes) gibt es weder Texturen noch Schwingen.
  */
-export function parseParts(raw, { textures, belt } = {}) {
+export function parseParts(raw, { textures, minSwing } = {}) {
   if (!Array.isArray(raw) || raw.length === 0) throw new CatalogError("parts fehlt");
-  const count = { parts: 0, boxes: 0, swings: 0, pixels: 0, textures, belt };
+  const count = { parts: 0, boxes: 0, swings: 0, pixels: 0, textures, minSwing };
   const parts = raw.map((part) => parsePart(part, 1, count));
   if (count.boxes === 0) throw new CatalogError("mindestens ein Würfel nötig");
   return parts;

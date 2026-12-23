@@ -1,0 +1,557 @@
+{
+ "kind": "hats",
+ "entry": {
+  "id": "snapback",
+  "names": {
+   "en_us": "Snapback",
+   "de_de": "Snapback"
+  },
+  "textures": {
+   "krone_a_left": {
+    "palette": {
+     "w": "#ebe5d8",
+     "n": "#cfc7b6",
+     "s": "#26272c",
+     "k": "#17181b",
+     "g": "#3d3f47"
+    },
+    "rows": [
+     "wwwwwksssssssssssssksssss",
+     "wwwwwksssssssssssssksssss",
+     "wwwwwkssssssgssssssksssss",
+     "wwwwwksssssssssssssksssss",
+     "wwwwwksssssssssssssksssss",
+     "wwwwwksssssssssssssksssss",
+     "wwwwwksssssssssssssksssss",
+     "wwwwwksssssssssssssksssss",
+     "wwwwwksssssssssssssksssss",
+     "nnnnnkkkkkkkkkkkkkkkkkkkk"
+    ],
+    "fit": true
+   },
+   "krone_a_right": {
+    "palette": {
+     "w": "#ebe5d8",
+     "n": "#cfc7b6",
+     "s": "#26272c",
+     "k": "#17181b",
+     "g": "#3d3f47"
+    },
+    "rows": [
+     "ssssskssssssssssssskwwwww",
+     "ssssskssssssssssssskwwwww",
+     "ssssskssssssgsssssskwwwww",
+     "ssssskssssssssssssskwwwww",
+     "ssssskssssssssssssskwwwww",
+     "ssssskssssssssssssskwwwww",
+     "ssssskssssssssssssskwwwww",
+     "ssssskssssssssssssskwwwww",
+     "ssssskssssssssssssskwwwww",
+     "kkkkkkkkkkkkkkkkkkkknnnnn"
+    ],
+    "fit": true
+   },
+   "krone_b_front": {
+    "palette": {
+     "w": "#ebe5d8",
+     "n": "#cfc7b6"
+    },
+    "rows": [
+     "wwwwwwwwwwwwnwwwwwwwwwwww",
+     "wwwwwwwwwwwwnwwwwwwwwwwww",
+     "wwwwwwwwwwwwnwwwwwwwwwwww",
+     "wwwwwwwwwwwwnwwwwwwwwwwww",
+     "wwwwwwwwwwwwnwwwwwwwwwwww",
+     "wwwwwwwwwwwwnwwwwwwwwwwww",
+     "wwwwwwwwwwwwnwwwwwwwwwwww",
+     "wwwwwwwwwwwwnwwwwwwwwwwww",
+     "wwwwwwwwwwwwnwwwwwwwwwwww",
+     "nnnnnnnnnnnnnnnnnnnnnnnnn"
+    ],
+    "fit": true
+   },
+   "krone_b_back": {
+    "palette": {
+     "s": "#26272c",
+     "k": "#17181b",
+     "g": "#3d3f47"
+    },
+    "rows": [
+     "sssssssssssskssssssssssss",
+     "sssssssssssskssssssssssss",
+     "ssssgsssssssksssssssgssss",
+     "sssssssssssskssssssssssss",
+     "sssssssssssskssssssssssss",
+     "ssssssss.........ssssssss",
+     "sssssss...........sssssss",
+     "sssssss...........sssssss",
+     "sssssss...........sssssss",
+     "kkkkkkk...........kkkkkkk"
+    ],
+    "fit": true
+   },
+   "kuppe_a_left": {
+    "palette": {
+     "w": "#ebe5d8",
+     "n": "#cfc7b6",
+     "s": "#26272c",
+     "k": "#17181b"
+    },
+    "rows": [
+     "wwwnsssssssssssksss",
+     "wwwnsssssssssssksss"
+    ],
+    "fit": true
+   },
+   "kuppe_a_right": {
+    "palette": {
+     "w": "#ebe5d8",
+     "n": "#cfc7b6",
+     "s": "#26272c",
+     "k": "#17181b"
+    },
+    "rows": [
+     "sssksssssssssssnwww",
+     "sssksssssssssssnwww"
+    ],
+    "fit": true
+   },
+   "kuppe_b_front": {
+    "palette": {
+     "w": "#ebe5d8",
+     "n": "#cfc7b6"
+    },
+    "rows": [
+     "wwwwwwwwwnwwwwwwwww",
+     "wwwwwwwwwnwwwwwwwww",
+     "wwwwwwwwwnwwwwwwwww"
+    ],
+    "fit": true
+   },
+   "kuppe_b_back": {
+    "palette": {
+     "s": "#26272c",
+     "k": "#17181b"
+    },
+    "rows": [
+     "sssssssssksssssssss",
+     "sssssssssksssssssss",
+     "sssssssssksssssssss"
+    ],
+    "fit": true
+   },
+   "weiss": {
+    "palette": {
+     "w": "#ebe5d8"
+    },
+    "rows": [
+     "w"
+    ],
+    "fit": true
+   },
+   "a_oben": {
+    "palette": {
+     "w": "#ebe5d8",
+     "n": "#cfc7b6",
+     "s": "#26272c",
+     "k": "#17181b"
+    },
+    "rows": [
+     "ss...................ss",
+     "ss...................ss",
+     "ss...................ss",
+     "ks...................sk",
+     "sk...................ks",
+     "ss...................ss",
+     "ss...................ss",
+     "ss...................ss",
+     "ss...................ss",
+     "ss...................ss",
+     "ss...................ss",
+     "ss...................ss",
+     "ss...................ss",
+     "ss...................ss",
+     "sk...................ks",
+     "nw...................wn",
+     "ww...................ww",
+     "ww...................ww",
+     "ww...................ww"
+    ],
+    "fit": true
+   },
+   "krone_oben": {
+    "palette": {
+     "w": "#ebe5d8",
+     "n": "#cfc7b6",
+     "s": "#26272c",
+     "k": "#17181b"
+    },
+    "rows": [
+     "sssssssssssskssssssssssss",
+     "sssssssssssskssssssssssss",
+     "sssssssssssskssssssssssss",
+     "sssssssssssskssssssssssss",
+     "sss...................sss",
+     "sss...................sss",
+     "kks...................skk",
+     "skk...................kks",
+     "sss...................sss",
+     "sss...................sss",
+     "sss...................sss",
+     "sss...................sss",
+     "sss...................sss",
+     "sss...................sss",
+     "sss...................sss",
+     "sss...................sss",
+     "sss...................sss",
+     "skk...................kks",
+     "knw...................wnk",
+     "www...................www",
+     "www...................www",
+     "wwwwwwwwwwwwnwwwwwwwwwwww",
+     "wwwwwwwwwwwwnwwwwwwwwwwww",
+     "wwwwwwwwwwwwnwwwwwwwwwwww",
+     "wwwwwwwwwwwwnwwwwwwwwwwww"
+    ],
+    "fit": true
+   },
+   "kuppe_oben": {
+    "palette": {
+     "w": "#ebe5d8",
+     "n": "#cfc7b6",
+     "s": "#26272c",
+     "k": "#17181b"
+    },
+    "rows": [
+     "sssssssssksssssssss",
+     "sssssssssksssssssss",
+     "sssssssssksssssssss",
+     "sssssssssksssssssss",
+     "sssssssssksssssssss",
+     "ssss...........ssss",
+     "kkss...........sskk",
+     "skks...........skks",
+     "sssk...........ksss",
+     "ssss...........ssss",
+     "ssss...........ssss",
+     "ssss...........ssss",
+     "ssss...........ssss",
+     "ssss...........ssss",
+     "sssk...........ksss",
+     "sknw...........wnks",
+     "knww...........wwnk",
+     "wwww...........wwww",
+     "wwwwwwwwwnwwwwwwwww",
+     "wwwwwwwwwnwwwwwwwww",
+     "wwwwwwwwwnwwwwwwwww",
+     "wwwwwwwwwnwwwwwwwww",
+     "wwwwwwwwwnwwwwwwwww"
+    ],
+    "fit": true
+   },
+   "deckel_oben": {
+    "palette": {
+     "w": "#ebe5d8",
+     "n": "#cfc7b6",
+     "s": "#26272c",
+     "k": "#17181b"
+    },
+    "rows": [
+     "sssssskssssss",
+     "sssssskssssss",
+     "sssssskssssss",
+     "sssssskssssss",
+     "sssssskssssss",
+     "kkssssksssskk",
+     "sskkssksskkss",
+     "sssskkkkkssss",
+     "ssssskkksssss",
+     "ssssknnnkssss",
+     "ssknwwnwwnkss",
+     "knwwwwnwwwwnk",
+     "wwwwwwnwwwwww",
+     "wwwwwwnwwwwww",
+     "wwwwwwnwwwwww",
+     "wwwwwwnwwwwww",
+     "wwwwwwnwwwwww"
+    ],
+    "fit": true
+   },
+   "schirm": {
+    "palette": {
+     "s": "#26272c",
+     "S": "#303138",
+     "k": "#17181b"
+    },
+    "rows": [
+     "s",
+     "s",
+     "s",
+     "k",
+     "s",
+     "s",
+     "k",
+     "s",
+     "s",
+     "k",
+     "s",
+     "S"
+    ],
+    "fit": true
+   },
+   "schwarz": {
+    "palette": {
+     "s": "#26272c"
+    },
+    "rows": [
+     "s"
+    ],
+    "fit": true
+   },
+   "verschluss": {
+    "palette": {
+     "w": "#ebe5d8",
+     "n": "#cfc7b6",
+     "o": "#a89f8d"
+    },
+    "rows": [
+     "wwwwwwwwwwwww",
+     "wowowowowowow",
+     "nnnnnnnnnnnnn"
+    ],
+    "fit": true
+   }
+  },
+  "parts": [
+   {
+    "at": [
+     0,
+     -6.5,
+     0
+    ],
+    "rot": [
+     -5,
+     0,
+     0
+    ],
+    "parts": [
+     {
+      "color": "#24252a",
+      "texture": {
+       "front": "weiss",
+       "back": "kuppe_b_back",
+       "left": "kuppe_a_left",
+       "right": "kuppe_a_right",
+       "top": "a_oben"
+      },
+      "boxes": [
+       [
+        -3.35,
+        -4.15,
+        -2.6,
+        6.7,
+        0.75,
+        5.2
+       ],
+       [
+        -4.45,
+        -3.55,
+        -3.85,
+        8.9,
+        1,
+        7.7
+       ]
+      ]
+     },
+     {
+      "color": "#ebe5d8",
+      "texture": {
+       "bottom": "schwarz",
+       "front": "kuppe_b_front",
+       "back": "kuppe_b_back",
+       "left": "kuppe_a_left",
+       "right": "kuppe_a_right",
+       "top": "deckel_oben"
+      },
+      "boxes": [
+       [
+        -2.6,
+        -4.2,
+        -3.35,
+        5.2,
+        0.8,
+        6.7
+       ]
+      ]
+     },
+     {
+      "color": "#ff6a1f",
+      "boxes": [
+       [
+        -0.55,
+        -4.5,
+        -0.55,
+        1.1,
+        0.4,
+        1.1
+       ]
+      ]
+     },
+     {
+      "color": "#24252a",
+      "texture": {
+       "front": "weiss",
+       "back": "krone_b_back",
+       "left": "krone_a_left",
+       "right": "krone_a_right",
+       "top": "a_oben"
+      },
+      "boxes": [
+       [
+        -5.05,
+        -2.65,
+        -4.76,
+        10.1,
+        4.15,
+        9.52
+       ]
+      ]
+     },
+     {
+      "color": "#ebe5d8",
+      "texture": {
+       "bottom": "schwarz",
+       "front": "krone_b_front",
+       "back": "krone_b_back",
+       "left": "kuppe_a_left",
+       "right": "kuppe_a_right",
+       "top": "krone_oben"
+      },
+      "boxes": [
+       [
+        -4.76,
+        -2.7,
+        -5.05,
+        9.52,
+        4.2,
+        10.1
+       ]
+      ]
+     },
+     {
+      "color": "#ebe5d8",
+      "texture": {
+       "bottom": "schwarz",
+       "front": "kuppe_b_front",
+       "back": "kuppe_b_back",
+       "left": "kuppe_a_left",
+       "right": "kuppe_a_right",
+       "top": "kuppe_oben"
+      },
+      "boxes": [
+       [
+        -3.85,
+        -3.6,
+        -4.45,
+        7.7,
+        1.05,
+        8.9
+       ]
+      ]
+     },
+     {
+      "color": "#ebe5d8",
+      "texture": {
+       "back": "verschluss"
+      },
+      "boxes": [
+       [
+        -2.3,
+        0.72,
+        4.85,
+        4.6,
+        0.7,
+        0.35
+       ]
+      ]
+     },
+     {
+      "at": [
+       0,
+       1.4,
+       -4.7
+      ],
+      "rot": [
+       3,
+       0,
+       0
+      ],
+      "parts": [
+       {
+        "color": "#24252a",
+        "texture": {
+         "top": "schirm"
+        },
+        "boxes": [
+         [
+          -4.75,
+          -0.32,
+          -4.5,
+          9.5,
+          0.32,
+          4.5
+         ],
+         [
+          -4.3,
+          -0.32,
+          -5.1,
+          8.6,
+          0.32,
+          0.6
+         ],
+         [
+          -3.4,
+          -0.32,
+          -5.5,
+          6.8,
+          0.32,
+          0.4
+         ]
+        ]
+       },
+       {
+        "color": "#ff6a1f",
+        "boxes": [
+         [
+          -4.75,
+          0,
+          -4.5,
+          9.5,
+          0.2,
+          4.5
+         ],
+         [
+          -4.3,
+          0,
+          -5.1,
+          8.6,
+          0.2,
+          0.6
+         ],
+         [
+          -3.4,
+          0,
+          -5.5,
+          6.8,
+          0.2,
+          0.4
+         ]
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}

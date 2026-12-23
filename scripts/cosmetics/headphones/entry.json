@@ -1,0 +1,706 @@
+{
+ "kind": "hats",
+ "entry": {
+  "id": "headphones",
+  "names": {
+   "en_us": "Headphones",
+   "de_de": "Kopfhörer"
+  },
+  "textures": {
+   "kante": {
+    "palette": {
+     "m": "#eceef2",
+     "d": "#d9dde4"
+    },
+    "rows": [
+     "dmmmd"
+    ],
+    "fit": true
+   },
+   "scheibe": {
+    "palette": {
+     "m": "#eceef2",
+     "d": "#d3d8e0",
+     "s": "#bcc3ce",
+     "r": "#35dcf0"
+    },
+    "rows": [
+     "..........mm..........",
+     "......mmmmmmmmmm......",
+     ".....mmmmmmmmmmmm.....",
+     "....mmmmrrrrrrmmmm....",
+     "...mmmrrrssssrrrmmm...",
+     "..mmmrrssddddssrrmmm..",
+     ".mmmrrsddddddddsrrmmm.",
+     ".mmmrsddddddddddsrmmm.",
+     ".mmrrsddddddddddsrrmm.",
+     ".mmrsddddddddddddsrmm.",
+     "mmmrsddddddddddddsrmmm",
+     "mmmrsddddddddddddsrmmm",
+     ".mmrsddddddddddddsrmm.",
+     ".mmrrsddddddddddsrrmm.",
+     ".mmmrsddddddddddsrmmm.",
+     ".mmmrrsddddddddsrrmmm.",
+     "..mmmrrssddddssrrmmm..",
+     "...mmmrrrssssrrrmmm...",
+     "....mmmmrrrrrrmmmm....",
+     ".....mmmmmmmmmmmm.....",
+     "......mmmmmmmmmm......",
+     "..........mm.........."
+    ],
+    "fit": true
+   },
+   "leer": {
+    "palette": {
+     "m": "#eceef2"
+    },
+    "rows": [
+     "."
+    ],
+    "fit": true
+   },
+   "naht": {
+    "palette": {
+     "h": "#949bab",
+     "m": "#7d8492",
+     "k": "#525865"
+    },
+    "rows": [
+     "mhkhm"
+    ],
+    "fit": true
+   },
+   "buegel": {
+    "palette": {
+     "h": "#fbfcfd",
+     "d": "#d9dde4"
+    },
+    "rows": [
+     "d",
+     "h",
+     "h",
+     "h",
+     "d"
+    ],
+    "fit": true
+   },
+   "buegel_quer": {
+    "palette": {
+     "h": "#fbfcfd",
+     "m": "#eceef2",
+     "d": "#d9dde4"
+    },
+    "rows": [
+     "h",
+     "m",
+     "d"
+    ],
+    "fit": true
+   },
+   "polster": {
+    "palette": {
+     "h": "#949bab",
+     "m": "#7d8492",
+     "d": "#666d7b",
+     "k": "#525865"
+    },
+    "rows": [
+     "h",
+     "m",
+     "k",
+     "m",
+     "d"
+    ],
+    "fit": true
+   },
+   "schieber": {
+    "palette": {
+     "h": "#c3c8d1",
+     "m": "#a6adb9",
+     "d": "#848b98"
+    },
+    "rows": [
+     "mhm",
+     "mhm",
+     "ddd",
+     "mhm",
+     "ddd",
+     "mhm"
+    ],
+    "fit": true
+   }
+  },
+  "parts": [
+   {
+    "color": "#eceef2",
+    "texture": {
+     "top": "buegel",
+     "front": "buegel_quer",
+     "back": "buegel_quer"
+    },
+    "boxes": [
+     [
+      -3.1,
+      -9.92,
+      -0.92,
+      6.2,
+      0.6,
+      1.84
+     ]
+    ]
+   },
+   {
+    "color": "#7d8492",
+    "texture": {
+     "front": "polster",
+     "back": "polster"
+    },
+    "boxes": [
+     [
+      -2.9,
+      -9.4,
+      -0.78,
+      5.8,
+      0.78,
+      1.56
+     ]
+    ]
+   },
+   {
+    "color": "#7d8492",
+    "texture": {
+     "top": "naht",
+     "bottom": "naht"
+    },
+    "boxes": [
+     [
+      -5.55,
+      -6.25,
+      -1.056,
+      0.99,
+      5.1,
+      2.112
+     ],
+     [
+      4.56,
+      -6.25,
+      -1.056,
+      0.99,
+      5.1,
+      2.112
+     ]
+    ]
+   },
+   {
+    "color": "#eceef2",
+    "texture": {
+     "top": "kante",
+     "bottom": "kante"
+    },
+    "boxes": [
+     [
+      -6.2,
+      -6.45,
+      -1.139,
+      0.8,
+      5.5,
+      2.278
+     ],
+     [
+      5.4,
+      -6.45,
+      -1.139,
+      0.8,
+      5.5,
+      2.278
+     ]
+    ]
+   },
+   {
+    "color": "#eceef2",
+    "boxes": [
+     [
+      -6.6,
+      -6.1,
+      -0.994,
+      0.5,
+      4.8,
+      1.988
+     ],
+     [
+      6.1,
+      -6.1,
+      -0.994,
+      0.5,
+      4.8,
+      1.988
+     ]
+    ]
+   },
+   {
+    "color": "#eceef2",
+    "texture": {
+     "all": "leer",
+     "left": "scheibe",
+     "right": "scheibe"
+    },
+    "boxes": [
+     [
+      -6.82,
+      -5.9,
+      -2.2,
+      0.1,
+      4.4,
+      4.4
+     ],
+     [
+      6.72,
+      -5.9,
+      -2.2,
+      0.1,
+      4.4,
+      4.4
+     ]
+    ]
+   },
+   {
+    "color": "#a6adb9",
+    "texture": {
+     "front": "schieber",
+     "back": "schieber",
+     "left": "schieber",
+     "right": "schieber"
+    },
+    "boxes": [
+     [
+      -5.76,
+      -7.2,
+      -0.45,
+      0.4,
+      1.6,
+      0.9
+     ],
+     [
+      5.36,
+      -7.2,
+      -0.45,
+      0.4,
+      1.6,
+      0.9
+     ]
+    ]
+   },
+   {
+    "at": [
+     -3,
+     -9.62,
+     0
+    ],
+    "rot": [
+     0,
+     0,
+     164.839
+    ],
+    "color": "#eceef2",
+    "texture": {
+     "top": "buegel"
+    },
+    "boxes": [
+     [
+      -0.1,
+      -0.3,
+      -0.86,
+      1.806,
+      0.6,
+      1.72
+     ]
+    ]
+   },
+   {
+    "at": [
+     -4.55,
+     -9.2,
+     0
+    ],
+    "rot": [
+     0,
+     0,
+     131.82
+    ],
+    "color": "#eceef2",
+    "texture": {
+     "top": "buegel"
+    },
+    "boxes": [
+     [
+      -0.1,
+      -0.28,
+      -0.8,
+      1.475,
+      0.56,
+      1.6
+     ]
+    ]
+   },
+   {
+    "at": [
+     -5.4,
+     -8.25,
+     0
+    ],
+    "rot": [
+     0,
+     0,
+     96.34
+    ],
+    "color": "#eceef2",
+    "texture": {
+     "top": "buegel"
+    },
+    "boxes": [
+     [
+      -0.1,
+      -0.26,
+      -0.74,
+      1.558,
+      0.52,
+      1.48
+     ]
+    ]
+   },
+   {
+    "at": [
+     3,
+     -9.62,
+     0
+    ],
+    "rot": [
+     0,
+     0,
+     15.161
+    ],
+    "color": "#eceef2",
+    "texture": {
+     "top": "buegel"
+    },
+    "boxes": [
+     [
+      -0.1,
+      -0.3,
+      -0.86,
+      1.806,
+      0.6,
+      1.72
+     ]
+    ]
+   },
+   {
+    "at": [
+     4.55,
+     -9.2,
+     0
+    ],
+    "rot": [
+     0,
+     0,
+     48.18
+    ],
+    "color": "#eceef2",
+    "texture": {
+     "top": "buegel"
+    },
+    "boxes": [
+     [
+      -0.1,
+      -0.28,
+      -0.8,
+      1.475,
+      0.56,
+      1.6
+     ]
+    ]
+   },
+   {
+    "at": [
+     5.4,
+     -8.25,
+     0
+    ],
+    "rot": [
+     0,
+     0,
+     83.66
+    ],
+    "color": "#eceef2",
+    "texture": {
+     "top": "buegel"
+    },
+    "boxes": [
+     [
+      -0.1,
+      -0.26,
+      -0.74,
+      1.558,
+      0.52,
+      1.48
+     ]
+    ]
+   },
+   {
+    "at": [
+     0,
+     -3.7,
+     0
+    ],
+    "rot": [
+     135,
+     0,
+     0
+    ],
+    "parts": [
+     {
+      "color": "#7d8492",
+      "texture": {
+       "top": "naht",
+       "bottom": "naht"
+      },
+      "boxes": [
+       [
+        -5.7,
+        -2.55,
+        -1.056,
+        0.99,
+        5.1,
+        2.112
+       ],
+       [
+        4.71,
+        -2.55,
+        -1.056,
+        0.99,
+        5.1,
+        2.112
+       ]
+      ]
+     },
+     {
+      "color": "#eceef2",
+      "texture": {
+       "top": "kante",
+       "bottom": "kante"
+      },
+      "boxes": [
+       [
+        -6.35,
+        -2.75,
+        -1.139,
+        0.8,
+        5.5,
+        2.278
+       ],
+       [
+        5.55,
+        -2.75,
+        -1.139,
+        0.8,
+        5.5,
+        2.278
+       ]
+      ]
+     },
+     {
+      "color": "#eceef2",
+      "boxes": [
+       [
+        -6.75,
+        -2.4,
+        -0.994,
+        0.5,
+        4.8,
+        1.988
+       ],
+       [
+        6.25,
+        -2.4,
+        -0.994,
+        0.5,
+        4.8,
+        1.988
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "at": [
+     0,
+     -3.7,
+     0
+    ],
+    "rot": [
+     45,
+     0,
+     0
+    ],
+    "parts": [
+     {
+      "color": "#7d8492",
+      "texture": {
+       "top": "naht",
+       "bottom": "naht"
+      },
+      "boxes": [
+       [
+        -5.65,
+        -2.55,
+        -1.056,
+        0.99,
+        5.1,
+        2.112
+       ],
+       [
+        4.66,
+        -2.55,
+        -1.056,
+        0.99,
+        5.1,
+        2.112
+       ]
+      ]
+     },
+     {
+      "color": "#eceef2",
+      "texture": {
+       "top": "kante",
+       "bottom": "kante"
+      },
+      "boxes": [
+       [
+        -6.3,
+        -2.75,
+        -1.139,
+        0.8,
+        5.5,
+        2.278
+       ],
+       [
+        5.5,
+        -2.75,
+        -1.139,
+        0.8,
+        5.5,
+        2.278
+       ]
+      ]
+     },
+     {
+      "color": "#eceef2",
+      "boxes": [
+       [
+        -6.7,
+        -2.4,
+        -0.994,
+        0.5,
+        4.8,
+        1.988
+       ],
+       [
+        6.2,
+        -2.4,
+        -0.994,
+        0.5,
+        4.8,
+        1.988
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "at": [
+     0,
+     -3.7,
+     0
+    ],
+    "rot": [
+     90,
+     0,
+     0
+    ],
+    "parts": [
+     {
+      "color": "#7d8492",
+      "texture": {
+       "top": "naht",
+       "bottom": "naht"
+      },
+      "boxes": [
+       [
+        -5.6,
+        -2.55,
+        -1.056,
+        0.99,
+        5.1,
+        2.112
+       ],
+       [
+        4.61,
+        -2.55,
+        -1.056,
+        0.99,
+        5.1,
+        2.112
+       ]
+      ]
+     },
+     {
+      "color": "#eceef2",
+      "texture": {
+       "top": "kante",
+       "bottom": "kante"
+      },
+      "boxes": [
+       [
+        -6.25,
+        -2.75,
+        -1.139,
+        0.8,
+        5.5,
+        2.278
+       ],
+       [
+        5.45,
+        -2.75,
+        -1.139,
+        0.8,
+        5.5,
+        2.278
+       ]
+      ]
+     },
+     {
+      "color": "#eceef2",
+      "boxes": [
+       [
+        -6.65,
+        -2.4,
+        -0.994,
+        0.5,
+        4.8,
+        1.988
+       ],
+       [
+        6.15,
+        -2.4,
+        -0.994,
+        0.5,
+        4.8,
+        1.988
+       ]
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}

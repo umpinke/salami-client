@@ -15,6 +15,8 @@ import dev.salamiclient.capes.OfficialCapes;
 import dev.salamiclient.capes.Rewards;
 import dev.salamiclient.cosmetics.Belt;
 import dev.salamiclient.cosmetics.BeltCatalog;
+import dev.salamiclient.cosmetics.Wings;
+import dev.salamiclient.cosmetics.WingsCatalog;
 import dev.salamiclient.cosmetics.ShieldCatalog;
 import dev.salamiclient.capes.ShieldTextures;
 import dev.salamiclient.cosmetics.BuddyCatalog;
@@ -24,6 +26,7 @@ import dev.salamiclient.cosmetics.HatCatalog;
 import dev.salamiclient.cosmetics.HatIcons;
 import dev.salamiclient.modules.client.GuiScaleModule;
 import dev.salamiclient.modules.visual.BeltsModule;
+import dev.salamiclient.modules.visual.WingsModule;
 import dev.salamiclient.modules.visual.ShieldsModule;
 import dev.salamiclient.modules.visual.CapesModule;
 import dev.salamiclient.modules.visual.HatsModule;
@@ -60,11 +63,11 @@ import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
 
 /**
- * Cosmetics: Reiter „Capes“, „Hüte“, „Gürtel“, „Buddys“, „Mini Me“ und „Emotes“. Ein Klick auf ein Cape legt es an (mit
+ * Cosmetics: Reiter „Capes“, „Hüte“, „Gürtel“, „Flügel“, „Buddys“, „Mini Me“ und „Emotes“. Ein Klick auf ein Cape legt es an (mit
  * dem Launcher: dieselbe Auswahl wie dort), „Hochladen“ fügt ein eigenes PNG hinzu und legt es
  * gleich an. Eigene Bilder sehen andere Salami-Spieler erst nach der Freigabe durch einen Admin.
  *
- * <p>Hüte, Gürtel, Buddys, Emotes und die offiziellen Capes kommen als Listen vom Salami-Server
+ * <p>Hüte, Gürtel, Flügel, Buddys, Emotes und die offiziellen Capes kommen als Listen vom Salami-Server
  * ({@link dev.salamiclient.cosmetics.Catalogs}) – kommt dort etwas dazu, baut sich das Menü neu auf.
  * Was der Spieler noch nicht verdient hat ({@link Rewards}), steht hinten und trägt ein Schloss; ein Klick
  * darauf sagt, woher es kommt.
@@ -102,6 +105,7 @@ public final class CosmeticsScreen extends Screen {
 		CAPES("salami.cosmetics.tab.capes"),
 		HATS("salami.cosmetics.tab.hats"),
 		BELTS("salami.cosmetics.tab.belts"),
+		WINGS("salami.cosmetics.tab.wings"),
 		SHIELDS("salami.cosmetics.tab.shields"),
 		BUDDIES("salami.cosmetics.tab.buddies"),
 		MINIME("salami.cosmetics.tab.minime"),
@@ -132,10 +136,11 @@ public final class CosmeticsScreen extends Screen {
 	private boolean noticeError;
 	/** Angelegtes Cape ({@link #current()}), höchstens einmal pro Sekunde neu gelesen – es steht in einer Datei. */
 	private String currentKey = "none";
-	/** Stand der Kataloge (Emotes, Hüte, Gürtel, offizielle Capes), mit dem die Kacheln gebaut wurden. */
+	/** Stand der Kataloge (Emotes, Hüte, Gürtel, Flügel, offizielle Capes), mit dem die Kacheln gebaut wurden. */
 	private int emoteRevision;
 	private int hatRevision;
 	private int beltRevision;
+	private int wingsRevision;
 	private int shieldRevision;
 	private int buddyRevision;
 	private int capeRevision;
@@ -208,6 +213,16 @@ public final class CosmeticsScreen extends Screen {
 			cards.add(new Card("belt:none", I18n.get("salami.cosmetics.belt.none"), null, 0));
 			for (Belt belt : BeltCatalog.all()) {
 				cards.add(new Card("belt:" + belt.id(), belt.displayName(), null, 0));
+			}
+			lockedLast();
+			return;
+		}
+		if (tab == Tab.WINGS) {
+			// Symbole auch hier aus dem Modell, vom Rücken her gesehen
+			wingsRevision = WingsCatalog.revision();
+			cards.add(new Card("wings:none", I18n.get("salami.cosmetics.wings.none"), null, 0));
+			for (Wings wings : WingsCatalog.all()) {
+				cards.add(new Card("wings:" + wings.id(), wings.displayName(), null, 0));
 			}
 			lockedLast();
 			return;
@@ -315,6 +330,11 @@ public final class CosmeticsScreen extends Screen {
 			Belt belt = belts == null || !belts.isEnabled() ? null : belts.worn();
 			return belt == null ? "belt:none" : "belt:" + belt.id();
 		}
+		if (tab == Tab.WINGS) {
+			WingsModule module = WingsModule.instance();
+			Wings wings = module == null || !module.isEnabled() ? null : module.worn();
+			return wings == null ? "wings:none" : "wings:" + wings.id();
+		}
 		if (tab == Tab.SHIELDS) {
 			ShieldsModule shields = ShieldsModule.instance();
 			ShieldCatalog.Shield shield = shields == null || !shields.isEnabled() ? null : shields.worn();
@@ -403,7 +423,7 @@ public final class CosmeticsScreen extends Screen {
 		return tab == Tab.MINIME && nameFocused;
 	}
 
-	/** Buddy mitnehmen ({@code buddy:tree_buddy}) oder wegpacken ({@code buddy:none}); der Platz steht in der Zeile darüber. */
+	/** Buddy mitnehmen ({@code buddy:drone_buddy}) oder wegpacken ({@code buddy:none}); der Platz steht in der Zeile darüber. */
 	private void chooseBuddy(String key) {
 		BuddyModule buddies = BuddyModule.instance();
 		if (buddies == null || refused(key)) {
@@ -437,7 +457,7 @@ public final class CosmeticsScreen extends Screen {
 		return I18n.get("salami.module.buddy.setting.place." + place.name().toLowerCase(Locale.ROOT));
 	}
 
-	/** Hut aufsetzen ({@code hat:santa}) oder abnehmen ({@code hat:none}). */
+	/** Hut aufsetzen ({@code hat:beanie}) oder abnehmen ({@code hat:none}). */
 	private void chooseHat(String key) {
 		HatsModule hats = HatsModule.instance();
 		if (hats == null || refused(key)) {
@@ -467,6 +487,23 @@ public final class CosmeticsScreen extends Screen {
 		belts.choose(belt == null ? null : belt.id());
 		setNotice(belt == null ? Component.translatable("salami.cosmetics.belt.removed")
 			: Component.translatable("salami.cosmetics.belt.equipped", belt.displayName(), perspectiveKey()), false);
+		currentReadAt = 0;
+		SalamiClient.get().config().markDirty();
+	}
+
+	/** Flügel anlegen ({@code wings:cloud_wings}) oder abnehmen ({@code wings:none}). */
+	private void chooseWings(String key) {
+		WingsModule module = WingsModule.instance();
+		if (module == null || refused(key)) {
+			return;
+		}
+		if (!module.isEnabled()) {
+			SalamiClient.get().modules().setEnabled(module, true);
+		}
+		Wings wings = WingsCatalog.get(key.substring("wings:".length()));
+		module.choose(wings == null ? null : wings.id());
+		setNotice(wings == null ? Component.translatable("salami.cosmetics.wings.removed")
+			: Component.translatable("salami.cosmetics.wings.equipped", wings.displayName(), perspectiveKey()), false);
 		currentReadAt = 0;
 		SalamiClient.get().config().markDirty();
 	}
@@ -519,6 +556,10 @@ public final class CosmeticsScreen extends Screen {
 		if (key.startsWith("belt:")) {
 			Belt belt = BeltCatalog.get(id);
 			return belt == null ? null : belt.reward();
+		}
+		if (key.startsWith("wings:")) {
+			Wings wings = WingsCatalog.get(id);
+			return wings == null ? null : wings.reward();
 		}
 		if (key.startsWith("shield:")) {
 			ShieldCatalog.Shield shield = ShieldCatalog.get(id);
@@ -826,7 +867,7 @@ public final class CosmeticsScreen extends Screen {
 		int[] f = frame();
 		SalamiWindow.draw(g, font, f, I18n.get("salami.cosmetics.title"), mx, my, 0);
 
-		// Reiter: Capes, Hüte, Gürtel, Buddys, Mini Me, Emotes
+		// Reiter: Capes, Hüte, Gürtel, Flügel, Schilde, Buddys, Mini Me, Emotes
 		for (Tab t : tabs()) {
 			int[] r = tabRect(t);
 			skin.tab(g, font, r[0], r[1], r[2] - r[0], r[3] - r[1], I18n.get(t.key), null, t == tab, false,
@@ -842,6 +883,7 @@ public final class CosmeticsScreen extends Screen {
 		if (tab == Tab.EMOTES && emoteRevision != EmoteCatalog.revision()
 			|| tab == Tab.HATS && (hatRevision != HatCatalog.revision() || buddyRevision != BuddyCatalog.revision())
 			|| tab == Tab.BELTS && beltRevision != BeltCatalog.revision()
+			|| tab == Tab.WINGS && wingsRevision != WingsCatalog.revision()
 			|| tab == Tab.SHIELDS && shieldRevision != ShieldCatalog.revision()
 			|| tab == Tab.BUDDIES && buddyRevision != BuddyCatalog.revision()
 			|| tab == Tab.CAPES && capeRevision != OfficialCapes.revision()
@@ -873,6 +915,7 @@ public final class CosmeticsScreen extends Screen {
 		Component line = notice != null ? notice : Component.translatable(switch (tab) {
 			case HATS -> "salami.cosmetics.hat.info";
 			case BELTS -> "salami.cosmetics.belt.info";
+			case WINGS -> "salami.cosmetics.wings.info";
 			case SHIELDS -> "salami.cosmetics.shield.info";
 			case BUDDIES -> "salami.cosmetics.buddy.info";
 			case EMOTES -> "salami.cosmetics.emote.info";
@@ -882,10 +925,11 @@ public final class CosmeticsScreen extends Screen {
 		// ganz zeigen: zwei Zeilen, sonst kleiner; was dann noch fehlt, steht im Tooltip
 		int noticeTop = f[3] - PAD - NOTICE_H + 3;
 		int noticeH = NOTICE_H + 2;
-		BundleCatalog.Bundle bundle = notice == null && (tab == Tab.HATS || tab == Tab.BELTS || tab == Tab.BUDDIES) ? BundleCatalog.running() : null;
+		BundleCatalog.Bundle bundle = notice == null && (tab == Tab.HATS || tab == Tab.BELTS || tab == Tab.WINGS || tab == Tab.BUDDIES)
+			? BundleCatalog.running() : null;
 		if (bundle != null) {
 			// läuft gerade ein Bundle, steht es in der ersten Zeile; der Hinweis rückt darunter zusammen
-			TextFit.draw(g, font, I18n.get("salami.cosmetics.bundle.running", bundle.displayName(), BundleCatalog.timeLeft(bundle.endsAt()).getString()),
+			TextFit.draw(g, font, I18n.get("salami.cosmetics.bundle.running", bundle.displayName(), bundle.remaining().getString()),
 				f[0] + PAD, noticeTop, f[2] - f[0] - 2 * PAD, ink.text());
 			noticeTop += BUNDLE_H;
 			noticeH -= BUNDLE_H;
@@ -916,7 +960,7 @@ public final class CosmeticsScreen extends Screen {
 		int px = x + (CARD_W - PREVIEW_W) / 2;
 		int py = y + PREVIEW_Y;
 		switch (card.key()) {
-			case "none", "hat:none", "belt:none", "shield:none", "buddy:none", "minime:none" -> {
+			case "none", "hat:none", "belt:none", "wings:none", "shield:none", "buddy:none", "minime:none" -> {
 				GuiDraw.outline(g, px, py, PREVIEW_W, PREVIEW_H, ink.line());
 				Icons.cross(g, px + PREVIEW_W / 2 - 2, py + PREVIEW_H / 2 - 2, ink.dim());
 			}
@@ -954,6 +998,14 @@ public final class CosmeticsScreen extends Screen {
 					int size = PREVIEW_H - 2;
 					int ix = x + (CARD_W - size) / 2;
 					g.blit(GuiDraw.TEXTURED, HatIcons.texture(belt), ix, py + 1, 0f, 0f, size, size,
+						HatIcons.SIZE, HatIcons.SIZE, HatIcons.SIZE, HatIcons.SIZE);
+					break;
+				}
+				Wings wings = card.key().startsWith("wings:") ? WingsCatalog.get(card.key().substring("wings:".length())) : null;
+				if (wings != null) {
+					int size = PREVIEW_H - 2;
+					int ix = x + (CARD_W - size) / 2;
+					g.blit(GuiDraw.TEXTURED, HatIcons.texture(wings), ix, py + 1, 0f, 0f, size, size,
 						HatIcons.SIZE, HatIcons.SIZE, HatIcons.SIZE, HatIcons.SIZE);
 					break;
 				}
@@ -1170,8 +1222,8 @@ public final class CosmeticsScreen extends Screen {
 
 	/**
 	 * Kachel wählen, als hätte man sie angeklickt: {@code builtin:board}, {@code official:frost},
-	 * {@code own:<id>}, {@code hat:crown}, {@code belt:katana}, {@code shield:frost}, {@code buddy:tree_buddy},
-	 * {@code buddyplace:follow}, {@code emote:wave}, {@code minime:head}, {@code upload} …
+	 * {@code own:<id>}, {@code hat:beanie}, {@code belt:katana}, {@code wings:cloud_wings}, {@code shield:frost},
+	 * {@code buddy:drone_buddy}, {@code buddyplace:follow}, {@code emote:wave}, {@code minime:head}, {@code upload} …
 	 */
 	public void pick(String key) {
 		if (key.equals("upload")) {
@@ -1182,6 +1234,8 @@ public final class CosmeticsScreen extends Screen {
 			chooseHat(key);
 		} else if (key.startsWith("belt:")) {
 			chooseBelt(key);
+		} else if (key.startsWith("wings:")) {
+			chooseWings(key);
 		} else if (key.startsWith("shield:")) {
 			chooseShield(key);
 		} else if (key.startsWith("buddyplace:")) {

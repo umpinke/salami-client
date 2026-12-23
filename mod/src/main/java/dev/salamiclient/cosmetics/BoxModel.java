@@ -150,11 +150,11 @@ public final class BoxModel {
 	}
 
 	/**
-	 * Das Modell eines Gürtels: je Teil der obersten Ebene ein eigenes Modell, in derselben Reihenfolge;
+	 * Das Modell eines Gürtels oder von Flügeln: je Teil der obersten Ebene ein eigenes Modell, in derselben Reihenfolge;
 	 * die Grenzen gelten für alle zusammen. Schwingende Teile ({@code swing}) liegen um ihren Drehpunkt,
-	 * also ohne ihr {@code at} und {@code rot} – die liest der Aufrufer selbst ({@link Belt}).
+	 * also ohne ihr {@code at} und {@code rot} – die liest der Aufrufer selbst ({@link Belt}, {@link Wings}).
 	 */
-	static List<BoxModel> parseBelt(JsonObject entry, String what) {
+	static List<BoxModel> parseSwinging(JsonObject entry, String what) {
 		Baker baker = new Baker(what, textures(entry.get("textures"), what), true);
 		List<BoxModel> models = new ArrayList<>();
 		for (JsonElement part : list(entry.get("parts"), what)) {
@@ -355,7 +355,8 @@ public final class BoxModel {
 		private final String id;
 		/** {@code null} bei Emotes: dort zählen weder {@code texture} noch {@code swing}. */
 		private final @Nullable Map<String, Texture> textures;
-		private final boolean belt;
+		/** Dürfen Teile der obersten Ebene schwingen (Gürtel, Flügel)? */
+		private final boolean mayTurn;
 		/** Alle Flächen mit Texturen, und dieselben Würfel nur in der Grundfarbe. */
 		private List<float[]> quads = new ArrayList<>();
 		private List<Integer> colors = new ArrayList<>();
@@ -367,10 +368,10 @@ public final class BoxModel {
 		private int cells;
 		private int swings;
 
-		Baker(String id, @Nullable Map<String, Texture> textures, boolean belt) {
+		Baker(String id, @Nullable Map<String, Texture> textures, boolean mayTurn) {
 			this.id = id;
 			this.textures = textures;
-			this.belt = belt;
+			this.mayTurn = mayTurn;
 		}
 
 		/** Bisher gesammelte Flächen als Modell. */
@@ -428,8 +429,8 @@ public final class BoxModel {
 				}
 			}
 			if (textures != null && json.has("swing")) {
-				if (!belt || depth != 1) {
-					throw new IllegalArgumentException(id + ": swing gibt es nur bei Gürteln in der obersten Ebene");
+				if (!mayTurn || depth != 1) {
+					throw new IllegalArgumentException(id + ": swing gibt es nur bei Gürteln und Flügeln in der obersten Ebene");
 				}
 				if (++swings > MAX_SWINGS) {
 					throw new IllegalArgumentException(id + ": mehr als " + MAX_SWINGS + " schwingende Teile");

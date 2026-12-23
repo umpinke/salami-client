@@ -1,6 +1,28 @@
 {
   "bundles": [
     {
+      "id": "xmas",
+      "names": {
+        "en_us": "Christmas bundle",
+        "de_de": "Weihnachts-Bundle"
+      },
+      "texts": {
+        "en_us": "Santa beanie, fairy lights and wings made of ice: the most festive set of the year.",
+        "de_de": "Weihnachtsmütze, Lichterkette und Flügel aus Eis: das festlichste Set des Jahres."
+      },
+      "colors": [ "#0f2a1c", "#d8343f" ],
+      "from": "2026-12-24",
+      "to": "2027-01-06",
+      "claimUntil": "2027-01-13",
+      "items": [
+        { "type": "hat", "id": "santa_beanie", "minutes": 30, "points": 25 },
+        { "type": "belt", "id": "candy_cane", "minutes": 60, "points": 25 },
+        { "type": "hat", "id": "light_antlers", "minutes": 120, "points": 50 },
+        { "type": "buddy", "id": "snowglobe_buddy", "minutes": 240, "points": 75 },
+        { "type": "wings", "id": "frost_wings", "minutes": 360, "points": 100 }
+      ]
+    },
+    {
       "id": "japan",
       "names": {
         "en_us": "Japan bundle",
@@ -82,6 +104,27 @@
         { "type": "hat", "id": "emperor_hat", "minutes": 120, "points": 50 },
         { "type": "hat", "id": "lion_dance", "minutes": 240, "points": 75 },
         { "type": "buddy", "id": "dragon_buddy", "minutes": 360, "points": 100 }
+      ]
+    },
+    {
+      "id": "salami",
+      "names": {
+        "en_us": "Salami bundle",
+        "de_de": "Salami-Bundle"
+      },
+      "texts": {
+        "en_us": "The house set: always here, no rush. Every minute of playtime counts.",
+        "de_de": "Das Haus-Set: immer da, ganz ohne Eile. Jede Minute Spielzeit zählt."
+      },
+      "colors": [ "#2a0f0f", "#c8453a" ],
+      "from": "2026-12-23",
+      "always": true,
+      "items": [
+        { "type": "hat", "id": "salami_cap", "minutes": 60, "points": 25 },
+        { "type": "belt", "id": "salami_sword", "minutes": 180, "points": 50 },
+        { "type": "hat", "id": "pizza_hat", "minutes": 360, "points": 75 },
+        { "type": "buddy", "id": "salami_pal", "minutes": 720, "points": 100 },
+        { "type": "wings", "id": "salami_wings", "minutes": 1200, "points": 150 }
       ]
     }
   ]

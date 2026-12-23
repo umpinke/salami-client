@@ -6,8 +6,8 @@ import net.minecraft.client.Minecraft;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Alle Cosmetics-Kataloge, die vom Salami-Server kommen: Emotes, Hüte, Buddys, Gürtel, Schilde, Bundles und offizielle
- * Capes. Neues in einem davon braucht kein Update – der Server meldet die Änderung, das Spiel lädt die Liste neu.
+ * Alle Cosmetics-Kataloge, die vom Salami-Server kommen: Emotes, Hüte, Buddys, Gürtel, Flügel, Schilde, Bundles und
+ * offizielle Capes. Neues in einem davon braucht kein Update – der Server meldet die Änderung, das Spiel lädt die Liste neu.
  */
 public final class Catalogs {
 	private Catalogs() {}
@@ -18,6 +18,7 @@ public final class Catalogs {
 		HatCatalog.tick(mc);
 		BuddyCatalog.tick(mc);
 		BeltCatalog.tick(mc);
+		WingsCatalog.tick(mc);
 		ShieldCatalog.tick(mc);
 		BundleCatalog.tick(mc);
 		OfficialCapes.tick(mc);
@@ -25,7 +26,7 @@ public final class Catalogs {
 
 	/**
 	 * Der Server hat eine Änderung gemeldet: {@code emotes}, {@code hats}, {@code buddies}, {@code belts},
-	 * {@code shields}, {@code bundles} oder {@code capes} – bei {@code null} (unbekannt, oder die Verbindung war unterbrochen) alle neu laden.
+	 * {@code wings}, {@code shields}, {@code bundles} oder {@code capes} – bei {@code null} (unbekannt, oder die Verbindung war unterbrochen) alle neu laden.
 	 */
 	public static void refreshSoon(@Nullable String kind) {
 		if (kind == null || kind.equals("emotes")) {
@@ -39,6 +40,9 @@ public final class Catalogs {
 		}
 		if (kind == null || kind.equals("belts")) {
 			BeltCatalog.refreshSoon();
+		}
+		if (kind == null || kind.equals("wings")) {
+			WingsCatalog.refreshSoon();
 		}
 		if (kind == null || kind.equals("shields")) {
 			ShieldCatalog.refreshSoon();
