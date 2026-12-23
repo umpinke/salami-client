@@ -1,6 +1,7 @@
 package dev.salamiclient.capes;
 
 import com.google.gson.Gson;
+import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -9,6 +10,9 @@ import com.mojang.authlib.exceptions.AuthenticationException;
 /*import com.mojang.authlib.minecraft.SessionService;
 *///?} else
 import com.mojang.authlib.minecraft.MinecraftSessionService;
+import dev.salamiclient.modules.visual.BeltsModule;
+import dev.salamiclient.modules.visual.BuddyModule;
+import dev.salamiclient.modules.visual.HatsModule;
 import dev.salamiclient.util.AuthChallenge;
 import dev.salamiclient.util.ChatSafe;
 import dev.salamiclient.util.LimitedBody;
@@ -24,8 +28,10 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
@@ -58,19 +64,42 @@ final class CapeServer {
 	private static final int MAX_ERROR = 200;
 
 	/** Antwort auf {@code lookup}: mitgeliefertes Cape ({@code builtin}) oder freigegebenes eigenes ({@code id}). */
-	record Remote(@Nullable String builtin, @Nullable String id, @Nullable String hat, @Nullable String belt,
-		@Nullable String wings, @Nullable String shield, @Nullable String miniMeName, @Nullable String miniMePlace, @Nullable String buddyId, @Nullable String buddyPlace) {}
+	record Remote(@Nullable String builtin, @Nullable String id, List<String> hats, List<String> belts,
+		@Nullable String wings, @Nullable String shield, @Nullable String miniMeName, @Nullable String miniMePlace,
+		List<SharedCapes.SharedBuddy> buddies) {}
 
-	/** Cape, Hut, Gürtel, Flügel, Schild, Mini Me und Buddy aus einem Objekt von lookup oder events. */
+	/**
+	 * Cape und Cosmetics aus einem Objekt von lookup oder events. Mehrere Teile einer Art stehen in
+	 * {@code hats}, {@code belts} und {@code buddies}; fehlt die Liste, gilt das einzelne Feld
+	 * ({@code hat}, {@code belt}, {@code buddy}): nur ein Teil, ein älterer Client oder ein älterer Server.
+	 */
 	private static Remote remote(JsonObject cape) {
 		JsonElement miniMe = cape.get("minime");
 		JsonObject mini = miniMe != null && miniMe.isJsonObject() ? miniMe.getAsJsonObject() : null;
-		JsonElement rawBuddy = cape.get("buddy");
-		JsonObject buddy = rawBuddy != null && rawBuddy.isJsonObject() ? rawBuddy.getAsJsonObject() : null;
-		return new Remote(string(cape, "builtin"), string(cape, "id"), string(cape, "hat"), string(cape, "belt"),
+		List<SharedCapes.SharedBuddy> buddies = new ArrayList<>();
+		for (JsonElement raw : worn(cape, "buddies", "buddy", BuddyModule.MAX)) {
+			String id = raw.isJsonObject() ? string(raw.getAsJsonObject(), "id") : null;
+			String place = raw.isJsonObject() ? string(raw.getAsJsonObject(), "place") : null;
+			if (id != null && place != null) {
+				buddies.add(new SharedCapes.SharedBuddy(id, place));
+			}
+		}
+		return new Remote(string(cape, "builtin"), string(cape, "id"),
+			ids(worn(cape, "hats", "hat", HatsModule.MAX)), ids(worn(cape, "belts", "belt", BeltsModule.MAX)),
 			string(cape, "wings"), string(cape, "shield"),
 			mini == null ? null : string(mini, "name"), mini == null ? null : string(mini, "place"),
-			buddy == null ? null : string(buddy, "id"), buddy == null ? null : string(buddy, "place"));
+			List.copyOf(buddies));
+	}
+
+	private static List<JsonElement> worn(JsonObject cape, String list, String single, int max) {
+		if (cape.get(list) instanceof JsonArray array) {
+			return array.asList().stream().limit(max).toList();
+		}
+		return cape.has(single) ? List.of(cape.get(single)) : List.of();
+	}
+
+	private static List<String> ids(List<JsonElement> raw) {
+		return raw.stream().filter(JsonElement::isJsonPrimitive).map(JsonElement::getAsString).toList();
 	}
 
 	/** Ergebnis des Teilens: {@code approved}, {@code pending}, {@code rejected} oder {@code none}; {@code id} bei eigenen Bildern. */
@@ -218,11 +247,11 @@ final class CapeServer {
 		});
 	}
 
-	/** Teilt das eigene Cape: anmelden (Mojang) und setzen. Läuft im Hintergrund. */
+	/** Teilt das eigene Cape und die Cosmetics ({@link SharedCapes#worn}): anmelden (Mojang) und setzen. Läuft im Hintergrund. */
 	//? if >=26.3 {
-	/*CompletableFuture<Published> publish(User user, SessionService session, CapeShare share, @Nullable String hat, @Nullable String belt, @Nullable String wings, @Nullable String shield, @Nullable JsonObject miniMe, @Nullable JsonObject buddy) {
+	/*CompletableFuture<Published> publish(User user, SessionService session, CapeShare share, JsonObject worn) {
 	*///?} else
-	CompletableFuture<Published> publish(User user, MinecraftSessionService session, CapeShare share, @Nullable String hat, @Nullable String belt, @Nullable String wings, @Nullable String shield, @Nullable JsonObject miniMe, @Nullable JsonObject buddy) {
+	CompletableFuture<Published> publish(User user, MinecraftSessionService session, CapeShare share, JsonObject worn) {
 		return send(post("v1/auth/challenge", new JsonObject())).thenApplyAsync(challenge -> {
 			// Nur eine serverId im Salami-Format unterschreiben, nie den Hash eines echten Minecraft-Servers
 			String serverId = AuthChallenge.require(string(challenge, "serverId"));
@@ -235,25 +264,8 @@ final class CapeServer {
 			body.addProperty("name", user.getName());
 			body.addProperty("serverId", serverId);
 			body.add("cape", share.toJson());
-			// Hut, Gürtel, Flügel, Schild, Mini Me und Buddy (Cosmetics); ältere Cape-Server ignorieren die Felder
-			if (hat != null) {
-				body.addProperty("hat", hat);
-			}
-			if (belt != null) {
-				body.addProperty("belt", belt);
-			}
-			if (wings != null) {
-				body.addProperty("wings", wings);
-			}
-			if (shield != null) {
-				body.addProperty("shield", shield);
-			}
-			if (miniMe != null) {
-				body.add("minime", miniMe);
-			}
-			if (buddy != null) {
-				body.add("buddy", buddy);
-			}
+			// ältere Cape-Server ignorieren die Felder, die sie nicht kennen
+			worn.entrySet().forEach(field -> body.add(field.getKey(), field.getValue()));
 			return body;
 		}, executor).thenCompose(body -> send(request("v1/capes/me")
 				// Anmeldung zusätzlich als Kopfzeilen: neuere Cape-Server prüfen sie, bevor sie das (große) Bild lesen

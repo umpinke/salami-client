@@ -60,6 +60,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 
 /**
@@ -135,7 +136,9 @@ public final class CosmeticsScreen extends Screen {
 	private @Nullable Component notice;
 	private boolean noticeError;
 	/** Angelegtes Cape ({@link #current()}), höchstens einmal pro Sekunde neu gelesen – es steht in einer Datei. */
-	private String currentKey = "none";
+	private Set<String> currentKeys = Set.of();
+	/** Im Reiter Buddys gewählter Platz für den nächsten Klick; {@code null}: ein freier. */
+	private BuddyModule.@Nullable Place nextPlace;
 	/** Stand der Kataloge (Emotes, Hüte, Gürtel, Flügel, offizielle Capes), mit dem die Kacheln gebaut wurden. */
 	private int emoteRevision;
 	private int hatRevision;
@@ -318,18 +321,23 @@ public final class CosmeticsScreen extends Screen {
 		previews.clear();
 	}
 
-	/** Was gerade angelegt ist, als Kachel-Schlüssel. */
-	private String current() {
-		if (tab == Tab.HATS) {
-			HatsModule hats = HatsModule.instance();
-			Hat hat = hats == null || !hats.isEnabled() ? null : hats.worn();
-			return hat == null ? "hat:none" : "hat:" + hat.id();
-		}
-		if (tab == Tab.BELTS) {
-			BeltsModule belts = BeltsModule.instance();
-			Belt belt = belts == null || !belts.isEnabled() ? null : belts.worn();
-			return belt == null ? "belt:none" : "belt:" + belt.id();
-		}
+	/** Alles, was in diesem Reiter gerade angelegt ist, als Kachel-Schlüssel. */
+	private Set<String> current() {
+		List<String> worn = switch (tab) {
+			case HATS -> HatsModule.sharedHats().stream().map(id -> "hat:" + id).toList();
+			case BELTS -> BeltsModule.sharedBelts().stream().map(id -> "belt:" + id).toList();
+			case BUDDIES -> BuddyModule.ownAll().stream().map(wish -> "buddy:" + wish.buddy().id()).toList();
+			default -> List.of(currentSingle());
+		};
+		return worn.isEmpty() ? Set.of(switch (tab) {
+			case HATS -> "hat:none";
+			case BELTS -> "belt:none";
+			default -> "buddy:none";
+		}) : Set.copyOf(worn);
+	}
+
+	/** Wo es nur eines zugleich gibt: das Angelegte als Kachel-Schlüssel. */
+	private String currentSingle() {
 		if (tab == Tab.WINGS) {
 			WingsModule module = WingsModule.instance();
 			Wings wings = module == null || !module.isEnabled() ? null : module.worn();
@@ -339,11 +347,6 @@ public final class CosmeticsScreen extends Screen {
 			ShieldsModule shields = ShieldsModule.instance();
 			ShieldCatalog.Shield shield = shields == null || !shields.isEnabled() ? null : shields.worn();
 			return shield == null ? "shield:none" : "shield:" + shield.id();
-		}
-		if (tab == Tab.BUDDIES) {
-			BuddyModule buddies = BuddyModule.instance();
-			Hat buddy = buddies == null || !buddies.isEnabled() ? null : buddies.worn();
-			return buddy == null ? "buddy:none" : "buddy:" + buddy.id();
 		}
 		if (tab == Tab.MINIME) {
 			MiniMeModule mini = MiniMeModule.instance();
@@ -423,7 +426,7 @@ public final class CosmeticsScreen extends Screen {
 		return tab == Tab.MINIME && nameFocused;
 	}
 
-	/** Buddy mitnehmen ({@code buddy:drone_buddy}) oder wegpacken ({@code buddy:none}); der Platz steht in der Zeile darüber. */
+	/** Buddy dazu mitnehmen ({@code buddy:drone_buddy}), beim zweiten Klick wegpacken, oder alle ({@code buddy:none}). */
 	private void chooseBuddy(String key) {
 		BuddyModule buddies = BuddyModule.instance();
 		if (buddies == null || refused(key)) {
@@ -433,31 +436,48 @@ public final class CosmeticsScreen extends Screen {
 			SalamiClient.get().modules().setEnabled(buddies, true);
 		}
 		Hat buddy = BuddyCatalog.get(key.substring("buddy:".length()));
-		buddies.choose(buddy == null ? null : buddy.id());
-		setNotice(buddy == null ? Component.translatable("salami.cosmetics.buddy.removed")
-			: Component.translatable("salami.cosmetics.buddy.equipped", buddy.displayName(), placeLabel(buddies.place()), perspectiveKey()), false);
+		BuddyModule.Wish worn = BuddyModule.ownAll().stream().filter(wish -> wish.buddy() == buddy).findFirst().orElse(null);
+		if (buddy == null) {
+			buddies.choose(null);
+			setNotice(Component.translatable("salami.cosmetics.buddy.removed"), false);
+		} else if (worn != null && (nextPlace == null || nextPlace == worn.place())) {
+			buddies.takeOff(buddy.id());
+			setNotice(Component.translatable("salami.cosmetics.taken_off", buddy.displayName()), false);
+		} else {
+			BuddyModule.Place place = nextPlace();
+			buddies.putOn(buddy.id(), place);
+			setNotice(Component.translatable("salami.cosmetics.buddy.equipped", buddy.displayName(), placeLabel(place), perspectiveKey()), false);
+		}
+		nextPlace = null;
 		currentReadAt = 0;
 		SalamiClient.get().config().markDirty();
 	}
 
-	/** Wo der Buddy sein soll (die Zeile über den Kacheln). */
+	/** Wo der nächste Buddy hin soll (die Zeile über den Kacheln); einen schon dabeigehabten setzt der nächste Klick um. */
 	private void chooseBuddyPlace(BuddyModule.Place place) {
 		BuddyModule buddies = BuddyModule.instance();
 		if (buddies == null) {
 			return;
 		}
-		buddies.setPlace(place);
-		Hat buddy = buddies.worn();
-		setNotice(buddy == null ? Component.translatable("salami.cosmetics.buddy.place_set", placeLabel(place))
-			: Component.translatable("salami.cosmetics.buddy.equipped", buddy.displayName(), placeLabel(place), perspectiveKey()), false);
-		SalamiClient.get().config().markDirty();
+		nextPlace = place;
+		if (buddies.choices().isEmpty()) {
+			buddies.setPlace(place);
+			SalamiClient.get().config().markDirty();
+		}
+		setNotice(Component.translatable("salami.cosmetics.buddy.place_set", placeLabel(place)), false);
+	}
+
+	/** Wohin der nächste angeklickte Buddy kommt: der gewählte Platz, sonst ein freier. */
+	private BuddyModule.Place nextPlace() {
+		BuddyModule buddies = BuddyModule.instance();
+		return nextPlace != null || buddies == null ? nextPlace : buddies.nextPlace();
 	}
 
 	private static String placeLabel(BuddyModule.Place place) {
 		return I18n.get("salami.module.buddy.setting.place." + place.name().toLowerCase(Locale.ROOT));
 	}
 
-	/** Hut aufsetzen ({@code hat:beanie}) oder abnehmen ({@code hat:none}). */
+	/** Hut dazu aufsetzen ({@code hat:beanie}), beim zweiten Klick abnehmen, oder alle ({@code hat:none}). */
 	private void chooseHat(String key) {
 		HatsModule hats = HatsModule.instance();
 		if (hats == null || refused(key)) {
@@ -467,14 +487,22 @@ public final class CosmeticsScreen extends Screen {
 			SalamiClient.get().modules().setEnabled(hats, true);
 		}
 		Hat hat = HatCatalog.get(key.substring("hat:".length()));
-		hats.choose(hat == null ? null : hat.id());
+		boolean worn = hat != null && hats.wornAll().contains(hat);
+		if (hat == null) {
+			hats.choose(null);
+		} else if (worn) {
+			hats.takeOff(hat.id());
+		} else {
+			hats.putOn(hat);
+		}
 		setNotice(hat == null ? Component.translatable("salami.cosmetics.hat.removed")
+			: worn ? Component.translatable("salami.cosmetics.taken_off", hat.displayName())
 			: Component.translatable("salami.cosmetics.hat.equipped", hat.displayName(), perspectiveKey()), false);
 		currentReadAt = 0;
 		SalamiClient.get().config().markDirty();
 	}
 
-	/** Gürtel anlegen ({@code belt:katana}) oder abnehmen ({@code belt:none}). */
+	/** Teil am Körper dazu anlegen ({@code belt:katana}), beim zweiten Klick ablegen, oder alle ({@code belt:none}). */
 	private void chooseBelt(String key) {
 		BeltsModule belts = BeltsModule.instance();
 		if (belts == null || refused(key)) {
@@ -484,8 +512,16 @@ public final class CosmeticsScreen extends Screen {
 			SalamiClient.get().modules().setEnabled(belts, true);
 		}
 		Belt belt = BeltCatalog.get(key.substring("belt:".length()));
-		belts.choose(belt == null ? null : belt.id());
+		boolean worn = belt != null && belts.wornAll().contains(belt);
+		if (belt == null) {
+			belts.choose(null);
+		} else if (worn) {
+			belts.takeOff(belt.id());
+		} else {
+			belts.putOn(belt);
+		}
 		setNotice(belt == null ? Component.translatable("salami.cosmetics.belt.removed")
+			: worn ? Component.translatable("salami.cosmetics.taken_off", belt.displayName())
 			: Component.translatable("salami.cosmetics.belt.equipped", belt.displayName(), perspectiveKey()), false);
 		currentReadAt = 0;
 		SalamiClient.get().config().markDirty();
@@ -896,10 +932,9 @@ public final class CosmeticsScreen extends Screen {
 		int[] c = content();
 		long now = System.currentTimeMillis();
 		if (now - currentReadAt > 1_000L) {
-			currentKey = current();
+			currentKeys = current();
 			currentReadAt = now;
 		}
-		String current = currentKey;
 		g.enableScissor(c[0], c[1], c[2], c[3]);
 		for (int i = 0; i < cards.size(); i++) {
 			if (!visible(i)) {
@@ -907,7 +942,7 @@ public final class CosmeticsScreen extends Screen {
 			}
 			int[] pos = cardPos(i);
 			boolean hovered = mx >= pos[0] && mx < pos[0] + CARD_W && my >= pos[1] && my < pos[1] + CARD_H && inside(c, mx, my);
-			renderCard(g, skin, cards.get(i), pos[0], pos[1], hovered, cards.get(i).key().equals(current));
+			renderCard(g, skin, cards.get(i), pos[0], pos[1], hovered, currentKeys.contains(cards.get(i).key()));
 		}
 		g.disableScissor();
 		renderScrollbar(g, skin, c);
@@ -1078,13 +1113,20 @@ public final class CosmeticsScreen extends Screen {
 		List<String> lines = TextFit.wrap(font, card.label(), CARD_W - 6, 2);
 		String badge = card.key().startsWith("own:") || card.key().equals("custom") ? I18n.get("salami.cosmetics.own_badge")
 			: card.key().startsWith("official:") ? I18n.get("salami.cosmetics.official_badge")
-			: locked ? BundleCatalog.lockedBadge(reward(card.key())) : null;
+			: locked ? BundleCatalog.lockedBadge(reward(card.key()))
+			: equipped && card.key().startsWith("buddy:") ? wornPlace(card.key().substring("buddy:".length())) : null;
 		for (int i = 0; i < lines.size(); i++) {
 			TextFit.drawCentered(g, font, lines.get(i), x + CARD_W / 2, labelY + i * 9, CARD_W - 6, equipped ? ink.accent() : ink.text());
 		}
 		if (lines.size() == 1 && badge != null) {
 			TextFit.drawCentered(g, font, badge, x + CARD_W / 2, labelY + 9, CARD_W - 6, ink.dim());
 		}
+	}
+
+	/** Wo dieser Buddy gerade ist, für die Zeile unter seinem Namen; {@code null}, wenn er nicht dabei ist. */
+	private static @Nullable String wornPlace(String id) {
+		return BuddyModule.ownAll().stream().filter(wish -> wish.buddy().id().equals(id))
+			.map(wish -> placeLabel(wish.place())).findFirst().orElse(null);
 	}
 
 	/** Gesicht des Mini-Me-Skins (mit Kopfbedeckungs-Schicht) als Quadrat. */
@@ -1135,12 +1177,12 @@ public final class CosmeticsScreen extends Screen {
 		}
 	}
 
-	/** Die Plätze eines Buddys als Reiter; der gewählte ist hervorgehoben. */
+	/** Die Plätze der Buddys als Reiter; hervorgehoben ist, wohin der nächste kommt. */
 	private void renderPlaceRow(GuiGraphics g, Skin skin, int mx, int my) {
-		BuddyModule buddies = BuddyModule.instance();
+		BuddyModule.Place next = nextPlace();
 		for (BuddyModule.Place place : BuddyModule.Place.values()) {
 			int[] r = placeButton(place);
-			boolean active = buddies != null && buddies.place() == place;
+			boolean active = next == place;
 			skin.tab(g, font, r[0], r[1], r[2] - r[0], r[3] - r[1], placeLabel(place), null, active, false,
 				Skin.UiState.of(!active && inside(r, mx, my)));
 		}

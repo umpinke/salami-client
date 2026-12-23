@@ -1,6 +1,7 @@
 package dev.salamiclient.capes;
 
 import dev.salamiclient.render.Textures;
+import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.mojang.blaze3d.platform.NativeImage;
 import dev.salamiclient.SalamiClient;
@@ -27,6 +28,7 @@ import java.util.HashSet;
 import java.util.Iterator;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -164,24 +166,36 @@ public final class SharedCapes {
 	}
 
 	/**
-	 * Hut eines anderen Salami-Spielers ({@code "beanie"}) oder {@code null} – vom Cape-Server,
+	 * Hüte eines anderen Salami-Spielers ({@code "beanie"} …) – vom Cape-Server,
 	 * zusammen mit dem Cape abgefragt. Nur im Render-Thread aufrufen.
 	 */
-	public static @Nullable String hatOf(UUID player) {
+	public static List<String> hatsOf(UUID player) {
 		if (!Minecraft.getInstance().isSameThread()) {
-			return null;
+			return List.of();
 		}
 		Entry entry = entry(server(), player);
-		return entry == null || entry.remote() == null ? null : entry.remote().hat();
+		return entry == null || entry.remote() == null ? List.of() : entry.remote().hats();
 	}
 
-	/** Gürtel eines anderen Salami-Spielers ({@code "katana"}) oder {@code null} – wie {@link #hatOf}. */
-	public static @Nullable String beltOf(UUID player) {
+	/** Der erste Hut eines anderen Salami-Spielers oder {@code null} – wie {@link #hatsOf}. */
+	public static @Nullable String hatOf(UUID player) {
+		List<String> hats = hatsOf(player);
+		return hats.isEmpty() ? null : hats.get(0);
+	}
+
+	/** Was ein anderer Salami-Spieler am Körper trägt ({@code "katana"} …) – wie {@link #hatsOf}. */
+	public static List<String> beltsOf(UUID player) {
 		if (!Minecraft.getInstance().isSameThread()) {
-			return null;
+			return List.of();
 		}
 		Entry entry = entry(server(), player);
-		return entry == null || entry.remote() == null ? null : entry.remote().belt();
+		return entry == null || entry.remote() == null ? List.of() : entry.remote().belts();
+	}
+
+	/** Das erste Teil am Körper eines anderen Salami-Spielers oder {@code null} – wie {@link #beltsOf}. */
+	public static @Nullable String beltOf(UUID player) {
+		List<String> belts = beltsOf(player);
+		return belts.isEmpty() ? null : belts.get(0);
 	}
 
 	/** Flügel eines anderen Salami-Spielers ({@code "cloud_wings"}) oder {@code null} – wie {@link #hatOf}. */
@@ -220,16 +234,13 @@ public final class SharedCapes {
 	/** Buddy eines anderen Spielers: Name im Katalog und Platz ({@code hand}, {@code follow} …). */
 	public record SharedBuddy(String id, String place) {}
 
-	/** Buddy eines anderen Salami-Spielers oder {@code null}. Nur im Render-/Client-Thread aufrufen. */
-	public static @Nullable SharedBuddy buddyOf(UUID player) {
+	/** Buddys eines anderen Salami-Spielers. Nur im Render-/Client-Thread aufrufen. */
+	public static List<SharedBuddy> buddiesOf(UUID player) {
 		if (!Minecraft.getInstance().isSameThread()) {
-			return null;
+			return List.of();
 		}
 		Entry entry = entry(server(), player);
-		if (entry == null || entry.remote() == null || entry.remote().buddyId() == null || entry.remote().buddyPlace() == null) {
-			return null;
-		}
-		return new SharedBuddy(entry.remote().buddyId(), entry.remote().buddyPlace());
+		return entry == null || entry.remote() == null ? List.of() : entry.remote().buddies();
 	}
 
 	/** Bekannter Stand eines Spielers; ist er unbekannt oder veraltet, wird er (neu) abgefragt. */
@@ -504,38 +515,63 @@ public final class SharedCapes {
 
 	// ------------------------------------------------------------------ eigenes Cape
 
+	/**
+	 * Was andere an dir sehen sollen, wie es der Cape-Server bekommt. Mehrere Teile einer Art stehen in Listen
+	 * ({@code hats}, {@code belts}, {@code buddies}); die einzelnen Felder daneben ({@code hat}, {@code belt},
+	 * {@code buddy}) nennen das erste – mehr kennen ältere Server und Spiele nicht.
+	 */
+	public static JsonObject worn() {
+		JsonObject worn = new JsonObject();
+		addText(worn, "hat", HatsModule.sharedHat());
+		addText(worn, "belt", BeltsModule.sharedBelt());
+		addText(worn, "wings", WingsModule.sharedWings());
+		addText(worn, "shield", ShieldsModule.sharedShield());
+		MiniMeModule.Wish mini = MiniMeModule.own();
+		if (mini != null) {
+			JsonObject miniMe = new JsonObject();
+			miniMe.addProperty("name", mini.name());
+			miniMe.addProperty("place", mini.place().name().toLowerCase(Locale.ROOT));
+			worn.add("minime", miniMe);
+		}
+		JsonArray hats = new JsonArray();
+		HatsModule.sharedHats().forEach(hats::add);
+		worn.add("hats", hats);
+		JsonArray belts = new JsonArray();
+		BeltsModule.sharedBelts().forEach(belts::add);
+		worn.add("belts", belts);
+		JsonArray buddies = new JsonArray();
+		for (BuddyModule.Wish wish : BuddyModule.ownAll()) {
+			JsonObject buddy = new JsonObject();
+			buddy.addProperty("id", wish.buddy().id());
+			buddy.addProperty("place", wish.place().name().toLowerCase(Locale.ROOT));
+			buddies.add(buddy);
+		}
+		if (!buddies.isEmpty()) {
+			worn.add("buddy", buddies.get(0));
+		}
+		worn.add("buddies", buddies);
+		return worn;
+	}
+
+	private static void addText(JsonObject json, String key, @Nullable String value) {
+		if (value != null) {
+			json.addProperty(key, value);
+		}
+	}
+
 	private static void publish(CapeServer cs, Minecraft mc, long now) {
 		// Ohne echten Account (Entwicklungsumgebung) gibt es keine Mojang-Anmeldung
 		CapeShare wanted = mc.isOfflineDeveloperMode() ? null : CapesModule.sharedState();
 		if (wanted == null || publishing) {
 			return;
 		}
-		// Hut, Gürtel, Flügel, Schild und Mini Me (Cosmetics) werden mit dem Cape geteilt; der Schlüssel umfasst alles.
+		// Die Cosmetics werden mit dem Cape geteilt; der Schlüssel umfasst alles.
 		// Nicht verdiente Teile fehlen darin – nach dem Abholen ändert sich der Schlüssel, und es wird neu geteilt
-		String hat = HatsModule.sharedHat();
-		String belt = BeltsModule.sharedBelt();
-		String wings = WingsModule.sharedWings();
-		String shield = ShieldsModule.sharedShield();
-		MiniMeModule.Wish mini = MiniMeModule.own();
-		JsonObject miniMe = null;
-		if (mini != null) {
-			miniMe = new JsonObject();
-			miniMe.addProperty("name", mini.name());
-			miniMe.addProperty("place", mini.place().name().toLowerCase(java.util.Locale.ROOT));
-		}
-		BuddyModule.Wish pal = BuddyModule.own();
-		JsonObject buddy = null;
-		if (pal != null) {
-			buddy = new JsonObject();
-			buddy.addProperty("id", pal.buddy().id());
-			buddy.addProperty("place", pal.place().name().toLowerCase(java.util.Locale.ROOT));
-		}
+		JsonObject worn = worn();
 		if (Rewards.waiting()) {
 			return; // gleich steht fest, ob ein Teil mit Belohnung dabei ist – nicht erst ohne es melden
 		}
-		JsonObject sharedBuddy = buddy;
-		String key = wanted.key() + "|hat:" + hat + "|belt:" + belt + "|wings:" + wings + "|shield:" + shield
-			+ "|minime:" + miniMe + "|buddy:" + buddy;
+		String key = wanted.key() + "|" + worn;
 		if (key.equals(publishedKey)) {
 			wantedKey = null;
 			return;
@@ -549,7 +585,7 @@ public final class SharedCapes {
 			return;
 		}
 		publishing = true;
-		cs.publish(mc.getUser(), mc.services().sessionService(), wanted, hat, belt, wings, shield, miniMe, sharedBuddy).whenComplete((result, error) -> mc.execute(() -> {
+		cs.publish(mc.getUser(), mc.services().sessionService(), wanted, worn).whenComplete((result, error) -> mc.execute(() -> {
 			publishing = false;
 			if (error == null) {
 				publishedKey = key;

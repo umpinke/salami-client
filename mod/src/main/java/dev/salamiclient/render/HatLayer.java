@@ -15,9 +15,9 @@ import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import org.joml.Quaternionf;
 
 /**
- * Zeichnet den Hut eines Spielers (Cosmetics → Hüte). Welche Hüte es gibt und wie sie aussehen,
+ * Zeichnet die Hüte eines Spielers (Cosmetics → Hüte), je Platz einen. Welche Hüte es gibt und wie sie aussehen,
  * steht nicht hier, sondern als Daten im Katalog ({@link dev.salamiclient.cosmetics.HatCatalog}) –
- * diese Klasse kennt nur die zwei Plätze:
+ * diese Klasse kennt nur, woran sie hängen:
  *
  * <ul>
  * <li>Kopf: der Hut folgt dem Kopf (Drehen, Nicken, Schleichen) und rutscht über einen Helm einen
@@ -44,10 +44,26 @@ public final class HatLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
 		if (state.isInvisible || BoxRender.tooFar(state.distanceToCameraSq, BoxRender.FAR_HAT)) {
 			return;
 		}
-		Hat hat = HatsModule.hatOf(state.id);
-		if (hat == null) {
-			return;
+		for (Hat hat : HatsModule.hatsOf(state.id)) {
+			submit(poseStack, collector, light, state, hat);
 		}
+	}
+
+	/**
+	 * Oberkante (y in Spieler-Pixeln, oben ist negativ) von allem, was der Spieler auf dem Kopf hat: der Kopf
+	 * selbst oder der höchste Hut, dazu ein Helm. Darauf stehen Buddy und Mini Me.
+	 */
+	static float headTop(AvatarRenderState state) {
+		float top = -8f;
+		for (Hat hat : HatsModule.hatsOf(state.id)) {
+			if (hat.anchor() == Hat.Anchor.HEAD) {
+				top = Math.min(top, hat.model().top() * hat.scale());
+			}
+		}
+		return state.headEquipment.isEmpty() ? top : top - 1.1f; // der Helm steht einen Pixel über
+	}
+
+	private void submit(PoseStack poseStack, SubmitNodeCollector collector, int light, AvatarRenderState state, Hat hat) {
 		// sanftes Schweben: etwa alle drei Sekunden auf und ab, langsam ein wenig pendeln
 		float bob = (float) Math.sin(state.ageInTicks * 0.1f) * hat.bob();
 		float sway = (float) Math.sin(state.ageInTicks * 0.07f) * hat.sway();

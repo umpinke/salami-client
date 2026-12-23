@@ -4,7 +4,6 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import dev.salamiclient.cosmetics.BuddyFollowers;
 import dev.salamiclient.cosmetics.Hat;
 import dev.salamiclient.modules.visual.BuddyModule;
-import dev.salamiclient.modules.visual.HatsModule;
 import dev.salamiclient.modules.visual.MiniMeModule;
 //? if >=1.21.11 {
 import net.minecraft.client.model.player.PlayerModel;
@@ -21,7 +20,7 @@ import net.minecraft.world.entity.player.Player;
 import org.joml.Quaternionf;
 
 /**
- * Buddy am Spielermodell (Cosmetics → Buddys): hängt an der linken Hand, schwebt über der linken
+ * Buddys am Spielermodell (Cosmetics → Buddys), je Platz einer: hängt an der linken Hand, schwebt über der linken
  * Schulter oder steht auf dem Kopf. Den hinterherlaufenden Buddy zeichnet {@link BuddyFollowers} in
  * der Welt.
  *
@@ -53,10 +52,14 @@ public final class BuddyLayer extends RenderLayer<AvatarRenderState, PlayerModel
 		if (!(entity instanceof Player player)) {
 			return;
 		}
-		BuddyModule.Wish wish = BuddyModule.of(player);
-		if (wish == null || wish.place() == BuddyModule.Place.FOLLOW) {
-			return;
+		for (BuddyModule.Wish wish : BuddyModule.allOf(player)) {
+			if (wish.place() != BuddyModule.Place.FOLLOW) {
+				submit(poseStack, collector, light, state, player, wish);
+			}
 		}
+	}
+
+	private void submit(PoseStack poseStack, SubmitNodeCollector collector, int light, AvatarRenderState state, Player player, BuddyModule.Wish wish) {
 		Hat buddy = wish.buddy();
 		PlayerModel parent = getParentModel();
 		boolean mirror = false;
@@ -79,16 +82,8 @@ public final class BuddyLayer extends RenderLayer<AvatarRenderState, PlayerModel
 				}
 			}
 			case HEAD -> {
-				float top = -8f;
-				Hat hat = HatsModule.hatOf(state.id);
-				if (hat != null && hat.anchor() == Hat.Anchor.HEAD) {
-					top = Math.min(top, hat.model().top() * hat.scale());
-				}
-				if (!state.headEquipment.isEmpty()) {
-					top -= 1.1f; // über den Helm (der steht einen Pixel über)
-				}
-				// steht oben auf dem Kopf und schaut mit ihm, kippt beim Nicken aber nur ein wenig mit
-				ModelAnchor.upright(poseStack, parent, parent.head, 0f, top, 0f, parent.head, HEAD_TILT);
+				// steht oben auf dem Kopf (oder dem höchsten Hut) und schaut mit ihm, kippt beim Nicken aber nur ein wenig mit
+				ModelAnchor.upright(poseStack, parent, parent.head, 0f, HatLayer.headTop(state), 0f, parent.head, HEAD_TILT);
 			}
 			case HAND -> {
 				// hängt unter dem Handende (10 Pixel unter der Schulter) – aufrecht, statt jeden Armschwung
