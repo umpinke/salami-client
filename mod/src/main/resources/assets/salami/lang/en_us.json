@@ -822,7 +822,7 @@
 	"salami.cosmetics.equipped": "Cape equipped.",
 	"salami.cosmetics.removed": "Cape taken off.",
 	"salami.cosmetics.uploaded": "Cape uploaded and equipped. It is submitted for review – you and everyone else see it once an admin has approved it.",
-	"salami.cosmetics.info": "Click a cape to equip it. Your own capes (PNG, width = 2 × height, 64–2048 px) appear once an admin has approved them.",
+	"salami.cosmetics.info": "Click a cape to equip it. Your own capes appear once an admin has approved them. Find a template to paint on in the launcher under Shop → Capes.",
 	"salami.cosmetics.error.not_png": "That is not a valid PNG image.",
 	"salami.cosmetics.error.too_big": "The image is larger than 4 MiB.",
 	"salami.cosmetics.error.size": "Not a cape layout: width must be twice the height (64x32, 128x64 … up to 2048x1024).",

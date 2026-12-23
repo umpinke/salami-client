@@ -167,7 +167,9 @@ function useOwned<T extends { reward: string | null }>(items: T[] | undefined, o
     const bundle = locks.bundleId(item);
     return bundle ? [{ label: t("salami.bundles.go"), primary: true, onClick: () => onBundle(bundle) }] : [];
   };
-  return { ...locks, items: sorted, filter, lockedActions };
+  /** Zeile unter dem Namen: aus welchem Bundle, schon verdient oder ohnehin für alle. */
+  const note = (item: T) => (locked(item) ? locks.note(item) : t(item.reward ? "salami.bundles.owned" : "salami.bundles.free"));
+  return { ...locks, note, items: sorted, filter, lockedActions };
 }
 
 export const line = (text: string) => <p>{text}</p>;
@@ -228,7 +230,7 @@ export function HatsSection({ onBundle }: SectionProps) {
         <Card
           key={hat.id}
           label={name(hat)}
-          note={locked(hat) ? note(hat) : undefined}
+          note={note(hat)}
           active={picked === hat}
           icon="solar:crown-bold"
           snapshot={skin && { ...skin, hat }}
@@ -290,7 +292,7 @@ function BodySection({ slot, load, heading, withOthers, icon, onBundle }: BodySe
         <Card
           key={item.id}
           label={name(item)}
-          note={locked(item) ? note(item) : undefined}
+          note={note(item)}
           active={picked === item}
           icon={icon}
           snapshot={skin && { ...skin, [slot]: item }}
@@ -387,7 +389,7 @@ export function BuddiesSection({ onBundle }: SectionProps) {
         <Card
           key={buddy.id}
           label={name(buddy)}
-          note={locked(buddy) ? note(buddy) : undefined}
+          note={note(buddy)}
           active={picked === buddy}
           icon="solar:cat-bold"
           snapshot={skin && { ...skin, buddy, buddyPlace: "shoulder" }}

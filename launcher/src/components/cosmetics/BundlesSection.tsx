@@ -152,6 +152,7 @@ export function BundlesSection({ selected, onSelect }: BundlesSectionProps) {
   const claimable = (item: BundleItem) => !owns(item) && Boolean(quests.get(item.quest)?.done);
   const next = bundle.items.find((item) => !owns(item) && !claimable(item));
   const owned = bundle.items.filter(owns).length;
+  const ready = bundle.items.filter(claimable).length;
 
   const shown = bundle.items.find((item) => item.quest === picked) ?? null;
   const slot = shown && shown.type !== "emote" ? shown.type : null;
@@ -182,7 +183,7 @@ export function BundlesSection({ selected, onSelect }: BundlesSectionProps) {
   const status = () => {
     if (phase === "soon") return t("salami.bundles.status.soon", { date: day(bundle.startsAt) });
     if (owned === bundle.items.length) return t("salami.bundles.status.complete");
-    if (bundle.items.some(claimable)) return t("salami.bundles.status.ready");
+    if (ready) return t("salami.bundles.status.ready", { count: ready });
     if (phase === "claim") return t("salami.bundles.status.claim");
     return next ? t("salami.bundles.status.next", { left: hoursText(next.minutes - minutes), name: name(next) }) : "";
   };
@@ -218,7 +219,16 @@ export function BundlesSection({ selected, onSelect }: BundlesSectionProps) {
       }
       viewer={shown ? models.dress(shown) : wholeSet(bundle, models)}
       title={shown ? name(shown) : t("salami.bundles.whole_set")}
-      details={line(shown ? t(`salami.bundles.type.${shown.type}`) : t("salami.bundles.keep"))}
+      details={
+        shown ? (
+          line(t(`salami.bundles.type.${shown.type}`))
+        ) : (
+          <>
+            {account && phase !== "soon" && line(t("salami.bundles.owned_count", { owned, total: bundle.items.length }))}
+            {line(t("salami.bundles.keep"))}
+          </>
+        )
+      }
       actions={actions}
       icon="solar:gift-bold"
     >

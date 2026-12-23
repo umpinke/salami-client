@@ -822,7 +822,7 @@
 	"salami.cosmetics.equipped": "Cape angelegt.",
 	"salami.cosmetics.removed": "Cape abgelegt.",
 	"salami.cosmetics.uploaded": "Cape hochgeladen und angelegt. Es wird zur Prüfung eingereicht – du und alle anderen seht es, sobald ein Admin es freigegeben hat.",
-	"salami.cosmetics.info": "Klick auf ein Cape legt es an. Eigene Capes (PNG, Breite = 2 × Höhe, 64–2048 px) erscheinen erst nach der Freigabe durch einen Admin.",
+	"salami.cosmetics.info": "Klick auf ein Cape legt es an. Eigene Capes erscheinen erst, wenn ein Admin sie freigegeben hat. Eine Vorlage zum Bemalen gibt es im Launcher unter Shop → Capes.",
 	"salami.cosmetics.error.not_png": "Das ist kein gültiges PNG-Bild.",
 	"salami.cosmetics.error.too_big": "Das Bild ist größer als 4 MiB.",
 	"salami.cosmetics.error.size": "Kein Cape-Format: Breite muss doppelt so groß wie die Höhe sein (64x32, 128x64 … bis 2048x1024).",
