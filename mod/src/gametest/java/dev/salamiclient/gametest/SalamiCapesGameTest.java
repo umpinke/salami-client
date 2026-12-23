@@ -167,10 +167,10 @@ public final class SalamiCapesGameTest implements FabricClientGameTest {
 			context.runOnClient(c -> AnimatedCapes.takeStats());
 			double fps = fps(context);
 			double[] stats = context.computeOnClient(c -> AnimatedCapes.takeStats());
-			long bytes = context.computeOnClient(c -> AnimatedCapes.frameBytes());
+			long bytes = context.computeOnClient(c -> AnimatedCapes.frameBytes(design.name));
 			SalamiClient.LOG.info(String.format(Locale.ROOT,
 				"[Capes] animiert %-4s: %.0f FPS (Standbild %.0f) | Upload %.2f ms x %.0f | Frame schreiben %.2f ms (Hintergrund) | %.0f KB je Upload | gemalt in %.0f ms | %d MB Frames | Textur %d x %d",
-				quality, fps, still, stats[1], stats[0], stats[2], stats[4], stats[3], bytes >> 20, 64 * scale, 32 * scale));
+				quality, fps, still, stats[1], stats[0], stats[2], stats[4], stats[3], bytes >> 20, 64 * AnimatedCapes.limit(scale), 32 * AnimatedCapes.limit(scale)));
 			// 4K heißt nicht mehr Hunderte Megabyte: nur die Außenseite ist so fein
 			check(bytes < 160L << 20, "Capes: " + quality + " needs " + (bytes >> 20) + " MB");
 			if (quality == CapesModule.Quality.UHD) {

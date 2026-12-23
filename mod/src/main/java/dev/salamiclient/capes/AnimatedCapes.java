@@ -209,6 +209,13 @@ public final class AnimatedCapes {
 		return sum;
 	}
 
+	/** Für Tests: Arbeitsspeicher der Frames eines Capes in Bytes. */
+	public static long frameBytes(String name) {
+		Entry entry = ENTRIES.get(name);
+		Frames frames = entry == null ? null : entry.frames;
+		return frames == null ? 0 : frames.bytes;
+	}
+
 	/** Für Tests: Auflösung, in der das Cape gerade gezeigt wird (0 = noch nichts), und der sichtbare Frame. */
 	public static int shownScale(String name) {
 		Entry entry = ENTRIES.get(name);
