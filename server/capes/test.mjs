@@ -1308,7 +1308,7 @@ test("Schilde im Repo: gültig, mit Bild und Streifen", () => {
 test("Bundles: nur Verdientes lässt sich tragen, der Katalog nennt Zeiten und Belohnungen", async () => {
   const { bundles } = await (await fetch(`${base}/v1/bundles/catalog`)).json();
   const japan = bundles.find((b) => b.id === "japan");
-  assert.equal(japan.startsAt, "2026-12-22T23:00:00.000Z");
+  assert.equal(japan.startsAt, "2026-12-24T23:00:00.000Z");
   assert.equal(japan.endsAt, "2027-01-07T23:00:00.000Z");
   assert.equal(japan.claimEndsAt, "2027-01-14T23:00:00.000Z");
   // die Gürtel sind im Test leer: das Katana fehlt dann, statt ohne Belohnung dazustehen
