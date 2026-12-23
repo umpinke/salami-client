@@ -27,10 +27,32 @@
   min-height: 0;
 }
 
-/* Platz für den Fokusrahmen des Suchfelds */
+/* Suche, Sortierung, Filter: auf „Mods“ im Band, in der Schublade eines Profils über der Liste */
+:root[data-look="anschnitt"] .look-search-row {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
 :root[data-look="anschnitt"] .look-search-bar {
+  display: flex;
+  flex-direction: column;
   flex-shrink: 0;
+  gap: 12px;
+}
+
+/* Platz für den Fokusrahmen */
+:root[data-look="anschnitt"] .look-search-bar:not(:empty) {
   margin-bottom: 10px;
+}
+
+:root[data-look="anschnitt"] .look-search-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
 }
 
 :root[data-look="anschnitt"] .look-mod-note {
@@ -160,6 +182,12 @@
   white-space: nowrap;
 }
 
+:root[data-look="anschnitt"] .look-mod-main .look-facts {
+  /* was nicht mehr in die Zeile passt, fällt ganz weg statt mitten im Wort abzureißen */
+  flex-wrap: wrap;
+  height: 1.4em;
+}
+
 :root[data-look="anschnitt"] .look-fact {
   display: inline-flex;
   flex-shrink: 0;
@@ -183,10 +211,23 @@
   gap: 4px;
 }
 
-/* der gefüllte Knopf steht immer am Ende und ist überall gleich breit */
-:root[data-look="anschnitt"] .look-mod-actions > .look-btn:not(.look-btn--icon, .look-btn--ghost) {
-  min-width: 118px;
+/* geteilter Knopf: links installieren, rechts eine andere Version wählen */
+:root[data-look="anschnitt"] .look-split {
+  display: flex;
+  gap: 1px;
   margin-left: 6px;
+}
+
+:root[data-look="anschnitt"] .look-split > .look-btn:first-child {
+  min-width: 112px;
+  padding-right: 12px;
+  border-radius: var(--schnitt-pille) 0 0 var(--schnitt-pille) !important;
+}
+
+:root[data-look="anschnitt"] .look-split > .look-split-arrow {
+  width: 38px;
+  padding-right: 4px;
+  border-radius: 0 var(--schnitt-pille) var(--schnitt-pille) 0 !important;
 }
 
 :root[data-look="anschnitt"] :is(.look-mod-actions, .look-pick-row) .look-btn--icon {
@@ -215,9 +256,8 @@
   cursor: default;
 }
 
-:root[data-look="anschnitt"] .look-mod-actions > .look-btn--done {
+:root[data-look="anschnitt"] .look-split > .look-btn--done {
   justify-content: flex-end;
-  padding-right: 0;
 }
 
 :root[data-look="anschnitt"] .look-btn--done > svg {
@@ -378,12 +418,6 @@
 }
 
 /* ───────────────────────── 4 Detailseite ───────────────────────── */
-
-:root[data-look="anschnitt"] .look-mod-back {
-  align-self: flex-start;
-  margin-left: -12px;
-  font-size: var(--schnitt-t-text);
-}
 
 :root[data-look="anschnitt"] .look-mod-scroll {
   margin-right: calc(var(--rand) * -1);

@@ -6,7 +6,6 @@ import { SnowEffectToggle } from "../../ui/SnowEffectToggle";
 import { SettingsSection } from "../../ui/settings/SettingsSection";
 import { SettingRow } from "../../ui/settings/SettingRow";
 import { ThemeSelector } from "../../ThemeSelector";
-import { SalamiModeCard } from "../../../themes/salami/SalamiModeCard";
 import { FontSelector } from "../../FontSelector";
 import EffectPreviewCard from "../../EffectPreviewCard";
 import { useThemeStore } from "../../../store/useThemeStore";
@@ -55,13 +54,10 @@ export function AppearanceTab() {
         help={t("settings.help.section.theme")}
         title={t("settings.theme.title")}
         icon="solar:star-linear"
-        keywords={kw("settings.theme.title", "color", "colour", "farbe", "theme", "thema", "design", "skin", "aussehen")}
+        keywords={kw("settings.theme.title", "color", "colour", "farbe", "theme", "thema", "design", "skin", "aussehen", "salami", "modus")}
         description={t("settings.theme.description")}
       >
-        <div>
-          <SalamiModeCard />
-          <ThemeSelector />
-        </div>
+        <ThemeSelector />
       </SettingsSection>
 
       <SettingsSection

@@ -10,6 +10,7 @@ import { UnifiedSortType, ModPlatform } from "../../../types/unified";
 import { SearchWithFilters } from "../../ui/SearchWithFilters";
 import { Icon } from "@iconify/react";
 import { cn } from "../../../lib/utils";
+import { HeadSlot } from "../../../themes/looks/anschnitt/PageHead";
 import { KanteButton, RemovableLabel as FilterChip, tagLabel } from "./FeinkostParts";
 
 // Define Profile type locally, similar to ModrinthSearchV2.tsx
@@ -53,6 +54,8 @@ interface ModrinthSearchControlsV2Props {
   onRemoveClientRequiredTag: () => void;
   onRemoveServerRequiredTag: () => void;
   onClearAllFilters: () => void;
+  /** Suche, Sortierung und Filter-Knopf ins rote Band der Seite setzen (sonst über der Liste). */
+  inHead?: boolean;
 }
 
 const SOURCES = [
@@ -127,6 +130,7 @@ export const ModrinthSearchControlsV2: React.FC<
   onRemoveClientRequiredTag,
   onRemoveServerRequiredTag,
   onClearAllFilters,
+  inHead = false,
 }) => {
   const { t } = useTranslation();
   // Calculate total number of active filters
@@ -139,36 +143,39 @@ export const ModrinthSearchControlsV2: React.FC<
 
   const typeLabel = useTypeLabel();
 
+  const searchRow = (
+    <div className="look-search-row">
+      <SearchWithFilters
+        className="min-w-0 flex-1 [&>div]:max-w-none"
+        placeholder={t('content.search_placeholder', { type: projectType, typeLabel: typeLabel(projectType) })}
+        searchValue={searchTerm}
+        onSearchChange={onSearchTermChange}
+        sortOptions={sortOptions}
+        sortValue={sortOrder}
+        onSortChange={(value) => onSortOrderChange(value as UnifiedSortType)}
+      />
+
+      <KanteButton
+        onClick={onToggleSidebar}
+        active={isSidebarVisible}
+        aria-pressed={isSidebarVisible}
+        className="h-11"
+        title={isSidebarVisible ? t('content.filters.hide') : t('content.filters.show')}
+        icon={<Icon icon="solar:tuning-2-linear" className="h-4 w-4" />}
+      >
+        <span>{t('modrinth.filters')}</span>
+        {totalFilters > 0 && <span className="schnitt-count">{totalFilters}</span>}
+      </KanteButton>
+    </div>
+  );
+
   return (
       <div className="look-search-bar">
-        <div className="flex items-center gap-2">
-            <SearchWithFilters
-              className="min-w-0 flex-1 [&>div]:max-w-none"
-              placeholder={t('content.search_placeholder', { type: projectType, typeLabel: typeLabel(projectType) })}
-              searchValue={searchTerm}
-              onSearchChange={onSearchTermChange}
-              sortOptions={sortOptions}
-              sortValue={sortOrder}
-              onSortChange={(value) => onSortOrderChange(value as UnifiedSortType)}
-            />
-
-            <KanteButton
-              onClick={onToggleSidebar}
-              active={isSidebarVisible}
-              className="h-11"
-              title={isSidebarVisible ? t('content.filters.hide') : t('content.filters.show')}
-              icon={<Icon icon="solar:tuning-2-linear" className="h-4 w-4" />}
-            >
-              <span>{t('modrinth.filters')}</span>
-              {totalFilters > 0 && (
-                <span className="schnitt-count">{totalFilters}</span>
-              )}
-            </KanteButton>
-        </div>
+        {inHead ? <HeadSlot>{searchRow}</HeadSlot> : searchRow}
 
         {/* Gewählte Filter als Etiketten – Klick entfernt den Filter */}
         {totalFilters > 0 && (
-          <div className="mt-3 flex flex-wrap items-center gap-1.5">
+          <div className="look-search-chips">
             <KanteButton
               tone="ghost"
               size="sm"

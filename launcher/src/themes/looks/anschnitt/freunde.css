@@ -12,12 +12,26 @@
 :root[data-look="anschnitt"] .schnitt-connection {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 9px;
+  height: 40px;
   margin-left: auto;
-  color: var(--schnitt-leise);
+  padding: 0 14px 0 16px;
+  border-radius: var(--schnitt-pille) !important;
+  background: var(--schnitt-feld);
+  color: var(--schnitt-text);
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 650;
   white-space: nowrap;
+}
+
+:root[data-look="anschnitt"] .schnitt-connection:is(:hover, [aria-expanded="true"]) {
+  background: var(--schnitt-feld-hell);
+}
+
+/* „Verbunden | Anrufe an“ */
+:root[data-look="anschnitt"] .schnitt-connection > span:not(.schnitt-status) {
+  padding-left: 10px;
+  border-left: 1px solid var(--schnitt-linie-stark);
 }
 
 /* im Spiel gefüllt, im Launcher (und beim Verbinden) nur der Ring */
@@ -213,12 +227,7 @@
   line-height: 1.4;
 }
 
-/* Platz für den Anrufen-Knopf, der über der Zeile liegt */
-:root[data-look="anschnitt"] .schnitt-friend-gap {
-  flex: none;
-  width: 32px;
-}
-
+/* Anrufen: erst mit Maus oder Tastatur, an der Stelle der Zahl. Im offenen Gespräch steht der Knopf oben. */
 :root[data-look="anschnitt"] .schnitt-friend > .schnitt-icon-btn {
   position: absolute;
   top: 50%;
@@ -226,6 +235,29 @@
   width: 36px;
   height: 36px;
   margin-top: -18px;
+  opacity: 0;
+}
+
+:root[data-look="anschnitt"] .schnitt-friend:hover > .schnitt-icon-btn,
+:root[data-look="anschnitt"] .schnitt-friend > .schnitt-icon-btn:focus-visible {
+  opacity: 1;
+}
+
+@media (hover: hover) {
+  :root[data-look="anschnitt"] .schnitt-friend:is(:hover, :has(> .schnitt-icon-btn:focus-visible)):has(> .schnitt-icon-btn) .schnitt-count {
+    visibility: hidden;
+  }
+}
+
+/* ohne Maus (Touch) immer da, die Zahl rückt davor */
+@media (hover: none) {
+  :root[data-look="anschnitt"] .schnitt-friend > .schnitt-icon-btn {
+    opacity: 1;
+  }
+
+  :root[data-look="anschnitt"] .schnitt-friend:has(> .schnitt-icon-btn) .look-friend-row {
+    padding-right: 52px;
+  }
 }
 
 /* ───────────────────────── Gespräch ───────────────────────── */
@@ -628,7 +660,7 @@
   color: var(--schnitt-fehler);
 }
 
-/* Menüs „Anrufe“ (im Band) und „Ton und Geräte“ (im Anruf) */
+/* Menüs an „Verbunden“ (im Band) und „Ton und Geräte“ (im Anruf) */
 :root[data-look="anschnitt"] .schnitt-call-menu {
   z-index: 1100;
   display: grid;
@@ -654,6 +686,16 @@
 :root[data-look="anschnitt"] .schnitt-call-menu > label:has(.schnitt-toggle) {
   flex-direction: row-reverse;
   justify-content: space-between;
+}
+
+/* „Freunde ausschalten“ unter einer Linie, bündig mit dem Menürand */
+:root[data-look="anschnitt"] .schnitt-call-menu > .look-menu-item {
+  width: auto;
+  margin: 0 -10px -10px;
+}
+
+:root[data-look="anschnitt"] .schnitt-call-menu > .look-menu-item:not(:first-child) {
+  margin-top: 4px;
 }
 
 :root[data-look="anschnitt"] .schnitt-call-field {

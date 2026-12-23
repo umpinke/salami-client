@@ -383,7 +383,7 @@ export function ProfileWizardV2Step2({
         onClick={onBack}
         disabled={loading || loadingVersions}
         size="md"
-        icon={<Icon icon="solar:arrow-left-linear" className="w-5 h-5" />}
+        icon={<Icon icon="solar:alt-arrow-left-linear" className="w-5 h-5" />}
         iconPosition="left"
       >
         {t('profiles.wizard.back')}

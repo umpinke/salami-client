@@ -1,9 +1,8 @@
 import i18n from "../i18n/i18n";
 
 /**
- * Formatiert einen ISO-Timestamp als menschenlesbaren relativen Zeitabstand.
- * Beispiele: "just now", "2h ago", "Yesterday", "3 days ago", "2 weeks ago",
- * "5 months ago", "Never". Uebersetzungen via profiles.v3.time.*.
+ * Zeitabstand in der einen Schreibweise des Launchers: „gerade eben“, „vor 5 Min“, „vor 3 Std“, „gestern“,
+ * „vor 3 Tagen“, „letzte Woche“, „vor 2 Monaten“. Immer klein, weil er meist mitten im Satz steht.
  */
 export function formatRelativeTime(iso: string | null | undefined): string {
   const t = i18n.t.bind(i18n);
@@ -42,44 +41,19 @@ export function formatRelativeTime(iso: string | null | undefined): string {
     : t("profiles.v3.time.yearsAgo", { count: year });
 }
 
-/**
- * Formatiert Spielzeit (in Sekunden) als "12m" / "3h 47m" / "2d 4h".
- * < 1 min → "< 1m", 0/undefined → Placeholder ("—"). Einheiten (m/h/d) sind
- * bewusst nicht uebersetzt da sie in den meisten Sprachen so abgekuerzt werden.
- */
-export function formatPlaytime(seconds: number | null | undefined): string {
-  const t = i18n.t.bind(i18n);
-  if (seconds == null || !Number.isFinite(seconds) || seconds <= 0) return t("profiles.v3.time.placeholder");
-  if (seconds < 60) return t("profiles.v3.time.lessThanMinute");
-
-  const totalMin = Math.floor(seconds / 60);
-  if (totalMin < 60) return `${totalMin}m`;
-
-  const totalHr = Math.floor(totalMin / 60);
-  const remMin = totalMin % 60;
-  if (totalHr < 24) return remMin > 0 ? `${totalHr}h ${remMin}m` : `${totalHr}h`;
-
-  const day = Math.floor(totalHr / 24);
-  const remHr = totalHr % 24;
-  return remHr > 0 ? `${day}d ${remHr}h` : `${day}d`;
+/** Dauer in der Schreibweise des Launchers: „25 Min“, „3 Std“, „3 Std 25 Min“ (en: „3 h 25 min“). */
+export function formatDuration(minutes: number): string {
+  const total = Math.max(0, Math.floor(minutes));
+  const hours = Math.floor(total / 60);
+  const rest = total % 60;
+  const parts: string[] = [];
+  if (hours > 0) parts.push(i18n.t("time.hours", { n: hours.toLocaleString(i18n.language) }));
+  if (rest > 0 || hours === 0) parts.push(i18n.t("time.minutes", { n: rest }));
+  return parts.join(" ");
 }
 
-/**
- * Formatiert eine Byte-Anzahl als "1.2 GB" / "340 MB" / "4.7 KB".
- * 0/undefined → Placeholder ("—"). Einheiten sind universell (SI-Praefixe),
- * brauchen keine Uebersetzung.
- */
-export function formatBytes(bytes: number | null | undefined): string {
-  const t = i18n.t.bind(i18n);
-  if (bytes == null || !Number.isFinite(bytes) || bytes <= 0) return t("profiles.v3.time.placeholder");
-
-  const units = ["B", "KB", "MB", "GB", "TB"];
-  let idx = 0;
-  let value = bytes;
-  while (value >= 1024 && idx < units.length - 1) {
-    value /= 1024;
-    idx++;
-  }
-  const rounded = value >= 100 ? Math.round(value) : value >= 10 ? value.toFixed(1) : value.toFixed(2);
-  return `${rounded} ${units[idx]}`;
+/** Spielzeit (Sekunden) wie `formatDuration`; ohne Spielzeit „—“, unter einer Minute „unter 1 Min“. */
+export function formatPlaytime(seconds: number | null | undefined): string {
+  if (seconds == null || !Number.isFinite(seconds) || seconds <= 0) return "—";
+  return seconds < 60 ? i18n.t("profiles.v3.time.lessThanMinute") : formatDuration(seconds / 60);
 }

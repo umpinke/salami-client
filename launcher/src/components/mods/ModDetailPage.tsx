@@ -21,6 +21,8 @@ import { useThemeStore } from "../../store/useThemeStore";
 import { LoadingSpinner } from "../ui/LoadingSpinner";
 import { EmptyState } from "../ui/EmptyState";
 import { KanteButton } from "../modrinth/v2/FeinkostParts";
+import { BackButton } from "../../themes/looks/anschnitt/BackButton";
+import { BackSlot } from "../../themes/looks/anschnitt/PageHead";
 
 // Convert Modrinth project to unified format
 function modrinthToUnified(
@@ -396,11 +398,7 @@ export function ModDetailPage({
   if (isLoading) {
     return (
       <div className="look-mod-detail flex flex-col h-full" data-embedded={hideBackButton || undefined}>
-        {!hideBackButton && (
-          <KanteButton tone="ghost" size="sm" className="look-mod-back" onClick={handleBack} icon={<Icon icon="solar:arrow-left-linear" className="h-5 w-5" />}>
-            {t('common.back')}
-          </KanteButton>
-        )}
+        {!hideBackButton && <BackSlot><BackButton onClick={handleBack} /></BackSlot>}
         <div className="flex-1 flex items-center justify-center">
           <LoadingSpinner size="lg" message={t('mod_detail.loading_project')} />
         </div>
@@ -412,18 +410,14 @@ export function ModDetailPage({
   if (error || !project) {
     return (
       <div className="look-mod-detail flex flex-col h-full" data-embedded={hideBackButton || undefined}>
-        {!hideBackButton && (
-          <KanteButton tone="ghost" size="sm" className="look-mod-back" onClick={handleBack} icon={<Icon icon="solar:arrow-left-linear" className="h-5 w-5" />}>
-            {t('common.back')}
-          </KanteButton>
-        )}
+        {!hideBackButton && <BackSlot><BackButton onClick={handleBack} /></BackSlot>}
         <div className="flex-1 flex items-center justify-center">
           <EmptyState
             icon="solar:danger-triangle-linear"
             message={error || t('mod_detail.project_not_found')}
             compact
             action={
-              <KanteButton onClick={handleBack} icon={<Icon icon="solar:arrow-left-linear" className="h-4 w-4" />}>
+              <KanteButton onClick={handleBack} icon={<Icon icon="solar:alt-arrow-left-linear" className="h-4 w-4" />}>
                 {t('mod_detail.go_back')}
               </KanteButton>
             }
@@ -437,13 +431,7 @@ export function ModDetailPage({
     <div className="look-mod-detail flex flex-col h-full overflow-hidden" data-embedded={hideBackButton || undefined}>
       {/* Back Button — hidden when embedded inside a host that provides its
           own back control (e.g. the V3 Add-content sheet's breadcrumb). */}
-      {!hideBackButton && (
-        <div className="pb-3">
-          <KanteButton tone="ghost" size="sm" className="look-mod-back" onClick={handleBack} icon={<Icon icon="solar:arrow-left-linear" className="h-5 w-5" />}>
-            {t('common.back')}
-          </KanteButton>
-        </div>
-      )}
+      {!hideBackButton && <BackSlot><BackButton onClick={handleBack} /></BackSlot>}
 
       {/* Scrollable Content — `custom-scrollbar` gives this area the same
           accent-themed scrollbar as the rest of the V3 UI; without it the

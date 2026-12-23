@@ -15,6 +15,7 @@ import { toast } from "react-hot-toast";
 import { getGlobalMemorySettings, setGlobalMemorySettings, getGlobalCustomJvmArgs, setGlobalCustomJvmArgs } from "../../../services/launcher-config-service";
 import type { MemorySettings } from "../../../types/launcherConfig";
 import { useTranslation } from "react-i18next";
+import { formatDecimal } from "../../../utils/format-file-size";
 import { parseErrorMessage } from "../../../utils/error-utils";
 
 interface JavaSettingsTabProps {
@@ -444,7 +445,7 @@ export function JavaSettingsTab({
                   min={512}
                   max={systemRam}
                   step={512}
-                  valueLabel={`${tempRamMb} MB (${(tempRamMb / 1024).toFixed(1)} GB)`}
+                  valueLabel={`${tempRamMb} MB (${formatDecimal(tempRamMb / 1024)} GB)`}
                   minLabel="512 MB"
                   maxLabel={`${systemRam} MB`}
                   variant="flat"
@@ -453,7 +454,7 @@ export function JavaSettingsTab({
                 />
                 <div className="look-set-hint mt-2">
                   {t('profiles.settings.recommended')}: {recommendedMaxRam} MB (
-                  {(recommendedMaxRam / 1024).toFixed(1)} GB)
+                  {formatDecimal(recommendedMaxRam / 1024)} GB)
                   {editedProfile.is_standard_version && (
                     <div className="mt-1 text-white">
                       {t('profiles.settings.appliesToAllStandard')}

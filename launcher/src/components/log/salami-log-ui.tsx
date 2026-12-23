@@ -1,6 +1,6 @@
 /**
  * Gemeinsame Bausteine der Salami-Log-Ansichten (Profil-Tab „Logs“ und Log-Fenster):
- * Stufenfilter als Textreiter, Suchfeld mit Trefferzahl, Log-Zeile mit Farbleiste und
+ * Stufenfilter als Umschaltknöpfe, Suchfeld mit Trefferzahl, Log-Zeile mit Farbleiste und
  * Zeilennummer, Statuszeile und flache Werkzeugknöpfe – Haarlinien statt Kästen.
  */
 import type React from "react";
@@ -27,7 +27,7 @@ function isLevelKey(level: string | undefined | null): level is LevelKey {
   return !!level && (LEVEL_ORDER as string[]).includes(level);
 }
 
-/** Stufenfilter als Textreiter: aktive Stufen weiß mit Strich in ihrer Farbe, dahinter die Anzahl. */
+/** Stufenfilter als Umschaltknöpfe: an = gefüllt mit Haken, aus = nur Umriss. Dahinter die Anzahl. */
 export function LevelChips({
   enabled,
   counts,
@@ -51,6 +51,7 @@ export function LevelChips({
             aria-pressed={active}
             title={t(`salami_logs.toggle_${active ? "hide" : "show"}`, { level: t(`salami_logs.level.${level}`) })}
           >
+            <i>{active && <Icon icon="mingcute:check-line" />}</i>
             {t(`salami_logs.level.${level}`)}
             <span style={{ color: active && count > 0 ? LEVEL_STYLE[level].color : undefined }}>{count}</span>
           </button>
@@ -230,28 +231,13 @@ export function LogToolButton({
   );
 }
 
-/** Zusammenfassung „1.234 Zeilen · 3 Fehler · 12 Warnungen“. */
-export function LogSummary({ lines, counts }: { lines: number; counts: LevelCounts }) {
+/** „1.234 Zeilen“; Fehler und Warnungen zählen schon die Stufenknöpfe. */
+export function LogSummary({ lines }: { lines: number }) {
   const { t, i18n } = useTranslation();
-  const fmt = new Intl.NumberFormat(i18n.language || undefined);
-  const errors = counts.ERROR ?? 0;
-  const warnings = counts.WARN ?? 0;
   return (
-    <div className="schnitt-dlg-hint flex items-center gap-3">
-      <span className="tabular-nums">{t("salami_logs.lines", { count: lines, formatted: fmt.format(lines) })}</span>
-      {errors > 0 && (
-        <span className="flex items-center gap-1.5 tabular-nums">
-          <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: LEVEL_STYLE.ERROR.color }} />
-          {t("salami_logs.errors", { count: errors })}
-        </span>
-      )}
-      {warnings > 0 && (
-        <span className="flex items-center gap-1.5 tabular-nums">
-          <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: LEVEL_STYLE.WARN.color }} />
-          {t("salami_logs.warnings", { count: warnings })}
-        </span>
-      )}
-    </div>
+    <span className="schnitt-dlg-hint tabular-nums">
+      {t("salami_logs.lines", { count: lines, formatted: lines.toLocaleString(i18n.language) })}
+    </span>
   );
 }
 

@@ -4,6 +4,7 @@ import { Slice } from "./Slice";
 
 const SLOT = "schnitt-head-slot";
 const BAND_SLOT = "schnitt-band-slot";
+const BACK_SLOT = "schnitt-back-slot";
 const DISC_SLOT = "schnitt-disc-slot";
 
 export interface PageBand {
@@ -30,6 +31,7 @@ export function PageHead({ title, band = { size: "flach" } }: { title: string; b
     <>
       <header className="schnitt-head" data-size={band.size}>
         {band.disc === "band" && <Disc />}
+        <div id={BACK_SLOT} />
         <h1>{title}</h1>
         <div id={large ? BAND_SLOT : SLOT} />
       </header>
@@ -67,6 +69,11 @@ export function HeadSlot({ children }: { children: ReactNode }) {
 /** Inhalt des großen Bandes (z. B. das gewählte Profil). Der Seitenname wird dann nur noch vorgelesen. */
 export function BandSlot({ children }: { children: ReactNode }) {
   return <Slot id={BAND_SLOT}>{children}</Slot>;
+}
+
+/** `BackButton` links oben im Band, über dem Titel; das flache Band wird dafür etwas höher. */
+export function BackSlot({ children }: { children: ReactNode }) {
+  return <Slot id={BACK_SLOT}>{children}</Slot>;
 }
 
 /** Etwas mitten auf die Scheibe legen (Profilbild). */

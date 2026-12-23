@@ -24,13 +24,14 @@ import { FloatingActionBar, type FABActionConfig } from "../profiles/v3/shared/F
 import { useSyncPacks } from "./useSyncPacks";
 import { BetaNotice } from "../ui/BetaNotice";
 import { EmptyState } from "../ui/EmptyState";
+import { BackButton } from "../../themes/looks/anschnitt/BackButton";
+import { BackSlot } from "../../themes/looks/anschnitt/PageHead";
 import { useDelayedTrue } from "../../hooks/useDelayedTrue";
 import { FK_CARD_CLASS, FK_PRIMARY_BUTTON_CLASS, FK_SOFT_BUTTON_CLASS, fkCardStyle, fkPrimaryStyle } from "../profiles/v3/shared/feinkost";
 
 const SYNC_PACKS_DISCORD_URL = "https://github.com/umpinke/salami-client/issues";
 
 preloadIcons([
-  "solar:arrow-left-linear",
   "solar:trash-bin-trash-bold",
   "solar:alt-arrow-down-linear",
   "solar:folder-bold",
@@ -218,14 +219,8 @@ export function SyncPacksPage() {
     <div className="h-full flex flex-col overflow-hidden relative select-none">
       <div className="flex items-center justify-between gap-4 px-5 pt-3 pb-1 flex-shrink-0">
         <div className="min-w-0">
-          <button
-            onClick={() => navigate(-1)}
-            className="flex items-center gap-2 text-white/55 hover:text-white transition-colors"
-          >
-            <Icon icon="solar:arrow-left-linear" className="w-4 h-4" />
-            <span className="text-sm font-minecraft">{t("profiles.back")}</span>
-          </button>
-          <h1 className="mt-1 font-minecraft text-3xl leading-tight text-white">{t("syncPacks.title")}</h1>
+          <BackSlot><BackButton onClick={() => navigate(-1)} /></BackSlot>
+          <h1 className="font-minecraft text-3xl leading-tight text-white">{t("syncPacks.title")}</h1>
         </div>
 
         <button

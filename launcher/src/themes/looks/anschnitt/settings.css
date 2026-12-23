@@ -638,17 +638,6 @@
   box-shadow: inset 0 0 0 1px var(--schnitt-linie-stark);
 }
 
-:root[data-look="anschnitt"] .look-set-mode > :nth-child(2) {
-  flex: 1;
-  min-width: 0;
-}
-
-:root[data-look="anschnitt"] .look-set-mode {
-  display: flex;
-  align-items: center;
-  gap: 18px;
-}
-
 :root[data-look="anschnitt"] .look-set-tiles {
   display: flex;
   flex-wrap: wrap;
@@ -671,6 +660,11 @@
 :root[data-look="anschnitt"] .look-set-tile > svg {
   width: 18px;
   height: 18px;
+}
+
+:root[data-look="anschnitt"] .look-set-tile > .schnitt-mini {
+  width: 22px;
+  height: 22px;
 }
 
 :root[data-look="anschnitt"] .look-set-aa {

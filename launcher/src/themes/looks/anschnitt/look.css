@@ -39,7 +39,7 @@
   --schnitt-matt: #9c9189;
 
   /* Zeichen: Akzent als Fläche, Schrift darauf, Akzent als Schrift */
-  --schnitt-akzent: #c34b49;
+  --schnitt-akzent: #d0362f;
   --schnitt-auf-akzent: #fff;
   --schnitt-akzent-hell: #f28882;
   --schnitt-online: #63c47c;
@@ -71,7 +71,8 @@
   --schnitt-t-name: 18px;
   --schnitt-t-abschnitt: 22px;
   --schnitt-t-seite: 38px;
-  --schnitt-sans: "Archivo", "Inter", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", sans-serif;
+  /* `--schrift` setzt font-store.ts, wenn in den Einstellungen eine andere Schrift gewählt ist */
+  --schnitt-sans: var(--schrift, "Archivo"), "Inter", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", sans-serif;
 
   /* Was der übrige Launcher benutzt (design-system.ts, globals.css) */
   --font-minecraft: var(--schnitt-sans) !important;
@@ -104,12 +105,24 @@
     --schnitt-band: oklch(from var(--accent) 0.405 min(c, 0.15) h);
     --schnitt-band-tief: oklch(from var(--accent) 0.33 min(c, 0.12) h);
     --schnitt-band-tief-hell: oklch(from var(--accent) 0.28 min(c, 0.1) h);
-    --schnitt-akzent: oklch(from var(--accent) max(l, 0.575) c h);
+    /* Dunkle Akzente werden bis 0.569 aufgehellt und dabei etwas kräftiger, damit sie nicht blass wirken:
+       aus dem Salami-Rot wird so das Zeichen-Rot von App und Spielmenü (#d0362f). Helle Akzente bleiben, wie sie sind. */
+    --schnitt-akzent: oklch(from var(--accent) max(l, 0.569) max(c, min(0.193, c * min(1.23, 1 + 5 * (max(l, 0.569) - l)))) calc(h + min(3.5, 76 * (max(l, 0.569) - l))));
     /* Schrift auf Akzent: weiß, auf hellen Akzenten dunkel */
     --schnitt-auf-akzent: oklch(from var(--schnitt-akzent) clamp(0.2, (0.592 - l) * 1000, 1) 0.01 h);
     --schnitt-akzent-hell: oklch(from var(--accent) max(l, 0.74) min(c, 0.13) h);
     --schnitt-fleisch: oklch(from var(--accent) 0.54 min(c, 0.165) h);
     --schnitt-fleisch-tief: oklch(from var(--accent) 0.45 min(c, 0.155) h);
+  }
+}
+
+/* Schrift auf Akzent nach der echten Helligkeit (y) statt nach oklch: immer mindestens 4,5:1 */
+@supports (color: color(from red xyz-d65 x y z)) {
+  :root[data-look="anschnitt"] {
+    --schnitt-auf-akzent: color(
+      from var(--schnitt-akzent) xyz-d65 clamp(0.0014, (0.183 - y) * 1000, 0.9505) clamp(0.0015, (0.183 - y) * 1000, 1)
+        clamp(0.0016, (0.183 - y) * 1000, 1.089)
+    );
   }
 }
 
@@ -537,6 +550,42 @@
 :root[data-look="anschnitt"] #schnitt-band-slot {
   position: relative;
   min-width: 0;
+}
+
+/* „Zurück“ (BackButton) über dem Titel, auf jeder Seite an derselben Stelle */
+:root[data-look="anschnitt"] .schnitt-back {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 6px;
+  height: 24px;
+  margin-left: -4px;
+  border-radius: 6px !important;
+  color: var(--schnitt-leise);
+  font-size: var(--schnitt-t-text);
+  font-weight: 650;
+  line-height: 1;
+}
+
+:root[data-look="anschnitt"] .schnitt-back:hover {
+  color: var(--schnitt-creme);
+}
+
+:root[data-look="anschnitt"] .schnitt-back > svg {
+  width: 18px;
+  height: 18px;
+}
+
+:root[data-look="anschnitt"] #schnitt-back-slot {
+  position: absolute;
+  top: 12px;
+  left: var(--rand);
+}
+
+:root[data-look="anschnitt"] .schnitt-head:has(> #schnitt-back-slot:not(:empty)) {
+  align-items: flex-end;
+  height: 100px;
+  padding-bottom: 16px;
 }
 
 :root[data-look="anschnitt"] #schnitt-head-slot {

@@ -52,7 +52,7 @@ export const ModrinthVersionItemV2 = React.memo<ModrinthVersionItemV2Props>(
     onInstallModpackVersionAsProfileClick,
     selectedProfileId,
   }) => {
-    const { t } = useTranslation();
+    const { t, i18n } = useTranslation();
     const isModpack = project.project_type === "modpack";
     const [localIsInstalling, setLocalIsInstalling] = useState(false);
     const [installationStartTime, setInstallationStartTime] = useState<number | null>(null);
@@ -242,8 +242,8 @@ export const ModrinthVersionItemV2 = React.memo<ModrinthVersionItemV2Props>(
         </div>
 
         <div className="look-version-stats">
-          <Fact icon="solar:download-minimalistic-linear">{version.downloads.toLocaleString()}</Fact>
-          <span>{new Date(version.date_published).toLocaleDateString()}</span>
+          <Fact icon="solar:download-minimalistic-linear">{version.downloads.toLocaleString(i18n.language)}</Fact>
+          <span>{new Date(version.date_published).toLocaleDateString(i18n.language)}</span>
         </div>
 
         <div className="look-mod-actions">

@@ -4,6 +4,8 @@ import { invoke } from "@tauri-apps/api/core";
 import { toast } from "react-hot-toast";
 import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 import { useTranslation } from "react-i18next";
+import i18n from "../../i18n/i18n";
+import { formatBytes, formatDecimal } from "../../utils/format-file-size";
 import {
   listLauncherLogs,
   listCrashReports,
@@ -49,16 +51,11 @@ function getErrorMessage(e: unknown): string {
   return String(e);
 }
 
-const formatSize = (bytes: number) => {
-  if (bytes === 0) return "-";
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-};
+const formatSize = (bytes: number) => (bytes === 0 ? "-" : formatBytes(bytes));
 
 const formatDate = (timestamp: number) => {
   if (timestamp === 0) return "-";
-  return new Date(timestamp * 1000).toLocaleString();
+  return new Date(timestamp * 1000).toLocaleString(i18n.language);
 };
 
 interface LogFileSectionProps {
@@ -228,7 +225,7 @@ function TestingPanel() {
   }
 
   async function handleRestore(backup: ProfileBackupInfo) {
-    const date = new Date(backup.backup_time * 1000).toLocaleString();
+    const date = new Date(backup.backup_time * 1000).toLocaleString(i18n.language);
     const ok = await confirm({
       title: t("settings.backups.restore_confirm_title"),
       message: t("settings.backups.restore_confirm_message", {
@@ -275,7 +272,7 @@ function TestingPanel() {
       if (stats.skipped_empty_keepset) {
         toast.error(t("debug.testing.clean_skipped"));
       } else {
-        const mb = (stats.freed_bytes / (1024 * 1024)).toFixed(1);
+        const mb = formatDecimal(stats.freed_bytes / (1024 * 1024));
         toast.success(t("debug.testing.clean_result", { count: stats.deleted.length, mb }));
       }
     } catch (e) {
@@ -307,7 +304,7 @@ function TestingPanel() {
         diskSizes: {},
       });
 
-      const mb = ((stats.bytes_before - stats.bytes_after) / (1024 * 1024)).toFixed(1);
+      const mb = formatDecimal((stats.bytes_before - stats.bytes_after) / (1024 * 1024));
       toast.success(
         t("debug.testing.clear_cache_result", { count: stats.rows_deleted, mb }),
       );
@@ -385,7 +382,7 @@ function TestingPanel() {
               scanned: cleanStats.scanned,
               deleted: cleanStats.deleted.length,
               failed: cleanStats.failed.length,
-              mb: (cleanStats.freed_bytes / (1024 * 1024)).toFixed(1),
+              mb: formatDecimal(cleanStats.freed_bytes / (1024 * 1024)),
             })}
             {cleanStats.skipped_empty_keepset && t("debug.testing.stats_skipped")}
           </p>
@@ -430,11 +427,11 @@ function TestingPanel() {
                 <div key={b.path} className="schnitt-row look-set-file" data-kind="backup">
                   <Icon icon="solar:archive-linear" />
                   <div className="look-set-file-name">
-                    <span>{new Date(b.backup_time * 1000).toLocaleString()}</span>
+                    <span>{new Date(b.backup_time * 1000).toLocaleString(i18n.language)}</span>
                     <small>
                       {t("settings.backups.meta", {
                         count: b.profile_count,
-                        size: (b.file_size / 1024).toFixed(1),
+                        size: formatDecimal(b.file_size / 1024),
                       })}
                     </small>
                   </div>

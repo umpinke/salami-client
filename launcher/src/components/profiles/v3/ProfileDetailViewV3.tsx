@@ -34,7 +34,8 @@ preloadIcons([
 
 import type { Profile } from "../../../types/profile";
 import { setDiscordState } from "../../../utils/discordRpc";
-import { formatRelativeTime, formatPlaytime, formatBytes } from "../../../utils/format-relative-time";
+import { formatBytes } from "../../../utils/format-file-size";
+import { formatRelativeTime, formatPlaytime } from "../../../utils/format-relative-time";
 import { parseMotdToHtml } from "../../../utils/motd-utils";
 import { useThemeStore } from "../../../store/useThemeStore";
 import { useProfileStore } from "../../../store/profile-store";
@@ -313,6 +314,12 @@ export function ProfileDetailViewV3({
       icon: "solar:download-linear",
       onClick: () => handleOpenExportModal(),
     },
+    {
+      id: "sync-packs",
+      label: t('syncPacks.title'),
+      icon: "solar:refresh-circle-linear",
+      onClick: () => navigate("/sync-packs", { state: { fromProfileId: currentProfile.id } }),
+    },
     ...(currentProfile.modpack_info && modpackVersions ? [{
       id: "modpack-versions",
       label: t('profiles.modpackVersions'),
@@ -396,8 +403,10 @@ export function ProfileDetailViewV3({
   const [diskSize, setDiskSize] = useState<number | null>(
     () => useContentCacheStore.getState().getDiskSize(profile.id) ?? null,
   );
+  const [diskFailed, setDiskFailed] = useState(false);
   useEffect(() => {
     let cancelled = false;
+    setDiskFailed(false);
     ProfileService.getProfileDiskSize(currentProfile.id)
       .then((size) => {
         useContentCacheStore.getState().setDiskSize(currentProfile.id, size);
@@ -405,6 +414,7 @@ export function ProfileDetailViewV3({
       })
       .catch((err) => {
         console.warn("[V3] Failed to fetch disk size:", err);
+        if (!cancelled) setDiskFailed(true);
       });
     return () => { cancelled = true; };
   }, [currentProfile.id, currentProfile.playtime_seconds]);
@@ -416,7 +426,7 @@ export function ProfileDetailViewV3({
   const isVanillaLoader = !currentProfile.loader || currentProfile.loader === "vanilla";
   const modpackLabel = modpackVersions?.installed_version
     ? `${modpackVersions.installed_version.name ?? t("profiles.v3.stats.modpack")}`
-    : hasModpack ? t("profiles.v3.stats.modpack") : t("profiles.v3.time.placeholder");
+    : hasModpack ? t("profiles.v3.stats.modpack") : "—";
   const modpackVersionNumber = modpackVersions?.installed_version?.version_number ?? null;
 
   const chipsNode = (
@@ -609,7 +619,8 @@ export function ProfileDetailViewV3({
         profile={currentProfile}
         isOpen={isContextMenuOpen}
         position={contextMenuPosition}
-        items={contextMenuItems}
+        // im Look stehen Bearbeiten und Ordner als Knöpfe daneben
+        items={look.ProfileDetail ? contextMenuItems.filter((item) => item.id !== "edit" && item.id !== "open-folder") : contextMenuItems}
         onClose={() => {
           setIsContextMenuOpen(false);
           setOpenContextMenuId(null);
@@ -747,14 +758,9 @@ export function ProfileDetailViewV3({
             lastPlayed: formatRelativeTime(currentProfile.last_played),
             playtime: formatPlaytime(currentProfile.playtime_seconds),
             hasPlaytime: !!currentProfile.playtime_seconds,
-            disk: diskSize == null ? null : formatBytes(diskSize),
+            disk: diskSize == null ? (diskFailed ? null : undefined) : formatBytes(diskSize),
           }}
-          actions={{
-            onSyncPacks: () => navigate("/sync-packs", { state: { fromProfileId: currentProfile.id } }),
-            onOpenFolder: handleOpenFolder,
-            onDuplicate: handleDuplicateProfile,
-            onExport: handleOpenExportModal,
-          }}
+          onOpenFolder={handleOpenFolder}
           moreMenu={moreMenuNode}
           nav={{
             items: buildProfileNavGroups(currentProfile).flatMap((group, index) =>

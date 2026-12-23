@@ -1,6 +1,6 @@
 /**
- * Anruf-Teile für den Freunde-Reiter: Anrufen-Knopf je Freund und das kleine Menü „Anrufe“
- * (Anrufe annehmen, Klingelton) im Band.
+ * Anruf-Teile für den Freunde-Reiter: Anrufen-Knopf je Freund und das Menü im Band
+ * (Anrufe annehmen, Klingelton, Freunde ausschalten).
  */
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -38,8 +38,8 @@ export function CallButton({ friend }: { friend: Friend }) {
   );
 }
 
-/** Menü „Anrufe“: Anrufe annehmen (Backend, `calls=1`) und Klingelton. */
-export function CallSettingsButton() {
+/** „Verbunden, Anrufe an“ als Knopf. Im Menü: Anrufe annehmen (Backend, `calls=1`), Klingelton, Freunde ausschalten. */
+export function ConnectionMenu({ connected, onDisable }: { connected: boolean; onDisable: () => void }) {
   const { t } = useTranslation();
   const supported = useCallStore((s) => s.supported);
   const ringtone = useCallStore((s) => s.ringtone);
@@ -66,7 +66,7 @@ export function CallSettingsButton() {
       buttonRef.current?.focus();
     };
     // Das Menü steht im Dokument weit hinter dem Knopf: ohne das käme man mit Tab nicht hinein
-    menuRef.current?.querySelector("input")?.focus();
+    menuRef.current?.querySelector<HTMLElement>("input, button")?.focus();
     window.addEventListener("pointerdown", onDown);
     window.addEventListener("keydown", onKey);
     window.addEventListener("resize", close);
@@ -76,8 +76,6 @@ export function CallSettingsButton() {
       window.removeEventListener("resize", close);
     };
   }, [open]);
-
-  if (!supported) return null;
 
   const toggleAccept = async (accept: boolean) => {
     setBusy(true);
@@ -97,15 +95,33 @@ export function CallSettingsButton() {
 
   return (
     <>
-      <button ref={buttonRef} type="button" title={t("salami.calls.menu")} aria-label={t("salami.calls.menu")} aria-expanded={open} onClick={toggle}>
-        <Icon icon={acceptCalls ? "solar:phone-linear" : "solar:phone-rounded-linear"} />
+      <button ref={buttonRef} type="button" className="schnitt-connection" aria-expanded={open} onClick={toggle}>
+        <span className="schnitt-status" data-status={connected ? "game" : "launcher"} aria-hidden="true" />
+        {t(connected ? "salami.friends.connected" : "salami.friends.connecting")}
+        {supported && <span>{t(acceptCalls ? "salami.calls.on" : "salami.calls.off")}</span>}
+        <Icon icon="solar:alt-arrow-down-linear" aria-hidden="true" />
       </button>
       {place &&
         createPortal(
-          <div ref={menuRef} className="look-menu schnitt-call-menu" role="group" aria-label={t("salami.calls.menu")} style={{ position: "fixed", ...place }}>
-            <ToggleSwitch label={t("salami.calls.accept_calls")} checked={acceptCalls} disabled={busy} onChange={(on) => void toggleAccept(on)} size="sm" />
-            <p>{t("salami.calls.accept_calls_hint")}</p>
-            <ToggleSwitch label={t("salami.calls.ringtone")} checked={ringtone} onChange={setRingtone} size="sm" />
+          <div ref={menuRef} className="look-menu schnitt-call-menu" role="group" aria-label={t("salami.friends.title")} style={{ position: "fixed", ...place }}>
+            {supported && (
+              <>
+                <ToggleSwitch label={t("salami.calls.accept_calls")} checked={acceptCalls} disabled={busy} onChange={(on) => void toggleAccept(on)} size="sm" />
+                <p>{t("salami.calls.accept_calls_hint")}</p>
+                <ToggleSwitch label={t("salami.calls.ringtone")} checked={ringtone} onChange={setRingtone} size="sm" />
+              </>
+            )}
+            <button
+              type="button"
+              className="look-menu-item"
+              onClick={() => {
+                setPlace(null);
+                onDisable();
+              }}
+            >
+              <Icon icon="solar:power-linear" />
+              {t("salami.friends.disable")}
+            </button>
           </div>,
           document.body,
         )}

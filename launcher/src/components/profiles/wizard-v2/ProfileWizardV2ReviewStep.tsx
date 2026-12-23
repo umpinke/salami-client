@@ -110,7 +110,7 @@ export function ProfileWizardV2ReviewStep({
         onClick={onBack}
         disabled={busy}
         size="md"
-        icon={<Icon icon="solar:arrow-left-linear" className="w-5 h-5" />}
+        icon={<Icon icon="solar:alt-arrow-left-linear" className="w-5 h-5" />}
         iconPosition="left"
       >
         {t("profiles.wizard.back")}

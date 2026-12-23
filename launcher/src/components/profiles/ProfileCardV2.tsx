@@ -21,6 +21,7 @@ import { Tooltip } from "../ui/Tooltip";
 import { useProfileStore } from "../../store/profile-store";
 import { useMinecraftAuthStore } from "../../store/minecraft-auth-store";
 import { usePlayerAvatar } from "../../hooks/usePlayerAvatar";
+import { formatRelativeTime } from "../../utils/format-relative-time";
 import { parseMotdToHtml } from "../../utils/motd-utils";
 import { useTranslation } from "react-i18next";
 import { usePinnedProfilesStore } from "../../store/usePinnedProfilesStore";
@@ -211,29 +212,7 @@ export function ProfileCardV2({
     }
   }, [openContextMenuId, contextMenuId, isContextMenuOpen]);
 
-  // Format last played date
-  const formatLastPlayed = (lastPlayed: string | null): string => {
-    if (!lastPlayed) return t('profiles.card.neverPlayed');
-
-    const date = new Date(lastPlayed);
-    const now = new Date();
-    const diffInMs = now.getTime() - date.getTime();
-    const diffInMinutes = Math.floor(diffInMs / (1000 * 60));
-    const diffInHours = Math.floor(diffInMinutes / 60);
-    const diffInDays = Math.floor(diffInHours / 24);
-    const diffInWeeks = Math.floor(diffInDays / 7);
-    const diffInMonths = Math.floor(diffInDays / 30);
-    const diffInYears = Math.floor(diffInDays / 365);
-
-    if (diffInMinutes < 1) return t('profiles.card.justNow');
-    if (diffInMinutes < 60) return t('profiles.card.minutesAgo', { count: diffInMinutes });
-    if (diffInHours < 24) return t('profiles.card.hoursAgo', { count: diffInHours });
-    if (diffInDays < 7) return t('profiles.card.daysAgo', { count: diffInDays });
-    if (diffInWeeks < 4) return t('profiles.card.weeksAgo', { count: diffInWeeks });
-    if (diffInMonths < 12) return t('profiles.card.monthsAgo', { count: diffInMonths });
-
-    return t('profiles.card.yearsAgo', { count: diffInYears });
-  };
+  const formatLastPlayed = (lastPlayed: string | null) => (lastPlayed ? formatRelativeTime(lastPlayed) : t('profiles.card.neverPlayed'));
 
   const openMenuAt = (position: { x: number; y: number }) => {
     setContextMenuPosition(position);

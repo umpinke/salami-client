@@ -2,25 +2,19 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
+import i18n from '../../i18n/i18n';
 import { Icon } from '@iconify/react';
 import { cn } from '../../lib/utils';
 import type { FileNode } from '../../types/fileSystem'; // Adjust path as necessary
 import { Checkbox } from '../ui/Checkbox'; // Adjust path as necessary
+import { formatBytes } from '../../utils/format-file-size';
 import { useThemeStore } from '../../store/useThemeStore'; // For styling consistency if needed
-
-// Helper to format file size
-export function formatFileSize(sizeInBytes: number): string {
-  if (sizeInBytes < 1024) return `${sizeInBytes} B`;
-  if (sizeInBytes < 1024 * 1024) return `${(sizeInBytes / 1024).toFixed(1)} KB`;
-  if (sizeInBytes < 1024 * 1024 * 1024) return `${(sizeInBytes / (1024 * 1024)).toFixed(1)} MB`;
-  return `${(sizeInBytes / (1024 * 1024 * 1024)).toFixed(1)} GB`;
-}
 
 // Helper to format date
 export function formatDate(timestamp: number | null): string {
   if (timestamp === null) return 'N/A';
   // Assuming timestamp is in seconds, convert to milliseconds for Date constructor
-  return new Date(timestamp * 1000).toLocaleString();
+  return new Date(timestamp * 1000).toLocaleString(i18n.language);
 }
 
 interface FileNodeItemProps {
@@ -127,7 +121,7 @@ const FileNodeItem: React.FC<FileNodeItemProps> = ({
 
         {!node.is_dir && (
           <span className="node-size look-set-hint w-[70px] text-right mr-2 tabular-nums flex-shrink-0 self-center">
-            {formatFileSize(node.size)}
+            {formatBytes(node.size)}
           </span>
         )}
         <span className="node-date look-set-hint w-[150px] text-right tabular-nums flex-shrink-0 self-center">

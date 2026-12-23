@@ -47,6 +47,7 @@ export function ModrinthTabV2({
         profiles={profiles}
         onInstallSuccess={handleInstallSuccess}
         className="h-full"
+        searchInHead
         traceScope="modstab"
       />
     ),

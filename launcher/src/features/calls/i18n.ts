@@ -29,7 +29,8 @@ const STRINGS: Record<string, Record<string, string>> = {
     "salami.calls.accept_calls": "Anrufe annehmen",
     "salami.calls.accept_calls_hint":
       "Freunde können dich im Launcher anrufen. Das Mikrofon ist nur während eines angenommenen Anrufs an, nichts wird aufgezeichnet.",
-    "salami.calls.menu": "Anrufe",
+    "salami.calls.on": "Anrufe an",
+    "salami.calls.off": "Anrufe aus",
     "salami.calls.you": "Du",
     "salami.calls.unsupported": "Anrufe gehen in diesem Fenster nicht.",
     "salami.calls.ended": "Anruf beendet",
@@ -79,7 +80,8 @@ const STRINGS: Record<string, Record<string, string>> = {
     "salami.calls.accept_calls": "Accept calls",
     "salami.calls.accept_calls_hint":
       "Friends can call you in the launcher. The microphone is only on during an accepted call, nothing is recorded.",
-    "salami.calls.menu": "Calls",
+    "salami.calls.on": "Calls on",
+    "salami.calls.off": "Calls off",
     "salami.calls.you": "You",
     "salami.calls.unsupported": "Calls don't work in this window.",
     "salami.calls.ended": "Call ended",

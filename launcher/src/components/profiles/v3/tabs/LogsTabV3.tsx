@@ -334,7 +334,7 @@ export function LogsTabV3({ profile, isActive = true, onRefresh }: LogsTabV3Prop
         )}
       </div>
 
-      <LogSummary lines={parsedLines.length} counts={counts} />
+      <LogSummary lines={parsedLines.length} />
     </div>
   );
 }

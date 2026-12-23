@@ -2,6 +2,7 @@ import { Icon } from "@iconify/react";
 import { useTranslation } from "react-i18next";
 import { cn } from "../../../lib/utils";
 import type { LookProfileDetailProps } from "../types";
+import { BackButton } from "./BackButton";
 
 /**
  * Profilseite: das Band trägt Bild, Name, Eigenschaften und Aktionen, darunter die Reiter und ihr Inhalt.
@@ -16,26 +17,17 @@ export function AnschnittProfileDetail({
   launch,
   onEdit,
   stats,
-  actions,
+  onOpenFolder,
   moreMenu,
   nav,
   content,
 }: LookProfileDetailProps) {
   const { t } = useTranslation();
 
-  const iconButton = (label: string, glyph: string, onClick: () => void) => (
-    <button type="button" className="schnitt-icon-btn" aria-label={label} title={label} onClick={onClick}>
-      <Icon icon={glyph} />
-    </button>
-  );
-
   return (
     <div className="schnitt-profile">
       <div className="schnitt-profile-top">
-        <button type="button" className="schnitt-crumb" onClick={onBack}>
-          <Icon icon="solar:alt-arrow-left-linear" />
-          {backLabel}
-        </button>
+        <BackButton label={backLabel} onClick={onBack} />
 
         <header className="schnitt-profile-head">
           <div className="schnitt-profile-icon">{icon}</div>
@@ -54,10 +46,12 @@ export function AnschnittProfileDetail({
                     {stats.playtime}
                   </span>
                 )}
-                <span title={t("schnitt.profile.size")}>
-                  <Icon icon="solar:database-linear" />
-                  {stats.disk ?? "…"}
-                </span>
+                {stats.disk !== null && (
+                  <span title={t("schnitt.profile.size")}>
+                    <Icon icon="solar:database-linear" />
+                    {stats.disk ?? t("schnitt.profile.size_wait")}
+                  </span>
+                )}
               </div>
             </div>
             <div className="schnitt-profile-actions">
@@ -70,11 +64,15 @@ export function AnschnittProfileDetail({
                 {launch.isLaunching && <Icon icon="solar:stop-bold" />}
                 {launch.isLaunching ? t("profiles.stop") : t("profiles.play")}
               </button>
-              {iconButton(t("schnitt.profile.settings"), "solar:settings-linear", onEdit)}
-              {iconButton(t("schnitt.profile.folder"), "solar:folder-open-linear", actions.onOpenFolder)}
-              {iconButton(t("schnitt.profile.export"), "solar:upload-minimalistic-linear", actions.onExport)}
-              {iconButton(t("schnitt.profile.duplicate"), "solar:copy-linear", actions.onDuplicate)}
-              {iconButton(t("syncPacks.title"), "solar:refresh-circle-linear", actions.onSyncPacks)}
+              {/* Teilen, Exportieren, Duplizieren und Sync Packs stehen im Menü */}
+              <button type="button" className="schnitt-pill" title={t("schnitt.profile.settings")} onClick={onEdit}>
+                <Icon icon="solar:settings-linear" />
+                {t("schnitt.profile.settings_short")}
+              </button>
+              <button type="button" className="schnitt-pill" title={t("schnitt.profile.folder")} onClick={onOpenFolder}>
+                <Icon icon="solar:folder-open-linear" />
+                {t("schnitt.profile.folder_short")}
+              </button>
               {moreMenu}
               {launch.isLaunching && launch.statusMessage && (
                 <span className="schnitt-profile-status" role="status" title={launch.statusMessage}>

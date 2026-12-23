@@ -10,6 +10,7 @@ import { EventType } from "../../types/events";
 import * as ProcessService from "../../services/process-service";
 import { usePlayerAvatar } from "../../hooks/usePlayerAvatar";
 import { requireMinecraftAccount } from "../../lib/require-account";
+import { formatBytes } from "../../utils/format-file-size";
 import { handleIconImgLoad } from "../profiles/IconPicker";
 
 type InstanceStatus = "running" | "idle" | "crashed" | "starting" | "stopping";
@@ -32,15 +33,6 @@ interface InstanceData {
   accountUuid?: string;
   accountName?: string;
 }
-
-// Format memory
-const formatMemory = (bytes: number): string => {
-  const mb = bytes / (1024 * 1024);
-  if (mb >= 1024) {
-    return `${(mb / 1024).toFixed(1)}GB`;
-  }
-  return `${Math.round(mb)}MB`;
-};
 
 // Convert file path to asset URL if needed
 const toAssetUrl = (pathOrUrl: string | undefined): string | undefined => {
@@ -293,6 +285,7 @@ export function InstanceSidebar({
 
   // Get selected instance
   const selectedInstance = instances.find((i) => i.id === selectedInstanceId);
+  const runningCount = instances.filter((i) => i.status === "running").length;
 
   const handleStopProcess = (processId: string) => {
     // Mark as stopping immediately - UI will show START button right away
@@ -404,7 +397,7 @@ export function InstanceSidebar({
             <div className="mb-4 flex gap-4">
               <UsageBar
                 label="RAM"
-                value={formatMemory(selectedInstance.memoryUsage)}
+                value={formatBytes(selectedInstance.memoryUsage)}
                 percent={(selectedInstance.memoryUsage / selectedInstance.memoryMax) * 100}
               />
               <UsageBar label="CPU" value={`${Math.round(selectedInstance.cpuUsage)}%`} percent={selectedInstance.cpuUsage} />
@@ -486,7 +479,7 @@ export function InstanceSidebar({
 
       {/* Status Footer */}
       <div className="look-log-side-count">
-        {instances.filter((i) => i.status === "running").length} {t('instances.running')}
+        {runningCount > 0 ? t('instances.count_running', { count: runningCount }) : t('instances.no_running')}
       </div>
     </div>
   );

@@ -9,6 +9,7 @@ import { gsap } from "gsap";
 import { Button } from "../ui/buttons/Button";
 import { useTranslation } from "react-i18next";
 import i18n from "../../i18n/i18n";
+import { formatDecimal } from "../../utils/format-file-size";
 import { Disc } from "../../themes/looks/anschnitt/PageHead";
 
 interface UpdaterStatusPayload {
@@ -32,7 +33,7 @@ const UPDATER_MESSAGES: [RegExp, (m: RegExpMatchArray) => string][] = [
   [/^Checking for .* updates\.\.\.$/, () => i18n.t('updater.checking')],
   [/^Update found, preparing download\.\.\.$/, () => i18n.t('updater.preparing')],
   [/^Update (.+) found!$/, (m) => i18n.t('updater.found', { version: m[1] })],
-  [/^Downloading update: (\d+) bytes$/, (m) => i18n.t('updater.downloading_size', { mb: (Number(m[1]) / (1024 * 1024)).toFixed(1) })],
+  [/^Downloading update: (\d+) bytes$/, (m) => i18n.t('updater.downloading_size', { mb: formatDecimal(Number(m[1]) / (1024 * 1024)) })],
   [/^Installation complete\.$/, () => i18n.t('updater.installed')],
   [/^(Update installed successfully!|Update successful\.)$/, () => i18n.t('updater.success')],
   [/^Application is up to date\.$/, () => i18n.t('updater.up_to_date')],

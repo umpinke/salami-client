@@ -20,7 +20,7 @@ import {
 } from "./friends-service";
 import { useFriendsStore } from "./friends-store";
 import { useConfirmDialog } from "../../hooks/useConfirmDialog";
-import { CallButton, CallSettingsButton } from "../calls/CallControls";
+import { CallButton, ConnectionMenu } from "../calls/CallControls";
 import { PlayerFace } from "./PlayerFace";
 import "./i18n";
 
@@ -130,7 +130,7 @@ function Intro({ signedIn }: { signedIn: boolean }) {
   );
 }
 
-/** Verbindung, Anruf-Einstellungen und Ausschalten: rechts im Band. */
+/** Rechts im Band: Verbindung und Anrufe als ein Knopf; sein Menü hält die Schalter und „Freunde ausschalten“. */
 function Connection() {
   const { t } = useTranslation();
   const connected = useFriendsStore((s) => s.connected);
@@ -155,16 +155,7 @@ function Connection() {
   return (
     <>
       <HeadSlot>
-        <span className="schnitt-connection">
-          <span className="schnitt-status" data-status={connected ? "game" : "launcher"} aria-hidden="true" />
-          {t(connected ? "salami.friends.connected" : "salami.friends.connecting")}
-        </span>
-        <span className="schnitt-tools">
-          <CallSettingsButton />
-          <button type="button" onClick={disable} title={t("salami.friends.disable")} aria-label={t("salami.friends.disable")}>
-            <Icon icon="solar:power-linear" />
-          </button>
-        </span>
+        <ConnectionMenu connected={connected} onDisable={() => void disable()} />
       </HeadSlot>
       {confirmDialog}
     </>
@@ -308,7 +299,7 @@ function FriendList() {
         const status = statusKey(friend);
         const count = unread[friend.uuid] ?? 0;
         return (
-          // Anrufen-Knopf liegt neben der Zeile (Knöpfe dürfen nicht verschachtelt sein)
+          // Der Anrufen-Knopf liegt neben der Zeile (Knöpfe dürfen nicht verschachtelt sein) und erscheint mit Maus oder Tastatur
           <div key={friend.uuid} className="schnitt-friend">
             <button
               type="button"
@@ -327,7 +318,6 @@ function FriendList() {
                 </span>
               </span>
               {count > 0 && <span className="schnitt-count">{count}</span>}
-              {friend.callable && friend.online && <span className="schnitt-friend-gap" aria-hidden="true" />}
             </button>
             <CallButton friend={friend} />
           </div>

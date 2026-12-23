@@ -507,7 +507,7 @@ export function LogViewerCore({
 
   return (
     <div className="look-log-viewer flex-1 flex flex-col min-h-0">
-      {/* Kopf: Stufen als Textreiter, rechts Datei und Anzeige-Optionen */}
+      {/* Kopf: Stufen als Umschaltknöpfe, rechts Datei und Anzeige-Optionen */}
       <div className="look-log-toolbar">
         <LevelChips
           enabled={levelFilters}
@@ -598,7 +598,7 @@ export function LogViewerCore({
             <span />
             {isAutoscrollEnabled ? t("salami_logs.live") : t("salami_logs.paused")}
           </button>
-          <LogSummary lines={filteredLogs.length} counts={levelCounts} />
+          <LogSummary lines={filteredLogs.length} />
           {!isAutoscrollEnabled && (
             <LogToolButton icon="solar:arrow-down-linear" label={t("salami_logs.to_bottom")} onClick={scrollToBottom} />
           )}

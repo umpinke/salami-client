@@ -3,6 +3,7 @@
 import { useState, useRef, useEffect } from "react";
 import { Icon } from "@iconify/react";
 import { useTranslation } from "react-i18next";
+import { FilterMenuButton } from "./FilterMenu";
 
 export interface VersionFilterOption {
   value: string;
@@ -40,19 +41,14 @@ export function MultiVersionFilter({
   }, []);
 
   return (
-    <div className="relative w-auto" ref={ref}>
-      <button
-        type="button"
+    <div className="relative min-w-0" ref={ref}>
+      <FilterMenuButton
+        kind="filter"
+        value={isActive ? selected.join(", ") : t("profiles.filter.allVersions")}
+        count={selected.length > 1 ? selected.length : undefined}
+        open={isOpen}
         onClick={() => setIsOpen(!isOpen)}
-        className={`look-btn look-btn--ghost h-8 ${isActive ? "px-2.5" : "look-btn--icon w-8"}`}
-        aria-haspopup="menu"
-        aria-expanded={isOpen}
-        aria-label={t("profiles.filter.title")}
-        title={isActive ? selected.join(", ") : t("profiles.filter.title")}
-      >
-        <Icon icon="solar:gamepad-linear" className="h-4 w-4" />
-        {isActive && <span className="schnitt-count">{selected.length}</span>}
-      </button>
+      />
 
       {isOpen && (
         <div className="look-menu absolute left-0 top-full z-50 mt-2 w-56 overflow-hidden">

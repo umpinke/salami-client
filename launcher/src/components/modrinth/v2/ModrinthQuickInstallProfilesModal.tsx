@@ -15,6 +15,7 @@ import { EmptyState } from '../../ui/EmptyState';
 import { Fact, KanteButton, tagLabel } from './FeinkostParts';
 import { toast } from 'react-hot-toast';
 import { useTranslation } from 'react-i18next';
+import { formatRelativeTime } from '../../../utils/format-relative-time';
 
 /**
  * Universal Profiles Modal for Modrinth Installation
@@ -267,28 +268,7 @@ export function ModrinthQuickInstallProfilesModal({
   ];
 
 
-  // Format last played date - simplified version from ProfileCardV2.tsx
-  const formatLastPlayed = (lastPlayed: string | null): string => {
-    if (!lastPlayed) return t('profiles.card.neverPlayed');
-
-    const date = new Date(lastPlayed);
-    const now = new Date();
-    const diffInMs = now.getTime() - date.getTime();
-    const diffInMinutes = Math.floor(diffInMs / (1000 * 60));
-    const diffInHours = Math.floor(diffInMinutes / 60);
-    const diffInDays = Math.floor(diffInHours / 24);
-    const diffInWeeks = Math.floor(diffInDays / 7);
-    const diffInMonths = Math.floor(diffInDays / 30);
-
-    if (diffInMinutes < 1) return t('profiles.card.justNow');
-    if (diffInMinutes < 60) return t('profiles.card.minutesAgo', { count: diffInMinutes });
-    if (diffInHours < 24) return t('profiles.card.hoursAgo', { count: diffInHours });
-    if (diffInDays < 7) return t('profiles.card.daysAgo', { count: diffInDays });
-    if (diffInWeeks < 4) return t('profiles.card.weeksAgo', { count: diffInWeeks });
-    if (diffInMonths < 12) return t('profiles.card.monthsAgo', { count: diffInMonths });
-
-    return t('profiles.card.yearsAgo', { count: Math.floor(diffInDays / 365) });
-  };
+  const formatLastPlayed = (lastPlayed: string | null) => (lastPlayed ? formatRelativeTime(lastPlayed) : t('profiles.card.neverPlayed'));
 
   const isActuallyCopying = selectedSourceProfileId !== null;
 
@@ -311,7 +291,7 @@ export function ModrinthQuickInstallProfilesModal({
                   console.log('⬅️ Switching back to profile list view');
                   switchToProfileListView();
                 }}
-                icon={<Icon icon="solar:arrow-left-linear" className="w-4 h-4" />}
+                icon={<Icon icon="solar:alt-arrow-left-linear" className="w-4 h-4" />}
               >
                 {t('modrinth.back_to_profiles')}
               </KanteButton>

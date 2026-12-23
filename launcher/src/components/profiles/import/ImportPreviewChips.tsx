@@ -2,7 +2,7 @@
 
 import { useTranslation } from "react-i18next";
 
-import { formatBytes } from "../../../utils/format-relative-time";
+import { formatBytes } from "../../../utils/format-file-size";
 import { truncateEntry } from "./ImportSecurityPanel";
 
 export interface ImportPreviewChipsProps {

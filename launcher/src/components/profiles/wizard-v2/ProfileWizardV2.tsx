@@ -335,7 +335,7 @@ export function ProfileWizardV2({
           variant="secondary"
           onClick={() => setCurrentStep(0)}
           size="md"
-          icon={<Icon icon="solar:arrow-left-linear" className="w-5 h-5" />}
+          icon={<Icon icon="solar:alt-arrow-left-linear" className="w-5 h-5" />}
         >
           {t('profiles.wizard.back')}
         </Button>

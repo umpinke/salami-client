@@ -12,8 +12,8 @@ import { useInstallCartStore } from "./cart-store";
 import "./i18n";
 
 /**
- * Schwebender Warenkorb-Knopf (unten rechts im Mod-Browser) + Dialog zum
- * gesammelten Installieren in ein Profil.
+ * Schwebender Knopf „Vorgemerkt“ (unten rechts im Mod-Browser) + Dialog, der alle
+ * vorgemerkten Mods zusammen in ein Profil installiert.
  */
 export function InstallCart({ profiles }: { profiles: Profile[] }) {
   const { t } = useTranslation();
@@ -30,7 +30,7 @@ export function InstallCart({ profiles }: { profiles: Profile[] }) {
           size="lg"
           onClick={() => setOpen(true)}
           className="look-cart-open"
-          icon={<Icon icon="solar:cart-large-2-linear" className="w-6 h-6" />}
+          icon={<Icon icon="solar:bookmark-linear" className="w-6 h-6" />}
         >
           {t("salami.downloader.cart.open", { count: items.length })}
         </KanteButton>
@@ -117,7 +117,7 @@ function InstallCartModal({ profiles, onClose }: { profiles: Profile[]; onClose:
         </label>
 
         {items.length === 0 ? (
-          <EmptyState icon="solar:cart-large-2-linear" message={t("salami.downloader.cart.empty")} compact fullHeight={false} />
+          <EmptyState icon="solar:bookmark-linear" message={t("salami.downloader.cart.empty")} compact fullHeight={false} />
         ) : (
           <ul className="look-pick-list">
             {items.map((item) => (

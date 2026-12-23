@@ -48,36 +48,55 @@
 :root[data-look="anschnitt"] .schnitt-log-levels {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
-  margin-left: -10px;
+  gap: 8px;
 }
 
 :root[data-look="anschnitt"] .schnitt-log-levels > button {
   display: flex;
-  align-items: baseline;
-  gap: 7px;
-  padding: 7px 10px;
-  border-radius: 8px;
-  color: var(--schnitt-matt);
-  font-size: var(--schnitt-t-text);
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 12px 0 9px;
+  border-radius: var(--schnitt-r-feld) !important;
+  box-shadow: inset 0 0 0 1px var(--schnitt-linie-stark);
+  color: var(--schnitt-leise);
+  font-size: 14px;
   font-weight: 650;
-  line-height: 1.2;
 }
 
 :root[data-look="anschnitt"] .schnitt-log-levels > button:hover {
   background: var(--schnitt-karte);
 }
 
-:root[data-look="anschnitt"] .schnitt-log-levels > button:not([aria-pressed="true"]) {
-  text-decoration: line-through;
-}
-
 :root[data-look="anschnitt"] .schnitt-log-levels > button[aria-pressed="true"] {
+  background: var(--schnitt-feld);
+  box-shadow: none;
   color: var(--schnitt-creme);
 }
 
+:root[data-look="anschnitt"] .schnitt-log-levels > button[aria-pressed="true"]:hover {
+  background: var(--schnitt-feld-hell);
+}
+
+/* Kästchen: mit Haken an, leer aus */
+:root[data-look="anschnitt"] .schnitt-log-levels > button > i {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 5px;
+  box-shadow: inset 0 0 0 1.5px var(--schnitt-matt);
+  color: var(--schnitt-auf-akzent);
+  font-size: 12px;
+}
+
+:root[data-look="anschnitt"] .schnitt-log-levels > button[aria-pressed="true"] > i {
+  background: var(--schnitt-akzent);
+  box-shadow: none;
+}
+
 :root[data-look="anschnitt"] .schnitt-log-levels > button > span {
-  color: var(--schnitt-matt);
+  color: var(--schnitt-leise);
   font-size: var(--schnitt-t-klein);
   font-variant-numeric: tabular-nums;
 }

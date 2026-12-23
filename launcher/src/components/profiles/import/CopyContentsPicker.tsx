@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 
 import { CheckboxV2 } from "../../ui/CheckboxV2";
 import { Tooltip } from "../../ui/Tooltip";
-import { formatBytes } from "../../../utils/format-relative-time";
+import { formatBytes } from "../../../utils/format-file-size";
 import type {
   ContentBucket,
   ContentBucketKey,

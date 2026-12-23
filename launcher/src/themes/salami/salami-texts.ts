@@ -15,8 +15,10 @@ type Strings = Record<string, string>;
 const SALAMI_UI_STRINGS: Record<string, Strings> = {
   de: {
     "salami.mode.title": "Salami-Modus",
+    "salami.mode.standard": "Standard",
+    "salami.mode.christmas": "Weihnachten",
     "salami.mode.description":
-      "Der komplette Client im Salami-Look: Farben, Hintergrund, Texte – und im Spiel ClickGUI, HUD und Menüs.",
+      "Der Salami-Modus bringt eigene Texte („Wurstsorten“ statt „Profile“) und stellt auch im Spiel ClickGUI, HUD und Menüs auf Salami um.",
     "salami.mode.enabled": "Frisch angeschnitten!",
     "salami.mode.disabled": "Salami-Modus ausgeschaltet.",
     "salami.mode.game_hint": "Gilt für das Spiel ab dem nächsten Start.",
@@ -34,8 +36,10 @@ const SALAMI_UI_STRINGS: Record<string, Strings> = {
   },
   en: {
     "salami.mode.title": "Salami Mode",
+    "salami.mode.standard": "Standard",
+    "salami.mode.christmas": "Christmas",
     "salami.mode.description":
-      "The whole client in salami style: colors, background, texts – and in-game ClickGUI, HUD and menus.",
+      "Salami Mode brings its own texts (“Varieties” instead of “Profiles”) and also switches the in-game ClickGUI, HUD and menus to salami.",
     "salami.mode.enabled": "Freshly sliced!",
     "salami.mode.disabled": "Salami mode turned off.",
     "salami.mode.game_hint": "Applies to the game from the next launch.",

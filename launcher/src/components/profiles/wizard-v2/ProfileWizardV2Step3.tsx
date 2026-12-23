@@ -13,6 +13,7 @@ import { invoke, convertFileSrc } from "@tauri-apps/api/core";
 import { NoriskModEntryDefinition, NoriskModpacksConfig, NoriskPackDefinition } from "../../../types/noriskPacks";
 import { loadPacks, usePacks } from "../../../hooks/usePacks";
 import { useTranslation } from "react-i18next";
+import { formatDecimal } from "../../../utils/format-file-size";
 import { useGlobalModal } from "../../../hooks/useGlobalModal";
 import { IconPicker, handleIconImgLoad, type ChosenIcon } from "../IconPicker";
 import { getRandomBlockIcon } from "../../../data/block-icons";
@@ -357,7 +358,7 @@ export function ProfileWizardV2Step3({
                         min={1024}
                         max={systemRamMb}
                         step={512}
-                        valueLabel={`${effectiveMemoryMaxMb} MB (${(effectiveMemoryMaxMb / 1024).toFixed(1)} GB)`}
+                        valueLabel={`${effectiveMemoryMaxMb} MB (${formatDecimal(effectiveMemoryMaxMb / 1024)} GB)`}
                         minLabel="1 GB"
                         maxLabel={`${systemRamMb} MB`}
                         variant="flat"
@@ -414,7 +415,7 @@ export function ProfileWizardV2Step3({
                 onClick={onBack}
                 disabled={creating}
                 size="md"
-                icon={<Icon icon="solar:arrow-left-linear" className="w-5 h-5" />}
+                icon={<Icon icon="solar:alt-arrow-left-linear" className="w-5 h-5" />}
                 iconPosition="left"
             >
                 {t('profiles.wizard.back')}

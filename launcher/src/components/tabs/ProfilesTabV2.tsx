@@ -29,10 +29,11 @@ import { parseErrorMessage } from "../../utils/error-utils";
 
 // Die drei Ansichten. Die gespeicherten Namen sind älter als ihr Aussehen: „grid“ sind die ruhigen Zeilen,
 // „list“ die dichten Zeilen, „compact“ die Kacheln – die Beschriftung nennt, was man sieht.
-const LAYOUT_OPTIONS: { mode: "list" | "grid" | "compact"; icon: string; titleKey: string }[] = [
-  { mode: "grid", icon: "solar:list-linear", titleKey: "profiles.layout.switchToList" },
-  { mode: "list", icon: "solar:hamburger-menu-linear", titleKey: "profiles.layout.switchToCompact" },
-  { mode: "compact", icon: "solar:widget-linear", titleKey: "profiles.layout.switchToGrid" },
+// Die Zeichen bilden die Ansicht ab: zwei Zeilen mit Bild, viele schmale Zeilen, vier Kacheln.
+const LAYOUT_OPTIONS: { mode: "list" | "grid" | "compact"; glyph: string; titleKey: string }[] = [
+  { mode: "grid", glyph: "M4 4.5h5v5H4zM13 7h8M4 14.5h5v5H4zM13 17h8", titleKey: "profiles.layout.switchToList" },
+  { mode: "list", glyph: "M3 4.5h18M3 9.5h18M3 14.5h18M3 19.5h18", titleKey: "profiles.layout.switchToCompact" },
+  { mode: "compact", glyph: "M4 4h6.5v6.5H4zM13.5 4H20v6.5h-6.5zM4 13.5h6.5V20H4zM13.5 13.5H20V20h-6.5z", titleKey: "profiles.layout.switchToGrid" },
 ];
 
 /** Zuletzt gewähltes Profil: bleibt im Band, wenn man von der Profilseite zurückkommt. */
@@ -428,7 +429,6 @@ export function ProfilesTabV2() {
           ]}
           sortValue={sortBy}
           onSortChange={setProfilesTabSortBy}
-          dropdownSize="sm"
           filterSlot={
             <MultiVersionFilter
               options={getVersionFilterOptions()}
@@ -457,7 +457,9 @@ export function ProfilesTabV2() {
               aria-label={t(option.titleKey)}
               title={t(option.titleKey)}
             >
-              <Icon icon={option.icon} />
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d={option.glyph} />
+              </svg>
             </button>
           ))}
         </div>

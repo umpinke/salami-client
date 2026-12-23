@@ -7,7 +7,7 @@ import { Icon } from "@iconify/react";
 import { cn } from "../../lib/utils";
 import * as ProcessService from "../../services/process-service";
 import type { ProcessMetadata } from "../../types/processState";
-import { timeAgo } from "../../utils/time-utils";
+import { formatRelativeTime } from "../../utils/format-relative-time";
 import { Button } from "../ui/./buttons/Button";
 import { IconButton } from "../ui/./buttons/IconButton";
 import { Label } from "../ui/./Label";
@@ -138,7 +138,7 @@ export function RunningInstancesIndicator({
   const instanceCount = processes.length;
   const hasInstances = instanceCount > 0;
   const runningLabel = hasInstances
-    ? `${instanceCount} ${t('common.instance', { count: instanceCount })}`
+    ? t('instances.count_running', { count: instanceCount })
     : isLoading ? t('instances.loading') : t('instances.no_instances');
 
   return (
@@ -264,7 +264,7 @@ export function RunningInstancesIndicator({
                               className="font-minecraft"
                               style={{ fontSize: "8px" }}
                             >
-                              {timeAgo(new Date(process.start_time).getTime())}
+                              {formatRelativeTime(process.start_time)}
                             </span>
                             {typeof process.state === "object" &&
                               "Crashed" in process.state && (

@@ -327,7 +327,7 @@ export const ModrinthQuickInstallModalV2: React.FC<ModrinthQuickInstallModalV2Pr
                 disabled={isCreatingProfile}
                
                 size="sm"
-                icon={<Icon icon="solar:arrow-left-linear" className="w-4 h-4" />}
+                icon={<Icon icon="solar:alt-arrow-left-linear" className="w-4 h-4" />}
                 className="mr-auto"
               >
                 {t('modrinth.back_to_profiles')}

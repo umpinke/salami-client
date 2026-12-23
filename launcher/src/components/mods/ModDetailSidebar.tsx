@@ -47,7 +47,7 @@ function LinkItem({ icon, label, url }: LinkItemProps) {
 // Helper to format dates nicely
 function formatDate(dateString: string): string {
   const date = new Date(dateString);
-  return date.toLocaleDateString(undefined, {
+  return date.toLocaleDateString(i18n.language, {
     year: "numeric",
     month: "short",
     day: "numeric",

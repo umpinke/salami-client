@@ -305,7 +305,7 @@ export const ModrinthProjectCardV2 = React.memo<ModrinthProjectCardV2Props>(
             <p className="look-mod-text">{hit.description}</p>
 
             <div className="look-facts">
-              <Fact icon="solar:download-minimalistic-linear" title={hit.downloads.toLocaleString()}>
+              <Fact icon="solar:download-minimalistic-linear" title={hit.downloads.toLocaleString(i18n.language)}>
                 {compactNumber(hit.downloads, i18n.language)}
               </Fact>
               {installStatus?.is_installed && !alreadyInstalled && (
@@ -323,47 +323,51 @@ export const ModrinthProjectCardV2 = React.memo<ModrinthProjectCardV2Props>(
 
           <div className="look-mod-actions">
             <CartToggleButton project={hit} />
-            <KanteButton
-              iconOnly
-              tone="ghost"
-              aria-expanded={isExpanded}
-              disabled={isLoadingVersions}
-              title={isExpanded ? t('modrinth.hide_versions') : t('modrinth.show_versions')}
-              aria-label={isExpanded ? t('modrinth.hide_versions') : t('modrinth.show_versions')}
-              onClick={(e) => {
-                e.stopPropagation();
-                onToggleVersionsClick(hit.project_id);
-              }}
-              icon={
-                <Icon
-                  icon={
-                    isLoadingVersions
-                      ? "solar:refresh-linear"
-                      : isExpanded
-                        ? "solar:alt-arrow-up-linear"
-                        : "solar:alt-arrow-down-linear"
-                  }
-                  className={cn(isLoadingVersions && "animate-spin-fast")}
-                />
-              }
-            />
-            <KanteButton
-              tone={installBusy ? "secondary" : alreadyInstalled ? "done" : "primary"}
-              disabled={installDisabled}
-              onClick={(e) => {
-                e.stopPropagation();
-                handleInstall();
-              }}
-              icon={
-                installBusy ? (
-                  <Icon icon="solar:refresh-linear" className="h-4 w-4 animate-spin-slow" />
-                ) : alreadyInstalled ? (
-                  <Icon icon="solar:check-circle-linear" className="h-4 w-4" />
-                ) : undefined
-              }
-            >
-              {installBusy ? t('modrinth.installing') : alreadyInstalled ? t('modrinth.installed') : t('modrinth.install')}
-            </KanteButton>
+            {/* „Installieren“ und die Versionswahl sind ein geteilter Knopf */}
+            <div className="look-split">
+              <KanteButton
+                tone={installBusy ? "secondary" : alreadyInstalled ? "done" : "primary"}
+                disabled={installDisabled}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleInstall();
+                }}
+                icon={
+                  installBusy ? (
+                    <Icon icon="solar:refresh-linear" className="h-4 w-4 animate-spin-slow" />
+                  ) : alreadyInstalled ? (
+                    <Icon icon="solar:check-circle-linear" className="h-4 w-4" />
+                  ) : undefined
+                }
+              >
+                {installBusy ? t('modrinth.installing') : alreadyInstalled ? t('modrinth.installed') : t('modrinth.install')}
+              </KanteButton>
+              <KanteButton
+                iconOnly
+                tone={installBusy ? "secondary" : alreadyInstalled ? "ghost" : "primary"}
+                className="look-split-arrow"
+                aria-expanded={isExpanded}
+                disabled={isLoadingVersions}
+                title={isExpanded ? t('modrinth.hide_versions') : t('modrinth.show_versions')}
+                aria-label={isExpanded ? t('modrinth.hide_versions') : t('modrinth.show_versions')}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onToggleVersionsClick(hit.project_id);
+                }}
+                icon={
+                  <Icon
+                    icon={
+                      isLoadingVersions
+                        ? "solar:refresh-linear"
+                        : isExpanded
+                          ? "solar:alt-arrow-up-linear"
+                          : "solar:alt-arrow-down-linear"
+                    }
+                    className={cn(isLoadingVersions && "animate-spin-fast")}
+                  />
+                }
+              />
+            </div>
           </div>
         </div>
 

@@ -207,7 +207,6 @@ export function ClipsPage() {
           filterOptions={gameOptions}
           filterValue={game ?? ALL_GAMES}
           onFilterChange={(value) => setGame(value === ALL_GAMES ? null : value)}
-          dropdownSize="sm"
         />
 
         <CaptureStatusLine state={state} hotkey={state.tone === "live" ? hotkey : null} t={t} />

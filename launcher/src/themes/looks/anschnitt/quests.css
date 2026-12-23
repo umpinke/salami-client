@@ -36,6 +36,17 @@
   font-weight: 700;
 }
 
+:root[data-look="anschnitt"] .schnitt-level-part {
+  color: var(--schnitt-text);
+  font-weight: 700;
+}
+
+:root[data-look="anschnitt"] .schnitt-level-total {
+  margin-top: 8px;
+  color: var(--schnitt-matt);
+  font-size: var(--schnitt-t-klein);
+}
+
 :root[data-look="anschnitt"] .schnitt-level-phone {
   margin-top: 20px;
   font-size: var(--schnitt-t-klein);
@@ -78,7 +89,7 @@
 
 :root[data-look="anschnitt"] .schnitt-quest {
   display: grid;
-  grid-template-columns: 52px minmax(0, 1fr) auto 146px;
+  grid-template-columns: 52px minmax(0, 1fr) auto 170px;
   align-items: center;
   gap: 16px;
   padding: 12px 0;
@@ -137,6 +148,20 @@
   color: var(--schnitt-creme);
   font-size: var(--schnitt-t-name);
   font-weight: 750;
+}
+
+/* „+75“ mit der Salamischeibe davor: Salami-Punkte */
+:root[data-look="anschnitt"] .schnitt-points {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
+}
+
+:root[data-look="anschnitt"] .schnitt-point {
+  flex: none;
+  width: 16px;
+  height: 16px;
 }
 
 /* abholbereit: die Hauptaktion dieser Seite */

@@ -19,8 +19,9 @@ import { Button } from "../ui/buttons/Button";
 import { EmptyState } from "../ui/EmptyState";
 import { LoadingSpinner } from "../ui/LoadingSpinner";
 import { cosmeticName } from "../../services/salami-cosmetics-service";
-import { MiniSlice } from "../../themes/looks/anschnitt/MiniSlice";
+import { MiniSlice, PointSlice } from "../../themes/looks/anschnitt/MiniSlice";
 import { useBundleTexts } from "../cosmetics/shop-texts";
+import { formatDuration } from "../../utils/format-relative-time";
 import "./i18n";
 
 const REFRESH_MS = 2 * 60_000;
@@ -184,7 +185,7 @@ function Board({ state, paired }: { state: QuestState; paired: boolean }) {
     quests.map((q) => <QuestCard key={q.id} quest={q} paired={paired} busy={busy === q.id} locked={busy !== null} onClaim={() => void claim(q)} />);
 
   const levelPart = (state.points - state.levelPoints) / span;
-  const achieved = `${achievements.filter((q) => q.claimed).length} / ${achievements.length}`;
+  const achieved = t("salami.quests.progress", { done: achievements.filter((q) => q.claimed).length, goal: achievements.length });
 
   return (
     <div className="schnitt-quests">
@@ -202,8 +203,11 @@ function Board({ state, paired }: { state: QuestState; paired: boolean }) {
         </div>
         <h2>{t("salami.quests.level", { level: state.level })}</h2>
         <p className="schnitt-level-rank">{t(`salami.quests.rank.${state.title}`, { defaultValue: state.title })}</p>
-        <p>{t("salami.quests.points_total", { points: number(state.points) })}</p>
+        <p className="schnitt-level-part">
+          {t("salami.quests.level_points", { points: number(state.points - state.levelPoints), goal: number(span) })}
+        </p>
         <p>{t("salami.quests.to_next", { points: number(state.nextLevelPoints - state.points), level: state.level + 1 })}</p>
+        <p className="schnitt-level-total">{t("salami.quests.points_total", { points: number(state.points) })}</p>
         {!paired && (
           <div className="schnitt-level-phone">
             <p>{t("salami.quests.pair_hint")}</p>
@@ -248,20 +252,30 @@ function Section({ title, note, children }: { title: string; note?: string; chil
   );
 }
 
+/** „+75“ mit der Salamischeibe davor: so sehen Salami-Punkte auch in der App aus. */
+function Points({ value }: { value: number }) {
+  const { t } = useTranslation();
+  const text = t("salami.quests.points", { points: value });
+  return (
+    <span className="schnitt-points" title={text}>
+      <PointSlice />
+      <span aria-hidden="true">+{value}</span>
+      <span className="sr-only">{text}</span>
+    </span>
+  );
+}
+
 /** Eine Quest als Zeile: links die Scheibe, die sich mit dem Fortschritt füllt. */
 function QuestCard({ quest, paired, busy, locked, onClaim }: { quest: Quest; paired: boolean; busy: boolean; locked: boolean; onClaim: () => void }) {
   const { t, i18n } = useTranslation();
   const ready = quest.done && !quest.claimed;
   const blocked = !paired && !quest.done && needsPhone(quest);
 
-  // Minuten als Stunden zeigen, wo das Ziel in Stunden gemeint ist (Woche, Special Quest)
-  const inHours = quest.id === "w-play5h" || quest.kind === "event" || quest.kind === "bundle";
-  const clock = (m: number) => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`;
-  const unit = inHours || quest.id.includes("hours") ? ` ${t("salami.quests.h")}` : quest.id.startsWith("d-play") ? ` ${t("salami.quests.min")}` : "";
-  const shown = Math.min(quest.progress, quest.goal);
-  const progress = inHours
-    ? `${clock(shown)} / ${quest.goal / 60}${unit}`
-    : `${shown.toLocaleString(i18n.language)} / ${quest.goal.toLocaleString(i18n.language)}${unit}`;
+  // Die Spielzeit-Quests zählen in Minuten, die Erfolge „hours…“ in Stunden, alles andere in Stück
+  const inMinutes = quest.id === "w-play5h" || quest.id.startsWith("d-play") || quest.kind === "event" || quest.kind === "bundle";
+  const amount = (n: number) =>
+    inMinutes ? formatDuration(n) : quest.id.includes("hours") ? formatDuration(n * 60) : n.toLocaleString(i18n.language);
+  const progress = t("salami.quests.progress", { done: amount(Math.min(quest.progress, quest.goal)), goal: amount(quest.goal) });
 
   const extras = [
     quest.reward.title && t("salami.quests.reward_title", { title: t(`salami.quests.rank.${quest.reward.title}`, { defaultValue: quest.reward.title }) }),
@@ -284,12 +298,12 @@ function QuestCard({ quest, paired, busy, locked, onClaim }: { quest: Quest; pai
       <span className="schnitt-quest-end">
         {ready ? (
           <button type="button" className="schnitt-pill" disabled={locked} onClick={onClaim}>
-            {busy ? t("salami.quests.claiming") : `${t("salami.quests.claim")} +${quest.reward.points}`}
+            {busy ? t("salami.quests.claiming") : <>{t("salami.quests.claim")} <Points value={quest.reward.points} /></>}
           </button>
         ) : quest.claimed ? (
           t("salami.quests.claimed")
         ) : (
-          <b>+{quest.reward.points}</b>
+          <b><Points value={quest.reward.points} /></b>
         )}
       </span>
     </article>

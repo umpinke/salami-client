@@ -118,6 +118,8 @@ export interface ModrinthSearchV2Props {
   overrideDisplayContext?: "detail" | "standalone"; // New prop
   initialProjectType?: ModrinthProjectType; // Added new prop
   allowedProjectTypes?: ModrinthProjectType[]; // New prop for allowed project types
+  /** Suche, Sortierung und Filter-Knopf stehen im roten Band der Seite (Reiter „Mods“). */
+  searchInHead?: boolean;
   disableVirtualization?: boolean; // New prop to disable Virtuoso and use infinite div scrolling
   traceScope?: string; // Only the instance owning the scope emits perf marks
   /**
@@ -154,6 +156,7 @@ export function ModrinthSearchV2({
   overrideDisplayContext, // Destructure new prop
   initialProjectType, // Added new prop
   allowedProjectTypes, // Destructure new prop
+  searchInHead = false,
   disableVirtualization = false, // Default to false (use Virtuoso by default)
   onProjectClick,
   traceScope,
@@ -3034,6 +3037,7 @@ export function ModrinthSearchV2({
           onRemoveClientRequiredTag={removeClientRequiredTag}
           onRemoveServerRequiredTag={removeServerRequiredTag}
           onClearAllFilters={clearAllFilters}
+          inHead={searchInHead}
         />
 
         {/* Search Results Area (scrollable within the left content area) */}

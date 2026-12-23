@@ -420,7 +420,6 @@ export function LocalContentTabV3<T extends LocalContentItem>({
           filterOptions={filterDropdownOptions}
           filterValue={filter}
           onFilterChange={(v) => setFilter(v as FilterKey)}
-          dropdownSize="sm"
           className="flex-1"
         />
 

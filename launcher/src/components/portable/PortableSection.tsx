@@ -10,7 +10,6 @@ import { SettingsNote } from "../ui/settings/SettingsNote";
 import { SettingsSection } from "../ui/settings/SettingsSection";
 import {
   exportToStick,
-  formatBytes,
   getPortableStatus,
   onExportProgress,
   portableError,
@@ -20,6 +19,7 @@ import {
   type PortableStatus,
 } from "../../services/portable-service";
 import { openLauncherDirectory } from "../../services/tauri-service";
+import { formatBytes } from "../../utils/format-file-size";
 
 const inputClass = "look-input look-set-input";
 
@@ -150,7 +150,7 @@ export function PortableSection({ keywords }: { keywords: string[] }) {
               <span style={{ width: `${percent}%` }} />
             </div>
             <p className="look-set-hint truncate">
-              {formatBytes(progress.copied_bytes)} / {formatBytes(progress.total_bytes)} · {progress.file}
+              {formatBytes(progress.copied_bytes, 1000)} / {formatBytes(progress.total_bytes, 1000)} · {progress.file}
             </p>
           </div>
         )}
@@ -159,7 +159,7 @@ export function PortableSection({ keywords }: { keywords: string[] }) {
 
         {result && (
           <SettingsNote tone="success">
-            <p>{t("portable.export.result", { files: result.files, size: formatBytes(result.bytes) })}</p>
+            <p>{t("portable.export.result", { files: result.files, size: formatBytes(result.bytes, 1000) })}</p>
             <p className="look-set-hint break-all">{t("portable.export.start_with", { exe: result.exe })}</p>
             {!result.with_account && <p className="look-set-hint">{t("portable.export.no_account")}</p>}
           </SettingsNote>

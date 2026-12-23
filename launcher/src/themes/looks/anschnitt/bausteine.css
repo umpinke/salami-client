@@ -207,6 +207,54 @@
   opacity: 0.5;
 }
 
+/* Suchfeld mit Auswahl daneben (`SearchWithFilters`, `FilterMenu`): der Knopf nennt seinen Wert */
+:root[data-look="anschnitt"] .look-search > .look-input:not(button) {
+  min-width: 150px;
+}
+
+:root[data-look="anschnitt"] .look-search input {
+  text-overflow: ellipsis;
+}
+
+:root[data-look="anschnitt"] .look-filter-btn {
+  display: inline-flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: 8px;
+  max-width: 230px;
+  min-width: 0;
+  height: 44px;
+  padding: 0 12px;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+:root[data-look="anschnitt"] .look-filter-btn > span:not(.schnitt-count) {
+  /* sonst schneidet `overflow` den letzten Buchstaben an */
+  padding-right: 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+:root[data-look="anschnitt"] .look-filter-btn > svg {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  color: var(--schnitt-leise);
+}
+
+:root[data-look="anschnitt"] .look-filter-btn > svg[data-arrow] {
+  width: 13px;
+  height: 13px;
+}
+
+@media (max-width: 1140px) {
+  :root[data-look="anschnitt"] .look-filter-btn > svg:not([data-arrow]) {
+    display: none;
+  }
+}
+
 /* ───────────────────────── 4 Umschalter und Reiter ───────────────────────── */
 
 /* wenige gleichrangige Möglichkeiten nebeneinander: gewählt = hellere Fläche */

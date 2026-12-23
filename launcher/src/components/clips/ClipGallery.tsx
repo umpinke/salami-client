@@ -34,6 +34,8 @@ import { ClipThumbnail } from "./ClipThumbnail";
 import { RenameClipModal } from "./RenameClipModal";
 import { VerticalExport } from "./VerticalExport";
 import { parseErrorMessage } from "../../utils/error-utils";
+import { formatBytes } from "../../utils/format-file-size";
+import { formatRelativeTime } from "../../utils/format-relative-time";
 import { LoadingSpinner } from "../ui/LoadingSpinner";
 
 export type ClipSort = "newest" | "oldest" | "largest";
@@ -381,7 +383,7 @@ function ClipCard({
         </span>
         {clip.game && <span className="look-clip-meta">{clip.game}</span>}
         <span className="look-clip-meta">
-          {formatWhen(clip.createdAt, t)} · {formatBytes(clip.sizeBytes)}
+          {formatWhen(clip.createdAt)} · {formatBytes(clip.sizeBytes)}
         </span>
       </div>
     </div>
@@ -472,7 +474,7 @@ function ClipPlayer({
       title={clipTitle(clip, t)}
       titleSubtitle={
         <span className="look-set-hint">
-          {formatWhen(clip.createdAt, t)} · {formatBytes(clip.sizeBytes)}
+          {formatWhen(clip.createdAt)} · {formatBytes(clip.sizeBytes)}
         </span>
       }
       onClose={onClose}
@@ -559,12 +561,6 @@ function StorageBar({
   );
 }
 
-function formatBytes(bytes: number): string {
-  if (bytes >= 1024 ** 3) return `${(bytes / 1024 ** 3).toFixed(1)} GB`;
-  if (bytes >= 1024 ** 2) return `${Math.round(bytes / 1024 ** 2)} MB`;
-  return `${Math.max(1, Math.round(bytes / 1024))} KB`;
-}
-
 /**
  * Salami: automatisch benannte Clips heißen auf der Platte „<Unix-Zeit>_clip“ – angezeigt wird
  * stattdessen kurz „Clip vom Sa. 00:58“ (ältere: „Clip vom 14.11.“), damit der Titel in die Karte
@@ -582,17 +578,9 @@ function clipTitle(clip: { name: string; createdAt: number }, t: Translate): str
   return t("clips.gallery.auto_title", { when });
 }
 
-function formatWhen(unixSeconds: number, t: Translate): string {
-  const seconds = Math.max(0, Math.floor(Date.now() / 1000) - unixSeconds);
-
-  if (seconds < 60) return t("clips.gallery.just_now");
-  if (seconds < 3600) return t("clips.gallery.minutes_ago", { count: Math.floor(seconds / 60) });
-  if (seconds < 86_400) return t("clips.gallery.hours_ago", { count: Math.floor(seconds / 3600) });
-
-  return new Date(unixSeconds * 1000).toLocaleString(undefined, {
-    day: "2-digit",
-    month: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+/** Am selben Tag wie überall im Launcher („vor 3 Std“), ältere Clips mit Datum und Uhrzeit. */
+function formatWhen(unixSeconds: number): string {
+  const date = new Date(unixSeconds * 1000);
+  if (Date.now() - date.getTime() < 86_400_000) return formatRelativeTime(date.toISOString());
+  return date.toLocaleString(i18n.language, { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 }

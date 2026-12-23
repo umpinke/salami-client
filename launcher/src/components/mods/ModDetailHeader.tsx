@@ -402,10 +402,10 @@ export function ModDetailHeader({ project, accentColor, showVersions, onToggleVe
         {project.author && <p className="look-mod-by">{t('content.by_creator', { creator: project.author })}</p>}
         <p className="look-mod-lead">{project.description}</p>
         <div className="look-facts">
-          <Fact icon="solar:download-minimalistic-linear" title={project.downloads.toLocaleString()}>
+          <Fact icon="solar:download-minimalistic-linear" title={project.downloads.toLocaleString(i18n.language)}>
             {compactNumber(project.downloads, i18n.language)}
           </Fact>
-          <Fact icon="solar:heart-linear" title={project.followers.toLocaleString()}>
+          <Fact icon="solar:heart-linear" title={project.followers.toLocaleString(i18n.language)}>
             {compactNumber(project.followers, i18n.language)}
           </Fact>
           <Fact icon={project.source === ModPlatform.Modrinth ? "simple-icons:modrinth" : "simple-icons:curseforge"}>

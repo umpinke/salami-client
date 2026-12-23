@@ -754,7 +754,7 @@ mockIPC((cmd, args) => {
           ].flatMap(([name, d]) => [
             { name, icon: svg(d), project_type: "mod", header: "categories" },
             { name, icon: svg(d), project_type: "modpack", header: "categories" },
-          ]).concat([{ name: "client", icon: svg("M4 5h16v10H4zM8 19h8"), project_type: "mod", header: "environment" }]),
+          ]),
           loaders: ["fabric", "forge", "neoforge", "quilt", "iris", "optifine", "minecraft"].map((name) => ({
             name, icon: svg("M12 3l9 5v8l-9 5-9-5V8z"),
             supported_project_types: name === "iris" || name === "optifine" ? ["shader"] : name === "minecraft" ? ["resourcepack", "datapack"] : ["mod", "modpack"],
@@ -789,6 +789,7 @@ mockIPC((cmd, args) => {
   if (cmd === "ping_minecraft_server")
     return { description: "§cSalami §fServer – frisch angeschnitten", description_json: null, version_name: "1.21.11", version_protocol: 774, players_online: 12, players_max: 100, favicon_base64: null, latency_ms: 42, error: null };
   if (cmd === "check_world_lock_status") return false;
+  if (cmd === "get_profile_disk_size") return 846_000_000;
   if (cmd === "list_profile_screenshots")
     return ["2026-11-17_18.02.11.png", "2026-11-12_21.40.03.png", "2026-11-02_15.11.54.png"].map((filename, i) => ({ filename, path: `/capes/${["salami", "board", "pepperoni"][i]}.png`, modified: new Date(Date.now() - i * 86_400_000).toISOString() }));
   if (cmd === "get_image_preview")

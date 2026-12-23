@@ -8,6 +8,7 @@ import { useThemeStore } from "../../store/useThemeStore";
 import type { ClipDetails, TrackLevel } from "../../services/clip-service";
 import { TrackLevelControl, Waveform, trackName } from "./ClipTimeline";
 import { cn } from "../../lib/utils";
+import { formatDecimal } from "../../utils/format-file-size";
 import { useTrimPreview } from "./useTrimPreview";
 
 const MIN_LENGTH = 0.5;
@@ -187,7 +188,7 @@ export function ClipTrimmer({
         <Readout label={t("clips.trim.from")} value={formatTime(start)} />
         <div className="flex flex-col items-center">
           <span className="look-clip-kept">
-            {kept.toFixed(1)}
+            {formatDecimal(kept)}
             <span className="ml-1 text-lg">s</span>
           </span>
           <span className="look-set-hint">

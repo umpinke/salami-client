@@ -47,11 +47,14 @@ export function AnschnittContentItem({
   const versionButtonRef = useRef<HTMLButtonElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const enabled = !item.is_disabled;
-  // Wie in einer Bibliothek: der Projektname vorn, die Datei steht in der Versions-Spalte
-  const title = item.modrinth_info?.name || item.curseforge_info?.name || displayName;
+  // Wie in einer Bibliothek: der Projektname vorn, die Datei steht in der Versions-Spalte. `displayName` ist der
+  // Projektname, sobald Modrinth oder CurseForge geantwortet hat, bis dahin der Dateiname. `info.name` ist oft nur
+  // der Name der Version („v21.0.0 for 26.3“) und hilft deshalb nur ohne Ziffern weiter.
+  const infoName = item.modrinth_info?.name || item.curseforge_info?.name;
+  const title = displayName === item.filename && infoName && !/\d/.test(infoName) ? infoName : displayName;
   const versionText =
-    (item.modrinth_info as { version_number?: string } | undefined)?.version_number ||
-    (item.curseforge_info as { file_name?: string } | undefined)?.file_name ||
+    item.modrinth_info?.version_number ||
+    item.curseforge_info?.version_number ||
     item.fallback_version ||
     "";
   const isSwitchable = !!(item.modrinth_info?.project_id || item.curseforge_info?.project_id);
@@ -122,9 +125,12 @@ export function AnschnittContentItem({
           <span>{isSwitchingVersion ? t("profiles.v3.tile.switching") : versionText || "—"}</span>
           {isSwitchable && !isSwitchingVersion && <Icon icon="solar:alt-arrow-down-linear" />}
         </button>
-        <span className="schnitt-row-file" title={item.filename}>
-          {item.filename}
-        </span>
+        {/* bei eigenen Dateien ist der Titel schon der Dateiname */}
+        {title !== item.filename && versionText !== item.filename && (
+          <span className="schnitt-row-file" title={item.filename}>
+            {item.filename}
+          </span>
+        )}
         <VersionSelectDropdown
           open={versionDropdownOpen}
           onClose={() => onVersionClick()}

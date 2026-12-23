@@ -34,14 +34,8 @@ function formatDate(dateString: string, language: string): string {
   });
 }
 
-function formatDownloads(downloads: number): string {
-  if (downloads >= 1000000) {
-    return `${(downloads / 1000000).toFixed(1)}M`;
-  }
-  if (downloads >= 1000) {
-    return `${(downloads / 1000).toFixed(1)}K`;
-  }
-  return downloads.toString();
+function formatDownloads(downloads: number, language: string): string {
+  return new Intl.NumberFormat(language, { notation: "compact", maximumFractionDigits: 1 }).format(downloads);
 }
 
 function VersionItem({
@@ -110,7 +104,7 @@ function VersionItem({
             <span className="block">{formatDate(version.date_published, i18n.language)}</span>
             <span className="flex items-center justify-end gap-1">
               <Icon icon="solar:download-minimalistic-linear" className="h-3.5 w-3.5" />
-              {formatDownloads(version.downloads)}
+              {formatDownloads(version.downloads, i18n.language)}
             </span>
           </span>
         </button>

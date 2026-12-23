@@ -18,16 +18,11 @@ import {
   type QuestOverview,
   type SpecialQuest,
 } from "../../services/salami-quest-service";
+import { formatDuration } from "../../utils/format-relative-time";
 import "./i18n";
 
 /** So oft den Fortschritt neu holen, solange die Startseite offen ist. */
 const REFRESH_MS = 5 * 60_000;
-
-/** Minuten als „3:25“ (Stunden:Minuten). */
-function hoursText(minutes: number): string {
-  const m = Math.max(0, Math.floor(minutes));
-  return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`;
-}
 
 function useQuestTexts() {
   const { t, i18n } = useTranslation();
@@ -79,7 +74,7 @@ export function SpecialQuestBadge() {
         <CapeFace src={builtinCapeImage("winter")} width={34} className="flex-shrink-0" />
         <span className="schnitt-foot-quest-text">
           <b>
-            {quest.claimed ? t("salami.quests.claimed") : t("salami.quests.progress", { done: hoursText(quest.progress), goal: quest.goal / 60 })}
+            {quest.claimed ? t("salami.quests.claimed") : t("salami.quests.progress", { done: formatDuration(Math.min(quest.progress, quest.goal)), goal: formatDuration(quest.goal) })}
             {ready && <span className="schnitt-count">{t("salami.quests.ready")}</span>}
           </b>
           <span className="schnitt-bar" role="progressbar" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100}>
@@ -171,7 +166,7 @@ function SpecialQuestModal({
               <MiniSlice seed={quest.id} fill={quest.progress / quest.goal} />
             </span>
             <div>
-              <b>{t("salami.quests.progress", { done: hoursText(quest.progress), goal: quest.goal / 60 })}</b>
+              <b>{t("salami.quests.progress", { done: formatDuration(Math.min(quest.progress, quest.goal)), goal: formatDuration(quest.goal) })}</b>
               <span>{when(quest)}</span>
             </div>
           </div>

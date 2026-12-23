@@ -35,16 +35,14 @@ export const useFontStore = create<FontState>()(
         // Schriftgewichte/Abstände in globals.css hängen an der gewählten Schrift
         document.documentElement.dataset.font = fontId;
 
-        if (fontId === CUSTOM_FONT_ID && customFamily.trim()) {
-          const family = `"${customFamily.trim()}", sans-serif`;
-          root.setProperty("--font-smallcaps", family);
-          root.setProperty("--font-minecraft", family);
-          return;
-        }
-
         const preset = FONT_PRESETS[fontId] ?? FONT_PRESETS[DEFAULT_FONT_ID];
-        root.setProperty("--font-smallcaps", preset.smallcaps);
-        root.setProperty("--font-minecraft", preset.minecraft);
+        const custom = fontId === CUSTOM_FONT_ID && customFamily.trim();
+        const text = custom ? `"${custom}", sans-serif` : preset.smallcaps;
+        root.setProperty("--font-smallcaps", text);
+        root.setProperty("--font-minecraft", custom ? text : preset.minecraft);
+        // Der Look nimmt die gewählte Schrift aus `--schrift`; ohne sie bleibt er bei seiner eigenen (Archivo)
+        if (text === FONT_PRESETS[DEFAULT_FONT_ID].smallcaps) root.removeProperty("--schrift");
+        else root.setProperty("--schrift", text);
       },
     }),
     {

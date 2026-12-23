@@ -10,15 +10,15 @@ export const FONT_PRESETS: Record<string, FontPreset> = {
   salami: {
     id: "salami",
     name: "Salami",
-    smallcaps: '"Fredoka", sans-serif',
-    minecraft: '"Fredoka", sans-serif',
-    preview: '"Fredoka", sans-serif',
+    smallcaps: '"Archivo", sans-serif',
+    minecraft: '"Archivo", sans-serif',
+    preview: '"Archivo", sans-serif',
   },
   minecraft: {
     id: "minecraft",
     name: "Minecraft",
     // Fließtext nicht in der Kapitälchen-Schrift – die zeigt alles in Großbuchstaben
-    smallcaps: '"MinecraftTen", "Fredoka", sans-serif',
+    smallcaps: '"MinecraftTen", "Archivo", sans-serif',
     minecraft: '"MinecraftTen", sans-serif',
     preview: '"MinecraftTen", sans-serif',
   },
