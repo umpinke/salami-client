@@ -1,5 +1,5 @@
 """Gruppenbild: mehrere Figuren mit Cosmetics nebeneinander.
-blender -b --factory-startup --python gruppenbild.py -- <ausgabe.png> <id+id> <id+id:drehung> …"""
+blender -b --factory-startup --python gruppenbild.py -- <ausgabe.png> [--abstand=24] <id+id> <id+id:drehung> …"""
 import json
 import math
 import os
@@ -13,11 +13,11 @@ sys.argv, args = [*sys.argv[: sys.argv.index("--")], "--", "nichts"], sys.argv[s
 source = open(os.path.join(HERE, "werkstatt.py"), encoding="utf-8").read().rsplit("\nmain()", 1)[0]
 exec(compile(source, os.path.join(HERE, "werkstatt.py"), "exec"))
 
-out, groups = args[0], args[1:]
+out, groups = args[0], [a for a in args[1:] if not a.startswith("--")]
 h.setup_scene()
 figure = list(bpy.data.collections[h.REFERENCE].objects)
 scene = bpy.context.scene
-step = 24
+step = next((float(a.partition("=")[2]) for a in args if a.startswith("--abstand=")), 24)
 for i, group in enumerate(groups):
     ids, _, turn = group.partition(":")
     place = Matrix.Translation(((i - (len(groups) - 1) / 2) * step, 0, 0)) @ Matrix.Rotation(math.radians(float(turn or 0)), 4, "Z")
