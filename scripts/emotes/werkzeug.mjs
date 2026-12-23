@@ -7,6 +7,7 @@
  *
  *   figur({ dauer: 2.2 | takt: 1.2 (Schleife) | lang: 15 (Schleife, nicht wiederholt),
  *     rumpf: [[t, x, y, z, rx, ry, rz, kurve]],  Drehung um die Hüfte. y = null: am Boden, Zahl: Hüfte so hoch über dem Stand
+ *     hoehe: [[t, y, kurve]],                    nur die Höhe, wenn sie eine andere Kurve braucht als die Drehung (Salto)
  *     kopf | ra | la: [[t, x, y, z, kurve]],     rechter und linker Arm
  *     fr | fl: [[t, dx, dz, kurve]],             Fußpunkt rechts/links, verschoben gegenüber dem Stand (in der Welt)
  *     rb | lb: [[t, x, y, z, kurve]],            statt fr/fl: Bein als Drehung wie im Format
@@ -125,7 +126,7 @@ function rechne(plan) {
   const rumpfAm = (t) => (rumpfOhneHoehe ? lies(rumpfOhneHoehe, 6, t, takt) : [0, 0, 0, 0, 0, 0]);
   /** Hüfthöhe: zwischen zwei Boden-Schlüsseln steht die Figur, sonst fliegt sie zwischen den Höhen. */
   const hoehe = (t, stand) => {
-    const liste = plan.rumpf;
+    const liste = plan.hoehe ? plan.hoehe.map((k) => [k[0], 0, k[1], 0, 0, 0, 0, k[2]]) : plan.rumpf;
     if (!liste) return stand;
     const hoehen = liste.map((k) => [k[0], k[2] ?? stand, k[7]]);
     const am = takt ? ((t % takt) + takt) % takt : t;
