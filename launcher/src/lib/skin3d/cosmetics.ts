@@ -781,10 +781,10 @@ export interface CosmeticsView {
    * `body`: die ganze Figur. `head`: Kopf und Schultern, für Hüte. `top`: Kopf mit Platz darüber, für
    * das, was auf ihm steht. `wide`: mit Platz neben der Figur. `tall`: mit Platz über dem Kopf, für
    * Requisiten, die hoch über die Figur ragen (das Schild bei „Frohe Weihnachten“). `hip`: die Hüfte,
-   * für Gürtel. `back`: der Oberkörper mit Platz für Flügel. `set`: ganze Figur mit etwas Luft für hohe Hüte,
+   * für Gürtel. `chest`: Hals und Brust, für Schal und Kette. `back`: der Oberkörper mit Platz für Flügel. `set`: ganze Figur mit etwas Luft für hohe Hüte,
    * `winged`: dasselbe mit Platz für Flügel an den Seiten; `wings`: Flügel von hinten, im Hochformat weiter weg.
    */
-  focus: "body" | "head" | "top" | "wide" | "tall" | "hip" | "back" | "set" | "winged" | "wings";
+  focus: "body" | "head" | "top" | "wide" | "tall" | "hip" | "chest" | "back" | "set" | "winged" | "wings";
   /** Näher heran als üblich (Cape am Rücken). */
   close?: boolean;
   /** Drehung um die Hochachse (Radiant): positiv holt die rechte Seite der Figur nach vorn, negativ die linke. */
@@ -821,6 +821,8 @@ export function viewOf(shown: {
 }): CosmeticsView {
   // Cape und Elytra sieht man von hinten: die Figur dreht den Rücken schräg zur Kamera
   if (shown.back) return { focus: shown.back === "elytra" ? "wide" : "body", rotation: Math.PI - 0.5, close: shown.back === "cape" };
+  // auf einem Hut braucht das Mini Me mehr Platz nach oben
+  if (shown.miniMe === "head" && shown.pieces?.some((piece) => piece.type === "hat")) return { focus: "tall", rotation: 0.45 };
   if (shown.miniMe) return { focus: "wide", rotation: shown.miniMe === "hand" || shown.miniMe === "follow" ? -0.4 : 0.45 };
   if (shown.emote) {
     // eine Verwandlung ist länger als die Figur breit: etwas mehr von der Seite
@@ -859,10 +861,11 @@ function pieceView(piece: Piece): CosmeticsView {
 
 /**
  * Blick auf einen Gürtel: von der Seite, an der das meiste hängt (Schwert links, Schwanz hinten). Was den
- * Körper nur umschließt (Obi), zählt dafür nicht.
+ * Körper nur umschließt (Obi), zählt dafür nicht. Was am Hals sitzt, sieht man von vorn.
  */
 function beltView(belt: CatalogBelt): CosmeticsView {
-  const weight = { left: 0, right: 0, back: 0 };
+  if (belt.slot === "neck") return { focus: "chest", rotation: -0.35 };
+  const weight = { left: 0, right: 0, back: 0, front: 0 };
   let reach = 0;
   const visit = (parts: HatPart[], parent: Matrix4) => {
     for (const part of parts) {
@@ -878,6 +881,7 @@ function beltView(belt: CatalogBelt): CosmeticsView {
         if (center.x > 4) weight.left += volume;
         else if (center.x < -4) weight.right += volume;
         else if (center.z > 2) weight.back += volume;
+        else if (center.z < -2) weight.front += volume;
         for (const cornerX of [x, x + w]) {
           for (const cornerY of [y, y + h]) {
             for (const cornerZ of [z, z + d]) {
@@ -893,8 +897,8 @@ function beltView(belt: CatalogBelt): CosmeticsView {
   visit(belt.parts, new Matrix4().makeScale(belt.scale, belt.scale, belt.scale));
   // was sehr weit absteht (langer Schwanz), braucht die ganze Figur im Bild
   const focus = reach > 15 ? "body" : "hip";
-  if (weight.back > Math.max(weight.left, weight.right)) return { focus, rotation: Math.PI - 0.7 };
-  if (weight.left > 0 || weight.right > 0) return { focus, rotation: weight.right > weight.left ? 0.9 : -0.9 };
+  if (weight.back > Math.max(weight.left, weight.right, weight.front)) return { focus, rotation: Math.PI - 0.7 };
+  if (Math.max(weight.left, weight.right) > weight.front) return { focus, rotation: weight.right > weight.left ? 0.9 : -0.9 };
   return { focus, rotation: -0.35 };
 }
 
@@ -911,10 +915,25 @@ function reachesHigh(emote: CatalogEmote): boolean {
   return emote.props.some((prop) => (prop.on === "body" || prop.on === "head") && lowest(prop.parts, prop.at[1]) * prop.scale < -14);
 }
 
+/** Höhe der Figur (die Kamera schaut auf ihre Mitte – für den Kopf rückt sie nach unten) und Vergrößerung. */
+const FRAMES: Record<CosmeticsView["focus"], { y: number; zoom: number; /** Höchstens so viel mal das Seitenverhältnis: im Hochformat weiter weg. */ byWidth?: number }> = {
+  body: { y: 0, zoom: 0.8, byWidth: 1.2 },
+  head: { y: -13.5, zoom: 1.35, byWidth: 1.6 },
+  top: { y: -16, zoom: 1.1 },
+  chest: { y: -7, zoom: 1.25, byWidth: 1.7 },
+  hip: { y: 4, zoom: 1.1 },
+  back: { y: -3, zoom: 0.72 },
+  wide: { y: 0, zoom: 0.72 },
+  tall: { y: -7, zoom: 0.6 },
+  set: { y: -3, zoom: 0.68 },
+  winged: { y: -3, zoom: 0.7, byWidth: 0.78 },
+  wings: { y: -3, zoom: 0.72, byWidth: 0.68 },
+};
+
 /** Stellt Abstand, Höhe und Drehung der Figur ein. */
 export function frameFigure(viewer: SkinViewer, view: CosmeticsView): void {
-  // die Kamera schaut auf die Mitte der Figur – für den Kopf rückt die Figur nach unten
-  viewer.playerWrapper.position.y = view.focus === "head" ? -13.5 : view.focus === "top" ? -16 : view.focus === "tall" ? -7 : view.focus === "hip" ? 4 : view.focus === "back" || view.focus === "wings" ? -3 : view.focus === "set" || view.focus === "winged" ? -3 : 0;
+  const { y, zoom, byWidth } = FRAMES[view.focus];
+  viewer.playerWrapper.position.y = y;
   viewer.playerWrapper.rotation.set(TILT, view.rotation, 0);
-  viewer.zoom = view.close ? 0.95 : view.focus === "head" ? 1.35 : view.focus === "top" || view.focus === "hip" ? 1.1 : view.focus === "wide" || view.focus === "back" ? 0.72 : view.focus === "tall" ? 0.6 : view.focus === "set" ? 0.68 : view.focus === "winged" ? 0.47 : view.focus === "wings" ? 0.72 * Math.min(1, (viewer.width / viewer.height) * 0.95) : 0.8;
+  viewer.zoom = view.close ? 0.95 : byWidth ? Math.min(zoom, (viewer.width / viewer.height) * byWidth) : zoom;
 }

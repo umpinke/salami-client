@@ -23,10 +23,14 @@ export function ShopGrid({ children }: { children: React.ReactNode }) {
 interface ShopCardProps {
   label: string;
   note?: string;
+  /** Platz, an dem man es trägt, klein im Bild. */
+  slot?: string;
   /** Bild hochkant (Capes) statt quadratisch. */
   tall?: boolean;
   /** Trägt der Spieler gerade. */
   worn?: boolean;
+  /** Gehört dem Spieler, ohne dass er es trägt (Etappen eines Bundles). */
+  owned?: boolean;
   /** Ausgewählt, steht rechts an der Figur. */
   active?: boolean;
   locked?: boolean;
@@ -37,13 +41,14 @@ interface ShopCardProps {
   extra?: React.ReactNode;
 }
 
-/** Eine Karte im Shop: Bild, Name, in der Ecke ein Haken (getragen) oder ein Schloss. */
-export function ShopCard({ label, note, tall, worn, active, locked, onPick, children, extra }: ShopCardProps) {
+/** Eine Karte im Shop: Bild, Name, in der Ecke ein Haken (getragen, gehört dir) oder ein Schloss. */
+export function ShopCard({ label, note, slot, tall, worn, owned, active, locked, onPick, children, extra }: ShopCardProps) {
   return (
     <div className="schnitt-ware group" data-active={active || undefined} data-worn={worn || undefined} data-tall={tall || undefined}>
       <button type="button" onClick={onPick} aria-pressed={active || worn} title={label}>
         <span className={cn("schnitt-ware-piece", locked && "is-locked")}>{children}</span>
-        {worn ? (
+        {slot && <span className="schnitt-ware-slot">{slot}</span>}
+        {worn || owned ? (
           <Icon icon="solar:check-circle-bold" className="schnitt-ware-mark is-worn" />
         ) : (
           locked && <Icon icon="solar:lock-keyhole-bold" className="schnitt-ware-mark" />

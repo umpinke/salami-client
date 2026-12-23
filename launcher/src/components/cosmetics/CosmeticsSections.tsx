@@ -10,7 +10,7 @@ import "../salami-capes/i18n";
 import "../quests/i18n";
 import { LoadingSpinner } from "../ui/LoadingSpinner";
 import { ShopCard, ShopGrid, ShopRoom, type ShopAction } from "../salami-capes/shop-style";
-import { OutfitList, useCatalog, useOutfit, useSlotName } from "./outfit";
+import { OutfitList, RemoveAll, useCatalog, useOutfit, useSlotName } from "./outfit";
 import { useLocks } from "./shop-texts";
 
 /** Vorschaubilder werden doppelt so groß gerendert, wie sie auf der Karte stehen. */
@@ -26,6 +26,7 @@ interface CardProps {
   label: string;
   /** Kleine Zeile unter dem Namen. */
   note?: string;
+  slot?: string;
   active: boolean;
   icon: string;
   snapshot: CosmeticSnapshotRequest | null;
@@ -128,7 +129,7 @@ const WEAR: Record<PieceType, { list: keyof Wardrobe; icon: string }> = {
 export function WearSection({ type, onBundle }: SectionProps & { type: PieceType }) {
   const { t, i18n } = useTranslation();
   const { list, icon } = WEAR[type];
-  const { wardrobe, offline, outfit, busy, wear, takeOff, takeOffAll } = useOutfit();
+  const { wardrobe, offline, outfit, busy, wear, takeOff } = useOutfit();
   const all = useMemo<WearItem[] | undefined>(() => {
     if (type !== "hat") return wardrobe?.[list];
     // Buddys stehen für ältere Spielversionen auch noch als Schulter-Hut im Hut-Katalog
@@ -164,7 +165,7 @@ export function WearSection({ type, onBundle }: SectionProps & { type: PieceType
   };
 
   const actions = (): ShopAction[] => {
-    if (!shown || !piece) return outfit.length > 0 ? [{ label: t("salami.outfit.remove_all"), disabled: busy, onClick: () => void takeOffAll() }] : [];
+    if (!shown || !piece) return [];
     if (locked(shown)) return lockedActions(shown);
     const done = (ok: boolean) => ok && setPicked(null);
     const on = wornAs(shown);
@@ -175,11 +176,11 @@ export function WearSection({ type, onBundle }: SectionProps & { type: PieceType
     return on.type === "buddy" && on.place !== place ? [{ ...wearIt, label: t("salami.outfit.move_here") }, off] : [off];
   };
 
-  const cardNote = (item: WearItem) => {
-    if (type === "wings") return note(item);
-    if (type !== "buddy") return `${slotName(pieceOf(item))} · ${note(item)}`;
+  /** Klein im Bild der Karte: der Platz, bei Buddys nur, wo ein getragener gerade ist. */
+  const cardSlot = (item: WearItem) => {
+    if ("slot" in item && type !== "buddy") return t(`salami.outfit.slot.${item.slot}`);
     const on = wornAs(item);
-    return on ? slotName(on) : note(item);
+    return on?.type === "buddy" ? slotName(on) : undefined;
   };
 
   return (
@@ -188,6 +189,7 @@ export function WearSection({ type, onBundle }: SectionProps & { type: PieceType
       tools={filter}
       viewer={{ pieces, focus: piece }}
       title={shown ? name(shown) : t("salami.outfit.title")}
+      badge={shown ? undefined : <RemoveAll />}
       details={
         piece && shown ? (
           <>
@@ -224,7 +226,8 @@ export function WearSection({ type, onBundle }: SectionProps & { type: PieceType
         <Card
           key={item.id}
           label={name(item)}
-          note={cardNote(item)}
+          note={note(item)}
+          slot={cardSlot(item)}
           active={shown === item}
           icon={icon}
           snapshot={skin && { ...skin, pieces: [pieceOf(item, "shoulder")] }}

@@ -65,7 +65,7 @@ export function useOutfit(): OutfitState {
  * neu gelesen, wenn der Launcher wieder nach vorn kommt, und vor jeder Änderung.
  */
 export function OutfitProvider({ children }: { children: ReactNode }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const hats = useCatalog(getHatCatalog);
   const belts = useCatalog(getBeltCatalog);
   const wings = useCatalog(getWingsCatalog);
@@ -89,13 +89,13 @@ export function OutfitProvider({ children }: { children: ReactNode }) {
   // was noch nicht verdient ist, zieht einem auch das Spiel nicht an
   const outfit = useMemo(() => (wardrobe && worn ? outfitOf(worn, wardrobe).filter((piece) => !locked(piece.item)) : []), [wardrobe, worn, locked]);
 
-  const change = async (message: string, next: (now: Worn) => Partial<Worn>): Promise<boolean> => {
+  // ohne Meldung: Haken, Liste und Figur zeigen es, und sie läge genau über dem Knopf fürs nächste Teil
+  const change = async (next: (now: Worn) => Partial<Worn>): Promise<boolean> => {
     if (working.current) return false;
     working.current = true;
     setBusy(true);
     try {
       setWornState(await setWorn(next(await getWorn())));
-      toast.success(message);
       return true;
     } catch (error) {
       toast.error(t("salami.detail.error", { error: errorText(error) }));
@@ -106,8 +106,8 @@ export function OutfitProvider({ children }: { children: ReactNode }) {
     }
   };
   /** Ändert nur die Art von `piece`, der Rest bleibt, wie er ist. */
-  const changePiece = (key: string, piece: Piece, next: (before: Piece[]) => Piece[]) =>
-    change(t(key, { name: cosmeticName(piece.item, i18n.language) }), (now) => {
+  const changePiece = (piece: Piece, next: (before: Piece[]) => Piece[]) =>
+    change((now) => {
       const before = wardrobe ? outfitOf(now, wardrobe) : [];
       return wornChange(piece.type, now, before, next(before));
     });
@@ -117,9 +117,9 @@ export function OutfitProvider({ children }: { children: ReactNode }) {
     offline: { hats: hats?.live === false, belts: belts?.live === false, wings: wings?.live === false, buddies: buddies?.live === false },
     outfit,
     busy,
-    wear: (piece) => changePiece("salami.detail.done", piece, (before) => putOn(before, piece)),
-    takeOff: (piece) => changePiece("salami.detail.removed", piece, (before) => before.filter((other) => !samePiece(other, piece))),
-    takeOffAll: () => change(t("salami.outfit.all_removed"), () => ({ hats: [], belts: [], wings: "", buddies: [] })),
+    wear: (piece) => changePiece(piece, (before) => putOn(before, piece)),
+    takeOff: (piece) => changePiece(piece, (before) => before.filter((other) => !samePiece(other, piece))),
+    takeOffAll: () => change(() => ({ hats: [], belts: [], wings: "", buddies: [] })),
   };
   return <OutfitContext.Provider value={state}>{children}</OutfitContext.Provider>;
 }
@@ -128,11 +128,26 @@ export function OutfitProvider({ children }: { children: ReactNode }) {
 export function useSlotName() {
   const { t } = useTranslation();
   return (piece: Piece): string => {
-    if (piece.type === "buddy") return t(`salami.cosmetics.buddies.place.${piece.place}`);
     if (piece.type === "wings") return t("salami.cosmetics.tab.wings");
-    const slots: string[] = piece.type === "hat" ? (piece.item.anchor === "shoulder" ? ["shoulder"] : [piece.item.slot, ...piece.item.covers]) : [piece.item.slot];
+    const slots: string[] =
+      piece.type === "buddy" ? [piece.place]
+      : piece.type === "belt" ? [piece.item.slot]
+      : piece.item.anchor === "shoulder" ? ["shoulder"]
+      : [piece.item.slot, ...piece.item.covers];
     return slots.map((slot) => t(`salami.outfit.slot.${slot}`)).join(" + ");
   };
+}
+
+/** „Alles ablegen“ neben der Überschrift – nicht dort, wo eben noch „Ausrüsten“ war, sonst räumt ein Doppelklick alles ab. */
+export function RemoveAll() {
+  const { t } = useTranslation();
+  const { outfit, takeOffAll, busy } = useOutfit();
+  if (outfit.length === 0) return null;
+  return (
+    <button type="button" className="schnitt-outfit-clear" disabled={busy} onClick={() => void takeOffAll()}>
+      {t("salami.outfit.remove_all")}
+    </button>
+  );
 }
 
 /** Alles, was der Spieler trägt, mit einem Kreuz zum Ablegen. */

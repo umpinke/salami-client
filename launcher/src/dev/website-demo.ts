@@ -141,6 +141,8 @@ const launcherConfig = {
   salami_theme: true,
 };
 
+/** Was der Spieler im Shop trägt (gilt bis zum Neuladen). */
+const wornStore: Record<string, unknown> = { hats: [], belts: [], wings: "", buddies: [] };
 const capeStore = {
   selected: "builtin:salami" as string | null,
   builtin: ["salami", "aurora", "magma", "galaxy", "neon", "prism", "sakura", "storm", "dragon", "pepperoni", "board"],
@@ -360,6 +362,13 @@ mockIPC(
         return dir ? [0, 1, 2, 3, 4, 5].map((i) => `${dir}/panorama_${i}.png`) : null;
       }
       // Capes
+      case "salami_worn":
+        return structuredClone(wornStore);
+      case "salami_worn_set":
+        for (const key of ["hats", "belts", "wings", "buddies"]) {
+          if (a[key] !== null) wornStore[key] = a[key];
+        }
+        return structuredClone(wornStore);
       case "salami_capes_overview":
         return structuredClone(capeStore);
       case "salami_capes_select":

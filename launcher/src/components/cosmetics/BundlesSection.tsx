@@ -154,7 +154,7 @@ export function BundlesSection({ selected, onSelect }: BundlesSectionProps) {
   const shown = bundle.items.find((item) => item.quest === picked) ?? null;
   const model = shown && models.pieceOf(shown);
   const piece: Piece | null = model?.type === "buddy" ? { ...model, place: placeFor(outfit, model.item.id) } : model;
-  const wears = (item: Piece) => outfit.some((other) => samePiece(other, item));
+  const wears = (item: Piece | null) => item !== null && outfit.some((other) => samePiece(other, item));
   const viewer = shown
     ? { pieces: piece ? putOn(outfit, piece) : outfit, focus: piece, emote: models.emoteOf(shown) }
     : { pieces: wholeSet(bundle, models) };
@@ -175,10 +175,7 @@ export function BundlesSection({ selected, onSelect }: BundlesSectionProps) {
   };
 
   const stateText = (item: BundleItem) => {
-    if (owns(item)) {
-      const own = models.pieceOf(item);
-      return t(own && wears(own) ? "salami.outfit.worn" : "salami.bundles.owned");
-    }
+    if (owns(item)) return t(wears(models.pieceOf(item)) ? "salami.outfit.worn" : "salami.bundles.owned");
     if (phase === "claim") return t("salami.bundles.missed");
     if (minutes > 0) return t("salami.bundles.step_progress", { done: hoursText(minutes), goal: hoursText(item.minutes) });
     return t("salami.bundles.step", { hours: hoursText(item.minutes) });
@@ -244,7 +241,8 @@ export function BundlesSection({ selected, onSelect }: BundlesSectionProps) {
             key={item.quest}
             label={name(item)}
             active={picked === item.quest}
-            worn={owns(item)}
+            worn={owns(item) && wears(models.pieceOf(item))}
+            owned={owns(item)}
             onPick={() => setPicked(item.quest)}
             extra={
               claimable(item) ? (
