@@ -1,13 +1,13 @@
 """Zwei Ketten übereinander: oben kräftige silberne Glieder, darunter eine feine Kette mit gefasstem Kristall."""
 import math
 
-SILVER, FINE, GEM, CORE = "#c3c9d4", "#aeb5c2", "#4aa8f0", "#d8f1ff"
+SILVER, EDGE, FINE, GEM, CORE = "#c3c9d4", "#7d8594", "#aeb5c2", "#4aa8f0", "#d8f1ff"
 THICK = [(3.25, 0.05), (2.35, -1.75), (0.0, -2.95)]  # x, z des Verlaufs, nach außen → Mitte
 THIN = [(3.75, 0.05), (2.75, -3.3), (0.0, -5.0)]
 
 
 def build(h):
-    c = h.hat("crystal_chain", {"en_us": "Crystal chain", "de_de": "Kristallkette"}, anchor="belt")
+    c = h.hat("crystal_chain", {"en_us": "Crystal chain", "de_de": "Kristallkette"}, anchor="belt", slot="neck")
 
     def box(name, color, low, high, parent=None):
         h.box(c, color, low, high, parent=parent, name=name)
@@ -20,14 +20,14 @@ def build(h):
                 yield h.pivot(c, (s * p[0], front, p[1]), (0, math.degrees(math.atan2(-dx, -dz)), 0), name="strang"), math.hypot(dx, dz)
 
     for joint, length in strands(THICK, -2.62):
-        n = round(length / 0.52)
+        n = round(length / 0.6)
         step = length / n
         for i in range(n):
             z = -(i + 0.5) * step
             if i % 2:
-                box("glied_kante", SILVER, (-0.13, -0.3, z - 0.44), (0.13, 0.24, z + 0.44), joint)
+                box("glied_kante", EDGE, (-0.12, -0.24, z - 0.5), (0.12, 0.2, z + 0.5), joint)
             else:
-                box("glied", SILVER, (-0.42, -0.15, z - 0.46), (0.42, 0.13, z + 0.46), joint)
+                box("glied", SILVER, (-0.4, -0.15, z - 0.45), (0.4, 0.13, z + 0.45), joint)
     for joint, length in strands(THIN, -2.42):
         box("fein", FINE, (-0.11, -0.1, -length - 0.05), (0.11, 0.1, 0), joint)
     # hinten im Nacken

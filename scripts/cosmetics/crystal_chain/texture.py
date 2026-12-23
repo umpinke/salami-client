@@ -1,4 +1,4 @@
-"""Poliertes Silber mit harten Glanzkanten, Kristall mit Schliff von Tiefblau nach Eisweiß."""
+"""Poliertes Silber, Kristall mit klaren Schliffflächen: Licht an der Kante, nach unten tiefblau."""
 S = {"w": "#ffffff", "h": "#e4e8ef", "m": "#b9c0cc", "d": "#8b93a2", "k": "#565d6b"}
 K = {"a": "#1f5fc4", "b": "#2f82e0", "c": "#4aa8f0", "d": "#86cdf9", "e": "#c4eaff", "f": "#ffffff"}
 
@@ -8,21 +8,20 @@ def pic(rows, pal=S):
 
 
 TEXTURES = {
-    "glied": pic(["dhwhd", "hm.md", "hm.mk", "hm.mk", "hm.md", "dmddk"]),
-    "kante": pic(["m", "w", "h", "m", "d"]),
-    "fein": pic(["w", "m", "d", "m"] * 6),
-    "nacken": pic(["dhhdkmdhhdkmdhhdkmdhhdkm", "mm.mdhmm.mdhmm.mdhmm.mdh", "kddkkmkddkkmkddkkmkddkkm"]),
+    "glied": pic(["hwwh", "h..h", "h..h", "hmmh"]),
+    "kante": pic(["h", "m", "d"]),
+    "fein": pic(["h", "d"] * 8),
+    "nacken": pic(["hhhd" * 6, "h.md" * 6, "mmmd" * 6]),
     "nacken_fein": pic(["wmdm" * 7]),
     "fassung": pic(["wh", "md"]),
-    "hell": pic(["cdef", "cdfe", "bdec", "cecc", "becd", "bccd", "bbcd"], K),
-    "dunkel": pic(["bccb", "bcba", "abba", "bbab", "babb", "aabb", "abbc"], K),
-    "unten_hell": pic(["cde", "def"], K),
-    "unten_dunkel": pic(["bbc", "bcd"], K),
+    "hell": pic(["feed", "eedd", "eddc", "ddcc", "dccc", "ccbb"], K),
+    "dunkel": pic(["dccb", "ccbb", "cbbb", "bbba", "bbaa", "baaa"], K),
+    "unten_hell": pic(["dcb"], K),
+    "unten_dunkel": pic(["cba"], K),
 }
 SIDES = ("front", "back", "left", "right")
 USE = {
     "glied": {"front": "glied", "back": "glied", "left": "kante", "right": "kante"},
-    "glied_kante": {f: "kante" for f in SIDES},
     "fein": {f: "fein" for f in SIDES},
     "nacken": {"back": "nacken", "front": "nacken"},
     "nacken_fein": {"back": "nacken_fein"},

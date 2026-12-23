@@ -8,10 +8,11 @@ MITTE = (0.25, 0.0, -7.55)
 HALB = 4.9  # halbe Länge des geraden Bretts
 OBEN, UNTEN = (3.0, 0.3), (-4.0, -9.0)  # Gurt: x, z an Schulter und Hüfte
 W = 0.72
+SUN, SONNE = "#fff0b8", 0.65
 
 
 def build(h):
-    c = h.hat("skateboard", {"en_us": "Skateboard", "de_de": "Skateboard"}, anchor="belt")
+    c = h.hat("skateboard", {"en_us": "Skateboard", "de_de": "Skateboard"}, anchor="belt", slot="back")
 
     def box(name, color, low, high, parent=None):
         h.box(c, color, low, high, parent=parent, name=name)
@@ -22,14 +23,19 @@ def build(h):
     box("holz", WOOD, (-1.95, 3.07, -HALB), (1.95, 3.32, HALB), board)
     box("bild", DECK, (-1.95, 3.31, -HALB), (1.95, 3.45, HALB), board)
     for s, tag in ((1, "oben"), (-1, "unten")):
-        # Nase und Heck biegen sich zum Rücken
+        # Nase und Heck biegen sich zum Rücken: ein halbes Achteck, die Schrägen sind eigene Würfel
         end = h.pivot(c, (0, 3.2, s * (HALB - 0.06)), (s * 17, 0, 0), board, name="ende_" + tag)
-        at = 0.0
-        for i, (half, length) in enumerate(((1.93, 0.75), (1.68, 0.5), (1.25, 0.4), (0.7, 0.25))):
-            a, b = sorted((s * at, s * (at + length + 0.02)))
-            box("holz_ende", WOOD, (-half, -0.2, a), (half, 0.12, b), end)
-            box(f"bild_{tag}{i}", DECK, (-half, 0.11, a), (half, 0.25, b), end)
-            at += length
+        r = 1.94
+        w = r * math.tan(math.radians(22.5))
+        for half, length in ((r, w), (w, r)):
+            e = 0.01 if half == w else 0
+            a, b = sorted((0, s * length))
+            box("holz_ende", WOOD, (-half, -0.2 + e, a), (half, 0.12, b), end)
+            box("bild_" + tag, DECK, (-half, 0.11, a), (half, 0.25 - e, b), end)
+        for x in (-1, 1):
+            corner = h.pivot(c, (0, 0, 0), (0, x * s * 45, 0), end, name="ecke")
+            a, b = sorted((s * w, s * r))
+            box("bild_" + tag, DECK, (-w, -0.18, a), (w, 0.23, b), corner)
         # Achse
         z = s * 3.55
         box("platte", METAL, (-0.75, 3.44, z - 0.95), (0.75, 3.68, z + 0.95), board)
@@ -59,5 +65,14 @@ def build(h):
     box("polster", STRAP, (-W - 0.16, -2.76, -2.2), (W + 0.16, -2.3, 1.1), vorn)
     box("gurt_quer", STRAP, (2.2, -2.55, 0.04), (3.7, 2.55, 0.28))
     box("gurt_huefte", STRAP, (-4.36, -2.64, -9.25), (-2.9, 2.64, -7.8))
-    for z in (-1.55, 1.55):
-        box("schlaufe", STRAP, (-2.08, 2.5, z - 0.42), (2.08, 3.56, z + 0.42), board)
+    # Schlaufen unter den Achsen, damit das Bild frei bleibt
+    for z in (-3.55, 3.55):
+        box("schlaufe", STRAP, (-2.06, 2.5, z - 0.45), (2.06, 3.52, z + 0.45), board)
+    # Sonne: Achteck über dem Horizont
+    sun = h.pivot(c, (0, 0, SONNE), (0, 45, 0), board, name="sonne")
+    r = 1.3
+    w = r * math.tan(math.radians(22.5))
+    for parent, e in ((board, 0), (sun, 0.006)):
+        z = SONNE if parent is board else 0
+        box("sonne", SUN, (-r, 3.3, z - w), (r, 3.49 - e, z + w), parent)
+        box("sonne", SUN, (-w, 3.3, z - r), (w, 3.487 - e, z + r), parent)

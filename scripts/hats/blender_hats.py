@@ -114,8 +114,12 @@ def collection(name):
     return made
 
 
-def hat(hat_id, names, anchor="head", scale=1.0, glow=False, bob=0.0, sway=0.0, buddy=False):
-    """Legt die Sammlung eines Hutes an (eine alte mit demselben Namen wird ersetzt). ``buddy``: ist ein Buddy."""
+def hat(hat_id, names, anchor="head", scale=1.0, glow=False, bob=0.0, sway=0.0, buddy=False, slot=None, covers=(), reward=None):
+    """
+    Legt die Sammlung eines Hutes an (eine alte mit demselben Namen wird ersetzt). ``buddy``: ist ein Buddy.
+    ``slot`` ist der Platz (Hüte: head, face, top; Gürtel: neck, back, hip, tail), ``covers`` die Plätze, die er mit ausfüllt,
+    ``reward`` die Belohnung, ohne die ihn niemand tragen darf (Bundles).
+    """
     if not ID.fullmatch(hat_id) or hat_id == "none":
         raise ValueError(f"id {hat_id!r} ungültig (a-z, 0-9, _, höchstens 24 Zeichen, nicht „none“)")
     made = collection(PREFIX + hat_id)
@@ -126,6 +130,12 @@ def hat(hat_id, names, anchor="head", scale=1.0, glow=False, bob=0.0, sway=0.0, 
     made["bob"] = float(bob)
     made["sway"] = float(sway)
     made["buddy"] = bool(buddy)
+    if slot:
+        made["slot"] = slot
+    if covers:
+        made["covers"] = json.dumps(list(covers))
+    if reward:
+        made["reward"] = reward
     return made
 
 
@@ -399,8 +409,14 @@ def export_hat(coll):
     if anchor not in ("head", "shoulder", "belt", "wings"):
         raise ValueError(f"{coll.name}: anchor muss head, shoulder, belt oder wings sein")
     entry = {"id": hat_id, "names": names}
+    if coll.get("reward"):
+        entry["reward"] = coll["reward"]
     if anchor == "shoulder":
         entry["anchor"] = "shoulder"
+    if coll.get("slot"):
+        entry["slot"] = coll["slot"]
+    if coll.get("covers"):
+        entry["covers"] = json.loads(coll["covers"])
     if abs(coll.get("scale", 1.0) - 1.0) > 1e-6:
         entry["scale"] = _number(coll["scale"])
     if coll.get("glow"):
@@ -499,7 +515,7 @@ def format_hat(entry, indent=4):
     """Eintrag als Text, so eingerückt und umbrochen wie die übrigen in hats.json."""
     pad = " " * indent
     lines = [pad + "{"]
-    for key in ("id", "names", "reward", "anchor", "scale", "glow", "bob", "sway"):
+    for key in ("id", "names", "reward", "anchor", "slot", "covers", "scale", "glow", "bob", "sway"):
         if key in entry:
             lines.append(f"{pad}  {json.dumps(key)}: {_inline(entry[key])},")
     if entry.get("textures"):
@@ -544,10 +560,9 @@ def _write_catalog(path, key, entries, only, limit):
     for entry in entries:
         span = _entry_span(text, entry["id"])
         if span:
-            # die Belohnung steht nur im Katalog, nicht im Modell: beim Ersetzen behalten
-            reward = json.loads(text[span[0] : span[1]]).get("reward")
-            if reward and "reward" not in entry:
-                entry = {**entry, "reward": reward}
+            # Belohnung und Platz stehen oft nur im Katalog, nicht im Modell: beim Ersetzen behalten
+            old = json.loads(text[span[0] : span[1]])
+            entry = {**{key: old[key] for key in ("reward", "slot", "covers") if key in old}, **entry}
         block = format_hat(entry)
         if span:
             text = text[: span[0]] + block + text[span[1] :]

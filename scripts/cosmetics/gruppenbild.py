@@ -48,6 +48,7 @@ width = step * len(groups)
 camera.location = (0, -width * 2.55, 14)
 camera.rotation_euler = (Vector((0, 0, -6)) - camera.location).to_track_quat("-Z", "Y").to_euler()
 scene.render.engine = "CYCLES"
+use_gpu(scene)
 scene.cycles.samples, scene.cycles.use_denoising, scene.cycles.max_bounces = 24, False, 3
 scene.render.threads_mode, scene.render.threads = "FIXED", 2
 scene.render.resolution_x, scene.render.resolution_y = 1500, int(1500 * 46 / width)

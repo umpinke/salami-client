@@ -6,7 +6,7 @@ STRAP, METAL, ACCENT = "#22242b", "#a9b0bd", "#ff6a2b"
 
 
 def build(h):
-    c = h.hat("tech_mask", {"en_us": "Techwear mask", "de_de": "Techwear-Maske"}, anchor="head")
+    c = h.hat("tech_mask", {"en_us": "Techwear mask", "de_de": "Techwear-Maske"}, anchor="head", slot="face")
 
     def box(name, color, low, high, parent=None):
         h.box(c, color, low, high, parent=parent, name=name)
@@ -37,13 +37,14 @@ def build(h):
     box("riemen_hinten", STRAP, (-4.5, 4.4, 0.67), (4.5, 4.63, 1.13))
     box("klett", DARK, (-1.0, 4.36, 0.55), (1.0, 4.84, 2.42))
 
-    # Filterkapseln: Achteck aus zwei mal zwei Balken, vorn eine Scheibe mit Lüftungsschlitzen
+    # Filterkapseln: Achteck aus zwei mal zwei Balken, vorn ein orangefarbener Ring und drei Lamellen
     for s in (-1, 1):
         p = h.pivot(c, (s * 2.75, -4.95, 1.25), (8, 0, s * 38), name="filter")
         q = h.pivot(c, (0, 0, 0), (0, 45, 0), p, name="filter_schraeg")
-        for name, color, r, y0, y1 in (("filter", DARK, 1.3, -0.75, 0.3), ("filter_ring", PANEL, 1.12, -1.05, -0.6)):
+        for name, color, r, y0, y1 in (("filter", DARK, 1.32, -0.75, 0.3), ("filter_ring", ACCENT, 1.08, -0.98, -0.6), ("filter_innen", DARK, 0.86, -1.02, -0.6)):
             w = r * math.tan(math.radians(22.5))
             for parent, e in ((p, 0), (q, 0.03)):
                 box(name, color, (-r, y0 + e, -w), (r, y1 - e, w), parent)
                 box(name, color, (-w, y0 + e + 0.012, -r), (w, y1 - e, r), parent)
-        box("filter_scheibe", DARK, (-1.1, -1.12, -1.1), (1.1, -1.03, 1.1), p)
+        for z, half in ((0.42, 0.5), (0, 0.68), (-0.42, 0.5)):
+            box("lamelle", METAL, (-half, -1.1, z - 0.09), (half, -0.98, z + 0.09), p)
