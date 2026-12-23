@@ -4,8 +4,11 @@ plugins {
 }
 
 // Läuft einmal pro Minecraft-Version (versions/<version>/), Werte aus stonecutter.properties.toml.
-val minecraft = sc.current.version
-version = "${salamiVersion()}+$minecraft"
+// Eine Jar läuft oft auch auf der kleinen Folgeversion (mod.mc_releases). Dort testen, ohne dafür eine eigene Version
+// anzulegen: ./gradlew :26.4:runClientGameTest -PsalamiMinecraft=26.4.1 -PsalamiFabricApi=0.170.1+26.4.1 -PpackMods
+val minecraft = providers.gradleProperty("salamiMinecraft").orNull?.takeIf { it.startsWith("${sc.current.version}.") } ?: sc.current.version
+val fabricApiVersion = providers.gradleProperty("salamiFabricApi").orNull?.takeIf { minecraft != sc.current.version } ?: sc.properties.get<String>("deps.fabric_api")
+version = "${salamiVersion()}+${sc.current.version}"
 
 /**
  * Version von salami-core = Version des Launchers, mit dem die Jar ausgeliefert wird:
@@ -41,7 +44,7 @@ dependencies {
 	loomx.applyMojangMappings()
 	// mod… geht auch ab 26.1; loom-back-compat macht daraus implementation
 	modImplementation("net.fabricmc:fabric-loader:${sc.properties.get<String>("deps.fabric_loader")}")
-	modImplementation("net.fabricmc.fabric-api:fabric-api:${sc.properties.get<String>("deps.fabric_api")}")
+	modImplementation("net.fabricmc.fabric-api:fabric-api:$fabricApiVersion")
 	// Mod Menu nur zum Kompilieren: der Eintrag „modmenu“ in fabric.mod.json wird nur geladen, wenn
 	// Mod Menu installiert ist. Dieselbe Version wie im Salami-Pack (packs/salami-packs.json).
 	// Kurz nach einem Minecraft-Release gibt es oft noch kein Mod Menu: dann reicht zum Kompilieren
@@ -250,7 +253,7 @@ tasks.jar {
 }
 
 // Name, unter dem der Launcher die Jar dieser Version erwartet (packs/salami-packs.json).
-val launcherJarName = "salami-core-$minecraft.jar"
+val launcherJarName = "salami-core-${sc.current.version}.jar"
 
 // Kopiert die gebaute Jar in den Datenordner des Salami-Launchers, wo das Pack "salami" sie als
 // file:dev/salami-core-<version>.jar erwartet. Ohne Versionspfad für alle Versionen:
