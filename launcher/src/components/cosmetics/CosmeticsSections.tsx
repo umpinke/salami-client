@@ -1,96 +1,26 @@
-import { useEffect, useMemo, useState, type ComponentProps, type ReactNode } from "react";
+import { useMemo, useState, type ComponentProps, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Icon } from "@iconify/react";
 import { useActiveSkinTexture } from "../../hooks/useActiveSkinTexture";
 import { useCosmeticSnapshot, type CosmeticSnapshotRequest } from "../../lib/skin3d/cosmetic-snapshot";
 import { BUDDY_PLACES, MINI_ME_PLACES, type BuddyPlace, type MiniMePlace } from "../../lib/skin3d/cosmetics";
-import {
-  cosmeticName,
-  getBeltCatalog,
-  getBuddyCatalog,
-  getEmoteCatalog,
-  getHatCatalog,
-  getWingsCatalog,
-  type CatalogBelt,
-  type CatalogBuddy,
-  type CatalogEmote,
-  type CatalogHat,
-  type CatalogWings,
-  type CosmeticsCatalog,
-} from "../../services/salami-cosmetics-service";
+import { cosmeticName, getEmoteCatalog, type CatalogEmote, type CatalogHat } from "../../services/salami-cosmetics-service";
+import { placeFor, putOn, replacedBy, samePiece, type Piece, type PieceType, type Wardrobe } from "../../services/salami-outfit";
 import "../salami-capes/i18n";
 import "../quests/i18n";
 import { LoadingSpinner } from "../ui/LoadingSpinner";
 import { ShopCard, ShopGrid, ShopRoom, type ShopAction } from "../salami-capes/shop-style";
-import { toast } from "react-hot-toast";
-import { DeliLabel } from "../../themes/salami/SalamiStage";
-import { errorText } from "../../utils/error-text";
-import { NOTHING_WORN, getWorn, setWorn, type Worn } from "../../services/salami-worn-service";
+import { OutfitList, useCatalog, useOutfit, useSlotName } from "./outfit";
 import { useLocks } from "./shop-texts";
 
 /** Vorschaubilder werden doppelt so groß gerendert, wie sie auf der Karte stehen. */
 const THUMB_PIXELS = 192;
-
-/** Katalog laden; `null`, solange er unterwegs ist. Ohne Server kommt die Liste aus dem Launcher. */
-export function useCatalog<T>(load: () => Promise<CosmeticsCatalog<T>>): CosmeticsCatalog<T> | null {
-  const [catalog, setCatalog] = useState<CosmeticsCatalog<T> | null>(null);
-  useEffect(() => {
-    let cancelled = false;
-    load()
-      // kann nur scheitern, wenn auch die Liste aus dem Launcher unlesbar ist
-      .catch((error: unknown): CosmeticsCatalog<T> => {
-        console.warn("[cosmetics] Katalog nicht lesbar:", error);
-        return { items: [], live: false };
-      })
-      .then((loaded) => {
-        if (!cancelled) setCatalog(loaded);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [load]);
-  return catalog;
-}
 
 /** Der angeklickte Eintrag, am Anfang der erste. */
 function usePicked<T>(items: T[] | undefined) {
   const [picked, setPicked] = useState<T | null>(null);
   return [picked && items?.includes(picked) ? picked : (items?.[0] ?? null), setPicked] as const;
 }
-
-/**
- * Was der Spieler gerade trägt, und Ausrüsten. Das Spiel kann es auch ändern (Cosmetics-Menü),
- * deshalb wird neu gelesen, wenn der Launcher wieder nach vorn kommt.
- */
-export function useWorn() {
-  const { t } = useTranslation();
-  const [worn, setWornState] = useState<Worn>(NOTHING_WORN);
-  const [busy, setBusy] = useState(false);
-  useEffect(() => {
-    const load = () => void getWorn().then(setWornState);
-    load();
-    window.addEventListener("focus", load);
-    return () => window.removeEventListener("focus", load);
-  }, []);
-  const equip = async (change: Partial<Worn>, message: string) => {
-    setBusy(true);
-    try {
-      setWornState(await setWorn(change));
-      toast.success(message);
-    } catch (error) {
-      toast.error(t("salami.detail.error", { error: errorText(error) }));
-    } finally {
-      setBusy(false);
-    }
-  };
-  return { worn, equip, busy };
-}
-
-export const equippedBadge = (label: string) => (
-  <DeliLabel size="sm" tone="red">
-    {label}
-  </DeliLabel>
-);
 
 interface CardProps {
   label: string;
@@ -181,110 +111,112 @@ export function useSnapshotSkin(): Pick<CosmeticSnapshotRequest, "textureUrl" | 
   return { textureUrl: skin.textureUrl, variant: skin.variant, size: THUMB_PIXELS };
 }
 
+type WearItem = Piece["item"];
+
+const WEAR: Record<PieceType, { list: keyof Wardrobe; icon: string }> = {
+  hat: { list: "hats", icon: "solar:crown-bold" },
+  belt: { list: "belts", icon: "solar:t-shirt-bold" },
+  wings: { list: "wings", icon: "mdi:feather" },
+  buddy: { list: "buddies", icon: "solar:cat-bold" },
+};
+
 /**
- * Shop → Hüte: alle Hüte aus dem Hut-Katalog, an der eigenen Figur. Buddys stehen für ältere
- * Spielversionen auch noch als Schulter-Hut im Hut-Katalog – hier gehören sie in den Bereich Buddys.
+ * Shop → Hüte, Körper, Flügel, Buddys: alles aus einem Katalog, an der eigenen Figur. Ein Klick auf eine Karte zeigt
+ * das Teil zusätzlich zu dem, was man trägt; ein Klick auf ein getragenes legt es ab. Ist nichts gewählt, steht
+ * rechts, was man gerade trägt.
  */
-export function HatsSection({ onBundle }: SectionProps) {
+export function WearSection({ type, onBundle }: SectionProps & { type: PieceType }) {
   const { t, i18n } = useTranslation();
-  const catalog = useCatalog<CatalogHat>(getHatCatalog);
-  const buddies = useCatalog<CatalogBuddy>(getBuddyCatalog);
-  const all = useMemo(() => {
-    if (!catalog || !buddies) return undefined;
-    const isBuddy = new Set(buddies.items.map((buddy) => buddy.id));
-    return catalog.items.filter((hat) => !isBuddy.has(hat.id));
-  }, [catalog, buddies]);
-  const { items: hats, filter, locked, note, hint, lockedActions } = useOwned(all, onBundle);
-  const [picked, pick] = usePicked(hats);
-  const { worn, equip, busy } = useWorn();
+  const { list, icon } = WEAR[type];
+  const { wardrobe, offline, outfit, busy, wear, takeOff, takeOffAll } = useOutfit();
+  const all = useMemo<WearItem[] | undefined>(() => {
+    if (type !== "hat") return wardrobe?.[list];
+    // Buddys stehen für ältere Spielversionen auch noch als Schulter-Hut im Hut-Katalog
+    const buddies = new Set(wardrobe?.buddies.map((buddy) => buddy.id));
+    return wardrobe?.hats.filter((hat) => !buddies.has(hat.id));
+  }, [type, list, wardrobe]);
+  const { items, filter, locked, note, hint, lockedActions } = useOwned(all, onBundle);
+  const [picked, setPicked] = useState<WearItem | null>(null);
+  const [place, setPlace] = useState<BuddyPlace>("shoulder");
   const skin = useSnapshotSkin();
-  const name = (hat: CatalogHat) => cosmeticName(hat, i18n.language);
-  const wears = (hat: CatalogHat) => worn.hat === hat.id && !locked(hat);
-  const actions = (hat: CatalogHat): ShopAction[] =>
-    locked(hat)
-      ? lockedActions(hat)
-      : wears(hat)
-        ? [{ label: t("salami.detail.unequip"), disabled: busy, onClick: () => void equip({ hat: "" }, t("salami.detail.removed", { name: name(hat) })) }]
-        : [{ label: t("salami.detail.equip"), primary: true, disabled: busy, onClick: () => void equip({ hat: hat.id }, t("salami.detail.done", { name: name(hat) })) }];
+  const slotName = useSlotName();
+
+  const name = (item: WearItem) => cosmeticName(item, i18n.language);
+  const pieceOf = (item: WearItem, at = place) => ({ type, item, ...(type === "buddy" && { place: at }) }) as Piece;
+  const wornAs = (item: WearItem) => outfit.find((piece) => samePiece(piece, pieceOf(item)));
+
+  const shown = picked && items?.includes(picked) ? picked : null;
+  const piece = useMemo(() => shown && pieceOf(shown), [shown, type, place]);
+  const pieces = useMemo(() => (piece ? putOn(outfit, piece) : outfit), [outfit, piece]);
+  const replaced = piece ? replacedBy(outfit, piece) : [];
+
+  const pick = (item: WearItem) => {
+    if (type === "buddy") setPlace(placeFor(outfit, item.id));
+    setPicked(item);
+  };
+  const clickCard = (item: WearItem) => {
+    const on = wornAs(item);
+    if (on) {
+      setPicked(null);
+      void takeOff(on);
+    } else if (shown === item) setPicked(null);
+    else pick(item);
+  };
+
+  const actions = (): ShopAction[] => {
+    if (!shown || !piece) return outfit.length > 0 ? [{ label: t("salami.outfit.remove_all"), disabled: busy, onClick: () => void takeOffAll() }] : [];
+    if (locked(shown)) return lockedActions(shown);
+    const done = (ok: boolean) => ok && setPicked(null);
+    const on = wornAs(shown);
+    const off: ShopAction = { label: t("salami.detail.unequip"), disabled: busy, onClick: () => void takeOff(piece).then(done) };
+    const wearIt: ShopAction = { label: t("salami.detail.equip"), primary: true, disabled: busy, onClick: () => void wear(piece).then(done) };
+    if (!on) return [wearIt];
+    // getragen, aber ein anderer Platz gewählt: beides anbieten
+    return on.type === "buddy" && on.place !== place ? [{ ...wearIt, label: t("salami.outfit.move_here") }, off] : [off];
+  };
+
+  const cardNote = (item: WearItem) => {
+    if (type === "wings") return note(item);
+    if (type !== "buddy") return `${slotName(pieceOf(item))} · ${note(item)}`;
+    const on = wornAs(item);
+    return on ? slotName(on) : note(item);
+  };
+
   return (
     <Layout
-      heading={t("salami.cosmetics.tab.hats")}
+      heading={t(`salami.cosmetics.tab.${list}`)}
       tools={filter}
-      viewer={{ hat: picked }}
-      title={picked ? name(picked) : ""}
+      viewer={{ pieces, focus: piece }}
+      title={shown ? name(shown) : t("salami.outfit.title")}
       details={
-        picked && (
+        piece && shown ? (
           <>
-            {locked(picked) && line(hint(picked))}
-            {picked.anchor === "shoulder" && line(t("salami.cosmetics.hats.on_shoulder"))}
-            {picked.glow && line(t("salami.cosmetics.hats.glows"))}
+            {locked(shown) && line(hint(shown))}
+            {type === "buddy" ? !locked(shown) && line(t(`salami.cosmetics.buddies.place.${place}_hint`)) : type === "wings" ? line(t("salami.cosmetics.wings.with_others")) : line(t("salami.outfit.slot", { slot: slotName(piece) }))}
+            {replaced.length > 0 && !locked(shown) && line(t("salami.outfit.replaces", { names: replaced.map((other) => name(other.item)).join(", ") }))}
+            {type === "hat" && (shown as CatalogHat).anchor === "shoulder" && line(t("salami.cosmetics.hats.on_shoulder"))}
+            {shown.glow && line(t("salami.cosmetics.hats.glows"))}
           </>
+        ) : (
+          <OutfitList
+            hint={type === "wings" ? undefined : t(`salami.outfit.hint.${list}`)}
+            onShow={(worn) => (worn.type === type && items?.includes(worn.item) ? () => pick(worn.item) : undefined)}
+          />
         )
       }
-      actions={picked ? actions(picked) : []}
-      offline={catalog?.live === false}
-      loading={!hats}
-      icon="solar:crown-bold"
-    >
-      {hats?.map((hat) => (
-        <Card
-          key={hat.id}
-          label={name(hat)}
-          note={note(hat)}
-          active={picked === hat}
-          icon="solar:crown-bold"
-          snapshot={skin && { ...skin, hat }}
-          worn={wears(hat)}
-          locked={locked(hat)}
-          onPick={() => pick(hat)}
-        />
-      ))}
-    </Layout>
-  );
-}
-
-interface BodySectionProps extends SectionProps {
-  /** Platz, an dem es getragen wird. */
-  slot: "belt" | "wings";
-  load: () => Promise<CosmeticsCatalog<CatalogBelt | CatalogWings>>;
-  heading: string;
-  /** Wozu man es tragen kann. */
-  withOthers: string;
-  icon: string;
-}
-
-/** Bereich für Cosmetics, die fest am Oberkörper sitzen: Gürtel und Flügel, an der eigenen Figur. */
-function BodySection({ slot, load, heading, withOthers, icon, onBundle }: BodySectionProps) {
-  const { t, i18n } = useTranslation();
-  const catalog = useCatalog(load);
-  const { items, filter, locked, note, hint, lockedActions } = useOwned(catalog?.items, onBundle);
-  const [picked, pick] = usePicked(items);
-  const { worn, equip, busy } = useWorn();
-  const skin = useSnapshotSkin();
-  const name = (item: CatalogWings) => cosmeticName(item, i18n.language);
-  const wears = (item: CatalogWings) => worn[slot] === item.id && !locked(item);
-  const actions = (item: CatalogWings): ShopAction[] =>
-    locked(item)
-      ? lockedActions(item)
-      : wears(item)
-        ? [{ label: t("salami.detail.unequip"), disabled: busy, onClick: () => void equip({ [slot]: "" }, t("salami.detail.removed", { name: name(item) })) }]
-        : [{ label: t("salami.detail.equip"), primary: true, disabled: busy, onClick: () => void equip({ [slot]: item.id }, t("salami.detail.done", { name: name(item) })) }];
-  return (
-    <Layout
-      heading={heading}
-      tools={filter}
-      viewer={{ [slot]: picked }}
-      title={picked ? name(picked) : ""}
-      details={
-        picked && (
-          <>
-            {line(locked(picked) ? hint(picked) : withOthers)}
-            {picked.glow && line(t("salami.cosmetics.hats.glows"))}
-          </>
-        )
+      switcher={
+        type === "buddy" && shown ? (
+          <div className="schnitt-switch schnitt-switch--wrap" role="group" aria-label={t("salami.cosmetics.buddies.places")}>
+            {BUDDY_PLACES.map((item) => (
+              <button key={item} type="button" aria-pressed={item === place} onClick={() => setPlace(item)}>
+                {t(`salami.cosmetics.buddies.place.${item}`)}
+              </button>
+            ))}
+          </div>
+        ) : undefined
       }
-      actions={picked ? actions(picked) : []}
-      offline={catalog?.live === false}
+      actions={actions()}
+      offline={offline[list]}
       loading={!items}
       icon={icon}
     >
@@ -292,110 +224,13 @@ function BodySection({ slot, load, heading, withOthers, icon, onBundle }: BodySe
         <Card
           key={item.id}
           label={name(item)}
-          note={note(item)}
-          active={picked === item}
+          note={cardNote(item)}
+          active={shown === item}
           icon={icon}
-          snapshot={skin && { ...skin, [slot]: item }}
-          worn={wears(item)}
+          snapshot={skin && { ...skin, pieces: [pieceOf(item, "shoulder")] }}
+          worn={Boolean(wornAs(item))}
           locked={locked(item)}
-          onPick={() => pick(item)}
-        />
-      ))}
-    </Layout>
-  );
-}
-
-/** Shop → Körper: alles aus dem Gürtel-Katalog (Schwert, Schal, Tasche, Rucksack …). */
-export function BeltsSection({ onBundle }: SectionProps) {
-  const { t } = useTranslation();
-  return (
-    <BodySection
-      slot="belt"
-      load={getBeltCatalog}
-      heading={t("salami.cosmetics.tab.belts")}
-      withOthers={t("salami.cosmetics.belts.with_others")}
-      icon="solar:t-shirt-bold"
-      onBundle={onBundle}
-    />
-  );
-}
-
-/** Shop → Flügel: alle Flügel aus ihrem Katalog, die Figur zeigt den Rücken. */
-export function WingsSection({ onBundle }: SectionProps) {
-  const { t } = useTranslation();
-  return (
-    <BodySection
-      slot="wings"
-      load={getWingsCatalog}
-      heading={t("salami.cosmetics.tab.wings")}
-      withOthers={t("salami.cosmetics.wings.with_others")}
-      icon="mdi:feather"
-      onBundle={onBundle}
-    />
-  );
-}
-
-/** Shop → Buddys: alle Buddys aus dem Buddy-Katalog; unter dem Namen wählt man den Platz. */
-export function BuddiesSection({ onBundle }: SectionProps) {
-  const { t, i18n } = useTranslation();
-  const catalog = useCatalog<CatalogBuddy>(getBuddyCatalog);
-  const { items: buddies, filter, locked, note, hint, lockedActions } = useOwned(catalog?.items, onBundle);
-  const [picked, pick] = usePicked(buddies);
-  const [place, setPlace] = useState<BuddyPlace>("shoulder");
-  const { worn, equip, busy } = useWorn();
-  // die Vorschau beginnt an dem Platz, an dem der Buddy im Spiel ist
-  useEffect(() => {
-    if (worn.buddy) setPlace(worn.place);
-  }, [worn.buddy, worn.place]);
-  const skin = useSnapshotSkin();
-  const name = (buddy: CatalogBuddy) => cosmeticName(buddy, i18n.language);
-  const wears = (buddy: CatalogBuddy) => worn.buddy === buddy.id && !locked(buddy);
-  const actions = (buddy: CatalogBuddy): ShopAction[] => {
-    if (locked(buddy)) return lockedActions(buddy);
-    const off = { label: t("salami.detail.unequip"), disabled: busy, onClick: () => void equip({ buddy: "" }, t("salami.detail.removed", { name: name(buddy) })) };
-    const on = { label: t("salami.detail.equip"), primary: true, disabled: busy, onClick: () => void equip({ buddy: buddy.id, place }, t("salami.detail.done", { name: name(buddy) })) };
-    // getragen, aber ein anderer Platz gewählt: beides anbieten
-    return wears(buddy) ? (worn.place === place ? [off] : [on, off]) : [on];
-  };
-  return (
-    <Layout
-      heading={t("salami.cosmetics.tab.buddies")}
-      tools={filter}
-      viewer={{ buddy: picked, buddyPlace: place }}
-      title={picked ? name(picked) : ""}
-      details={
-        picked && (
-          <>
-            {line(locked(picked) ? hint(picked) : t(`salami.cosmetics.buddies.place.${place}_hint`))}
-            {picked.glow && line(t("salami.cosmetics.hats.glows"))}
-          </>
-        )
-      }
-      switcher={
-        <div className="schnitt-switch schnitt-switch--wrap" role="group" aria-label={t("salami.cosmetics.buddies.places")}>
-          {BUDDY_PLACES.map((item) => (
-            <button key={item} type="button" aria-pressed={item === place} onClick={() => setPlace(item)}>
-              {t(`salami.cosmetics.buddies.place.${item}`)}
-            </button>
-          ))}
-        </div>
-      }
-      actions={picked ? actions(picked) : []}
-      offline={catalog?.live === false}
-      loading={!buddies}
-      icon="solar:cat-bold"
-    >
-      {buddies?.map((buddy) => (
-        <Card
-          key={buddy.id}
-          label={name(buddy)}
-          note={note(buddy)}
-          active={picked === buddy}
-          icon="solar:cat-bold"
-          snapshot={skin && { ...skin, buddy, buddyPlace: "shoulder" }}
-          worn={wears(buddy)}
-          locked={locked(buddy)}
-          onPick={() => pick(buddy)}
+          onPick={() => clickCard(item)}
         />
       ))}
     </Layout>
@@ -409,6 +244,7 @@ export function EmotesSection({ onBundle }: SectionProps) {
   // Emotes aus Special Quests und Bundles: Vorschau ja, im Spiel erst nach dem Abholen
   const { items: emotes, filter, locked, note, hint, lockedActions } = useOwned(catalog?.items, onBundle);
   const [picked, pick] = usePicked(emotes);
+  const { outfit } = useOutfit();
   const skin = useSnapshotSkin();
   const name = (emote: CatalogEmote) => cosmeticName(emote, i18n.language);
   const length = (emote: CatalogEmote) =>
@@ -421,7 +257,7 @@ export function EmotesSection({ onBundle }: SectionProps) {
     <Layout
       heading={t("salami.cosmetics.tab.emotes")}
       tools={filter}
-      viewer={{ emote: picked }}
+      viewer={{ pieces: outfit, emote: picked }}
       title={picked ? name(picked) : ""}
       details={
         picked && (
@@ -461,11 +297,12 @@ export function EmotesSection({ onBundle }: SectionProps) {
 export function MiniMeSection() {
   const { t } = useTranslation();
   const [place, setPlace] = useState<MiniMePlace>(MINI_ME_PLACES[0]);
+  const { outfit } = useOutfit();
   const skin = useSnapshotSkin();
   return (
     <Layout
       heading={t("salami.cosmetics.tab.minime")}
-      viewer={{ miniMe: place }}
+      viewer={{ pieces: outfit, miniMe: place }}
       title={t(`salami.cosmetics.minime.place.${place}`)}
       details={
         <>

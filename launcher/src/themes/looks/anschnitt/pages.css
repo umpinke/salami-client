@@ -1244,6 +1244,63 @@ html:root[data-look="anschnitt"] .look-settings-tab[data-active]::before {
   margin-top: 12px;
 }
 
+/* rechts, wenn keine Karte gewählt ist: alles, was der Spieler trägt */
+:root[data-look="anschnitt"] .schnitt-outfit {
+  max-height: 184px;
+  margin: 10px -8px 0 0;
+  padding-right: 8px;
+  overflow-y: auto;
+}
+
+:root[data-look="anschnitt"] .schnitt-outfit li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 32px;
+  border-top: 1px solid color-mix(in oklab, var(--schnitt-leise) 18%, transparent);
+}
+
+:root[data-look="anschnitt"] .schnitt-outfit li:first-child {
+  border-top: 0;
+}
+
+:root[data-look="anschnitt"] .schnitt-outfit-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--schnitt-aktion);
+  font-weight: 600;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:root[data-look="anschnitt"] button.schnitt-outfit-name:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+:root[data-look="anschnitt"] .schnitt-outfit-slot {
+  flex: none;
+  font-size: 13px;
+}
+
+:root[data-look="anschnitt"] .schnitt-outfit-remove {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50% !important;
+  color: var(--schnitt-leise);
+}
+
+:root[data-look="anschnitt"] .schnitt-outfit-remove:is(:hover, :focus-visible) {
+  background: var(--schnitt-s5);
+  color: var(--schnitt-aktion);
+}
+
 :root[data-look="anschnitt"] .schnitt-shop-action {
   justify-content: center;
   width: 100%;

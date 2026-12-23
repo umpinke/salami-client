@@ -40,8 +40,8 @@ interface ShopCardProps {
 /** Eine Karte im Shop: Bild, Name, in der Ecke ein Haken (getragen) oder ein Schloss. */
 export function ShopCard({ label, note, tall, worn, active, locked, onPick, children, extra }: ShopCardProps) {
   return (
-    <div className="schnitt-ware group" data-active={active || undefined} data-tall={tall || undefined}>
-      <button type="button" onClick={onPick} aria-pressed={active} title={label}>
+    <div className="schnitt-ware group" data-active={active || undefined} data-worn={worn || undefined} data-tall={tall || undefined}>
+      <button type="button" onClick={onPick} aria-pressed={active || worn} title={label}>
         <span className={cn("schnitt-ware-piece", locked && "is-locked")}>{children}</span>
         {worn ? (
           <Icon icon="solar:check-circle-bold" className="schnitt-ware-mark is-worn" />
@@ -70,7 +70,7 @@ interface ShopRoomProps {
   /** Schalter oben rechts, z. B. „Alle / Meine“. */
   tools?: React.ReactNode;
   /** Was die Figur gerade anprobiert. */
-  viewer: Pick<CosmeticsViewerProps, "hat" | "belt" | "wings" | "buddy" | "buddyPlace" | "emote" | "miniMe" | "cape" | "back">;
+  viewer: Pick<CosmeticsViewerProps, "pieces" | "focus" | "emote" | "miniMe" | "cape" | "back">;
   title: string;
   badge?: React.ReactNode;
   details?: React.ReactNode;

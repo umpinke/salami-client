@@ -753,13 +753,13 @@ export function cosmeticName(item: { id: string; names: Record<string, string> }
   return own ?? item.names.en_us ?? item.id;
 }
 
-/** Vertragen sich zwei Hüte? Nicht, wenn sie denselben Platz haben oder einer den des anderen mit ausfüllt. */
-export const hatsClash = (a: CatalogHat, b: CatalogHat): boolean =>
-  a.slot === b.slot || a.covers.includes(b.slot) || b.covers.includes(a.slot);
+/** Schulter-Hüte (Buddys für ältere Spiele) haben ihren eigenen Platz. */
+const hatSlot = (hat: CatalogHat) => (hat.anchor === "shoulder" ? "shoulder" : hat.slot);
 
-/** Legt `item` zu dem Getragenen dazu; was sich nicht mit ihm verträgt, fällt weg. */
-export function putOn<T extends { id: string }>(worn: T[], item: T, clash: (a: T, b: T) => boolean): T[] {
-  return [...worn.filter((other) => other.id !== item.id && !clash(other, item)), item];
+/** Schließen sich zwei Hüte aus? Ja, wenn sie denselben Platz haben oder einer den des anderen mit ausfüllt. */
+export function hatsClash(a: CatalogHat, b: CatalogHat): boolean {
+  const [slotA, slotB] = [hatSlot(a), hatSlot(b)];
+  return slotA === slotB || a.covers.some((slot) => slot === slotB) || b.covers.some((slot) => slot === slotA);
 }
 
 const BACK_OVERSHOOT = 1.70158;

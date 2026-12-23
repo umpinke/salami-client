@@ -42,6 +42,7 @@ import {
   type ParticleKind,
   type Vec3,
 } from "../../services/salami-cosmetics-service";
+import type { Piece } from "../../services/salami-outfit";
 import { boxQuads } from "./box-quads";
 
 const radians = (degrees: number) => (degrees * Math.PI) / 180;
@@ -193,6 +194,27 @@ export function attachHat(player: PlayerObject, hat: CatalogHat, object: HatObje
   (hat.anchor === "shoulder" ? player.skin : player.skin.head).add(object.root);
 }
 
+const hatTops = new WeakMap<CatalogHat, number>();
+
+/** Höchster Punkt eines Hutes (y im Kopf, nach oben negativ). */
+function topOf(hat: CatalogHat): number {
+  let top = hatTops.get(hat);
+  if (top === undefined) {
+    const builder = new BoxBuilder();
+    const model = new Group();
+    model.scale.setScalar(hat.scale);
+    for (const part of hat.parts) model.add(builder.build(part));
+    top = new Box3().setFromObject(model).min.y;
+    builder.dispose();
+    hatTops.set(hat, top);
+  }
+  return top;
+}
+
+/** Scheitel, auf dem ein Buddy oder Mini Me steht: der Kopf oder der höchste Hut darauf (wie `BuddyLayer`). */
+export const headTop = (pieces: Piece[]): number =>
+  Math.min(-8, ...pieces.flatMap((piece) => (piece.type === "hat" && piece.item.anchor === "head" ? [topOf(piece.item)] : [])));
+
 // ------------------------------------------------------------------ Gürtel und Flügel
 
 /** Takt des Schwingens im Stehen; den Rest der Bewegung gibt es im Spiel nur beim Gehen. */
@@ -276,9 +298,10 @@ export interface BuddyObject {
 
 /**
  * Gibt der Figur einen Buddy mit: er hängt unter der linken Hand, schwebt über der linken Schulter,
- * steht auf dem Kopf oder hüpft neben ihr her. Sein Nullpunkt liegt unten in der Mitte.
+ * steht auf dem Kopf (Scheitel bei `head`, siehe {@link headTop}) oder hüpft neben ihr her. Sein Nullpunkt liegt unten
+ * in der Mitte.
  */
-export function attachBuddy(player: PlayerObject, buddy: CatalogBuddy, place: BuddyPlace): BuddyObject {
+export function attachBuddy(player: PlayerObject, buddy: CatalogBuddy, place: BuddyPlace, head = -8): BuddyObject {
   const builder = new BoxBuilder();
   const root = minecraftSpace();
   const float = new Group();
@@ -299,7 +322,7 @@ export function attachBuddy(player: PlayerObject, buddy: CatalogBuddy, place: Bu
     case "head":
       // steht oben auf dem Kopf und dreht sich mit ihm
       skin.head.add(root);
-      float.position.set(0, -8, 0);
+      float.position.set(0, head, 0);
       break;
     case "hand":
       // hängt an seinem Scheitel unter dem Handende (10 Pixel unter der Schulter)
@@ -676,8 +699,8 @@ export interface MiniMeObject {
   dispose(): void;
 }
 
-/** Hängt ein kleines Abbild der Figur an sie: an die Hand, auf Schulter oder Kopf, oder es läuft nebenher. */
-export function attachMiniMe(player: PlayerObject, place: MiniMePlace): MiniMeObject {
+/** Hängt ein kleines Abbild der Figur an sie: an die Hand, auf Schulter oder Kopf, oder es läuft nebenher. `head`: siehe {@link headTop}. */
+export function attachMiniMe(player: PlayerObject, place: MiniMePlace, head = -8): MiniMeObject {
   const mini = new SkinObject();
   mini.scale.setScalar(MINI_SCALE);
   const skin = player.skin;
@@ -696,7 +719,7 @@ export function attachMiniMe(player: PlayerObject, place: MiniMePlace): MiniMeOb
       break;
     case "head":
       skin.head.add(mini);
-      mini.position.set(0, 8.6 + 12 * MINI_SCALE, 0);
+      mini.position.set(0, 0.6 - head + 12 * MINI_SCALE, 0);
       break;
     case "follow":
       // läuft neben der Figur her, die Füße auf dem Boden
@@ -771,12 +794,26 @@ export interface CosmeticsView {
 /** Leicht nach vorn geneigt, damit man die Figur räumlich sieht. */
 const TILT = 0.1;
 
-/** Ausschnitt, in dem man das gezeigte Cosmetic gut sieht (ohne Cosmetic: die ganze Figur). */
+/** Hängt ein getragenes Teil an die Figur. `head`: siehe {@link headTop}. */
+export function attachPiece(player: PlayerObject, piece: Piece, head: number): BodyObject {
+  switch (piece.type) {
+    case "hat": {
+      const object = buildHat(piece.item);
+      attachHat(player, piece.item, object);
+      return object;
+    }
+    case "belt":
+      return attachBelt(player, piece.item);
+    case "wings":
+      return attachWings(player, piece.item);
+    case "buddy":
+      return attachBuddy(player, piece.item, piece.place, head);
+  }
+}
+
+/** Ausschnitt, in dem man das Gezeigte gut sieht (ohne Cosmetic: die ganze Figur). */
 export function viewOf(shown: {
-  hat?: CatalogHat | null;
-  belt?: CatalogBelt | null;
-  wings?: CatalogWings | null;
-  buddy?: BuddyPlace | null;
+  pieces?: Piece[];
   emote?: CatalogEmote | null;
   miniMe?: MiniMePlace | null;
   /** Cape oder Elytra am Rücken. */
@@ -784,24 +821,40 @@ export function viewOf(shown: {
 }): CosmeticsView {
   // Cape und Elytra sieht man von hinten: die Figur dreht den Rücken schräg zur Kamera
   if (shown.back) return { focus: shown.back === "elytra" ? "wide" : "body", rotation: Math.PI - 0.5, close: shown.back === "cape" };
-  // ein ganzes Set: Kopf und Hüfte müssen zusammen ins Bild, Flügel ragen seitlich hervor
-  if (shown.hat && shown.wings) return { focus: "winged", rotation: -0.3 };
-  if (shown.hat && shown.belt) return { focus: "set", rotation: -0.45 };
-  // Schulter-Hüte schweben links, das Mini Me sitzt rechts oder hängt an der linken Hand
-  if (shown.hat) return { focus: "head", rotation: shown.hat.anchor === "shoulder" ? -0.5 : -0.35 };
-  // Flügel sitzen am Rücken: fast gerade von hinten, damit man beide sieht
-  if (shown.wings) return { focus: "wings", rotation: Math.PI - 0.35 };
-  if (shown.belt) return beltView(shown.belt);
-  // Buddys sind immer links: über der Schulter, unter der Hand oder schräg hinter der Figur
-  if (shown.buddy === "shoulder") return { focus: "head", rotation: -0.5 };
-  if (shown.buddy === "head") return { focus: "top", rotation: -0.35 };
-  if (shown.buddy === "hand") return { focus: "body", rotation: -0.55 };
-  if (shown.buddy) return { focus: "wide", rotation: -0.4 };
   if (shown.miniMe) return { focus: "wide", rotation: shown.miniMe === "hand" || shown.miniMe === "follow" ? -0.4 : 0.45 };
-  // eine Verwandlung ist länger als die Figur breit: etwas mehr von der Seite
-  if (shown.emote?.costume) return { focus: "wide", rotation: 0.6 };
-  if (shown.emote && reachesHigh(shown.emote)) return { focus: "tall", rotation: 0.2 };
-  return { focus: "body", rotation: 0.35 };
+  if (shown.emote) {
+    // eine Verwandlung ist länger als die Figur breit: etwas mehr von der Seite
+    if (shown.emote.costume) return { focus: "wide", rotation: 0.6 };
+    return reachesHigh(shown.emote) ? { focus: "tall", rotation: 0.2 } : { focus: "body", rotation: 0.35 };
+  }
+  const pieces = shown.pieces ?? [];
+  if (pieces.length === 0) return { focus: "body", rotation: 0.35 };
+  if (pieces.length === 1) return pieceView(pieces[0]);
+  // alles sitzt oben; was über der Schulter schwebt, ist links
+  const above = (piece: Piece) => piece.type === "hat" || (piece.type === "buddy" && piece.place === "shoulder");
+  if (pieces.every(above)) return { focus: "head", rotation: -0.35 };
+  // ein ganzes Set: Kopf und Hüfte müssen zusammen ins Bild, Flügel ragen seitlich hervor
+  if (pieces.some((piece) => piece.type === "wings")) return { focus: "winged", rotation: -0.3 };
+  return { focus: pieces.some((piece) => piece.type === "buddy" && piece.place === "head") ? "tall" : "set", rotation: -0.45 };
+}
+
+/** Blick auf ein einzelnes Teil. */
+function pieceView(piece: Piece): CosmeticsView {
+  switch (piece.type) {
+    case "hat":
+      // Schulter-Hüte schweben links
+      return { focus: "head", rotation: piece.item.anchor === "shoulder" ? -0.5 : -0.35 };
+    case "belt":
+      return beltView(piece.item);
+    case "wings":
+      // sitzen am Rücken: fast gerade von hinten, damit man beide sieht
+      return { focus: "wings", rotation: Math.PI - 0.35 };
+    case "buddy":
+      // immer links: über der Schulter, unter der Hand oder schräg hinter der Figur
+      if (piece.place === "shoulder") return { focus: "head", rotation: -0.5 };
+      if (piece.place === "head") return { focus: "top", rotation: -0.35 };
+      return piece.place === "hand" ? { focus: "body", rotation: -0.55 } : { focus: "wide", rotation: -0.4 };
+  }
 }
 
 /**

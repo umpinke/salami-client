@@ -190,7 +190,8 @@ const logProcess = {
 
 /** Cape-Speicher im Speicher (statt salami_capes/ im Launcher-Ordner). */
 /** Getragene Cosmetics der Vorschau (wie `cosmetics.json` des Launchers). */
-const wornStore: Record<"hat" | "belt" | "wings" | "buddy" | "place", string> = { hat: "", belt: "", wings: "", buddy: "", place: "shoulder" };
+/** Was der Spieler im Shop trägt (`salami_worn`). */
+const wornStore: Record<string, unknown> = { hats: [], belts: [], wings: "", buddies: [] };
 const capeStore = {
   selected: "builtin:salami" as string | null,
   builtin: ["salami", "aurora", "magma", "galaxy", "neon", "prism", "sakura", "storm", "dragon", "winter", "pepperoni", "board"],
@@ -489,12 +490,12 @@ mockIPC((cmd, args) => {
     case "salami_rewards":
       return { rewards: [...(new URLSearchParams(location.search).get("quest") === "claimed" ? ["xmas2026"] : []), ...sampleRewards(previewClaimed)], capes: { winter: "xmas2026" } };
     case "salami_worn":
-      return { ...wornStore };
+      return structuredClone(wornStore);
     case "salami_worn_set":
-      for (const key of ["hat", "belt", "wings", "buddy", "place"] as const) {
-        if (typeof a[key] === "string") wornStore[key] = a[key] as string;
+      for (const key of ["hats", "belts", "wings", "buddies"]) {
+        if (a[key] !== null) wornStore[key] = a[key];
       }
-      return { ...wornStore };
+      return structuredClone(wornStore);
     case "salami_capes_overview":
       return structuredClone(capeStore);
     case "salami_capes_select":

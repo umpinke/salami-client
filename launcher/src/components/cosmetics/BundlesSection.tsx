@@ -3,67 +3,64 @@ import { Icon } from "@iconify/react";
 import { toast } from "react-hot-toast";
 import { errorText } from "../../utils/error-text";
 import { useCosmeticSnapshot, type CosmeticSnapshotRequest } from "../../lib/skin3d/cosmetic-snapshot";
-import type { CosmeticsViewerProps } from "../../lib/skin3d/CosmeticsViewer";
 import { bundleOrder, bundlePhase, type Bundle, type BundleItem } from "../../services/salami-bundle-service";
-import {
-  getBeltCatalog,
-  getBuddyCatalog,
-  getEmoteCatalog,
-  getHatCatalog,
-  getWingsCatalog,
-  type CatalogBelt,
-  type CatalogBuddy,
-  type CatalogEmote,
-  type CatalogHat,
-  type CatalogWings,
-} from "../../services/salami-cosmetics-service";
+import { getEmoteCatalog, type CatalogEmote } from "../../services/salami-cosmetics-service";
+import { placeFor, putOn, samePiece, type Piece } from "../../services/salami-outfit";
 import { REWARDS_CHANGED, claimQuest, enableQuests } from "../../services/salami-quest-service";
-import type { Worn } from "../../services/salami-worn-service";
 import { useMinecraftAuthStore } from "../../store/minecraft-auth-store";
 import { useQuestStore } from "../../store/quest-store";
 import { useShopStore } from "../../store/shop-store";
 import { EmptyState } from "../ui/EmptyState";
 import { LoadingSpinner } from "../ui/LoadingSpinner";
 import { ShopCard, ShopHeading, ShopRoom, type ShopAction } from "../salami-capes/shop-style";
-import { line, useCatalog, useSnapshotSkin, useWorn } from "./CosmeticsSections";
+import { line, useSnapshotSkin } from "./CosmeticsSections";
+import { useCatalog, useOutfit } from "./outfit";
 import { hoursText, useBundleTexts, useLocks, useNow } from "./shop-texts";
 
 /** So oft den Fortschritt neu holen, solange die Seite offen ist. */
 const REFRESH_MS = 2 * 60_000;
 
-type Dress = Pick<CosmeticsViewerProps, "hat" | "belt" | "wings" | "buddy" | "buddyPlace" | "emote">;
+/** Was von einem Bundle an der Figur zu sehen ist. */
+type Dress = Pick<CosmeticSnapshotRequest, "pieces" | "emote">;
 
 /** Modelle aus den Katalogen, um Teile eines Bundles an der Figur zu zeigen. */
 function useModels() {
-  const hats = useCatalog<CatalogHat>(getHatCatalog)?.items;
-  const belts = useCatalog<CatalogBelt>(getBeltCatalog)?.items;
-  const wings = useCatalog<CatalogWings>(getWingsCatalog)?.items;
-  const buddies = useCatalog<CatalogBuddy>(getBuddyCatalog)?.items;
+  const { wardrobe } = useOutfit();
   const emotes = useCatalog<CatalogEmote>(getEmoteCatalog)?.items;
   return useMemo(() => {
-    const dress = ({ type, id }: BundleItem): Dress => {
+    /** Das Teil zum Tragen; `null` bei Emotes und bei allem, was nicht im Katalog steht. */
+    const pieceOf = ({ type, id }: BundleItem): Piece | null => {
       const find = <T extends { id: string }>(items: T[] | undefined) => items?.find((item) => item.id === id);
-      if (type === "hat") return { hat: find(hats) };
-      if (type === "belt") return { belt: find(belts) };
-      if (type === "wings") return { wings: find(wings) };
-      if (type === "buddy") return { buddy: find(buddies), buddyPlace: "shoulder" };
-      return { emote: find(emotes) };
+      if (type === "emote") return null;
+      if (type === "hat") return wrap(find(wardrobe?.hats), (item) => ({ type, item }));
+      if (type === "belt") return wrap(find(wardrobe?.belts), (item) => ({ type, item }));
+      if (type === "wings") return wrap(find(wardrobe?.wings), (item) => ({ type, item }));
+      return wrap(find(wardrobe?.buddies), (item) => ({ type, item, place: "shoulder" }));
     };
-    return { ready: Boolean(hats && belts && wings && buddies && emotes), dress };
-  }, [hats, belts, wings, buddies, emotes]);
+    const emoteOf = (item: BundleItem) => (item.type === "emote" ? emotes?.find((emote) => emote.id === item.id) : undefined);
+    const dress = (item: BundleItem): Dress => {
+      const piece = pieceOf(item);
+      return { pieces: piece ? [piece] : [], emote: emoteOf(item) };
+    };
+    return { ready: Boolean(wardrobe && emotes), pieceOf, emoteOf, dress };
+  }, [wardrobe, emotes]);
 }
+
+const wrap = <T,>(item: T | undefined, piece: (item: T) => Piece): Piece | null => (item ? piece(item) : null);
 
 type Models = ReturnType<typeof useModels>;
 
 /** Das ganze Set auf einmal: je Platz das Teil der letzten Etappe. */
-const wholeSet = (bundle: Bundle, models: Models): Dress =>
-  bundle.items.filter((item) => item.type !== "emote").reduce<Dress>((all, item) => ({ ...all, ...models.dress(item) }), {});
+const wholeSet = (bundle: Bundle, models: Models): Piece[] =>
+  bundle.items.reduce<Piece[]>((all, item) => {
+    const piece = models.pieceOf(item);
+    return piece ? putOn(all, piece) : all;
+  }, []);
 
 function Picture({ dress, icon }: { dress: Dress; icon: string }) {
   const skin = useSnapshotSkin();
-  const filled = dress.hat || dress.belt || dress.wings || dress.buddy || dress.emote;
-  const request = skin && filled ? ({ ...skin, ...dress } as CosmeticSnapshotRequest) : null;
-  const image = useCosmeticSnapshot(request);
+  const filled = dress.pieces?.length || dress.emote;
+  const image = useCosmeticSnapshot(skin && filled ? { ...skin, ...dress } : null);
   return image ? <img src={image} alt="" draggable={false} /> : <Icon icon={icon} />;
 }
 
@@ -120,7 +117,7 @@ export function BundlesSection({ selected, onSelect }: BundlesSectionProps) {
   const board = useQuestStore((s) => s.board);
   const loadBoard = useQuestStore((s) => s.load);
   const setBoard = useQuestStore((s) => s.setBoard);
-  const { worn, equip, busy: equipping } = useWorn();
+  const { outfit, wear, takeOff, busy: equipping } = useOutfit();
   const [picked, setPicked] = useState<string | null>(null);
   const [claiming, setClaiming] = useState<string | null>(null);
 
@@ -155,8 +152,12 @@ export function BundlesSection({ selected, onSelect }: BundlesSectionProps) {
   const ready = bundle.items.filter(claimable).length;
 
   const shown = bundle.items.find((item) => item.quest === picked) ?? null;
-  const slot = shown && shown.type !== "emote" ? shown.type : null;
-  const wears = (item: BundleItem) => item.type !== "emote" && worn[item.type] === item.id;
+  const model = shown && models.pieceOf(shown);
+  const piece: Piece | null = model?.type === "buddy" ? { ...model, place: placeFor(outfit, model.item.id) } : model;
+  const wears = (item: Piece) => outfit.some((other) => samePiece(other, item));
+  const viewer = shown
+    ? { pieces: piece ? putOn(outfit, piece) : outfit, focus: piece, emote: models.emoteOf(shown) }
+    : { pieces: wholeSet(bundle, models) };
 
   const claim = async (item: BundleItem) => {
     setClaiming(item.quest);
@@ -174,7 +175,10 @@ export function BundlesSection({ selected, onSelect }: BundlesSectionProps) {
   };
 
   const stateText = (item: BundleItem) => {
-    if (owns(item)) return t("salami.bundles.owned");
+    if (owns(item)) {
+      const own = models.pieceOf(item);
+      return t(own && wears(own) ? "salami.outfit.worn" : "salami.bundles.owned");
+    }
     if (phase === "claim") return t("salami.bundles.missed");
     if (minutes > 0) return t("salami.bundles.step_progress", { done: hoursText(minutes), goal: hoursText(item.minutes) });
     return t("salami.bundles.step", { hours: hoursText(item.minutes) });
@@ -194,14 +198,11 @@ export function BundlesSection({ selected, onSelect }: BundlesSectionProps) {
       label: t(claiming === shown.quest ? "salami.quests.claiming" : "salami.quests.claim"),
       primary: true, disabled: claiming !== null, onClick: () => void claim(shown),
     });
-  } else if (shown && slot && owns(shown)) {
-    const off = wears(shown);
-    const change: Partial<Worn> = { [slot]: off ? "" : shown.id };
-    if (slot === "buddy" && !off) change.place = "shoulder";
+  } else if (shown && piece && owns(shown)) {
+    const on = wears(piece);
     actions.push({
-      label: t(off ? "salami.detail.unequip" : "salami.detail.equip"),
-      primary: !off, disabled: equipping,
-      onClick: () => void equip(change, t(off ? "salami.detail.removed" : "salami.detail.done", { name: name(shown) })),
+      label: t(on ? "salami.detail.unequip" : "salami.detail.equip"),
+      primary: !on, disabled: equipping, onClick: () => void (on ? takeOff(piece) : wear(piece)),
     });
   }
   if (shown) actions.push({ label: t("salami.bundles.show_set"), onClick: () => setPicked(null) });
@@ -217,7 +218,7 @@ export function BundlesSection({ selected, onSelect }: BundlesSectionProps) {
           {when(bundle, now)}
         </span>
       }
-      viewer={shown ? models.dress(shown) : wholeSet(bundle, models)}
+      viewer={viewer}
       title={shown ? name(shown) : t("salami.bundles.whole_set")}
       details={
         shown ? (
@@ -283,7 +284,7 @@ export function BundlesSection({ selected, onSelect }: BundlesSectionProps) {
                       onSelect(entry.id);
                     }}
                   >
-                    <Picture dress={{ ...wholeSet(entry, models), belt: undefined, wings: undefined }} icon="solar:gift-bold" />
+                    <Picture dress={{ pieces: wholeSet(entry, models).filter((item) => item.type === "hat" || item.type === "buddy") }} icon="solar:gift-bold" />
                   </ShopCard>
                 </div>
               ))}
