@@ -241,9 +241,9 @@ const salami_snack = {
     dazu: { kopf: (t) => ((t > 1.24 && t < 1.8) || (t > 2.24 && t < 2.72) ? [2.6 * Math.sin(t * PI2 * 5), 0, 0] : [0, 0, 0]) },
   }),
   props: [
-    { on: "right_arm", from: 0.12, to: 1.06, at: [-1, 9.8, 0], rot: [112, 0, 0], parts: hoch(wurst(9), -3) },
-    { on: "right_arm", from: 1.06, to: 2.06, at: [-1, 9.8, 0], rot: [112, 0, 0], parts: hoch(wurst(6.6), -1.8) },
-    { on: "right_arm", from: 2.06, to: 3.5, at: [-1, 9.8, 0], rot: [112, 0, 0], parts: hoch(wurst(4.2), -0.6) },
+    { on: "right_arm", from: 0.12, to: 1.06, at: [-1, 9.8, 0], rot: [64, 0, 0], parts: hoch(wurst(9), -3) },
+    { on: "right_arm", from: 1.06, to: 2.06, at: [-1, 9.8, 0], rot: [64, 0, 0], parts: hoch(wurst(6.6), -1.8) },
+    { on: "right_arm", from: 2.06, to: 3.5, at: [-1, 9.8, 0], rot: [64, 0, 0], parts: hoch(wurst(4.2), -0.6) },
   ],
   particles: [{ kind: "heart", from: 2.7, to: 3.2, on: "head", at: [0, -9, 0], rate: 7, spread: 3 }],
   sounds: [{ t: 1.06, sound: "eat" }, { t: 1.5, sound: "eat" }, { t: 2.06, sound: "eat" }, { t: 2.45, sound: "eat" }],
@@ -276,7 +276,7 @@ const hide = {
       { color: "#b98a5a", boxes: [[-7, 9.6, -6.6, 14, 11, 13.2]], parts: [teil("#a87a4c", [[-7.05, 19.9, -6.65, 14.1, 0.75, 13.3], [-7.05, 9.6, -6.65, 0.6, 11, 0.6], [6.45, 9.6, -6.65, 0.6, 11, 0.6], [-7.05, 9.6, 6.05, 0.6, 11, 0.6], [6.45, 9.6, 6.05, 0.6, 11, 0.6]]), teil("#e2d2b0", [[-1.2, 17.8, 6.5, 2.4, 2.8, 0.2]]), teil("#241a14", [[-6.4, 9.3, -6, 12.8, 0.4, 12]]), ...SCHEIBE] },
       { follow: "left_arm", at: [0, 9.6, 6.6], color: "#c69a6a", boxes: [[-7.4, -1.7, -13.7, 14.8, 1.7, 14.2]], parts: [teil("#e2d2b0", [[-1.2, -1.85, -13.85, 2.4, 0.3, 14.5], [-1.2, -1.7, -13.85, 2.4, 1.2, 0.3]]), teil("#7c5834", [[-7, -0.1, -13.3, 14, 0.2, 13.4]])] },
       // die Augen sitzen an einem langen Hebel: eine kleine Drehung hebt sie fast senkrecht
-      { follow: "right_arm", at: [0, 12.6, 22], color: "#17131a", boxes: [[-4.4, -4.3, -27, 8.8, 5, 4]], parts: [{ at: [0, -2.5, -27.2], color: "#fbfbfd", boxes: [...AUGE(-1.9), ...AUGE(1.9)], parts: [teil("#1c2230", [um(-1.7, 0.1, -0.25, 1.2, 1.6, 0.3), um(2.1, 0.1, -0.25, 1.2, 1.6, 0.3)])] }] },
+      { follow: "right_arm", at: [0, 12.6, 22], color: "#17131a", boxes: [[-4.4, -4.3, -27, 8.8, 5, 4]], parts: [{ at: [0, -2.5, -27.2], color: "#fbfbfd", boxes: [...AUGE(-1.9), ...AUGE(1.9)], parts: [teil("#1c2230", [um(-1.6, 0.35, -0.25, 1.05, 1.35, 0.3), um(1.8, 0.35, -0.25, 1.05, 1.35, 0.3)])] }] },
       { follow: "right_leg", at: [-3.2, 16, 0], color: "#3a3f4b", boxes: [[-1.9, 2, -2, 3.8, 6, 4], [-2, 6, -3, 4, 2, 5.4]] },
       { follow: "left_leg", at: [3.2, 16, 0], color: "#3a3f4b", boxes: [[-1.9, 2, -2, 3.8, 6, 4], [-2, 6, -3, 4, 2, 5.4]] },
     ],

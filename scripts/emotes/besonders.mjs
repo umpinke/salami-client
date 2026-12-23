@@ -38,8 +38,8 @@ const void_step = {
   }),
   props: [
     ...nachbild(T1, [-LINKS, 0, 0]), ...nachbild(T2, [LINKS - RECHTS, 0, 0]), ...nachbild(T3, [RECHTS, HOCH, 0]),
-    { on: "body", from: AUF, to: AUF + 0.09, at: [0, 17.5, 0], rot: [-34, 0, 0], parts: ring(CYAN, 8, 12, 3.6, 0.5, 0.7) },
-    { on: "body", from: AUF + 0.09, to: AUF + 0.2, at: [0, 17.5, 0], rot: [-33, 0, 0], parts: ring(VIOLETT, 14.5, 14, 4.4, 0.35, 0.5) },
+    { on: "body", from: AUF, to: AUF + 0.1, at: [0, 17.5, 0], rot: [-34, 0, 0], parts: ring(CYAN, 8, 12, 4, 0.8, 1.3) },
+    { on: "body", from: AUF + 0.1, to: AUF + 0.26, at: [0, 17.5, 0], rot: [-33, 0, 0], parts: [...ring(HELL, 14.5, 14, 5.6, 0.5, 0.9), ...ring(VIOLETT, 12, 12, 3, 0.3, 0.5)] },
   ],
   particles: [{ kind: "portal", from: 0.1, to: 3, at: [0, 8, 0], rate: 34, spread: 6 }, { kind: "enchant", from: 0, to: 0.5, at: [0, 6, 0], rate: 30, spread: 9 }, { kind: "soul", from: AUF, to: AUF + 0.35, at: [0, 20, 0], rate: 40, spread: 10 }, { kind: "smoke", from: AUF, to: AUF + 0.25, at: [0, 20, 0], rate: 30, spread: 9 }],
   sounds: [{ t: T1, sound: "portal" }, { t: T2, sound: "whoosh" }, { t: T3, sound: "portal" }, { t: AUF, sound: "boom" }],
