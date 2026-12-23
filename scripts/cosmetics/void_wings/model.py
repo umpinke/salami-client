@@ -13,7 +13,7 @@ ARM = [((-0.6, -0.9), (7.6, 7.4), 0.85), ((7.2, 7.5), (13.6, 9.0), 0.62)]
 
 
 def build(h):
-    c = h.hat("void_wings", {"en_us": "Void wings", "de_de": "Leerenschwingen"}, anchor="wings", glow=True, reward="mystery_void_wings")
+    c = h.hat("void_wings", {"en_us": "Void Wings", "de_de": "Leerenschwingen"}, anchor="wings", glow=True, reward="mystery_void_wings")
     for side, tag in ((1, "l"), (-1, "r")):
         wing = h.pivot(c, (ROOT[0] * side, ROOT[1], ROOT[2]), (0, 0, SWEEP * side), name=f"fluegel_{tag}")
         wing["swing"] = [0, 8 * side, 4 * side]
