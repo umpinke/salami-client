@@ -261,9 +261,9 @@ function BodySection({ slot, load, heading, withOthers, icon, onBundle }: BodySe
   const [picked, pick] = usePicked(items);
   const { worn, equip, busy } = useWorn();
   const skin = useSnapshotSkin();
-  const name = (item: CatalogBelt) => cosmeticName(item, i18n.language);
-  const wears = (item: CatalogBelt) => worn[slot] === item.id && !locked(item);
-  const actions = (item: CatalogBelt): ShopAction[] =>
+  const name = (item: CatalogWings) => cosmeticName(item, i18n.language);
+  const wears = (item: CatalogWings) => worn[slot] === item.id && !locked(item);
+  const actions = (item: CatalogWings): ShopAction[] =>
     locked(item)
       ? lockedActions(item)
       : wears(item)

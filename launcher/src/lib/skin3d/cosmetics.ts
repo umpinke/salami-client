@@ -16,8 +16,10 @@ import {
   DoubleSide,
   Float32BufferAttribute,
   Group,
+  InstancedMesh,
   Matrix4,
   Mesh,
+  MeshBasicMaterial,
   MeshStandardMaterial,
   Vector3,
   type Material,
@@ -25,6 +27,7 @@ import {
 } from "three";
 import { SkinObject, type PlayerObject, type SkinViewer } from "skinview3d";
 import {
+  sampleBody,
   sampleTrack,
   type CatalogBelt,
   type CatalogBuddy,
@@ -32,9 +35,11 @@ import {
   type CatalogHat,
   type CatalogWings,
   type EmoteLimb,
+  type EmoteParticles,
   type EmotePart,
   type EmoteTrack,
   type HatPart,
+  type ParticleKind,
   type Vec3,
 } from "../../services/salami-cosmetics-service";
 import { boxQuads } from "./box-quads";
@@ -126,6 +131,16 @@ function minecraftSpace(): Group {
   const root = new Group();
   root.rotation.x = Math.PI;
   return root;
+}
+
+/** Gruppe an der Figur, die am Boden bleibt, wenn ein Emote die ganze Figur bewegt ({@link poseBody}). */
+function groundSpace(player: PlayerObject): Group {
+  const ground = new Group();
+  ground.userData.ground = true;
+  // Ursprung am Hals der stehenden Figur, wie bei allem, was an `skin` hängt
+  ground.position.copy(player.skin.position);
+  player.add(ground);
+  return ground;
 }
 
 // ------------------------------------------------------------------ Hüte
@@ -276,6 +291,7 @@ export function attachBuddy(player: PlayerObject, buddy: CatalogBuddy, place: Bu
   root.add(float);
 
   const skin = player.skin;
+  let ground: Group | null = null;
   switch (place) {
     case "shoulder":
       skin.add(root);
@@ -292,7 +308,9 @@ export function attachBuddy(player: PlayerObject, buddy: CatalogBuddy, place: Bu
       model.position.y = -top;
       break;
     case "follow":
-      skin.add(root);
+      // läuft auf dem Boden, auch wenn die Figur springt
+      ground = groundSpace(player);
+      ground.add(root);
       break;
   }
 
@@ -319,6 +337,7 @@ export function attachBuddy(player: PlayerObject, buddy: CatalogBuddy, place: Bu
     animate,
     dispose() {
       root.removeFromParent();
+      ground?.removeFromParent();
       builder.dispose();
     },
   };
@@ -326,8 +345,8 @@ export function attachBuddy(player: PlayerObject, buddy: CatalogBuddy, place: Bu
 
 // ------------------------------------------------------------------ Emotes
 
-const BLEND_IN_SECONDS = 0.18;
-const BLEND_OUT_SECONDS = 0.22;
+const BLEND_IN_SECONDS = 0.2;
+const BLEND_OUT_SECONDS = 0.2;
 /** Pause in der Vorschau, bevor ein Emote von vorn beginnt. */
 const REPEAT_PAUSE_SECONDS = 0.7;
 
@@ -349,12 +368,55 @@ const partOf = (skin: SkinObject, part: EmotePart): Object3D => {
 /** Ruhige Haltung mit leicht pendelnden Armen, wie ein stehender Spieler in Minecraft. */
 export function poseIdle(skin: SkinObject, seconds: number): void {
   skin.resetJoints();
+  resetBody(skin);
   const ticks = seconds * TICKS_PER_SECOND;
   const out = Math.cos(ticks * 0.09) * 0.05 + 0.05;
   const swing = Math.sin(ticks * 0.067) * 0.05;
   skin.rightArm.rotation.set(swing, 0, -out);
   skin.leftArm.rotation.set(-swing, 0, out);
 }
+
+/** Stellt die ganze Figur wieder gerade hin (nach einem Emote mit `body`). */
+export function resetBody(skin: SkinObject): void {
+  const player = skin.parent;
+  if (!player?.userData.moved) return;
+  player.userData.moved = false;
+  player.position.set(0, 0, 0);
+  player.rotation.set(0, 0, 0);
+  for (const child of player.children) {
+    if (!child.userData.ground) continue;
+    child.position.copy(skin.position);
+    child.quaternion.identity();
+  }
+}
+
+/**
+ * Bewegt die ganze Figur samt allem, was an ihr hängt: `pos` in Pixeln und `rot` um den Punkt (0, `pivot`, 0), beides
+ * im Modellraum von Minecraft. Was am Boden bleibt ({@link groundSpace}), macht die Bewegung nicht mit.
+ */
+function poseBody(skin: SkinObject, pivot: number, pos: Vec3, rot: Vec3): void {
+  const player = skin.parent;
+  if (!player) return;
+  player.userData.moved = true;
+  // der Hals (y 0 im Modellraum) liegt bei der Figur auf der Höhe von `skin`
+  const turn = new Vector3(0, skin.position.y - pivot, 0);
+  player.rotation.set(rot[0], -rot[1], -rot[2], "ZYX");
+  player.position.set(pos[0], -pos[1], -pos[2]).add(turn).sub(turn.clone().applyEuler(player.rotation));
+  player.updateMatrix();
+  skin.updateMatrix();
+  const still = player.matrix.clone().invert().multiply(skin.matrix);
+  for (const child of player.children) {
+    if (child.userData.ground) still.decompose(child.position, child.quaternion, child.scale);
+  }
+}
+
+const TURN = 2 * Math.PI;
+/** Beim Überblenden auf dem kürzesten Weg: nach einer ganzen Umdrehung dreht sich nichts zurück. */
+const blendAngle = (from: number, to: number, weight: number): number => {
+  if (weight >= 1) return to;
+  const way = to - from;
+  return from + (way - Math.round(way / TURN) * TURN) * weight;
+};
 
 /**
  * Legt die Haltung eines Emotes über die aktuelle: `t` Sekunden seit Beginn, `weight` (0..1) blendet
@@ -365,11 +427,16 @@ export function poseEmote(skin: SkinObject, emote: CatalogEmote, t: number, weig
     const [x, y, z] = sampleTrack(track, t);
     const rotation = partOf(skin, track.part).rotation;
     rotation.set(
-      rotation.x + (x - rotation.x) * weight,
-      rotation.y + (-y - rotation.y) * weight,
-      rotation.z + (-z - rotation.z) * weight,
+      blendAngle(rotation.x, x, weight),
+      blendAngle(rotation.y, -y, weight),
+      blendAngle(rotation.z, -z, weight),
       "ZYX",
     );
+  }
+  if (emote.body) {
+    const { pos, rot } = sampleBody(emote.body, t);
+    const blend = (values: Vec3, way: (value: number) => number) => values.map(way) as Vec3;
+    poseBody(skin, emote.body.pivot, blend(pos, (v) => v * weight), blend(rot, (v) => blendAngle(0, v, weight)));
   }
 }
 
@@ -395,6 +462,101 @@ export interface EmoteExtrasObject {
   dispose(): void;
 }
 
+interface ParticleLook {
+  colors: string[];
+  /** Lebensdauer in Sekunden. */
+  life: number;
+  /** Kantenlänge in Pixeln. */
+  size: number;
+  /** Aufsteigen in Pixeln je Sekunde (negativ: fallen). */
+  rise: number;
+  /** So viel weiter außen beginnen (`< 0`) oder enden (`> 0`) sie, in Vielfachen der Streuung. */
+  out: number;
+}
+
+/** Vereinfacht: im Spiel sind es die Partikel von Minecraft, hier farbige Punkte mit derselben Bewegung. */
+const PARTICLE_LOOKS: Record<ParticleKind, ParticleLook> = {
+  portal: { colors: ["#b04cf0", "#7a22c9", "#d99bff"], life: 1, size: 0.9, rise: 0, out: -1.6 },
+  soul: { colors: ["#7ff4f7", "#35c4cf", "#d6ffff"], life: 1.2, size: 1.2, rise: 9, out: 0.2 },
+  enchant: { colors: ["#e9d9ff", "#b79cf2", "#ffffff"], life: 1.1, size: 0.8, rise: -6, out: -0.8 },
+  flame: { colors: ["#ffb02e", "#ff6a13", "#ffe27a"], life: 0.7, size: 1.1, rise: 8, out: 0 },
+  smoke: { colors: ["#4a4a4a", "#6b6b6b", "#333333"], life: 1.3, size: 1.5, rise: 10, out: 0.5 },
+  heart: { colors: ["#ff3b4e", "#ff6b7a"], life: 1, size: 1.6, rise: 7, out: 0.2 },
+  note: { colors: ["#59d64a", "#2fb6ff", "#ffcf33", "#ff5fb0"], life: 0.9, size: 1.4, rise: 8, out: 0.2 },
+  snow: { colors: ["#ffffff", "#dcecff"], life: 1.6, size: 0.8, rise: -10, out: 0.3 },
+  spark: { colors: ["#fff3b0", "#ffd34d", "#ffffff"], life: 0.5, size: 0.7, rise: -4, out: 2 },
+};
+
+/** Zufallszahl 0..1, für dasselbe Partikel immer dieselbe – so ist jedes Bild einer Vorschau wiederholbar. */
+const chance = (index: number, salt: number): number => {
+  const x = Math.sin(index * 127.1 + salt * 311.7) * 43758.5453;
+  return x - Math.floor(x);
+};
+
+/** Zeichnet eine Partikelquelle: sie sitzt an ihrem Körperteil, die Partikel steigen und fallen aber senkrecht. */
+function particleCloud(player: PlayerObject, source: EmoteParticles) {
+  const look = PARTICLE_LOOKS[source.kind];
+  const slots = Math.ceil(source.rate * look.life) + 1;
+  const mesh = new InstancedMesh(new BoxGeometry(1, 1, 1), new MeshBasicMaterial(), slots);
+  mesh.frustumCulled = false;
+  const ground = groundSpace(player);
+  ground.add(mesh);
+  const colors = look.colors.map((color) => new Color(color));
+  const limb = limbOf(player.skin, source.on);
+  const skin = player.skin;
+  const matrix = new Matrix4();
+  const center = new Vector3();
+  return {
+    update(t: number, weight: number) {
+      mesh.visible = weight > 0;
+      if (!mesh.visible) return;
+      // Mitte der Quelle: vom Körperteil in den Raum am Boden (Ursprung am Hals der stehenden Figur)
+      center.set(source.at[0], -source.at[1], -source.at[2]);
+      if (limb !== skin) {
+        limb.updateMatrix();
+        center.applyMatrix4(limb.matrix);
+      }
+      player.updateMatrix();
+      skin.updateMatrix();
+      center.applyMatrix4(skin.matrix).applyMatrix4(player.matrix).sub(skin.position);
+      const end = source.to ?? Infinity;
+      const newest = Math.floor((t - source.from) * source.rate);
+      for (let slot = 0; slot < slots; slot++) {
+        const index = newest - slot;
+        const born = source.from + index / source.rate;
+        const age = (t - born) / look.life;
+        const alive = index >= 0 && age >= 0 && age < 1 && born < end;
+        if (!alive) {
+          mesh.setMatrixAt(slot, matrix.makeScale(0, 0, 0));
+          continue;
+        }
+        // gleichmäßig in einer Kugel um die Quelle, dazu der Weg nach außen oder innen
+        const turn = chance(index, 1) * TURN;
+        const up = chance(index, 2) * 2 - 1;
+        const flat = Math.sqrt(1 - up * up);
+        const reach = source.spread * (Math.cbrt(chance(index, 3)) + (look.out < 0 ? -look.out * (1 - age) : look.out * age));
+        const size = look.size * (1 - age * age) * (0.7 + 0.6 * chance(index, 4));
+        matrix.makeScale(size, size, size);
+        matrix.setPosition(
+          center.x + Math.cos(turn) * flat * reach,
+          center.y + up * reach + look.rise * look.life * age,
+          center.z + Math.sin(turn) * flat * reach,
+        );
+        mesh.setMatrixAt(slot, matrix);
+        mesh.setColorAt(slot, colors[Math.floor(chance(index, 5) * colors.length)]);
+      }
+      mesh.instanceMatrix.needsUpdate = true;
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    },
+    dispose() {
+      ground.removeFromParent();
+      mesh.geometry.dispose();
+      (mesh.material as Material).dispose();
+      mesh.dispose();
+    },
+  };
+}
+
 /** Körperteil, an dem eine Requisite hängt; der Rumpf dreht sich nicht, sein Gelenk ist der Hals. */
 const limbOf = (skin: SkinObject, limb: EmoteLimb): Object3D => (limb === "body" ? skin : partOf(skin, limb));
 
@@ -403,11 +565,13 @@ const limbOf = (skin: SkinObject, limb: EmoteLimb): Object3D => (limb === "body"
  * geworfen wird, liegt bis zum Wurf als Requisite in der Hand; den Flug zeigt nur das Spiel.
  */
 export function attachEmoteExtras(player: PlayerObject, emote: CatalogEmote): EmoteExtrasObject | null {
-  if (emote.props.length === 0 && !emote.costume) return null;
+  if (emote.props.length === 0 && emote.particles.length === 0 && !emote.costume) return null;
   const builder = new BoxBuilder();
   const roots: Group[] = [];
   const updates: ((t: number, weight: number) => void)[] = [];
   const skin = player.skin;
+  const clouds = emote.particles.map((source) => particleCloud(player, source));
+  updates.push((t, weight) => clouds.forEach((cloud) => cloud.update(t, weight)));
 
   for (const prop of emote.props) {
     const root = minecraftSpace();
@@ -424,6 +588,18 @@ export function attachEmoteExtras(player: PlayerObject, emote: CatalogEmote): Em
       holder.scale.setScalar(Math.max(prop.scale * weight, 1e-4));
     });
   }
+
+  // Cape und Elytra hängen nicht an `skin`: bei einer Verwandlung verschwinden sie mit der Figur
+  let hidden: PlayerObject["backEquipment"] = null;
+  const hideBack = (hide: boolean) => {
+    if (hide && player.backEquipment) {
+      hidden = player.backEquipment;
+      player.backEquipment = null;
+    } else if (!hide && hidden) {
+      player.backEquipment = hidden;
+      hidden = null;
+    }
+  };
 
   const costume = emote.costume;
   if (costume) {
@@ -455,6 +631,7 @@ export function attachEmoteExtras(player: PlayerObject, emote: CatalogEmote): Em
     roots.push(root);
     updates.push((t, weight) => {
       const shown = weight > 0;
+      hideBack(shown);
       root.visible = shown;
       skin.visible = !shown;
       // wächst beim Verwandeln und schrumpft am Ende wieder, wie im Spiel
@@ -474,7 +651,11 @@ export function attachEmoteExtras(player: PlayerObject, emote: CatalogEmote): Em
     update,
     dispose() {
       roots.forEach((root) => root.removeFromParent());
-      if (costume) skin.visible = true;
+      clouds.forEach((cloud) => cloud.dispose());
+      if (costume) {
+        skin.visible = true;
+        hideBack(false);
+      }
       builder.dispose();
     },
   };
@@ -500,6 +681,7 @@ export function attachMiniMe(player: PlayerObject, place: MiniMePlace): MiniMeOb
   const mini = new SkinObject();
   mini.scale.setScalar(MINI_SCALE);
   const skin = player.skin;
+  let ground: Group | null = null;
   // Position des Halses der kleinen Figur; ihr Rumpf ist 12 Pixel hoch, die Beine noch einmal 12
   switch (place) {
     case "hand":
@@ -518,7 +700,8 @@ export function attachMiniMe(player: PlayerObject, place: MiniMePlace): MiniMeOb
       break;
     case "follow":
       // läuft neben der Figur her, die Füße auf dem Boden
-      skin.add(mini);
+      ground = groundSpace(player);
+      ground.add(mini);
       mini.position.set(10, -24 + 24 * MINI_SCALE, 3);
       break;
   }
@@ -556,6 +739,7 @@ export function attachMiniMe(player: PlayerObject, place: MiniMePlace): MiniMeOb
     animate,
     dispose() {
       mini.removeFromParent();
+      ground?.removeFromParent();
       // Geometrie und Material gehören der kleinen Figur, das Skin-Bild der großen
       mini.traverse((object) => {
         if (!(object instanceof Mesh)) return;

@@ -193,6 +193,7 @@ Die Seite lässt sich als App aufs Handy legen (PWA: `manifest.webmanifest`, Ser
    - `id`: a–z, 0–9, `_`, höchstens 24 Zeichen. `names`: Anzeigename je Sprache, `en_us` ist Pflicht.
    - `duration` in Sekunden (0.2–15) oder `"loop": true` – dann läuft das Emote, bis sich der Spieler bewegt (höchstens 15 s).
    - `tracks`: je Körperteil (`head`, `right_arm`, `left_arm`, `right_leg`, `left_leg`) Schlüsselbilder mit Zeit `t` (Sekunden, aufsteigend) und Drehung `rot` = `[x, y, z]` in Grad. Dazwischen wird weich überblendet (`"ease": "linear"` für gleichmäßig).
+   - `curve` an einem Schlüsselbild: der Weg von diesem Bild zum nächsten – `sine` (weich, Standard), `linear`, `in` (zieht an), `out` (bremst ab), `back` (schwingt über das Ziel hinaus), `bounce` (federt nach), `hold` (springt erst am Ende).
    - `cycle`: Die Schlüsselbilder wiederholen sich in diesem Takt (für Winken, Tanzen …). Ohne `cycle` laufen sie einmal und halten das letzte.
    - `base`: `none` (Winkel gelten direkt, Standard), `current` (zur normalen Haltung addiert – beim Kopf bleibt so die Blickrichtung) oder `head` (zur Blickrichtung addiert, z. B. der zeigende Arm).
    - `icon`: Zeitpunkt, dessen Haltung das Symbol im Menü zeigt. Das Symbol zeichnet das Spiel selbst, ein Bild ist nicht nötig.
@@ -202,7 +203,23 @@ Die Seite lässt sich als App aufs Handy legen (PWA: `manifest.webmanifest`, Ser
 
 Entfernen geht genauso: Eintrag löschen, Datei hochladen.
 
-### Requisiten, Wurf, Geräusche und Verwandlung
+### Die ganze Figur bewegen
+
+`tracks` drehen nur Kopf, Arme und Beine. Mit `body` springt, liegt, schwebt oder überschlägt sich die ganze Figur samt allem, was an ihr hängt (Rüstung, Cape, Hut, Buddy):
+
+```json
+"body": { "pivot": 12, "keys": [
+  { "t": 0, "pos": [0, 0, 0], "curve": "out" },
+  { "t": 0.4, "pos": [0, -20, 0], "rot": [-180, 0, 0], "curve": "in" },
+  { "t": 0.8, "rot": [-360, 0, 0] }
+] }
+```
+
+- `pos` in Pixeln (−64 bis 64, **y nach unten**: −16 ist einen Block höher), `rot` in Grad (−1080 bis 1080), gedreht um den Punkt `[0, pivot, 0]` (−8 bis 24; 12 ist die Hüfte, 24 die Füße). Beides darf fehlen (0). `cycle` wie bei `tracks`.
+- Nur Optik: Hitbox, Name und Kamera bleiben, wo sie sind. Ein Buddy, der hinterherläuft, macht nicht mit.
+- Haltung und `body` blenden in 0,2 s ein und aus. Beim Ausblenden dreht sich die Figur auf dem kürzesten Weg zurück, ein ganzer Salto also gar nicht. Ein Emote darf deshalb ruhig bei `[-360, 0, 0]` enden.
+
+### Requisiten, Wurf, Geräusche, Partikel und Verwandlung
 
 Ein Emote kann mehr als eine Bewegung sein. Alles davon ist nur Optik, läuft bei jedem Spieler für sich und braucht ein Spiel ab 1.8.5 – ältere Versionen spielen nur die Bewegung.
 
@@ -213,9 +230,12 @@ Ein Emote kann mehr als eine Bewegung sein. Alles davon ist nur Optik, läuft be
 "costume": { "hop": 1.2, "hop_cycle": 0.25, "tracks": { … }, "parts": [{ "follow": "head", "at": [0, 6, -7], … }] }
 ```
 
-- `props`: Requisiten (höchstens 4), die an einem Körperteil hängen (`on`: `head`, `body`, `right_arm`, `left_arm`, `right_leg`, `left_leg`) und sich mit ihm bewegen – der Schneeball in der Hand, die Glocke, das Geschenk. `at` ist der Platz in Pixeln ab dem Gelenk (die rechte Hand liegt bei `[-1, 10, 0]`), `from`/`to` die Zeit, in der man sie sieht.
+- `props`: Requisiten (höchstens 8), die an einem Körperteil hängen (`on`: `head`, `body`, `right_arm`, `left_arm`, `right_leg`, `left_leg`) und sich mit ihm bewegen – der Schneeball in der Hand, die Glocke, das Geschenk. `at` ist der Platz in Pixeln ab dem Gelenk (die rechte Hand liegt bei `[-1, 10, 0]`), `from`/`to` die Zeit, in der man sie sieht.
 - `throw`: zum Zeitpunkt `t` fliegt das Modell in Blickrichtung los und zerplatzt am ersten Block (`impact`: `snow`, `poof` oder `none`). Es fliegt durch Spieler und Tiere hindurch und trifft niemanden; der Server erfährt davon nichts.
-- `sounds`: Geräusche zu einem Zeitpunkt (`snowball`, `snow`, `bell`, `pop`), höchstens 8. Im Spiel abschaltbar (Modul Emotes → Geräusche).
+- `sounds`: Geräusche zu einem Zeitpunkt (`snowball`, `snow`, `bell`, `pop`, `whoosh`, `boom`, `portal`, `chime`, `step`, `eat`, `guitar`), höchstens 8. Im Spiel abschaltbar (Modul Emotes → Geräusche).
+- `particles`: höchstens 6 Einträge wie `{ "kind": "portal", "from": 0.2, "to": 1, "on": "right_arm", "at": [-1, 10, 0], "rate": 12, "spread": 3 }`. `kind`: `portal`, `soul`, `enchant`, `flame`, `smoke`, `heart`, `note`, `snow` oder `spark`; `rate` je Sekunde (1–40, sonst 8), `spread` in Pixeln (0–32, sonst 4), `on` ohne Angabe `body`. Mit „Partikel: Minimal“ in Minecraft gibt es keine.
+- `textures`: Pixelbilder am Emote, wie bei Hüten ([Texturen](#texturen)); die Würfel in `props`, `throw` und `costume` benutzen sie mit `texture`.
+- `body`, `curve`, `textures` und `particles` überlesen ältere Spiele einfach. Mehr als 4 Requisiten oder ein Geräusch hinter `pop` kennen sie nicht: Dort fehlt dann das ganze Emote.
 - `costume`: Solange das Emote läuft, steht eine Figur aus Würfeln anstelle des Spielers (das Rentier). Maße wie am Spielermodell: Nullpunkt mitten im Hals, der Boden liegt bei y 24. Ein Teil der obersten Ebene mit `follow` dreht sich um sein `at` wie dieses Körperteil; wie, steht in `costume.tracks` (Format wie `tracks`). `follow: "head"` schaut außerdem dorthin, wohin der Spieler schaut. `hop` lässt die Figur hüpfen.
 - `reward`: Das Emote gibt es nur als Belohnung einer Special Quest (z. B. `"reward": "xmas2026"` für die Weihnachts-Quest). Alle sehen es im Katalog, abspielen kann es nur, wem der App-Server die Belohnung freigeschaltet hat (`POST /v1/app/rewards`), sonst antwortet `POST /v1/emotes` mit 403. Spiel und Launcher zeigen es bis dahin gesperrt.
 - `parts` sind Würfel wie bei einem Hut (siehe [Hüte hinzufügen](#hüte-hinzufügen)). Am einfachsten baut man sie in Blender: Sammlungen `emote:<id>:prop0` … `prop3`, `emote:<id>:throw` und `emote:<id>:costume` in [`scripts/hats/hats.blend`](../../scripts/hats/hats.blend), `write_emote_models` aus [`blender_hats.py`](../../scripts/hats/blender_hats.py) trägt die Würfel ein. Alles andere schreibt man von Hand; das genaue Format steht oben in [`emotes.mjs`](emotes.mjs).
@@ -248,6 +268,7 @@ Ein Hut ist ein kleines Modell aus farbigen Würfeln. Bild und Symbol braucht er
    - `at` und `rot`: Drehpunkt und Drehung eines Teils (Grad, um x, y, z). Die Würfel zählen dann ab dem Drehpunkt – so lassen sich schiefe Spitzen, Hörner oder Ohren bauen.
    - `parts` in einem Teil: Unterteile, die an diesem Teil hängen und sich mitdrehen (höchstens 3 Ebenen).
    - `anchor`: `head` (Standard, sitzt auf dem Kopf, rutscht über einen Helm) oder `shoulder` (schwebt über der Schulter wie die Weihnachtsmütze; y = 0 ist dann die Unterkante).
+   - `slot`: der Platz – `head` (Mützen, Helme; Standard), `face` (Brillen, Visiere, Masken) oder `top` (Ringe, Ohren, Kopfhörer, Geweih). Man trägt je Platz einen Hut, verschiedene Plätze zugleich. Füllt ein Hut einen anderen Platz mit aus (Kapuze), nennt er ihn in `"covers": ["face"]`: Aufsetzen legt dann ab, was dort sitzt, und umgekehrt.
    - Optional: `scale` (Größe, 0.1–3), `glow` (`true` = leuchtet im Dunkeln), `bob` (schwebt so viele Pixel auf und ab), `sway` (pendelt so viele Grad).
    - `textures` und `texture`: Pixelbilder auf den Würfeln, siehe [Texturen](#texturen).
    - Grenzen: höchstens 64 Hüte, je Hut 64 Würfel und 32 Teile.
@@ -260,7 +281,7 @@ Entfernt man einen Hut aus der Datei, ist er bei allen weg, die ihn tragen.
 
 ### Texturen
 
-Hüte, Buddys, Gürtel und Flügel (nicht Emotes) können statt einer Farbe je Teil auch Pixelbilder zeigen. Die Bilder stehen als Text im Eintrag, `texture` am Teil sagt, wo sie hinkommen:
+Hüte, Buddys, Gürtel, Flügel und die Requisiten von Emotes können statt einer Farbe je Teil auch Pixelbilder zeigen. Die Bilder stehen als Text im Eintrag, `texture` am Teil sagt, wo sie hinkommen:
 
 ```json
 {
@@ -282,7 +303,7 @@ Das genaue Format steht in [`scripts/cosmetics/FORMAT.md`](../../scripts/cosmeti
 
 ## Buddys hinzufügen
 
-Buddys sind kleine Begleiter (Drohne, Dino, Drache …). Wie beim Mini Me wählt der Spieler den Platz: an der Hand, über der Schulter, auf dem Kopf, oder der Buddy läuft ihm hinterher (Cosmetics → Buddys). Sie stehen in [`buddies.json`](buddies.json).
+Buddys sind kleine Begleiter (Drohne, Dino, Drache …). Wie beim Mini Me wählt der Spieler den Platz: an der Hand, über der Schulter, auf dem Kopf, oder der Buddy läuft ihm hinterher (Cosmetics → Buddys). Bis zu drei Buddys gehen zugleich, jeder an einem anderen Platz. Sie stehen in [`buddies.json`](buddies.json).
 
 1. Einen Eintrag ergänzen. Ein Buddy hat dasselbe Format wie ein Hut, nur ohne `anchor`:
 
@@ -322,6 +343,7 @@ Gürtel sitzen am Oberkörper (z. B. ein Gürtel, an dem ein Schwert hängt) und
    ```
 
    - Der Nullpunkt liegt mitten im Hals: Der Körper reicht von x −4 bis 4 (x+ ist links vom Spieler), von y 0 (Schultern) bis 12 (Hüfte) und von z −2 (vorn) bis 2, die Beine darunter bis y 24.
+   - `slot`: der Platz – `neck` (Schal, Kette), `back` (Rucksack), `hip` (Schwert, Tasche, Laterne; Standard) oder `tail` (Schwanz). Man trägt je Platz ein Teil, verschiedene Plätze zugleich.
    - `swing`: Das Teil schwingt beim Gehen um seinen Drehpunkt `at`, höchstens so viele Grad um x, y, z (je 0–45). Nur in der obersten Ebene und an höchstens 4 Teilen.
    - Grenzen wie bei Hüten: höchstens 64 Gürtel, je Gürtel 64 Würfel und 32 Teile.
 2. Datei auf den Server legen, der Server lädt sie von selbst (Log: `Gürtel-Katalog geladen: 1 Einträge`).
@@ -473,8 +495,8 @@ Startet den Server mit einem nachgebauten Mojang-Dienst und prüft Anmeldung, Wa
 | Anfrage | Antwort |
 |---|---|
 | `POST /v1/auth/challenge` | `{"serverId":"salami-<32 Hex-Zeichen>"}`, 60 s gültig, nur einmal verwendbar, höchstens 20 offene pro IP (`429`). Das Präfix `salami-` hat kein echter Minecraft-Server-Hash: Launcher und Spiel melden nur solche serverIds bei Mojang an (`^salami-[0-9a-f]{32,64}$`), damit ein übernommener Server sie nie die Anmeldung für einen fremden Minecraft-Server unterschreiben lässt. Clients ab dieser Version lehnen andere serverIds ab |
-| `PUT /v1/capes/me` mit `{"name","serverId","cape","hat"?,"belt"?,"wings"?,"shield"?,"minime"?,"buddy"?}` | `{"status":"approved"\|"pending"\|"rejected","id"?,"reason"?}` – neuere Clients schicken `name` und `serverId` zusätzlich als Kopfzeilen `X-Salami-Name` und `X-Salami-Server-Id`: dann prüft der Server die Anmeldung, bevor er das Bild liest (ohne diese Kopfzeilen gibt es für große Anfragen nur wenige Plätze, sonst `503`; der Körper muss in 30 s da sein) – `cape`: `{"builtin":"salami"}`, `{"png":"<base64>"}` oder `null` – `hat`: ein Hut aus dem Katalog (`"beanie"`, `"snapback"` …, Cosmetics → Hüte) oder weglassen; unbekannte Hüte werden ignoriert – `belt`: ein Gürtel aus dem Katalog (Cosmetics → Gürtel), genau wie `hat` – `wings`: Flügel aus dem Katalog (Cosmetics → Flügel), genau wie `hat` – `shield`: ein Schild aus dem Katalog (Cosmetics → Schilde), genau wie `hat`; exklusive nur für ihre Besitzer – `minime`: `{"name":"<Minecraft-Name>","place":"hand"\|"shoulder"\|"head"\|"follow"}` (Cosmetics → Mini Me) oder weglassen; Ungültiges wird ignoriert – `buddy`: `{"id":"drone_buddy","place":"hand"\|"shoulder"\|"head"\|"follow"}` (Cosmetics → Buddys, ein Buddy aus dem Katalog) oder weglassen; Unbekanntes wird ignoriert |
-| `POST /v1/capes/lookup` mit `{"uuids":[…]}` (max. 200) | `{"capes":{"<uuid>":{"builtin":"salami"}\|{"id":"<capeId>"}}}` – nur sichtbare Capes. Trägt der Spieler einen Hut, steht zusätzlich `"hat":"beanie"` darin (auch ohne Cape: `{"hat":"beanie"}`), ebenso sein Gürtel als `"belt":"<id>"`, seine Flügel als `"wings":"<id>"`, sein Schild als `"shield":"<id>"`, sein Mini Me als `"minime":{"name","place"}` und sein Buddy als `"buddy":{"id","place"}` |
+| `PUT /v1/capes/me` mit `{"name","serverId","cape","hat"?,"belt"?,"wings"?,"shield"?,"minime"?,"buddy"?,"hats"?,"belts"?,"buddies"?}` | `{"status":"approved"\|"pending"\|"rejected","id"?,"reason"?}` – neuere Clients schicken `name` und `serverId` zusätzlich als Kopfzeilen `X-Salami-Name` und `X-Salami-Server-Id`: dann prüft der Server die Anmeldung, bevor er das Bild liest (ohne diese Kopfzeilen gibt es für große Anfragen nur wenige Plätze, sonst `503`; der Körper muss in 30 s da sein) – `cape`: `{"builtin":"salami"}`, `{"png":"<base64>"}` oder `null` – `hat`: ein Hut aus dem Katalog (`"beanie"`, `"snapback"` …, Cosmetics → Hüte) oder weglassen; unbekannte Hüte werden ignoriert – `belt`: ein Gürtel aus dem Katalog (Cosmetics → Gürtel), genau wie `hat` – `wings`: Flügel aus dem Katalog (Cosmetics → Flügel), genau wie `hat` – `shield`: ein Schild aus dem Katalog (Cosmetics → Schilde), genau wie `hat`; exklusive nur für ihre Besitzer – `minime`: `{"name":"<Minecraft-Name>","place":"hand"\|"shoulder"\|"head"\|"follow"}` (Cosmetics → Mini Me) oder weglassen; Ungültiges wird ignoriert – `buddy`: `{"id":"drone_buddy","place":"hand"\|"shoulder"\|"head"\|"follow"}` (Cosmetics → Buddys, ein Buddy aus dem Katalog) oder weglassen; Unbekanntes wird ignoriert – `hats` (höchstens 3 ids), `belts` (höchstens 4 ids) und `buddies` (höchstens 3 `{"id","place"}`): mehrere zugleich, je Platz eins. Mit Liste setzt der Server `hat`, `belt` und `buddy` selbst auf das erste Teil (bei Hüten bevorzugt das am Platz `head`), damit ältere Spiele etwas sehen. Unbekanntes, nicht Verdientes und Teile ohne freien Platz fallen still weg. Wer nur die einzelnen Felder schickt, löscht damit die Listen |
+| `POST /v1/capes/lookup` mit `{"uuids":[…]}` (max. 200) | `{"capes":{"<uuid>":{"builtin":"salami"}\|{"id":"<capeId>"}}}` – nur sichtbare Capes. Trägt der Spieler einen Hut, steht zusätzlich `"hat":"beanie"` darin (auch ohne Cape: `{"hat":"beanie"}`), ebenso sein Gürtel als `"belt":"<id>"`, seine Flügel als `"wings":"<id>"`, sein Schild als `"shield":"<id>"`, sein Mini Me als `"minime":{"name","place"}` und sein Buddy als `"buddy":{"id","place"}`; hat er mehrere gemeldet, stehen `"hats"`, `"belts"` und `"buddies"` zusätzlich darin |
 | `GET /v1/capes/img/<capeId>.png` | freigegebenes Cape-Bild |
 | `GET /v1/capes/gallery` | `{"capes":[{"id","approvedAt","wearers","official"?,"names"?}]}` – alle freigegebenen Capes (höchstens 500): zuerst die offiziellen (`"official":true` und `names`), dann die eigenen der Spieler, neueste zuerst – für die Galerie im Launcher |
 | `GET /v1/capes/catalog` | `{"version":"<16 Hex-Zeichen>","capes":[{"id","names","cape","width","height","anim"?}],"anims":{"<Bild-ID>":{"frames","ms","v"}}}` – die offiziellen Capes aus `official-capes.json`; `cape` ist die Bild-ID für `/v1/capes/img/<cape>.png`. `anims` nennt alle Bilder mit Animation (auch exklusive Capes, damit Mitspieler sie sehen); `v` ändert sich mit dem Streifen |

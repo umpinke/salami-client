@@ -49,12 +49,23 @@ export interface HatPart {
   parts: HatPart[];
 }
 
+/** Plätze am Kopf: Mützen (`head`), Brillen und Masken (`face`), Ringe und Ohren (`top`). */
+export const HAT_SLOTS = ["head", "face", "top"] as const;
+export type HatSlot = (typeof HAT_SLOTS)[number];
+/** Plätze am Körper: Hals, Rücken, Hüfte und Schwanz. */
+export const BELT_SLOTS = ["neck", "back", "hip", "tail"] as const;
+export type BeltSlot = (typeof BELT_SLOTS)[number];
+
 export interface CatalogHat {
   id: string;
   /** Anzeigenamen je Sprache (`en_us`, `de_de` …). */
   names: Record<string, string>;
   /** `head` sitzt auf dem Kopf, `shoulder` schwebt über der linken Schulter. */
   anchor: "head" | "shoulder";
+  /** Platz: je Platz trägt man ein Teil, verschiedene Plätze zugleich. */
+  slot: HatSlot;
+  /** Plätze, die es mit ausfüllt (eine Kapuze das Gesicht). */
+  covers: HatSlot[];
   scale: number;
   /** Leuchtet (volle Helligkeit). */
   glow: boolean;
@@ -78,10 +89,10 @@ export type CatalogBuddy = CatalogHat;
  * Ein Gürtel: Cosmetic am Oberkörper (Obi mit Schwert, Schwanz …) mit eigenem Platz neben Hut und Buddy.
  * Er sitzt fest, der Nullpunkt liegt mitten im Hals; einzelne Teile dürfen schwingen (`swing`).
  */
-export type CatalogBelt = Omit<CatalogHat, "anchor" | "bob" | "sway">;
+export type CatalogBelt = CatalogWings & { slot: BeltSlot };
 
 /** Flügel: Eintrag und Lage wie beim Gürtel, aber am Rücken, mit eigenem Platz und eigenem Takt. */
-export type CatalogWings = CatalogBelt;
+export type CatalogWings = Omit<CatalogHat, "anchor" | "slot" | "covers" | "bob" | "sway">;
 
 export const EMOTE_PARTS = ["head", "right_arm", "left_arm", "right_leg", "left_leg"] as const;
 export type EmotePart = (typeof EMOTE_PARTS)[number];
@@ -89,10 +100,16 @@ export type EmotePart = (typeof EMOTE_PARTS)[number];
 export const EMOTE_LIMBS = ["head", "body", "right_arm", "left_arm", "right_leg", "left_leg"] as const;
 export type EmoteLimb = (typeof EMOTE_LIMBS)[number];
 
+/** Weg von einem Schlüsselbild zum nächsten, siehe {@link curveAt}. */
+export const EMOTE_CURVES = ["sine", "linear", "in", "out", "back", "bounce", "hold"] as const;
+export type EmoteCurve = (typeof EMOTE_CURVES)[number];
+
 /** Schlüsselbild: Zeit in Sekunden, Drehung in Radiant. */
 export interface EmoteKey {
   t: number;
   rot: Vec3;
+  /** Weg zum nächsten Schlüsselbild. */
+  curve: EmoteCurve;
 }
 
 /**
@@ -102,8 +119,35 @@ export interface EmoteKey {
 export interface EmoteTrack {
   part: EmotePart;
   cycle: number;
-  linear: boolean;
   keys: EmoteKey[];
+}
+
+export interface EmoteBodyKey extends EmoteKey {
+  /** Verschiebung in Pixeln, y nach unten. */
+  pos: Vec3;
+}
+
+/** Bewegung der ganzen Figur samt allem, was an ihr hängt; gedreht um den Punkt (0, `pivot`, 0). */
+export interface EmoteBody {
+  pivot: number;
+  cycle: number;
+  keys: EmoteBodyKey[];
+}
+
+export const PARTICLE_KINDS = ["portal", "soul", "enchant", "flame", "smoke", "heart", "note", "snow", "spark"] as const;
+export type ParticleKind = (typeof PARTICLE_KINDS)[number];
+
+/** Partikel an einem Körperteil von `from` bis `to` (Sekunden; `null` = bis zum Schluss). */
+export interface EmoteParticles {
+  kind: ParticleKind;
+  from: number;
+  to: number | null;
+  on: EmoteLimb;
+  at: Vec3;
+  /** Partikel je Sekunde. */
+  rate: number;
+  /** So weit streuen sie um `at` (Pixel). */
+  spread: number;
 }
 
 /** Requisite: ein Modell, das von `from` bis `to` (Sekunden; `null` = bis zum Schluss) an einem Körperteil hängt. */
@@ -155,6 +199,8 @@ export interface CatalogEmote {
   /** Zeitpunkt (s), dessen Haltung das Vorschaubild zeigt. */
   iconTime: number;
   tracks: EmoteTrack[];
+  body: EmoteBody | null;
+  particles: EmoteParticles[];
   /** Requisiten an Körperteilen (der Schneeball in der Hand, die Glocke …). */
   props: EmoteProp[];
   thrown: EmoteThrow | null;
@@ -195,10 +241,13 @@ const MAX_SWING = 45;
 const MAX_KEYS = 32;
 const MAX_SECONDS = 15;
 const MAX_EMOTE_DEGREES = 720;
-const MAX_PROPS = 4;
+const MAX_PROPS = 8;
+const MAX_PARTICLES = 6;
+const MAX_BODY_PIXELS = 64;
+const MAX_BODY_DEGREES = 1080;
 const MAX_SOUNDS = 8;
 const IMPACTS = ["none", "snow", "poof"];
-const SOUNDS = ["snowball", "snow", "bell", "pop"];
+const SOUNDS = ["snowball", "snow", "bell", "pop", "whoosh", "boom", "portal", "chime", "step", "eat", "guitar"];
 /** So lange läuft ein endloses Emote in der Vorschau, bevor es neu beginnt. */
 const LOOP_PREVIEW_SECONDS = 15;
 
@@ -265,13 +314,15 @@ interface ModelCount {
   boxes: number;
   pixels: number;
   swings: number;
-  /** Texturen des Eintrags; `null` bei Emotes: dort gibt es weder Texturen noch Schwingen, beides wird überlesen. */
-  textures: Textures | null;
-  /** Kleinster erlaubter Wert von `swing` in der obersten Ebene (Gürtel, Flügel); `null` = Schwingen gibt es nicht. */
-  swingFrom: number | null;
+  textures: Textures;
+  /**
+   * Kleinster erlaubter Wert von `swing` in der obersten Ebene (Gürtel, Flügel); `null` = Schwingen gibt es nicht,
+   * `"ignore"` = es wird überlesen (Emotes).
+   */
+  swingFrom: number | null | "ignore";
 }
 
-const newCount = (textures: Textures | null = null, swingFrom: number | null = null): ModelCount => ({
+const newCount = (textures: Textures, swingFrom: ModelCount["swingFrom"] = null): ModelCount => ({
   parts: 0, boxes: 0, pixels: 0, swings: 0, textures, swingFrom,
 });
 
@@ -360,15 +411,15 @@ function parsePart(what: string, raw: unknown, depth: number, count: ModelCount)
     swing: null,
     parts: [],
   };
-  if (count.textures && raw.swing !== undefined) {
-    const from = count.swingFrom;
+  const from = count.swingFrom;
+  if (raw.swing !== undefined && from !== "ignore") {
     if (from === null || depth !== 1) throw new Invalid(`${what}: swing gibt es nur bei Gürteln und Flügeln in der obersten Ebene`);
     if (++count.swings > MAX_SWINGS) throw new Invalid(`${what}: mehr als ${MAX_SWINGS} schwingende Teile`);
     const swing = triple(raw.swing, MAX_SWING, `${what}: swing`);
     if (swing.some((degrees) => degrees < from)) throw new Invalid(`${what}: swing muss von ${from} bis ${MAX_SWING} sein`);
     part.swing = swing;
   }
-  if (count.textures && raw.texture !== undefined) part.texture = parseTextureUse(what, raw.texture, count.textures);
+  if (raw.texture !== undefined) part.texture = parseTextureUse(what, raw.texture, count.textures);
   if (raw.boxes !== undefined) {
     if (!Array.isArray(raw.boxes)) throw new Invalid(`${what}: boxes ist keine Liste`);
     if (raw.boxes.length > 0) {
@@ -401,11 +452,24 @@ function parsePart(what: string, raw: unknown, depth: number, count: ModelCount)
 }
 
 /** Prüft ein ganzes Modell (Liste von Teilen) mit den Grenzen eines Hutes. */
-function parseParts(what: string, raw: unknown, count = newCount()): HatPart[] {
+function parseParts(what: string, raw: unknown, count: ModelCount): HatPart[] {
   if (!Array.isArray(raw) || raw.length === 0) throw new Invalid(`${what}: parts fehlt`);
   const parts = raw.map((part) => parsePart(what, part, 1, count));
   if (count.boxes === 0) throw new Invalid(`${what}: mindestens ein Würfel nötig`);
   return parts;
+}
+
+/** Platz eines Teils; ohne Angabe der übliche. */
+function parseSlot<T extends string>(id: string, raw: unknown, slots: readonly T[], usual: T): T {
+  if (raw === undefined) return usual;
+  if (!slots.includes(raw as T)) throw new Invalid(`${id}: slot unbekannt`);
+  return raw as T;
+}
+
+function parseCovers(id: string, raw: unknown): HatSlot[] {
+  if (raw === undefined) return [];
+  if (!Array.isArray(raw) || raw.length > HAT_SLOTS.length) throw new Invalid(`${id}: covers ist keine Liste`);
+  return raw.map((slot) => parseSlot(id, slot ?? "", HAT_SLOTS, "head"));
 }
 
 /** Hut oder Buddy (`kind` nur für die Meldung): dasselbe Format, beim Buddy zählt `anchor` nicht. */
@@ -427,6 +491,8 @@ function parseHat(json: Record<string, unknown>, kind = "Hut"): CatalogHat {
     id,
     names,
     anchor: json.anchor === "shoulder" ? "shoulder" : "head",
+    slot: parseSlot(id, json.slot, HAT_SLOTS, "head"),
+    covers: parseCovers(id, json.covers),
     scale: json.scale === undefined ? 1 : number(json.scale, 0.1, 3, `${id}: scale`),
     glow: json.glow === true,
     bob: json.bob === undefined ? 0 : number(json.bob, 0, 4, `${id}: bob`),
@@ -437,7 +503,7 @@ function parseHat(json: Record<string, unknown>, kind = "Hut"): CatalogHat {
 }
 
 /** Gürtel oder Flügel: wie ein Hut, aber fest am Körper (kein `anchor`, `bob`, `sway`) und mit schwingenden Teilen. */
-function parseOnBody(json: Record<string, unknown>, kind: string, swingFrom: number): CatalogBelt {
+function parseOnBody(json: Record<string, unknown>, kind: string, swingFrom: number): CatalogWings {
   const id = parseId(json);
   if (id === "none") throw new Invalid(`id "none" ist vergeben (${kind})`);
   return {
@@ -458,20 +524,70 @@ function parseTrack(id: string, part: EmotePart, json: unknown): EmoteTrack {
     throw new Invalid(`${where}: base unbekannt`);
   }
   if (json.ease !== undefined && json.ease !== "sine" && json.ease !== "linear") throw new Invalid(`${where}: ease unbekannt`);
+  return { part, ...parseKeys(where, json, MAX_EMOTE_DEGREES, json.ease === "linear" ? "linear" : "sine", (key) => key) };
+}
+
+/** Takt und Schlüsselbilder einer Bewegung; `complete` liest, was ein Schlüsselbild außer Zeit und Drehung hat. */
+function parseKeys<K extends EmoteKey>(
+  where: string,
+  json: Record<string, unknown>,
+  maxDegrees: number,
+  usual: EmoteCurve,
+  complete: (key: EmoteKey, raw: Record<string, unknown>) => K,
+): { cycle: number; keys: K[] } {
   const cycle = json.cycle === undefined ? 0 : number(json.cycle, 0.1, MAX_SECONDS, `${where}: cycle`);
   if (!Array.isArray(json.keys) || json.keys.length === 0 || json.keys.length > MAX_KEYS) {
     throw new Invalid(`${where}: 1 bis ${MAX_KEYS} Schlüsselbilder nötig`);
   }
   let last = -1;
-  const keys = json.keys.map((raw): EmoteKey => {
+  const keys = json.keys.map((raw): K => {
     if (!isObject(raw)) throw new Invalid(`${where}: Schlüsselbild braucht t und rot [x, y, z]`);
     const t = number(raw.t, 0, MAX_SECONDS, `${where}: t`);
     if (t <= last || (cycle > 0 && t >= cycle)) throw new Invalid(`${where}: Zeiten müssen aufsteigen und vor cycle liegen`);
     last = t;
-    const degrees = triple(raw.rot, MAX_EMOTE_DEGREES, `${where}: Winkel`);
-    return { t, rot: degrees.map((d) => (d * Math.PI) / 180) as Vec3 };
+    if (raw.curve !== undefined && !(EMOTE_CURVES as readonly unknown[]).includes(raw.curve)) throw new Invalid(`${where}: curve unbekannt`);
+    const degrees = triple(raw.rot, maxDegrees, `${where}: Winkel`);
+    return complete({ t, rot: degrees.map((d) => (d * Math.PI) / 180) as Vec3, curve: (raw.curve as EmoteCurve | undefined) ?? usual }, raw);
   });
-  return { part, cycle, linear: json.ease === "linear", keys };
+  return { cycle, keys };
+}
+
+/** Bewegung der ganzen Figur. `pos` und `rot` dürfen fehlen (nichts verschoben, nichts gedreht). */
+function parseBody(id: string, raw: unknown): EmoteBody {
+  const where = `${id}: body`;
+  if (!isObject(raw)) throw new Invalid(`${where}: kein Objekt`);
+  const keys = Array.isArray(raw.keys) ? raw.keys.map((key) => (isObject(key) ? { ...key, rot: key.rot ?? [0, 0, 0] } : key)) : raw.keys;
+  return {
+    pivot: raw.pivot === undefined ? 12 : number(raw.pivot, -8, 24, `${where}: pivot`),
+    ...parseKeys(where, { ...raw, keys }, MAX_BODY_DEGREES, "sine", (key, json): EmoteBodyKey => ({
+      ...key,
+      pos: json.pos === undefined ? [0, 0, 0] : triple(json.pos, MAX_BODY_PIXELS, `${where}: pos`),
+    })),
+  };
+}
+
+/** Zeitraum `from`–`to` einer Requisite oder Partikelquelle. */
+function parseSpan(where: string, raw: Record<string, unknown>): { from: number; to: number | null } {
+  const from = raw.from === undefined ? 0 : number(raw.from, 0, MAX_SECONDS, `${where}: from`);
+  const to = raw.to === undefined ? null : number(raw.to, 0, MAX_SECONDS, `${where}: to`);
+  if (to !== null && to <= from) throw new Invalid(`${where}: to muss nach from liegen`);
+  return { from, to };
+}
+
+function parseParticles(id: string, raw: unknown): EmoteParticles {
+  const where = `${id}: particles`;
+  if (!isObject(raw)) throw new Invalid(`${where}: kein Objekt`);
+  if (!(PARTICLE_KINDS as readonly unknown[]).includes(raw.kind)) throw new Invalid(`${where}: kind unbekannt`);
+  const on = raw.on ?? "body";
+  if (!(EMOTE_LIMBS as readonly unknown[]).includes(on)) throw new Invalid(`${where}: on unbekannt`);
+  return {
+    kind: raw.kind as ParticleKind,
+    ...parseSpan(where, raw),
+    on: on as EmoteLimb,
+    at: raw.at === undefined ? [0, 0, 0] : triple(raw.at, MAX_PIXELS, `${where}: at`),
+    rate: raw.rate === undefined ? 8 : number(raw.rate, 1, 40, `${where}: rate`),
+    spread: raw.spread === undefined ? 4 : number(raw.spread, 0, MAX_PIXELS, `${where}: spread`),
+  };
 }
 
 /** Bewegungen je Körperteil (`{"right_arm": {…}, …}`). */
@@ -483,25 +599,21 @@ function parseTracks(id: string, raw: unknown): EmoteTrack[] {
   });
 }
 
-function parseProp(id: string, raw: unknown): EmoteProp {
+function parseProp(id: string, raw: unknown, textures: Textures): EmoteProp {
   const where = `${id}: props`;
   if (!isObject(raw)) throw new Invalid(`${where}: kein Objekt`);
   if (typeof raw.on !== "string" || !(EMOTE_LIMBS as readonly string[]).includes(raw.on)) throw new Invalid(`${where}: on unbekannt`);
-  const from = raw.from === undefined ? 0 : number(raw.from, 0, MAX_SECONDS, `${where}: from`);
-  const to = raw.to === undefined ? null : number(raw.to, 0, MAX_SECONDS, `${where}: to`);
-  if (to !== null && to <= from) throw new Invalid(`${where}: to muss nach from liegen`);
   return {
     on: raw.on as EmoteLimb,
-    from,
-    to,
+    ...parseSpan(where, raw),
     at: raw.at === undefined ? [0, 0, 0] : triple(raw.at, MAX_PIXELS, `${where}: at`),
     rot: raw.rot === undefined ? [0, 0, 0] : triple(raw.rot, MAX_HAT_DEGREES, `${where}: rot`),
     scale: raw.scale === undefined ? 1 : number(raw.scale, 0.1, 3, `${where}: scale`),
-    parts: parseParts(where, raw.parts),
+    parts: parseParts(where, raw.parts, newCount(textures, "ignore")),
   };
 }
 
-function parseThrow(id: string, raw: unknown): EmoteThrow {
+function parseThrow(id: string, raw: unknown, textures: Textures): EmoteThrow {
   const where = `${id}: throw`;
   if (!isObject(raw)) throw new Invalid(`${where}: kein Objekt`);
   const t = number(raw.t, 0, MAX_SECONDS, `${where}: t`);
@@ -516,7 +628,7 @@ function parseThrow(id: string, raw: unknown): EmoteThrow {
   return {
     t,
     scale: raw.scale === undefined ? 1 : number(raw.scale, 0.1, 3, `${where}: scale`),
-    parts: parseParts(where, raw.parts),
+    parts: parseParts(where, raw.parts, newCount(textures, "ignore")),
   };
 }
 
@@ -531,11 +643,11 @@ function checkSounds(id: string, raw: unknown): void {
   }
 }
 
-function parseCostume(id: string, raw: unknown): EmoteCostume {
+function parseCostume(id: string, raw: unknown, textures: Textures): EmoteCostume {
   const where = `${id}: costume`;
   if (!isObject(raw)) throw new Invalid(`${where}: kein Objekt`);
   if (!Array.isArray(raw.parts) || raw.parts.length === 0) throw new Invalid(`${where}: parts fehlt`);
-  const count = newCount();
+  const count = newCount(textures, "ignore");
   const parts = raw.parts.map((rawPart): CostumePart => {
     const part = parsePart(where, rawPart, 1, count);
     const follow = (rawPart as Record<string, unknown>).follow;
@@ -566,22 +678,33 @@ function parseEmote(json: Record<string, unknown>): CatalogEmote {
   const moving = tracks.find((track) => track.keys.length > 1);
   const iconTime = json.icon === undefined ? (moving ? moving.keys[1].t : 0) : number(json.icon, 0, MAX_SECONDS, `${id}: icon`);
   // was das Emote mitbringt (ab Spielversion 1.8.5): ein Fehler darin lässt das ganze Emote weg, wie im Spiel
+  const textures = parseTextures(id, json.textures);
   let props: EmoteProp[] = [];
   if (json.props !== undefined) {
     if (!Array.isArray(json.props) || json.props.length > MAX_PROPS) throw new Invalid(`${id}: props: höchstens ${MAX_PROPS}`);
-    props = json.props.map((prop) => parseProp(id, prop));
+    props = json.props.map((prop) => parseProp(id, prop, textures));
   }
-  const thrown = json.throw === undefined ? null : parseThrow(id, json.throw);
+  const thrown = json.throw === undefined ? null : parseThrow(id, json.throw, textures);
   if (json.sounds !== undefined) checkSounds(id, json.sounds);
-  const costume = json.costume === undefined ? null : parseCostume(id, json.costume);
-  return { id, names, duration, loop, iconTime, tracks, props, thrown, costume, reward: parseReward(json, id) };
+  const costume = json.costume === undefined ? null : parseCostume(id, json.costume, textures);
+  const body = json.body === undefined ? null : parseBody(id, json.body);
+  let particles: EmoteParticles[] = [];
+  if (json.particles !== undefined) {
+    if (!Array.isArray(json.particles) || json.particles.length > MAX_PARTICLES) throw new Invalid(`${id}: particles: höchstens ${MAX_PARTICLES}`);
+    particles = json.particles.map((entry) => parseParticles(id, entry));
+  }
+  return { id, names, duration, loop, iconTime, tracks, body, particles, props, thrown, costume, reward: parseReward(json, id) };
 }
 
 /** Hüte aus einem Katalog (`{"hats": […]}`); wirft, wenn die Liste fehlt. */
 export const parseHatCatalog = (root: unknown): CatalogHat[] => parseList(root, "hats", (json) => parseHat(json));
 
 /** Gürtel aus einem Katalog (`{"belts": […]}`); wirft, wenn die Liste fehlt. */
-export const parseBeltCatalog = (root: unknown): CatalogBelt[] => parseList(root, "belts", (json) => parseOnBody(json, "kein Gürtel", 0));
+export const parseBeltCatalog = (root: unknown): CatalogBelt[] =>
+  parseList(root, "belts", (json) => {
+    const belt = parseOnBody(json, "kein Gürtel", 0);
+    return { ...belt, slot: parseSlot(belt.id, json.slot, BELT_SLOTS, "hip") };
+  });
 
 /** Flügel aus einem Katalog (`{"wings": […]}`); wirft, wenn die Liste fehlt. Links und rechts schwingen gegengleich, daher auch negativ. */
 export const parseWingsCatalog = (root: unknown): CatalogWings[] =>
@@ -630,13 +753,55 @@ export function cosmeticName(item: { id: string; names: Record<string, string> }
   return own ?? item.names.en_us ?? item.id;
 }
 
-/** Drehung einer Spur zur Zeit `t` (Sekunden seit Beginn), in Radiant – wie `Emote.Track.sample` im Spiel. */
-export function sampleTrack(track: EmoteTrack, t: number): Vec3 {
-  const { keys, cycle } = track;
+/** Vertragen sich zwei Hüte? Nicht, wenn sie denselben Platz haben oder einer den des anderen mit ausfüllt. */
+export const hatsClash = (a: CatalogHat, b: CatalogHat): boolean =>
+  a.slot === b.slot || a.covers.includes(b.slot) || b.covers.includes(a.slot);
+
+/** Legt `item` zu dem Getragenen dazu; was sich nicht mit ihm verträgt, fällt weg. */
+export function putOn<T extends { id: string }>(worn: T[], item: T, clash: (a: T, b: T) => boolean): T[] {
+  return [...worn.filter((other) => other.id !== item.id && !clash(other, item)), item];
+}
+
+const BACK_OVERSHOOT = 1.70158;
+
+/** Weg zwischen zwei Schlüsselbildern: `f` ist der Anteil der Zeit (0..1), das Ergebnis der des Weges – wie `Emote.Curve` im Spiel. */
+export function curveAt(curve: EmoteCurve, f: number): number {
+  switch (curve) {
+    case "linear":
+      return f;
+    case "in":
+      return f * f * f;
+    case "out":
+      return 1 - (1 - f) ** 3;
+    case "back":
+      return 1 + (BACK_OVERSHOOT + 1) * (f - 1) ** 3 + BACK_OVERSHOOT * (f - 1) ** 2;
+    case "bounce": {
+      const n = 7.5625;
+      const d = 2.75;
+      if (f < 1 / d) return n * f * f;
+      if (f < 2 / d) return n * (f - 1.5 / d) ** 2 + 0.75;
+      if (f < 2.5 / d) return n * (f - 2.25 / d) ** 2 + 0.9375;
+      return n * (f - 2.625 / d) ** 2 + 0.984375;
+    }
+    case "hold":
+      return f < 1 ? 0 : 1;
+    default:
+      return (1 - Math.cos(Math.PI * f)) / 2;
+  }
+}
+
+const between = (from: Vec3, to: Vec3, f: number): Vec3 => [
+  from[0] + (to[0] - from[0]) * f,
+  from[1] + (to[1] - from[1]) * f,
+  from[2] + (to[2] - from[2]) * f,
+];
+
+/** Die Schlüsselbilder um die Zeit `t` und der Anteil des Weges dazwischen. */
+function keysAt<K extends EmoteKey>({ keys, cycle }: { keys: K[]; cycle: number }, t: number): [K, K, number] {
   const n = keys.length;
-  if (n === 1) return keys[0].rot;
-  let from: EmoteKey;
-  let to: EmoteKey;
+  if (n === 1) return [keys[0], keys[0], 0];
+  let from: K;
+  let to: K;
   let span: number;
   let into: number;
   if (cycle > 0) {
@@ -651,8 +816,8 @@ export function sampleTrack(track: EmoteTrack, t: number): Vec3 {
     span = toT - fromT;
     into = tt - fromT;
   } else {
-    if (t <= keys[0].t) return keys[0].rot;
-    if (t >= keys[n - 1].t) return keys[n - 1].rot;
+    if (t <= keys[0].t) return [keys[0], keys[0], 0];
+    if (t >= keys[n - 1].t) return [keys[n - 1], keys[n - 1], 0];
     let next = 1;
     while (keys[next].t <= t) next++;
     from = keys[next - 1];
@@ -660,11 +825,18 @@ export function sampleTrack(track: EmoteTrack, t: number): Vec3 {
     span = to.t - from.t;
     into = t - from.t;
   }
-  let f = span <= 0 ? 1 : Math.max(0, Math.min(1, into / span));
-  if (!track.linear) f = (1 - Math.cos(Math.PI * f)) / 2;
-  return [
-    from.rot[0] + (to.rot[0] - from.rot[0]) * f,
-    from.rot[1] + (to.rot[1] - from.rot[1]) * f,
-    from.rot[2] + (to.rot[2] - from.rot[2]) * f,
-  ];
+  const f = span <= 0 ? 1 : Math.max(0, Math.min(1, into / span));
+  return [from, to, curveAt(from.curve, f)];
+}
+
+/** Drehung einer Spur zur Zeit `t` (Sekunden seit Beginn), in Radiant – wie `Emote.Track.sample` im Spiel. */
+export function sampleTrack(track: EmoteTrack, t: number): Vec3 {
+  const [from, to, f] = keysAt(track, t);
+  return between(from.rot, to.rot, f);
+}
+
+/** Verschiebung (Pixel) und Drehung (Radiant) der ganzen Figur zur Zeit `t`. */
+export function sampleBody(body: EmoteBody, t: number): { pos: Vec3; rot: Vec3 } {
+  const [from, to, f] = keysAt(body, t);
+  return { pos: between(from.pos, to.pos, f), rot: between(from.rot, to.rot, f) };
 }

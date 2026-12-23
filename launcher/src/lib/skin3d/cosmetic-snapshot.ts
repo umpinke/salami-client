@@ -11,6 +11,7 @@ import {
   buildHat,
   frameFigure,
   poseEmote,
+  resetBody,
   viewOf,
   type BodyObject,
   type BuddyObject,
@@ -81,6 +82,7 @@ async function draw(request: CosmeticSnapshotRequest): Promise<string> {
     }
     const player = viewer.playerObject;
     player.skin.resetJoints();
+    resetBody(player.skin);
     if (request.hat) {
       hat = buildHat(request.hat);
       attachHat(player, request.hat, hat);

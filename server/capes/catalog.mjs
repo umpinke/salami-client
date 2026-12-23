@@ -38,6 +38,16 @@ export function parseReward(raw, into) {
   if (raw.reward !== undefined) into.reward = parseId(raw.reward);
 }
 
+/**
+ * Platz eines Cosmetics (optional): je Platz trägt man ein Teil, verschiedene Plätze zugleich. Fehlt das Feld,
+ * gilt `usual`; im bereinigten Eintrag steht nur, was davon abweicht.
+ */
+export function parseSlot(raw, into, slots, usual) {
+  if (raw.slot === undefined || raw.slot === usual) return;
+  if (!slots.includes(raw.slot)) throw new CatalogError("slot unbekannt");
+  into.slot = raw.slot;
+}
+
 /** Anzeigenamen je Sprache ({"en_us":"Wave","de_de":"Winken"}), bereinigt. */
 export function parseNames(raw) {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new CatalogError("names fehlt");

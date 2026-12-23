@@ -9,6 +9,8 @@
  *   {
  *     "id": "katana_belt",
  *     "names": { "en_us": "Katana belt", "de_de": "Katana-Gürtel" },
+ *     "slot": "hip",             optional: Platz – neck (Schal, Kette), back (Rucksack), hip (Schwert, Tasche;
+ *                                Standard) oder tail (Schwanz). Je Platz ein Teil, verschiedene Plätze zugleich
  *     "reward": "japan_katana",  optional: erst verdienen, wie bei einem Hut
  *     "scale": 1,                optional: Größe (0.1–3)
  *     "glow": true,              optional: leuchtet auch im Dunkeln
@@ -26,21 +28,28 @@
  * (vorn) bis 2; die Beine darunter bis y 24. Genaues Format und die Formel des Schwingens:
  * scripts/cosmetics/FORMAT.md.
  */
-import { CatalogError, object, parseId, parseList, parseNames, parseReward } from "./catalog.mjs";
+import { CatalogError, object, parseId, parseList, parseNames, parseReward, parseSlot } from "./catalog.mjs";
 import { parseLook, parseModel } from "./hats.mjs";
 
 export const MAX_BELTS = 64;
+/** Plätze am Körper. */
+export const BELT_SLOTS = ["neck", "back", "hip", "tail"];
+const USUAL_SLOT = "hip";
 
 /** Prüft einen Gürtel und gibt ihn bereinigt zurück (unbekannte Felder fallen weg); wirft bei Fehlern. */
 export function parseBelt(raw) {
   object(raw, "Gürtel");
   const belt = { id: parseId(raw.id), names: parseNames(raw.names) };
   if (belt.id === "none") throw new CatalogError('id "none" ist vergeben (kein Gürtel)');
+  parseSlot(raw, belt, BELT_SLOTS, USUAL_SLOT);
   parseReward(raw, belt);
   // bob und sway gibt es bei Gürteln nicht: sie sitzen fest am Körper
   parseLook({ scale: raw.scale, glow: raw.glow }, belt);
   return parseModel(raw, belt, { minSwing: 0 });
 }
+
+/** Schließen sich zwei Körper-Cosmetics aus? Ja am selben Platz. */
+export const beltsClash = (a, b) => (a.slot ?? USUAL_SLOT) === (b.slot ?? USUAL_SLOT);
 
 /** Prüft den ganzen Katalog ({"belts":[…]}); fehlerhafte oder doppelte Einträge stehen in `skipped`. */
 export function parseBeltCatalog(root) {
