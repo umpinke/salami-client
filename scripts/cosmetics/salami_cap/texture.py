@@ -81,8 +81,8 @@ TEXTURES |= {
     "pelle": w.PELLE_GLATT,
     "aufnaeher": w.bild(w.BILDER["gross1"]),
     "saum": w.bild(["R", "r", "r"]),
-    "schirm": w.bild(["r", "r", "R", "r", "r", "R", "r", "r"]),
-    "kante": w.bild(["r", "k"]),
+    "schirm": w.bild(["r"] * 9 + ["R"]),
+    "kante": w.bild(["R"]),
     "kordel": w.bild(["sSssSssSssSssSssSssSssSss", "SsSSsSSsSSsSSsSSsSSsSSsSS"]),
 }
 
@@ -94,8 +94,8 @@ USE = {
     "deckel_b": {"top": "deckel_oben"},
     "aufnaeher": w.nutze("aufnaeher"),
     "saum": {"front": "saum", "back": "saum", "left": "saum", "right": "saum"},
-    "schirm": {"top": "schirm"},
-    "schirm_kante": {"top": "kante"},
+    "schirm": {"top": "schirm", "front": "kante"},
+    "schirm_ecke": {"top": "kante", "front": "kante"},
     "kordel": {"front": "kordel"},
 }
 COLORS = {"aufnaeher": "#b8564c", "kuppe_*": w.FLEISCH, "deckel_*": w.FLEISCH}

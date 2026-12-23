@@ -16,10 +16,10 @@ def build(h):
     hinten = h.pivot(c, (mitte[0], 0, mitte[1]), (0, winkel, 0), name="hinten")
 
     # Gurt vorn, hinten, über die Schulter und unter dem Arm durch
-    h.box(c, GURT, (-W, -2.6, -halb + 0.3), (W, -2.3, halb), vorn, name="gurt")
-    h.box(c, GURT, (-W, 2.3, -halb + 0.3), (W, 2.6, halb), hinten, name="gurt")
+    h.box(c, GURT, (-W, -2.6, -halb + 1.1), (W, -2.3, halb), vorn, name="gurt")
+    h.box(c, GURT, (-W, 2.3, -halb + 1.1), (W, 2.6, halb), hinten, name="gurt")
     h.box(c, GURT, (2.0, -2.55, 0.05), (3.9, 2.55, 0.3), name="gurt_quer")
-    h.box(c, GURT, (-4.4, -1.9, -9.8), (-4.1, 1.9, -8.0), name="gurt_quer")
+    h.box(c, KANTE, (-4.36, -2.7, -9.35), (-2.75, 2.7, -7.65), name="gurt_schlaufe")
 
     # Tasche: Grundkörper mit abgesetzten Ecken, Fronttasche davor
     h.box(c, STOFF, (-1.75, -4.1, -3.1), (1.75, -2.45, 2.6), vorn, name="tasche")

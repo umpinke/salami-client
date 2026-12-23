@@ -28,11 +28,11 @@ def build(h):
     for side, tag in ((1, "l"), (-1, "r")):
         wing = h.pivot(c, (ROOT[0] * side, ROOT[1], ROOT[2]), (0, 0, SWEEP * side), name=f"fluegel_{tag}")
         wing["swing"] = [0, 9 * side, 4 * side]
-        for x, z, angle, length in FLIGHT:
-            p = h.pivot(c, (x * side, 0, z), turn(angle, 5, side), wing, name="feder")
+        for i, (x, z, angle, length) in enumerate(FLIGHT):
+            p = h.pivot(c, (x * side, 0.13 * (i % 2), z), turn(angle, 5, side), wing, name="feder")
             h.box(c, WHITE, (-1.5, -0.1, -length), (1.5, 0.1, 0), p, name=f"schwung_{tag}")
-        for x, z, angle, length in COVER:
-            p = h.pivot(c, (x * side, 0, z), turn(angle, 3, side), wing, name="feder")
+        for i, (x, z, angle, length) in enumerate(COVER):
+            p = h.pivot(c, (x * side, 0.14 * (i % 2), z), turn(angle, 3, side), wing, name="feder")
             h.box(c, SOFT, (-1.6, -0.3, -length), (1.6, 0.3, 0), p, name=f"deck_{tag}")
         # Armkante: Oberarm steigt zum Handgelenk, Hand läuft fast waagrecht aus
         p = h.pivot(c, (-0.6 * side, 0, -0.5), (0, -34 * side, 0), wing, name="arm")

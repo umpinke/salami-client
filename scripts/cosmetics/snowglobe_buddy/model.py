@@ -8,7 +8,7 @@ TANNE, STAMM, AUGE = "#235c42", "#5b3a24", "#231a17"
 BODEN = 3.1   # Oberkante Sockel über den Füßen
 R = 2.45
 S = R * 16 / 20  # Kugel: halbe Breite außen und an der Stufe (zwei Bildpunkte von 20)
-MASS = 0.9
+MASS = 0.82
 
 
 def build(h):

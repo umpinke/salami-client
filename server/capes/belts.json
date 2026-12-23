@@ -232,6 +232,14 @@
         "gurt": { "palette": { "m": "#282b32", "l": "#363a44", "h": "#4a4f5b" }, "fit": true, "rows": [
             "hmlllmh"
         ] },
+        "schlaufe": { "palette": { "k": "#17181d", "m": "#282b32", "l": "#363a44", "h": "#4a4f5b" }, "fit": true, "rows": [
+            "hhhhhh",
+            "llllll",
+            "mmmmmm",
+            "mmmmmm",
+            "llllll",
+            "kkkkkk"
+        ] },
         "schnalle": { "palette": { "k": "#17181d", "m": "#282b32", "l": "#363a44", "h": "#4a4f5b" }, "fit": true, "rows": [
             "kkkkkkk",
             "klhhhlk",
@@ -246,7 +254,12 @@
         ] }
       },
       "parts": [
-        { "color": "#3a3e48", "boxes": [[2, -0.3, -2.55, 1.9, 0.25, 5.1], [-4.4, 8, -1.9, 0.3, 1.8, 3.8]] },
+        { "color": "#3a3e48", "boxes": [[2, -0.3, -2.55, 1.9, 0.25, 5.1]] },
+        {
+          "color": "#3a3e48",
+          "texture": { "front": "schlaufe", "back": "schlaufe", "right": "schlaufe" },
+          "boxes": [[-4.36, 7.65, -2.7, 1.61, 1.7, 5.4]]
+        },
         {
           "at": [-0.5, 4.35, 0],
           "rot": [0, 0, 36.968],
@@ -254,7 +267,7 @@
             {
               "color": "#3a3e48",
               "texture": { "front": "gurt", "back": "gurt" },
-              "boxes": [[-0.9, -5.82, 2.3, 1.8, 11.34, 0.3]]
+              "boxes": [[-0.9, -5.82, 2.3, 1.8, 10.54, 0.3]]
             },
             {
               "color": "#17181d",
@@ -275,7 +288,7 @@
             {
               "color": "#3a3e48",
               "texture": { "front": "gurt", "back": "gurt" },
-              "boxes": [[-0.9, -5.82, -2.6, 1.8, 11.34, 0.3]]
+              "boxes": [[-0.9, -5.82, -2.6, 1.8, 10.54, 0.3]]
             },
             {
               "color": "#17181d",

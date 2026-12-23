@@ -24,7 +24,7 @@ def build(h):
     # Körper: rund aus drei Würfeln, unten schmaler
     for a, b, i in ((2.3, 1.35, 0), (1.95, 1.95, 1), (1.35, 2.3, 2)):
         box("rumpf", HAUT, (-a, -b, 1.4 + 0.03 * i), (a, b, 5.9 + 0.03 * i))
-    for a, b, i in ((1.95, 1.1, 0), (1.1, 1.95, 1)):
+    for a, b, i in ((1.86, 1.1, 0), (1.1, 1.86, 1)):
         box("rumpf_unten", HAUT, (-a, -b, 1.02 + 0.03 * i), (a, b, 1.6))
 
     # Schnittfläche: kippt nach vorn, damit man sie auch von vorn sieht
@@ -46,9 +46,9 @@ def build(h):
     # Fliege in Basilikumgrün
     box("knoten", "#3f7032", (-0.24, -2.68, 1.42), (0.24, -2.2, 1.9))
     for s in (-1, 1):
-        for x0, x1, hoch, vorn in ((0.2, 0.62, 0.24, 2.5), (0.6, 1.08, 0.38, 2.55)):
+        for x0, x1, hoch, vorn in ((0.2, 0.62, 0.14, 2.5), (0.6, 1.08, 0.38, 2.55)):
             a, b = sorted((s * x0, s * x1))
-            box("fliege", "#5f9a48", (a, -vorn, 1.66 - hoch), (b, -2.2, 1.66 + hoch))
+            box("fliege", "#5f9a48", (a, -vorn, 1.66 - hoch), (b, -2.12, 1.66 + hoch))
 
     # Ärmchen: links winkt es, rechts liegt es am Bauch
     for ort, dreh in (((2.15, -0.3, 2.9), (10, -140, 0)), ((-1.98, -1.25, 3.0), (-42, 0, 0))):

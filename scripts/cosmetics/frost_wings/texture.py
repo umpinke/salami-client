@@ -1,35 +1,50 @@
-"""Geschliffenes Eis: helle Kante, eine helle und eine blaue Schlifffläche, zur Spitze hin weiß; dazu Sterne."""
+"""Geschliffenes Eis: links der dunkle, rechts der helle Schliff, dazwischen ein weißer Grat; vom tiefen Blau am Rücken
+zu fast weißen Spitzen."""
 
-TONES = {"w": "#ffffff", "l": "#dcf3ff", "m": "#b2e0fb", "d": "#82c4f2", "e": "#5aa5e2"}
+DUNKEL = ["#3f86d2", "#5599de", "#6fafe8", "#8cc4f0", "#a9d7f7"]  # Ansatz → Spitze
+HELL = ["#6fb0ea", "#8cc6f3", "#a9d9f9", "#c5e8fd", "#dcf3ff"]
+GRAT = ["#a8d6f7", "#c2e5fb", "#daf1fe", "#eefaff", "#ffffff"]
+PAL = dict(zip("abcde", DUNKEL)) | dict(zip("ABCDE", HELL)) | dict(zip("12345", GRAT)) | {"w": "#ffffff"}
 
 
 def tex(rows):
     used = set("".join(rows)) - {"."} or {"w"}
-    return {"palette": {k: v for k, v in TONES.items() if k in used}, "rows": rows, "fit": True}
+    return {"palette": {k: v for k, v in PAL.items() if k in used}, "rows": rows, "fit": True}
 
 
 TEXTURES, USE = {"offen": tex(["."])}, {}
 
 
-def plate(pattern, name, rows):
-    """Vorder- und Rückseite gespiegelt, Ränder passend ausgeschnitten, je Flügel spiegelbildlich."""
-    m, edge = name + "_m", name + "_r"
-    TEXTURES[name], TEXTURES[m] = tex(rows), tex([row[::-1] for row in rows])
-    TEXTURES[edge] = tex(["w" if row[0] != "." else "." for row in rows])
-    ends = {"left": edge, "right": edge, "top": "offen", "bottom": "offen"}
-    USE[pattern + "_l"] = {"front": name, "back": m, **ends}
-    USE[pattern + "_r"] = {"front": m, "back": name, **ends}
+def seiten(name, vorn, vorn_r):
+    """Vorder- und Rückseite gespiegelt, je Flügel spiegelbildlich."""
+    TEXTURES[name], TEXTURES[name + "_m"] = tex(vorn), tex([r[::-1] for r in vorn])
+    if vorn_r != [r[::-1] for r in vorn]:
+        TEXTURES[name + "_r"], TEXTURES[name + "_rm"] = tex(vorn_r), tex([r[::-1] for r in vorn_r])
+        return (name, name + "_m"), (name + "_r", name + "_rm")
+    return (name, name + "_m"), (name + "_m", name)
 
 
-# oben der schmale Ansatz, unten die Spitze; links die blaue, rechts die helle Schlifffläche
-plate("kristall", "kristall", [
-    "...m...", "...m...", "..dml..", "..dml..", "..dml..", "..dml..", ".ddmll.", ".ddmll.", ".ddmll.", ".ddmll.", ".ddmll.",
-    "dddwlll", "dddwlll", "dddwlll", "dddwlll", ".ddwll.", ".ddwll.", "..dwl..", "..dwl..", "...w...",
-])
-plate("splitter", "splitter", ["..e..", ".eed.", ".eed.", ".eed.", "eeedd", "eeedd", "eeedd", "eeedd", ".edd.", "..m.."])
-TEXTURES["stern"] = tex([
-    "....w....", "....w....", "...lwl...", "..lwwwl..", "wwwwwwwww", "..lwwwl..", "...lwl...", "....w....", "....w....",
-])
-TEXTURES["herz"] = tex(["wwwl", "wmmd", "wmmd", "ldde"])
-USE["stern"] = {"all": "offen", "front": "stern", "back": "stern"}
-USE["herz"] = {"front": "herz", "back": "herz"}
+def kristall(name, von, bis, laengen):
+    """Balken: Kante, Schliff, Grat, Schliff, Kante; die Stufe steigt von ``von`` bis ``bis``."""
+    rows, kante = [], []
+    for stufe, n in zip(range(von, bis + 1), laengen):
+        d, l, g = "abcde"[stufe], "ABCDE"[stufe], "12345"[stufe]
+        rows += [d * 3 + g + l * 3] * n
+        kante += [g] * n
+    TEXTURES[name + "_kante"] = tex(kante)
+    links, rechts = seiten(name, rows, [r[::-1] for r in rows])
+    for tag, (front, back) in (("l", links), ("r", rechts)):
+        USE[f"{name}_{tag}"] = {"front": front, "back": back, "left": name + "_kante", "right": name + "_kante", "top": "offen", "bottom": "offen"}
+
+    # Spitze übereck: Grat läuft über die Diagonale, die äußere Ecke ist weiß
+    N, d, l = 5, "abcde"[bis], "ABCDE"[bis]
+    bild = ["".join("w" if r + s >= 2 * N - 4 or r == s else l if s > r else d for s in range(N)) for r in range(N)]
+    links, rechts = seiten(name + "sp", bild, ["".join(z) for z in zip(*bild)])
+    TEXTURES.setdefault("weiss", tex(["w"]))
+    for tag, (front, back) in (("l", links), ("r", rechts)):
+        USE[f"{name}spitze_{tag}"] = {"all": "weiss", "front": front, "back": back}
+
+
+kristall("gross", 0, 4, (2, 2, 2, 2, 2))
+kristall("klein", 0, 3, (2, 2, 2, 2))
+USE["herz_l"], USE["herz_r"] = USE["grossspitze_l"], USE["grossspitze_r"]

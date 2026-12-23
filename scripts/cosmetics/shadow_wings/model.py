@@ -32,8 +32,8 @@ def build(h):
     for side, tag in ((1, "l"), (-1, "r")):
         wing = h.pivot(c, (ROOT[0] * side, ROOT[1], ROOT[2]), (0, 0, SWEEP * side), name=f"fluegel_{tag}")
         wing["swing"] = [0, 8 * side, 3 * side]
-        for x, z, angle, length in FLIGHT:
-            p = h.pivot(c, (x * side, 0, z), turn(angle, 5, side), wing, name="schwinge")
+        for i, (x, z, angle, length) in enumerate(FLIGHT):
+            p = h.pivot(c, (x * side, (0.0, 0.16, 0.0, 0.2, 0.0)[i], z), turn(angle, 5, side), wing, name="schwinge")
             h.box(c, BLADE, (-1.9, -0.12, -length), (1.9, 0.12, 0), p, name=f"schwinge_{tag}")
         for x, z, angle, length in COVERS:
             p = h.pivot(c, (x * side, 0, z), turn(angle, 3, side), wing, name="deck")

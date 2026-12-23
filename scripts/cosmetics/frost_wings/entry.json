@@ -17,185 +17,291 @@
     ],
     "fit": true
    },
-   "kristall": {
+   "gross_kante": {
     "palette": {
-     "w": "#ffffff",
-     "l": "#dcf3ff",
-     "m": "#b2e0fb",
-     "d": "#82c4f2"
+     "1": "#a8d6f7",
+     "2": "#c2e5fb",
+     "3": "#daf1fe",
+     "4": "#eefaff",
+     "5": "#ffffff"
     },
     "rows": [
-     "...m...",
-     "...m...",
-     "..dml..",
-     "..dml..",
-     "..dml..",
-     "..dml..",
-     ".ddmll.",
-     ".ddmll.",
-     ".ddmll.",
-     ".ddmll.",
-     ".ddmll.",
-     "dddwlll",
-     "dddwlll",
-     "dddwlll",
-     "dddwlll",
-     ".ddwll.",
-     ".ddwll.",
-     "..dwl..",
-     "..dwl..",
-     "...w..."
+     "1",
+     "1",
+     "2",
+     "2",
+     "3",
+     "3",
+     "4",
+     "4",
+     "5",
+     "5"
     ],
     "fit": true
    },
-   "kristall_m": {
+   "gross": {
     "palette": {
-     "w": "#ffffff",
-     "l": "#dcf3ff",
-     "m": "#b2e0fb",
-     "d": "#82c4f2"
+     "a": "#3f86d2",
+     "b": "#5599de",
+     "c": "#6fafe8",
+     "d": "#8cc4f0",
+     "e": "#a9d7f7",
+     "A": "#6fb0ea",
+     "B": "#8cc6f3",
+     "C": "#a9d9f9",
+     "D": "#c5e8fd",
+     "E": "#dcf3ff",
+     "1": "#a8d6f7",
+     "2": "#c2e5fb",
+     "3": "#daf1fe",
+     "4": "#eefaff",
+     "5": "#ffffff"
     },
     "rows": [
-     "...m...",
-     "...m...",
-     "..lmd..",
-     "..lmd..",
-     "..lmd..",
-     "..lmd..",
-     ".llmdd.",
-     ".llmdd.",
-     ".llmdd.",
-     ".llmdd.",
-     ".llmdd.",
-     "lllwddd",
-     "lllwddd",
-     "lllwddd",
-     "lllwddd",
-     ".llwdd.",
-     ".llwdd.",
-     "..lwd..",
-     "..lwd..",
-     "...w..."
+     "aaa1AAA",
+     "aaa1AAA",
+     "bbb2BBB",
+     "bbb2BBB",
+     "ccc3CCC",
+     "ccc3CCC",
+     "ddd4DDD",
+     "ddd4DDD",
+     "eee5EEE",
+     "eee5EEE"
     ],
     "fit": true
    },
-   "kristall_r": {
+   "gross_m": {
+    "palette": {
+     "a": "#3f86d2",
+     "b": "#5599de",
+     "c": "#6fafe8",
+     "d": "#8cc4f0",
+     "e": "#a9d7f7",
+     "A": "#6fb0ea",
+     "B": "#8cc6f3",
+     "C": "#a9d9f9",
+     "D": "#c5e8fd",
+     "E": "#dcf3ff",
+     "1": "#a8d6f7",
+     "2": "#c2e5fb",
+     "3": "#daf1fe",
+     "4": "#eefaff",
+     "5": "#ffffff"
+    },
+    "rows": [
+     "AAA1aaa",
+     "AAA1aaa",
+     "BBB2bbb",
+     "BBB2bbb",
+     "CCC3ccc",
+     "CCC3ccc",
+     "DDD4ddd",
+     "DDD4ddd",
+     "EEE5eee",
+     "EEE5eee"
+    ],
+    "fit": true
+   },
+   "grosssp": {
+    "palette": {
+     "e": "#a9d7f7",
+     "E": "#dcf3ff",
+     "w": "#ffffff"
+    },
+    "rows": [
+     "wEEEE",
+     "ewEEE",
+     "eewEw",
+     "eeeww",
+     "eewww"
+    ],
+    "fit": true
+   },
+   "grosssp_m": {
+    "palette": {
+     "e": "#a9d7f7",
+     "E": "#dcf3ff",
+     "w": "#ffffff"
+    },
+    "rows": [
+     "EEEEw",
+     "EEEwe",
+     "wEwee",
+     "wweee",
+     "wwwee"
+    ],
+    "fit": true
+   },
+   "grosssp_r": {
+    "palette": {
+     "e": "#a9d7f7",
+     "E": "#dcf3ff",
+     "w": "#ffffff"
+    },
+    "rows": [
+     "weeee",
+     "Eweee",
+     "EEwew",
+     "EEEww",
+     "EEwww"
+    ],
+    "fit": true
+   },
+   "grosssp_rm": {
+    "palette": {
+     "e": "#a9d7f7",
+     "E": "#dcf3ff",
+     "w": "#ffffff"
+    },
+    "rows": [
+     "eeeew",
+     "eeewE",
+     "wewEE",
+     "wwEEE",
+     "wwwEE"
+    ],
+    "fit": true
+   },
+   "weiss": {
     "palette": {
      "w": "#ffffff"
     },
     "rows": [
-     ".",
-     ".",
-     ".",
-     ".",
-     ".",
-     ".",
-     ".",
-     ".",
-     ".",
-     ".",
-     ".",
-     "w",
-     "w",
-     "w",
-     "w",
-     ".",
-     ".",
-     ".",
-     ".",
-     "."
+     "w"
     ],
     "fit": true
    },
-   "splitter": {
+   "klein_kante": {
     "palette": {
-     "m": "#b2e0fb",
-     "d": "#82c4f2",
-     "e": "#5aa5e2"
+     "1": "#a8d6f7",
+     "2": "#c2e5fb",
+     "3": "#daf1fe",
+     "4": "#eefaff"
     },
     "rows": [
-     "..e..",
-     ".eed.",
-     ".eed.",
-     ".eed.",
-     "eeedd",
-     "eeedd",
-     "eeedd",
-     "eeedd",
-     ".edd.",
-     "..m.."
+     "1",
+     "1",
+     "2",
+     "2",
+     "3",
+     "3",
+     "4",
+     "4"
     ],
     "fit": true
    },
-   "splitter_m": {
+   "klein": {
     "palette": {
-     "m": "#b2e0fb",
-     "d": "#82c4f2",
-     "e": "#5aa5e2"
+     "a": "#3f86d2",
+     "b": "#5599de",
+     "c": "#6fafe8",
+     "d": "#8cc4f0",
+     "A": "#6fb0ea",
+     "B": "#8cc6f3",
+     "C": "#a9d9f9",
+     "D": "#c5e8fd",
+     "1": "#a8d6f7",
+     "2": "#c2e5fb",
+     "3": "#daf1fe",
+     "4": "#eefaff"
     },
     "rows": [
-     "..e..",
-     ".dee.",
-     ".dee.",
-     ".dee.",
-     "ddeee",
-     "ddeee",
-     "ddeee",
-     "ddeee",
-     ".dde.",
-     "..m.."
+     "aaa1AAA",
+     "aaa1AAA",
+     "bbb2BBB",
+     "bbb2BBB",
+     "ccc3CCC",
+     "ccc3CCC",
+     "ddd4DDD",
+     "ddd4DDD"
     ],
     "fit": true
    },
-   "splitter_r": {
+   "klein_m": {
     "palette": {
+     "a": "#3f86d2",
+     "b": "#5599de",
+     "c": "#6fafe8",
+     "d": "#8cc4f0",
+     "A": "#6fb0ea",
+     "B": "#8cc6f3",
+     "C": "#a9d9f9",
+     "D": "#c5e8fd",
+     "1": "#a8d6f7",
+     "2": "#c2e5fb",
+     "3": "#daf1fe",
+     "4": "#eefaff"
+    },
+    "rows": [
+     "AAA1aaa",
+     "AAA1aaa",
+     "BBB2bbb",
+     "BBB2bbb",
+     "CCC3ccc",
+     "CCC3ccc",
+     "DDD4ddd",
+     "DDD4ddd"
+    ],
+    "fit": true
+   },
+   "kleinsp": {
+    "palette": {
+     "d": "#8cc4f0",
+     "D": "#c5e8fd",
      "w": "#ffffff"
     },
     "rows": [
-     ".",
-     ".",
-     ".",
-     ".",
-     "w",
-     "w",
-     "w",
-     "w",
-     ".",
-     "."
+     "wDDDD",
+     "dwDDD",
+     "ddwDw",
+     "dddww",
+     "ddwww"
     ],
     "fit": true
    },
-   "stern": {
+   "kleinsp_m": {
     "palette": {
-     "w": "#ffffff",
-     "l": "#dcf3ff"
+     "d": "#8cc4f0",
+     "D": "#c5e8fd",
+     "w": "#ffffff"
     },
     "rows": [
-     "....w....",
-     "....w....",
-     "...lwl...",
-     "..lwwwl..",
-     "wwwwwwwww",
-     "..lwwwl..",
-     "...lwl...",
-     "....w....",
-     "....w...."
+     "DDDDw",
+     "DDDwd",
+     "wDwdd",
+     "wwddd",
+     "wwwdd"
     ],
     "fit": true
    },
-   "herz": {
+   "kleinsp_r": {
     "palette": {
-     "w": "#ffffff",
-     "l": "#dcf3ff",
-     "m": "#b2e0fb",
-     "d": "#82c4f2",
-     "e": "#5aa5e2"
+     "d": "#8cc4f0",
+     "D": "#c5e8fd",
+     "w": "#ffffff"
     },
     "rows": [
-     "wwwl",
-     "wmmd",
-     "wmmd",
-     "ldde"
+     "wdddd",
+     "Dwddd",
+     "DDwdw",
+     "DDDww",
+     "DDwww"
+    ],
+    "fit": true
+   },
+   "kleinsp_rm": {
+    "palette": {
+     "d": "#8cc4f0",
+     "D": "#c5e8fd",
+     "w": "#ffffff"
+    },
+    "rows": [
+     "ddddw",
+     "dddwD",
+     "wdwDD",
+     "wwDDD",
+     "wwwDD"
     ],
     "fit": true
    }
@@ -209,8 +315,8 @@
     ],
     "at": [
      1.8,
-     4.6,
-     3.65
+     4.4,
+     3.9
     ],
     "rot": [
      0,
@@ -229,19 +335,20 @@
        0,
        45
       ],
-      "color": "#b9e2fa",
+      "color": "#a9dafa",
       "texture": {
-       "front": "herz",
-       "back": "herz"
+       "all": "weiss",
+       "front": "grosssp",
+       "back": "grosssp_m"
       },
       "boxes": [
        [
-        -1.25,
-        -1.25,
-        -0.6,
-        2.5,
-        2.5,
-        1.2
+        -1.35,
+        -1.35,
+        -0.8,
+        2.7,
+        2.7,
+        1.6
        ]
       ]
      },
@@ -249,186 +356,244 @@
       "at": [
        0,
        0,
-       0
+       -0.3
       ],
       "rot": [
        0,
-       -6,
-       -128
+       0,
+       -131
       ],
-      "color": "#b9e2fa",
+      "color": "#a9dafa",
       "texture": {
-       "front": "kristall",
-       "back": "kristall_m",
-       "left": "kristall_r",
-       "right": "kristall_r",
+       "front": "gross",
+       "back": "gross_m",
+       "left": "gross_kante",
+       "right": "gross_kante",
        "top": "offen",
        "bottom": "offen"
       },
       "boxes": [
        [
-        -1.75,
-        0.8,
-        -0.25,
-        3.5,
-        14.8,
-        0.5
+        -1.2,
+        0.6,
+        -0.35,
+        2.4,
+        16.6,
+        0.7
        ]
+      ],
+      "parts": [
+       {
+        "at": [
+         0,
+         17.2,
+         0
+        ],
+        "rot": [
+         0,
+         0,
+         45
+        ],
+        "color": "#a9dafa",
+        "texture": {
+         "all": "weiss",
+         "front": "grosssp",
+         "back": "grosssp_m"
+        },
+        "boxes": [
+         [
+          -0.849,
+          -0.849,
+          -0.29,
+          1.697,
+          1.697,
+          0.58
+         ]
+        ]
+       }
       ]
      },
      {
       "at": [
        0,
        0,
-       0
+       -0.1
       ],
       "rot": [
        0,
-       -6,
-       -103
+       0,
+       -107
       ],
-      "color": "#b9e2fa",
+      "color": "#a9dafa",
       "texture": {
-       "front": "kristall",
-       "back": "kristall_m",
-       "left": "kristall_r",
-       "right": "kristall_r",
+       "front": "gross",
+       "back": "gross_m",
+       "left": "gross_kante",
+       "right": "gross_kante",
        "top": "offen",
        "bottom": "offen"
       },
       "boxes": [
        [
-        -1.95,
-        0.8,
-        -0.25,
-        3.9,
-        16.4,
-        0.5
+        -1.4,
+        0.6,
+        -0.35,
+        2.8,
+        17.8,
+        0.7
        ]
+      ],
+      "parts": [
+       {
+        "at": [
+         0,
+         18.4,
+         0
+        ],
+        "rot": [
+         0,
+         0,
+         45
+        ],
+        "color": "#a9dafa",
+        "texture": {
+         "all": "weiss",
+         "front": "grosssp",
+         "back": "grosssp_m"
+        },
+        "boxes": [
+         [
+          -0.99,
+          -0.99,
+          -0.29,
+          1.98,
+          1.98,
+          0.58
+         ]
+        ]
+       }
       ]
      },
      {
       "at": [
        0,
        0,
-       0
+       0.1
       ],
       "rot": [
        0,
-       -6,
-       -78
+       0,
+       -82
       ],
-      "color": "#b9e2fa",
+      "color": "#a9dafa",
       "texture": {
-       "front": "kristall",
-       "back": "kristall_m",
-       "left": "kristall_r",
-       "right": "kristall_r",
+       "front": "gross",
+       "back": "gross_m",
+       "left": "gross_kante",
+       "right": "gross_kante",
        "top": "offen",
        "bottom": "offen"
       },
       "boxes": [
        [
-        -1.95,
-        0.8,
-        -0.25,
-        3.9,
+        -1.35,
+        0.6,
+        -0.35,
+        2.7,
         15.2,
-        0.5
+        0.7
        ]
+      ],
+      "parts": [
+       {
+        "at": [
+         0,
+         15.8,
+         0
+        ],
+        "rot": [
+         0,
+         0,
+         45
+        ],
+        "color": "#a9dafa",
+        "texture": {
+         "all": "weiss",
+         "front": "grosssp",
+         "back": "grosssp_m"
+        },
+        "boxes": [
+         [
+          -0.955,
+          -0.955,
+          -0.29,
+          1.909,
+          1.909,
+          0.58
+         ]
+        ]
+       }
       ]
      },
      {
       "at": [
        0,
        0,
-       0
+       0.3
       ],
       "rot": [
        0,
-       -6,
-       -53
+       0,
+       -56
       ],
-      "color": "#b9e2fa",
+      "color": "#a9dafa",
       "texture": {
-       "front": "kristall",
-       "back": "kristall_m",
-       "left": "kristall_r",
-       "right": "kristall_r",
-       "top": "offen",
-       "bottom": "offen"
-      },
-      "boxes": [
-       [
-        -1.8,
-        0.8,
-        -0.25,
-        3.6,
-        12.8,
-        0.5
-       ]
-      ]
-     },
-     {
-      "at": [
-       0,
-       0,
-       0
-      ],
-      "rot": [
-       0,
-       -6,
-       -28
-      ],
-      "color": "#b9e2fa",
-      "texture": {
-       "front": "kristall",
-       "back": "kristall_m",
-       "left": "kristall_r",
-       "right": "kristall_r",
-       "top": "offen",
-       "bottom": "offen"
-      },
-      "boxes": [
-       [
-        -1.6,
-        0.8,
-        -0.25,
-        3.2,
-        10,
-        0.5
-       ]
-      ]
-     },
-     {
-      "at": [
-       0,
-       0,
-       0
-      ],
-      "rot": [
-       0,
-       -6,
-       -115.5
-      ],
-      "color": "#7ab9ec",
-      "texture": {
-       "front": "splitter",
-       "back": "splitter_m",
-       "left": "splitter_r",
-       "right": "splitter_r",
+       "front": "gross",
+       "back": "gross_m",
+       "left": "gross_kante",
+       "right": "gross_kante",
        "top": "offen",
        "bottom": "offen"
       },
       "boxes": [
        [
         -1.2,
-        2.5,
-        -0.15,
+        0.6,
+        -0.35,
         2.4,
-        10.5,
-        0.3
+        11.4,
+        0.7
        ]
+      ],
+      "parts": [
+       {
+        "at": [
+         0,
+         12,
+         0
+        ],
+        "rot": [
+         0,
+         0,
+         45
+        ],
+        "color": "#a9dafa",
+        "texture": {
+         "all": "weiss",
+         "front": "grosssp",
+         "back": "grosssp_m"
+        },
+        "boxes": [
+         [
+          -0.849,
+          -0.849,
+          -0.29,
+          1.697,
+          1.697,
+          0.58
+         ]
+        ]
+       }
       ]
      },
      {
@@ -439,27 +604,57 @@
       ],
       "rot": [
        0,
-       -6,
-       -90.5
+       0,
+       -119
       ],
-      "color": "#7ab9ec",
+      "color": "#6db1ea",
       "texture": {
-       "front": "splitter",
-       "back": "splitter_m",
-       "left": "splitter_r",
-       "right": "splitter_r",
+       "front": "klein",
+       "back": "klein_m",
+       "left": "klein_kante",
+       "right": "klein_kante",
        "top": "offen",
        "bottom": "offen"
       },
       "boxes": [
        [
-        -1.25,
-        2.5,
+        -0.8,
+        1.6,
         -0.15,
-        2.5,
-        10.9,
+        1.6,
+        11.8,
         0.3
        ]
+      ],
+      "parts": [
+       {
+        "at": [
+         0,
+         13.4,
+         0
+        ],
+        "rot": [
+         0,
+         0,
+         45
+        ],
+        "color": "#6db1ea",
+        "texture": {
+         "all": "weiss",
+         "front": "kleinsp",
+         "back": "kleinsp_m"
+        },
+        "boxes": [
+         [
+          -0.566,
+          -0.566,
+          -0.09,
+          1.131,
+          1.131,
+          0.18
+         ]
+        ]
+       }
       ]
      },
      {
@@ -470,27 +665,57 @@
       ],
       "rot": [
        0,
-       -6,
-       -65.5
+       0,
+       -94.5
       ],
-      "color": "#7ab9ec",
+      "color": "#6db1ea",
       "texture": {
-       "front": "splitter",
-       "back": "splitter_m",
-       "left": "splitter_r",
-       "right": "splitter_r",
+       "front": "klein",
+       "back": "klein_m",
+       "left": "klein_kante",
+       "right": "klein_kante",
        "top": "offen",
        "bottom": "offen"
       },
       "boxes": [
        [
-        -1.2,
-        2.5,
+        -0.9,
+        1.6,
         -0.15,
-        2.4,
-        9.5,
+        1.8,
+        12,
         0.3
        ]
+      ],
+      "parts": [
+       {
+        "at": [
+         0,
+         13.6,
+         0
+        ],
+        "rot": [
+         0,
+         0,
+         45
+        ],
+        "color": "#6db1ea",
+        "texture": {
+         "all": "weiss",
+         "front": "kleinsp",
+         "back": "kleinsp_m"
+        },
+        "boxes": [
+         [
+          -0.636,
+          -0.636,
+          -0.09,
+          1.273,
+          1.273,
+          0.18
+         ]
+        ]
+       }
       ]
      },
      {
@@ -501,167 +726,57 @@
       ],
       "rot": [
        0,
-       -6,
-       -40.5
+       0,
+       -69
       ],
-      "color": "#7ab9ec",
+      "color": "#6db1ea",
       "texture": {
-       "front": "splitter",
-       "back": "splitter_m",
-       "left": "splitter_r",
-       "right": "splitter_r",
+       "front": "klein",
+       "back": "klein_m",
+       "left": "klein_kante",
+       "right": "klein_kante",
        "top": "offen",
        "bottom": "offen"
       },
       "boxes": [
        [
-        -1.1,
-        2.5,
+        -0.85,
+        1.6,
         -0.15,
-        2.2,
-        7.3,
+        1.7,
+        9.4,
         0.3
        ]
-      ]
-     },
-     {
-      "at": [
-       12.293,
-       -9.604,
-       0
       ],
-      "rot": [
-       0,
-       -6,
-       -128
-      ],
-      "color": "#eefaff",
-      "texture": {
-       "all": "offen",
-       "front": "stern",
-       "back": "stern"
-      },
-      "boxes": [
-       [
-        -2.2,
-        -2.2,
-        -0.06,
-        4.4,
-        4.4,
-        0.12
-       ]
-      ]
-     },
-     {
-      "at": [
-       16.759,
-       -3.869,
-       0
-      ],
-      "rot": [
-       0,
-       -6,
-       -103
-      ],
-      "color": "#eefaff",
-      "texture": {
-       "all": "offen",
-       "front": "stern",
-       "back": "stern"
-      },
-      "boxes": [
-       [
-        -2.6,
-        -2.6,
-        -0.06,
-        5.2,
-        5.2,
-        0.12
-       ]
-      ]
-     },
-     {
-      "at": [
-       15.65,
-       3.327,
-       0
-      ],
-      "rot": [
-       0,
-       -6,
-       -78
-      ],
-      "color": "#eefaff",
-      "texture": {
-       "all": "offen",
-       "front": "stern",
-       "back": "stern"
-      },
-      "boxes": [
-       [
-        -2.3,
-        -2.3,
-        -0.06,
-        4.6,
-        4.6,
-        0.12
-       ]
-      ]
-     },
-     {
-      "at": [
-       10.861,
-       8.185,
-       0
-      ],
-      "rot": [
-       0,
-       -6,
-       -53
-      ],
-      "color": "#eefaff",
-      "texture": {
-       "all": "offen",
-       "front": "stern",
-       "back": "stern"
-      },
-      "boxes": [
-       [
-        -1.9,
-        -1.9,
-        -0.06,
-        3.8,
-        3.8,
-        0.12
-       ]
-      ]
-     },
-     {
-      "at": [
-       5.07,
-       9.536,
-       0
-      ],
-      "rot": [
-       0,
-       -6,
-       -28
-      ],
-      "color": "#eefaff",
-      "texture": {
-       "all": "offen",
-       "front": "stern",
-       "back": "stern"
-      },
-      "boxes": [
-       [
-        -1.6,
-        -1.6,
-        -0.06,
-        3.2,
-        3.2,
-        0.12
-       ]
+      "parts": [
+       {
+        "at": [
+         0,
+         11,
+         0
+        ],
+        "rot": [
+         0,
+         0,
+         45
+        ],
+        "color": "#6db1ea",
+        "texture": {
+         "all": "weiss",
+         "front": "kleinsp",
+         "back": "kleinsp_m"
+        },
+        "boxes": [
+         [
+          -0.601,
+          -0.601,
+          -0.09,
+          1.202,
+          1.202,
+          0.18
+         ]
+        ]
+       }
       ]
      }
     ]
@@ -674,8 +789,8 @@
     ],
     "at": [
      -1.8,
-     4.6,
-     3.65
+     4.4,
+     3.9
     ],
     "rot": [
      0,
@@ -694,19 +809,20 @@
        0,
        45
       ],
-      "color": "#b9e2fa",
+      "color": "#a9dafa",
       "texture": {
-       "front": "herz",
-       "back": "herz"
+       "all": "weiss",
+       "front": "grosssp_r",
+       "back": "grosssp_rm"
       },
       "boxes": [
        [
-        -1.25,
-        -1.25,
-        -0.6,
-        2.5,
-        2.5,
-        1.2
+        -1.35,
+        -1.35,
+        -0.8,
+        2.7,
+        2.7,
+        1.6
        ]
       ]
      },
@@ -714,186 +830,244 @@
       "at": [
        0,
        0,
-       0
+       -0.3
       ],
       "rot": [
        0,
-       6,
-       128
+       0,
+       131
       ],
-      "color": "#b9e2fa",
+      "color": "#a9dafa",
       "texture": {
-       "front": "kristall_m",
-       "back": "kristall",
-       "left": "kristall_r",
-       "right": "kristall_r",
+       "front": "gross_m",
+       "back": "gross",
+       "left": "gross_kante",
+       "right": "gross_kante",
        "top": "offen",
        "bottom": "offen"
       },
       "boxes": [
        [
-        -1.75,
-        0.8,
-        -0.25,
-        3.5,
-        14.8,
-        0.5
+        -1.2,
+        0.6,
+        -0.35,
+        2.4,
+        16.6,
+        0.7
        ]
+      ],
+      "parts": [
+       {
+        "at": [
+         0,
+         17.2,
+         0
+        ],
+        "rot": [
+         0,
+         0,
+         45
+        ],
+        "color": "#a9dafa",
+        "texture": {
+         "all": "weiss",
+         "front": "grosssp_r",
+         "back": "grosssp_rm"
+        },
+        "boxes": [
+         [
+          -0.849,
+          -0.849,
+          -0.29,
+          1.697,
+          1.697,
+          0.58
+         ]
+        ]
+       }
       ]
      },
      {
       "at": [
        0,
        0,
-       0
+       -0.1
       ],
       "rot": [
        0,
-       6,
-       103
+       0,
+       107
       ],
-      "color": "#b9e2fa",
+      "color": "#a9dafa",
       "texture": {
-       "front": "kristall_m",
-       "back": "kristall",
-       "left": "kristall_r",
-       "right": "kristall_r",
+       "front": "gross_m",
+       "back": "gross",
+       "left": "gross_kante",
+       "right": "gross_kante",
        "top": "offen",
        "bottom": "offen"
       },
       "boxes": [
        [
-        -1.95,
-        0.8,
-        -0.25,
-        3.9,
-        16.4,
-        0.5
+        -1.4,
+        0.6,
+        -0.35,
+        2.8,
+        17.8,
+        0.7
        ]
+      ],
+      "parts": [
+       {
+        "at": [
+         0,
+         18.4,
+         0
+        ],
+        "rot": [
+         0,
+         0,
+         45
+        ],
+        "color": "#a9dafa",
+        "texture": {
+         "all": "weiss",
+         "front": "grosssp_r",
+         "back": "grosssp_rm"
+        },
+        "boxes": [
+         [
+          -0.99,
+          -0.99,
+          -0.29,
+          1.98,
+          1.98,
+          0.58
+         ]
+        ]
+       }
       ]
      },
      {
       "at": [
        0,
        0,
-       0
+       0.1
       ],
       "rot": [
        0,
-       6,
-       78
+       0,
+       82
       ],
-      "color": "#b9e2fa",
+      "color": "#a9dafa",
       "texture": {
-       "front": "kristall_m",
-       "back": "kristall",
-       "left": "kristall_r",
-       "right": "kristall_r",
+       "front": "gross_m",
+       "back": "gross",
+       "left": "gross_kante",
+       "right": "gross_kante",
        "top": "offen",
        "bottom": "offen"
       },
       "boxes": [
        [
-        -1.95,
-        0.8,
-        -0.25,
-        3.9,
+        -1.35,
+        0.6,
+        -0.35,
+        2.7,
         15.2,
-        0.5
+        0.7
        ]
+      ],
+      "parts": [
+       {
+        "at": [
+         0,
+         15.8,
+         0
+        ],
+        "rot": [
+         0,
+         0,
+         45
+        ],
+        "color": "#a9dafa",
+        "texture": {
+         "all": "weiss",
+         "front": "grosssp_r",
+         "back": "grosssp_rm"
+        },
+        "boxes": [
+         [
+          -0.955,
+          -0.955,
+          -0.29,
+          1.909,
+          1.909,
+          0.58
+         ]
+        ]
+       }
       ]
      },
      {
       "at": [
        0,
        0,
-       0
+       0.3
       ],
       "rot": [
        0,
-       6,
-       53
+       0,
+       56
       ],
-      "color": "#b9e2fa",
+      "color": "#a9dafa",
       "texture": {
-       "front": "kristall_m",
-       "back": "kristall",
-       "left": "kristall_r",
-       "right": "kristall_r",
-       "top": "offen",
-       "bottom": "offen"
-      },
-      "boxes": [
-       [
-        -1.8,
-        0.8,
-        -0.25,
-        3.6,
-        12.8,
-        0.5
-       ]
-      ]
-     },
-     {
-      "at": [
-       0,
-       0,
-       0
-      ],
-      "rot": [
-       0,
-       6,
-       28
-      ],
-      "color": "#b9e2fa",
-      "texture": {
-       "front": "kristall_m",
-       "back": "kristall",
-       "left": "kristall_r",
-       "right": "kristall_r",
-       "top": "offen",
-       "bottom": "offen"
-      },
-      "boxes": [
-       [
-        -1.6,
-        0.8,
-        -0.25,
-        3.2,
-        10,
-        0.5
-       ]
-      ]
-     },
-     {
-      "at": [
-       0,
-       0,
-       0
-      ],
-      "rot": [
-       0,
-       6,
-       115.5
-      ],
-      "color": "#7ab9ec",
-      "texture": {
-       "front": "splitter_m",
-       "back": "splitter",
-       "left": "splitter_r",
-       "right": "splitter_r",
+       "front": "gross_m",
+       "back": "gross",
+       "left": "gross_kante",
+       "right": "gross_kante",
        "top": "offen",
        "bottom": "offen"
       },
       "boxes": [
        [
         -1.2,
-        2.5,
-        -0.15,
+        0.6,
+        -0.35,
         2.4,
-        10.5,
-        0.3
+        11.4,
+        0.7
        ]
+      ],
+      "parts": [
+       {
+        "at": [
+         0,
+         12,
+         0
+        ],
+        "rot": [
+         0,
+         0,
+         45
+        ],
+        "color": "#a9dafa",
+        "texture": {
+         "all": "weiss",
+         "front": "grosssp_r",
+         "back": "grosssp_rm"
+        },
+        "boxes": [
+         [
+          -0.849,
+          -0.849,
+          -0.29,
+          1.697,
+          1.697,
+          0.58
+         ]
+        ]
+       }
       ]
      },
      {
@@ -904,27 +1078,57 @@
       ],
       "rot": [
        0,
-       6,
-       90.5
+       0,
+       119
       ],
-      "color": "#7ab9ec",
+      "color": "#6db1ea",
       "texture": {
-       "front": "splitter_m",
-       "back": "splitter",
-       "left": "splitter_r",
-       "right": "splitter_r",
+       "front": "klein_m",
+       "back": "klein",
+       "left": "klein_kante",
+       "right": "klein_kante",
        "top": "offen",
        "bottom": "offen"
       },
       "boxes": [
        [
-        -1.25,
-        2.5,
+        -0.8,
+        1.6,
         -0.15,
-        2.5,
-        10.9,
+        1.6,
+        11.8,
         0.3
        ]
+      ],
+      "parts": [
+       {
+        "at": [
+         0,
+         13.4,
+         0
+        ],
+        "rot": [
+         0,
+         0,
+         45
+        ],
+        "color": "#6db1ea",
+        "texture": {
+         "all": "weiss",
+         "front": "kleinsp_r",
+         "back": "kleinsp_rm"
+        },
+        "boxes": [
+         [
+          -0.566,
+          -0.566,
+          -0.09,
+          1.131,
+          1.131,
+          0.18
+         ]
+        ]
+       }
       ]
      },
      {
@@ -935,27 +1139,57 @@
       ],
       "rot": [
        0,
-       6,
-       65.5
+       0,
+       94.5
       ],
-      "color": "#7ab9ec",
+      "color": "#6db1ea",
       "texture": {
-       "front": "splitter_m",
-       "back": "splitter",
-       "left": "splitter_r",
-       "right": "splitter_r",
+       "front": "klein_m",
+       "back": "klein",
+       "left": "klein_kante",
+       "right": "klein_kante",
        "top": "offen",
        "bottom": "offen"
       },
       "boxes": [
        [
-        -1.2,
-        2.5,
+        -0.9,
+        1.6,
         -0.15,
-        2.4,
-        9.5,
+        1.8,
+        12,
         0.3
        ]
+      ],
+      "parts": [
+       {
+        "at": [
+         0,
+         13.6,
+         0
+        ],
+        "rot": [
+         0,
+         0,
+         45
+        ],
+        "color": "#6db1ea",
+        "texture": {
+         "all": "weiss",
+         "front": "kleinsp_r",
+         "back": "kleinsp_rm"
+        },
+        "boxes": [
+         [
+          -0.636,
+          -0.636,
+          -0.09,
+          1.273,
+          1.273,
+          0.18
+         ]
+        ]
+       }
       ]
      },
      {
@@ -966,167 +1200,57 @@
       ],
       "rot": [
        0,
-       6,
-       40.5
+       0,
+       69
       ],
-      "color": "#7ab9ec",
+      "color": "#6db1ea",
       "texture": {
-       "front": "splitter_m",
-       "back": "splitter",
-       "left": "splitter_r",
-       "right": "splitter_r",
+       "front": "klein_m",
+       "back": "klein",
+       "left": "klein_kante",
+       "right": "klein_kante",
        "top": "offen",
        "bottom": "offen"
       },
       "boxes": [
        [
-        -1.1,
-        2.5,
+        -0.85,
+        1.6,
         -0.15,
-        2.2,
-        7.3,
+        1.7,
+        9.4,
         0.3
        ]
-      ]
-     },
-     {
-      "at": [
-       -12.293,
-       -9.604,
-       0
       ],
-      "rot": [
-       0,
-       6,
-       128
-      ],
-      "color": "#eefaff",
-      "texture": {
-       "all": "offen",
-       "front": "stern",
-       "back": "stern"
-      },
-      "boxes": [
-       [
-        -2.2,
-        -2.2,
-        -0.06,
-        4.4,
-        4.4,
-        0.12
-       ]
-      ]
-     },
-     {
-      "at": [
-       -16.759,
-       -3.869,
-       0
-      ],
-      "rot": [
-       0,
-       6,
-       103
-      ],
-      "color": "#eefaff",
-      "texture": {
-       "all": "offen",
-       "front": "stern",
-       "back": "stern"
-      },
-      "boxes": [
-       [
-        -2.6,
-        -2.6,
-        -0.06,
-        5.2,
-        5.2,
-        0.12
-       ]
-      ]
-     },
-     {
-      "at": [
-       -15.65,
-       3.327,
-       0
-      ],
-      "rot": [
-       0,
-       6,
-       78
-      ],
-      "color": "#eefaff",
-      "texture": {
-       "all": "offen",
-       "front": "stern",
-       "back": "stern"
-      },
-      "boxes": [
-       [
-        -2.3,
-        -2.3,
-        -0.06,
-        4.6,
-        4.6,
-        0.12
-       ]
-      ]
-     },
-     {
-      "at": [
-       -10.861,
-       8.185,
-       0
-      ],
-      "rot": [
-       0,
-       6,
-       53
-      ],
-      "color": "#eefaff",
-      "texture": {
-       "all": "offen",
-       "front": "stern",
-       "back": "stern"
-      },
-      "boxes": [
-       [
-        -1.9,
-        -1.9,
-        -0.06,
-        3.8,
-        3.8,
-        0.12
-       ]
-      ]
-     },
-     {
-      "at": [
-       -5.07,
-       9.536,
-       0
-      ],
-      "rot": [
-       0,
-       6,
-       28
-      ],
-      "color": "#eefaff",
-      "texture": {
-       "all": "offen",
-       "front": "stern",
-       "back": "stern"
-      },
-      "boxes": [
-       [
-        -1.6,
-        -1.6,
-        -0.06,
-        3.2,
-        3.2,
-        0.12
-       ]
+      "parts": [
+       {
+        "at": [
+         0,
+         11,
+         0
+        ],
+        "rot": [
+         0,
+         0,
+         45
+        ],
+        "color": "#6db1ea",
+        "texture": {
+         "all": "weiss",
+         "front": "kleinsp_r",
+         "back": "kleinsp_rm"
+        },
+        "boxes": [
+         [
+          -0.601,
+          -0.601,
+          -0.09,
+          1.202,
+          1.202,
+          0.18
+         ]
+        ]
+       }
       ]
      }
     ]

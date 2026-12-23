@@ -23,6 +23,7 @@ TEXTURES = {
     "breit": tex(flaeche(14, 18)),
     "fach": tex(fach),
     "gurt": tex(["hmlllmh"]),
+    "schlaufe": tex(["hhhhhh", "llllll", "mmmmmm", "mmmmmm", "llllll", "kkkkkk"]),
     "schnalle": tex(["kkkkkkk", "klhhhlk", "kmkkkmk", "kmlllmk", "kkkkkkk"]),
     "zipper": tex(["p", "o", "o"]),
 }
@@ -31,6 +32,7 @@ USE = {
     "tasche_breit": {"front": "breit"},
     "fach": {"front": "fach"},
     "gurt": {"front": "gurt", "back": "gurt"},
+    "gurt_schlaufe": {"front": "schlaufe", "back": "schlaufe", "right": "schlaufe"},
     "schnalle": {"front": "schnalle"},
     "schnalle_hinten": {"back": "schnalle"},
     "zipper": {"front": "zipper"},

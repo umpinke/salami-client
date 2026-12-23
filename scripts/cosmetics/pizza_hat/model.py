@@ -13,7 +13,7 @@ BREIT, UNTEN, OBEN = 1.75, -1.7, -0.45
 KAESE_Z, HUEGEL_Z = -0.85, 0.25
 MITTE = 9.15  # alle Höhen gelten ab hier; der Hut ist etwas nach vorn geneigt, damit man den Belag sieht
 # halbe Maße (Vielfache von 0.75, dem Bildpunkt); je drei Würfel ergeben einen Kreis (texture.py rechnet daraus das durchlaufende Muster)
-BODEN = {"kaese_a": (7.5, 3.0), "kaese_b": (6.0, 6.0), "kaese_c": (3.0, 7.5)}
+BODEN = {"kaese_a": (7.5, 3.75), "kaese_b": (6.0, 6.0), "kaese_c": (3.75, 7.5)}
 HUEGEL = {"huegel_a": (6.75, 3.0), "huegel_b": (5.25, 5.25), "huegel_c": (3.0, 6.75)}
 
 # Salami am Hang: Winkel (0 = vorn, + = links vom Spieler), Abstand, Kippung

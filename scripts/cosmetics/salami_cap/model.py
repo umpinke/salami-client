@@ -37,17 +37,16 @@ def build(h):
     # Saum aus Pelle rundum, darauf vorn die Kordel
     h.box(c, w.PELLE, (-5.17, -4.45, -1.62), (5.17, 4.45, -0.55), m, name="saum")
     h.box(c, w.PELLE, (-4.45, -5.17, -1.60), (4.45, 5.17, -0.53), m, name="saum")
-    h.box(c, w.SCHNUR, (-4.3, -5.5, -0.95), (4.3, -5.1, -0.5), m, name="kordel")
+    h.box(c, w.SCHNUR, (-4.3, -5.5, -0.93), (4.3, -5.1, -0.44), m, name="kordel")
     for s in (-1, 1):
-        h.box(c, w.SCHNUR, (s * 4.45 - 0.35, -5.55, -1.05), (s * 4.45 + 0.35, -5.0, -0.4), m, name="kordel_ende")
+        h.box(c, w.SCHNUR, (s * 4.45 - 0.35, -5.55, -1.05), (s * 4.45 + 0.35, -5.0, -0.36), m, name="kordel_ende")
 
-    # Schirm: Mitte flach, Seiten nach unten gebogen, vorn eine Stufe schmaler
-    mitte = h.pivot(c, (0, -4.8, -1.15), (7, 0, 0), m, name="schirm_mitte")
-    h.box(c, w.PELLE, (-2.6, -4.9, -0.2), (2.6, 0.0, 0.2), mitte, name="schirm")
-    h.box(c, w.PELLE, (-2.6, -5.5, -0.2), (2.6, -4.9, 0.2), mitte, name="schirm_kante")
-    for s in (-1, 1):
-        p = h.pivot(c, (s * 2.6, -4.8, -1.15), (7, s * 20, 0), m, name="schirm_seite")
-        a, b = sorted((-0.06 * s, s * 2.45))
-        h.box(c, w.PELLE, (a, -4.3, -0.2), (b, 0.0, 0.2), p, name="schirm")
-        a, b = sorted((-0.06 * s, s * 1.5))
-        h.box(c, w.PELLE, (a, -5.1, -0.2), (b, -4.3, 0.2), p, name="schirm_kante")
+    # Schirm: sanft gebogen, drei Streifen nebeneinander, vorn mit heller Kante aus Fleischrot
+    for s, kipp in ((0, 0), (-1, 9), (1, 9)):
+        p = h.pivot(c, (s * 2.55, -4.8, -1.15), (6, s * kipp, 0), m, name="schirm")
+        a, b = sorted((-0.05 * s, s * 2.35)) if s else (-2.55, 2.55)
+        lang, duenn = (4.7, 0.19) if s else (5.4, 0.22)
+        h.box(c, w.PELLE, (a, -lang, -duenn), (b, 0.0, duenn), p, name="schirm")
+        if s:
+            a, b = sorted((-0.05 * s, s * 1.5))
+            h.box(c, w.PELLE, (a, -lang - 0.45, -duenn), (b, -lang, duenn), p, name="schirm_ecke")
