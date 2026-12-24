@@ -1,0 +1,472 @@
+mod hilfe;
+use base64::{engine::general_purpose::STANDARD, Engine};
+use hilfe::*;
+use salami_auth::*;
+use serde_json::json;
+use std::fs;
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+
+const ZWEI: &str = "22222222-bbbb-cccc-dddd-eeeeeeeeeeee";
+
+fn ab() -> Abbruch {
+    Abbruch::neu()
+}
+
+/// Verwaltung mit einem Konto, dessen Minecraft-Token noch `dauer` Sekunden gilt.
+fn mit_konto(o: &Ordner, n: &Nachbau, dauer: i64) -> Kontenverwaltung {
+    let v = verwaltung(o, n);
+    n.setze("/minecraft", mc_antwort("MCTOKEN-geheim-1", dauer));
+    anmelden(&v, n).unwrap();
+    n.setze("/minecraft", mc_antwort("MCTOKEN-geheim-2", TAG));
+    n.setze("/token", token_antwort("ERNEUERUNG-geheim-2"));
+    v
+}
+
+fn inhalt(o: &Ordner) -> String {
+    fs::read_to_string(o.datei()).unwrap()
+}
+
+#[test]
+fn stilles_erneuern_deutlich_vor_ablauf() {
+    let (o, n) = (Ordner::neu(), Nachbau::neu());
+    let v = mit_konto(&o, &n, TAG / 2 - 60);
+    n.setze("/profil", profil_antwort(ID, "NeuerName"));
+    assert_eq!(v.vorsorglich_erneuern(&ab()).unwrap(), vec![]);
+    n.letzte("/token", |a| {
+        assert_eq!(feld(&a.inhalt, "grant_type").unwrap(), "refresh_token");
+        assert_eq!(
+            feld(&a.inhalt, "refresh_token").unwrap(),
+            "ERNEUERUNG-geheim-1"
+        );
+    });
+    let s = v.spielstart(None, &ab()).unwrap();
+    assert_eq!(
+        (s.token.offenlegen(), s.name.as_str()),
+        ("MCTOKEN-geheim-2", "NeuerName")
+    );
+    assert!(inhalt(&o).contains("ERNEUERUNG-geheim-2"));
+    assert_eq!(n.anzahl("/token"), 2, "danach nichts mehr zu erneuern");
+}
+
+#[test]
+fn gleichzeitig_nur_ein_erneuern() {
+    let (o, n) = (Ordner::neu(), Nachbau::neu());
+    let v = Arc::new(mit_konto(&o, &n, 100));
+    let faeden: Vec<_> = (0..6)
+        .map(|_| {
+            let v = v.clone();
+            std::thread::spawn(move || v.spielstart(None, &ab()).unwrap().hinweis)
+        })
+        .collect();
+    for f in faeden {
+        assert_eq!(f.join().unwrap(), None);
+    }
+    assert_eq!(n.anzahl("/token"), 2);
+}
+
+#[test]
+fn stoerung_behaelt_konto_und_startet_mit_gespeichertem() {
+    // auch mit abgelaufenem Token
+    for dauer in [3600, 0] {
+        for antwort in [
+            Antwort::Json(503, json!({})),
+            Antwort::Roh(200, "", "<html>WLAN-Anmeldung</html>"),
+            Antwort::Roh(429, "Retry-After: 99\r\n", ""),
+            Antwort::Json(400, json!({"error": "temporarily_unavailable"})),
+            Antwort::Json(418, json!({})),
+        ] {
+            let (o, n) = (Ordner::neu(), Nachbau::neu());
+            let v = mit_konto(&o, &n, dauer);
+            n.setze("/token", antwort);
+            let s = v.spielstart(None, &ab()).unwrap();
+            assert_eq!(s.token.offenlegen(), "MCTOKEN-geheim-1");
+            let h = s.hinweis.unwrap();
+            assert!(h.voruebergehend() && h != Fehler::Offline);
+            assert!(!v.neuanmeldung_noetig(id(ID)).unwrap());
+        }
+    }
+}
+
+#[test]
+fn wirklich_offline() {
+    let (o, n) = (Ordner::neu(), Nachbau::neu());
+    mit_konto(&o, &n, 0);
+    let mut e = n.einstellungen();
+    let tot = toter_port();
+    e.adressen = Adressen {
+        anmeldeseite: tot.clone(),
+        token: tot.clone(),
+        xbox: tot.clone(),
+        xsts: tot.clone(),
+        minecraft: tot.clone(),
+        besitz: tot.clone(),
+        profil: tot.clone(),
+        proben: vec![tot],
+    };
+    let v = Kontenverwaltung::neu(&o.0, Box::new(Offen), e);
+    let s = v.spielstart(None, &ab()).unwrap();
+    assert_eq!(s.hinweis, Some(Fehler::Offline));
+    assert_eq!(v.konten().unwrap().len(), 1);
+}
+
+#[test]
+fn nur_echte_ablehnung_verlangt_neuanmeldung() {
+    let (o, n) = (Ordner::neu(), Nachbau::neu());
+    let v = mit_konto(&o, &n, 3600);
+    n.setze(
+        "/token",
+        Antwort::Json(400, json!({"error": "invalid_grant"})),
+    );
+    // Token gilt noch: starten, aber Bescheid sagen
+    let s = v.spielstart(None, &ab()).unwrap();
+    assert_eq!(s.hinweis, Some(Fehler::NeuanmeldungNoetig));
+    assert!(v.neuanmeldung_noetig(id(ID)).unwrap());
+    // kein zweiter vergeblicher Versuch
+    let _ = v.spielstart(None, &ab());
+    assert_eq!(n.anzahl("/token"), 2);
+
+    let (o, n) = (Ordner::neu(), Nachbau::neu());
+    let v = mit_konto(&o, &n, 0);
+    n.setze(
+        "/token",
+        Antwort::Json(400, json!({"error": "invalid_grant"})),
+    );
+    assert_eq!(
+        v.spielstart(None, &ab()).unwrap_err(),
+        Fehler::NeuanmeldungNoetig
+    );
+    assert_eq!(v.konten().unwrap().len(), 1, "Konto bleibt in der Liste");
+}
+
+#[test]
+fn neues_erneuerungstoken_ueberlebt_spaetere_fehler() {
+    let (o, n) = (Ordner::neu(), Nachbau::neu());
+    let v = mit_konto(&o, &n, 0);
+    n.setze("/xsts", Antwort::Json(503, json!({})));
+    assert!(v.spielstart(None, &ab()).unwrap().hinweis.is_some());
+    assert!(inhalt(&o).contains("ERNEUERUNG-geheim-2"));
+    assert!(!inhalt(&o).contains("ERNEUERUNG-geheim-1"));
+}
+
+#[test]
+fn verlorener_besitz_und_andere_client_id() {
+    let (o, n) = (Ordner::neu(), Nachbau::neu());
+    let v = mit_konto(&o, &n, 3600);
+    n.setze("/besitz", besitz_antwort(&[]));
+    assert_eq!(
+        v.spielstart(None, &ab()).unwrap_err(),
+        Fehler::KeinMinecraft
+    );
+
+    let (o, n) = (Ordner::neu(), Nachbau::neu());
+    mit_konto(&o, &n, 0);
+    let mut e = n.einstellungen();
+    e.client_id = Some("99999999-2222-3333-4444-555555555555".into());
+    let v = Kontenverwaltung::neu(&o.0, Box::new(Offen), e);
+    assert_eq!(
+        v.spielstart(None, &ab()).unwrap_err(),
+        Fehler::NeuanmeldungNoetig
+    );
+    assert_eq!(
+        n.anzahl("/token"),
+        1,
+        "fremdes Erneuerungs-Token wird nicht verschickt"
+    );
+}
+
+#[test]
+fn mehrere_konten_genau_eins_aktiv() {
+    let (o, n) = (Ordner::neu(), Nachbau::neu());
+    let v = verwaltung(&o, &n);
+    assert_eq!(v.spielstart(None, &ab()).unwrap_err(), Fehler::KeinKonto);
+    anmelden(&v, &n).unwrap();
+    n.setze("/profil", profil_antwort(ZWEI, "Zweiter"));
+    n.setze("/minecraft", mc_antwort("MCTOKEN-geheim-Z", TAG));
+    anmelden(&v, &n).unwrap();
+    // dasselbe Konto noch einmal: kein Doppel
+    anmelden(&v, &n).unwrap();
+    let aktiv = || -> Vec<_> {
+        let k = v.konten().unwrap();
+        k.iter().filter(|k| k.aktiv).map(|k| k.id).collect()
+    };
+    assert_eq!((v.konten().unwrap().len(), aktiv()), (2, vec![id(ZWEI)]));
+    let start = |w| v.spielstart(w, &ab()).unwrap().id;
+    assert_eq!(start(Some(id(ID))), id(ID), "bevorzugtes Konto des Profils");
+    assert_eq!(
+        start(Some(uuid::Uuid::nil())),
+        id(ZWEI),
+        "gibt es nicht: das aktive"
+    );
+    v.aktiv_setzen(id(ID)).unwrap();
+    assert_eq!(aktiv(), vec![id(ID)]);
+    assert_eq!(v.aktiv_setzen(uuid::Uuid::nil()), Err(Fehler::KeinKonto));
+    v.entfernen(id(ID)).unwrap();
+    assert_eq!(aktiv(), vec![id(ZWEI)]);
+    v.entfernen(id(ZWEI)).unwrap();
+    assert!(v.konten().unwrap().is_empty());
+    assert!(!inhalt(&o).contains("geheim"));
+}
+
+// ---- Datei und Schutz ----
+
+#[derive(Default)]
+struct Bund {
+    wert: Mutex<Option<Vec<u8>>>,
+    gesperrt: Mutex<bool>,
+}
+struct Griff(Arc<Bund>);
+impl Schluesselspeicher for Griff {
+    fn lesen(&self) -> Result<Option<Vec<u8>>, SpeicherFehler> {
+        if *self.0.gesperrt.lock().unwrap() {
+            return Err(SpeicherFehler::NichtErreichbar);
+        }
+        Ok(self.0.wert.lock().unwrap().clone())
+    }
+    fn schreiben(&self, s: &[u8]) -> Result<(), SpeicherFehler> {
+        if *self.0.gesperrt.lock().unwrap() {
+            return Err(SpeicherFehler::NichtErreichbar);
+        }
+        *self.0.wert.lock().unwrap() = Some(s.to_vec());
+        Ok(())
+    }
+}
+
+fn mit_bund(o: &Ordner, n: &Nachbau, b: &Arc<Bund>) -> Kontenverwaltung {
+    let s = Systemschutz::mit_speicher(&o.0, Some(Box::new(Griff(b.clone()))));
+    Kontenverwaltung::neu(&o.0, Box::new(s), n.einstellungen())
+}
+
+#[test]
+fn schluesselbund_mit_ausweichweg() {
+    let (o, n, b) = (Ordner::neu(), Nachbau::neu(), Arc::new(Bund::default()));
+    let schluesseldatei = o.0.join("konten.schluessel");
+    *b.gesperrt.lock().unwrap() = true;
+    anmelden(&mit_bund(&o, &n, &b), &n).unwrap();
+    assert!(inhalt(&o).contains("schluesseldatei"));
+    ohne_geheimnisse(&inhalt(&o));
+    assert!(!inhalt(&o).contains("Testspieler"));
+    #[cfg(unix)]
+    for p in [&o.datei(), &schluesseldatei] {
+        use std::os::unix::fs::PermissionsExt;
+        assert_eq!(fs::metadata(p).unwrap().permissions().mode() & 0o777, 0o600);
+    }
+    // Schlüsselbund wieder da: Datei bleibt lesbar und zieht beim nächsten Speichern um
+    *b.gesperrt.lock().unwrap() = false;
+    let v = mit_bund(&o, &n, &b);
+    assert_eq!(v.konten().unwrap().len(), 1);
+    v.aktiv_setzen(id(ID)).unwrap();
+    assert!(inhalt(&o).contains("\"schluesselbund\""));
+    // gesperrt: nichts anfassen
+    *b.gesperrt.lock().unwrap() = true;
+    let vorher = inhalt(&o);
+    let v = mit_bund(&o, &n, &b);
+    assert_eq!(v.konten(), Err(Fehler::SchluesselbundGesperrt));
+    assert_eq!(anmelden(&v, &n), Err(Fehler::SchluesselbundGesperrt));
+    assert_eq!((inhalt(&o), o.unlesbare()), (vorher, 0));
+    // Schlüssel endgültig weg: beiseitelegen
+    *b.gesperrt.lock().unwrap() = false;
+    *b.wert.lock().unwrap() = None;
+    assert_eq!(mit_bund(&o, &n, &b).konten(), Ok(vec![]));
+    assert_eq!(o.unlesbare(), 1);
+}
+
+#[test]
+fn kaputte_datei_wird_beiseitegelegt() {
+    for kaputt in [
+        "",
+        "{\"format\":\"salami-kon",
+        "[1,2]",
+        "{\"format\":\"salami-konten-v2\",\"huelle\":{\"art\":\"offen\",\"daten\":\"quatsch\"}}",
+    ] {
+        let (o, n) = (Ordner::neu(), Nachbau::neu());
+        fs::write(o.datei(), kaputt).unwrap();
+        let v = verwaltung(&o, &n);
+        assert_eq!(v.konten(), Ok(vec![]));
+        let weg = v.beiseitegelegte_dateien();
+        assert_eq!(weg.len(), 1);
+        assert_eq!(fs::read_to_string(&weg[0]).unwrap(), kaputt);
+        anmelden(&v, &n).unwrap();
+        assert_eq!(v.konten().unwrap().len(), 1);
+    }
+    // neuere Fassung: nicht anfassen
+    let (o, n) = (Ordner::neu(), Nachbau::neu());
+    fs::write(
+        o.datei(),
+        r#"{"format":"salami-konten-v3","huelle":{"art":"x","daten":""}}"#,
+    )
+    .unwrap();
+    assert_eq!(verwaltung(&o, &n).konten(), Err(Fehler::KontodateiZuNeu));
+    assert_eq!(o.unlesbare(), 0);
+}
+
+#[test]
+fn stick_mit_passwort() {
+    let (o, n) = (Ordner::neu(), Nachbau::neu());
+    let mit = |p: &str| {
+        let s = Passwortschutz::neu(Geheim::neu(p)).unwrap();
+        Kontenverwaltung::neu(&o.0, Box::new(s), n.einstellungen())
+    };
+    anmelden(&mit("richtig"), &n).unwrap();
+    ohne_geheimnisse(&inhalt(&o));
+    let datei: serde_json::Value = serde_json::from_str(&inhalt(&o)).unwrap();
+    assert_eq!(datei["huelle"]["runden"], 600_000);
+    assert_eq!(mit("falsch").konten(), Err(Fehler::PasswortFalsch));
+    assert_eq!(o.unlesbare(), 0);
+    assert_eq!(mit("richtig").konten().unwrap().len(), 1);
+    let system = Systemschutz::mit_speicher(&o.0, None);
+    // Unter Windows heißt `None` DPAPI; auch dort wird nach dem Passwort gefragt.
+    let v = Kontenverwaltung::neu(&o.0, Box::new(system), n.einstellungen());
+    assert_eq!(v.konten(), Err(Fehler::PasswortNoetig));
+    assert!(Passwortschutz::neu(Geheim::neu("")).is_err());
+}
+
+// ---- Übernahme ----
+
+fn alte_konten(ablauf: serde_json::Value) -> String {
+    json!({
+        "accounts": [
+            {"id": ID, "username": "Alt_Eins", "access_token": "MCTOKEN-geheim-alt", "refresh_token": "ERNEUERUNG-geheim-alt",
+             "expires": "2020-01-01T00:00:00Z", "mc_access_token_expires": ablauf, "active": false,
+             "auth_flow": "Sisu", "norisk_credentials": {}},
+            {"id": ZWEI.replace('-', ""), "username": "Alt_Zwei", "access_token": "MCTOKEN-geheim-tot", "refresh_token": "x",
+             "expires": "2020-01-01T00:00:00Z", "mc_access_token_expires": "2020-01-01T00:00:00.123456789Z", "active": true},
+            {"id": "kaputt", "username": "Kaputt"},
+            {"username": "ohne id"}
+        ],
+        "token": {"privat": "XBL-geheim"}
+    })
+    .to_string()
+}
+
+fn quelle(o: &Ordner, inhalt: &str) -> AlteQuelle {
+    let pfad = o.0.join("accounts.json");
+    fs::write(&pfad, inhalt).unwrap();
+    AlteQuelle {
+        pfad,
+        dpapi_zusatz: None,
+        stick_passwort: None,
+    }
+}
+
+fn in_einer_stunde() -> i64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_secs() as i64
+        + 3600
+}
+
+#[test]
+fn uebernahme_nur_lesend_und_einmalig() {
+    let (o, n) = (Ordner::neu(), Nachbau::neu());
+    let v = verwaltung(&o, &n);
+    let alt = alte_konten("2999-01-01T00:00:00+00:00".into());
+    let q = quelle(&o, &alt);
+    assert_eq!(v.alte_uebernehmen(&q), Ok(2));
+    let k = v.konten().unwrap();
+    let kurz: Vec<_> = k
+        .iter()
+        .map(|k| (k.name.as_str(), k.aktiv, k.ablauf > 0))
+        .collect();
+    assert_eq!(kurz, [("Alt_Eins", false, true), ("Alt_Zwei", true, false)]);
+    assert_eq!(fs::read_to_string(&q.pfad).unwrap(), alt);
+    assert!(
+        !inhalt(&o).contains("ERNEUERUNG-geheim"),
+        "altes Erneuerungs-Token bleibt draußen"
+    );
+    assert!(!inhalt(&o).contains("MCTOKEN-geheim-tot"));
+    // noch gültiges Token startet, abgelaufenes verlangt die Anmeldung
+    let s = v.spielstart(Some(id(ID)), &ab()).unwrap();
+    assert_eq!(s.token.offenlegen(), "MCTOKEN-geheim-alt");
+    assert_eq!(
+        v.spielstart(None, &ab()).unwrap_err(),
+        Fehler::NeuanmeldungNoetig
+    );
+    // Neuanmeldung ersetzt den Eintrag, entfernte Konten kommen nicht zurück
+    anmelden(&v, &n).unwrap();
+    assert_eq!(v.konten().unwrap()[0].name, "Testspieler");
+    v.entfernen(id(ZWEI)).unwrap();
+    assert_eq!(v.alte_uebernehmen(&q), Ok(0));
+    assert_eq!(v.konten().unwrap().len(), 1);
+}
+
+#[test]
+fn uebernahme_kurz_gueltig_startet_mit_hinweis() {
+    for ablauf in [json!(in_einer_stunde()), json!(in_einer_stunde() * 1000)] {
+        let (o, n) = (Ordner::neu(), Nachbau::neu());
+        let v = verwaltung(&o, &n);
+        assert_eq!(v.alte_uebernehmen(&quelle(&o, &alte_konten(ablauf))), Ok(2));
+        let s = v.spielstart(Some(id(ID)), &ab()).unwrap();
+        assert_eq!(s.token.offenlegen(), "MCTOKEN-geheim-alt");
+        assert_eq!(s.hinweis, Some(Fehler::NeuanmeldungNoetig));
+    }
+}
+
+#[test]
+fn uebernahme_vom_stick_und_geschuetzt() {
+    use aes_gcm::{aead::Aead, Aes256Gcm, KeyInit};
+    let (o, n) = (Ordner::neu(), Nachbau::neu());
+    let v = verwaltung(&o, &n);
+    // Hülle unabhängig vom Code gebaut
+    let mut schluessel = [0u8; 32];
+    pbkdf2::pbkdf2_hmac::<sha2::Sha256>(b"stickwort", b"salzsalzsalzsalz", 1000, &mut schluessel);
+    let klar = alte_konten("2999-01-01T00:00:00Z".into());
+    let daten = Aes256Gcm::new(&schluessel.into())
+        .encrypt(&[7u8; 12].into(), klar.as_bytes())
+        .unwrap();
+    let huelle = json!({"format": "salami-stick-v1", "rounds": 1000, "salt": STANDARD.encode("salzsalzsalzsalz"),
+        "nonce": STANDARD.encode([7u8; 12]), "data": STANDARD.encode(daten)});
+    let mut q = quelle(&o, &huelle.to_string());
+    assert_eq!(v.alte_uebernehmen(&q), Err(Fehler::PasswortNoetig));
+    q.stick_passwort = Some(Geheim::neu("falsch"));
+    assert_eq!(v.alte_uebernehmen(&q), Err(Fehler::PasswortFalsch));
+    q.stick_passwort = Some(Geheim::neu("stickwort"));
+    assert_eq!(v.alte_uebernehmen(&q), Ok(2));
+
+    // Windows-Hülle ohne Zusatzwert, kaputte und fehlende Datei: melden, nichts verändern
+    let (o, n) = (Ordner::neu(), Nachbau::neu());
+    let v = verwaltung(&o, &n);
+    let q = quelle(&o, r#"{"format":"salami-dpapi-v1","data":"AAAA"}"#);
+    assert_eq!(v.alte_uebernehmen(&q), Err(Fehler::AlteDateiGeschuetzt));
+    let q = quelle(&o, "{\"accounts\": [");
+    assert_eq!(v.alte_uebernehmen(&q), Err(Fehler::KontodateiKaputt));
+    assert_eq!(fs::read_to_string(&q.pfad).unwrap(), "{\"accounts\": [");
+    fs::remove_file(&q.pfad).unwrap();
+    assert_eq!(v.alte_uebernehmen(&q), Ok(0));
+    assert_eq!(o.unlesbare(), 0);
+    // später gelingt es noch
+    let q = quelle(&o, &alte_konten(json!(null)));
+    assert_eq!(v.alte_uebernehmen(&q), Ok(2));
+}
+
+#[test]
+fn zwei_programme_verlieren_keine_konten() {
+    let (o, n) = (Ordner::neu(), Nachbau::neu());
+    let (a, b) = (verwaltung(&o, &n), verwaltung(&o, &n));
+    anmelden(&a, &n).unwrap();
+    n.setze("/profil", profil_antwort(ZWEI, "Zweiter"));
+    anmelden(&b, &n).unwrap();
+    std::thread::scope(|s| {
+        for v in [&a, &b] {
+            s.spawn(move || {
+                for _ in 0..20 {
+                    v.aktiv_setzen(id(ID)).unwrap();
+                    std::thread::sleep(Duration::from_millis(1));
+                }
+            });
+        }
+    });
+    assert_eq!(a.konten().unwrap().len(), 2);
+}
+
+/// Nur in einer eigenen D-Bus-Sitzung mit leerem Schlüsselbund starten, sonst landet ein Eintrag im echten.
+#[test]
+#[ignore = "braucht einen Test-Schlüsselbund"]
+fn echter_schluesselbund() {
+    let (o, n) = (Ordner::neu(), Nachbau::neu());
+    let neu = || Kontenverwaltung::neu(&o.0, Box::new(Systemschutz::neu(&o.0)), n.einstellungen());
+    anmelden(&neu(), &n).unwrap();
+    assert!(inhalt(&o).contains("\"schluesselbund\""));
+    assert_eq!(neu().konten().unwrap().len(), 1);
+}
