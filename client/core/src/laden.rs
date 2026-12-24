@@ -4,6 +4,8 @@ use crate::datei::{self, im_hintergrund, Pruefsumme, Rechner, Zwischendatei};
 use crate::system::freier_platz;
 use crate::{Abbruch, Ereignis, Ergebnis, Fehler, Hinweis, Melder, Ordner, Schritt};
 use futures_util::{stream, StreamExt, TryStreamExt};
+use reqwest::header::{HeaderValue, LOCATION};
+use reqwest::Url;
 use serde::de::DeserializeOwned;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
@@ -16,6 +18,17 @@ const JSON_HOECHSTENS: u64 = 32 << 20;
 const DATEI_HOECHSTENS: u64 = 1 << 30;
 /// Bleibt beim Laden frei, damit Spiel und System weiterlaufen.
 const RESERVE: u64 = 200_000_000;
+const UMLEITUNGEN: usize = 10;
+
+/// Nur diese Rechner dürfen den CurseForge-Schlüssel sehen, nur verschlüsselt, nur mit genau diesem Namen.
+pub fn darf_curseforge_schluessel(ziel: &Url) -> bool {
+    ziel.scheme() == "https"
+        && ziel.port().is_none()
+        && matches!(
+            ziel.host_str(),
+            Some("api.curseforge.com" | "edge.forgecdn.net" | "mediafilez.forgecdn.net")
+        )
+}
 
 #[derive(Clone, Debug)]
 pub struct Auftrag {
@@ -30,8 +43,9 @@ pub struct Auftrag {
 #[derive(Clone)]
 pub struct Lader {
     client: reqwest::Client,
-    pub(crate) melder: Melder,
+    pub melder: Melder,
     pub abbruch: Abbruch,
+    curseforge: Option<HeaderValue>,
     meta: PathBuf,
     parallel: usize,
     /// Ordner des offiziellen Launchers; passende Dateien werden kopiert statt geladen.
@@ -51,6 +65,8 @@ impl Lader {
     pub fn neu(ordner: &Ordner, melder: Melder, abbruch: Abbruch) -> Ergebnis<Self> {
         let client = reqwest::Client::builder()
             .user_agent(KENNUNG)
+            // Umleitungen folgt `anfragen` selbst, sonst ginge der Schlüssel an jedes Ziel mit.
+            .redirect(reqwest::redirect::Policy::none())
             .connect_timeout(Duration::from_secs(10))
             .read_timeout(Duration::from_secs(30))
             .build()
@@ -61,6 +77,7 @@ impl Lader {
             client,
             melder,
             abbruch,
+            curseforge: None,
             meta: ordner.meta.clone(),
             parallel: 8,
             vorlage: None,
@@ -72,6 +89,18 @@ impl Lader {
     /// Gleichzeitige Downloads, 1 bis 10.
     pub fn parallel(mut self, zahl: usize) -> Self {
         self.parallel = zahl.clamp(1, 10);
+        self
+    }
+
+    /// Schlüssel für Downloads von CurseForge; siehe [`darf_curseforge_schluessel`].
+    pub fn curseforge_schluessel(mut self, schluessel: Option<&str>) -> Self {
+        self.curseforge = schluessel
+            .filter(|s| !s.is_empty())
+            .and_then(|s| HeaderValue::from_str(s).ok())
+            .map(|mut w| {
+                w.set_sensitive(true);
+                w
+            });
         self
     }
 
@@ -197,9 +226,9 @@ impl Lader {
                 .to_string_lossy()
                 .into(),
         };
-        let mut raus = tokio::fs::File::create(&zwischen.pfad)
-            .await
-            .map_err(platte)?;
+        // Nicht über tokio anlegen: Bei Abbruch entstünde die Datei sonst noch nach dem Aufräumen.
+        let raus = std::fs::File::create(&zwischen.pfad).map_err(platte)?;
+        let mut raus = tokio::fs::File::from_std(raus);
         let mut rechner = a.summe.as_ref().map(Rechner::fuer);
         let mut laenge = 0;
         while let Some(stueck) = antwort.chunk().await.map_err(|e| netz(&a.url, &e))? {
@@ -231,12 +260,7 @@ impl Lader {
                 grund: format!("unerlaubte Adresse „{url}“"),
             });
         }
-        let antwort = self
-            .client
-            .get(url)
-            .send()
-            .await
-            .map_err(|e| netz(url, &e))?;
+        let antwort = self.folgen(url).await?;
         let status = antwort.status();
         if status.is_success() {
             return Ok(antwort);
@@ -251,6 +275,35 @@ impl Lader {
         Err(Fehler::NichtGefunden {
             adresse: url.into(),
         })
+    }
+
+    /// Folgt Umleitungen und entscheidet bei jedem Ziel neu, ob der Schlüssel mitgeht.
+    async fn folgen(&self, url: &str) -> Ergebnis<reqwest::Response> {
+        let unbrauchbar = |grund: &str| Fehler::Antwort {
+            adresse: url.into(),
+            grund: grund.into(),
+        };
+        let mut ziel = Url::parse(url).map_err(|_| unbrauchbar("Adresse"))?;
+        let sicher = ziel.scheme() == "https";
+        for _ in 0..=UMLEITUNGEN {
+            let mut anfrage = self.client.get(ziel.clone());
+            if let Some(s) = &self.curseforge {
+                if darf_curseforge_schluessel(&ziel) {
+                    anfrage = anfrage.header("x-api-key", s.clone());
+                }
+            }
+            let antwort = anfrage.send().await.map_err(|e| netz(url, &e))?;
+            if !matches!(antwort.status().as_u16(), 301 | 302 | 303 | 307 | 308) {
+                return Ok(antwort);
+            }
+            ziel = antwort
+                .headers()
+                .get(LOCATION)
+                .and_then(|l| ziel.join(l.to_str().ok()?).ok())
+                .filter(|z| adresse_erlaubt(z.as_str()) && (!sicher || z.scheme() == "https"))
+                .ok_or_else(|| unbrauchbar("unerlaubte Umleitung"))?;
+        }
+        Err(unbrauchbar("zu viele Umleitungen"))
     }
 
     async fn wiederholt<T, F: std::future::Future<Output = Ergebnis<T>>>(
@@ -341,7 +394,7 @@ pub(crate) fn json_lesen<T: DeserializeOwned>(url: &str, daten: &[u8]) -> Ergebn
 
 /// Nur verschlüsselt; Ausnahme ist der eigene Rechner für Tests.
 fn adresse_erlaubt(url: &str) -> bool {
-    reqwest::Url::parse(url).is_ok_and(|u| {
+    Url::parse(url).is_ok_and(|u| {
         u.scheme() == "https" || u.scheme() == "http" && u.host_str() == Some("127.0.0.1")
     })
 }
@@ -350,5 +403,36 @@ fn netz(url: &str, e: &reqwest::Error) -> Fehler {
     Fehler::Netz {
         adresse: url.into(),
         grund: e.to_string(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn schluessel_nur_an_genau_drei_rechner() {
+        let darf = |u: &str| darf_curseforge_schluessel(&Url::parse(u).unwrap());
+        for gut in [
+            "https://api.curseforge.com/v1/mods",
+            "https://edge.forgecdn.net/files/1/2/a.jar",
+            "https://MEDIAFILEZ.forgecdn.net/a",
+        ] {
+            assert!(darf(gut), "{gut}");
+        }
+        for boese in [
+            "http://edge.forgecdn.net/a",
+            "http://127.0.0.1/a",
+            "https://edge.forgecdn.net:8443/a",
+            "https://edge.forgecdn.net.boese.example/a",
+            "https://boese-edge.forgecdn.net/a",
+            "https://x.edge.forgecdn.net/a",
+            "https://forgecdn.net/a",
+            "https://edge.forgecdn.net@boese.example/a",
+            "https://edge.forgecdn.net./a",
+            "https://boese.example/edge.forgecdn.net",
+        ] {
+            assert!(!darf(boese), "{boese}");
+        }
     }
 }

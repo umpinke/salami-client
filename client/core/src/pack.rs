@@ -187,7 +187,7 @@ mod tests {
                 .map(|d| d.datei.clone())
                 .collect()
         };
-        assert_eq!(namen("1.21.11", &[]).len(), 3);
+        assert_eq!(namen("1.21.11", &[]).len(), 19);
         assert_eq!(namen("1.8.9", &[]).len(), 0);
         let ohne_api = namen("1.21.11", &["fabric-api"]);
         assert!(

@@ -1,0 +1,40 @@
+[package]
+name = "salami-app-kern"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[features]
+# Start ohne Anmeldung, nur für Testläufe. Lässt sich nicht in ein Release bauen.
+testkonto = ["salami-core/testkonto"]
+
+[dependencies]
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+salami-auth = { path = "../auth" }
+salami-core = { path = "../core" }
+salami-daten = { path = "../daten" }
+salami-inhalte = { path = "../inhalte" }
+salami-umzug = { path = "../umzug" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sysinfo = { version = "0.37", default-features = false, features = ["system"] }
+tempfile = "3"
+tokio = { version = "1", features = ["macros", "process", "rt", "sync", "time"] }
+uuid = { version = "1", features = ["serde"] }
+
+[target.'cfg(windows)'.dependencies]
+windows-registry = "0.101"
+
+[dev-dependencies]
+salami-core = { path = "../core", features = ["testkonto"] }
+tokio = { version = "1", features = ["io-util", "net", "rt-multi-thread"] }
+zip = { version = "4", default-features = false, features = ["deflate"] }
+
+[[example]]
+name = "probe"
+required-features = ["testkonto"]
+
+[[test]]
+name = "ablauf"
+harness = false
+required-features = ["testkonto"]

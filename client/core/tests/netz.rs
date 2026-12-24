@@ -1,9 +1,9 @@
 //! Downloads und Installation gegen einen lokalen Server, der auch Unsinn antwortet.
 
 use salami_core::datei::{sha1_hex, Pruefsumme};
-use salami_core::fabric::FabricWahl;
 use salami_core::installieren::Installationswunsch;
 use salami_core::laden::Auftrag;
+use salami_core::lader::{Laderart, Laderwahl, Laderwunsch};
 use salami_core::{Abbruch, Ereignis, Fehler, Hinweis, Kern, Ordner, Schritt};
 use std::collections::HashMap;
 use std::fs;
@@ -124,6 +124,11 @@ fn kern(ordner: &Path, s: &Server) -> (Kern, Ereignisse) {
     a.versionsliste = format!("{}/liste", s.basis);
     a.assets = format!("{}/assets", s.basis);
     a.fabric = format!("{}/fabric", s.basis);
+    a.quilt = format!("{}/quilt", s.basis);
+    a.neoforge = format!("{}/neo", s.basis);
+    a.forge = format!("{}/forge", s.basis);
+    a.forge_liste = format!("{}/forge-liste", s.basis);
+    a.bibliotheken = format!("{}/maven/", s.basis);
     a.java = format!("{}/java", s.basis);
     a.adoptium = format!("{}/adoptium", s.basis);
     (k, ereignisse)
@@ -297,6 +302,16 @@ async fn dateien_des_offiziellen_launchers_werden_uebernommen() {
     );
 }
 
+/// Spielt die Werkzeuge der Installer nach: `java -cp <pfad> <klasse> <was> <datei> <inhalt>`
+const JAVA: &str = r#"#!/bin/sh
+shift 3
+case "$1" in
+  schreiben) printf %s "$3" > "$2" ;;
+  scheitern) echo "geht nicht" >&2; exit 3 ;;
+  warten) printf halb > "$2"; echo $$ > "$3"; exec sleep 60 ;;
+esac
+"#;
+
 /// Kleine Nachbildung von Mojang und Fabric mit einer Version „1.0“.
 fn dienste_aufbauen(s: &Server) {
     let b = &s.basis;
@@ -346,12 +361,12 @@ fn dienste_aufbauen(s: &Server) {
     let loader = "/maven/net/fabricmc/fabric-loader/0.20/fabric-loader-0.20.jar";
     s.gut(loader, "loader");
     s.gut(&format!("{loader}.sha1"), sha1_hex(b"loader"));
-    let java = verweis("/java-datei", "#!/bin/sh\n");
+    let java = verweis("/java-datei", JAVA);
     let laufzeit = verweis(
         "/java-manifest",
         &format!(
             r#"{{"files":{{"bin":{{"type":"directory"}},"bin/java":{{"type":"file","executable":true,"downloads":{{"raw":{{{java}}}}}}},
-               "bin/javaw.exe":{{"type":"file","downloads":{{"raw":{{{java}}}}}}},"legal/l":{{"type":"link","target":"../bin/java"}}}}}}"#
+               "bin/javaw.exe":{{"type":"file","executable":true,"downloads":{{"raw":{{{java}}}}}}},"legal/l":{{"type":"link","target":"../bin/java"}}}}}}"#
         ),
     );
     let namen = ["linux", "mac-os", "mac-os-arm64", "windows-x64"];
@@ -359,10 +374,15 @@ fn dienste_aufbauen(s: &Server) {
     s.gut("/java", format!("{{{}}}", je.join(",")));
 }
 
+fn lader(art: Laderart, version: Option<&str>) -> Option<Laderwunsch> {
+    let wahl = version.map_or(Laderwahl::Empfohlen, |v| Laderwahl::Fest(v.into()));
+    Some(Laderwunsch { art, wahl })
+}
+
 fn wunsch() -> Installationswunsch {
     Installationswunsch {
         minecraft: "1.0".into(),
-        fabric: Some(FabricWahl::Empfohlen),
+        lader: lader(Laderart::Fabric, None),
         ..Default::default()
     }
 }
@@ -375,7 +395,7 @@ async fn ganze_installation_und_danach_offline() {
     let ordner = o.path().join("Dätön ordner");
     let (k, _) = kern(&ordner, &s);
     let i = k.installieren(&wunsch()).await.unwrap();
-    assert_eq!(i.fabric.as_deref(), Some("0.20"));
+    assert_eq!(i.lader.unwrap().to_string(), "Fabric 0.20");
     assert_eq!((i.manifest.main_class.as_str(), i.java.haupt), ("Knot", 21));
     assert!(i.klassenpfad.iter().all(|p| p.is_file()) && i.klassenpfad.len() == 3);
     assert!(i.java.programm.is_file() && i.protokoll.unwrap().ends_with("c.xml"));
@@ -409,7 +429,7 @@ async fn ganze_installation_und_danach_offline() {
     };
     let (k, ereignisse) = kern(&ordner, &rest);
     let i = k.installieren(&wunsch()).await.unwrap();
-    assert_eq!(i.fabric.as_deref(), Some("0.20"));
+    assert_eq!(i.lader.unwrap().to_string(), "Fabric 0.20");
     let hinweise = ereignisse
         .lock()
         .unwrap()
@@ -472,15 +492,386 @@ async fn unbekannte_versionen() {
     assert!(k.version("../1.0").await.is_err());
     assert!(matches!(
         k.fabric_versionen("9.9").await,
-        Err(Fehler::FabricFehlt { .. })
+        Err(Fehler::LaderFehlt { .. })
     ));
     let fest = Installationswunsch {
-        fabric: Some(FabricWahl::Fest("0.1".into())),
+        lader: lader(Laderart::Fabric, Some("0.1")),
         ..wunsch()
     };
     assert!(matches!(
         k.installieren(&fest).await,
-        Err(Fehler::FabricVersionFehlt { .. })
+        Err(Fehler::LaderVersionFehlt { .. })
+    ));
+}
+
+#[tokio::test]
+async fn quilt_nimmt_die_neueste_stabile() {
+    let s = Server::neu().await;
+    dienste_aufbauen(&s);
+    let b = &s.basis;
+    s.gut(
+        "/quilt/versions/loader/1.0",
+        r#"[{"loader":{"version":"0.21.0-beta.1"}},{"loader":{"version":"0.9.2"}},{"loader":{"version":"0.20.1"}},{"loader":{"version":"../x"}}]"#,
+    );
+    s.gut(
+        "/quilt/versions/loader/1.0/0.20.1/profile/json",
+        format!(
+            r#"{{"id":"quilt-loader-0.20.1-1.0","inheritsFrom":"1.0","mainClass":"Quilt","libraries":[{{"name":"org.quiltmc:quilt-loader:0.20.1","url":"{b}/maven/"}}]}}"#
+        ),
+    );
+    let jar = "/maven/org/quiltmc/quilt-loader/0.20.1/quilt-loader-0.20.1.jar";
+    s.gut(jar, "quilt");
+    s.gut(&format!("{jar}.sha1"), sha1_hex(b"quilt"));
+    let o = tempfile::tempdir().unwrap();
+    let (k, _) = kern(o.path(), &s);
+    let liste = k.lader_versionen(Laderart::Quilt, "1.0").await.unwrap();
+    let namen: Vec<_> = liste.iter().map(|v| v.version.as_str()).collect();
+    assert_eq!(namen, ["0.21.0-beta.1", "0.20.1", "0.9.2"]);
+    let mit = |version| Installationswunsch {
+        lader: lader(Laderart::Quilt, version),
+        ..wunsch()
+    };
+    let i = k.installieren(&mit(None)).await.unwrap();
+    assert_eq!(i.lader.unwrap().to_string(), "Quilt 0.20.1");
+    assert_eq!(i.manifest.main_class, "Quilt");
+    assert!(matches!(
+        k.installieren(&mit(Some("0.1"))).await,
+        Err(Fehler::LaderVersionFehlt { .. })
+    ));
+}
+
+fn archiv(dateien: &[(&str, &[u8])]) -> Vec<u8> {
+    use std::io::Write;
+    let mut z = zip::ZipWriter::new(std::io::Cursor::new(vec![]));
+    for (name, inhalt) in dateien {
+        z.start_file(*name, zip::write::SimpleFileOptions::default())
+            .unwrap();
+        z.write_all(inhalt).unwrap();
+    }
+    z.finish().unwrap().into_inner()
+}
+
+const FORGE_VERSION: &str = r#"{"id":"1.0-forge-5","inheritsFrom":"1.0","mainClass":"Forge","libraries":[
+  {"name":"f:bei:1","downloads":{"artifact":{"path":"f/bei/1/bei-1.jar","url":"","sha1":"SUMME","size":3}}}]}"#;
+
+/// Stellt Forge 1.6-5 mit einem Installer bereit, der diese Schritte und Daten hat.
+fn forge_aufbauen(s: &Server, schritte: &str, daten: &str) {
+    dienste_aufbauen(s);
+    // Der Launcher bietet Forge erst ab 1.6 an, also heißt die Version hier anders.
+    let liste = s.antworten.lock().unwrap()["/liste"][0].clone();
+    let Antwort::Gut(liste) = liste else {
+        unreachable!()
+    };
+    let version = s.antworten.lock().unwrap()["/version"][0].clone();
+    let Antwort::Gut(version) = version else {
+        unreachable!()
+    };
+    let neu = String::from_utf8(version.clone())
+        .unwrap()
+        .replace(r#""id":"1.0""#, r#""id":"1.6""#);
+    s.gut("/version", &neu);
+    s.gut(
+        "/liste",
+        String::from_utf8(liste)
+            .unwrap()
+            .replace("1.0", "1.6")
+            .replace(&sha1_hex(&version), &sha1_hex(neu.as_bytes())),
+    );
+    s.gut(
+        "/forge-liste/maven-metadata.json",
+        r#"{"1.6":["1.6-4","1.6-5-1.6","1.6-6"]}"#,
+    );
+    s.gut(
+        "/forge-liste/promotions_slim.json",
+        r#"{"promos":{"1.6-recommended":"5","1.6-latest":"6"}}"#,
+    );
+    let werkzeug = archiv(&[(
+        "META-INF/MANIFEST.MF",
+        b"Manifest-Version: 1.0\r\nMain-Class: w.Haupt\r\n klasse\r\n",
+    )]);
+    s.gut("/werkzeug", &werkzeug);
+    let profil = format!(
+        r#"{{"spec":1,"minecraft":"1.6","json":"/version.json","data":{{{daten}}},"processors":[{schritte}],"libraries":[
+          {{"name":"w:w:1","downloads":{{"artifact":{{"path":"w/w/1/w-1.jar","url":"{}/werkzeug","sha1":"{}","size":{}}}}}}}]}}"#,
+        s.basis,
+        sha1_hex(&werkzeug),
+        werkzeug.len()
+    );
+    let version = FORGE_VERSION
+        .replace("1.0", "1.6")
+        .replace("SUMME", &sha1_hex(b"bei"));
+    installer_legen(
+        s,
+        &archiv(&[
+            ("install_profile.json", profil.as_bytes()),
+            ("version.json", version.as_bytes()),
+            ("maven/f/bei/1/bei-1.jar", b"bei"),
+            ("data/p.lzma", b"flicken"),
+        ]),
+    );
+}
+
+const INSTALLER: &str = "/forge/net/minecraftforge/forge/1.6-5-1.6/forge-1.6-5-1.6-installer.jar";
+
+fn installer_legen(s: &Server, jar: &[u8]) {
+    s.gut(INSTALLER, jar);
+    s.gut(&format!("{INSTALLER}.sha1"), sha1_hex(jar));
+}
+
+fn forge(version: Option<&str>) -> Installationswunsch {
+    Installationswunsch {
+        minecraft: "1.6".into(),
+        lader: lader(Laderart::Forge, version),
+        ..Default::default()
+    }
+}
+
+/// Nichts Halbes: weder Beschreibung noch Erzeugtes noch Arbeitsordner.
+fn nichts_uebrig(ordner: &Path) {
+    let meta = ordner.join("meta");
+    assert!(!meta.join("versions/forge-5-1.6").exists());
+    assert!(!meta.join("libraries/f").exists());
+    assert!(dateien(&meta.join("installer")).is_empty());
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn forge_einrichten_reparieren_und_offline_starten() {
+    let s = Server::neu().await;
+    let schritte = r#"{"sides":["server"],"jar":"w:w:1","args":["scheitern"]},
+        {"jar":"w:w:1","classpath":["w:w:1"],"args":["schreiben","{PATCHED}","gepatcht"],"outputs":{"{PATCHED}":"{SUMME}"}}"#;
+    let daten = format!(
+        r#""PATCHED":{{"client":"[f:neu:1:client]"}},"SUMME":{{"client":"'{}'"}},"P":{{"client":"/data/p.lzma"}},"NIE":{{"client":"[f:nie:1]"}}"#,
+        sha1_hex(b"gepatcht")
+    );
+    forge_aufbauen(&s, schritte, &daten);
+    let o = tempfile::tempdir().unwrap();
+    let ordner = o.path().join("Dätön ordner");
+    let (k, ereignisse) = kern(&ordner, &s);
+    let i = k.installieren(&forge(None)).await.unwrap();
+    assert_eq!(
+        i.lader.unwrap().to_string(),
+        "Forge 5",
+        "empfohlen, nicht neueste"
+    );
+    assert_eq!(i.manifest.main_class, "Forge");
+    let lib = ordner.join("meta/libraries");
+    let neu = lib.join("f/neu/1/neu-1-client.jar");
+    assert_eq!(fs::read(&neu).unwrap(), b"gepatcht");
+    assert!(i.klassenpfad.contains(&lib.join("f/bei/1/bei-1.jar")));
+    assert!(dateien(&ordner.join("meta/installer")).is_empty());
+    assert!(ereignisse.lock().unwrap().iter().any(|e| matches!(
+        e,
+        Ereignis::Fortschritt {
+            schritt: Schritt::Modlader,
+            dateien: 1,
+            dateien_gesamt: 1,
+            bytes_gesamt: 0,
+            ..
+        }
+    )));
+
+    // Zweiter Start ohne Installer; Beschädigtes wird neu erzeugt.
+    k.installieren(&forge(Some("1.6-5"))).await.unwrap();
+    assert_eq!(s.zahl(INSTALLER), 1);
+    fs::write(&neu, "kaputt!!").unwrap();
+    k.installieren(&forge(None)).await.unwrap();
+    assert_eq!(fs::read(&neu).unwrap(), b"gepatcht");
+    assert_eq!(s.zahl(INSTALLER), 2);
+
+    // Forge ganz weg und Zwischenspeicher leer: Installiertes geht, anderes nicht.
+    for datei in ["forge-versionen.json", "forge-empfohlen.json"] {
+        fs::remove_file(ordner.join("meta/versions").join(datei)).unwrap();
+    }
+    for pfad in ["maven-metadata.json", "promotions_slim.json"] {
+        s.legen(&format!("/forge-liste/{pfad}"), vec![Antwort::Status(503)]);
+    }
+    let i = k.installieren(&forge(None)).await.unwrap();
+    assert_eq!(i.lader.unwrap().version, "5");
+    assert!(matches!(
+        k.installieren(&forge(Some("6"))).await,
+        Err(Fehler::LaderOffline { .. })
+    ));
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn gescheiterte_schritte_hinterlassen_nichts() {
+    let neu = r#""PATCHED":{"client":"[f:neu:1:client]"}"#;
+    let falsch = "0".repeat(40);
+    for schritt in [
+        r#"{"jar":"w:w:1","args":["scheitern"]}"#.to_owned(),
+        format!(
+            r#"{{"jar":"w:w:1","args":["schreiben","{{PATCHED}}","x"],"outputs":{{"{{PATCHED}}":"'{falsch}'"}}}}"#
+        ),
+        r#"{"jar":"w:w:1","args":["schreiben","{FEHLT}"]}"#.to_owned(),
+        r#"{"jar":"../../w:w:1","args":[]}"#.to_owned(),
+    ] {
+        let s = Server::neu().await;
+        let gut = r#"{"jar":"w:w:1","args":["schreiben","{PATCHED}","x"]},"#;
+        forge_aufbauen(&s, &format!("{gut}{schritt}"), neu);
+        let o = tempfile::tempdir().unwrap();
+        let (k, _) = kern(o.path(), &s);
+        let r = k.installieren(&forge(None)).await;
+        assert!(
+            matches!(
+                r,
+                Err(Fehler::LaderEinrichten { .. } | Fehler::Manifest { .. })
+            ),
+            "{schritt}: {r:?}"
+        );
+        assert!(!format!("{r:?}").contains("os error"), "{r:?}");
+        nichts_uebrig(o.path());
+    }
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn abbruch_beendet_den_schritt() {
+    let s = Server::neu().await;
+    let o = tempfile::tempdir().unwrap();
+    let nummer = o.path().join("nummer");
+    forge_aufbauen(
+        &s,
+        &format!(
+            r#"{{"jar":"w:w:1","args":["warten","{{PATCHED}}","{}"]}}"#,
+            nummer.display()
+        ),
+        r#""PATCHED":{"client":"[f:neu:1:client]"}"#,
+    );
+    let (k, _) = kern(o.path(), &s);
+    let (abbruch, n) = (k.lader.abbruch.clone(), nummer.clone());
+    tokio::spawn(async move {
+        while fs::read(&n).unwrap_or_default().is_empty() {
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+        abbruch.cancel();
+    });
+    let r = tokio::time::timeout(Duration::from_secs(20), k.installieren(&forge(None))).await;
+    assert!(matches!(r, Ok(Err(Fehler::Abgebrochen))), "{r:?}");
+    nichts_uebrig(o.path());
+    let pid: u32 = fs::read_to_string(&nummer).unwrap().trim().parse().unwrap();
+    for _ in 0..50 {
+        if salami_core::system::Prozessmarke::von(pid).is_none() {
+            return;
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    panic!("Der Schritt läuft weiter");
+}
+
+#[tokio::test]
+async fn boeser_oder_beschaedigter_installer() {
+    let s = Server::neu().await;
+    let o = tempfile::tempdir().unwrap();
+    forge_aufbauen(&s, "", r#""P":{"client":"/../../../../boese"}"#);
+    let (k, _) = kern(o.path(), &s);
+    let r = k.installieren(&forge(None)).await;
+    assert!(matches!(r, Err(Fehler::Manifest { .. })), "{r:?}");
+
+    let version = FORGE_VERSION
+        .replace("1.0", "1.6")
+        .replace("f/bei/1/bei-1.jar", "../../../boese.jar");
+    let profil = br#"{"minecraft":"1.6","json":"/version.json"}"#;
+    installer_legen(
+        &s,
+        &archiv(&[
+            ("install_profile.json", profil),
+            ("version.json", version.as_bytes()),
+            ("maven/../../../boese.jar", b"bei"),
+        ]),
+    );
+    let r = k.installieren(&forge(None)).await;
+    assert!(matches!(r, Err(Fehler::Manifest { .. })), "{r:?}");
+
+    s.gut(INSTALLER, "etwas anderes");
+    let r = k.installieren(&forge(None)).await;
+    assert!(matches!(r, Err(Fehler::Beschaedigt { .. })), "{r:?}");
+    nichts_uebrig(o.path());
+}
+
+#[tokio::test]
+async fn alte_forge_und_fehlende_versionen() {
+    let s = Server::neu().await;
+    forge_aufbauen(&s, "", "");
+    let b = &s.basis;
+    let profil = format!(
+        r#"{{"install":{{"minecraft":"1.6","path":"net.minecraftforge:forge:1.6-5","filePath":"universal.jar"}},
+          "versionInfo":{{"id":"1.6-Forge5","mainClass":"Launch","minecraftArguments":"--tweakClass F","libraries":[
+            {{"name":"net.minecraftforge:forge:1.6-5","url":"{b}/maven/"}},
+            {{"name":"a:b:1"}},
+            {{"name":"l:launch:1","serverreq":true}},
+            {{"name":"ohne:summe:1","url":"{b}/maven/","checksums":["{}","{}"]}},
+            {{"name":"nur:server:1","clientreq":false}}]}}}}"#,
+        sha1_hex(b"summe"),
+        "0".repeat(40)
+    );
+    s.gut("/maven/ohne/summe/1/summe-1.jar", "summe");
+    installer_legen(
+        &s,
+        &archiv(&[
+            ("install_profile.json", profil.as_bytes()),
+            ("universal.jar", b"universal"),
+        ]),
+    );
+    s.gut("/maven/l/launch/1/launch-1.jar", "launch");
+    s.gut("/maven/l/launch/1/launch-1.jar.sha1", sha1_hex(b"launch"));
+    let o = tempfile::tempdir().unwrap();
+    let (k, _) = kern(o.path(), &s);
+    let i = k.installieren(&forge(None)).await.unwrap();
+    let lib = k.ordner.bibliotheken();
+    let pfade = [
+        "net/minecraftforge/forge/1.6-5/forge-1.6-5.jar",
+        "l/launch/1/launch-1.jar",
+        "ohne/summe/1/summe-1.jar",
+        "a/b/1/b-1.jar",
+    ];
+    assert_eq!(i.klassenpfad[..4], pfade.map(|p| lib.join(p)));
+    assert_eq!(fs::read(lib.join(pfade[0])).unwrap(), b"universal");
+    k.installieren(&forge(None)).await.unwrap();
+    assert_eq!(s.zahl(INSTALLER), 1);
+
+    for v in ["4", "77"] {
+        let r = k.installieren(&forge(Some(v))).await;
+        assert!(
+            matches!(r, Err(Fehler::LaderVersionFehlt { .. })),
+            "{v}: {r:?}"
+        );
+    }
+    let r = k.lader_versionen(Laderart::Forge, "1.5.2").await;
+    assert!(matches!(r, Err(Fehler::ForgeZuAlt { .. })), "{r:?}");
+}
+
+#[tokio::test]
+async fn neoforge_versionen_je_minecraft() {
+    let s = Server::neu().await;
+    let liste = "/neo/api/maven/versions/releases/net/neoforged";
+    s.gut(
+        &format!("{liste}/neoforge"),
+        r#"{"versions":["21.1.9","21.1.10","21.1.11-beta","21.10.1","26.1.0.0-alpha.1+snapshot-1","26.1.0.3-beta"]}"#,
+    );
+    s.gut(
+        &format!("{liste}/forge"),
+        r#"{"versions":["1.20.1-47.1.5","1.20.1-47.1.106","47.1.82"]}"#,
+    );
+    let o = tempfile::tempdir().unwrap();
+    let (k, _) = kern(o.path(), &s);
+    for (minecraft, soll) in [
+        ("1.21.1", vec!["21.1.11-beta", "21.1.10", "21.1.9"]),
+        ("1.20.1", vec!["47.1.106", "47.1.5"]),
+        ("26.1", vec!["26.1.0.3-beta"]),
+        ("26.1-snapshot-1", vec!["26.1.0.0-alpha.1+snapshot-1"]),
+    ] {
+        let l = k.lader_versionen(Laderart::NeoForge, minecraft).await;
+        let l: Vec<_> = l.unwrap().into_iter().map(|v| v.version).collect();
+        assert_eq!(l, soll, "{minecraft}");
+    }
+    let w = lader(Laderart::NeoForge, None).unwrap();
+    let l = k.lader_aufloesen("1.21.1", &w).await.unwrap();
+    assert_eq!(l.version, "21.1.10");
+    assert!(matches!(
+        k.lader_aufloesen("1.19", &w).await,
+        Err(Fehler::LaderFehlt { .. })
     ));
 }
 

@@ -2,6 +2,7 @@
 
 use crate::installieren::Installation;
 use crate::konto::Konto;
+use crate::lader::Laderart;
 use crate::manifest::{auswerten, vergleichen, Merkmale};
 use crate::system::Betriebssystem;
 use crate::{Ergebnis, Fehler};
@@ -95,6 +96,10 @@ pub struct Spieloptionen {
     pub eigene_jvm: Vec<String>,
     pub eigene_spiel: Vec<String>,
     pub mod_eigenschaften: ModEigenschaften,
+    /// Befehl des Spielers, der Java startet, z. B. `gamemoderun`. Java samt Argumenten kommt dahinter.
+    pub huelle: Vec<String>,
+    /// Befehl des Spielers nach dem Ende. Der Begleiter ruft ihn auf, also auch ohne offenen Launcher.
+    pub danach: Vec<String>,
 }
 
 impl Default for Spieloptionen {
@@ -107,6 +112,8 @@ impl Default for Spieloptionen {
             eigene_jvm: vec![],
             eigene_spiel: vec![],
             mod_eigenschaften: Default::default(),
+            huelle: vec![],
+            danach: vec![],
         }
     }
 }
@@ -196,7 +203,7 @@ pub fn bauen(
             ),
         ),
         ("natives_directory", text(&i.natives)),
-        ("library_directory", String::new()),
+        ("library_directory", text(&i.bibliotheken)),
         ("classpath_separator", p.pfadtrenner().into()),
         ("classpath", klassenpfad.join(p.pfadtrenner())),
         ("launcher_name", "SalamiClient".into()),
@@ -255,38 +262,51 @@ pub fn bauen(
         _ => jvm.extend(VORGABEN.map(Into::into)),
     }
 
+    // Forge erkennt die unveränderte Spieldatei an ${version_name}.jar; hier heißt sie wie Minecraft.
+    let id = werte.insert("version_name", i.minecraft.clone());
     // Eigene Argumente und Pfade nie als Vorlage lesen, nur die aus dem Manifest.
-    let aus_manifest = |a: Vec<String>| {
+    let aus_manifest = |werte: &BTreeMap<_, _>, a: Vec<String>| {
         a.into_iter()
-            .map(|a| einsetzen(&a, &werte))
+            .map(|a| einsetzen(&a, werte))
             .collect::<Vec<_>>()
     };
     match &m.arguments {
-        Some(a) if !a.jvm.is_empty() => jvm.extend(aus_manifest(auswerten(&a.jvm, p, &merkmale))),
+        Some(a) if !a.jvm.is_empty() => {
+            jvm.extend(aus_manifest(&werte, auswerten(&a.jvm, p, &merkmale)))
+        }
         _ => {
             if p.system == Betriebssystem::Windows {
                 jvm.push("-XX:HeapDumpPath=MojangTricksIntelDriversForPerformance_javaw.exe_minecraft.exe.heapdump".into());
             }
-            jvm.extend(aus_manifest(vec![
-                "-Djava.library.path=${natives_directory}".into(),
-                "-Dminecraft.launcher.brand=${launcher_name}".into(),
-                "-Dminecraft.launcher.version=${launcher_version}".into(),
-                "-cp".into(),
-                "${classpath}".into(),
-            ]));
+            jvm.extend(aus_manifest(
+                &werte,
+                vec![
+                    "-Djava.library.path=${natives_directory}".into(),
+                    "-Dminecraft.launcher.brand=${launcher_name}".into(),
+                    "-Dminecraft.launcher.version=${launcher_version}".into(),
+                    "-cp".into(),
+                    "${classpath}".into(),
+                ],
+            ));
         }
     }
     jvm.extend(i.protokoll.clone());
     // Vor Java 18 nimmt Java sonst die Kodierung des Systems, unter Windows meist nicht UTF-8.
     jvm.push("-Dfile.encoding=UTF-8".into());
-    if i.fabric.is_some() {
+    let liste = match i.lader.as_ref().map(|l| l.art) {
+        Some(Laderart::Fabric) => Some("fabric.addMods"),
+        Some(Laderart::Quilt) => Some("loader.addMods"),
+        _ => None,
+    };
+    if let Some(name) = liste {
         jvm.extend(o.mod_eigenschaften.argumente());
-        jvm.extend(modliste.map(|l| format!("-Dfabric.addMods=@{}", l.display())));
+        jvm.extend(modliste.map(|l| format!("-D{name}=@{}", l.display())));
     }
 
+    werte.extend(id.map(|id| ("version_name", id)));
     let mut spiel = match (&m.minecraft_arguments, &m.arguments) {
-        (Some(alt), _) => aus_manifest(alt.split_whitespace().map(Into::into).collect()),
-        (None, Some(a)) => aus_manifest(auswerten(&a.game, p, &merkmale)),
+        (Some(alt), _) => aus_manifest(&werte, alt.split_whitespace().map(Into::into).collect()),
+        (None, Some(a)) => aus_manifest(&werte, auswerten(&a.game, p, &merkmale)),
         (None, None) => vec![],
     };
     spiel.extend(hinten);
@@ -362,13 +382,14 @@ mod tests {
     use super::*;
     use crate::java::Java;
     use crate::konto::beispiel;
+    use crate::lader::Modlader;
     use crate::manifest::tests::rechner;
     use crate::system::{Bauart, Betriebssystem::*};
 
     fn installation(json: &str, system: Betriebssystem) -> Installation {
         Installation {
             minecraft: "x".into(),
-            fabric: None,
+            lader: None,
             manifest: serde_json::from_str(json).unwrap(),
             plattform: rechner(system, Bauart::X64, "10.0.22631"),
             java: Java {
@@ -377,6 +398,7 @@ mod tests {
                 bauart: Bauart::X64,
             },
             klassenpfad: vec!["/ä b/a.jar".into(), "/c.jar".into()],
+            bibliotheken: "/lib".into(),
             natives: "/n".into(),
             assets: None,
             protokoll: Some("-Dlog=/l.xml".into()),
@@ -409,7 +431,10 @@ mod tests {
     #[test]
     fn neues_format() {
         let mut i = installation(NEU, Linux);
-        i.fabric = Some("0.20.1".into());
+        i.lader = Some(Modlader {
+            art: Laderart::Fabric,
+            version: "0.20.1".into(),
+        });
         let o = Spieloptionen {
             speicher_max: 1500,
             fenster: Fenster::Groesse {
@@ -508,6 +533,24 @@ mod tests {
             ]
         );
         assert!(!welt_direkt_moeglich(&i));
+    }
+
+    #[test]
+    fn forge_bekommt_bibliotheken_und_namen_der_spieldatei() {
+        let json = r#"{"id":"1.20.1-forge-47","mainClass":"B","arguments":{
+          "game":["${version_name}"],"jvm":["-Dl=${library_directory}","-Di=a,${version_name}.jar"]}}"#;
+        let mut i = installation(json, Linux);
+        i.minecraft = "1.20.1".into();
+        i.lader = Some(Modlader {
+            art: Laderart::Forge,
+            version: "47".into(),
+        });
+        let b = bau(&i, &Spieloptionen::default());
+        for da in ["-Dl=/lib", "-Di=a,1.20.1.jar"] {
+            assert!(b.jvm.iter().any(|a| a == da), "{da}");
+        }
+        assert!(!b.jvm.iter().any(|a| a.contains("addMods")));
+        assert_eq!(b.spiel, ["1.20.1-forge-47"]);
     }
 
     #[test]

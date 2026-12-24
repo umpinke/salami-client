@@ -1,7 +1,7 @@
 use clap::{Args, Parser, Subcommand};
 use salami_core::argumente::{zerlegen, Direktstart, Fenster, ModEigenschaften, Spieloptionen};
-use salami_core::fabric::FabricWahl;
 use salami_core::installieren::Installationswunsch;
+use salami_core::lader::{Laderart, Laderwahl, Laderwunsch};
 use salami_core::lauf::{Endegrund, Lauf};
 use salami_core::pack::Pack;
 use salami_core::start::Startauftrag;
@@ -29,8 +29,8 @@ enum Befehl {
         #[arg(long)]
         alle: bool,
     },
-    /// Fabric-Versionen für eine Minecraft-Version anzeigen
-    Fabric { minecraft: String },
+    /// Versionen eines Modladers für eine Minecraft-Version anzeigen
+    Lader { art: Art, minecraft: String },
     /// Version laden und prüfen
     Installieren {
         #[command(flatten)]
@@ -50,12 +50,41 @@ enum Befehl {
     Protokoll { id: String },
 }
 
+#[derive(Clone, Copy, clap::ValueEnum)]
+#[value(rename_all = "lower")]
+enum Art {
+    Fabric,
+    Quilt,
+    NeoForge,
+    Forge,
+}
+
+impl From<Art> for Laderart {
+    fn from(a: Art) -> Self {
+        match a {
+            Art::Fabric => Self::Fabric,
+            Art::Quilt => Self::Quilt,
+            Art::NeoForge => Self::NeoForge,
+            Art::Forge => Self::Forge,
+        }
+    }
+}
+
 #[derive(Args)]
 struct VersionWahl {
     minecraft: String,
     /// Mit Fabric, wahlweise mit fester Loader-Version
     #[arg(long, num_args = 0..=1, default_missing_value = "")]
     fabric: Option<String>,
+    /// Mit Quilt, sonst wie --fabric
+    #[arg(long, num_args = 0..=1, default_missing_value = "", conflicts_with = "fabric")]
+    quilt: Option<String>,
+    /// Mit NeoForge
+    #[arg(long, num_args = 0..=1, default_missing_value = "", conflicts_with_all = ["fabric", "quilt"])]
+    neoforge: Option<String>,
+    /// Mit Forge
+    #[arg(long, num_args = 0..=1, default_missing_value = "", conflicts_with_all = ["fabric", "quilt", "neoforge"])]
+    forge: Option<String>,
     /// Eigenes Java
     #[arg(long)]
     java: Option<PathBuf>,
@@ -63,12 +92,24 @@ struct VersionWahl {
 
 impl VersionWahl {
     fn wunsch(self, gruendlich: bool) -> Installationswunsch {
+        let lader = [
+            (Laderart::Fabric, self.fabric),
+            (Laderart::Quilt, self.quilt),
+            (Laderart::NeoForge, self.neoforge),
+            (Laderart::Forge, self.forge),
+        ]
+        .into_iter()
+        .find_map(|(art, v)| Some((art, v?)))
+        .map(|(art, v)| Laderwunsch {
+            art,
+            wahl: match v.as_str() {
+                "" => Laderwahl::Empfohlen,
+                _ => Laderwahl::Fest(v),
+            },
+        });
         Installationswunsch {
             minecraft: self.minecraft,
-            fabric: self.fabric.map(|v| match v.as_str() {
-                "" => FabricWahl::Empfohlen,
-                _ => FabricWahl::Fest(v),
-            }),
+            lader,
             java: self.java,
             gruendlich,
         }
@@ -182,15 +223,12 @@ fn melden(e: Ereignis) {
 }
 
 fn zeigen(l: &Lauf) {
-    let fabric = l
-        .fabric
-        .as_ref()
-        .map(|f| format!(" Fabric {f}"))
-        .unwrap_or_default();
+    let lader = l.lader.as_ref().map(|l| format!(" {l}"));
+    let lader = lader.unwrap_or_default();
     let pid = l.spiel.as_ref().map_or(0, |s| s.pid);
     let mb = l.speicher().unwrap_or(0) / 1_000_000;
     println!(
-        "{}  {}  Minecraft {}{fabric}  Prozess {pid}  {mb} MB",
+        "{}  {}  Minecraft {}{lader}  Prozess {pid}  {mb} MB",
         l.id, l.profil, l.minecraft
     );
 }
@@ -213,10 +251,10 @@ async fn starten(k: &Kern, s: Start) -> Ergebnis<()> {
     };
     let i = k.installieren(&s.version.wunsch(false)).await?;
     let mut mods = s.mods;
-    if let (Some(beilagen), Some(loader)) = (&s.pack, &i.fabric) {
+    if let (Some(beilagen), Some(loader)) = (&s.pack, &i.lader) {
         let pack = Pack::eingebaut();
         let aus = s.ohne.into_iter().collect();
-        let auswahl = pack.auswahl(&i.minecraft, loader, &aus)?;
+        let auswahl = pack.auswahl(&i.minecraft, &loader.version, &aus)?;
         mods.extend(k.pack_mods(&auswahl, beilagen).await?);
     }
     let auftrag = Startauftrag {
@@ -238,6 +276,7 @@ async fn starten(k: &Kern, s: Start) -> Ergebnis<()> {
         },
         konto,
         mods,
+        papierkorb: k.ordner.meta.join("trash"),
         umgebung: vec![],
         begleiter: None,
     };
@@ -295,8 +334,8 @@ async fn ausfuehren(e: Eingabe) -> Ergebnis<()> {
                 );
             }
         }
-        Befehl::Fabric { minecraft } => {
-            for v in k.fabric_versionen(&minecraft).await? {
+        Befehl::Lader { art, minecraft } => {
+            for v in k.lader_versionen(art.into(), &minecraft).await? {
                 println!("{}{}", v.version, if v.stabil { "  (stabil)" } else { "" });
             }
         }
@@ -306,9 +345,9 @@ async fn ausfuehren(e: Eingabe) -> Ergebnis<()> {
         } => {
             let i = k.installieren(&version.wunsch(gruendlich)).await?;
             println!(
-                "Minecraft {} bereit, Fabric {}, Java {} ({})",
+                "Minecraft {} bereit, Modlader {}, Java {} ({})",
                 i.minecraft,
-                i.fabric.as_deref().unwrap_or("nein"),
+                i.lader.map_or("keiner".into(), |l| l.to_string()),
                 i.java.haupt,
                 i.java.programm.display()
             );

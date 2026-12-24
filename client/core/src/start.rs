@@ -3,7 +3,7 @@ use crate::begleiter::{self, Begleitauftrag};
 use crate::datei::{self, im_hintergrund, sha1_hex};
 use crate::installieren::{Installation, Installationswunsch};
 use crate::lauf::Lauf;
-use crate::{Ereignis, Ergebnis, Fehler, Hinweis, Kern, Konto, Schritt};
+use crate::{mods, Ereignis, Ergebnis, Fehler, Hinweis, Kern, Konto, Schritt};
 use std::fs::{self, File};
 use std::path::PathBuf;
 
@@ -16,8 +16,10 @@ pub struct Startauftrag {
     pub spielordner: PathBuf,
     pub optionen: Spieloptionen,
     pub konto: Konto,
-    /// Mods, die zusätzlich zum Ordner `mods` geladen werden (nur mit Fabric).
+    /// Mods, die zusätzlich zum Ordner `mods` geladen werden (nur mit Modlader).
     pub mods: Vec<PathBuf>,
+    /// Hierher kommen Mods, die der Launcher früher selbst nach `mods` gelegt hat und nicht mehr braucht.
+    pub papierkorb: PathBuf,
     pub umgebung: Vec<(String, String)>,
     /// Programm, das den Begleiter enthält; normalerweise das laufende selbst.
     pub begleiter: Option<PathBuf>,
@@ -95,13 +97,20 @@ impl Kern {
             let (wurzel, spiel) = (assets.clone(), a.spielordner.clone());
             im_hintergrund(move || alt.alt_bereitstellen(&wurzel, &spiel)).await?;
         }
+        if let Some(m) = a.mods.iter().find(|m| !m.is_file()) {
+            return Err(Fehler::datei(m, "fehlt"));
+        }
+        let ueber_liste = i.lader.as_ref().is_none_or(|l| l.art.mit_modliste());
+        let (spiel, korb) = (a.spielordner.clone(), a.papierkorb.clone());
+        // Auch ohne Forge aufrufen: nach einem Wechsel des Laders liegen dort noch alte Mods.
+        let ablegen = if ueber_liste { vec![] } else { a.mods.clone() };
+        for hinweis in im_hintergrund(move || mods::ablegen(&spiel, &ablegen, &korb)).await? {
+            self.melden(Ereignis::Hinweis { hinweis });
+        }
         let mut modliste = None;
-        if i.fabric.is_some() && !a.mods.is_empty() {
+        if i.lader.is_some() && ueber_liste && !a.mods.is_empty() {
             let mut text = String::new();
             for m in &a.mods {
-                if !m.is_file() {
-                    return Err(Fehler::datei(m, "fehlt"));
-                }
                 text += &format!("{}\n", m.display());
             }
             let pfad = laufordner.join("mods.txt");
@@ -128,6 +137,8 @@ impl Kern {
             i.java.haupt >= 9 && (cfg!(not(windows)) || argumente.iter().all(|a| a.is_ascii()));
         let auftrag = Begleitauftrag {
             programm: i.java.programm.clone(),
+            huelle: a.optionen.huelle,
+            danach: a.optionen.danach,
             argumente,
             ueber_datei,
             umgebung: a.umgebung,
@@ -136,7 +147,7 @@ impl Kern {
                 id,
                 profil: a.profil,
                 minecraft: i.minecraft.clone(),
-                fabric: i.fabric.clone(),
+                lader: i.lader.clone(),
                 spielordner: a.spielordner,
                 begonnen,
                 spiel: None,

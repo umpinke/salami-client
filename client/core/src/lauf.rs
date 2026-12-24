@@ -1,6 +1,7 @@
 //! Ein Lauf ist ein gestartetes Spiel. Sein Ordner `logs/game/<id>` hält `lauf.json` und das
 //! Protokoll; der Begleiter schreibt beides, der Launcher liest nur.
 
+use crate::lader::Modlader;
 use crate::system::{self, Prozessmarke};
 use crate::{datei, Ergebnis, Fehler, Kern};
 use serde::{Deserialize, Serialize};
@@ -18,7 +19,8 @@ pub struct Lauf {
     pub id: String,
     pub profil: String,
     pub minecraft: String,
-    pub fabric: Option<String>,
+    #[serde(default)]
+    pub lader: Option<Modlader>,
     pub spielordner: PathBuf,
     /// Unix-Millisekunden
     pub begonnen: i64,
@@ -206,7 +208,7 @@ mod tests {
             id: id.into(),
             profil: "p".into(),
             minecraft: "1".into(),
-            fabric: None,
+            lader: None,
             spielordner: "/s".into(),
             begonnen,
             spiel,

@@ -24,6 +24,8 @@ const ZEILE_HOECHSTENS: u64 = 1 << 20;
 pub(crate) struct Begleitauftrag {
     pub laufordner: PathBuf,
     pub programm: PathBuf,
+    pub huelle: Vec<String>,
+    pub danach: Vec<String>,
     pub argumente: Vec<String>,
     /// Argumente über eine Datei übergeben: hält den Token aus der Prozessliste.
     pub ueber_datei: bool,
@@ -111,7 +113,17 @@ fn spielen(a: Begleitauftrag, gestartet: impl FnOnce(&Lauf)) -> std::io::Result<
     let argdatei = Arc::new(Argumentdatei(a.laufordner.join("argumente.txt")));
     let mut lauf = a.lauf;
 
-    let mut befehl = Command::new(&a.programm);
+    let mut befehl = match a.huelle.split_first() {
+        None => Command::new(&a.programm),
+        Some((huelle, rest)) => {
+            let mut b = Command::new(huelle);
+            b.args(rest).arg(&a.programm);
+            // Eigene Prozessgruppe, damit „Beenden“ auch Java hinter der Hülle erreicht.
+            #[cfg(unix)]
+            std::os::unix::process::CommandExt::process_group(&mut b, 0);
+            b
+        }
+    };
     if a.ueber_datei {
         argdatei.anlegen(&argumentdatei(&a.argumente))?;
         befehl.arg(format!("@{}", argdatei.0.display()));
@@ -184,8 +196,23 @@ fn spielen(a: Begleitauftrag, gestartet: impl FnOnce(&Lauf)) -> std::io::Result<
         a.laufordner.join(BEENDEN).exists(),
         bericht,
     ));
-    lauf.speichern(&a.laufordner)
-        .map_err(|e| std::io::Error::other(e.to_string()))
+    let gespeichert = lauf.speichern(&a.laufordner);
+    if let Some((programm, rest)) = a.danach.split_first() {
+        let start = Command::new(programm)
+            .args(rest)
+            .current_dir(&lauf.spielordner)
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn();
+        if let Err(e) = start {
+            let _ = schreiber
+                .lock()
+                .unwrap()
+                .zeile(&format!("[Salami] Befehl nach dem Spiel: {e}"));
+        }
+    }
+    gespeichert.map_err(|e| std::io::Error::other(e.to_string()))
 }
 
 fn auswerten(

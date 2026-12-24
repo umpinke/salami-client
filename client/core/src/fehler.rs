@@ -1,3 +1,4 @@
+use crate::lader::{Laderart, Modlader};
 use std::fmt;
 use std::path::{Path, PathBuf};
 
@@ -16,29 +17,85 @@ pub struct Meldung {
 
 #[derive(Clone, Debug)]
 pub enum Fehler {
-    Netz { adresse: String, grund: String },
-    Antwort { adresse: String, grund: String },
-    NichtGefunden { adresse: String },
-    Beschaedigt { datei: String },
-    Speicherplatz { noetig: u64, frei: u64 },
-    Datei { pfad: PathBuf, grund: String },
+    Netz {
+        adresse: String,
+        grund: String,
+    },
+    Antwort {
+        adresse: String,
+        grund: String,
+    },
+    NichtGefunden {
+        adresse: String,
+    },
+    Beschaedigt {
+        datei: String,
+    },
+    Speicherplatz {
+        noetig: u64,
+        frei: u64,
+    },
+    Datei {
+        pfad: PathBuf,
+        grund: String,
+    },
     Abgebrochen,
-    VersionUnbekannt { version: String },
-    VersionOffline { version: String },
-    Manifest { grund: String },
-    FabricFehlt { minecraft: String },
-    FabricVersionFehlt { minecraft: String, loader: String },
-    FabricOffline { minecraft: String },
-    FabricZuAlt { mod_name: String, noetig: String },
-    JavaFehlt { haupt: u32 },
-    JavaUngueltig { pfad: PathBuf, grund: String },
+    VersionUnbekannt {
+        version: String,
+    },
+    VersionOffline {
+        version: String,
+    },
+    Manifest {
+        grund: String,
+    },
+    LaderFehlt {
+        art: Laderart,
+        minecraft: String,
+    },
+    LaderVersionFehlt {
+        lader: Modlader,
+        minecraft: String,
+    },
+    LaderOffline {
+        art: Laderart,
+        minecraft: String,
+    },
+    /// Vor 1.6 fehlt ein Installer oder er baut die Spieldatei um.
+    ForgeZuAlt {
+        minecraft: String,
+    },
+    /// Ein Verarbeitungsschritt des Installers ist gescheitert.
+    LaderEinrichten {
+        lader: Modlader,
+        grund: String,
+    },
+    FabricZuAlt {
+        mod_name: String,
+        noetig: String,
+    },
+    JavaFehlt {
+        haupt: u32,
+    },
+    JavaUngueltig {
+        pfad: PathBuf,
+        grund: String,
+    },
     KontoUngueltig,
     AnmeldungAbgelaufen,
-    LaeuftSchon { profil: String },
-    LaufUnbekannt { id: String },
+    LaeuftSchon {
+        profil: String,
+    },
+    LaufUnbekannt {
+        id: String,
+    },
     Beenden,
-    Start { grund: String },
-    Eingabe { grund: String },
+    Start {
+        grund: String,
+    },
+    Eingabe {
+        grund: String,
+    },
 }
 
 impl Fehler {
@@ -122,23 +179,35 @@ impl Fehler {
                 format!("The data for this version is invalid ({grund})."),
                 "Reinstall the version or pick another one.",
             ),
-            Self::FabricFehlt { minecraft } => (
-                format!("Fabric gibt es für Minecraft {minecraft} nicht."),
+            Self::LaderFehlt { art, minecraft } => (
+                format!("{} gibt es für Minecraft {minecraft} nicht.", art.name()),
                 "Wähle eine andere Minecraft-Version oder starte ohne Mods.",
-                format!("Fabric is not available for Minecraft {minecraft}."),
+                format!("{} is not available for Minecraft {minecraft}.", art.name()),
                 "Pick another Minecraft version or start without mods.",
             ),
-            Self::FabricVersionFehlt { minecraft, loader } => (
-                format!("Fabric {loader} gibt es für Minecraft {minecraft} nicht."),
-                "Stelle die Fabric-Version auf „empfohlen“.",
-                format!("Fabric {loader} is not available for Minecraft {minecraft}."),
-                "Set the Fabric version to “recommended”.",
+            Self::LaderVersionFehlt { lader, minecraft } => (
+                format!("{lader} gibt es für Minecraft {minecraft} nicht."),
+                "Stelle die Version des Modladers auf „empfohlen“.",
+                format!("{lader} is not available for Minecraft {minecraft}."),
+                "Set the mod loader version to “recommended”.",
             ),
-            Self::FabricOffline { minecraft } => (
-                format!("Fabric für Minecraft {minecraft} ist noch nicht installiert, und der Dienst ist nicht erreichbar."),
+            Self::LaderOffline { art, minecraft } => (
+                format!("{} für Minecraft {minecraft} ist noch nicht installiert, und der Dienst ist nicht erreichbar.", art.name()),
                 NETZ_DE,
-                format!("Fabric for Minecraft {minecraft} is not installed yet and the service is unreachable."),
+                format!("{} for Minecraft {minecraft} is not installed yet and the service is unreachable.", art.name()),
                 NETZ_EN,
+            ),
+            Self::ForgeZuAlt { minecraft } => (
+                format!("Forge für Minecraft {minecraft} kann der Launcher nicht installieren."),
+                "Forge geht ab Minecraft 1.6.1. Wähle eine neuere Version.",
+                format!("The launcher cannot install Forge for Minecraft {minecraft}."),
+                "Forge works from Minecraft 1.6.1 on. Pick a newer version.",
+            ),
+            Self::LaderEinrichten { lader, grund } => (
+                format!("{lader} ließ sich nicht einrichten ({grund})."),
+                "Versuche es noch einmal oder wähle eine andere Version des Modladers.",
+                format!("{lader} could not be set up ({grund})."),
+                "Try again or pick another mod loader version.",
             ),
             Self::FabricZuAlt { mod_name, noetig } => (
                 format!("{mod_name} braucht mindestens Fabric {noetig}."),

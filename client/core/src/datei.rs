@@ -60,6 +60,12 @@ pub fn sha1_hex(daten: &[u8]) -> String {
     r.hex()
 }
 
+pub fn sha1_datei(pfad: &Path) -> Ergebnis<String> {
+    let mut r = Rechner::Sha1(Default::default());
+    durchlesen(pfad, &mut r).map_err(|e| Fehler::datei(pfad, e))?;
+    Ok(r.hex())
+}
+
 pub fn sha512_datei(pfad: &Path) -> Ergebnis<String> {
     let mut r = Rechner::Sha512(Default::default());
     durchlesen(pfad, &mut r).map_err(|e| Fehler::datei(pfad, e))?;
@@ -150,6 +156,17 @@ pub fn kopieren(quelle: &Path, ziel: &Path) -> Ergebnis<()> {
     let zwischen = Zwischendatei::fuer(ziel)?;
     fs::copy(quelle, &zwischen.pfad).map_err(|e| Fehler::datei(quelle, e))?;
     zwischen.fertig()
+}
+
+/// Umbenennen, über Datenträger hinweg kopieren und löschen.
+pub(crate) fn verschieben(quelle: &Path, ziel: &Path) -> Ergebnis<()> {
+    let ordner = ziel.parent().unwrap_or(Path::new("."));
+    fs::create_dir_all(ordner).map_err(|e| Fehler::datei(ordner, e))?;
+    if fs::rename(quelle, ziel).is_ok() {
+        return Ok(());
+    }
+    kopieren(quelle, ziel)?;
+    fs::remove_file(quelle).map_err(|e| Fehler::datei(quelle, e))
 }
 
 pub(crate) async fn im_hintergrund<T: Send + 'static>(

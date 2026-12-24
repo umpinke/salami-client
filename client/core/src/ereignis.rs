@@ -9,9 +9,15 @@ pub enum Schritt {
     Version,
     Java,
     Fabric,
+    /// Quilt, NeoForge oder Forge einrichten
+    Modlader,
     Bibliotheken,
     Assets,
     Mods,
+    /// Modpack auspacken
+    Entpacken,
+    /// Befehl des Spielers vor dem Start
+    Befehl,
     Start,
 }
 
@@ -45,4 +51,6 @@ pub enum Hinweis {
     KontoOffline,
     /// Diese Minecraft-Version kann nicht direkt in eine Welt springen.
     WeltstartNichtMoeglich,
+    /// In `mods` liegt schon eine andere Datei dieses Namens vom Spieler; sie bleibt.
+    ModVomSpieler { datei: String },
 }

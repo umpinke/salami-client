@@ -396,23 +396,8 @@ pub async fn pruefen(pfad: &Path) -> Ergebnis<Java> {
     let Some(programm) = programm.filter(|p| p.is_absolute()) else {
         return Err(ungueltig(pfad, "Dort ist kein Java."));
     };
-    // javaw schreibt nichts auf die Konsole.
-    let konsole = programm.with_file_name("java.exe");
-    let fragen = if programm.ends_with("javaw.exe") && konsole.is_file() {
-        &konsole
-    } else {
-        &programm
-    };
-    let mut befehl = tokio::process::Command::new(fragen);
-    befehl
-        .args(["-XshowSettings:properties", "-version"])
-        .stdin(Stdio::null())
-        .kill_on_drop(true);
-    for name in JAVA_UMGEBUNG {
-        befehl.env_remove(name);
-    }
-    #[cfg(windows)]
-    befehl.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+    let mut befehl = konsolenbefehl(&programm);
+    befehl.args(["-XshowSettings:properties", "-version"]);
     let ausgabe = tokio::time::timeout(Duration::from_secs(15), befehl.output())
         .await
         .map_err(|_| ungueltig(pfad, "Es antwortet nicht."))?
@@ -424,6 +409,25 @@ pub async fn pruefen(pfad: &Path) -> Ergebnis<Java> {
         haupt,
         bauart,
     })
+}
+
+/// Java ohne Fenster, dessen Ausgabe gelesen wird. Endet mit dem, der darauf wartet.
+pub(crate) fn konsolenbefehl(programm: &Path) -> tokio::process::Command {
+    // javaw schreibt nichts auf die Konsole.
+    let konsole = programm.with_file_name("java.exe");
+    let programm = if programm.ends_with("javaw.exe") && konsole.is_file() {
+        &konsole
+    } else {
+        programm
+    };
+    let mut befehl = tokio::process::Command::new(programm);
+    befehl.stdin(Stdio::null()).kill_on_drop(true);
+    for name in JAVA_UMGEBUNG {
+        befehl.env_remove(name);
+    }
+    #[cfg(windows)]
+    befehl.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+    befehl
 }
 
 /// Umgebungsvariablen, über die fremde Programme jedem Java Argumente unterschieben.

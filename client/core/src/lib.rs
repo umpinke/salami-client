@@ -1,4 +1,4 @@
-//! Kern des Salami-Launchers: Versionen, Downloads, Java, Fabric, Spielstart, Protokoll.
+//! Kern des Salami-Launchers: Versionen, Downloads, Java, Modlader, Spielstart, Protokoll.
 //!
 //! Einstieg ist [`Kern`]. Der Datenordner kommt immer von außen. Wer [`Kern::starten`] benutzt,
 //! muss ganz am Anfang von `main` [`begleiter::aufruf`] aufrufen.
@@ -13,12 +13,15 @@ pub mod datei;
 pub mod ereignis;
 pub mod fabric;
 pub mod fehler;
+pub mod forge;
 pub mod installieren;
 pub mod java;
 pub mod konto;
 pub mod laden;
+pub mod lader;
 pub mod lauf;
 pub mod manifest;
+pub mod mods;
 pub mod natives;
 pub mod pack;
 pub mod pfade;
@@ -42,6 +45,11 @@ pub struct Adressen {
     pub assets: String,
     pub bibliotheken: String,
     pub fabric: String,
+    pub quilt: String,
+    pub neoforge: String,
+    pub forge: String,
+    /// Versionen und Empfehlungen von Forge als JSON
+    pub forge_liste: String,
     pub java: String,
     pub adoptium: String,
 }
@@ -53,6 +61,10 @@ impl Default for Adressen {
             assets: "https://resources.download.minecraft.net".into(),
             bibliotheken: "https://libraries.minecraft.net/".into(),
             fabric: "https://meta.fabricmc.net/v2".into(),
+            quilt: "https://meta.quiltmc.org/v3".into(),
+            neoforge: "https://maven.neoforged.net".into(),
+            forge: "https://maven.minecraftforge.net".into(),
+            forge_liste: "https://files.minecraftforge.net/net/minecraftforge/forge".into(),
             java: "https://launchermeta.mojang.com/v1/products/java-runtime/2ec0cc96c44e5a76b9c8b7c39df7210883d12871/all.json".into(),
             adoptium: "https://api.adoptium.net/v3".into(),
         }

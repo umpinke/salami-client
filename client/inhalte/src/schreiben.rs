@@ -208,7 +208,14 @@ fn profil(e: &Export) -> Value {
                 let mut i = i.clone();
                 i.modpack_origin = None;
                 i.weitere = Map::new();
-                json!(i)
+                let mut j = json!(i);
+                // Der alte Launcher liest diese Nummern bei Mods nur als Text.
+                if let (true, Quelle::CurseForge { .. }) = (mods, &i.source) {
+                    for feld in ["project_id", "file_id"] {
+                        j["source"][feld] = j["source"][feld].to_string().into();
+                    }
+                }
+                j
             })
             .collect()
     };

@@ -1,24 +1,25 @@
 use crate::assets::Assets;
 use crate::datei::{im_hintergrund, sha1_hex, Pruefsumme};
-use crate::fabric::FabricWahl;
 use crate::java::Java;
 use crate::laden::Auftrag;
-use crate::manifest::{Manifest, Paketdatei, Verweis};
+use crate::lader::{Laderart, Laderwunsch, Modlader};
+use crate::manifest::{vergleichen, Manifest, Paketdatei, Verweis};
 use crate::pfade::name_pruefen;
 use crate::system::Plattform;
-use crate::{natives, Ereignis, Ergebnis, Fehler, Kern, Schritt};
+use crate::{natives, Ereignis, Ergebnis, Fehler, Hinweis, Kern, Schritt};
 use std::path::{Path, PathBuf};
 
 /// Alles für einen Start einer Version ist da und geprüft.
 #[derive(Clone, Debug)]
 pub struct Installation {
     pub minecraft: String,
-    /// Version des Fabric-Loaders
-    pub fabric: Option<String>,
+    pub lader: Option<Modlader>,
     pub manifest: Manifest,
     pub plattform: Plattform,
     pub java: Java,
     pub klassenpfad: Vec<PathBuf>,
+    /// Wurzel aller Bibliotheken
+    pub bibliotheken: PathBuf,
     pub natives: PathBuf,
     pub assets: Option<Assets>,
     /// Fertiges Argument für die Protokoll-Konfiguration
@@ -28,7 +29,7 @@ pub struct Installation {
 #[derive(Clone, Debug, Default)]
 pub struct Installationswunsch {
     pub minecraft: String,
-    pub fabric: Option<FabricWahl>,
+    pub lader: Option<Laderwunsch>,
     pub java: Option<PathBuf>,
     /// Auch Assets mit Prüfsumme statt nur nach Größe prüfen („Reparieren“).
     pub gruendlich: bool,
@@ -44,21 +45,45 @@ impl Kern {
             grund: "keine Spieldatei".into(),
         })?;
 
-        let mut fabric = None;
-        if let Some(wahl) = &w.fabric {
-            schritt(Schritt::Fabric);
-            let loader = self.fabric_aufloesen(&w.minecraft, wahl).await?;
-            manifest = self
-                .fabric_profil(&w.minecraft, &loader)
-                .await?
-                .ueber(manifest)?;
-            fabric = Some(loader);
+        let mut lader = None;
+        if let Some(l) = &w.lader {
+            schritt(match l.art {
+                Laderart::Fabric => Schritt::Fabric,
+                _ => Schritt::Modlader,
+            });
+            let l = self.lader_aufloesen(&w.minecraft, l).await?;
+            if l.art.mit_modliste() {
+                let profil = self.meta_profil(&w.minecraft, &l).await?;
+                manifest = profil.ueber(manifest)?;
+            }
+            lader = Some(l);
         }
 
         schritt(Schritt::Java);
-        let java = self
+        let mut java = self
             .java(manifest.java_version.as_ref(), w.java.as_deref())
             .await?;
+        let spiel = self
+            .ordner
+            .version(&w.minecraft)
+            .join(format!("{}.jar", w.minecraft));
+        let spiel_auftrag = verweis_auftrag(&client, spiel.clone());
+        if let Some(l) = lader.as_ref().filter(|l| !l.art.mit_modliste()) {
+            // Forge vor 1.13 läuft nur mit Java 8, ein neueres eigenes hilft da nicht.
+            if java.haupt > 8 && vergleichen(&w.minecraft, "1.13").is_lt() {
+                self.melden(Ereignis::Hinweis {
+                    hinweis: Hinweis::JavaErsetzt {
+                        grund: format!("Es ist Java {}, {l} braucht genau 8.", java.haupt),
+                    },
+                });
+                java = self.java(manifest.java_version.as_ref(), None).await?;
+            }
+            schritt(Schritt::Modlader);
+            let profil = self
+                .forge_profil(l, &manifest, &java, spiel_auftrag.clone())
+                .await?;
+            manifest = profil.ueber(manifest)?;
+        }
         let plattform = Plattform {
             bauart: java.bauart,
             ..Plattform::dieser_rechner()
@@ -81,11 +106,7 @@ impl Kern {
                 gruendlich: true,
             })
             .collect();
-        let spiel = self
-            .ordner
-            .version(&w.minecraft)
-            .join(format!("{}.jar", w.minecraft));
-        auftraege.push(verweis_auftrag(&client, spiel.clone()));
+        auftraege.push(spiel_auftrag);
         klassenpfad.push(spiel);
 
         let mut protokoll = None;
@@ -108,11 +129,12 @@ impl Kern {
         };
         Ok(Installation {
             minecraft: w.minecraft.clone(),
-            fabric,
+            lader,
             manifest,
             plattform,
             java,
             klassenpfad,
+            bibliotheken: wurzel,
             natives,
             assets,
             protokoll,

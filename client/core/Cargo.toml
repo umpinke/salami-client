@@ -28,5 +28,7 @@ zip = { version = "4", default-features = false, features = ["deflate"] }
 rustix = { version = "1", features = ["process"] }
 
 [dev-dependencies]
+rcgen = { version = "0.14", default-features = false, features = ["ring", "pem"] }
 tempfile = "3"
 tokio = { version = "1", features = ["net", "rt-multi-thread"] }
+tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "tls12"] }

@@ -25,7 +25,8 @@ fn aufbau(o: &Path, skript: &str) -> (Kern, Installation, Startauftrag) {
     fs::set_permissions(&java, fs::Permissions::from_mode(0o755)).unwrap();
     let i = Installation {
         minecraft: "1.0".into(),
-        fabric: None,
+        lader: None,
+        bibliotheken: "/".into(),
         manifest: serde_json::from_str(
             r#"{"id":"1.0","mainClass":"Main","minecraftArguments":"--accessToken ${auth_access_token}"}"#,
         )
@@ -47,6 +48,7 @@ fn aufbau(o: &Path, skript: &str) -> (Kern, Installation, Startauftrag) {
         optionen: Spieloptionen::default(),
         konto: Konto::neu("Alex", &"ab".repeat(16), &token(), i64::MAX).unwrap(),
         mods: vec![],
+        papierkorb: o.join("korb"),
         umgebung: vec![],
         begleiter: Some(env!("CARGO_BIN_EXE_salami-cli").into()),
     };

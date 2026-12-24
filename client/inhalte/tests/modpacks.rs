@@ -448,6 +448,38 @@ async fn salamipack_schreiben_und_lesen() {
     };
     let datei = o.path().join("mein.salamipack");
     assert!(d.exportieren(&e, &datei).await.unwrap().is_empty());
+    // Mods von CurseForge bekommen ihre Nummern als Text, sonst öffnet der alte Launcher das Pack nicht.
+    let cf = |art| {
+        let quelle = json!({"type": "curse_forge", "project_id": 238222, "file_id": 77, "file_name": "jei.jar"});
+        salami_daten::modell::Inhalt::neu(art, serde_json::from_value(quelle).unwrap())
+    };
+    let mit_cf = [cf(InhaltArt::Mod), cf(InhaltArt::Shader)];
+    let datei_cf = o.path().join("cf.salamipack");
+    let export = Export {
+        inhalte: &mit_cf,
+        auswahl: &[],
+        format: e.format,
+        lader_version: None,
+        ..e
+    };
+    d.exportieren(&export, &datei_cf).await.unwrap();
+    let mut z = zip::ZipArchive::new(fs::File::open(&datei_cf).unwrap()).unwrap();
+    let j: Value = serde_json::from_reader(z.by_name("profile.json").unwrap()).unwrap();
+    let nummern = |liste: &str| {
+        (
+            j[liste][0]["source"]["project_id"].clone(),
+            j[liste][0]["source"]["file_id"].clone(),
+        )
+    };
+    assert_eq!(nummern("mods"), (json!("238222"), json!("77")));
+    assert_eq!(nummern("contents"), (json!(238222), json!(77)));
+    if let Err(e) = d.paket_oeffnen(&datei_cf).await {
+        assert!(
+            matches!(e, Fehler::KeinSchluessel),
+            "Text wird gelesen: {e}"
+        );
+    }
+
     let roh = fs::read(&datei).unwrap();
     assert!(!roh.windows(6).any(|w| w == b"geheim"));
 

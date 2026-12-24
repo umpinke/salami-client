@@ -1,0 +1,362 @@
+{
+ "mods": [
+  {
+   "id": "salami-core",
+   "name": "Salami Client",
+   "braucht": [
+    "fabric-api"
+   ],
+   "dateien": [
+    {
+     "minecraft": [
+      "1.21.9",
+      "1.21.10"
+     ],
+     "fabric_ab": "0.19.5",
+     "datei": "salami-core-1.21.10.jar",
+     "quelle": {
+      "art": "mitgeliefert"
+     }
+    },
+    {
+     "minecraft": [
+      "1.21.11"
+     ],
+     "fabric_ab": "0.19.5",
+     "datei": "salami-core-1.21.11.jar",
+     "quelle": {
+      "art": "mitgeliefert"
+     }
+    },
+    {
+     "minecraft": [
+      "26.1",
+      "26.1.1",
+      "26.1.2"
+     ],
+     "fabric_ab": "0.19.5",
+     "datei": "salami-core-26.1.2.jar",
+     "quelle": {
+      "art": "mitgeliefert"
+     }
+    },
+    {
+     "minecraft": [
+      "26.2"
+     ],
+     "fabric_ab": "0.19.5",
+     "datei": "salami-core-26.2.jar",
+     "quelle": {
+      "art": "mitgeliefert"
+     }
+    },
+    {
+     "minecraft": [
+      "26.3"
+     ],
+     "fabric_ab": "0.19.5",
+     "datei": "salami-core-26.3.jar",
+     "quelle": {
+      "art": "mitgeliefert"
+     }
+    },
+    {
+     "minecraft": [
+      "26.4",
+      "26.4.1"
+     ],
+     "fabric_ab": "0.20.1",
+     "datei": "salami-core-26.4.jar",
+     "quelle": {
+      "art": "mitgeliefert"
+     }
+    }
+   ]
+  },
+  {
+   "id": "fabric-api",
+   "name": "Fabric API",
+   "versionen": {
+    "1.21.9": "vczmWJBj",
+    "1.21.10": "tV4Gc0Zo",
+    "1.21.11": "6qAuTtLR",
+    "26.1": "3dM0X6ou",
+    "26.1.1": "3dM0X6ou",
+    "26.1.2": "3dM0X6ou",
+    "26.2": "ewUK83HI",
+    "26.3": "EQKgpeKu",
+    "26.4": "6dNjdXKe",
+    "26.4.1": "PBs6hru1"
+   }
+  },
+  {
+   "id": "sodium",
+   "name": "Sodium",
+   "versionen": {
+    "1.21.9": "sFfidWgd",
+    "1.21.10": "sFfidWgd",
+    "1.21.11": "rkdTcxoT",
+    "26.1": "uGvVQBnw",
+    "26.1.1": "uGvVQBnw",
+    "26.1.2": "tZQ3jqnf",
+    "26.2": "xJZxADzI",
+    "26.3": "bAZQdGpg",
+    "26.4": "Q5eO2uNw",
+    "26.4.1": "Q5eO2uNw"
+   }
+  },
+  {
+   "id": "lithium",
+   "name": "Lithium",
+   "versionen": {
+    "1.21.9": "L1sSIxFm",
+    "1.21.10": "NsswKiwi",
+    "1.21.11": "Ow7wA0kG",
+    "26.1": "Oqq8TOAV",
+    "26.1.1": "Oqq8TOAV",
+    "26.1.2": "Oqq8TOAV",
+    "26.2": "f7vZ0VWU",
+    "26.3": "xS0Q8LSi",
+    "26.4": "TeGISspc",
+    "26.4.1": "8yeb3Imo"
+   }
+  },
+  {
+   "id": "immediatelyfast",
+   "name": "ImmediatelyFast",
+   "versionen": {
+    "1.21.9": "9hztj0xA",
+    "1.21.10": "3y7bkspf",
+    "1.21.11": "H6kGSQ5g",
+    "26.1": "xOA9hbpf",
+    "26.1.1": "xOA9hbpf",
+    "26.1.2": "5zROBArX",
+    "26.2": "PzdmDwx6",
+    "26.3": "T5V2fmpY",
+    "26.4": "VMPIPJjH",
+    "26.4.1": "VMPIPJjH"
+   }
+  },
+  {
+   "id": "entityculling",
+   "name": "EntityCulling",
+   "versionen": {
+    "1.21.9": "YkqoVa13",
+    "1.21.10": "wNoOoPMA",
+    "1.21.11": "TEVSrwME",
+    "26.1": "VhQ51u7a",
+    "26.1.1": "VhQ51u7a",
+    "26.1.2": "kqX6zOWX",
+    "26.2": "Ninn8CgH",
+    "26.3": "GhNW7PQ9",
+    "26.4": "kPeEL9g4",
+    "26.4.1": "kPeEL9g4"
+   }
+  },
+  {
+   "id": "ferrite-core",
+   "name": "FerriteCore",
+   "versionen": {
+    "1.21.9": "bPLllEgi",
+    "1.21.10": "bPLllEgi",
+    "1.21.11": "Ii0gP3D8",
+    "26.1": "d5ddUdiB",
+    "26.1.1": "d5ddUdiB",
+    "26.1.2": "d5ddUdiB",
+    "26.2": "d5ddUdiB",
+    "26.3": "d5ddUdiB",
+    "26.4": "d5ddUdiB",
+    "26.4.1": "d5ddUdiB"
+   }
+  },
+  {
+   "id": "cloth-config",
+   "name": "Cloth Config API",
+   "versionen": {
+    "1.21.9": "qMxkrrmq",
+    "1.21.10": "qMxkrrmq",
+    "1.21.11": "xuX40TN5",
+    "26.1": "GFM8zh9J",
+    "26.1.1": "GFM8zh9J",
+    "26.1.2": "GFM8zh9J",
+    "26.2": "Nv3xnWXd",
+    "26.3": "fg2uyxOW",
+    "26.4": "FFM7lJli",
+    "26.4.1": "FFM7lJli"
+   }
+  },
+  {
+   "id": "placeholder-api",
+   "name": "Text Placeholder API",
+   "versionen": {
+    "1.21.9": "T5pDJV1K",
+    "1.21.10": "qxjzQ9xY",
+    "1.21.11": "qxjzQ9xY",
+    "26.1": "b3IPAHgB",
+    "26.1.1": "b3IPAHgB",
+    "26.1.2": "b3IPAHgB",
+    "26.2": "NDqH16LT",
+    "26.3": "lXytLqWj",
+    "26.4": "JQNA7QrS",
+    "26.4.1": "JQNA7QrS"
+   }
+  },
+  {
+   "id": "modmenu",
+   "name": "Mod Menu",
+   "versionen": {
+    "1.21.9": "pYbFlVtR",
+    "1.21.10": "pYbFlVtR",
+    "1.21.11": "cLkYaVuL",
+    "26.1": "ZJ6YTrMY",
+    "26.1.1": "ZJ6YTrMY",
+    "26.1.2": "ZJ6YTrMY",
+    "26.2": "iRo7AZXf",
+    "26.3": "kyy7dbrZ",
+    "26.4": "YGfRZrvk",
+    "26.4.1": "YGfRZrvk"
+   }
+  },
+  {
+   "id": "wavey-capes",
+   "name": "Wavey Capes",
+   "versionen": {
+    "1.21.9": "fUE9xs1s",
+    "1.21.10": "1yhIWF62",
+    "1.21.11": "HiXJOcqr",
+    "26.1": "TQ8147bZ",
+    "26.1.1": "TQ8147bZ",
+    "26.1.2": "TQ8147bZ",
+    "26.2": "qADFZPJi",
+    "26.3": "HzJI5xeL",
+    "26.4": "YARW9SiO",
+    "26.4.1": "YARW9SiO"
+   }
+  },
+  {
+   "id": "3dskinlayers",
+   "name": "3D Skin Layers",
+   "versionen": {
+    "1.21.9": "Uv7uC5kA",
+    "1.21.10": "5xP3oAho",
+    "1.21.11": "TpZj1P0j",
+    "26.1": "hIowUmVK",
+    "26.1.1": "hIowUmVK",
+    "26.1.2": "hIowUmVK",
+    "26.2": "w5Ondgft",
+    "26.3": "gjM2TO0L",
+    "26.4": "FkP6Rsat",
+    "26.4.1": "FkP6Rsat"
+   }
+  },
+  {
+   "id": "appleskin",
+   "name": "AppleSkin",
+   "versionen": {
+    "1.21.9": "8sbiz1lS",
+    "1.21.10": "8sbiz1lS",
+    "1.21.11": "59ti1rvg",
+    "26.1": "zLlqqiTA",
+    "26.1.1": "zLlqqiTA",
+    "26.1.2": "zLlqqiTA",
+    "26.2": "uo5bAN1Y",
+    "26.3": "PHjDtQay",
+    "26.4": "isur8gjV",
+    "26.4.1": "isur8gjV"
+   }
+  },
+  {
+   "id": "shulkerboxtooltip",
+   "name": "Shulker Box Tooltip",
+   "versionen": {
+    "1.21.9": "Pq4bDUO1",
+    "1.21.10": "Tu7L0xsA",
+    "1.21.11": "rZovgkWT",
+    "26.1": "ZkGgdpPY",
+    "26.1.1": "cCQDtoFu",
+    "26.1.2": "cCQDtoFu",
+    "26.2": "woHKruB1",
+    "26.3": "60krd8u8",
+    "26.4": "KdyofmCJ",
+    "26.4.1": "KdyofmCJ"
+   }
+  },
+  {
+   "id": "moreculling",
+   "name": "More Culling",
+   "versionen": {
+    "1.21.9": "nASRyMbu",
+    "1.21.10": "nASRyMbu",
+    "1.21.11": "wOzykoLV",
+    "26.1": "PX8FzP3c",
+    "26.1.1": "PX8FzP3c",
+    "26.1.2": "PX8FzP3c",
+    "26.2": "D5oVCouK",
+    "26.3": "t7vAlfgO",
+    "26.4": "cBIRPdu5",
+    "26.4.1": "cBIRPdu5"
+   }
+  },
+  {
+   "id": "badoptimizations",
+   "name": "BadOptimizations",
+   "versionen": {
+    "1.21.9": "6uGJM3JZ",
+    "1.21.10": "dOFYYhIv",
+    "1.21.11": "Q3Dusz2j",
+    "26.1": "gjIvugXc",
+    "26.1.1": "gjIvugXc",
+    "26.1.2": "gjIvugXc",
+    "26.2": "JmPs4Wie",
+    "26.3": "Sp0ctspw",
+    "26.4": "Yvs8Kmgr",
+    "26.4.1": "Yvs8Kmgr"
+   }
+  },
+  {
+   "id": "scalablelux",
+   "name": "ScalableLux",
+   "versionen": {
+    "1.21.9": "PV9KcrYQ",
+    "1.21.10": "PV9KcrYQ",
+    "1.21.11": "PV9KcrYQ",
+    "26.1": "gYbHVCz8",
+    "26.1.1": "gYbHVCz8",
+    "26.1.2": "gYbHVCz8",
+    "26.2": "FuGn0NlI"
+   }
+  },
+  {
+   "id": "dynamic-fps",
+   "name": "Dynamic FPS",
+   "versionen": {
+    "1.21.9": "UuDaIv5m",
+    "1.21.10": "UuDaIv5m",
+    "1.21.11": "Fab7e5Th",
+    "26.1": "HV67Kt1R",
+    "26.1.1": "HV67Kt1R",
+    "26.1.2": "HV67Kt1R",
+    "26.2": "Sv2umZQf",
+    "26.3": "czyFT0J7",
+    "26.4": "OmooUgIq",
+    "26.4.1": "OmooUgIq"
+   }
+  },
+  {
+   "id": "tiers",
+   "name": "Tiers",
+   "versionen": {
+    "1.21.9": "Iv5XUYgU",
+    "1.21.10": "wBlVDwhm",
+    "1.21.11": "dDJ7wOUg",
+    "26.1": "SqA7lA98",
+    "26.1.1": "JHCxjdxy",
+    "26.1.2": "2FhPa2uT",
+    "26.2": "fMxF0Tus",
+    "26.3": "6TDcDJ2S",
+    "26.4": "jbxvF6b1",
+    "26.4.1": "BpuStyfy"
+   }
+  }
+ ]
+}

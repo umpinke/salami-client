@@ -1,0 +1,252 @@
+//! Verbindet Konten, Profile, Inhalte und Spielstart zu dem, was die Oberfläche aufruft.
+//!
+//! Einstieg ist [`App::oeffnen`]. Ganz am Anfang von `main` muss
+//! [`salami_core::begleiter::aufruf`] stehen, sonst startet kein Spiel.
+
+mod alt;
+mod fehler;
+mod grafik;
+mod inhalte;
+mod laeufe;
+mod modpack;
+mod profile;
+mod start;
+
+pub use fehler::Fehler;
+pub use inhalte::{Aktualisiert, Wechsel};
+pub use laeufe::Spielende;
+pub use modpack::{Angelegt, Modpackdatei, Packwahl};
+pub use start::{Gestartet, Kontowahl, Startwunsch};
+
+use salami_auth::{AlteQuelle, Kontenverwaltung, Schutz, Systemschutz};
+use salami_core::pack::Pack;
+use salami_core::{Abbruch, Kern, Melder, Ordner};
+use salami_daten::einstellungen::{Einstellungen, Einstellungsdatei};
+use salami_daten::uebernahme::Bericht;
+use salami_daten::{Daten, Datenordner, Text};
+use salami_inhalte::Dienste;
+use std::path::PathBuf;
+use std::sync::Arc;
+
+pub type Ergebnis<T> = Result<T, Fehler>;
+
+pub(crate) fn text(de: impl Into<String>, en: impl Into<String>) -> Text {
+    Text {
+        de: de.into(),
+        en: en.into(),
+    }
+}
+
+/// Woraus der Launcher besteht. In Tests zeigen die Adressen auf einen lokalen Server.
+pub struct Aufbau {
+    /// Datenordner, siehe daten.md Abschnitt 2
+    pub wurzel: PathBuf,
+    /// Ordner mit den mitgelieferten Mods
+    pub beilagen: PathBuf,
+    pub schutz: Box<dyn Schutz>,
+    pub anmeldung: salami_auth::Einstellungen,
+    /// Zusatzwert der alten Windows-Hülle und Passwort des Sticks
+    pub dpapi_zusatz: Option<Vec<u8>>,
+    pub stick_passwort: Option<salami_auth::Geheim>,
+    pub adressen: salami_core::Adressen,
+    pub plattformen: salami_inhalte::Adressen,
+    pub pack: Pack,
+    /// Programm mit dem Begleiter; sonst das laufende selbst
+    pub begleiter: Option<PathBuf>,
+}
+
+impl Aufbau {
+    pub fn neu(wurzel: impl Into<PathBuf>, beilagen: impl Into<PathBuf>) -> Self {
+        let wurzel = wurzel.into();
+        Self {
+            schutz: Box::new(Systemschutz::neu(&wurzel)),
+            wurzel,
+            beilagen: beilagen.into(),
+            anmeldung: salami_auth::Einstellungen::vom_bau(),
+            dpapi_zusatz: None,
+            stick_passwort: None,
+            adressen: Default::default(),
+            plattformen: Default::default(),
+            pack: Pack::eingebaut(),
+            begleiter: None,
+        }
+    }
+}
+
+/// Ein Vorgang mit Fortschritt und Abbruch; je Klick ein neuer.
+#[derive(Clone)]
+pub struct Vorgang {
+    pub melder: Melder,
+    pub abbruch: Abbruch,
+}
+
+impl Vorgang {
+    pub fn neu(melder: Melder) -> Self {
+        Self {
+            melder,
+            abbruch: Abbruch::new(),
+        }
+    }
+
+    pub(crate) fn weiter(&self) -> Ergebnis<()> {
+        if self.abbruch.is_cancelled() {
+            return Err(salami_core::Fehler::Abgebrochen.into());
+        }
+        Ok(())
+    }
+}
+
+/// Was beim Öffnen passiert ist und der Spieler erfahren soll.
+#[derive(Debug, Default)]
+pub struct Oeffnung {
+    pub uebernahme: Bericht,
+    /// Neu übernommene Konten; ohne Erneuerung müssen sie sich einmal neu anmelden.
+    pub konten: usize,
+    /// Der Launcher läuft trotzdem, z. B. bei unlesbaren alten Konten.
+    pub fehler: Vec<Fehler>,
+    /// Beiseitegelegte kaputte Einstellungen; es gelten die Vorgaben.
+    pub kaputte_einstellungen: Option<PathBuf>,
+}
+
+/// Der geöffnete Launcher. Billig zu klonen.
+#[derive(Clone)]
+pub struct App {
+    pub daten: Arc<Daten>,
+    pub konten: Arc<Kontenverwaltung>,
+    pub einstellungen: Einstellungsdatei,
+    kern: Kern,
+    plattformen: Arc<salami_inhalte::Adressen>,
+    pack: Arc<Pack>,
+    beilagen: PathBuf,
+    begleiter: Option<PathBuf>,
+    /// Starts lesen, die Java-Aktualisierung schreibt.
+    java: Arc<tokio::sync::RwLock<()>>,
+}
+
+impl App {
+    /// Öffnet alle Daten und übernimmt beim ersten Mal den alten Bestand. Schreibt Spielzeit gut, die
+    /// ohne den Launcher zusammenkam.
+    ///
+    /// [`Fehler::OrdnerFehlt`]: Der verlegte Datenordner ist nicht erreichbar.
+    /// `DatenbankKaputt`: Startdialog mit [`Daten::zuruecksetzen`].
+    pub async fn oeffnen(a: Aufbau) -> Ergebnis<(Self, Oeffnung)> {
+        im_hintergrund(move || {
+            let einstellungen = Einstellungsdatei::neu(&a.wurzel, Some(arbeitsspeicher()));
+            let geladen = einstellungen.laden()?;
+            let verlegt = geladen.werte.custom_game_directory;
+            let ordner = Ordner::neu(&a.wurzel)?;
+            let ordner = match &verlegt {
+                Some(v) => ordner.verlegt(v),
+                None => ordner,
+            };
+            let daten = Daten::oeffnen(Datenordner::neu(&a.wurzel, verlegt.as_deref())?)?;
+            let mut o = Oeffnung {
+                kaputte_einstellungen: geladen.kaputt,
+                ..Default::default()
+            };
+            match daten.uebernehmen(false) {
+                Ok(b) => o.uebernahme = b,
+                Err(f) => o.fehler.push(f.into()),
+            }
+            daten.standardprofil()?;
+            let konten = Kontenverwaltung::neu(&a.wurzel, a.schutz, a.anmeldung);
+            match konten.alte_uebernehmen(&AlteQuelle {
+                pfad: a.wurzel.join("accounts.json"),
+                dpapi_zusatz: a.dpapi_zusatz,
+                stick_passwort: a.stick_passwort,
+            }) {
+                Ok(n) => o.konten = n,
+                Err(f) => o.fehler.push(f.into()),
+            }
+            let mut kern = Kern::neu(ordner, Arc::new(|_| {}), Abbruch::new())?;
+            kern.adressen = a.adressen;
+            let app = Self {
+                daten: Arc::new(daten),
+                konten: Arc::new(konten),
+                einstellungen,
+                kern,
+                plattformen: Arc::new(a.plattformen),
+                pack: Arc::new(a.pack),
+                beilagen: a.beilagen,
+                begleiter: a.begleiter,
+                java: Default::default(),
+            };
+            if let Err(f) = app.abrechnen() {
+                o.fehler.push(f);
+            }
+            Ok((app, o))
+        })
+        .await
+    }
+
+    /// Kern mit Fortschritt und Abbruch dieses Vorgangs.
+    pub fn kern(&self, v: &Vorgang) -> Kern {
+        let mut k = self.kern.clone();
+        k.lader.melder = v.melder.clone();
+        k.lader.abbruch = v.abbruch.clone();
+        k
+    }
+
+    /// Suche, Projektseiten und Packs lesen; dafür braucht es kein Profil.
+    pub fn dienste(&self, v: &Vorgang) -> Ergebnis<Dienste> {
+        let parallel = self.einstellungen()?.concurrent_downloads as usize;
+        let lader = self.kern(v).lader.parallel(parallel);
+        Ok(Dienste::neu(&self.kern.ordner, &self.plattformen, lader)?)
+    }
+
+    pub(crate) fn einstellungen(&self) -> Ergebnis<Einstellungen> {
+        Ok(self.einstellungen.laden()?.werte)
+    }
+
+    /// Arbeit mit den Profildaten in einem Hintergrundfaden, z. B. `app.lesen(|d| d.profile())`.
+    /// Löschen, Reparieren und alles an Ordnern geht über die Funktionen der App, denn nur sie
+    /// achten auf laufende Spiele.
+    pub async fn lesen<T: Send + 'static>(
+        &self,
+        arbeit: impl FnOnce(&Daten) -> salami_daten::Ergebnis<T> + Send + 'static,
+    ) -> Ergebnis<T> {
+        let d = self.daten.clone();
+        im_hintergrund(move || Ok(arbeit(&d)?)).await
+    }
+
+    /// Papierkorb für Mods, Pakete und Welten
+    pub fn papierkorb(&self) -> PathBuf {
+        self.kern.ordner.meta.join("trash")
+    }
+
+    /// Arbeit mit Konten in einem Hintergrundfaden. Der Abbruch erreicht auch wartende Anfragen.
+    pub async fn konto<T: Send + 'static>(
+        &self,
+        abbruch: &Abbruch,
+        arbeit: impl FnOnce(&Kontenverwaltung, &salami_auth::Abbruch) -> salami_auth::Ergebnis<T>
+            + Send
+            + 'static,
+    ) -> Ergebnis<T> {
+        let (konten, a) = (self.konten.clone(), salami_auth::Abbruch::neu());
+        let innen = a.clone();
+        let mut lauf = std::pin::pin!(im_hintergrund(move || Ok(arbeit(&konten, &innen)?)));
+        tokio::select! {
+            r = &mut lauf => r,
+            _ = abbruch.cancelled() => {
+                a.abbrechen();
+                lauf.await
+            }
+        }
+    }
+}
+
+pub(crate) async fn im_hintergrund<T: Send + 'static>(
+    arbeit: impl FnOnce() -> Ergebnis<T> + Send + 'static,
+) -> Ergebnis<T> {
+    let faden = tokio::task::spawn_blocking(arbeit).await;
+    faden.map_err(|e| salami_core::Fehler::Start {
+        grund: e.to_string(),
+    })?
+}
+
+/// MiB
+fn arbeitsspeicher() -> u32 {
+    let mut s = sysinfo::System::new();
+    s.refresh_memory();
+    (s.total_memory() >> 20).try_into().unwrap_or(u32::MAX)
+}

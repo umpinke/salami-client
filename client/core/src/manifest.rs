@@ -313,7 +313,7 @@ impl Bibliothek {
         Ok(format!("{basis}/{}", Koordinate::lesen(&self.name)?.pfad()))
     }
 
-    fn hauptdatei(&self, standard: &str) -> Ergebnis<Option<Paketdatei>> {
+    pub(crate) fn hauptdatei(&self, standard: &str) -> Ergebnis<Option<Paketdatei>> {
         if let Some(d) = &self.downloads {
             return d
                 .artifact

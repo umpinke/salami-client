@@ -6,6 +6,7 @@ use std::path::{Component, Path, PathBuf};
 pub struct Ordner {
     pub wurzel: PathBuf,
     pub meta: PathBuf,
+    java: PathBuf,
 }
 
 impl Ordner {
@@ -18,8 +19,15 @@ impl Ordner {
         }
         Ok(Self {
             meta: wurzel.join("meta"),
+            java: wurzel.join("meta").join("java"),
             wurzel,
         })
+    }
+
+    /// Neu Ladbares liegt direkt in einem vom Spieler gewählten Ordner. Java bleibt am normalen Ort.
+    pub fn verlegt(mut self, ziel: impl Into<PathBuf>) -> Self {
+        self.meta = ziel.into();
+        self
     }
 
     pub fn versionen(&self) -> PathBuf {
@@ -38,7 +46,7 @@ impl Ordner {
         self.meta.join("natives")
     }
     pub fn java(&self) -> PathBuf {
-        self.meta.join("java")
+        self.java.clone()
     }
     pub fn mods(&self) -> PathBuf {
         self.meta.join("mod_cache")

@@ -143,6 +143,15 @@ pub fn speicher_von(pid: u32) -> Option<u64> {
 
 /// Bittet um das Ende (oder erzwingt es). Vorher unbedingt die Marke prüfen.
 pub(crate) fn beenden(pid: u32, hart: bool) -> bool {
+    // Hinter einer Hülle führt das Spiel eine eigene Gruppe an; sonst gibt es keine mit dieser Nummer.
+    #[cfg(unix)]
+    if let Some(gruppe) = rustix::process::Pid::from_raw(pid as i32) {
+        use rustix::process::{kill_process_group, Signal};
+        let signal = if hart { Signal::KILL } else { Signal::TERM };
+        if kill_process_group(gruppe, signal).is_ok() {
+            return true;
+        }
+    }
     let s = einzeln(pid);
     let Some(p) = s.process(Pid::from_u32(pid)) else {
         return true;

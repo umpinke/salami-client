@@ -236,7 +236,7 @@ impl Version {
 }
 
 /// Quilt lädt auch Fabric-Mods.
-pub(crate) fn passende_lader(lader: Lader) -> &'static [Lader] {
+pub fn passende_lader(lader: Lader) -> &'static [Lader] {
     match lader {
         Lader::Vanilla => &[],
         Lader::Fabric => &[Lader::Fabric],

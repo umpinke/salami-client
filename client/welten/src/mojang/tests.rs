@@ -5,6 +5,7 @@ use std::fs;
 use std::path::Path;
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
 use tokio::net::TcpListener;
+use tokio_rustls::rustls::crypto::ring;
 use tokio_rustls::rustls::{pki_types::PrivateKeyDer, ServerConfig};
 use tokio_rustls::TlsAcceptor;
 
@@ -388,7 +389,10 @@ async fn mit_https(ordner: &Path) -> (Nachbau, Skins, String) {
     let schluessel = PrivateKeyDer::Pkcs8(z.signing_key.serialize_der().into());
     // Der Nachbau braucht keine Verschlüsselung gegen Quantenrechner.
     #[allow(deprecated)]
-    let config = ServerConfig::builder()
+    // Fest ring: Im ganzen Workspace sind zwei Anbieter eingebaut, dann wählt rustls nicht selbst.
+    let config = ServerConfig::builder_with_provider(ring::default_provider().into())
+        .with_safe_default_protocol_versions()
+        .unwrap()
         .with_no_client_auth()
         .with_single_cert(vec![z.cert.der().clone()], schluessel)
         .unwrap();
