@@ -20,7 +20,7 @@ GENERATED — run `yarn icons` to refresh.
 
 ## Material Design Icons (`mdi`)
 
-- 5 icons used of 7447
+- 6 icons used of 7447
 - Author: [Pictogrammers](https://github.com/Templarian/MaterialDesign)
 - Licence: [Apache 2.0](https://github.com/Templarian/MaterialDesign/blob/master/LICENSE) (`Apache-2.0`)
 
@@ -56,7 +56,7 @@ GENERATED — run `yarn icons` to refresh.
 
 ## Lucide (`lucide`)
 
-- 9 icons used of 1745
+- 8 icons used of 1745
 - Author: [Lucide Contributors](https://github.com/lucide-icons/lucide)
 - Licence: [ISC](https://github.com/lucide-icons/lucide/blob/main/LICENSE) (`ISC`)
 
