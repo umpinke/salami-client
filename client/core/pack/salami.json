@@ -1,0 +1,96 @@
+{
+  "format": 1,
+  "id": "salami",
+  "name": "Salami-Pack",
+  "mods": [
+    {
+      "id": "salami",
+      "name": "Salami Client",
+      "braucht": [
+        "fabric-api"
+      ],
+      "dateien": [
+        {
+          "minecraft": [
+            "1.21.11"
+          ],
+          "fabric_ab": "0.19.5",
+          "datei": "salami-core-2.0.8+1.21.11.jar",
+          "quelle": {
+            "art": "mitgeliefert"
+          }
+        },
+        {
+          "minecraft": [
+            "26.4.x"
+          ],
+          "fabric_ab": "0.19.5",
+          "datei": "salami-core-2.0.8+26.4.jar",
+          "quelle": {
+            "art": "mitgeliefert"
+          }
+        }
+      ]
+    },
+    {
+      "id": "fabric-api",
+      "name": "Fabric API",
+      "dateien": [
+        {
+          "minecraft": [
+            "1.21.11"
+          ],
+          "datei": "fabric-api-0.141.7+1.21.11.jar",
+          "quelle": {
+            "art": "url",
+            "url": "https://cdn.modrinth.com/data/P7dR8mSH/versions/aBAd8A8F/fabric-api-0.141.7%2B1.21.11.jar",
+            "sha512": "23758d496268e905b228311dd61fe1c5409323f5ae703d618bce47f50553d1bd882aec218a831079ebf98702646a5f1e12a2c50746a6a1e04c0ddccd8f267487",
+            "groesse": 2426111
+          }
+        },
+        {
+          "minecraft": [
+            "26.4.x"
+          ],
+          "datei": "fabric-api-0.170.1+26.4.1.jar",
+          "quelle": {
+            "art": "url",
+            "url": "https://cdn.modrinth.com/data/P7dR8mSH/versions/PBs6hru1/fabric-api-0.170.1%2B26.4.1.jar",
+            "sha512": "376b56e67cd1fba6d07580b5fe905e7a8ae9b624aa19ea5014cee05e077c72153f50a03b6c23dc8f3f28069c86418260149201a787eb21a7aed4c07852d0f5f4",
+            "groesse": 1846734
+          }
+        }
+      ]
+    },
+    {
+      "id": "sodium",
+      "name": "Sodium",
+      "dateien": [
+        {
+          "minecraft": [
+            "1.21.11"
+          ],
+          "datei": "sodium-fabric-0.8.15+mc1.21.11.jar",
+          "quelle": {
+            "art": "url",
+            "url": "https://cdn.modrinth.com/data/AANobbMI/versions/YDluZZCl/sodium-fabric-0.8.15%2Bmc1.21.11.jar",
+            "sha512": "3b1b7f8616e65abeff433f7f104b58aa23ae8dc600452bbf44fc31fa384732a5d006df332dfb9784cf2a2eac220fc48ebc7547c023ad564f404a034b4b20fdb5",
+            "groesse": 1915377
+          }
+        },
+        {
+          "minecraft": [
+            "26.4.x"
+          ],
+          "datei": "sodium-fabric-0.9.4+mc26.4.jar",
+          "quelle": {
+            "art": "url",
+            "url": "https://cdn.modrinth.com/data/AANobbMI/versions/Q5eO2uNw/sodium-fabric-0.9.4%2Bmc26.4.jar",
+            "sha512": "e4dea8840af5397584f0b665b6acc551ce0170e41f47428b11f18755269203c7ab3133d89e171ea28af14dfdad279e328252246e7d1d137315e258df6cb3f391",
+            "groesse": 2228088
+          }
+        }
+      ]
+    }
+  ]
+}
