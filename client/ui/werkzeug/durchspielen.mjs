@@ -1,6 +1,8 @@
 // Spielt die Vorschau mit Tastatur und Maus durch und misst die lange Liste. Vite muss auf 1440 laufen.
+// Auswahl: `node werkzeug/durchspielen.mjs abgemeldet` nimmt nur Abläufe, deren Adresse das enthält.
 import { oeffnen } from "./browser.mjs";
 
+const muster = process.argv[2] ?? "";
 const browser = await oeffnen();
 let schlecht = 0;
 const pruefe = (name, gut, mehr = "") => {
@@ -9,6 +11,7 @@ const pruefe = (name, gut, mehr = "") => {
 };
 const fokus = (s) => s.evaluate(() => document.activeElement?.getAttribute("aria-label") ?? document.activeElement?.textContent ?? "");
 async function mit(frage, tun) {
+  if (!frage.includes(muster)) return;
   const s = await browser.newPage({ viewport: { width: 1280, height: 760 }, locale: "de-DE" });
   s.setDefaultTimeout(8000);
   s.on("pageerror", (e) => pruefe(`${frage}: Seitenfehler`, false, e.message));
@@ -108,6 +111,74 @@ await mit("seite=profile", async (s) => {
   pruefe("Alt+Links geht zurück", true);
 });
 
+await mit("zustand=abgemeldet", async (s) => {
+  // zählt, wie oft WebGL zeichnet
+  await s.evaluate(() => {
+    const p = WebGL2RenderingContext.prototype;
+    const echt = p.drawArrays;
+    window.gezeichnet = 0;
+    p.drawArrays = function (...a) {
+      window.gezeichnet++;
+      return echt.apply(this, a);
+    };
+  });
+  const gezeichnet = () => s.evaluate(() => window.gezeichnet);
+  const aussehen = async () => (await s.locator(".rundblick").screenshot()).toString("base64");
+  /** wartet, bis nichts mehr gezeichnet wird */
+  const ruhe = async () => {
+    for (let i = 0, vorher = -1; i < 40; i++) {
+      const n = await gezeichnet();
+      if (n === vorher) return true;
+      vorher = n;
+      await s.waitForTimeout(300);
+    }
+    return false;
+  };
+  await s.locator('.rundblick[data-stand="da"]').waitFor();
+  const hinweis = s.locator(".rundblick-hinweis:not([data-weg])");
+  pruefe("Rundblick: Hinweis steht da", (await hinweis.count()) === 1);
+  await s.mouse.move(400, 400);
+  pruefe("Rundblick: folgt der Maus und hält dann an", (await ruhe()) && (await gezeichnet()) > 3, `${await gezeichnet()} Bilder`);
+  const vorher = await aussehen();
+  // auf dem Titel anfangen: der Text darf nicht im Weg sein
+  await s.mouse.move(120, 150);
+  await s.mouse.down();
+  pruefe("Rundblick: Zeiger beim Ziehen", (await s.locator(".rundblick").evaluate((e) => getComputedStyle(e).cursor)) === "grabbing");
+  await s.mouse.move(420, 200, { steps: 8 });
+  await s.mouse.up();
+  pruefe("Rundblick: Ausrollen endet", await ruhe());
+  await s.mouse.move(400, 400);
+  await ruhe();
+  const nachher = await aussehen();
+  pruefe("Rundblick: Ziehen dreht das Bild", vorher !== nachher);
+  pruefe("Rundblick: Hinweis ist weg", (await hinweis.count()) === 0);
+  await s.locator(".rundblick").focus();
+  await s.keyboard.press("ArrowRight");
+  await ruhe();
+  pruefe("Rundblick: Pfeiltaste dreht das Bild", nachher !== (await aussehen()));
+
+  await s.emulateMedia({ reducedMotion: "reduce" });
+  const still = await gezeichnet();
+  await s.mouse.move(700, 600);
+  await s.waitForTimeout(300);
+  pruefe("Rundblick: weniger Bewegung, kein Folgen", (await gezeichnet()) === still);
+  await s.mouse.down();
+  await s.mouse.move(500, 500, { steps: 4 });
+  await s.mouse.up();
+  const los = await gezeichnet();
+  await s.waitForTimeout(400);
+  pruefe("Rundblick: weniger Bewegung, Ziehen geht, kein Ausrollen", los > still && (await gezeichnet()) - los <= 1);
+
+  await s.evaluate(() => {
+    const gl = document.querySelector(".rundblick canvas").getContext("webgl2");
+    window.verlust = gl.getExtension("WEBGL_lose_context");
+    window.verlust.loseContext();
+  });
+  await s.locator('.rundblick[data-stand="bild"] img').waitFor();
+  await s.evaluate(() => window.verlust.restoreContext());
+  await s.locator('.rundblick[data-stand="da"]').waitFor();
+  pruefe("Rundblick: Grafik weg, Ersatzbild, Grafik wieder da", true);
+});
 await mit("zustand=abgemeldet", async (s) => {
   await s.locator(".willkommen-anmelden").click();
   await s.locator(".kontoknopf").waitFor();

@@ -80,6 +80,11 @@ export const en: Texte = {
     ohne: "Look around first",
     ohneText: "You can set up profiles and mods without an account. To play, you need one.",
   },
+  rundblick: {
+    hinweis: "Drag to look around",
+    beschreibung: "Panorama of a Minecraft world. Drag or use the arrow keys to look around.",
+    bild: "Picture of a Minecraft world",
+  },
   anmeldung: {
     titel: "Add account",
     wunschText: "Sign in with the Microsoft account you use for Minecraft.",

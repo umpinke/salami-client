@@ -1,10 +1,10 @@
 import { Boxes, Gauge, Layers, Shirt } from "lucide-react";
 import { Knopf } from "../bausteine/Knopf";
-import { Scheibe } from "../scheibe/Scheibe";
 import { useDaten } from "../speicher/daten";
 import { melden } from "../speicher/meldungen";
 import { useT } from "../sprache";
 import { Fensterknoepfe } from "../rahmen/Leiste";
+import { Rundblick } from "../rundblick/Rundblick";
 import { Anmeldeschritte, FAMILIE, Fehlerkasten, Kinderhilfe, linkOeffnen } from "./Anmeldestand";
 import { useAnmeldung } from "./useAnmeldung";
 
@@ -37,7 +37,7 @@ export function Willkommen({ ohneKonto }: { ohneKonto: () => void }) {
         </div>
       </header>
       <section className="willkommen-buehne auf-band">
-        <Scheibe />
+        <Rundblick />
         <h1>
           {w.zeile1}
           <br />

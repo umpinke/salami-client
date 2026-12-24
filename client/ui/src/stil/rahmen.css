@@ -410,15 +410,91 @@
   container-type: size;
 }
 
-.willkommen-buehne > .scheibe {
-  --d: max(72cqw, 88cqh);
-  top: 36cqh;
-  left: 46cqw;
-  width: var(--d);
+.rundblick {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--band-tiefer);
+  cursor: grab;
+  touch-action: none;
+}
+
+.rundblick[data-zieht] {
+  cursor: grabbing;
+}
+
+.rundblick[data-stand="bild"] {
+  cursor: default;
+}
+
+.rundblick:focus-visible {
+  outline-offset: -4px;
+}
+
+.rundblick > canvas,
+.rundblick > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.rundblick > canvas {
+  opacity: 0;
+  transition: opacity 200ms ease-out;
+}
+
+.rundblick[data-stand="da"] > canvas {
+  opacity: 1;
+}
+
+.rundblick-hinweis {
+  position: absolute;
+  z-index: 1;
+  right: var(--rand);
+  bottom: clamp(28px, 6vh, 48px);
+  padding: 6px 12px;
+  border-radius: 99px;
+  background: rgb(18 13 12 / 0.78);
+  color: var(--auf-band);
+  font-size: var(--t-klein);
+  font-weight: 600;
+  pointer-events: none;
+  transition: opacity 200ms ease-out;
+}
+
+.rundblick-hinweis[data-weg] {
+  opacity: 0;
+}
+
+/* Schrift auf dem Bild: von links weich abgedunkelt, ohne sichtbare Kante; rechts bleibt das Bild klar. */
+.rundblick::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to right,
+    rgb(18 13 12 / 0.64),
+    rgb(18 13 12 / 0.58) 28%,
+    rgb(18 13 12 / 0.44) 48%,
+    rgb(18 13 12 / 0.24) 66%,
+    rgb(18 13 12 / 0.08) 82%,
+    transparent 94%
+  );
+  pointer-events: none;
+}
+
+/* Gezogen wird durch den Text hindurch. */
+.willkommen-buehne > h1,
+.willkommen-buehne > ul {
+  position: relative;
+  width: max-content;
+  text-shadow: 0 1px 3px rgb(18 13 12 / 0.5), 0 2px 20px rgb(18 13 12 / 0.6);
+  pointer-events: none;
 }
 
 .willkommen-buehne > h1 {
-  position: relative;
   color: var(--auf-band);
   font-size: min(11.4cqw, 19cqh);
   font-stretch: 118%;
@@ -428,10 +504,8 @@
 }
 
 .willkommen-buehne > ul {
-  position: relative;
   display: grid;
   gap: 12px;
-  width: 40cqw;
   color: var(--auf-band);
   font-size: 16px;
   font-weight: 600;

@@ -79,6 +79,11 @@ export const de = {
     ohne: "Ohne Konto umsehen",
     ohneText: "Ohne Konto kannst du Profile und Mods einrichten. Zum Spielen brauchst du eins.",
   },
+  rundblick: {
+    hinweis: "Ziehen zum Umsehen",
+    beschreibung: "Rundumblick in eine Minecraft-Welt. Ziehen oder Pfeiltasten zum Umsehen.",
+    bild: "Bild aus einer Minecraft-Welt",
+  },
   anmeldung: {
     titel: "Konto hinzufügen",
     wunschText: "Melde dich mit dem Microsoft-Konto an, mit dem du Minecraft spielst.",
