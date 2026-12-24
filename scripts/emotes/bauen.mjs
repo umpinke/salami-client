@@ -3,7 +3,7 @@
  * node scripts/emotes/bauen.mjs [ausgabe.json]   schreibt alle Emotes nach server/capes/emotes.json
  * Prüft sie dabei mit derselben Prüfung wie der Server. Die Bewegungen stehen in den Dateien daneben, das Werkzeug in werkzeug.mjs.
  */
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { parseCatalog } from "../../server/capes/emotes.mjs";
 import gesten from "./gesten.mjs";
@@ -11,7 +11,11 @@ import bewegung from "./bewegung.mjs";
 import requisiten from "./requisiten.mjs";
 import besonders from "./besonders.mjs";
 
+/** Die bisherigen Weihnachts-Emotes blieben auf Wunsch unverändert, als alle anderen neu gemacht wurden. */
+const weihnachten = JSON.parse(readFileSync(new URL("./weihnachten.json", import.meta.url), "utf8"));
 const emotes = [...gesten, ...bewegung, ...requisiten, ...besonders];
+// neben „Frohe Weihnachten“ einreihen
+emotes.splice(emotes.findIndex((emote) => emote.id === "merry_christmas"), 0, ...weihnachten);
 const { emotes: gut, skipped } = parseCatalog({ emotes });
 if (skipped.length) { console.error("ungültig:", skipped); process.exit(1); }
 
