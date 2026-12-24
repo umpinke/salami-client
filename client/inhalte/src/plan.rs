@@ -3,11 +3,11 @@
 use crate::plattform::*;
 use crate::{curseforge, modrinth, Ergebnis, Fehler};
 use salami_daten::modell::{Inhalt, InhaltArt, Lader, Quelle};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 use uuid::Uuid;
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Deserialize)]
 pub struct Wunsch {
     pub plattform: Plattform,
     pub projekt: String,
@@ -67,7 +67,7 @@ pub struct Aktualisierungen {
     pub fehler: Vec<(Plattform, Fehler)>,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 pub struct Aktualisierung {
     pub inhalt: Uuid,
     pub art: InhaltArt,
@@ -503,5 +503,17 @@ impl Dienste {
             .into_iter()
             .filter_map(|(i, id)| Some((i, versionen.iter().find(|v| v.id == id)?.clone())))
             .collect())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn wunsch_ohne_version() {
+        let j = r#"{"plattform":"curse_forge","projekt":"1","art":"mod"}"#;
+        let w: Wunsch = serde_json::from_str(j).unwrap();
+        assert_eq!((w.plattform, w.version), (Plattform::CurseForge, None));
     }
 }

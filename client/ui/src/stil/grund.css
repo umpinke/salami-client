@@ -1,0 +1,141 @@
+*,
+::before,
+::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#wurzel {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  overflow: hidden;
+  background: var(--leiste);
+  color: var(--leise);
+  font: 500 var(--t-text) / 1.45 "Archivo", "Segoe UI", system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+
+h1,
+h2,
+h3,
+p,
+ul {
+  margin: 0;
+  padding: 0;
+}
+
+h1,
+h2,
+h3 {
+  color: var(--creme);
+}
+
+ul {
+  list-style: none;
+}
+
+button,
+input {
+  margin: 0;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+}
+
+button {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+a {
+  color: var(--creme);
+}
+
+svg {
+  flex-shrink: 0;
+}
+
+:focus-visible {
+  outline: 2px solid var(--creme);
+  outline-offset: 3px;
+}
+
+::selection {
+  background: var(--creme);
+  color: var(--auf-creme);
+}
+
+::placeholder {
+  color: var(--leise);
+  opacity: 1;
+}
+
+* {
+  scrollbar-color: var(--feld-hell) transparent;
+  scrollbar-width: thin;
+}
+
+.nur-vorlesen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Scheibe */
+.scheibe {
+  position: absolute;
+  aspect-ratio: 1;
+  pointer-events: none;
+}
+
+.minischeibe {
+  display: block;
+  overflow: visible;
+}
+
+.s-rinde {
+  fill: var(--leiste);
+}
+.s-innen {
+  stop-color: var(--fleisch);
+}
+.s-aussen {
+  stop-color: var(--fleisch-tief);
+}
+.s-fleisch {
+  fill: var(--fleisch);
+}
+.s-fett {
+  fill: var(--fett);
+}
+.s-fett-hell {
+  fill: var(--fett-hell);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    transition-duration: 0ms !important;
+    animation-duration: 0ms !important;
+  }
+}
+
+/* ohne Fensterfokus ruht alles */
+.ruht * {
+  animation-play-state: paused !important;
+}

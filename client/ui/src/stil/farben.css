@@ -1,0 +1,98 @@
+/* Farben und Maße. Die Flächen bleiben bei jedem Akzent warm; Band, Zeichen und Scheibe folgen `--wahl`. */
+
+@font-face {
+  font-family: "Archivo";
+  src: url("/archivo.woff2") format("woff2");
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-display: block;
+}
+
+:root {
+  --wahl: #b23a3a;
+
+  /* Flächen, von hinten nach vorn */
+  --leiste: #120d0c;
+  --blatt: #15100f;
+  --karte: #2d2525;
+  --feld: #3e3332;
+  --feld-hell: #524442;
+  --linie: rgba(248, 235, 220, 0.09);
+  --linie-stark: rgba(248, 235, 220, 0.2);
+
+  --band: #88131c;
+  --band-tief: #650e13;
+  --band-tiefer: #4f0a0e;
+  --auf-band: #fff4ea;
+  --auf-band-leise: #f2cfc0;
+
+  --creme: #f8ebdc;
+  --auf-creme: #1c1512;
+  --text: #ece4dc;
+  --leise: #b9aea5;
+  --matt: #9c9189;
+
+  --akzent: #d0362f;
+  --auf-akzent: #fff;
+  --akzent-hell: #f28882;
+  --online: #63c47c;
+  --fehler: #ff8f8a;
+  --warnung: #ebc98a;
+
+  --fleisch: #b63531;
+  --fleisch-tief: #8e1f21;
+  --fett: #dcae98;
+  --fett-hell: #f3dac8;
+
+  --r-karte: 14px;
+  --r-feld: 10px;
+  --r-dialog: 20px;
+  --schatten: 0 24px 60px -12px rgba(0, 0, 0, 0.7);
+
+  --rand: 40px;
+  --leiste-h: 52px;
+
+  --t-klein: 13px;
+  --t-text: 15px;
+  --t-name: 18px;
+  --t-abschnitt: 22px;
+
+  color-scheme: dark;
+}
+
+@supports (color: oklch(from red l c h)) {
+  :root {
+    --band: oklch(from var(--wahl) 0.405 min(c, 0.15) h);
+    --band-tief: oklch(from var(--wahl) 0.33 min(c, 0.12) h);
+    --band-tiefer: oklch(from var(--wahl) 0.28 min(c, 0.1) h);
+    /* dunkle Akzente werden aufgehellt und etwas kräftiger, helle bleiben */
+    --akzent: oklch(from var(--wahl) max(l, 0.569) max(c, min(0.193, c * min(1.23, 1 + 5 * (max(l, 0.569) - l)))) calc(h + min(3.5, 76 * (max(l, 0.569) - l))));
+    --akzent-hell: oklch(from var(--wahl) max(l, 0.74) min(c, 0.13) h);
+    --fleisch: oklch(from var(--wahl) 0.54 min(c, 0.165) h);
+    --fleisch-tief: oklch(from var(--wahl) 0.45 min(c, 0.155) h);
+  }
+}
+
+/* Schrift auf Akzent nach der echten Helligkeit: immer mindestens 4,5:1 */
+@supports (color: color(from red xyz-d65 x y z)) {
+  :root {
+    --auf-akzent: color(
+      from var(--akzent) xyz-d65 clamp(0.0014, (0.183 - y) * 1000, 0.9505) clamp(0.0015, (0.183 - y) * 1000, 1)
+        clamp(0.0016, (0.183 - y) * 1000, 1.089)
+    );
+  }
+}
+
+/* Auf dem Band sind Felder und Knöpfe dunkles Rot, leise Schrift ist heller */
+.auf-band {
+  --karte: var(--band-tief);
+  --feld: var(--band-tief);
+  --feld-hell: var(--band-tiefer);
+  --creme: var(--auf-band);
+  --text: var(--auf-band);
+  --leise: var(--auf-band-leise);
+  --matt: var(--auf-band-leise);
+  --linie: rgba(255, 244, 234, 0.16);
+  background: var(--band);
+  color: var(--leise);
+}

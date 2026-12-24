@@ -28,7 +28,8 @@ fn main() {
         wechsel_der_version,
         konten,
         java_und_reparieren,
-        quilt_und_forge
+        quilt_und_forge,
+        eigene_dateien
     );
 }
 
@@ -854,6 +855,33 @@ if [ -e absturz ]; then mkdir -p crash-reports; echo Bericht > crash-reports/c.t
         let mut l: Vec<String> = l.map(|e| e.file_name().into_string().unwrap()).collect();
         l.sort();
         l
+    }
+
+    pub async fn eigene_dateien() {
+        let f = Feld::neu().await;
+        let a = f.app().await;
+        let (id, ordner) = anlegen(&a, "x", Lader::Fabric).await;
+        let quelle = f.o.path().join("eigen.jar");
+        fs::write(&quelle, mod_jar("eigen", "1")).unwrap();
+        a.eigene_hinzufuegen(id, vec![quelle]).await.unwrap();
+        let da = a.inhalte(id).await.unwrap().1;
+        assert_eq!(da.len(), 1);
+        let kennung = da[0].kennung.clone();
+        a.eigene_schalten(id, vec![kennung.clone()], false)
+            .await
+            .unwrap();
+        let aus = a.inhalte(id).await.unwrap().1.remove(0);
+        assert!(!aus.datei.an);
+        fs::write(ordner.join("options.txt"), "x").unwrap();
+        for boese in ["options.txt", "../x/options.txt", kennung.as_str(), ""] {
+            let r = a
+                .eigene_loeschen(id, vec![aus.kennung.clone(), boese.into()])
+                .await;
+            assert!(r.is_err(), "{boese}");
+        }
+        assert!(ordner.join("options.txt").exists() && aus.datei.pfad.exists());
+        a.eigene_loeschen(id, vec![aus.kennung]).await.unwrap();
+        assert!(!aus.datei.pfad.exists());
     }
 
     pub async fn quilt_und_forge() {

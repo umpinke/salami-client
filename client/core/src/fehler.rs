@@ -114,6 +114,37 @@ impl Fehler {
         )
     }
 
+    /// Feste Kennung für die Oberfläche.
+    pub fn code(&self) -> &'static str {
+        match self {
+            Self::Netz { .. } => "netz",
+            Self::Antwort { .. } => "antwort",
+            Self::NichtGefunden { .. } => "nicht_gefunden",
+            Self::Beschaedigt { .. } => "beschaedigt",
+            Self::Speicherplatz { .. } => "speicherplatz",
+            Self::Datei { .. } => "datei",
+            Self::Abgebrochen => "abgebrochen",
+            Self::VersionUnbekannt { .. } => "version_unbekannt",
+            Self::VersionOffline { .. } => "version_offline",
+            Self::Manifest { .. } => "manifest",
+            Self::LaderFehlt { .. } => "lader_fehlt",
+            Self::LaderVersionFehlt { .. } => "lader_version_fehlt",
+            Self::LaderOffline { .. } => "lader_offline",
+            Self::ForgeZuAlt { .. } => "forge_zu_alt",
+            Self::LaderEinrichten { .. } => "lader_einrichten",
+            Self::FabricZuAlt { .. } => "fabric_zu_alt",
+            Self::JavaFehlt { .. } => "java_fehlt",
+            Self::JavaUngueltig { .. } => "java_ungueltig",
+            Self::KontoUngueltig => "konto_ungueltig",
+            Self::AnmeldungAbgelaufen => "neuanmeldung_noetig",
+            Self::LaeuftSchon { .. } => "laeuft_schon",
+            Self::LaufUnbekannt { .. } => "lauf_unbekannt",
+            Self::Beenden => "beenden",
+            Self::Start { .. } => "start",
+            Self::Eingabe { .. } => "eingabe",
+        }
+    }
+
     pub fn meldung(&self, sprache: Sprache) -> Meldung {
         const NETZ_DE: &str = "Prüfe deine Internetverbindung und versuche es noch einmal.";
         const NETZ_EN: &str = "Check your internet connection and try again.";

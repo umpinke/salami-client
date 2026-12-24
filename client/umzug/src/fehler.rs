@@ -26,6 +26,18 @@ impl Fehler {
         matches!(self, Self::Kern(salami_core::Fehler::Abgebrochen))
     }
 
+    /// Feste Kennung für die Oberfläche.
+    pub fn code(&self) -> &'static str {
+        match self {
+            Self::Kern(f) => f.code(),
+            Self::Daten(f) => f.code(),
+            Self::KeineInstanz { .. } => "keine_instanz",
+            Self::VersionUnbekannt => "version_unbekannt",
+            Self::LaderUnbekannt { .. } => "lader_unbekannt",
+            Self::Laeuft => "spiel_laeuft",
+        }
+    }
+
     pub fn meldung(&self, sprache: Sprache) -> Meldung {
         let (de, hilfe_de, en, hilfe_en) = match self {
             Self::Kern(f) => return f.meldung(sprache),

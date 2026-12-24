@@ -1,0 +1,739 @@
+/* ───── Knöpfe: Creme (Haupthandlung), Feld, still ───── */
+
+.knopf {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 20px;
+  border-radius: 999px;
+  background: var(--feld);
+  color: var(--text);
+  font-weight: 650;
+  line-height: 1.2;
+  white-space: nowrap;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.knopf:not(:disabled):hover {
+  background: var(--feld-hell);
+  color: var(--creme);
+}
+
+.knopf:disabled {
+  opacity: 0.45;
+}
+
+.knopf svg {
+  width: 18px;
+  height: 18px;
+}
+
+.knopf[data-stufe="haupt"] {
+  background: var(--creme);
+  color: var(--auf-creme);
+  font-stretch: 108%;
+  font-weight: 800;
+}
+
+.knopf[data-stufe="haupt"]:not(:disabled):hover {
+  background: #fff;
+  color: var(--auf-creme);
+}
+
+.knopf[data-stufe="still"] {
+  padding: 0 12px;
+  background: transparent;
+  color: var(--leise);
+}
+
+.knopf[data-stufe="still"]:not(:disabled):hover {
+  background: var(--karte);
+  color: var(--creme);
+}
+
+.knopf[data-stufe="gefahr"] {
+  background: rgba(229, 72, 77, 0.2);
+  color: var(--fehler);
+}
+
+.knopf[data-stufe="gefahr"]:not(:disabled):hover {
+  background: rgba(229, 72, 77, 0.32);
+  color: #fff;
+}
+
+.knopf[data-gross] {
+  height: 48px;
+  padding: 0 32px;
+  font-size: var(--t-name);
+}
+
+.symbolknopf {
+  display: inline-grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  color: var(--leise);
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.symbolknopf svg {
+  width: 19px;
+  height: 19px;
+}
+
+.symbolknopf:not(:disabled):hover,
+.symbolknopf[aria-expanded="true"] {
+  background: var(--feld);
+  color: var(--creme);
+}
+
+.symbolknopf[aria-pressed="true"] {
+  color: var(--akzent-hell);
+}
+
+.auf-band .symbolknopf[aria-pressed="true"] {
+  color: var(--creme);
+}
+
+.symbolknopf[aria-pressed="true"] svg {
+  fill: currentColor;
+}
+
+.symbolknopf:disabled {
+  opacity: 0.4;
+}
+
+.textknopf {
+  border-radius: 4px;
+  color: var(--text);
+  font-size: var(--t-klein);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--matt);
+  text-underline-offset: 4px;
+}
+
+.textknopf:hover {
+  color: var(--creme);
+  text-decoration-color: currentColor;
+}
+
+/* ───── Felder ───── */
+
+.feld {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.feld-name {
+  color: var(--leise);
+  font-size: var(--t-klein);
+  font-weight: 600;
+}
+
+.feld-fehler {
+  color: var(--fehler);
+  font-size: var(--t-klein);
+}
+
+.eingabe {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 44px;
+  min-width: 0;
+  padding: 0 14px;
+  border-radius: var(--r-feld);
+  background: var(--feld);
+  color: var(--text);
+}
+
+.eingabe[data-niedrig] {
+  height: 40px;
+}
+
+.eingabe:has(input:focus-visible) {
+  outline: 2px solid var(--creme);
+  outline-offset: 3px;
+}
+
+.eingabe[data-fehler] {
+  box-shadow: inset 0 0 0 2px var(--fehler);
+}
+
+.eingabe input {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  text-overflow: ellipsis;
+  user-select: text;
+}
+
+.eingabe input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.eingabe > svg {
+  width: 17px;
+  height: 17px;
+  color: var(--leise);
+}
+
+.eingabe > .symbolknopf {
+  width: 28px;
+  height: 28px;
+  margin-right: -8px;
+}
+
+.eingabe > .symbolknopf svg {
+  width: 15px;
+  height: 15px;
+}
+
+/* Auswahl: ein Feld, das seinen Wert nennt */
+.auswahl {
+  display: inline-flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: var(--r-feld);
+  background: var(--feld);
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background-color 150ms ease;
+}
+
+.auswahl:not(:disabled):hover,
+.auswahl[aria-expanded="true"] {
+  background: var(--feld-hell);
+}
+
+.auswahl:disabled {
+  opacity: 0.5;
+}
+
+.auswahl > span {
+  overflow: hidden;
+  padding-right: 2px;
+  text-overflow: ellipsis;
+}
+
+.auswahl > svg {
+  width: 16px;
+  height: 16px;
+  color: var(--leise);
+}
+
+.auswahl > svg:last-child {
+  width: 13px;
+  height: 13px;
+  margin-left: auto;
+}
+
+.auswahl[data-breit] {
+  width: 100%;
+  height: 44px;
+  padding: 0 14px;
+  font-size: var(--t-text);
+}
+
+/* ───── Umschalter und Schalter ───── */
+
+.umschalter {
+  display: inline-flex;
+  flex: none;
+  gap: 2px;
+  max-width: 100%;
+  padding: 4px;
+  border-radius: var(--r-feld);
+  background: var(--feld);
+}
+
+.umschalter button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 32px;
+  padding: 0 13px;
+  border-radius: 7px;
+  color: var(--leise);
+  font-size: 14px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.umschalter button:hover {
+  color: var(--creme);
+}
+
+.umschalter button:focus-visible {
+  outline-offset: -2px;
+}
+
+.umschalter button[aria-checked="true"] {
+  background: var(--feld-hell);
+  color: var(--creme);
+}
+
+.umschalter button:disabled {
+  opacity: 0.4;
+}
+
+.umschalter svg {
+  width: 17px;
+  height: 17px;
+}
+
+.umschalter small {
+  color: var(--matt);
+  font-size: var(--t-klein);
+  font-weight: 550;
+}
+
+.umschalter button[aria-checked="true"] small {
+  color: var(--text);
+}
+
+.schalter {
+  position: relative;
+  flex-shrink: 0;
+  width: 42px;
+  height: 24px;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 2px var(--matt);
+  transition: background-color 150ms ease;
+}
+
+.schalter::after {
+  content: "";
+  position: absolute;
+  top: 5px;
+  left: 5px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--leise);
+  transition: transform 150ms ease;
+}
+
+.schalter[aria-checked="true"] {
+  background: var(--akzent);
+  box-shadow: none;
+}
+
+.schalter[aria-checked="true"]::after {
+  background: var(--auf-akzent);
+  transform: translateX(18px);
+}
+
+.schalterzeile {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 12px 0;
+  color: var(--text);
+}
+
+.schalterzeile + .schalterzeile {
+  border-top: 1px solid var(--linie);
+}
+
+.schalterzeile b {
+  display: block;
+  color: var(--creme);
+  font-weight: 650;
+}
+
+.schalterzeile small {
+  color: var(--leise);
+  font-size: var(--t-klein);
+}
+
+/* ───── Menüs ───── */
+
+.menue {
+  position: fixed;
+  z-index: 100;
+  min-width: 200px;
+  max-width: 340px;
+  max-height: min(420px, calc(100% - 16px));
+  padding: 6px;
+  overflow-y: auto;
+  border: 1px solid var(--linie);
+  border-radius: var(--r-karte);
+  outline: 0;
+  background: var(--karte);
+  box-shadow: var(--schatten);
+  color: var(--text);
+  text-align: left;
+}
+
+.menue-kopf {
+  padding: 6px 10px 8px;
+  color: var(--leise);
+  font-size: var(--t-klein);
+  font-weight: 600;
+}
+
+.menuepunkt {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  min-height: 38px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 550;
+  text-align: left;
+}
+
+.menuepunkt > span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.menuepunkt > small {
+  color: var(--matt);
+  font-size: var(--t-klein);
+}
+
+.menuepunkt > svg {
+  width: 17px;
+  height: 17px;
+  color: var(--leise);
+}
+
+.menuepunkt > .menue-haken {
+  color: var(--akzent-hell);
+}
+
+.menuepunkt:focus {
+  outline: 0;
+  background: var(--feld);
+  color: var(--creme);
+}
+
+.menuepunkt:focus-visible {
+  outline: 2px solid var(--creme);
+  outline-offset: -2px;
+}
+
+.menuepunkt[aria-disabled="true"] {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.menuepunkt[data-gefahr],
+.menuepunkt[data-gefahr] > svg {
+  color: var(--fehler);
+}
+
+.menue hr {
+  height: 1px;
+  margin: 6px 10px;
+  border: 0;
+  background: var(--linie);
+}
+
+/* ───── Dialoge ───── */
+
+.dialog {
+  width: min(560px, calc(100% - 48px));
+  max-width: none;
+  max-height: calc(100% - 48px);
+  margin: auto;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--linie);
+  border-radius: var(--r-dialog);
+  outline: 0;
+  background: var(--blatt);
+  box-shadow: var(--schatten);
+  color: var(--leise);
+}
+
+.dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.dialog[data-schmal] {
+  width: min(460px, calc(100% - 48px));
+}
+
+.dialog::backdrop {
+  background: rgba(0, 0, 0, 0.66);
+}
+
+.dialog-kopf {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 24px 18px 14px 28px;
+}
+
+.dialog-kopf h2 {
+  padding-top: 5px;
+  font-size: 26px;
+  font-stretch: 116%;
+  font-weight: 850;
+  letter-spacing: -0.025em;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+.dialog-inhalt {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 0;
+  padding: 2px 28px 24px;
+  overflow-y: auto;
+  color: var(--text);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.dialog-inhalt .leise {
+  color: var(--leise);
+  font-size: var(--t-klein);
+}
+
+.dialog-fuss {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 16px 28px 22px;
+  border-top: 1px solid var(--linie);
+}
+
+.dialog-fuss > .links {
+  margin-right: auto;
+  margin-left: -12px;
+}
+
+.technisch summary {
+  width: fit-content;
+  border-radius: 4px;
+  color: var(--leise);
+  font-size: var(--t-klein);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.technisch pre {
+  max-height: 180px;
+  margin: 10px 0 0;
+  padding: 12px 14px;
+  overflow: auto;
+  border-radius: var(--r-feld);
+  background: var(--karte);
+  color: var(--leise);
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  user-select: text;
+}
+
+/* ───── Fortschritt, Zustände, Meldungen, Hinweis ───── */
+
+.balken {
+  height: 6px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--feld-hell);
+}
+
+.balken > span {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--akzent);
+  transform-origin: left;
+  transition: transform 200ms linear;
+}
+
+.balken[data-unbestimmt] > span {
+  width: 35%;
+  animation: balken-lauf 1.3s ease-in-out infinite;
+}
+
+@keyframes balken-lauf {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(290%);
+  }
+}
+
+.dreht {
+  animation: drehen 1s linear infinite;
+}
+
+@keyframes drehen {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.zustand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  min-height: 200px;
+  padding: 24px;
+  text-align: center;
+}
+
+.zustand-bild {
+  width: 72px;
+  height: 72px;
+  margin-bottom: 18px;
+}
+
+.zustand h2 {
+  font-size: var(--t-abschnitt);
+  font-weight: 750;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+}
+
+.zustand p {
+  max-width: 440px;
+  margin-top: 8px;
+}
+
+.zustand-knoepfe {
+  display: flex;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.meldungen {
+  position: fixed;
+  z-index: 200;
+  inset: auto 24px 24px auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  width: max-content;
+  max-width: 400px;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  background: none;
+  color: inherit;
+}
+
+.meldung {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 260px;
+  padding: 12px 10px 12px 16px;
+  border: 1px solid var(--linie-stark);
+  border-radius: var(--r-karte);
+  background: var(--feld);
+  box-shadow: var(--schatten);
+  color: var(--creme);
+  font-weight: 550;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  animation: meldung-da 180ms ease;
+}
+
+@keyframes meldung-da {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+.meldung > svg {
+  width: 19px;
+  height: 19px;
+  margin-top: 1px;
+  color: var(--online);
+}
+
+.meldung[data-art="fehler"] > svg {
+  color: var(--fehler);
+}
+
+.meldung[data-art="hinweis"] > svg {
+  color: var(--warnung);
+}
+
+.meldung > div {
+  flex: 1;
+}
+
+.meldung small {
+  display: block;
+  color: var(--text);
+  font-size: var(--t-klein);
+  font-weight: 450;
+}
+
+.meldung .symbolknopf {
+  width: 26px;
+  height: 26px;
+}
+
+.meldung .symbolknopf:hover {
+  background: var(--feld-hell);
+}
+
+.meldung .symbolknopf svg {
+  width: 14px;
+  height: 14px;
+}
+
+.hinweis {
+  position: fixed;
+  z-index: 300;
+  max-width: 280px;
+  margin: 0;
+  padding: 6px 10px;
+  border: 1px solid var(--linie-stark);
+  border-radius: var(--r-feld);
+  background: var(--feld);
+  color: var(--creme);
+  font-size: var(--t-klein);
+  font-weight: 550;
+  line-height: 1.4;
+  pointer-events: none;
+}

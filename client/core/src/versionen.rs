@@ -2,29 +2,32 @@ use crate::laden::json_lesen;
 use crate::manifest::Manifest;
 use crate::pfade::name_pruefen;
 use crate::{datei, Ergebnis, Fehler, Kern};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use std::time::Duration;
 
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 pub struct Versionsliste {
     pub latest: Neueste,
     pub versions: Vec<Version>,
 }
 
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 pub struct Neueste {
     pub release: String,
     pub snapshot: String,
 }
 
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Version {
     pub id: String,
     /// `release`, `snapshot`, `old_beta`, `old_alpha`
     #[serde(rename = "type")]
     pub art: String,
+    /// Nur zum Laden, die Oberfläche braucht beides nicht.
+    #[serde(skip_serializing)]
     pub url: String,
+    #[serde(skip_serializing)]
     pub sha1: String,
     pub release_time: String,
 }
@@ -89,5 +92,25 @@ impl Kern {
         let m = json_lesen(&eintrag.url, &daten)?;
         datei::schreiben(&pfad, &daten)?;
         Ok(m)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn form_fuer_die_oberflaeche() {
+        let mojang = json!({
+            "latest": {"release": "1.21", "snapshot": "1.21"},
+            "versions": [{"id": "1.21", "type": "release", "url": "https://x", "sha1": "00",
+                "releaseTime": "2024-06-13T08:24:03+00:00"}],
+        });
+        let liste: Versionsliste = serde_json::from_value(mojang).unwrap();
+        let v = &serde_json::to_value(&liste).unwrap()["versions"][0];
+        let soll =
+            json!({"id": "1.21", "type": "release", "releaseTime": "2024-06-13T08:24:03+00:00"});
+        assert_eq!(*v, soll);
     }
 }

@@ -61,7 +61,8 @@ pub fn liste(spielordner: &Path) -> Ergebnis<Vec<Screenshot>> {
     Ok(bilder)
 }
 
-fn finden(spielordner: &Path, name: &str) -> Ergebnis<Screenshot> {
+/// Ein einzelner Screenshot; `name` darf nicht aus dem Ordner herausführen.
+pub fn finden(spielordner: &Path, name: &str) -> Ergebnis<Screenshot> {
     let pfad = spielordner.join("screenshots").join(einzelname(name)?);
     ansehen(pfad, name.into()).ok_or_else(|| Fehler::Verschwunden { name: name.into() })
 }

@@ -69,7 +69,7 @@ pub struct Laderwunsch {
     pub wahl: Laderwahl,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct Laderversion {
     pub version: String,
     /// Bei Forge: vom Projekt empfohlen

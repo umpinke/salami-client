@@ -1,0 +1,13 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "haupt",
+  "description": "Nur das Hauptfenster mit der eigenen Oberfläche. Das Anmeldefenster zeigt fremde Seiten und bekommt nichts.",
+  "windows": ["haupt"],
+  "permissions": [
+    "befehle",
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
+    "core:window:allow-start-dragging",
+    "core:window:allow-internal-toggle-maximize"
+  ]
+}

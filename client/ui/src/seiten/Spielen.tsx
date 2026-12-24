@@ -1,0 +1,118 @@
+import { useMemo, useState } from "react";
+import { Knopf } from "../bausteine/Knopf";
+import { Zustand } from "../bausteine/Zustand";
+import type { Profil } from "../bruecke/typen";
+import { useJetzt } from "../rahmen/Laeufe";
+import { Scheibe } from "../scheibe/Scheibe";
+import { useAnsicht } from "../speicher/ansicht";
+import { profileLaden, useDaten, useGewaehltes, useLauf, waehlen, zuletztZuerst } from "../speicher/daten";
+import { gehen } from "../speicher/seiten";
+import { useAblauf } from "../speicher/start";
+import { dauer, useT, wann } from "../sprache";
+import { Erstellen } from "./Erstellen";
+import { namensstufe, versionstext } from "./gemeinsam";
+import { Startknopf } from "./Startknopf";
+
+function Buehne({ profil }: { profil: Profil }) {
+  const t = useT();
+  const sprache = useAnsicht((s) => s.sprache);
+  const mods = useDaten((s) => s.modzahlen[profil.id]);
+  const lauf = useLauf(profil.id);
+  const startet = useAblauf((s) => profil.id in s.vorgaenge);
+  const jetzt = useJetzt(true, 20_000);
+  const zeit = lauf
+    ? t.spielen.laeuftSeit(dauer(Math.max(0, jetzt - lauf.begonnen) / 1000, sprache))
+    : profil.last_played
+      ? t.spielen.zuletzt(wann(profil.last_played, sprache, jetzt))
+      : t.spielen.nieGespielt;
+  return (
+    <section className="buehne auf-band" data-startet={startet || undefined}>
+      <Scheibe />
+      <div className="buehne-text">
+        <h1 className="riese" data-stufe={namensstufe(profil.name)} title={profil.name}>
+          {profil.name}
+        </h1>
+        <p>
+          <span>{versionstext(profil, t)}</span>
+          <span>{mods ? `${t.spielen.mods(mods)}, ${zeit}` : zeit}</span>
+        </p>
+        <Startknopf profil={profil} text={t.spielen.los} gross />
+      </div>
+    </section>
+  );
+}
+
+function AndereProfile({ profile, gewaehlt }: { profile: Profil[]; gewaehlt: Profil }) {
+  const t = useT();
+  const sprache = useAnsicht((s) => s.sprache);
+  const andere = useMemo(() => profile.filter((p) => p.id !== gewaehlt.id).sort(zuletztZuerst).slice(0, 3), [profile, gewaehlt.id]);
+  if (!andere.length) return null;
+  return (
+    <footer className="fuss">
+      <div className="fuss-kopf">
+        <h2>{t.spielen.andere}</h2>
+        <button type="button" className="textknopf" onClick={() => gehen("profile")}>
+          {t.spielen.alle}
+        </button>
+      </div>
+      <div className="fuss-karten">
+        {andere.map((p) => (
+          <button key={p.id} type="button" aria-label={t.spielen.waehlen(p.name)} onClick={() => waehlen(p.id)}>
+            <b>{p.name}</b>
+            <small>
+              {p.game_version}, {p.last_played ? wann(p.last_played, sprache) : t.spielen.nieGespielt}
+            </small>
+          </button>
+        ))}
+      </div>
+    </footer>
+  );
+}
+
+export default function Spielen() {
+  const t = useT();
+  const { profile, profilfehler } = useDaten();
+  const gewaehlt = useGewaehltes();
+  const [neu, setNeu] = useState(false);
+
+  if (gewaehlt && profile) {
+    return (
+      <div className="spielen">
+        <Buehne profil={gewaehlt} />
+        <AndereProfile profile={profile} gewaehlt={gewaehlt} />
+      </div>
+    );
+  }
+  if (profilfehler) {
+    return (
+      <Zustand
+        fehler
+        titel={t.spielen.fehler}
+        text={`${profilfehler.titel} ${profilfehler.text}`}
+        knoepfe={
+          <Knopf stufe="haupt" onClick={() => void profileLaden()}>
+            {t.allgemein.nochmal}
+          </Knopf>
+        }
+      />
+    );
+  }
+  if (!profile) return <div className="spielen auf-band" aria-busy />;
+  return (
+    <div className="spielen">
+      <section className="buehne auf-band">
+        <Scheibe />
+        <div className="buehne-text">
+          <h1 className="riese" data-stufe="l">
+            {t.spielen.leerTitel}
+          </h1>
+          <p>{t.spielen.leerText}</p>
+          <button type="button" className="startknopf" data-gross data-zustand="bereit" onClick={() => setNeu(true)}>
+            {t.spielen.leerKnopf}
+          </button>
+        </div>
+      </section>
+      {neu && <Erstellen zu={() => setNeu(false)} />}
+    </div>
+  );
+}

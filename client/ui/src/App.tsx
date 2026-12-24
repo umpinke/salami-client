@@ -1,0 +1,88 @@
+import { lazy, Suspense, useEffect, useState } from "react";
+import { Fragen } from "./ablauf/Fragen";
+import { Willkommen } from "./anmeldung/Willkommen";
+import { Rueckfrage } from "./bausteine/Dialog";
+import { Hinweisblase } from "./bausteine/Hinweis";
+import { Meldungen } from "./bausteine/Meldungen";
+import { Zustand } from "./bausteine/Zustand";
+import { befehle } from "./bruecke/befehle";
+import { hoere } from "./bruecke/ereignisse";
+import { Datenfehler } from "./rahmen/Datenfehler";
+import { Fehlergrenze } from "./rahmen/Fehlergrenze";
+import { Leiste } from "./rahmen/Leiste";
+import { useTastatur } from "./rahmen/tastatur";
+import { useAnsicht } from "./speicher/ansicht";
+import { useDaten } from "./speicher/daten";
+import { useSeite } from "./speicher/seiten";
+import { useT } from "./sprache";
+
+const Spielen = lazy(() => import("./seiten/Spielen"));
+const Profile = lazy(() => import("./seiten/Profile"));
+
+function Seiteninhalt() {
+  const t = useT();
+  const seite = useSeite();
+  if (seite === "spielen") return <Spielen />;
+  if (seite === "profile") return <Profile />;
+  // nur in der Vorschau erreichbar
+  return <Zustand titel={t.leiste[seite]} text={t.programm.folgt} />;
+}
+
+function Schliessfrage() {
+  const t = useT().programm;
+  const [offen, setOffen] = useState(false);
+  useEffect(() => {
+    const ab = hoere("fenster_geschlossen_verlangt", () => setOffen(true));
+    return () => void ab.then((abmelden) => abmelden());
+  }, []);
+  if (!offen) return null;
+  return (
+    <Rueckfrage titel={t.schliessenTitel} ja={t.schliessenJa} gefahr bestaetigen={() => void befehle.fenster_schliessen()} zu={() => setOffen(false)}>
+      <p>{t.schliessenText}</p>
+    </Rueckfrage>
+  );
+}
+
+export function App() {
+  const { sprache, farbe } = useAnsicht();
+  const { programm, startfehler, konten } = useDaten();
+  const seite = useSeite();
+  const [ohneKonto, setOhneKonto] = useState(false);
+  useTastatur();
+
+  useEffect(() => {
+    document.documentElement.lang = sprache;
+    void befehle.sprache_setzen({ sprache }).catch(() => {});
+  }, [sprache]);
+  useEffect(() => {
+    document.documentElement.style.setProperty("--wahl", farbe);
+  }, [farbe]);
+
+  const willkommen = konten?.length === 0 && !ohneKonto;
+  return (
+    <>
+      {willkommen ? (
+        <Willkommen ohneKonto={() => setOhneKonto(true)} />
+      ) : (
+        <div className="fenster">
+          <Leiste />
+          <main className="inhalt">
+            <Fehlergrenze key={seite}>
+              {startfehler ? (
+                <Datenfehler fehler={startfehler} />
+              ) : programm && konten ? (
+                <Suspense fallback={null}>
+                  <Seiteninhalt />
+                </Suspense>
+              ) : null}
+            </Fehlergrenze>
+          </main>
+        </div>
+      )}
+      {!willkommen && <Fragen />}
+      <Schliessfrage />
+      <Meldungen />
+      <Hinweisblase />
+    </>
+  );
+}

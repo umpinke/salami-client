@@ -4,14 +4,17 @@
 //! [`salami_core::begleiter::aufruf`] stehen, sonst startet kein Spiel.
 
 mod alt;
+mod eigene;
 mod fehler;
 mod grafik;
+mod hochladen;
 mod inhalte;
 mod laeufe;
 mod modpack;
 mod profile;
 mod start;
 
+pub use eigene::Eigene;
 pub use fehler::Fehler;
 pub use inhalte::{Aktualisiert, Wechsel};
 pub use laeufe::Spielende;
@@ -50,6 +53,8 @@ pub struct Aufbau {
     pub stick_passwort: Option<salami_auth::Geheim>,
     pub adressen: salami_core::Adressen,
     pub plattformen: salami_inhalte::Adressen,
+    /// Dienst für hochgeladene Protokolle
+    pub mclogs: String,
     pub pack: Pack,
     /// Programm mit dem Begleiter; sonst das laufende selbst
     pub begleiter: Option<PathBuf>,
@@ -67,6 +72,7 @@ impl Aufbau {
             stick_passwort: None,
             adressen: Default::default(),
             plattformen: Default::default(),
+            mclogs: "https://api.mclo.gs".into(),
             pack: Pack::eingebaut(),
             begleiter: None,
         }
@@ -116,6 +122,7 @@ pub struct App {
     pub einstellungen: Einstellungsdatei,
     kern: Kern,
     plattformen: Arc<salami_inhalte::Adressen>,
+    mclogs: Arc<str>,
     pack: Arc<Pack>,
     beilagen: PathBuf,
     begleiter: Option<PathBuf>,
@@ -166,6 +173,7 @@ impl App {
                 einstellungen,
                 kern,
                 plattformen: Arc::new(a.plattformen),
+                mclogs: a.mclogs.into(),
                 pack: Arc::new(a.pack),
                 beilagen: a.beilagen,
                 begleiter: a.begleiter,
@@ -209,6 +217,11 @@ impl App {
         im_hintergrund(move || Ok(arbeit(&d)?)).await
     }
 
+    /// Das mitgelieferte Salami-Pack, z. B. für die Auswahl seiner Mods
+    pub fn pack(&self) -> &Pack {
+        &self.pack
+    }
+
     /// Papierkorb für Mods, Pakete und Welten
     pub fn papierkorb(&self) -> PathBuf {
         self.kern.ordner.meta.join("trash")
@@ -245,8 +258,23 @@ pub(crate) async fn im_hintergrund<T: Send + 'static>(
 }
 
 /// MiB
-fn arbeitsspeicher() -> u32 {
+pub fn arbeitsspeicher() -> u32 {
     let mut s = sysinfo::System::new();
     s.refresh_memory();
     (s.total_memory() >> 20).try_into().unwrap_or(u32::MAX)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Das Programm gibt diese Arbeiten in eigene Tasks. Es reicht, dass es übersetzt.
+    #[allow(dead_code)]
+    fn laesst_sich_verschieben(app: &App, v: &Vorgang) {
+        fn sendbar(_: impl std::future::Future + Send) {}
+        let id = Default::default();
+        sendbar(app.java_aktualisieren(v));
+        sendbar(app.starten(id, Startwunsch::default(), v));
+        sendbar(app.aktualisieren(id, None, v));
+    }
 }

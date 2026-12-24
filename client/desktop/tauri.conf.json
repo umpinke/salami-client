@@ -1,0 +1,37 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Salami Client",
+  "mainBinaryName": "salami-client",
+  "identifier": "dev.salamiclient.launcher",
+  "build": { "frontendDist": "../ui/dist" },
+  "app": {
+    "withGlobalTauri": false,
+    "windows": [],
+    "security": {
+      "capabilities": ["haupt"],
+      "csp": {
+        "default-src": "'none'",
+        "script-src": "'self'",
+        "style-src": "'self'",
+        "font-src": "'self'",
+        "media-src": "'self'",
+        "img-src": "'self' data: blob: salami-bild: http://salami-bild.localhost https://cdn.modrinth.com https://media.forgecdn.net",
+        "connect-src": "'self' ipc: http://ipc.localhost",
+        "object-src": "'none'",
+        "base-uri": "'none'",
+        "form-action": "'none'",
+        "frame-ancestors": "'none'"
+      }
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis", "dmg", "app", "deb", "appimage"],
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"],
+    "macOS": { "minimumSystemVersion": "11.0" },
+    "fileAssociations": [
+      { "ext": ["salamipack"], "name": "Salami Pack", "mimeType": "application/x-salamipack", "role": "Viewer" }
+    ]
+  },
+  "plugins": { "deep-link": { "desktop": { "schemes": ["salami"] } } }
+}

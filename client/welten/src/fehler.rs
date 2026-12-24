@@ -72,6 +72,32 @@ impl Fehler {
         })
     }
 
+    /// Feste Kennung für die Oberfläche.
+    pub fn code(&self) -> &'static str {
+        match self {
+            Self::Kern(f) => f.code(),
+            Self::WeltOffen { .. } => "welt_offen",
+            Self::KeineWelt { .. } => "keine_welt",
+            Self::MehrereWelten => "mehrere_welten",
+            Self::Unsicher { .. } => "unsicher",
+            Self::Verschwunden { .. } => "verschwunden",
+            Self::SpielLaeuft => "spiel_laeuft",
+            Self::ListeVeraendert => "liste_veraendert",
+            Self::ListeKaputt => "liste_kaputt",
+            Self::ServerUnbekannt { .. } => "server_unbekannt",
+            Self::ServerStumm { .. } => "server_stumm",
+            Self::ServerUnverstaendlich { .. } => "server_unverstaendlich",
+            Self::BildUnlesbar { .. } => "bild_unlesbar",
+            Self::BildZuGross { .. } => "bild_zu_gross",
+            Self::KeinSkin => "kein_skin",
+            Self::AdresseUnerlaubt => "adresse_unerlaubt",
+            Self::SpielerUnbekannt { .. } => "spieler_unbekannt",
+            Self::SpielerOhneSkin { .. } => "spieler_ohne_skin",
+            Self::Gebremst { .. } => "gebremst",
+            Self::Abgelehnt { .. } => "abgelehnt",
+        }
+    }
+
     pub fn meldung(&self, sprache: Sprache) -> Meldung {
         let (de, hilfe_de, en, hilfe_en) = match self {
             Self::Kern(f) => return f.meldung(sprache),

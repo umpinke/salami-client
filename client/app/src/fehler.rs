@@ -41,6 +41,22 @@ impl Fehler {
         )
     }
 
+    /// Feste Kennung für die Oberfläche.
+    pub fn code(&self) -> &'static str {
+        match self {
+            Self::Kern(f) => f.code(),
+            Self::Konto(f) => f.code(),
+            Self::Daten(f) => f.code(),
+            Self::Inhalte(f) => f.code(),
+            Self::Umzug(f) => f.code(),
+            Self::OrdnerFehlt { .. } => "ordner_fehlt",
+            Self::SpielLaeuft => "spiel_laeuft",
+            Self::AltesSpielLaeuft => "altes_spiel_laeuft",
+            Self::Befehl { .. } => "befehl",
+            Self::VonHand(_) => "handladung",
+        }
+    }
+
     pub fn meldung(&self, sprache: Sprache) -> Meldung {
         let (de, hilfe_de, en, hilfe_en) = match self {
             Self::Kern(f) => return f.meldung(sprache),

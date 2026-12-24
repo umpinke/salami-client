@@ -47,6 +47,23 @@ impl Fehler {
         Self::Kern(salami_core::Fehler::datei(pfad, grund))
     }
 
+    /// Feste Kennung für die Oberfläche.
+    pub fn code(&self) -> &'static str {
+        match self {
+            Self::Kern(f) => f.code(),
+            Self::KeinSchluessel => "kein_curseforge",
+            Self::SchluesselAbgelehnt => "curseforge_abgelehnt",
+            Self::Gebremst { .. } => "gebremst",
+            Self::KeineVersion { .. } => "keine_version",
+            Self::KeinPack { .. } => "kein_pack",
+            Self::PackUnsicher { .. } => "pack_unsicher",
+            Self::NichtBestaetigt => "bestaetigung_noetig",
+            Self::FalscheDatei { .. } => "falsche_datei",
+            Self::UnbekannteDatei { .. } => "unbekannte_datei",
+            Self::SchonDa { .. } => "schon_da",
+        }
+    }
+
     pub fn meldung(&self, sprache: Sprache) -> Meldung {
         let (de, hilfe_de, en, hilfe_en) = match self {
             Self::Kern(f) => return f.meldung(sprache),

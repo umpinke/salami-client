@@ -54,7 +54,7 @@ pub enum Quelle {
 }
 
 impl Packdatei {
-    fn passt(&self, minecraft: &str) -> bool {
+    pub fn passt(&self, minecraft: &str) -> bool {
         self.minecraft.iter().any(|v| match v.strip_suffix(".x") {
             Some(zweig) => minecraft
                 .strip_prefix(zweig)

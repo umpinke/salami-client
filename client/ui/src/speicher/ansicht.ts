@@ -1,0 +1,88 @@
+import { create } from "zustand";
+import type { Sprache } from "../sprache";
+
+export type Sortierung = "zuletzt" | "name" | "erstellt" | "neueste" | "aelteste";
+export type Darstellung = "liste" | "kompakt";
+
+export const SALAMI_ROT = "#b23a3a";
+export const ZOOM = { min: 0.7, max: 1.5, schritt: 0.1 };
+
+/** Was das Fenster sich merkt. Alles Übrige gehört in die Einstellungen des Programms. */
+export interface Ansicht {
+  /** false bis zum ersten Start: Dann kommen Werte aus dem alten Launcher, siehe `umzug-alt.ts` */
+  umgezogen: boolean;
+  sprache: Sprache;
+  farbe: string;
+  zoom: number;
+  gewaehlt: string | null;
+  sortierung: Sortierung;
+  versionen: string[];
+  /** gewählte Gruppe in der Profilliste */
+  gruppe: string | null;
+  darstellung: Darstellung;
+  skin: string | null;
+  /** Abhängigkeiten ohne Rückfrage mitinstallieren */
+  ohneNachfrage: boolean;
+  erklaerungenOffen: boolean;
+}
+
+const NAME = "salami-ansicht";
+
+const VORGABE: Ansicht = {
+  umgezogen: false,
+  sprache: "en",
+  farbe: SALAMI_ROT,
+  zoom: 1,
+  gewaehlt: null,
+  sortierung: "zuletzt",
+  versionen: [],
+  gruppe: null,
+  darstellung: "liste",
+  skin: null,
+  ohneNachfrage: false,
+  erklaerungenOffen: false,
+};
+
+const ERLAUBT: { [K in keyof Ansicht]?: (w: unknown) => boolean } = {
+  sprache: (w) => w === "de" || w === "en",
+  farbe: (w) => /^#[0-9a-f]{6}$/i.test(String(w)),
+  zoom: (w) => Number(w) >= ZOOM.min && Number(w) <= ZOOM.max,
+  sortierung: (w) => ["zuletzt", "name", "erstellt", "neueste", "aelteste"].includes(String(w)),
+  darstellung: (w) => w === "liste" || w === "kompakt",
+};
+
+/** Übernimmt nur Werte, deren Art zur Vorgabe passt; ein kaputter Eintrag kostet nur sich selbst. */
+export function lesen(roh: string | null): Ansicht {
+  try {
+    const daten = JSON.parse(roh ?? "{}") as Record<string, unknown>;
+    const gut = Object.entries(daten).filter(([k, v]) => {
+      const vorgabe = VORGABE[k as keyof Ansicht];
+      if (!(k in VORGABE)) return false;
+      if (vorgabe === null) return v === null || typeof v === "string";
+      if (Array.isArray(vorgabe)) return Array.isArray(v) && v.every((x) => typeof x === "string");
+      return typeof v === typeof vorgabe && (ERLAUBT[k as keyof Ansicht]?.(v) ?? true);
+    });
+    return { ...VORGABE, ...(Object.fromEntries(gut) as Partial<Ansicht>) };
+  } catch {
+    return VORGABE;
+  }
+}
+
+const gespeichert = () => {
+  try {
+    return localStorage.getItem(NAME);
+  } catch {
+    return null;
+  }
+};
+
+export const useAnsicht = create<Ansicht>(() => lesen(gespeichert()));
+export const setzen = (teil: Partial<Ansicht>) => useAnsicht.setState(teil);
+
+useAnsicht.subscribe((s) => {
+  try {
+    localStorage.setItem(NAME, JSON.stringify(s));
+  } catch {
+    // voll oder gesperrt: Dann gilt es nur bis zum Schließen.
+  }
+});

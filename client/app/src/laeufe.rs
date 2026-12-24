@@ -26,6 +26,11 @@ impl App {
         self.kern.laufende()
     }
 
+    /// Laufende und beendete, neueste zuerst
+    pub fn laeufe(&self) -> Vec<Lauf> {
+        self.kern.laeufe()
+    }
+
     pub async fn beenden(&self, lauf: &str) -> Ergebnis<()> {
         Ok(self.kern.beenden(lauf).await?)
     }

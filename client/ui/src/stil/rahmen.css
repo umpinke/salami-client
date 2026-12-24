@@ -1,0 +1,630 @@
+/* Leiste, Klappen, Willkommen. Breiten richten sich nach dem Fenster (Webansicht zoomt mit). */
+
+.fenster {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: var(--blatt);
+}
+
+.inhalt {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+.inhalt > * {
+  height: 100%;
+}
+
+.leiste {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-shrink: 0;
+  align-items: stretch;
+  height: var(--leiste-h);
+  padding-left: var(--rand);
+  background: var(--leiste);
+}
+
+.leiste-logo {
+  align-self: center;
+  width: 34px;
+  height: 34px;
+  margin-right: 16px;
+  border-radius: 50%;
+}
+
+.leiste-name {
+  align-self: center;
+  margin-left: -4px;
+  color: var(--creme);
+  font-weight: 700;
+  pointer-events: none;
+}
+
+.reiter {
+  display: flex;
+  flex-shrink: 0;
+  align-items: flex-end;
+}
+
+.reiter button {
+  height: 42px;
+  padding: 0 15px;
+  border-radius: 10px 10px 0 0;
+  color: var(--leise);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.reiter button:hover {
+  color: var(--creme);
+}
+
+.reiter button:focus-visible {
+  outline-offset: -4px;
+}
+
+.reiter button[aria-current] {
+  background: var(--band);
+  color: var(--auf-band);
+  font-weight: 750;
+}
+
+.verlauf {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  margin-left: 8px;
+}
+
+.leiste-ende {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  margin-left: auto;
+}
+
+.leistenknopf {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 34px;
+  height: 34px;
+  padding: 0 7px;
+  border-radius: 9px;
+  color: var(--leise);
+  font-size: var(--t-klein);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.leistenknopf:not(:disabled):hover,
+.leistenknopf[aria-expanded="true"] {
+  background: var(--karte);
+  color: var(--creme);
+}
+
+.leistenknopf:focus-visible {
+  outline-offset: -1px;
+}
+
+.leistenknopf:disabled {
+  opacity: 0.35;
+}
+
+.leistenknopf > svg {
+  width: 19px;
+  height: 19px;
+}
+
+.verlauf .leistenknopf {
+  min-width: 28px;
+  padding: 0 4px;
+}
+
+.zoom {
+  display: flex;
+  align-items: center;
+  margin-right: 4px;
+}
+
+.zoom .leistenknopf {
+  min-width: 28px;
+  padding: 0 4px;
+}
+
+.zoom svg {
+  width: 14px;
+  height: 14px;
+}
+
+.zoomwert {
+  min-width: 46px !important;
+}
+
+.leistenknopf[data-laeuft] {
+  color: var(--online);
+}
+
+.laufzahl {
+  margin-left: -2px;
+}
+
+.anmeldeknopf {
+  margin: 0 4px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: var(--feld);
+  color: var(--creme);
+}
+
+.anmeldeknopf:hover {
+  background: var(--feld-hell) !important;
+}
+
+.kontoknopf {
+  flex-shrink: 1;
+  min-width: 0;
+  color: var(--text);
+  font-size: 14px;
+}
+
+.kontoknopf > span:not(.kontokopf) {
+  max-width: 9rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kontoknopf > svg {
+  width: 13px;
+  height: 13px;
+}
+
+.kontokopf {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  background: var(--feld);
+  color: var(--creme);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.punkt {
+  flex-shrink: 0;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--online);
+}
+
+.punkt[data-art="warnung"] {
+  background: var(--warnung);
+}
+
+.fensterknoepfe {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  margin-left: 8px;
+}
+
+.fensterknoepfe::before {
+  content: "";
+  width: 1px;
+  height: 20px;
+  margin-right: 4px;
+  background: var(--linie-stark);
+}
+
+.fensterknoepfe button {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: var(--leiste-h);
+  color: var(--leise);
+}
+
+.fensterknoepfe button:hover {
+  background: var(--karte);
+  color: var(--creme);
+}
+
+.fensterknoepfe button[data-zu]:hover {
+  background: #c42b2b;
+  color: #fff;
+}
+
+.fensterknoepfe button:focus-visible {
+  outline-offset: -4px;
+}
+
+.fensterknoepfe svg {
+  width: 12px;
+  height: 12px;
+}
+
+/* Klappen: Konten, laufende Spiele */
+.klappe {
+  width: 300px;
+  padding: 10px;
+}
+
+.klappe-leer {
+  padding: 4px 10px 12px;
+}
+
+.klappzeile {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-right: 4px;
+  border-radius: 8px;
+}
+
+.klappzeile:hover {
+  background: var(--feld);
+}
+
+.klappzeile .symbolknopf {
+  width: 34px;
+  height: 34px;
+}
+
+.klappzeile .symbolknopf svg {
+  width: 16px;
+  height: 16px;
+}
+
+.klappzeile .symbolknopf:hover {
+  background: var(--feld-hell);
+}
+
+.klappwahl {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+  min-height: 48px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  text-align: left;
+}
+
+.klappwahl:focus-visible {
+  outline-offset: -2px;
+}
+
+.klappwahl > span:not(.kontokopf) {
+  flex: 1;
+  min-width: 0;
+}
+
+.klappwahl b,
+.klappwahl small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.klappwahl b {
+  color: var(--creme);
+  font-weight: 650;
+}
+
+.klappwahl small {
+  color: var(--leise);
+  font-size: var(--t-klein);
+}
+
+.klappwahl small[data-art="warnung"],
+.warnzeichen {
+  color: var(--warnung);
+}
+
+.klappwahl .kontokopf {
+  width: 30px;
+  height: 30px;
+  border-radius: 7px;
+}
+
+.klappwahl > svg {
+  width: 18px;
+  height: 18px;
+}
+
+.klappwahl > .menue-haken {
+  color: var(--akzent-hell);
+}
+
+.klappe .menuepunkt:hover {
+  background: var(--feld);
+  color: var(--creme);
+}
+
+.farbwahl {
+  display: flex;
+  gap: 10px;
+}
+
+.farbwahl button {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  color: #fff;
+}
+
+.farbwahl svg {
+  width: 17px;
+  height: 17px;
+  stroke-width: 3;
+  filter: drop-shadow(0 0 1px #000);
+}
+
+.fehlerseite {
+  display: flex;
+  flex-direction: column;
+}
+
+.fehlerseite > .technisch {
+  width: min(720px, 100%);
+  margin: 0 auto;
+  padding: 0 24px 24px;
+}
+
+/* ───── Willkommen ───── */
+
+.willkommen {
+  display: grid;
+  grid-template: var(--leiste-h) minmax(0, 1fr) / minmax(0, 1fr) clamp(380px, 34%, 480px);
+  height: 100%;
+  background: var(--blatt);
+}
+
+.willkommen > .leiste {
+  grid-column: 1 / -1;
+}
+
+.willkommen-buehne {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 24px;
+  padding: clamp(28px, 7vh, 64px) var(--rand) clamp(28px, 6vh, 48px);
+  overflow: hidden;
+  container-type: size;
+}
+
+.willkommen-buehne > .scheibe {
+  --d: max(72cqw, 88cqh);
+  top: 36cqh;
+  left: 46cqw;
+  width: var(--d);
+}
+
+.willkommen-buehne > h1 {
+  position: relative;
+  color: var(--auf-band);
+  font-size: min(11.4cqw, 19cqh);
+  font-stretch: 118%;
+  font-weight: 900;
+  letter-spacing: -0.05em;
+  line-height: 0.95;
+}
+
+.willkommen-buehne > ul {
+  position: relative;
+  display: grid;
+  gap: 12px;
+  width: 40cqw;
+  color: var(--auf-band);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.willkommen-buehne li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.willkommen-buehne li svg {
+  width: 21px;
+  height: 21px;
+  color: var(--auf-band-leise);
+}
+
+.willkommen-blatt {
+  display: flex;
+  flex-direction: column;
+  justify-content: safe center;
+  gap: 12px;
+  padding: 32px var(--rand);
+  overflow-y: auto;
+  color: var(--text);
+}
+
+.willkommen-blatt > h2 {
+  font-size: 38px;
+  font-stretch: 116%;
+  font-weight: 850;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+
+.willkommen-blatt > h2:has(+ .schritte, + p + .schritte) {
+  font-size: 28px;
+}
+
+.willkommen-blatt:has(.schritte) {
+  padding-block: 20px;
+}
+
+.willkommen-blatt:has(.schritte) > small {
+  display: none;
+}
+
+.willkommen-blatt > .knopf {
+  width: 100%;
+  font-size: var(--t-text);
+}
+
+.willkommen-blatt > .willkommen-anmelden {
+  height: 60px;
+  margin-top: 20px;
+  font-size: 17px;
+}
+
+.willkommen-blatt > small {
+  margin-top: 8px;
+  color: var(--leise);
+  font-size: var(--t-klein);
+}
+
+.anmeldestand {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.willkommen-blatt > .anmeldestand {
+  margin: 20px 0 8px;
+}
+
+.anmeldestand b {
+  color: var(--creme);
+  font-size: var(--t-name);
+  font-weight: 700;
+}
+
+.anmeldestand .balken {
+  width: 100%;
+  margin: 6px 0;
+}
+
+.anmeldestand .knopf {
+  margin-left: -12px;
+}
+
+.fehlerkasten {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: var(--r-karte);
+  background: color-mix(in srgb, var(--fehler) 13%, var(--blatt));
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.fehlerkasten > svg {
+  width: 21px;
+  height: 21px;
+  margin-top: 1px;
+  color: var(--fehler);
+}
+
+.fehlerkasten b {
+  color: var(--creme);
+}
+
+.schritte {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: schritt;
+}
+
+.schritte li {
+  display: flex;
+  gap: 12px;
+  counter-increment: schritt;
+}
+
+.schritte li::before {
+  content: counter(schritt);
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--feld);
+  color: var(--creme);
+  font-size: var(--t-klein);
+  font-weight: 700;
+}
+
+/* ───── schmal ───── */
+
+@media (max-width: 1240px) {
+  .reiter button {
+    padding: 0 11px;
+    font-size: 14px;
+  }
+
+  .fensterknoepfe button {
+    width: 36px;
+  }
+}
+
+@media (max-width: 1140px) {
+  :root {
+    --rand: 28px;
+  }
+
+  .leiste-logo {
+    margin-right: 10px;
+  }
+
+  .reiter button {
+    padding: 0 9px;
+  }
+
+  .leistenknopf {
+    min-width: 30px;
+    padding: 0 5px;
+  }
+}
+
+@media (max-width: 960px) {
+  .verlauf {
+    display: none;
+  }
+}
+
+@media (max-width: 860px) {
+  .kontoknopf > span:not(.kontokopf) {
+    display: none;
+  }
+
+  .reiter {
+    flex-shrink: 1;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .leiste-ende {
+    flex-shrink: 0;
+  }
+}

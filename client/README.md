@@ -8,5 +8,10 @@ Komplett neu geschrieben, nur nach eigenen Beschreibungen und öffentlichen Doku
 - `welten/`: Welten, Server, Screenshots
 - `umzug/`: Profile aus anderen Launchern übernehmen
 - `app/`: verbindet alles für die Oberfläche; `examples/probe.rs` ist der echte Gesamtlauf
+- `desktop/`: das Programm mit Fenster (Tauri): Befehle und Ereignisse der Oberfläche, native Rückfragen
+- `ui/`: die Oberfläche; ihre Verbindung zum Programm steht in `ui/src/bruecke/`
 - `cli/`: kleines Programm zum Ausprobieren ohne Oberfläche
 Bauen und testen: `./bauen.sh test`
+Entwicklungsbau starten: `SALAMI_ORDNER=<leerer Ordner> ./bauen.sh run -p salami-desktop`. Nie einen Ordner mit echten
+Spielerdaten nehmen. Vorher in `ui/` bauen, sonst erscheint nur eine Ersatzseite. Neuer Befehl: `befehlsliste.rs`,
+`permissions/befehle.toml` und `befehle.ts`.

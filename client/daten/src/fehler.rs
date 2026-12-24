@@ -41,6 +41,24 @@ impl Fehler {
         })
     }
 
+    /// Feste Kennung für die Oberfläche.
+    pub fn code(&self) -> &'static str {
+        match self {
+            Self::Kern(f) => f.code(),
+            Self::Datenbank { .. } => "datenbank",
+            Self::DatenbankKaputt => "datenbank_kaputt",
+            Self::DatenbankNeuer => "datenbank_neuer",
+            Self::DatenbankBesetzt => "datenbank_besetzt",
+            Self::ProfilFehlt => "profil_fehlt",
+            Self::EintragKaputt { .. } => "eintrag_kaputt",
+            Self::StandardFest => "standard_fest",
+            Self::OrdnerFehlt { .. } => "ordner_fehlt",
+            Self::SicherungFehlt => "sicherung_fehlt",
+            Self::BestaetigungNoetig { .. } => "bestaetigung_noetig",
+            Self::AlterLauncherLaeuft => "alter_launcher_laeuft",
+        }
+    }
+
     pub fn meldung(&self, sprache: Sprache) -> Meldung {
         let (de, hilfe_de, en, hilfe_en) = match self {
             Self::Kern(f) => return f.meldung(sprache),

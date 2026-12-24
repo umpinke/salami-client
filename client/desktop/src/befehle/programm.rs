@@ -1,0 +1,288 @@
+use super::{blockierend, P};
+use crate::aussen::netzpfad;
+use crate::fehler::{sprache, sprache_setzen as sprache_merken, t, Fehler, R};
+use crate::fenster::{self, Datei, Zustand};
+use crate::programm::{dateiname, Aussen, Offen, Programm};
+use crate::rueckfrage::{als_pfad, ergebnis};
+use salami_core::Sprache;
+use salami_daten::einstellungen::Einstellungsdatei;
+use salami_daten::uebernahme::Bericht;
+use salami_daten::{Daten, Datenordner};
+use serde::{Deserialize, Serialize};
+use std::path::PathBuf;
+use std::sync::Arc;
+use tauri::WebviewWindow;
+use tauri_plugin_clipboard_manager::ClipboardExt;
+use uuid::Uuid;
+
+#[derive(Serialize)]
+pub struct Programmstart {
+    version: &'static str,
+    system: &'static str,
+    entwicklung: bool,
+    sprache: &'static str,
+    arbeitsspeicher: u32,
+    curseforge: bool,
+    anmeldung_moeglich: bool,
+    uebernahme: Bericht,
+    neue_konten: usize,
+    fehler: Vec<Fehler>,
+    kaputte_einstellungen: Option<PathBuf>,
+    kaputte_konten: Vec<PathBuf>,
+}
+
+fn startbericht(o: Offen) -> Programmstart {
+    let plattformen = salami_inhalte::Adressen::default();
+    let b = &o.oeffnung;
+    Programmstart {
+        version: env!("CARGO_PKG_VERSION"),
+        system: std::env::consts::OS,
+        entwicklung: cfg!(debug_assertions),
+        sprache: match sprache() {
+            Sprache::Deutsch => "de",
+            Sprache::Englisch => "en",
+        },
+        arbeitsspeicher: salami_app_kern::arbeitsspeicher(),
+        curseforge: plattformen.curseforge_schluessel.is_some(),
+        anmeldung_moeglich: salami_auth::Einstellungen::vom_bau().client_id.is_some(),
+        uebernahme: b.uebernahme.clone(),
+        neue_konten: b.konten,
+        fehler: b.fehler.iter().cloned().map(Into::into).collect(),
+        kaputte_einstellungen: b.kaputte_einstellungen.clone(),
+        kaputte_konten: o.app.konten.beiseitegelegte_dateien(),
+    }
+}
+
+#[tauri::command]
+pub async fn programm_start(p: P<'_>) -> R<Programmstart> {
+    p.geoeffnet().await.map(startbericht)
+}
+
+#[tauri::command]
+pub async fn programm_erneut_oeffnen(p: P<'_>) -> R<Programmstart> {
+    p.ruhe().await?;
+    p.neu_oeffnen().await.map(startbericht)
+}
+
+/// Unabhängig vom geöffneten Kern, denn gebraucht wird sie auch, wenn der sich nicht öffnen lässt.
+fn einstellungsdatei(p: &Programm) -> Einstellungsdatei {
+    Einstellungsdatei::neu(&p.wurzel, Some(salami_app_kern::arbeitsspeicher()))
+}
+
+#[tauri::command]
+pub async fn datenbank_zuruecksetzen(p: P<'_>) -> R<Programmstart> {
+    // Eine gesunde Datenbank setzt niemand zurück.
+    match p.geoeffnet().await {
+        Ok(o) => return Ok(startbericht(o)),
+        Err(f) if f.code == "datenbank_kaputt" => {}
+        Err(f) => return Err(f),
+    }
+    let ja = p
+        .fragen(
+            t("Datenbank zurücksetzen?", "Reset the database?"),
+            t(
+                "Die kaputte Datenbank wird beiseitegelegt und eine leere angelegt. Welten und Mods bleiben in ihren Ordnern. Danach kannst du eine Sicherung wiederherstellen.",
+                "The broken database is set aside and an empty one is created. Worlds and mods stay in their folders. Afterwards you can restore a backup.",
+            ),
+            t("Zurücksetzen", "Reset"),
+        )
+        .await?;
+    if !ja {
+        return Err(Fehler::abgelehnt(vec![]));
+    }
+    let (datei, wurzel) = (einstellungsdatei(&p), p.wurzel.clone());
+    blockierend(move || {
+        let verlegt = datei.laden()?.werte.custom_game_directory;
+        Daten::zuruecksetzen(Datenordner::neu(wurzel, verlegt.as_deref())?)?;
+        Ok(())
+    })
+    .await?;
+    p.neu_oeffnen().await.map(startbericht)
+}
+
+#[tauri::command]
+pub async fn spieldaten_verlegen(p: P<'_>, vorgabe: bool) -> R<Option<Programmstart>> {
+    p.ruhe().await?;
+    let ziel = if vorgabe {
+        None
+    } else {
+        let titel = t("Ordner für die Spieldaten", "Folder for the game data");
+        match p.ordner_waehlen(titel).await {
+            Some(o) => Some(o),
+            None => return Ok(None),
+        }
+    };
+    p.bestaetigt(|b| {
+        let (datei, ziel) = (einstellungsdatei(&p), ziel.clone());
+        async move { Ok(datei.aendern(b.as_ref(), |e| e.custom_game_directory = ziel)?) }
+    })
+    .await?;
+    let o = p.neu_oeffnen().await?;
+    for e in ["profile_geaendert", "einstellungen_geaendert"] {
+        p.senden(e, ());
+    }
+    Ok(Some(startbericht(o)))
+}
+
+#[tauri::command]
+pub async fn sprache_setzen(sprache: String) -> R<()> {
+    match sprache.as_str() {
+        "de" => sprache_merken(Sprache::Deutsch),
+        "en" => sprache_merken(Sprache::Englisch),
+        _ => return Err(Fehler::eingabe(sprache)),
+    }
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn vorgang_abbrechen(p: P<'_>, vorgang: Uuid) -> R<()> {
+    p.vorgaenge.abbrechen(vorgang);
+    Ok(())
+}
+
+fn sicherer_link(url: &str) -> R<url::Url> {
+    let u = url::Url::parse(url).ok();
+    u.filter(|u| u.scheme() == "https" && u.username().is_empty() && u.password().is_none())
+        .ok_or_else(|| Fehler::eingabe("Link"))
+}
+
+#[tauri::command]
+pub async fn link_oeffnen(url: String) -> R<()> {
+    let url = sicherer_link(&url)?;
+    blockierend(move || salami_auth::standardbrowser(url.as_str()).map_err(Fehler::system)).await
+}
+
+#[tauri::command]
+pub async fn text_kopieren(p: P<'_>, text: String) -> R<()> {
+    p.griff.clipboard().write_text(text).map_err(Fehler::system)
+}
+
+#[derive(Clone, Copy, PartialEq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Zweck {
+    Modpack,
+    Inhalt,
+    Welt,
+    Weltordner,
+    Skin,
+    Bild,
+    Launcherordner,
+}
+
+#[tauri::command]
+pub async fn datei_waehlen(p: P<'_>, zweck: Zweck) -> R<Vec<Datei>> {
+    let (titel, art, endungen): (_, _, &[&str]) = match zweck {
+        Zweck::Modpack => (
+            t("Modpack öffnen", "Open modpack"),
+            "Modpack",
+            &["salamipack", "noriskpack", "mrpack", "zip"],
+        ),
+        Zweck::Inhalt => (
+            t("Dateien hinzufügen", "Add files"),
+            "Mods, Packs",
+            &["jar", "zip"],
+        ),
+        Zweck::Welt => (t("Welt importieren", "Import world"), "ZIP", &["zip"]),
+        Zweck::Skin => (t("Skin auswählen", "Choose skin"), "PNG", &["png"]),
+        Zweck::Bild => (
+            t("Bild auswählen", "Choose picture"),
+            "PNG, JPG, GIF, WebP",
+            &["png", "jpg", "jpeg", "gif", "webp"],
+        ),
+        Zweck::Weltordner => (t("Weltordner auswählen", "Choose world folder"), "", &[]),
+        Zweck::Launcherordner => (
+            t(
+                "Ordner des anderen Launchers",
+                "Folder of the other launcher",
+            ),
+            "",
+            &[],
+        ),
+    };
+    let ordner = endungen.is_empty();
+    let d = p.dateidialog(titel);
+    let gewaehlt = if ordner {
+        ergebnis(|s| d.pick_folder(s)).await.map(|o| vec![o])
+    } else {
+        let d = d.add_filter(art, endungen);
+        match zweck {
+            Zweck::Inhalt => ergebnis(|s| d.pick_files(s)).await,
+            _ => ergebnis(|s| d.pick_file(s)).await.map(|f| vec![f]),
+        }
+    };
+    let pfade = gewaehlt
+        .unwrap_or_default()
+        .into_iter()
+        .filter_map(als_pfad);
+    let eintrag = |pfad: PathBuf| Datei {
+        name: dateiname(&pfad),
+        ordner,
+        datei: p.dateien.merken(pfad).to_string(),
+    };
+    Ok(pfade.filter(|p| !netzpfad(p)).map(eintrag).collect())
+}
+
+#[tauri::command]
+pub async fn aussen_abholen(p: P<'_>) -> R<Vec<Aussen>> {
+    Ok(Programm::aussen_abholen(&p))
+}
+
+#[tauri::command]
+pub async fn fenster_zustand(window: WebviewWindow) -> R<Zustand> {
+    Ok(fenster::zustand(&window))
+}
+
+#[tauri::command]
+pub async fn fenster_minimieren(window: WebviewWindow) -> R<()> {
+    window.minimize().map_err(Fehler::system)
+}
+
+#[tauri::command]
+pub async fn fenster_maximieren(window: WebviewWindow) -> R<()> {
+    match window.is_maximized() {
+        Ok(true) => window.unmaximize(),
+        _ => window.maximize(),
+    }
+    .map_err(Fehler::system)
+}
+
+#[tauri::command]
+pub async fn fenster_schliessen(window: WebviewWindow) -> R<()> {
+    window.destroy().map_err(Fehler::system)
+}
+
+#[tauri::command]
+pub async fn fenster_zoom(window: WebviewWindow, faktor: f64) -> R<()> {
+    if !faktor.is_finite() {
+        return Err(Fehler::eingabe("Zoom"));
+    }
+    window
+        .set_zoom(faktor.clamp(0.7, 1.5))
+        .map_err(Fehler::system)
+}
+
+/// Für andere Befehle: die Datei zu einer Kennung
+pub fn datei(p: &Arc<Programm>, marke: Uuid) -> R<PathBuf> {
+    p.dateien.holen(marke)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn nur_https() {
+        assert!(sicherer_link("https://modrinth.com/mod/sodium").is_ok());
+        for boese in [
+            "http://modrinth.com",
+            "file:///etc/passwd",
+            "javascript:alert(1)",
+            "https://modrinth.com@boese.de/",
+            "ms-settings:",
+            "/bin/sh",
+            "",
+        ] {
+            assert!(sicherer_link(boese).is_err(), "{boese}");
+        }
+    }
+}

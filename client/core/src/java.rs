@@ -6,14 +6,14 @@ use crate::manifest::JavaAngabe;
 use crate::pfade::{name_pruefen, relativ};
 use crate::system::{Bauart, Betriebssystem, Plattform};
 use crate::{datei, Ereignis, Ergebnis, Fehler, Hinweis, Kern, Schritt};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Component, Path, PathBuf};
 use std::process::Stdio;
 use std::time::Duration;
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct Java {
     pub programm: PathBuf,
     pub haupt: u32,

@@ -12,7 +12,7 @@ use salami_daten::Daten;
 use salami_inhalte::metadaten::mod_lesen;
 use salami_inhalte::plattform::{Plattform, Spur, Version};
 use salami_inhalte::Dienste;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::fs::{self, File};
 use std::io::{ErrorKind, Read, Write};
 use std::path::{Path, PathBuf};
@@ -41,7 +41,7 @@ pub struct Fortschritt {
     pub bytes_gesamt: u64,
 }
 
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, Deserialize)]
 pub struct Auswahl {
     pub bereiche: Vec<Bereich>,
     /// Sonst der Name der Instanz
@@ -428,5 +428,18 @@ fn umbenennen(von: &Path, nach: &Path) -> Ergebnis<()> {
             }
             r => return r.map_err(|e| Fehler::datei(von, e)),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn auswahl_aus_der_oberflaeche() {
+        let a: Auswahl =
+            serde_json::from_str(r#"{"bereiche":["welten"],"lader":"fabric"}"#).unwrap();
+        assert_eq!((a.bereiche, a.name), (vec![Bereich::Welten], None));
+        assert!(serde_json::from_str::<Auswahl>(r#"{"bereiche":["/etc"]}"#).is_err());
     }
 }

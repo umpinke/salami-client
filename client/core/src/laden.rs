@@ -164,9 +164,11 @@ impl Lader {
                 bytes_gesamt: bytes_gesamt.max(s.bytes),
             });
         };
-        stream::iter(&fehlend)
-            .map(|a| async {
-                self.eine(a, &|n| zaehlen(0, n)).await?;
+        // Über Nummern statt Verweise, sonst lässt sich die Aufgabe nicht in einen eigenen Task geben.
+        let (fehlend, zaehlen) = (&fehlend, &zaehlen);
+        stream::iter(0..dateien_gesamt)
+            .map(|i| async move {
+                self.eine(&fehlend[i], &|n| zaehlen(0, n)).await?;
                 zaehlen(1, 0);
                 Ok(())
             })

@@ -1,0 +1,52 @@
+import { StrictMode } from "react";
+import { createRoot } from "react-dom/client";
+import { App } from "./App";
+import { befehle } from "./bruecke/befehle";
+import { setzen, useAnsicht } from "./speicher/ansicht";
+import { datenVerbinden, oeffnen, useDaten } from "./speicher/daten";
+import { ablaufVerbinden, aussenAbholen } from "./speicher/start";
+import { altesLesen } from "./umzug-alt";
+import "./stil/farben.css";
+import "./stil/grund.css";
+import "./stil/bausteine.css";
+import "./stil/rahmen.css";
+import "./stil/seiten.css";
+
+async function anheften(ids: string[]) {
+  const da = useDaten.getState().profile?.filter((p) => ids.includes(p.id) && !p.pinned) ?? [];
+  await Promise.allSettled(da.map((p) => befehle.profil_aendern({ profil: p.id, aenderung: { pinned: true } })));
+}
+
+async function los() {
+  if (import.meta.env.DEV && !("__TAURI_INTERNALS__" in window)) {
+    const { vorschauStarten } = await import("./bruecke/vorschau");
+    vorschauStarten();
+  }
+  let angeheftet: string[] = [];
+  const ersterStart = !useAnsicht.getState().umgezogen;
+  if (ersterStart) {
+    const alt = altesLesen(localStorage);
+    angeheftet = alt.angeheftet;
+    setzen(alt.ansicht);
+  }
+  // Fehler beim Öffnen sollen schon in der richtigen Sprache kommen.
+  await befehle.sprache_setzen({ sprache: useAnsicht.getState().sprache }).catch(() => {});
+  datenVerbinden();
+  ablaufVerbinden();
+  const wurzel = document.getElementById("wurzel");
+  if (wurzel) {
+    createRoot(wurzel).render(
+      <StrictMode>
+        <App />
+      </StrictMode>,
+    );
+  }
+  await oeffnen();
+  if (ersterStart && useDaten.getState().profile) {
+    await anheften(angeheftet);
+    setzen({ umgezogen: true });
+  }
+  if (useDaten.getState().programm) await aussenAbholen();
+}
+
+void los();
