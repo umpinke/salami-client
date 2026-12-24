@@ -1,0 +1,245 @@
+//! Was eine Datei über sich selbst sagt: Fabric, Quilt, Forge und NeoForge, dazu Pakete.
+
+use crate::{Ergebnis, Fehler};
+use salami_daten::modell::{InhaltArt, Lader};
+use serde::Serialize;
+use serde_json::Value;
+use std::fs::File;
+use std::io::{BufReader, Read, Seek};
+use std::path::Path;
+use zip::ZipArchive;
+
+const HOECHSTENS: u64 = 1 << 20;
+
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub struct Modangaben {
+    pub lader: Lader,
+    pub id: String,
+    pub name: String,
+    pub version: String,
+    pub beschreibung: String,
+}
+
+/// Angaben für jeden Loader, den die Datei unterstützt. Leer, wenn es keine Mod ist.
+pub fn mod_lesen(pfad: &Path) -> Ergebnis<Vec<Modangaben>> {
+    let datei = File::open(pfad).map_err(|e| Fehler::datei(pfad, e))?;
+    Ok(ZipArchive::new(BufReader::new(datei))
+        .map(|mut z| angaben(&mut z))
+        .unwrap_or_default())
+}
+
+/// Text eines Eintrags; Fehlendes, Riesiges und Unlesbares ist `None`.
+fn text<R: Read + Seek>(zip: &mut ZipArchive<R>, name: &str) -> Option<String> {
+    let mut daten = vec![];
+    zip.by_name(name)
+        .ok()?
+        .take(HOECHSTENS + 1)
+        .read_to_end(&mut daten)
+        .ok()?;
+    if daten.len() as u64 > HOECHSTENS {
+        return None;
+    }
+    let text = String::from_utf8_lossy(&daten);
+    Some(text.trim_start_matches('\u{feff}').to_owned())
+}
+
+/// Manche Mods haben echte Zeilenumbrüche in Texten. Der Loader nimmt das hin.
+fn json_nachsichtig(text: &str) -> Option<Value> {
+    serde_json::from_str(text).ok().or_else(|| {
+        let mut im_text = false;
+        let mut flucht = false;
+        let sauber: String = text
+            .chars()
+            .map(|c| {
+                if im_text && c.is_control() {
+                    return ' ';
+                }
+                match c {
+                    _ if flucht => flucht = false,
+                    '\\' => flucht = im_text,
+                    '"' => im_text = !im_text,
+                    _ => {}
+                }
+                c
+            })
+            .collect();
+        serde_json::from_str(&sauber).ok()
+    })
+}
+
+fn angaben<R: Read + Seek>(zip: &mut ZipArchive<R>) -> Vec<Modangaben> {
+    let mut alle = vec![];
+    let mut dazu =
+        |lader, id: Option<&str>, name: Option<&str>, version: Option<&str>, b: Option<&str>| {
+            if let Some(id) = id.filter(|i| !i.is_empty()) {
+                alle.push(Modangaben {
+                    lader,
+                    id: id.into(),
+                    name: name.unwrap_or(id).into(),
+                    version: version.unwrap_or_default().into(),
+                    beschreibung: b.unwrap_or_default().trim().into(),
+                });
+            }
+        };
+    if let Some(j) = text(zip, "fabric.mod.json").and_then(|t| json_nachsichtig(&t)) {
+        let f = |n: &str| j[n].as_str();
+        dazu(
+            Lader::Fabric,
+            f("id"),
+            f("name"),
+            f("version"),
+            f("description"),
+        );
+    }
+    if let Some(j) = text(zip, "quilt.mod.json").and_then(|t| json_nachsichtig(&t)) {
+        let q = &j["quilt_loader"];
+        let m = &q["metadata"];
+        dazu(
+            Lader::Quilt,
+            q["id"].as_str(),
+            m["name"].as_str(),
+            q["version"].as_str(),
+            m["description"].as_str(),
+        );
+    }
+    for (datei, lader) in [
+        ("META-INF/mods.toml", Lader::Forge),
+        ("META-INF/neoforge.mods.toml", Lader::NeoForge),
+    ] {
+        let Some(t) = text(zip, datei).and_then(|t| toml::from_str::<toml::Table>(&t).ok()) else {
+            continue;
+        };
+        let Some(m) = t.get("mods").and_then(|m| m.get(0)) else {
+            continue;
+        };
+        let f = |n: &str| m.get(n).and_then(|w| w.as_str());
+        // Der Platzhalter meint die Angabe im Jar-Manifest.
+        let version = match f("version") {
+            Some(v) if v.contains("${") => text(zip, "META-INF/MANIFEST.MF").and_then(|t| {
+                let zeile = |z: &str| {
+                    z.strip_prefix("Implementation-Version:")
+                        .map(str::trim)
+                        .map(str::to_owned)
+                };
+                t.lines().find_map(zeile)
+            }),
+            v => v.map(str::to_owned),
+        };
+        dazu(
+            lader,
+            f("modId"),
+            f("displayName"),
+            version.as_deref(),
+            f("description"),
+        );
+    }
+    if let Some(j) = text(zip, "mcmod.info").and_then(|t| json_nachsichtig(&t)) {
+        // Zwei Formen: Liste oder Objekt mit `modList`
+        let m = j.get(0).unwrap_or(&j["modList"][0]);
+        let f = |n: &str| m[n].as_str();
+        dazu(
+            Lader::Forge,
+            f("modid"),
+            f("name"),
+            f("version"),
+            f("description"),
+        );
+    }
+    alle
+}
+
+/// Was für ein Inhalt ist diese Datei (oder dieser Ordner)?
+pub fn art_erkennen(pfad: &Path) -> Ergebnis<InhaltArt> {
+    let unbekannt = || Fehler::UnbekannteDatei {
+        datei: pfad
+            .file_name()
+            .unwrap_or_default()
+            .to_string_lossy()
+            .into(),
+    };
+    let hat: Box<dyn Fn(&str) -> bool> = if pfad.is_dir() {
+        Box::new(|n| pfad.join(n).exists())
+    } else {
+        let datei = File::open(pfad).map_err(|e| Fehler::datei(pfad, e))?;
+        let zip = ZipArchive::new(BufReader::new(datei)).map_err(|_| unbekannt())?;
+        let namen: Vec<String> = zip.file_names().map(str::to_owned).collect();
+        Box::new(move |n| {
+            namen
+                .iter()
+                .any(|x| x == n || x.strip_prefix(n).is_some_and(|r| r.starts_with('/')))
+        })
+    };
+    let ist_mod = [
+        "fabric.mod.json",
+        "quilt.mod.json",
+        "META-INF/mods.toml",
+        "META-INF/neoforge.mods.toml",
+        "mcmod.info",
+    ]
+    .iter()
+    .any(|n| hat(n));
+    if ist_mod {
+        Ok(InhaltArt::Mod)
+    } else if hat("shaders") {
+        Ok(InhaltArt::Shader)
+    } else if hat("pack.mcmeta") && hat("data") && !hat("assets") {
+        Ok(InhaltArt::Datenpaket)
+    } else if hat("pack.mcmeta") {
+        Ok(InhaltArt::Ressourcenpaket)
+    } else if pfad.extension().is_some_and(|e| e == "jar") {
+        // Alte Forge-Mods ohne Beschreibung
+        Ok(InhaltArt::Mod)
+    } else {
+        Err(unbekannt())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::archiv::tests::zip;
+    use std::io::Cursor;
+
+    fn lesen(dateien: &[(&str, &[u8])]) -> Vec<Modangaben> {
+        angaben(&mut ZipArchive::new(Cursor::new(zip(dateien))).unwrap())
+    }
+
+    #[test]
+    fn alle_loader() {
+        let a = lesen(&[
+            ("fabric.mod.json", b"\xef\xbb\xbf{\"id\":\"a\",\"name\":\"A\",\"version\":\"1\",\"description\":\"x\ny \\\"z\\\"\"}"),
+            ("quilt.mod.json", br#"{"quilt_loader":{"id":"a","version":"2","metadata":{"name":"Q"}}}"#),
+            ("META-INF/mods.toml", b"modLoader=\"javafml\"\n[[mods]]\nmodId=\"a\"\nversion=\"${file.jarVersion}\"\ndescription='''\nLang\n'''"),
+            ("META-INF/MANIFEST.MF", b"Manifest-Version: 1.0\r\nImplementation-Version: 3.4\r\n"),
+            ("META-INF/neoforge.mods.toml", b"[[mods]]\nmodId=\"n\"\nversion=\"5\"\ndisplayName=\"N\""),
+            ("mcmod.info", br#"{"modList":[{"modid":"alt","version":"6"}]}"#),
+        ]);
+        let kurz: Vec<_> = a
+            .iter()
+            .map(|m| (m.lader, m.id.as_str(), m.name.as_str(), m.version.as_str()))
+            .collect();
+        assert_eq!(
+            kurz,
+            [
+                (Lader::Fabric, "a", "A", "1"),
+                (Lader::Quilt, "a", "Q", "2"),
+                (Lader::Forge, "a", "a", "3.4"),
+                (Lader::NeoForge, "n", "N", "5"),
+                (Lader::Forge, "alt", "alt", "6"),
+            ]
+        );
+        assert_eq!(a[0].beschreibung, "x y \"z\"");
+        assert_eq!(a[2].beschreibung, "Lang");
+    }
+
+    #[test]
+    fn riesiges_und_kaputtes_zaehlt_nicht() {
+        let gross = format!(r#"{{"id":"a","x":"{}"}}"#, "y".repeat(2 << 20));
+        assert!(lesen(&[("fabric.mod.json", gross.as_bytes())]).is_empty());
+        assert!(lesen(&[
+            ("fabric.mod.json", b"[]"),
+            ("META-INF/mods.toml", b"mods=3")
+        ])
+        .is_empty());
+    }
+}
