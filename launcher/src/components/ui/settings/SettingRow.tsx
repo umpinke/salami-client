@@ -29,14 +29,14 @@ export function SettingRow({
   children,
 }: SettingRowProps) {
   const labelNode = (
-    <span className="font-minecraft text-base text-white">{label}</span>
+    <span className="look-set-label">{label}</span>
   );
 
   const helpState = useHelp();
   const helpId = `set-help-${helpState.id}`;
 
   return (
-    <div className={cn("look-set-row py-3 border-b border-white/10 last:border-b-0", className)}>
+    <div className={cn("look-set-row", className)}>
       <div
         className={cn(
           "flex gap-4",
@@ -50,7 +50,7 @@ export function SettingRow({
             {help && <HelpButton open={helpState.open} onClick={helpState.toggle} controls={helpId} />}
           </div>
           {description && (
-            <div className="font-minecraft text-xs text-white/50 mt-0.5">
+            <div className="look-set-hint">
               {description}
             </div>
           )}

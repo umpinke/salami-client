@@ -35,18 +35,18 @@ export function ImportRemovedList({ security }: { security: ImportSecurityReport
 
   return (
     <div>
-      <h3 className="text-base text-white font-smallcaps mb-2 select-none">
+      <h3 className="schnitt-dlg-title mb-2 select-none">
         {t("profiles.import.removed_heading")}
       </h3>
       <ul className="space-y-1.5 max-h-52 overflow-y-auto custom-scrollbar pr-1">
         {removed.map((entry, index) => (
           <li
             key={`${entry}-${index}`}
-            className="flex items-start gap-2 text-base text-white/70 font-minecraft tracking-wide"
+            className="schnitt-dlg-text flex items-start gap-2"
           >
             <Icon
-              icon="solar:close-circle-bold"
-              className="w-4 h-4 text-red-400 shrink-0 mt-1"
+              icon="solar:close-circle-linear"
+              className="schnitt-dlg-bad mt-0.5 h-5 w-5 shrink-0"
             />
             <span>{entry}</span>
           </li>

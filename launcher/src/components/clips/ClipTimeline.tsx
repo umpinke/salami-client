@@ -76,10 +76,10 @@ export function TrackLevelControl({ track, name, volume, onChange, disabled, t }
       <ClipIconButton
         icon={
           muted
-            ? "solar:volume-cross-bold"
+            ? "solar:volume-cross-linear"
             : track.label === "Microphone"
-              ? "solar:microphone-bold"
-              : "solar:volume-loud-bold"
+              ? "solar:microphone-linear"
+              : "solar:volume-loud-linear"
         }
         label={muteLabel}
         tooltipPosition="top"
@@ -89,7 +89,7 @@ export function TrackLevelControl({ track, name, volume, onChange, disabled, t }
         className={cn("shrink-0", muted && "text-white/40 hover:text-white/70")}
       />
 
-      <span className="w-28 shrink-0 truncate font-minecraft text-sm text-white/80">{name}</span>
+      <span className="w-28 shrink-0 truncate look-set-label">{name}</span>
 
       <div className="flex-1 min-w-0">
         <RangeSlider
@@ -108,8 +108,8 @@ export function TrackLevelControl({ track, name, volume, onChange, disabled, t }
 
       <span
         className={cn(
-          "w-12 shrink-0 text-right font-minecraft text-sm",
-          volume === 100 ? "text-white/50" : "text-white",
+          "look-set-label w-12 shrink-0 text-right",
+          volume === 100 && "opacity-70",
         )}
       >
         {volume}%

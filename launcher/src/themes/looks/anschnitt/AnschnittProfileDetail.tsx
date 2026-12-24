@@ -2,13 +2,13 @@ import { Icon } from "@iconify/react";
 import { useTranslation } from "react-i18next";
 import { cn } from "../../../lib/utils";
 import type { LookProfileDetailProps } from "../types";
+import { BackButton } from "./BackButton";
 
 /**
- * Profilseite des Looks „Anschnitt“ (Aufbau einer Instanz-Seite): Kopf mit großem Bild, Name, Etiketten
- * und Kennzahlen, rechts Spielen + runde Symbol-Knöpfe; darunter Reiter als Pillen-Leiste und der
- * Inhalt des Reiters (Mods als Tabelle in einer gehobenen Fläche).
+ * Profilseite: das Band trägt Bild, Name, Eigenschaften und Aktionen, darunter die Reiter und ihr Inhalt.
  */
 export function AnschnittProfileDetail({
+  profile,
   nameHtml,
   backLabel,
   onBack,
@@ -17,79 +17,74 @@ export function AnschnittProfileDetail({
   launch,
   onEdit,
   stats,
-  actions,
+  onOpenFolder,
   moreMenu,
   nav,
   content,
 }: LookProfileDetailProps) {
   const { t } = useTranslation();
 
-  const iconButton = (label: string, glyph: string, onClick: () => void) => (
-    <button type="button" className="schnitt-icon-btn" aria-label={label} title={label} onClick={onClick}>
-      <Icon icon={glyph} />
-    </button>
-  );
-
   return (
     <div className="schnitt-profile">
       <div className="schnitt-profile-top">
-        <button type="button" className="schnitt-crumb" onClick={onBack}>
-          <Icon icon="solar:alt-arrow-left-linear" />
-          {backLabel}
-        </button>
+        <BackButton label={backLabel} onClick={onBack} />
 
         <header className="schnitt-profile-head">
           <div className="schnitt-profile-icon">{icon}</div>
           <div className="schnitt-profile-title">
-            <h1 dangerouslySetInnerHTML={{ __html: nameHtml }} />
-            <div className="schnitt-profile-chips">{chips}</div>
-            <div className="schnitt-profile-stats">
-              <span title={t("schnitt.profile.last_played")}>
-                <Icon icon="solar:calendar-linear" />
-                {stats.lastPlayed}
-              </span>
-              {stats.hasPlaytime && (
-                <span title={t("schnitt.profile.playtime")}>
-                  <Icon icon="solar:clock-circle-linear" />
-                  {stats.playtime}
+            <h1 title={profile.name} dangerouslySetInnerHTML={{ __html: nameHtml }} />
+            <div className="schnitt-profile-facts">
+              <div className="schnitt-profile-chips">{chips}</div>
+              <div className="schnitt-profile-stats">
+                <span title={t("schnitt.profile.last_played")}>
+                  <Icon icon="solar:calendar-linear" />
+                  {stats.lastPlayed}
                 </span>
-              )}
-              <span title={t("schnitt.profile.size")}>
-                <Icon icon="solar:database-linear" />
-                {stats.disk ?? "…"}
-              </span>
+                {stats.hasPlaytime && (
+                  <span title={t("schnitt.profile.playtime")}>
+                    <Icon icon="solar:clock-circle-linear" />
+                    {stats.playtime}
+                  </span>
+                )}
+                {stats.disk !== null && (
+                  <span title={t("schnitt.profile.size")}>
+                    <Icon icon="solar:database-linear" />
+                    {stats.disk ?? t("schnitt.profile.size_wait")}
+                  </span>
+                )}
+              </div>
             </div>
             <div className="schnitt-profile-actions">
               <button
                 type="button"
-                className={cn("schnitt-btn schnitt-btn--lg", launch.isLaunching ? "schnitt-btn--danger" : "schnitt-btn--accent")}
+                className={cn("schnitt-pill", "schnitt-pill--lg", launch.isLaunching && "schnitt-profil-stopp")}
                 onClick={launch.onLaunch}
                 title={launch.isLaunching ? launch.statusMessage ?? undefined : undefined}
               >
-                {launch.isLaunching ? (
-                  <Icon icon="svg-spinners:ring-resize" />
-                ) : (
-                  <Icon icon="solar:play-bold" />
-                )}
+                {launch.isLaunching && <Icon icon="solar:stop-bold" />}
                 {launch.isLaunching ? t("profiles.stop") : t("profiles.play")}
               </button>
-              {iconButton(t("schnitt.profile.settings"), "solar:settings-linear", onEdit)}
-              {iconButton(t("schnitt.profile.folder"), "solar:folder-open-linear", actions.onOpenFolder)}
-              {iconButton(t("schnitt.profile.export"), "solar:upload-minimalistic-linear", actions.onExport)}
-              {iconButton(t("schnitt.profile.duplicate"), "solar:copy-linear", actions.onDuplicate)}
-              {iconButton(t("syncPacks.title"), "solar:refresh-circle-linear", actions.onSyncPacks)}
-              <div className="schnitt-profile-more">{moreMenu}</div>
+              {/* Teilen, Exportieren, Duplizieren und Sync Packs stehen im Menü */}
+              <button type="button" className="schnitt-pill" title={t("schnitt.profile.settings")} onClick={onEdit}>
+                <Icon icon="solar:settings-linear" />
+                {t("schnitt.profile.settings_short")}
+              </button>
+              <button type="button" className="schnitt-pill" title={t("schnitt.profile.folder")} onClick={onOpenFolder}>
+                <Icon icon="solar:folder-open-linear" />
+                {t("schnitt.profile.folder_short")}
+              </button>
+              {moreMenu}
+              {launch.isLaunching && launch.statusMessage && (
+                <span className="schnitt-profile-status" role="status" title={launch.statusMessage}>
+                  {launch.statusMessage}
+                </span>
+              )}
             </div>
           </div>
         </header>
+      </div>
 
-        {launch.isLaunching && launch.statusMessage && (
-          <div className="schnitt-profile-status">
-            <Icon icon="svg-spinners:ring-resize" />
-            <span>{launch.statusMessage}</span>
-          </div>
-        )}
-
+      <div className="schnitt-profile-content">
         <nav className="schnitt-tabs" role="tablist">
           {nav.items.map((item, index) => {
             const active = item.key === nav.active;
@@ -109,9 +104,8 @@ export function AnschnittProfileDetail({
             );
           })}
         </nav>
+        <div className="schnitt-profile-pane">{content}</div>
       </div>
-
-      <div className="schnitt-profile-content">{content}</div>
     </div>
   );
 }

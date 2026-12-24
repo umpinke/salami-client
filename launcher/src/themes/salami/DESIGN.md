@@ -1,50 +1,25 @@
-# Salami-Design „Feinkost“
+# Salami-Design „Anschnitt“
 
-Der Launcher hat einen eigenen Look statt des NoRisk-Aufbaus: warm, wie eine Feinkosttheke, mit
-Salami als wiedererkennbarem Motiv. Der Salami-Modus (fallende Scheiben, Texte wie „Anschneiden“)
-bleibt ein Extra obendrauf; dieser Look gilt immer.
+Dunkel, warm und ruhig; Salami erkennt man am roten Band, an der angeschnittenen Scheibe und an der breiten, fetten Schrift.
+Aufbau, Variablen und Bausteine stehen in `themes/looks/CONTRACT.md` – hier nur, was man beim Gestalten im Kopf haben muss.
+Der Salami-Modus (Texte wie „Anschneiden“) ist ein Extra obendrauf.
 
 ## Farben
 
-| Name | Wert | Wofür |
-|---|---|---|
-| Salami-Rot | `#B23A3A` (Standard-Akzent, `ACCENT_COLORS.salami`) | Hauptaktionen, aktive Zustände |
-| Fett-Creme | `#F3E3D3` (`SALAMI_COLORS.fat`) | Etiketten, Text auf Rot, Rahmen von Profilbildern |
-| Pfeffer | `#2B1D1A` (`SALAMI_COLORS.pepper`) | Text auf Creme, dunkle Flächen |
-| Pelle | `#7A4A35` (`SALAMI_COLORS.casing`) | Lochung der Etiketten, Kanten |
-| Grund | `#15100E` (warm, in `AppLayout`) | Fensterhintergrund |
+- **Creme gefüllt = die eine Hauptaktion der Seite.** Unabhängig vom Akzent. Kein Gold, kein Gelb als Schmuck.
+- **Akzent = Zeichen:** gewählt, an, Fortschritt, wartet auf dich. Nie als Füllung gewöhnlicher Knöpfe.
+- **Rot als große Fläche** nur im Band. Arbeitsflächen sind warmes Fast-Schwarz, Karten eine Stufe heller.
+- Bundles behalten ihre farbigen Bildflächen, sonst sind Bildflächen neutral. Grün heißt online oder geschafft.
+- Der Akzent ist einstellbar: nie `#b23a3a` eintragen, sondern `--schnitt-akzent` und Verwandte nehmen.
 
-- Aktionsfarben immer über `accentColor` aus `useThemeStore` – Spieler können den Akzent ändern.
-  Creme und Pfeffer sind feste Hausfarben.
-- Flächen über `SURFACE` (`components/ui/design-system.ts`), nicht eigene Grau-/Blautöne.
-  Keine kalten Farben (`slate`, `gray-900`, Blau) für Flächen.
+## Form
 
-## Bausteine
-
-- **Knöpfe:** `Button` mit `variant="3d"` ist die Hauptaktion: volle Akzentfarbe mit harter
-  Unterkante `kante(accent)` (`0 3px 0` dunkler). Andere Knöpfe: `secondary`/Standard mit
-  `KANTE_SOFT`. Eigene Knöpfe genauso: Füllung + `boxShadow: kante(...)`, beim Drücken 1px nach unten.
-- **Etiketten:** `DeliLabel` (`themes/salami/SalamiStage.tsx`) für Version, Loader, Status,
-  Kategorien – Creme mit Lochung, oder `tone="red"`. Größe `sm` in Listen.
-- **Kopfband:** Streifen im Salami-Anschnitt: Klasse `salami-fat-spots` + `style={kopfband(accent)}`.
-  Für Kartenköpfe, Seitenköpfe, Dialoge (sitzt schon in `Modal`).
-- **Karten:** `SURFACE.base` mit `SURFACE.line`-Rahmen und `var(--border-radius)`; beim Hover
-  2px anheben, Rahmen `hexAlpha(accent, 0.55)` und ein weicher Schein in Akzentfarbe.
-  Vorbild: Profil-Kachel in `components/profiles/ProfileCardV2.tsx` (Zweig `layoutMode === "grid"`).
-- **Scheibe:** `SalamiSlice` als Bild für Leeres, Standard-Profilbild (`ProfileIconV2`),
-  Ladeanzeige (`LoadingSpinner`, Klasse `salami-spin`), `SalamiStage` als Bühne für Figuren.
-- **Symbole:** `PixelIcon` (`themes/salami/PixelIcon.tsx`, 12×12, `currentColor`) für die
-  Hauptnavigation und große Seiten-Symbole; neue Pixel-Symbole dort ergänzen. Kleine Symbole in
-  Knöpfen dürfen Solar-Icons bleiben.
-- **Leere Zustände:** `EmptyState` (Symbol auf einer Scheibe) statt eigener „Keine …“-Kästen.
+- Was man drückt, ist rund; was etwas hält, hat 14 px Radius; Felder und Umschalter 10 px.
+- Listen haben Linien statt Kästen, je Zeile höchstens eine gefüllte Aktion, Nebenaktionen als reine Symbole.
+- Schatten nur unter Menüs und Dialogen. Symbole im Umriss-Stil.
+- Leeres: `EmptyState` – Symbol, ein Satz, höchstens eine Aktion.
 
 ## Schrift und Text
 
-- Überschriften, Kartentitel, Knopftexte: `font-minecraft`. Fließtext: Standardschrift.
-- Kein `lowercase`/`uppercase` per CSS auf deutschen Texten – Nomen werden großgeschrieben.
-  Texte immer über i18n (`de.json`/`en.json`, Salami-eigenes in `themes/salami/salami-texts.ts`).
-
-## Bewegung
-
-Kurz und ruhig: 150–200 ms, `prefers-reduced-motion` respektieren. Kein Glas/Blur als Stilmittel,
-keine Neon-Glows.
+- Archivo überall: Titel, Namen und Knöpfe fett (Titel breit), Fließtext normal. Der Riese steht nur im Band.
+- Deutsch und Englisch über i18n (`i18n/translations`, Salami-eigenes in `themes/salami/salami-texts.ts`).

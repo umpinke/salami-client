@@ -28,7 +28,7 @@ import { LoadingSpinner } from "../ui/LoadingSpinner";
 const THUMB_WIDTH = 112;
 const THUMB_HEIGHT = 179;
 
-/** Ein Skin in der Auswahl: nur die Figur mit Namen, ohne Kasten. */
+/** Ein Skin in der Auswahl: Karte mit Figur und Namen. */
 const SkinThumb = memo(function SkinThumb({
   skin,
   selected,
@@ -350,8 +350,10 @@ export function SkinsTab() {
 
   if (accountLoading || (activeAccount && localSkinsLoading && localSkins.length === 0)) {
     return (
-      <div className="flex h-full items-center justify-center">
-        <LoadingSpinner size="md" shadowDepth="none" message={t(accountLoading ? "skins.loadingAccount" : "skins.loadingSkins")} />
+      <div className="schnitt-wardrobe">
+        <div className="schnitt-wardrobe-side schnitt-wardrobe-side--alone">
+          <LoadingSpinner size="md" shadowDepth="none" message={t(accountLoading ? "skins.loadingAccount" : "skins.loadingSkins")} />
+        </div>
       </div>
     );
   }
@@ -359,9 +361,9 @@ export function SkinsTab() {
   // Abgemeldet geht vor: eine Fehlermeldung steht darüber, der Anmelde-Knopf bleibt erreichbar
   if (!activeAccount) {
     return (
-      <div className="flex h-full flex-col">
-        {accountError && <StatusMessage type="error" message={t("skins.accountError", { error: accountError })} />}
-        <div className="flex-1">
+      <div className="schnitt-wardrobe">
+        <div className="schnitt-wardrobe-side schnitt-wardrobe-side--alone">
+          {accountError && <StatusMessage type="error" message={t("skins.accountError", { error: accountError })} />}
           <SignedOutState
             icon="solar:emoji-funny-circle-bold"
             title={t("skins.signedOut.title")}
@@ -417,16 +419,16 @@ export function SkinsTab() {
               )}
               <span className="schnitt-tools">
                 <button type="button" title={t("skins.editProperties")} aria-label={t("skins.editProperties")} onClick={() => startEditSkin(chosen)}>
-                  <Icon icon="solar:pen-bold" />
+                  <Icon icon="solar:pen-linear" />
                 </button>
                 <button type="button" title={t("skins.deleteSkin")} aria-label={t("skins.deleteSkin")} onClick={() => void askDelete(chosen)}>
-                  <Icon icon="solar:trash-bin-trash-bold" />
+                  <Icon icon="solar:trash-bin-trash-linear" />
                 </button>
               </span>
             </div>
           </div>
         ) : (
-          localSkins.length > 0 && <p className="schnitt-wardrobe-empty">{t("skins.noSkinsMatchSearch")}</p>
+          <p className="schnitt-wardrobe-empty">{t(localSkins.length > 0 ? "skins.noSkinsMatchSearch" : "skins.uploadOrImport")}</p>
         )}
 
         <div className="schnitt-skin-rack custom-scrollbar">
@@ -442,7 +444,7 @@ export function SkinsTab() {
           ))}
           <button type="button" className="schnitt-skin-thumb schnitt-skin-thumb--add" onClick={() => startEditSkin(null)} title={t("skins.uploadOrImport")}>
             <span className="schnitt-skin-figure">
-              <Icon icon="solar:add-circle-bold" />
+              <Icon icon="solar:add-circle-linear" />
             </span>
             <span className="schnitt-skin-name">{t("skins.addSkin")}</span>
           </button>

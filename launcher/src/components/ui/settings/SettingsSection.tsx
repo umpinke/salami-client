@@ -1,9 +1,7 @@
 "use client";
 
 import { Children, isValidElement, type ReactNode } from "react";
-import { Icon } from "@iconify/react";
 import { cn } from "../../../lib/utils";
-import { useThemeStore } from "../../../store/useThemeStore";
 import { fuzzyMatch, useSettingsSearch } from "./SettingsSearchContext";
 import { HelpButton, HelpPanel, useHelp } from "./SettingsHelp";
 
@@ -13,6 +11,7 @@ interface SettingsSectionProps {
   description?: ReactNode;
   /** Ausführliche Erklärung zum ganzen Abschnitt („?“ neben der Überschrift). */
   help?: ReactNode;
+  /** Wird nicht gezeigt: die Überschrift reicht. */
   icon?: string;
   headerActions?: ReactNode;
   keywords?: string[];
@@ -26,14 +25,12 @@ export function SettingsSection({
   title,
   description,
   help,
-  icon,
   headerActions,
   keywords,
   children,
   className,
   bodyClassName,
 }: SettingsSectionProps) {
-  const accentColor = useThemeStore((s) => s.accentColor);
   const query = useSettingsSearch();
   const helpState = useHelp();
   const helpId = `set-section-help-${helpState.id}`;
@@ -62,25 +59,16 @@ export function SettingsSection({
 
   return (
     <section id={id} className={cn("look-set-section scroll-mt-4", className)}>
-      <div className="look-set-head flex items-center justify-between gap-3 pb-2 border-b border-white/10">
+      <div className="look-set-head flex items-center justify-between gap-3">
         <div className="flex items-center gap-2 min-w-0">
-          {icon && (
-            <Icon
-              icon={icon}
-              className="w-6 h-6 flex-shrink-0"
-              style={{ color: accentColor.value }}
-            />
-          )}
-          <h3 className="font-minecraft text-lg leading-none text-white">
-            {title}
-          </h3>
+          <h3>{title}</h3>
           {help && <HelpButton open={helpState.open} onClick={helpState.toggle} controls={helpId} />}
         </div>
         {headerActions && <div className="flex-shrink-0">{headerActions}</div>}
       </div>
 
       {description && (
-        <p className="look-set-desc font-minecraft text-xs text-white/45 mt-2">{description}</p>
+        <p className="look-set-desc">{description}</p>
       )}
 
       {help && (
@@ -89,7 +77,7 @@ export function SettingsSection({
         </HelpPanel>
       )}
 
-      <div className={cn("look-set-body mt-1", bodyClassName)}>{body}</div>
+      <div className={cn("look-set-body", bodyClassName)}>{body}</div>
     </section>
   );
 }

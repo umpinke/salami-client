@@ -333,60 +333,33 @@ export const AddSkinModal = memo(
       <Modal
         title={skin ? t('skins.editSkinProperties') : (isPreviewMode ? t('skins.addSkinPreview') : t('skins.addSkin'))}
         onClose={handleClose}
-        variant="flat"
         footer={
-          <div className="flex gap-3 justify-center">
+          <div className="flex justify-end gap-3">
             {isPreviewMode ? (
               <>
-                <Button
-                  variant="flat"
-                  onClick={handleSave}
-                  disabled={isLoading}
-                  size="sm"
-                >
+                <Button variant={skin && onSaveAndApply ? "secondary" : "3d"} onClick={handleSave} disabled={isLoading}>
                   {isLoading ? t('skins.saving') : (skin ? t('skins.saveChanges') : t('skins.saveSkin'))}
                 </Button>
                 {skin && onSaveAndApply && (
-                  <Button
-                    variant="flat"
-                    onClick={handleSaveAndApply}
-                    disabled={isLoading}
-                    size="sm"
-                  >
+                  <Button variant="3d" onClick={handleSaveAndApply} disabled={isLoading}>
                     {t('skins.saveAndApply')}
                   </Button>
                 )}
               </>
             ) : (
               <>
-                {!skin && (
-                  <Button
-                    variant="flat-secondary"
-                    onClick={handlePreview}
-                    disabled={isPreviewLoading}
-                    size="sm"
-                  >
+                <Button variant="secondary" onClick={handleClose} disabled={isLoading || isPreviewLoading}>
+                  {t('common.cancel')}
+                </Button>
+                {skin ? (
+                  <Button variant="3d" onClick={handleSave} disabled={isLoading}>
+                    {isLoading ? t('skins.saving') : t('skins.saveChanges')}
+                  </Button>
+                ) : (
+                  <Button variant="3d" onClick={handlePreview} disabled={isPreviewLoading}>
                     {isPreviewLoading ? t('skins.loading') : t('skins.previewSkin')}
                   </Button>
                 )}
-                {skin && (
-                  <Button
-                    variant="flat"
-                    onClick={handleSave}
-                    disabled={isLoading}
-                    size="sm"
-                  >
-                    {isLoading ? t('skins.saving') : t('skins.saveChanges')}
-                  </Button>
-                )}
-                <Button
-                  variant="flat-secondary"
-                  onClick={handleClose}
-                  disabled={isLoading || isPreviewLoading}
-                  size="sm"
-                >
-                  {t('common.cancel')}
-                </Button>
               </>
             )}
           </div>
@@ -470,7 +443,7 @@ export const AddSkinModal = memo(
 
                 {/* Skin Name Input */}
                 <div>
-                  <label className="block font-smallcaps text-lg text-white/80 mb-2">
+                  <label className="schnitt-dlg-label mb-2">
                     {t('skins.skinName')}
                   </label>
                   <SearchStyleInput
@@ -483,10 +456,10 @@ export const AddSkinModal = memo(
 
                 {/* Skin Variant Selection */}
                 <div>
-                  <p className="font-smallcaps text-lg text-white/80 mb-4">
+                  <p className="schnitt-dlg-label mb-2">
                     {t('skins.skinVariant')}
                   </p>
-                  <div className="flex justify-center gap-6">
+                  <div className="flex gap-6">
                     <Checkbox
                       checked={!isSlimVariant}
                       onChange={(e) => {
@@ -516,7 +489,7 @@ export const AddSkinModal = memo(
 
             {!skin && (
               <div className="space-y-2">
-                <label className="block font-smallcaps text-lg text-white/80">
+                <label className="schnitt-dlg-label mb-2">
                   {t('skins.skin')}
                 </label>
                 <div className="flex gap-2">
@@ -527,7 +500,6 @@ export const AddSkinModal = memo(
                     placeholder={t('skins.skinInputPlaceholder')}
                     disabled={isLoading}
                     size="md"
-                    variant="flat"
                     className="flex-grow"
                   />
                   <IconButton
@@ -535,8 +507,7 @@ export const AddSkinModal = memo(
                     title={t('skins.uploadSkinFromFile')}
                     disabled={isLoading}
                     size="md"
-                    variant="flat-secondary"
-                    icon={<Icon icon="solar:folder-bold" className="w-5 h-5" />}
+                    icon={<Icon icon="solar:folder-open-linear" className="w-5 h-5" />}
                   />
                 </div>
               </div>

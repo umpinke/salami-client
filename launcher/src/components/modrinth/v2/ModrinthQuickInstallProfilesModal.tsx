@@ -12,11 +12,10 @@ import { SearchWithFilters } from '../../ui/SearchWithFilters';
 import type { DropdownOption } from '../../ui/CustomDropdown';
 import { ModrinthQuickProfile } from './ModrinthQuickProfile';
 import { EmptyState } from '../../ui/EmptyState';
-import { hexAlpha, SURFACE } from '../../ui/design-system';
-import { cardSurface, KanteButton } from './FeinkostParts';
+import { Fact, KanteButton, tagLabel } from './FeinkostParts';
 import { toast } from 'react-hot-toast';
 import { useTranslation } from 'react-i18next';
-import { loaderIconSrc } from "../../../lib/loader-icons";
+import { formatRelativeTime } from '../../../utils/format-relative-time';
 
 /**
  * Universal Profiles Modal for Modrinth Installation
@@ -261,37 +260,15 @@ export function ModrinthQuickInstallProfilesModal({
 
   // Sort options for the dropdown
   const sortOptions: DropdownOption[] = [
-    { value: 'last_played', label: t('profiles.sort.lastPlayed'), icon: 'solar:clock-circle-bold' },
-    { value: 'name', label: t('profiles.sort.name'), icon: 'solar:text-bold' },
-    { value: 'game_version', label: t('profiles.sort.mcVersion'), icon: 'solar:gamepad-bold' },
-    { value: 'loader', label: t('profiles.sort.loader'), icon: 'solar:settings-bold' },
-    { value: 'created', label: t('profiles.sort.dateCreated'), icon: 'solar:calendar-bold' },
+    { value: 'last_played', label: t('profiles.sort.lastPlayed'), icon: 'solar:clock-circle-linear' },
+    { value: 'name', label: t('profiles.sort.name'), icon: 'solar:text-linear' },
+    { value: 'game_version', label: t('profiles.sort.mcVersion'), icon: 'solar:gamepad-linear' },
+    { value: 'loader', label: t('profiles.sort.loader'), icon: 'solar:settings-linear' },
+    { value: 'created', label: t('profiles.sort.dateCreated'), icon: 'solar:calendar-linear' },
   ];
 
-  const getModLoaderIcon = (profile: Profile) => loaderIconSrc(profile.loader);
 
-  // Format last played date - simplified version from ProfileCardV2.tsx
-  const formatLastPlayed = (lastPlayed: string | null): string => {
-    if (!lastPlayed) return t('profiles.card.neverPlayed');
-
-    const date = new Date(lastPlayed);
-    const now = new Date();
-    const diffInMs = now.getTime() - date.getTime();
-    const diffInMinutes = Math.floor(diffInMs / (1000 * 60));
-    const diffInHours = Math.floor(diffInMinutes / 60);
-    const diffInDays = Math.floor(diffInHours / 24);
-    const diffInWeeks = Math.floor(diffInDays / 7);
-    const diffInMonths = Math.floor(diffInDays / 30);
-
-    if (diffInMinutes < 1) return t('profiles.card.justNow');
-    if (diffInMinutes < 60) return t('profiles.card.minutesAgo', { count: diffInMinutes });
-    if (diffInHours < 24) return t('profiles.card.hoursAgo', { count: diffInHours });
-    if (diffInDays < 7) return t('profiles.card.daysAgo', { count: diffInDays });
-    if (diffInWeeks < 4) return t('profiles.card.weeksAgo', { count: diffInWeeks });
-    if (diffInMonths < 12) return t('profiles.card.monthsAgo', { count: diffInMonths });
-
-    return t('profiles.card.yearsAgo', { count: Math.floor(diffInDays / 365) });
-  };
+  const formatLastPlayed = (lastPlayed: string | null) => (lastPlayed ? formatRelativeTime(lastPlayed) : t('profiles.card.neverPlayed'));
 
   const isActuallyCopying = selectedSourceProfileId !== null;
 
@@ -305,8 +282,41 @@ export function ModrinthQuickInstallProfilesModal({
       onClose={onClose}
       width="md"
       variant="3d"
+      footer={
+        showQuickProfileView ? (
+          <div className="flex items-center justify-between gap-3">
+              <KanteButton
+                tone="ghost"
+                onClick={() => {
+                  console.log('⬅️ Switching back to profile list view');
+                  switchToProfileListView();
+                }}
+                icon={<Icon icon="solar:alt-arrow-left-linear" className="w-4 h-4" />}
+              >
+                {t('modrinth.back_to_profiles')}
+              </KanteButton>
+
+              <KanteButton
+                tone="primary"
+                size="lg"
+                icon={<Icon icon={isCreatingProfile ? "solar:refresh-linear" : "solar:download-minimalistic-linear"} className={isCreatingProfile ? "h-5 w-5 animate-spin" : "h-5 w-5"} />}
+                disabled={!quickProfileName.trim() || isCreatingProfile}
+                onClick={() => {
+                  console.log('✅ Creating profile and installing');
+                  handleCreateAndInstallProfile();
+                }}
+              >
+                {isCreatingProfile ? t('modrinth.creating') : t('modrinth.create_and_install')}
+              </KanteButton>
+          </div>
+        ) : (
+          <div className="flex justify-end">
+            <KanteButton onClick={onClose}>{t('common.close')}</KanteButton>
+          </div>
+        )
+      }
     >
-      <div className="p-6">
+      <div className="look-pick">
         {showQuickProfileView ? (
           // Quick Profile Creation View
           <div>
@@ -324,47 +334,20 @@ export function ModrinthQuickInstallProfilesModal({
               selectedSourceProfileId={selectedSourceProfileId}
               onSourceProfileChange={setSelectedSourceProfileId}
             />
-
-            {/* Footer buttons for quick profile view */}
-            <div className="flex justify-between items-center mt-6 pt-4 border-t" style={{ borderColor: SURFACE.line }}>
-              <KanteButton
-                tone="ghost"
-                onClick={() => {
-                  console.log('⬅️ Switching back to profile list view');
-                  switchToProfileListView();
-                }}
-                icon={<Icon icon="solar:arrow-left-linear" className="w-4 h-4" />}
-              >
-                {t('modrinth.back_to_profiles')}
-              </KanteButton>
-
-              <KanteButton
-                tone="primary"
-                size="lg"
-                icon={<Icon icon={isCreatingProfile ? "solar:refresh-bold" : "solar:play-bold-duotone"} className={isCreatingProfile ? "h-5 w-5 animate-spin" : "h-5 w-5"} />}
-                disabled={!quickProfileName.trim() || isCreatingProfile}
-                onClick={() => {
-                  console.log('✅ Creating profile and installing');
-                  handleCreateAndInstallProfile();
-                }}
-              >
-                {isCreatingProfile ? t('modrinth.creating') : t('modrinth.create_and_install')}
-              </KanteButton>
-            </div>
           </div>
         ) : (
           <>
             {/* Version info (placed above search) */}
             {version && (
-              <p className="text-white/55 text-xs text-center mb-4 -mt-2">
+              <p className="look-mod-note mb-3">
                 {t('modrinth.will_install_version', { version: version.version_number, title: project.title })}
               </p>
             )}
 
             {/* Search and Filters */}
-            <div className="mb-6">
-              <div className="flex gap-3 items-start">
-                <div className="flex-1">
+            <div className="mb-3">
+              <div className="flex items-center gap-2">
+                <div className="min-w-0 flex-1">
                   <SearchWithFilters
                     placeholder={t('placeholders.search_profiles')}
                     searchValue={searchValue}
@@ -373,13 +356,13 @@ export function ModrinthQuickInstallProfilesModal({
                     sortValue={sortValue}
                     onSortChange={handleSortChange}
                     showFilter={false}
-                    className="w-full"
+                    className="w-full [&>div]:max-w-none"
                   />
                 </div>
                 {onInstallToNewProfile && (
                   <KanteButton
-                    className="h-10"
-                    icon={<Icon icon="solar:add-folder-line-duotone" className="h-4 w-4" />}
+                    className="h-11"
+                    icon={<Icon icon="solar:add-circle-linear" className="h-4 w-4" />}
                     onClick={() => {
                       console.log('🆕 Switching to quick profile creation view');
                       switchToQuickProfileView();
@@ -392,92 +375,52 @@ export function ModrinthQuickInstallProfilesModal({
             </div>
 
         {processedProfiles.length === 0 ? (
-          <div className="min-h-[400px] flex flex-col justify-center">
+          <div className="min-h-[320px] flex flex-col justify-center">
             <EmptyState
-              icon="solar:folder-error-bold"
+              icon="solar:folder-error-linear"
               message={profiles.length === 0 ? t('modrinth.no_profiles_available') : t('modrinth.no_profiles_found')}
               description={profiles.length === 0 ? t('modrinth.create_profile_first') : t('modrinth.adjust_search_filters')}
-              smallDescription
               compact
               fullHeight={false}
             />
           </div>
         ) : (
-          <div className="min-h-[400px]">
-            <div className="grid grid-cols-1 gap-3">
+          <div className="look-pick-list">
               {processedProfiles.map((profile) => (
-                <button
+                <div
                   key={profile.id}
                   onClick={() => handleProfileCardClick(profile)}
-                  className="look-card group relative flex items-center gap-4 p-3.5 transition-[transform,border-color,box-shadow,background-color] duration-200 cursor-pointer hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
-                  style={cardSurface(accentColor.value, false)}
-                  onMouseEnter={(e) => {
-                    const s = cardSurface(accentColor.value, true, false);
-                    e.currentTarget.style.borderColor = hexAlpha(accentColor.value, 0.55);
-                    e.currentTarget.style.boxShadow = String(s.boxShadow);
-                    e.currentTarget.style.backgroundColor = String(s.backgroundColor);
-                  }}
-                  onMouseLeave={(e) => {
-                    const s = cardSurface(accentColor.value, false);
-                    e.currentTarget.style.borderColor = SURFACE.line;
-                    e.currentTarget.style.boxShadow = String(s.boxShadow);
-                    e.currentTarget.style.backgroundColor = String(s.backgroundColor);
-                  }}
+                  className="look-pick-row"
+                  data-clickable={!!onProfileClick || undefined}
                 >
-                {/* Profile Icon – Creme-Rahmen wie auf der Profil-Kachel */}
-                <div className="relative w-14 h-14 flex-shrink-0 flex items-center justify-center overflow-hidden border-2"
-                  style={{
-                    borderColor: '#f3e3d3',
-                    backgroundColor: SURFACE.solid,
-                    borderRadius: 'calc(var(--border-radius) * 0.8)',
-                  }}
-                >
+                <span className="look-mod-img look-mod-img--md">
                   <ProfileIconV2 profile={profile} size="md" className="w-full h-full" />
-                </div>
+                </span>
 
-                {/* Profile Info */}
-                <div className="flex-grow min-w-0 mr-4 pr-2 max-w-[calc(100%-140px)]">
-                  <h4 className="font-minecraft text-white text-lg whitespace-nowrap overflow-hidden text-ellipsis max-w-full normal-case group-hover:text-white mb-1 text-left"
-                      title={profile.name}
-                  >
-                    {profile.name}
+                <div className="min-w-0 flex-1">
+                  <h4 title={profile.name}>
+                    {onProfileClick ? (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleProfileCardClick(profile);
+                        }}
+                      >
+                        {profile.name}
+                      </button>
+                    ) : (
+                      profile.name
+                    )}
                   </h4>
-
-                  {/* Profile Details */}
-                  <div className="flex items-center gap-2 text-xs font-minecraft">
-                    {/* Minecraft Version */}
-                    <div className="text-white/70 flex items-center gap-1">
-                      <img
-                        src="/icons/minecraft.png"
-                        alt="Minecraft"
-                        className="w-3 h-3 object-contain"
-                      />
-                      <span>{profile.game_version}</span>
-                    </div>
-
-                    <div className="w-px h-3 bg-white/30"></div>
-
-                    {/* Loader Version */}
-                    <div className="text-white/60 flex items-center gap-1">
-                      <img
-                        src={getModLoaderIcon(profile)}
-                        alt={profile.loader || t('common.vanilla')}
-                        className="w-3 h-3 object-contain"
-                      />
-                      <span>
-                        {profile.loader === "vanilla"
-                          ? t('common.vanilla')
-                          : profile.loader_version || profile.loader
-                        }
-                      </span>
-                    </div>
-
-                    <div className="w-px h-3 bg-white/30"></div>
-
-                    {/* Last Played */}
-                    <div className="text-white/50">
-                      {formatLastPlayed(profile.last_played)}
-                    </div>
+                  <div className="look-facts">
+                    <Fact>{profile.game_version}</Fact>
+                    <Fact>
+                      {profile.loader === "vanilla"
+                        ? t('common.vanilla')
+                        : [profile.loader && tagLabel(profile.loader), profile.loader_version].filter(Boolean).join(" ")}
+                    </Fact>
+                    <Fact>{formatLastPlayed(profile.last_played)}</Fact>
                   </div>
                 </div>
 
@@ -513,7 +456,7 @@ export function ModrinthQuickInstallProfilesModal({
                           handleUninstallClick(profile);
                         }}
                         disabled={isInstalling || isUninstalling}
-                        icon={<Icon icon="solar:trash-bin-trash-bold" className="w-4 h-4" />}
+                        icon={<Icon icon="solar:trash-bin-minimalistic-linear" className="w-4 h-4" />}
                       >
                         {t('common.uninstall')}
                       </KanteButton>
@@ -535,10 +478,9 @@ export function ModrinthQuickInstallProfilesModal({
                         disabled={isInstalling || isInstalled}
                         className={isInstalling ? "cursor-wait" : undefined}
                         icon={
-                          <Icon
-                            icon={isInstalled ? "solar:check-circle-bold" : isInstalling ? "svg-spinners:ring-resize" : "solar:download-minimalistic-bold"}
-                            className="w-4 h-4"
-                          />
+                          isInstalled || isInstalling ? (
+                            <Icon icon={isInstalled ? "solar:check-circle-linear" : "svg-spinners:ring-resize"} className="w-4 h-4" />
+                          ) : undefined
                         }
                       >
                         {isInstalled ? t('modrinth.installed') : isInstalling ? t('modrinth.installing') : t('modrinth.install')}
@@ -546,23 +488,10 @@ export function ModrinthQuickInstallProfilesModal({
                     );
                   }
                 })()}
-              </button>
+              </div>
             ))}
-            </div>
           </div>
             )}
-
-            {/* Footer buttons for profile list view */}
-            <div className="flex justify-end items-center mt-6 pt-4 border-t" style={{ borderColor: SURFACE.line }}>
-              <KanteButton
-                onClick={() => {
-                  console.log('❌ Closing modal');
-                  onClose();
-                }}
-              >
-                {t('common.close')}
-              </KanteButton>
-            </div>
           </>
         )}
       </div>

@@ -29,6 +29,7 @@ import { ModDetailPage } from "../../mods/ModDetailPage";
 import { useThemeStore } from "../../../store/useThemeStore";
 import { useModSearchStoreSnapshot } from "./useModSearchStoreSnapshot";
 import { SURFACE, kopfband } from "../../ui/design-system";
+import { BackButton } from "../../../themes/looks/anschnitt/BackButton";
 import { SALAMI_COLORS } from "../../../themes/salami/salami-theme";
 
 export interface BrowseContentSideSheetV3Props {
@@ -152,16 +153,7 @@ export function BrowseContentSideSheetV3({
         <div className="salami-fat-spots flex items-center justify-between px-5 h-12 flex-shrink-0 relative" style={kopfband(accent)}>
           <div className="flex items-center gap-2 min-w-0">
             {detail ? (
-              <button
-                onClick={() => setDetail(null)}
-                className="flex items-center gap-2 text-white/80 hover:text-white transition-colors"
-                title={t("common.back")}
-              >
-                <Icon icon="solar:arrow-left-linear" className="w-4 h-4" />
-                <span className="text-base font-minecraft">
-                  {title}
-                </span>
-              </button>
+              <BackButton label={title} title={t("common.back")} onClick={() => setDetail(null)} />
             ) : (
               <>
                 <Icon

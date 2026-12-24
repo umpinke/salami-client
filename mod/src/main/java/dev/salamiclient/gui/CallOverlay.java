@@ -147,10 +147,16 @@ public final class CallOverlay {
 		drawScale = scale;
 		g.pose().pushMatrix();
 		g.pose().scale(scale, scale);
-		if (phase == CallMachine.Phase.CONNECTED) {
-			connected(g, font, theme, style, module, screenW);
-		} else {
-			ringing(g, font, theme, style, module, phase, screenW);
+		// gehört zum HUD: Minecrafts Schrift, auch wenn das Menü eine eigene hat
+		TextFit.plain = true;
+		try {
+			if (phase == CallMachine.Phase.CONNECTED) {
+				connected(g, font, theme, style, module, screenW);
+			} else {
+				ringing(g, font, theme, style, module, phase, screenW);
+			}
+		} finally {
+			TextFit.plain = false;
 		}
 		g.pose().popMatrix();
 	}
@@ -296,11 +302,16 @@ public final class CallOverlay {
 
 	/** Telefonhörer, 7 × 7. */
 	public static void phone(GuiGraphics g, int x, int y, int color) {
-		bitmap(g, x, y, PHONE, color);
+		if (!Icons.line(g, "phone", x + 3.5F, y + 3.5F, 9, color)) {
+			bitmap(g, x, y, PHONE, color);
+		}
 	}
 
 	/** Mikrofon, 7 × 7; {@code off} streicht es durch. */
 	public static void microphone(GuiGraphics g, int x, int y, boolean off, int color, int offColor) {
+		if (Icons.line(g, off ? "mic_off" : "mic", x + 3.5F, y + 3.5F, 10, off ? offColor : color)) {
+			return;
+		}
 		bitmap(g, x, y, MICROPHONE, color);
 		if (off) {
 			for (int i = 0; i < 7; i++) {
@@ -311,7 +322,9 @@ public final class CallOverlay {
 
 	/** Kamera, 7 × 7. */
 	public static void camera(GuiGraphics g, int x, int y, int color) {
-		bitmap(g, x, y, CAMERA, color);
+		if (!Icons.line(g, "camera", x + 3.5F, y + 3.5F, 10, color)) {
+			bitmap(g, x, y, CAMERA, color);
+		}
 	}
 
 	private static void bitmap(GuiGraphics g, int x, int y, String[] rows, int color) {

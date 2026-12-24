@@ -4,11 +4,9 @@ import { useCallback, useEffect, useState } from "react";
 import { Icon } from "@iconify/react";
 
 import { Button } from "../ui/buttons/Button";
-import { useThemeStore } from "../../store/useThemeStore";
 import { listOpenApps, type OpenApp } from "../../services/clip-service";
 import type { OtherGame } from "../../types/launcherConfig";
 import { cn } from "../../lib/utils";
-import { SURFACE } from "../ui/design-system";
 
 interface Props {
   value: OtherGame | null;
@@ -46,11 +44,10 @@ export function GamePicker({ value, onChange, disabled, t }: Props) {
 
   return (
     <div
-      className={cn("flex flex-col gap-2 border p-3", disabled && "opacity-50")}
-      style={{ backgroundColor: SURFACE.base, borderColor: SURFACE.line, borderRadius: "var(--border-radius)" }}
+      className={cn("look-set-games", disabled && "opacity-50")}
     >
       <div className="flex items-center justify-between gap-3">
-        <p className="font-minecraft text-xs text-white/50">{t("settings.clips.games.open")}</p>
+        <p className="look-set-hint">{t("settings.clips.games.open")}</p>
         <Button
           variant="ghost"
           size="xs"
@@ -58,7 +55,7 @@ export function GamePicker({ value, onChange, disabled, t }: Props) {
           disabled={disabled || loading}
           icon={
             <Icon
-              icon={loading ? "svg-spinners:ring-resize" : "solar:refresh-bold"}
+              icon={loading ? "svg-spinners:ring-resize" : "solar:refresh-linear"}
               className="w-4 h-4"
             />
           }
@@ -67,9 +64,9 @@ export function GamePicker({ value, onChange, disabled, t }: Props) {
         </Button>
       </div>
 
-      <div className="flex max-h-64 flex-col gap-1 overflow-y-auto custom-scrollbar pr-1">
+      <div className="-mx-2.5 max-h-64 overflow-y-auto px-2.5 custom-scrollbar">
         <Row
-          icon="solar:close-circle-bold"
+          icon="solar:close-circle-linear"
           name={t("settings.clips.games.none")}
           detail={t("settings.clips.games.none.description")}
           selected={value === null}
@@ -80,7 +77,7 @@ export function GamePicker({ value, onChange, disabled, t }: Props) {
         {rows.map((app) => (
           <Row
             key={app.executable}
-            icon="solar:gamepad-bold"
+            icon="solar:gamepad-linear"
             name={app.name}
             detail={
               app.pid === 0
@@ -96,7 +93,7 @@ export function GamePicker({ value, onChange, disabled, t }: Props) {
         ))}
 
         {apps !== null && apps.length === 0 && (
-          <p className="px-2 py-3 text-center font-minecraft text-xs text-white/40">
+          <p className="look-set-hint py-3">
             {t("settings.clips.games.empty")}
           </p>
         )}
@@ -120,45 +117,20 @@ function Row({
   disabled: boolean;
   onSelect: () => void;
 }) {
-  const accentColor = useThemeStore((state) => state.accentColor);
-
   return (
     <button
       type="button"
       onClick={onSelect}
       disabled={disabled}
       aria-pressed={selected}
-      className={cn(
-        "flex items-center gap-3 rounded-lg border px-3 py-2 text-left transition-all duration-200",
-        selected
-          ? "text-white"
-          : "border-transparent bg-transparent hover:bg-black/30 hover:border-white/10",
-        disabled && "cursor-not-allowed",
-      )}
-      style={
-        selected
-          ? { backgroundColor: `${accentColor.value}20`, borderColor: `${accentColor.value}60` }
-          : undefined
-      }
+      data-selected={selected || undefined}
+      className="look-set-pick"
     >
-      <span
-        className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full border transition-colors"
-        style={{
-          borderColor: selected ? accentColor.value : "rgba(255,255,255,0.3)",
-          backgroundColor: selected ? accentColor.value : undefined,
-        }}
-      >
-        {selected && <span className="h-1.5 w-1.5 rounded-full bg-black/70" />}
-      </span>
-
-      <Icon
-        icon={icon}
-        className={cn("h-4 w-4 shrink-0", selected ? "text-white" : "text-white/40")}
-      />
-
-      <span className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate font-minecraft text-sm text-white/90">{name}</span>
-        <span className="truncate font-minecraft text-xs text-white/40">{detail}</span>
+      <span className="look-set-radio" />
+      <Icon icon={icon} />
+      <span className="look-set-pick-text">
+        <span>{name}</span>
+        <small>{detail}</small>
       </span>
     </button>
   );

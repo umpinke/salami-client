@@ -3,7 +3,6 @@ import { useTranslation } from "react-i18next";
 import { Icon } from "@iconify/react";
 import { invoke, convertFileSrc } from "@tauri-apps/api/core";
 import { listen, emitTo, type UnlistenFn } from "@tauri-apps/api/event";
-import { useThemeStore } from "../../store/useThemeStore";
 import { useProcessStore, getProcessStatus, ProcessMetrics } from "../../store/useProcessStore";
 import { useLaunchStateStore, LaunchState } from "../../store/launch-state-store";
 import { ProcessMetadata, ProcessState } from "../../types/processState";
@@ -11,6 +10,7 @@ import { EventType } from "../../types/events";
 import * as ProcessService from "../../services/process-service";
 import { usePlayerAvatar } from "../../hooks/usePlayerAvatar";
 import { requireMinecraftAccount } from "../../lib/require-account";
+import { formatBytes } from "../../utils/format-file-size";
 import { handleIconImgLoad } from "../profiles/IconPicker";
 
 type InstanceStatus = "running" | "idle" | "crashed" | "starting" | "stopping";
@@ -33,15 +33,6 @@ interface InstanceData {
   accountUuid?: string;
   accountName?: string;
 }
-
-// Format memory
-const formatMemory = (bytes: number): string => {
-  const mb = bytes / (1024 * 1024);
-  if (mb >= 1024) {
-    return `${(mb / 1024).toFixed(1)}GB`;
-  }
-  return `${Math.round(mb)}MB`;
-};
 
 // Convert file path to asset URL if needed
 const toAssetUrl = (pathOrUrl: string | undefined): string | undefined => {
@@ -96,18 +87,15 @@ function processToInstance(process: ProcessMetadata, metrics?: ProcessMetrics, e
   };
 }
 
-import { loaderIconSrc } from "../../lib/loader-icons";
-const getLoaderIcon = loaderIconSrc;
 
-// Get status color
+/** Farbe des Zustands: grün läuft, gelb startet oder stoppt, rot abgestürzt. */
 const getStatusColor = (status: InstanceStatus): string => {
   switch (status) {
-    case "running": return "#22c55e";
-    case "starting": return "#eab308";
-    case "stopping": return "#f97316";
-    case "crashed": return "#ef4444";
-    case "idle": return "#6b7280";
-    default: return "#6b7280";
+    case "running": return "var(--schnitt-online)";
+    case "starting":
+    case "stopping": return "var(--schnitt-warnung)";
+    case "crashed": return "var(--schnitt-fehler)";
+    default: return "var(--schnitt-matt)";
   }
 };
 
@@ -115,22 +103,16 @@ const getStatusColor = (status: InstanceStatus): string => {
 interface InstanceItemProps {
   instance: InstanceData;
   isSelected: boolean;
-  isHovered: boolean;
   currentTime: number;
-  accentColor: { value: string };
   onSelect: () => void;
-  onHover: (hovered: boolean) => void;
   onOpenProfile: () => void;
 }
 
 function InstanceItem({
   instance,
   isSelected,
-  isHovered,
   currentTime,
-  accentColor,
   onSelect,
-  onHover,
   onOpenProfile,
 }: InstanceItemProps) {
   const { t } = useTranslation();
@@ -144,107 +126,38 @@ function InstanceItem({
   });
 
   return (
-    <div
-      data-active={isSelected || undefined}
-      className="look-log-instance relative cursor-pointer border-b border-white/[0.08] py-3 pl-4 pr-3 transition-colors duration-150 hover:bg-white/[0.04]"
-      style={{
-        backgroundColor: isSelected ? `${accentColor.value}14` : undefined,
-        boxShadow: isSelected ? `inset 3px 0 0 ${accentColor.value}` : undefined,
-      }}
-      onClick={onSelect}
-      onMouseEnter={() => onHover(true)}
-      onMouseLeave={() => onHover(false)}
-    >
-      {/* Settings Icon - top right */}
-      <button
-        onClick={(e) => {
-          e.stopPropagation();
-          onOpenProfile();
-        }}
-        className="absolute top-2 right-2 p-1 rounded text-white/30 hover:text-white/70 hover:bg-white/10 transition-colors"
-        title={t('logs.open_profile')}
-      >
-        <Icon icon="solar:settings-bold" className="w-3.5 h-3.5" />
-      </button>
-
-      <div className="flex items-start gap-3">
-        {/* Profile Icon */}
-        <div
-          className="relative w-11 h-11 rounded-lg flex items-center justify-center overflow-hidden flex-shrink-0 border-2 transition-all duration-200"
-          style={{
-            backgroundColor: isHovered || isSelected ? `${accentColor.value}20` : "transparent",
-            borderColor: isHovered || isSelected ? `${accentColor.value}60` : "transparent",
-          }}
-        >
+    <div data-active={isSelected || undefined} className="look-log-instance">
+      <button type="button" className="look-log-instance-pick" aria-pressed={isSelected} onClick={onSelect}>
+        <span className="schnitt-dlg-media">
           {instance.profileImageUrl ? (
-            <img
-              src={toAssetUrl(instance.profileImageUrl)}
-              alt={instance.name}
-              className="w-full h-full object-cover"
-              onLoad={handleIconImgLoad}
-            />
+            <img src={toAssetUrl(instance.profileImageUrl)} alt="" onLoad={handleIconImgLoad} />
           ) : (
-            <Icon
-              icon="mdi:minecraft"
-              className="w-6 h-6"
-              style={{ color: accentColor.value }}
-            />
+            <Icon icon="mdi:minecraft" />
           )}
-        </div>
-
-        {/* Instance Info */}
-        <div className="flex-1 min-w-0">
-          {/* Row 1: Name */}
-          <span
-            className="block font-minecraft text-white text-sm whitespace-nowrap overflow-hidden text-ellipsis mb-1"
-            style={{ textShadow: "0 2px 4px rgba(0,0,0,0.7)" }}
-            title={instance.name}
-          >
-            {instance.name}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="schnitt-dlg-name block truncate" title={instance.name}>{instance.name}</span>
+          <span className="schnitt-dlg-hint flex items-center gap-1.5">
+            {avatarUrl && <img src={avatarUrl} alt="" className="h-3.5 w-3.5 rounded-sm" style={{ imageRendering: "pixelated" }} />}
+            {instance.accountName && <span className="truncate">{instance.accountName}</span>}
+            <span className="flex flex-none items-center gap-1.5 tabular-nums" style={{ color: statusColor }}>
+              {instance.status === "starting" ? (
+                <Icon icon="svg-spinners:ring-resize" className="h-3.5 w-3.5" />
+              ) : instance.status === "crashed" ? (
+                <Icon icon="solar:danger-triangle-linear" className="h-3.5 w-3.5" />
+              ) : (
+                <span className="h-1.5 w-1.5 rounded-full bg-current" />
+              )}
+              {formatElapsedTime(instance.startTime, instance.endTime || currentTime)}
+            </span>
           </span>
-
-          {/* Row 2: Account + Time */}
-          <div className="flex items-center gap-2 text-[11px] font-minecraft">
-            {instance.accountName && (
-              <div className="flex items-center gap-1.5 text-white/60">
-                {avatarUrl ? (
-                  <img
-                    src={avatarUrl}
-                    alt={instance.accountName}
-                    className="w-3.5 h-3.5 rounded-sm"
-                    style={{ imageRendering: "pixelated" }}
-                  />
-                ) : (
-                  <Icon icon="solar:user-bold" className="w-3 h-3" />
-                )}
-                <span>{instance.accountName}</span>
-              </div>
-            )}
-            {instance.accountName && <span className="text-white/30">•</span>}
-            <div
-              className="flex items-center gap-1"
-              style={{ color: statusColor }}
-            >
-              {instance.status === "running" && (
-                <div
-                  className="w-1.5 h-1.5 rounded-full animate-pulse"
-                  style={{ backgroundColor: statusColor }}
-                />
-              )}
-              {instance.status === "starting" && (
-                <Icon icon="svg-spinners:pulse-3" className="w-3 h-3" />
-              )}
-              {instance.status === "crashed" && (
-                <Icon icon="solar:danger-triangle-bold" className="w-3 h-3" />
-              )}
-              {instance.status === "idle" && (
-                <Icon icon="solar:stop-circle-bold" className="w-3 h-3" />
-              )}
-              <span>{formatElapsedTime(instance.startTime, instance.endTime || currentTime)}</span>
-            </div>
-          </div>
-        </div>
-      </div>
+        </span>
+      </button>
+      <span className="schnitt-tools schnitt-tools--sm">
+        <button type="button" onClick={onOpenProfile} title={t('logs.open_profile')} aria-label={t('logs.open_profile')}>
+          <Icon icon="solar:settings-linear" />
+        </button>
+      </span>
     </div>
   );
 }
@@ -259,8 +172,6 @@ export function InstanceSidebar({
   onSelectInstance,
 }: InstanceSidebarProps) {
   const { t } = useTranslation();
-  const accentColor = useThemeStore((state) => state.accentColor);
-  const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [currentTime, setCurrentTime] = useState(Date.now());
   // Track processes user has requested to stop - show START immediately
   const [stoppingProcessIds, setStoppingProcessIds] = useState<Set<string>>(new Set());
@@ -374,6 +285,7 @@ export function InstanceSidebar({
 
   // Get selected instance
   const selectedInstance = instances.find((i) => i.id === selectedInstanceId);
+  const runningCount = instances.filter((i) => i.status === "running").length;
 
   const handleStopProcess = (processId: string) => {
     // Mark as stopping immediately - UI will show START button right away
@@ -436,36 +348,25 @@ export function InstanceSidebar({
   return (
     <div className="look-log-sidebar h-full flex flex-col">
       {/* Header */}
-      <div className="flex items-end border-b border-white/[0.08] px-4 pt-3">
-        <span className="relative pb-2.5 font-minecraft text-xl leading-none text-white">
-          {t('instances.title')}
-          <span className="absolute inset-x-0 -bottom-px h-[3px]" style={{ backgroundColor: accentColor.value }} />
-        </span>
-      </div>
+      <h2 className="look-log-side-title">{t('instances.title')}</h2>
 
       {/* Instance List */}
       <div className="flex-1 overflow-y-auto custom-scrollbar">
         {isLoading && instances.length === 0 ? (
-          <div className="flex items-center justify-center py-8 text-white/50 text-sm font-minecraft">
-            <Icon icon="svg-spinners:pulse-3" className="w-6 h-6 mr-2" />
-            {t('instances.loading')}
+          <div className="schnitt-dlg-wait">
+            <Icon icon="svg-spinners:ring-resize" />
+            <span>{t('instances.loading')}</span>
           </div>
         ) : instances.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-8 text-white/50 text-sm font-minecraft text-center">
-            <Icon icon="solar:gamepad-no-charge-bold" className="w-8 h-8 mb-2 opacity-50" />
-            {t('instances.no_active')}
-          </div>
+          <p className="schnitt-dlg-hint px-4 py-3">{t('instances.no_active')}</p>
         ) : (
           instances.map((instance) => (
             <InstanceItem
               key={instance.id}
               instance={instance}
               isSelected={selectedInstanceId === instance.id}
-              isHovered={hoveredId === instance.id}
               currentTime={currentTime}
-              accentColor={accentColor}
               onSelect={() => onSelectInstance?.(instance.id)}
-              onHover={(hovered) => setHoveredId(hovered ? instance.id : null)}
               onOpenProfile={async () => {
                 try {
                   // Emit event to main window for navigation
@@ -483,67 +384,23 @@ export function InstanceSidebar({
 
       {/* Actions Footer - for selected instance */}
       {selectedInstance && (
-        <div className="border-t border-white/[0.08] px-4 py-3">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-minecraft text-white/50 truncate">
-              {selectedInstance.name}
-            </span>
-            <span
-              className="text-xs font-minecraft"
-              style={{ color: getStatusColor(selectedInstance.status) }}
-            >
+        <div className="look-log-side-foot">
+          <div className="mb-3 flex items-baseline justify-between gap-3">
+            <span className="schnitt-dlg-name truncate" title={selectedInstance.name}>{selectedInstance.name}</span>
+            <span className="schnitt-dlg-hint tabular-nums" style={{ color: getStatusColor(selectedInstance.status) }}>
               {formatElapsedTime(selectedInstance.startTime, selectedInstance.endTime || currentTime)}
             </span>
           </div>
 
           {/* Resource Bars - only for running instances with metrics */}
           {selectedInstance.status === "running" && selectedInstance.memoryUsage > 0 && (
-            <div className="flex gap-4 mb-3 mt-1">
-              {/* RAM */}
-              <div className="flex-1">
-                <div className="flex items-center justify-between text-xs font-minecraft text-white/40 mb-1.5">
-                  <span className="flex items-center gap-1">
-                    <Icon icon="solar:sd-card-bold" className="w-3 h-3" />
-                    RAM
-                  </span>
-                  <span className="text-white/60">{formatMemory(selectedInstance.memoryUsage)}</span>
-                </div>
-                <div className="h-1 bg-white/10 rounded-full overflow-hidden">
-                  <div
-                    className="h-full rounded-full transition-all duration-300"
-                    style={{
-                      width: `${Math.min((selectedInstance.memoryUsage / selectedInstance.memoryMax) * 100, 100)}%`,
-                      backgroundColor: selectedInstance.memoryUsage > selectedInstance.memoryMax
-                        ? "rgba(251, 191, 36, 0.7)"
-                        : selectedInstance.memoryUsage / selectedInstance.memoryMax > 0.8
-                          ? "rgba(248, 113, 113, 0.7)"
-                          : `${accentColor.value}90`,
-                    }}
-                  />
-                </div>
-              </div>
-
-              {/* CPU */}
-              <div className="flex-1">
-                <div className="flex items-center justify-between text-xs font-minecraft text-white/40 mb-1.5">
-                  <span className="flex items-center gap-1">
-                    <Icon icon="solar:cpu-bolt-bold" className="w-3 h-3" />
-                    CPU
-                  </span>
-                  <span className="text-white/60">{Math.round(selectedInstance.cpuUsage)}%</span>
-                </div>
-                <div className="h-1 bg-white/10 rounded-full overflow-hidden">
-                  <div
-                    className="h-full rounded-full transition-all duration-300"
-                    style={{
-                      width: `${Math.min(selectedInstance.cpuUsage, 100)}%`,
-                      backgroundColor: selectedInstance.cpuUsage > 80
-                        ? "rgba(248, 113, 113, 0.7)"
-                        : `${accentColor.value}90`,
-                    }}
-                  />
-                </div>
-              </div>
+            <div className="mb-4 flex gap-4">
+              <UsageBar
+                label="RAM"
+                value={formatBytes(selectedInstance.memoryUsage)}
+                percent={(selectedInstance.memoryUsage / selectedInstance.memoryMax) * 100}
+              />
+              <UsageBar label="CPU" value={`${Math.round(selectedInstance.cpuUsage)}%`} percent={selectedInstance.cpuUsage} />
             </div>
           )}
 
@@ -553,9 +410,9 @@ export function InstanceSidebar({
              !stoppingProcessIds.has(selectedInstance.id) ? (
               <button
                 onClick={() => handleStopProcess(selectedInstance.id)}
-                className="flex-1 flex items-center justify-center gap-1.5 px-3 py-1.5 rounded text-xs font-minecraft bg-red-500/20 text-red-400 hover:bg-red-500/30 transition-colors"
+                className="look-btn look-btn--destructive h-9 flex-1 px-3.5 text-sm"
               >
-                <Icon icon="solar:stop-bold" className="w-3.5 h-3.5" />
+                <Icon icon="solar:stop-bold" className="h-4 w-4" />
                 {t('instances.stop')}
               </button>
             ) : (selectedInstance.status === "crashed" || selectedInstance.status === "idle" || stoppingProcessIds.has(selectedInstance.id)) && (() => {
@@ -573,17 +430,17 @@ export function InstanceSidebar({
                       console.error("Failed to abort launch:", error);
                     }
                   }}
-                  className="flex-1 flex items-center justify-center gap-1.5 px-3 py-1.5 rounded text-xs font-minecraft bg-red-500/20 text-red-400 hover:bg-red-500/30 transition-colors"
+                  className="look-btn look-btn--destructive h-9 flex-1 px-3.5 text-sm"
                 >
-                  <Icon icon="solar:stop-bold" className="w-3.5 h-3.5" />
+                  <Icon icon="solar:stop-bold" className="h-4 w-4" />
                   {t('instances.stop')}
                 </button>
               ) : (
                 <button
                   onClick={() => handleLaunchProfile(selectedInstance.profileId)}
-                  className="flex-1 flex items-center justify-center gap-1.5 px-3 py-1.5 rounded text-xs font-minecraft bg-green-500/20 text-green-400 hover:bg-green-500/30 transition-colors"
+                  className="look-btn look-btn--secondary h-9 flex-1 px-3.5 text-sm"
                 >
-                  <Icon icon="solar:play-bold" className="w-3.5 h-3.5" />
+                  <Icon icon="solar:play-bold" className="h-4 w-4" />
                   {t('instances.start')}
                 </button>
               );
@@ -592,14 +449,12 @@ export function InstanceSidebar({
             {/* Open Folder Button */}
             <button
               onClick={() => handleOpenFolder(selectedInstance.profileId)}
-              className="px-2 py-1.5 rounded text-xs font-minecraft bg-white/10 text-white/70 hover:bg-white/20 hover:text-white transition-colors"
+              className="schnitt-icon-btn"
               title={t('logs.open_folder')}
+              aria-label={t('logs.open_folder')}
             >
-              <Icon icon="solar:folder-bold" className="w-3.5 h-3.5" />
+              <Icon icon="solar:folder-open-linear" />
             </button>
-
-            {/* Spacer */}
-            <div className="flex-1" />
 
             {/* Popout Log Window Button */}
             <button
@@ -612,20 +467,35 @@ export function InstanceSidebar({
                   startTime: selectedInstance.startTime
                 });
               }}
-              className="px-2 py-1.5 rounded text-xs font-minecraft bg-white/10 hover:bg-white/20 transition-colors"
+              className="schnitt-icon-btn"
               title={t('logs.pop_out')}
-              style={{ color: accentColor.value }}
+              aria-label={t('logs.pop_out')}
             >
-              <Icon icon="solar:square-arrow-right-up-bold" className="w-3.5 h-3.5" />
+              <Icon icon="lucide:external-link" />
             </button>
           </div>
         </div>
       )}
 
       {/* Status Footer */}
-      <div className="border-t border-white/[0.08] px-4 py-2 text-xs font-minecraft text-white/45">
-        {instances.filter((i) => i.status === "running").length} {t('instances.running')}
+      <div className="look-log-side-count">
+        {runningCount > 0 ? t('instances.count_running', { count: runningCount }) : t('instances.no_running')}
       </div>
+    </div>
+  );
+}
+
+/** Balken für Speicher und Prozessor; ab 80 % rot. */
+function UsageBar({ label, value, percent }: { label: string; value: string; percent: number }) {
+  return (
+    <div className="min-w-0 flex-1">
+      <div className="schnitt-dlg-hint mb-1.5 flex justify-between tabular-nums">
+        <span>{label}</span>
+        <span>{value}</span>
+      </div>
+      <span className="schnitt-bar">
+        <span style={{ width: `${Math.min(percent, 100)}%`, background: percent > 80 ? "var(--schnitt-fehler)" : undefined }} />
+      </span>
     </div>
   );
 }

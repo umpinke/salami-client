@@ -25,9 +25,7 @@ import { useGlobalModal } from "../../../../hooks/useGlobalModal";
 import { ThemedDropdown, ThemedDropdownItem } from "../shared/ThemedDropdown";
 import { EmptyStateV3 } from "../shared/EmptyStateV3";
 import { FloatingActionBar, type FABActionConfig } from "../shared/FloatingActionBar";
-import { FK_SOFT_BUTTON_CLASS, fkCardStyle, FK_CARD_CLASS } from "../shared/feinkost";
 import { LoadingSpinner } from "../../../ui/LoadingSpinner";
-import { SALAMI_COLORS } from "../../../../themes/salami/salami-theme";
 import { parseErrorMessage } from "../../../../utils/error-utils";
 
 interface ScreenshotsTabV3Props {
@@ -192,13 +190,13 @@ export function ScreenshotsTabV3({ profile, isActive = true }: ScreenshotsTabV3P
   return (
     <div className="flex flex-col min-h-0 flex-1 relative">
       {/* ── Sticky Toolbar ─────────────────────────────────────────────── */}
-      <div className="flex items-center gap-2 px-5 h-14 border-b border-white/[0.09] flex-shrink-0 sticky top-0 z-10">
+      <div className="look-content-toolbar flex items-center gap-2 px-5 flex-shrink-0 sticky top-0 z-10">
         <div className="relative">
           <button
             onClick={() => setSortMenuOpen(v => !v)}
-            className={`h-9 px-3 text-sm font-minecraft flex items-center gap-1.5 ${FK_SOFT_BUTTON_CLASS}`}
+            className="schnitt-pill"
           >
-            <Icon icon="solar:sort-vertical-bold" className="w-3.5 h-3.5" />
+            <Icon icon="solar:sort-vertical-linear" className="w-3.5 h-3.5" />
             {activeSortLabel}
             <Icon icon="solar:alt-arrow-down-linear" className="w-3 h-3 opacity-60" />
           </button>
@@ -225,15 +223,16 @@ export function ScreenshotsTabV3({ profile, isActive = true }: ScreenshotsTabV3P
         <button
           onClick={loadData}
           disabled={loading}
-          className={`h-9 px-2.5 disabled:opacity-50 flex items-center ${FK_SOFT_BUTTON_CLASS}`}
+          className="schnitt-icon-btn"
           title={t("profiles.v3.toolbar.refresh")}
+          aria-label={t("profiles.v3.toolbar.refresh")}
         >
-          <Icon icon="solar:refresh-bold" className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} />
+          <Icon icon="solar:refresh-linear" className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} />
         </button>
       </div>
 
       {/* ── Content ────────────────────────────────────────────────────── */}
-      <div className={`flex-1 min-h-0 overflow-y-auto p-5 ${selectedPaths.size > 0 ? "pb-24" : ""}`}>
+      <div className={`look-content-scroll flex-1 min-h-0 overflow-y-auto p-5 ${selectedPaths.size > 0 ? "pb-24" : ""}`}>
         {error && (
           <div className="mb-4 flex items-start gap-3 p-3 rounded-lg border border-rose-400/30 bg-rose-500/10">
             <Icon icon="solar:danger-triangle-bold" className="w-5 h-5 text-rose-300 flex-shrink-0 mt-0.5" />
@@ -267,7 +266,6 @@ export function ScreenshotsTabV3({ profile, isActive = true }: ScreenshotsTabV3P
               <ScreenshotTile
                 key={s.path}
                 screenshot={s}
-                accentColor={accentColor.value}
                 isSelected={selectedPaths.has(s.path)}
                 selectMode={selectedPaths.size > 0}
                 onToggleSelection={() => toggleSelection(s.path)}
@@ -303,7 +301,6 @@ export function ScreenshotsTabV3({ profile, isActive = true }: ScreenshotsTabV3P
 // ─── Screenshot Tile ────────────────────────────────────────────────────────
 interface ScreenshotTileProps {
   screenshot: ScreenshotInfo;
-  accentColor: string;
   isSelected: boolean;
   selectMode: boolean;
   onToggleSelection: () => void;
@@ -311,7 +308,7 @@ interface ScreenshotTileProps {
 }
 
 const ScreenshotTile: React.FC<ScreenshotTileProps> = ({
-  screenshot, accentColor, isSelected, selectMode, onToggleSelection, onOpen,
+  screenshot, isSelected, selectMode, onToggleSelection, onOpen,
 }) => {
   const { t } = useTranslation();
   // Intersection-Observer: Preview wird erst angefordert wenn das Tile in
@@ -355,16 +352,21 @@ const ScreenshotTile: React.FC<ScreenshotTileProps> = ({
         if (selectMode) { e.stopPropagation(); onToggleSelection(); return; }
         onOpen();
       }}
-      style={{
-        ...fkCardStyle(accentColor, isSelected),
-        ...(isSelected ? { boxShadow: `0 0 0 1px ${accentColor}` } : {}),
+      role="button"
+      tabIndex={0}
+      aria-label={screenshot.filename}
+      onKeyDown={(e) => {
+        if (e.target !== e.currentTarget || (e.key !== "Enter" && e.key !== " ")) return;
+        e.preventDefault();
+        e.currentTarget.click();
       }}
-      className={`group relative aspect-video overflow-hidden cursor-pointer hover:-translate-y-0.5 ${FK_CARD_CLASS}`}
+      data-selected={isSelected || undefined}
+      className="schnitt-karte schnitt-bildkachel group relative aspect-video cursor-pointer overflow-hidden"
     >
       {/* Preview / Placeholder / Error */}
       {previewError ? (
         <div className="w-full h-full flex items-center justify-center text-white/25">
-          <Icon icon="solar:gallery-remove-bold" className="w-6 h-6" />
+          <Icon icon="solar:gallery-remove-linear" className="w-6 h-6" />
         </div>
       ) : previewUrl ? (
         <img
@@ -377,46 +379,27 @@ const ScreenshotTile: React.FC<ScreenshotTileProps> = ({
         />
       ) : (
         <div className="w-full h-full flex items-center justify-center text-white/20">
-          <Icon icon="solar:gallery-bold-duotone" className="w-7 h-7" />
+          <Icon icon="solar:gallery-linear" className="w-7 h-7" />
         </div>
       )}
-
-      {/* Hover overlay (dimmt Bild, zeigt Checkbox + Date) */}
-      <div
-        className={`absolute inset-0 pointer-events-none transition-opacity ${
-          isSelected ? "bg-black/25" : "bg-gradient-to-b from-black/40 via-transparent to-black/60 opacity-0 group-hover:opacity-100"
-        }`}
-      />
 
       {/* Selection-Checkbox: permanent sichtbar im Select-Mode oder bei Selected,
           sonst erst on-hover. Eigener pointer-events-auto damit Click nicht
           durch den Overlay blockiert wird. */}
       <button
         onClick={(e) => { e.stopPropagation(); onToggleSelection(); }}
-        className={`absolute top-2 left-2 pointer-events-auto transition-opacity ${
+        role="checkbox"
+        aria-checked={isSelected}
+        className={`schnitt-check absolute left-2 top-2 transition-opacity focus-visible:opacity-100 ${
           selectMode || isSelected ? "opacity-100" : "opacity-0 group-hover:opacity-100"
         }`}
         title={isSelected ? t("profiles.v3.tile.deselect") : t("profiles.v3.tile.select")}
       >
-        <div
-          style={isSelected ? { backgroundColor: accentColor, borderColor: accentColor } : undefined}
-          className={`w-5 h-5 rounded border-2 flex items-center justify-center transition-colors ${
-            isSelected ? "" : "bg-black/50 border-white/60 hover:border-white"
-          }`}
-        >
-          {isSelected && <Icon icon="solar:check-read-linear" className="w-3.5 h-3.5 text-black" />}
-        </div>
+        {isSelected && <Icon icon="mingcute:check-line" />}
       </button>
 
-      {/* Date-Badge unten links — nur bei Hover sichtbar */}
-      <div className="absolute bottom-2 left-2 opacity-0 group-hover:opacity-100 transition-opacity">
-        <span
-          className="text-xs font-minecraft px-1.5 py-0.5"
-          style={{ background: SALAMI_COLORS.fat, color: SALAMI_COLORS.pepper, borderRadius: "4px 10px 10px 4px", boxShadow: "0 2px 0 rgba(0,0,0,0.35)" }}
-        >
-          {formatRelativeTime(screenshot.modified)}
-        </span>
-      </div>
+      {/* Datum unten links — nur bei Hover oder Fokus sichtbar */}
+      <span className="schnitt-bildkachel-datum">{formatRelativeTime(screenshot.modified)}</span>
     </div>
   );
 };

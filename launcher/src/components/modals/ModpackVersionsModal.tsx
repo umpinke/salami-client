@@ -8,7 +8,6 @@ import { Modal } from "../ui/Modal";
 import { Icon } from "@iconify/react";
 import { Button } from "../ui/buttons/Button";
 import type { UnifiedModpackVersionsResponse, UnifiedVersion, ModpackSwitchRequest } from "../../types/unified";
-import { UnifiedVersionType } from "../../types/unified";
 import type { ModPackSource } from "../../types/profile";
 import UnifiedService from "../../services/unified-service";
 import * as ProfileService from "../../services/profile-service";
@@ -27,48 +26,16 @@ interface ModpackVersionsModalProps {
   isSwitching?: boolean;
 }
 
-function getVersionTypeColor(type: UnifiedVersionType): string {
-  switch (type) {
-    case UnifiedVersionType.Release:
-      return "text-green-400";
-    case UnifiedVersionType.Beta:
-      return "text-yellow-400";
-    case UnifiedVersionType.Alpha:
-      return "text-red-400";
-    default:
-      return "text-gray-400";
-  }
-}
-
-function getVersionTypeIcon(type: UnifiedVersionType): string {
-  switch (type) {
-    case UnifiedVersionType.Release:
-      return "solar:tag-bold";
-    case UnifiedVersionType.Beta:
-      return "solar:test-tube-bold";
-    case UnifiedVersionType.Alpha:
-      return "solar:test-tube-bold";
-    default:
-      return "solar:tag-bold";
-  }
-}
-
-function formatDate(dateString: string): string {
-  return new Date(dateString).toLocaleDateString('en-US', {
+function formatDate(dateString: string, language: string): string {
+  return new Date(dateString).toLocaleDateString(language, {
     year: 'numeric',
     month: 'short',
     day: 'numeric'
   });
 }
 
-function formatDownloads(downloads: number): string {
-  if (downloads >= 1000000) {
-    return `${(downloads / 1000000).toFixed(1)}M`;
-  }
-  if (downloads >= 1000) {
-    return `${(downloads / 1000).toFixed(1)}K`;
-  }
-  return downloads.toString();
+function formatDownloads(downloads: number, language: string): string {
+  return new Intl.NumberFormat(language, { notation: "compact", maximumFractionDigits: 1 }).format(downloads);
 }
 
 function VersionItem({
@@ -82,16 +49,10 @@ function VersionItem({
   isSelected: boolean;
   onSelect: (version: UnifiedVersion) => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [isExpanded, setIsExpanded] = useState(false);
   const [curseforgeChangelog, setCurseforgeChangelog] = useState<string | null>(null);
   const [isLoadingChangelog, setIsLoadingChangelog] = useState(false);
-
-  const handleClick = () => {
-    if (!isInstalled) {
-      onSelect(version);
-    }
-  };
 
   const toggleExpanded = async (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -120,77 +81,53 @@ function VersionItem({
   const displayChangelog = version.changelog || curseforgeChangelog;
 
   return (
-    <div
-      className={`relative p-3 rounded-lg border transition-all duration-200 ${
-        isInstalled
-          ? "bg-black/30 border-white/30 cursor-not-allowed"
-          : isSelected
-          ? "border-white/30 cursor-pointer"
-          : "bg-black/20 border-white/10 hover:bg-black/30 hover:border-white/20 cursor-pointer"
-      }`}
-      style={isSelected && !isInstalled ? {
-        backgroundColor: `rgba(var(--accent-rgb), 0.15)`,
-        borderColor: `var(--accent)`
-      } : undefined}
-      onClick={handleClick}
-    >
-      {/* Stats - oben rechts */}
-      <div className="absolute top-2 right-2 flex items-center space-x-1 text-xs text-white/50 font-minecraft">
-        <span>{formatDownloads(version.downloads)}</span>
-        <span>{formatDate(version.date_published)}</span>
-      </div>
-
-      {/* Hauptinhalt */}
-      <div className="flex items-center justify-between pr-20">
-        <div className="flex-1 min-w-0">
-          {/* Name und Version in einer Zeile */}
-          <div className="flex items-center gap-2 mb-1">
-            <span className="text-white font-minecraft text-sm font-medium truncate">
+    <div className="schnitt-dlg-version" data-selected={(isSelected && !isInstalled) || undefined}>
+      <div className="flex items-center gap-3">
+        <button
+          type="button"
+          className="schnitt-dlg-version-pick"
+          aria-pressed={isSelected}
+          disabled={isInstalled}
+          onClick={() => onSelect(version)}
+        >
+          <span className="min-w-0 flex-1">
+            <span className="schnitt-dlg-name block truncate" title={version.version_number}>
               {version.version_number}
+              {isInstalled && <span className="schnitt-dlg-ok">{t('modpack_versions.current')}</span>}
             </span>
-            {isInstalled && (
-              <span className="text-xs bg-green-500/20 text-green-400 px-1.5 py-0.5 rounded font-minecraft">
-                {t('modpack_versions.current')}
-              </span>
-            )}
-          </div>
-
-          {/* MC Versionen */}
-          <div className="text-xs text-white/60 font-minecraft">
-            MC: {version.game_versions.slice(0, 2).join(', ')}
-            {version.game_versions.length > 2 && ` +${version.game_versions.length - 2}`}
-          </div>
-
-          {/* Changelog Button */}
-          {(version.changelog || version.source === "CurseForge") && (
-            <button
-              onClick={toggleExpanded}
-              className="mt-1 flex items-center gap-1 px-2 py-1 rounded text-xs hover:bg-white/10 transition-colors font-minecraft border border-white/20"
-              title={isExpanded ? t('modpack_versions.hide_changelog') : t('modpack_versions.show_changelog')}
-              disabled={isLoadingChangelog}
-            >
-              {isLoadingChangelog ? (
-                <Icon icon="svg-spinners:ring-resize" className="w-3 h-3" />
-              ) : (
-                <Icon
-                  icon={isExpanded ? "solar:alt-arrow-up-bold" : "solar:alt-arrow-down-bold"}
-                  className="w-3 h-3"
-                />
-              )}
-              <span className="text-white/70">
-                {isLoadingChangelog ? t('common.loading') : t('modpack_versions.changelog')}
-              </span>
-            </button>
-          )}
-        </div>
+            <span className="schnitt-dlg-hint block">
+              Minecraft {version.game_versions.slice(0, 2).join(', ')}
+              {version.game_versions.length > 2 && ` +${version.game_versions.length - 2}`}
+            </span>
+          </span>
+          <span className="schnitt-dlg-hint flex-none text-right tabular-nums">
+            <span className="block">{formatDate(version.date_published, i18n.language)}</span>
+            <span className="flex items-center justify-end gap-1">
+              <Icon icon="solar:download-minimalistic-linear" className="h-3.5 w-3.5" />
+              {formatDownloads(version.downloads, i18n.language)}
+            </span>
+          </span>
+        </button>
+        {(version.changelog || version.source === "CurseForge") && (
+          <button
+            type="button"
+            onClick={toggleExpanded}
+            className="schnitt-icon-btn"
+            aria-expanded={isExpanded}
+            title={isExpanded ? t('modpack_versions.hide_changelog') : t('modpack_versions.show_changelog')}
+            aria-label={isExpanded ? t('modpack_versions.hide_changelog') : t('modpack_versions.show_changelog')}
+            disabled={isLoadingChangelog}
+          >
+            <Icon
+              icon={isLoadingChangelog ? "svg-spinners:ring-resize" : isExpanded ? "solar:alt-arrow-up-linear" : "solar:alt-arrow-down-linear"}
+            />
+          </button>
+        )}
       </div>
 
       {/* Changelog Bereich */}
       {isExpanded && displayChangelog && (
-        <div className="mt-3 pt-3 border-t border-white/10">
-          <div className="text-xs font-minecraft text-white/70 mb-2">
-            {t('modpack_versions.changelog')}
-          </div>
+        <div className="px-3 pb-3">
           <div className="max-h-64 overflow-y-auto scrollbar-thin scrollbar-thumb-white/20 scrollbar-track-transparent">
             {isLoadingChangelog ? (
               <div className="flex items-center justify-center py-4">
@@ -264,6 +201,7 @@ export function ModpackVersionsModal({
   const { t } = useTranslation();
   const [versions, setVersions] = useState<UnifiedModpackVersionsResponse | null>(initialVersions);
   const [isLoadingVersions, setIsLoadingVersions] = useState(false);
+  const [selectedVersion, setSelectedVersion] = useState<UnifiedVersion | null>(null);
 
   // Load fresh versions when modal opens by loading the current profile
   React.useEffect(() => {
@@ -309,7 +247,6 @@ export function ModpackVersionsModal({
   );
 
   const installedVersionId = versions.installed_version?.id;
-  const [selectedVersion, setSelectedVersion] = useState<UnifiedVersion | null>(null);
 
   const handleVersionSelect = (version: UnifiedVersion) => {
     // Don't allow selecting already installed version
@@ -384,17 +321,9 @@ export function ModpackVersionsModal({
     }
   };
 
-  // Reset selection when modal closes
-  React.useEffect(() => {
-    if (!isOpen) {
-      setSelectedVersion(null);
-    }
-  }, [isOpen]);
-
   return (
     <Modal
       title={t('modpack_versions.title', { name: modpackName })}
-      titleIcon={<Icon icon="solar:archive-bold" className="w-6 h-6 text-blue-400" />}
       onClose={onClose}
       width="lg"
       className="max-h-[80vh]"
@@ -408,48 +337,30 @@ export function ModpackVersionsModal({
             {t('common.cancel')}
           </Button>
           <Button
-            variant="default"
+            variant="3d"
             onClick={handleSwitchVersion}
             disabled={!selectedVersion || isSwitching}
-            icon={isSwitching ? <Icon icon="svg-spinners:ring-resize" className="h-4 w-4" /> : <Icon icon="solar:refresh-circle-bold" className="h-4 w-4" />}
+            icon={isSwitching ? <Icon icon="svg-spinners:ring-resize" className="h-4 w-4" /> : null}
           >
             {isSwitching ? t('modpack_versions.button.switching') : selectedVersion ? t('modpack_versions.button.switch_version') : t('modpack_versions.button.select_version')}
           </Button>
         </div>
       }
     >
-      <div className="p-4">
-        <div className="mb-4 text-sm text-white/70 font-minecraft">
-          {isLoadingVersions ? (
-            t('modpack_versions.loading')
-          ) : (
-            <>
-              {versions.all_versions.length} version{versions.all_versions.length !== 1 ? 's' : ''} available
-              {versions.updates_available && (
-                <span className="ml-2 text-green-400">
-                  {t('modpack_versions.updates_available')}
-                </span>
-              )}
-            </>
-          )}
-        </div>
-
-        {selectedVersion ? (
-          <div className="mb-4">
-            <div
-              className="text-xs font-minecraft text-center font-medium mb-1"
-              style={{ color: `var(--accent)` }}
-            >
-              Selected: {selectedVersion.name} ({selectedVersion.version_number})
-            </div>
+      <div className="p-6">
+        {isLoadingVersions ? (
+          <div className="schnitt-dlg-wait">
+            <Icon icon="svg-spinners:ring-resize" />
+            <span>{t('modpack_versions.loading')}</span>
           </div>
         ) : (
-          <div className="mb-4 text-xs text-white/50 font-minecraft text-center">
+          <p className="schnitt-dlg-hint mb-3">
+            {versions.updates_available && <span className="schnitt-dlg-ok mr-2">{t('modpack_versions.updates_available')}</span>}
             {t('modpack_versions.select_hint')}
-          </div>
+          </p>
         )}
 
-        <div className="space-y-4">
+        <div>
           {sortedVersions.map((version) => (
             <VersionItem
               key={version.id}
@@ -462,7 +373,7 @@ export function ModpackVersionsModal({
         </div>
 
         {sortedVersions.length === 0 && (
-          <div className="text-center py-8 text-white/50 font-minecraft">
+          <div className="schnitt-dlg-wait">
             {t('modpack_versions.no_versions')}
           </div>
         )}

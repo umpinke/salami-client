@@ -4,10 +4,8 @@ import { useEffect, useRef } from "react";
 import type { Profile } from "../../../types/profile";
 import { useThemeStore } from "../../../store/useThemeStore";
 import { Checkbox } from "../../ui/Checkbox";
-import { Label } from "../../ui/Label";
 import { SearchStyleInput } from "../../ui/Input";
 import { gsap } from "gsap";
-import { cn } from "../../../lib/utils";
 import { useTranslation } from "react-i18next";
 
 interface WindowSettingsTabProps {
@@ -20,7 +18,6 @@ export function WindowSettingsTab({
   updateProfile,
 }: WindowSettingsTabProps) {
   const { t } = useTranslation();
-  const accentColor = useThemeStore((state) => state.accentColor);
   const isBackgroundAnimationEnabled = useThemeStore(
     (state) => state.isBackgroundAnimationEnabled,
   );
@@ -97,22 +94,22 @@ export function WindowSettingsTab({
   return (
     <div ref={tabRef} className="space-y-6 select-none">
       <div>
-        <h3 className="text-lg font-smallcaps text-white mb-2">
+        <h3 className="look-set-title">
           {t('profiles.settings.windowSettings')}
         </h3>
-        <p className="text-xs text-white/70 mb-4 font-minecraft tracking-wide select-none">
+        <p className="look-set-hint">
           {t('profiles.settings.windowDescription')}
         </p>
       </div>
 
       <div ref={resolutionRef} className="space-y-4">
         <div>
-          <h3 className="text-lg font-smallcaps text-white mb-3">
+          <h3 className="look-set-title">
             {t('profiles.settings.resolution')}
           </h3>
           <div className="grid grid-cols-2 gap-4 mb-4">
               <div>
-                <label className="block text-sm text-white/70 font-smallcaps mb-2 tracking-wide select-none">
+                <label className="look-set-field-label">
                   {t('profiles.settings.width')}
                 </label>
                 <SearchStyleInput
@@ -131,7 +128,7 @@ export function WindowSettingsTab({
                 />
               </div>
               <div>
-                <label className="block text-sm text-white/70 font-smallcaps mb-2 tracking-wide select-none">
+                <label className="look-set-field-label">
                   {t('profiles.settings.height')}
                 </label>
                 <SearchStyleInput
@@ -151,34 +148,19 @@ export function WindowSettingsTab({
               </div>
             </div>
 
-            <div className="flex flex-wrap gap-2 mb-4">
+            <div className="schnitt-switch mb-4">
               {resolutionPresets.map((preset) => (
-                <Label
+                <button
                   key={preset.label}
-                  variant={
-                    editedProfile.settings?.resolution?.width ===
-                      preset.width &&
-                    editedProfile.settings?.resolution?.height === preset.height
-                      ? "default"
-                      : "ghost"
-                  }
-                  size="md"
-                  className={cn(
-                    "look-option cursor-pointer text-sm preset-${preset.width}x${preset.height}",
+                  type="button"
+                  aria-pressed={
                     editedProfile.settings?.resolution?.width === preset.width &&
-                      editedProfile.settings?.resolution?.height === preset.height &&
-                      "look-option--selected",
-                    editedProfile.settings?.resolution?.width ===
-                      preset.width &&
-                      editedProfile.settings?.resolution?.height ===
-                        preset.height
-                      ? "bg-accent/20 border-accent text-white"
-                      : "bg-white/[0.045] hover:bg-white/[0.08] border-white/[0.09] text-white/80",
-                  )}
+                    editedProfile.settings?.resolution?.height === preset.height
+                  }
                   onClick={() => handlePresetClick(preset)}
                 >
                   {preset.label}
-                </Label>
+                </button>
               ))}
             </div>
 

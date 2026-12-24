@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { readableOn } from "./ui/design-system";
 import { Icon } from "@iconify/react";
 import { ACCENT_COLORS, useThemeStore } from "../store/useThemeStore";
 import { Button } from "./ui/buttons/Button";
@@ -74,11 +75,12 @@ export function ColorPicker({
               relative transition-all duration-200
               ${disabled 
                 ? "opacity-40 cursor-not-allowed" 
-                : "cursor-pointer shadow-[0_4px_16px_rgba(0,0,0,0.2),0_6px_10px_rgba(0,0,0,0.3),inset_0_1px_1px_rgba(255,255,255,0.3)] hover:shadow-[0_5px_19px_rgba(0,0,0,0.15),0_8px_15px_rgba(0,0,0,0.25),inset_0_1px_1px_rgba(255,255,255,0.4)] hover:translate-y-[-2px] active:shadow-[0_2px_10px_rgba(0,0,0,0.1),0_3px_5px_rgba(0,0,0,0.2),inset_0_1px_1px_rgba(255,255,255,0.2)] active:translate-y-[1px]"
+                : "cursor-pointer"
               }
-              ${accentColor.value === color.value ? "ring-2 ring-white ring-offset-2 ring-offset-black/50" : ""}
+              ${accentColor.value === color.value ? "look-swatch-on" : ""}
             `}
             style={{ backgroundColor: color.value }}
+            aria-pressed={accentColor.value === color.value}
             aria-label={`Set accent color to ${color.name}`}
           >
             {accentColor.value === color.value && (
@@ -87,11 +89,11 @@ export function ColorPicker({
                   xmlns="http://www.w3.org/2000/svg"
                   viewBox="0 0 24 24"
                   fill="none"
-                  stroke="white"
+                  stroke={readableOn(color.value)}
                   strokeWidth="3"
                   strokeLinecap="round"
                   strokeLinejoin="round"
-                  className="w-6 h-6 drop-shadow-[0_1px_1px_rgba(0,0,0,0.5)]"
+                  className="w-4 h-4"
                 >
                   <polyline points="20 6 9 17 4 12"></polyline>
                 </svg>
@@ -110,17 +112,17 @@ export function ColorPicker({
               relative transition-all duration-200
               ${disabled 
                 ? "opacity-40 cursor-not-allowed" 
-                : "cursor-pointer shadow-[0_4px_16px_rgba(0,0,0,0.2),0_6px_10px_rgba(0,0,0,0.3),inset_0_1px_1px_rgba(255,255,255,0.3)] hover:shadow-[0_5px_19px_rgba(0,0,0,0.15),0_8px_15px_rgba(0,0,0,0.25),inset_0_1px_1px_rgba(255,255,255,0.4)] hover:translate-y-[-2px] active:shadow-[0_2px_10px_rgba(0,0,0,0.1),0_3px_5px_rgba(0,0,0,0.2),inset_0_1px_1px_rgba(255,255,255,0.2)] active:translate-y-[1px]"
+                : "cursor-pointer"
               }
               bg-gradient-to-r from-purple-500 via-pink-500 to-red-500
-              ${accentColor.isCustom ? "ring-2 ring-white ring-offset-2 ring-offset-black/50" : ""}
+              ${accentColor.isCustom ? "look-swatch-on" : ""}
             `}
             aria-label={t('settings.accent_color.custom')}
           >
             <span className="absolute inset-0 flex items-center justify-center">
               <Icon
                 icon="solar:palette-bold"
-                className="w-6 h-6 text-white drop-shadow-[0_1px_1px_rgba(0,0,0,0.5)]"
+                className="w-6 h-6 text-white"
               />
             </span>
           </button>
@@ -128,7 +130,7 @@ export function ColorPicker({
       </div>
 
       {showCustomPicker && (
-        <div className="mt-4 p-4 bg-black/30 rounded-lg border border-white/10">
+        <div className="mt-4">
           <h5 className="font-smallcaps text-sm text-white/80 mb-3">
             {t('color_picker.custom_color')}
           </h5>          <div className="flex items-center gap-3">
@@ -184,12 +186,7 @@ export function ColorPicker({
                       ${sizeClasses.sm} 
                       ${shapeClasses[shape]} 
                       relative cursor-pointer transition-all duration-200
-                      shadow-[0_2px_10px_rgba(0,0,0,0.2),0_3px_5px_rgba(0,0,0,0.3)]
-                      hover:shadow-[0_3px_13px_rgba(0,0,0,0.15),0_4px_8px_rgba(0,0,0,0.25)]
-                      hover:translate-y-[-1px]
-                      active:shadow-[0_1px_7px_rgba(0,0,0,0.1),0_2px_3px_rgba(0,0,0,0.2)]
-                      active:translate-y-[1px]
-                      ${accentColor.value === historyColor ? "ring-1 ring-white ring-offset-1 ring-offset-black/50" : ""}
+                      ${accentColor.value === historyColor ? "look-swatch-on" : ""}
                     `}
                     style={{ backgroundColor: historyColor }}
                     aria-label={t('color_picker.click_to_apply', { color: historyColor })}
@@ -201,11 +198,11 @@ export function ColorPicker({
                           xmlns="http://www.w3.org/2000/svg"
                           viewBox="0 0 24 24"
                           fill="none"
-                          stroke="white"
+                          stroke={readableOn(historyColor)}
                           strokeWidth="3"
                           strokeLinecap="round"
                           strokeLinejoin="round"
-                          className="w-4 h-4 drop-shadow-[0_1px_1px_rgba(0,0,0,0.5)]"
+                          className="w-4 h-4"
                         >
                           <polyline points="20 6 9 17 4 12"></polyline>
                         </svg>

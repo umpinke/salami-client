@@ -6,31 +6,18 @@
  * Die Leiste sitzt etwas über dem unteren Rand, damit sie Eingabezeilen (Chat) und eine untere Navigation
  * nicht verdeckt.
  *
- * Ansatzpunkte für die Looks: `look-call` + `look-call--incoming | bar | ended`, `look-menu` (Geräte).
+ * Aussehen: `schnitt-call…` in freunde.css. Annehmen ist grün, Auflegen rot, unabhängig vom Akzent.
  */
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Icon } from "@iconify/react";
 import { useTranslation } from "react-i18next";
-import { cn } from "../../lib/utils";
-import { usePlayerAvatar } from "../../hooks/usePlayerAvatar";
-import { useThemeStore } from "../../store/useThemeStore";
 import { useMinecraftAuthStore } from "../../store/minecraft-auth-store";
-import { KANTE_SOFT, SURFACE, hexAlpha, kante, mixHex, readableOn } from "../../components/ui/design-system";
-import { SALAMI_COLORS } from "../../themes/salami/salami-theme";
+import { ToggleSwitch } from "../../components/ui/ToggleSwitch";
+import { PlayerFace } from "../friends/PlayerFace";
 import { CallFigure } from "./CallFigure";
 import { useCallStore } from "./call-store";
 import type { CallState } from "./call-machine";
 import "./i18n";
-
-const ACCEPT = "#3f8f4a";
-const HANGUP = "#c0392b";
-
-const card = {
-  backgroundColor: SURFACE.solid,
-  borderColor: SURFACE.lineStrong,
-  borderRadius: "var(--border-radius)",
-  boxShadow: "0 12px 32px rgba(0, 0, 0, 0.45)",
-} as const;
 
 export function CallOverlay() {
   const init = useCallStore((s) => s.init);
@@ -46,62 +33,24 @@ export function CallOverlay() {
   return <CallBar call={call} />;
 }
 
-function Avatar({ uuid, size }: { uuid: string; size: number }) {
-  const url = usePlayerAvatar({ uuid, size: 64, overlay: true });
-  return (
-    <span
-      className="flex shrink-0 items-center justify-center overflow-hidden border-2"
-      style={{ width: size, height: size, borderColor: SALAMI_COLORS.fat, backgroundColor: SURFACE.raised, borderRadius: "calc(var(--border-radius) * 0.8)" }}
-    >
-      {url ? (
-        <img src={url} alt="" className="h-full w-full" style={{ imageRendering: "pixelated" }} draggable={false} />
-      ) : (
-        <Icon icon="solar:user-bold" className="h-1/2 w-1/2 text-white/30" />
-      )}
-    </span>
-  );
-}
-
 function RoundButton({
   icon,
   label,
   onClick,
-  color,
+  tone,
   active,
-  size = 40,
   disabled,
 }: {
   icon: string;
   label: string;
   onClick: () => void;
-  color?: string;
+  tone?: "accept" | "hangup";
   active?: boolean;
-  size?: number;
   disabled?: boolean;
 }) {
-  const accent = useThemeStore((s) => s.accentColor.value);
-  const fill = color ?? (active ? accent : null);
   return (
-    <button
-      type="button"
-      title={label}
-      aria-label={label}
-      aria-pressed={active}
-      onClick={onClick}
-      disabled={disabled}
-      className="flex shrink-0 items-center justify-center transition-[filter,transform,background-color] duration-150 hover:brightness-110 active:translate-y-px disabled:opacity-40 motion-reduce:transition-none"
-      style={{
-        width: size,
-        height: size,
-        borderRadius: "var(--border-radius)",
-        backgroundColor: fill ?? SURFACE.raised,
-        color: fill ? readableOn(fill) : "rgba(255,255,255,0.85)",
-        // Feste Signalfarben (Annehmen grün, Auflegen rot) mit eigener Kante: Knöpfe mit kante() färben die
-        // Looks im Akzent um – dann sähen Annehmen und Ablehnen gleich aus.
-        boxShadow: color ? `0 3px 0 ${mixHex(color, "#000000", 0.45)}` : fill ? kante(fill) : KANTE_SOFT,
-      }}
-    >
-      <Icon icon={icon} className="h-5 w-5" />
+    <button type="button" className="schnitt-icon-btn" data-tone={tone} title={label} aria-label={label} aria-pressed={active} onClick={onClick} disabled={disabled}>
+      <Icon icon={icon} />
     </button>
   );
 }
@@ -115,30 +64,20 @@ function IncomingBanner({ call }: { call: CallState }) {
   const peer = call.peer!;
 
   return (
-    <div className="pointer-events-none fixed inset-x-0 top-14 z-[1100] flex justify-center px-4">
-      <div
-        role="alertdialog"
-        aria-label={`${peer.name} ${t("salami.calls.incoming")}`}
-        className="look-call look-call--incoming pointer-events-auto flex w-full max-w-md items-center gap-3 border p-3 animate-in fade-in slide-in-from-top-2 duration-200 motion-reduce:animate-none"
-        style={card}
-      >
-        <Avatar uuid={peer.uuid} size={48} />
-        <div className="min-w-0 flex-1">
-          <p className="truncate font-minecraft text-xl leading-none text-white">{peer.name}</p>
-          <p className="mt-1.5 flex items-center gap-1.5 font-minecraft text-xs text-white/70">
-            <Icon icon="solar:phone-calling-bold" className="h-3.5 w-3.5 motion-safe:animate-pulse" />
-            {t("salami.calls.incoming")}
-          </p>
+    <div className="schnitt-call-top">
+      <div role="alertdialog" aria-label={`${peer.name} ${t("salami.calls.incoming")}`} className="schnitt-call schnitt-call--incoming">
+        <PlayerFace uuid={peer.uuid} size={48} />
+        <div className="schnitt-call-name">
+          <b title={peer.name}>{peer.name}</b>
+          <span>{t("salami.calls.incoming")}</span>
         </div>
         <RoundButton
-          icon={ringtone ? "solar:bell-bold" : "solar:bell-off-bold"}
+          icon={ringtone ? "solar:bell-linear" : "solar:bell-off-linear"}
           label={t("salami.calls.ringtone")}
           onClick={() => setRingtone(!ringtone)}
-          active={false}
-          size={34}
         />
-        <RoundButton icon="solar:end-call-bold" label={t("salami.calls.decline")} onClick={decline} color={HANGUP} />
-        <RoundButton icon="solar:phone-bold" label={t("salami.calls.accept")} onClick={accept} color={ACCEPT} />
+        <RoundButton icon="solar:end-call-linear" label={t("salami.calls.decline")} onClick={decline} tone="hangup" />
+        <RoundButton icon="solar:phone-linear" label={t("salami.calls.accept")} onClick={accept} tone="accept" />
       </div>
     </div>
   );
@@ -181,21 +120,15 @@ function CallBar({ call }: { call: CallState }) {
   const showStage = active && (call.peerCam || call.camOn);
 
   return (
-    <div className="pointer-events-none fixed bottom-[76px] right-4 z-[1100] flex flex-col items-end gap-2">
+    <div className="schnitt-call-corner">
       {showStage && (
-        <div className="look-call look-call--stage pointer-events-auto relative overflow-hidden border" style={card}>
+        <div className="schnitt-call schnitt-call--stage">
           <CallFigure uuid={peer.uuid} source="peer" figure={call.peerCam} width={220} height={250} />
-          <span className="absolute left-2 top-2 bg-black/45 px-2 py-0.5 font-minecraft text-xs text-white" style={{ borderRadius: "var(--border-radius)" }}>
-            {peer.name}
-          </span>
+          <b title={peer.name}>{peer.name}</b>
           {call.camOn && ownUuid && (
-            <div
-              className="absolute bottom-2 right-2 overflow-hidden border"
-              style={{ borderColor: SURFACE.lineStrong, borderRadius: "var(--border-radius)", backgroundColor: SURFACE.solidRaised }}
-              title={t("salami.calls.cam_hint")}
-            >
+            <div className="schnitt-call-self" title={t("salami.calls.cam_hint")}>
               <CallFigure uuid={ownUuid} source="own" figure width={72} height={86} />
-              <span className="absolute inset-x-0 bottom-0 bg-black/45 text-center font-minecraft text-[10px] text-white/80">{t("salami.calls.you")}</span>
+              <span>{t("salami.calls.you")}</span>
             </div>
           )}
         </div>
@@ -203,37 +136,33 @@ function CallBar({ call }: { call: CallState }) {
 
       {settingsOpen && <DeviceMenu onClose={() => setSettingsOpen(false)} />}
 
-      <div className="look-call look-call--bar pointer-events-auto flex items-center gap-2 border p-2 pl-2.5" style={card} role="region" aria-label={peer.name}>
-        <Avatar uuid={peer.uuid} size={36} />
-        <div className="mr-1 min-w-0 w-[118px]">
-          <p className="truncate font-minecraft text-base leading-tight text-white">{peer.name}</p>
-          <p className="flex items-center gap-1 font-minecraft text-[11px] tabular-nums text-white/60">
-            {call.peerMuted && <Icon icon="mdi:microphone-off" className="h-3 w-3" aria-label={t("salami.calls.peer_muted", { name: peer.name })} />}
+      <div className="schnitt-call schnitt-call--bar" role="region" aria-label={peer.name}>
+        <PlayerFace uuid={peer.uuid} />
+        <div className="schnitt-call-name">
+          <b title={peer.name}>{peer.name}</b>
+          <span>
+            {call.peerMuted && <Icon icon="mdi:microphone-off" aria-label={t("salami.calls.peer_muted", { name: peer.name })} />}
             {status}
-          </p>
+          </span>
         </div>
         <RoundButton
-          icon={call.muted ? "mdi:microphone-off" : "solar:microphone-bold"}
+          icon={call.muted ? "mdi:microphone-off" : "solar:microphone-linear"}
           label={micError ? t("salami.calls.mic_error", { error: micError }) : t(call.muted ? "salami.calls.unmute" : "salami.calls.mute")}
           onClick={toggleMute}
-          color={call.muted ? SALAMI_COLORS.fat : undefined}
+          active={call.muted}
           disabled={!active}
         />
         <RoundButton
-          icon={call.camOn ? "solar:videocamera-record-bold" : "mdi:video-off"}
+          icon={call.camOn ? "solar:videocamera-record-linear" : "mdi:video-off"}
           label={call.camOn ? t("salami.calls.cam_on", { name: peer.name }) : `${t("salami.calls.cam_off")} – ${t("salami.calls.cam_hint")}`}
           onClick={toggleCam}
           active={call.camOn}
           disabled={!active}
         />
-        <RoundButton icon="solar:tuning-2-bold" label={t("salami.calls.settings")} onClick={() => setSettingsOpen((v) => !v)} active={settingsOpen} />
-        <RoundButton icon="solar:end-call-bold" label={t("salami.calls.hangup")} onClick={hangup} color={HANGUP} />
+        <RoundButton icon="solar:tuning-2-linear" label={t("salami.calls.settings")} onClick={() => setSettingsOpen((v) => !v)} active={settingsOpen} />
+        <RoundButton icon="solar:end-call-linear" label={t("salami.calls.hangup")} onClick={hangup} tone="hangup" />
       </div>
-      {micError && active && (
-        <p className="pointer-events-auto max-w-[360px] border px-3 py-1.5 font-minecraft text-[11px] text-amber-200/90" style={card}>
-          {t("salami.calls.mic_error", { error: micError })}
-        </p>
-      )}
+      {micError && active && <p className="schnitt-call schnitt-call--note">{t("salami.calls.mic_error", { error: micError })}</p>}
     </div>
   );
 }
@@ -241,7 +170,6 @@ function CallBar({ call }: { call: CallState }) {
 /** Mikrofon, Lautsprecher, Lautstärke und Klingelton. */
 function DeviceMenu({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation();
-  const accent = useThemeStore((s) => s.accentColor.value);
   const devices = useCallStore((s) => s.devices);
   const micId = useCallStore((s) => s.micId);
   const speakerId = useCallStore((s) => s.speakerId);
@@ -252,7 +180,6 @@ function DeviceMenu({ onClose }: { onClose: () => void }) {
   const setVolume = useCallStore((s) => s.setVolume);
   const setRingtone = useCallStore((s) => s.setRingtone);
   const refreshDevices = useCallStore((s) => s.refreshDevices);
-  const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     void refreshDevices();
@@ -264,14 +191,9 @@ function DeviceMenu({ onClose }: { onClose: () => void }) {
   }, [refreshDevices, onClose]);
 
   const select = (label: string, value: string | null, list: { id: string; label: string }[], onChange: (id: string | null) => void) => (
-    <label className="block">
-      <span className="mb-1 block font-minecraft text-xs text-white/55">{label}</span>
-      <select
-        value={value ?? ""}
-        onChange={(e) => onChange(e.target.value || null)}
-        className="look-input h-9 w-full border bg-black/30 px-2 font-minecraft text-sm text-white outline-none"
-        style={{ borderColor: SURFACE.line, borderRadius: "var(--border-radius)" }}
-      >
+    <label className="schnitt-call-field">
+      <span>{label}</span>
+      <select value={value ?? ""} onChange={(e) => onChange(e.target.value || null)} className="look-input">
         <option value="">{t("salami.calls.default_device")}</option>
         {list.map((device, i) => (
           <option key={device.id} value={device.id}>
@@ -283,30 +205,26 @@ function DeviceMenu({ onClose }: { onClose: () => void }) {
   );
 
   return (
-    <div ref={ref} className="look-menu pointer-events-auto w-[300px] space-y-3 border p-3" style={card}>
-      <p className="font-minecraft text-sm text-white">{t("salami.calls.settings")}</p>
+    <div className="look-menu schnitt-call-menu">
+      <h3>{t("salami.calls.settings")}</h3>
       {select(t("salami.calls.microphone"), micId, devices.mics, setMic)}
       {devices.canPickSpeaker && select(t("salami.calls.speaker"), speakerId, devices.speakers, setSpeaker)}
-      <label className="block">
-        <span className="mb-1 flex justify-between font-minecraft text-xs text-white/55">
+      <label className="schnitt-call-field">
+        <span>
           {t("salami.calls.volume")}
-          <span className="tabular-nums">{Math.round(volume * 100)} %</span>
+          <span>{Math.round(volume * 100)} %</span>
         </span>
         <input
           type="range"
+          className="look-range-native"
           min={0}
           max={150}
           step={5}
           value={Math.round(volume * 100)}
           onChange={(e) => setVolume(Number(e.target.value) / 100)}
-          className="w-full"
-          style={{ accentColor: accent }}
         />
       </label>
-      <label className="flex cursor-pointer items-center gap-2 font-minecraft text-sm text-white/85">
-        <input type="checkbox" checked={ringtone} onChange={(e) => setRingtone(e.target.checked)} style={{ accentColor: accent }} />
-        {t("salami.calls.ringtone")}
-      </label>
+      <ToggleSwitch label={t("salami.calls.ringtone")} checked={ringtone} onChange={setRingtone} size="sm" />
     </div>
   );
 }
@@ -320,24 +238,11 @@ function EndedNotice({ call }: { call: CallState }) {
   const missed = call.direction === "in" && (reason === "timeout" || reason === "canceled");
 
   return (
-    <div className="pointer-events-none fixed bottom-[76px] right-4 z-[1100]">
-      <button
-        type="button"
-        onClick={dismiss}
-        className={cn(
-          "look-call look-call--ended pointer-events-auto flex max-w-[360px] items-center gap-3 border p-2.5 pr-4 text-left animate-in fade-in duration-150 motion-reduce:animate-none",
-        )}
-        style={card}
-      >
-        <Avatar uuid={peer.uuid} size={32} />
-        <span className="flex items-center gap-2 font-minecraft text-sm text-white/85">
-          <Icon
-            icon={missed ? "solar:phone-calling-rounded-bold" : "solar:end-call-bold"}
-            className="h-4 w-4 shrink-0"
-            style={{ color: missed ? hexAlpha(SALAMI_COLORS.fat, 0.9) : HANGUP }}
-          />
-          {t(`salami.calls.reason.${key}`, { name: peer.name })}
-        </span>
+    <div className="schnitt-call-corner">
+      <button type="button" onClick={dismiss} className="schnitt-call schnitt-call--ended" data-missed={missed || undefined}>
+        <PlayerFace uuid={peer.uuid} size={32} />
+        <Icon icon={missed ? "solar:phone-calling-rounded-linear" : "solar:end-call-linear"} aria-hidden="true" />
+        <span>{t(`salami.calls.reason.${key}`, { name: peer.name })}</span>
       </button>
     </div>
   );

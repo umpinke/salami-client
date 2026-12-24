@@ -34,7 +34,8 @@ preloadIcons([
 
 import type { Profile } from "../../../types/profile";
 import { setDiscordState } from "../../../utils/discordRpc";
-import { formatRelativeTime, formatPlaytime, formatBytes } from "../../../utils/format-relative-time";
+import { formatBytes } from "../../../utils/format-file-size";
+import { formatRelativeTime, formatPlaytime } from "../../../utils/format-relative-time";
 import { parseMotdToHtml } from "../../../utils/motd-utils";
 import { useThemeStore } from "../../../store/useThemeStore";
 import { useProfileStore } from "../../../store/profile-store";
@@ -56,7 +57,8 @@ import { ExportProfileModal } from "../ExportProfileModal";
 import { ShareProfileModal } from "../../../features/shares/ShareProfileModal";
 import { ModpackVersionsModal } from "../../modals/ModpackVersionsModal";
 import { ConfirmDeleteDialog } from "../../modals/ConfirmDeleteDialog";
-import { SettingsContextMenu, type ContextMenuItem } from "../../ui/SettingsContextMenu";
+import type { ContextMenuItem } from "../../ui/SettingsContextMenu";
+import { ProfileMenu, menuBelow } from "../ProfileMenu";
 import { Tooltip } from "../../ui/Tooltip";
 import { SURFACE, KANTE_SOFT, kopfband } from "../../ui/design-system";
 import { SALAMI_COLORS } from "../../../themes/salami/salami-theme";
@@ -288,19 +290,19 @@ export function ProfileDetailViewV3({
     {
       id: "edit",
       label: t('profiles.editProfile'),
-      icon: "solar:settings-bold",
+      icon: "solar:settings-linear",
       onClick: () => onEdit(),
     },
     {
       id: "duplicate",
       label: t('profiles.duplicate'),
-      icon: "solar:copy-bold",
+      icon: "solar:copy-linear",
       onClick: () => handleDuplicateProfile(),
     },
     {
       id: "share",
       label: t('salami.shares.menu'),
-      icon: "solar:share-bold",
+      icon: "solar:share-linear",
       onClick: () => {
         const id = `share-profile-${currentProfile.id}`;
         showModal(id, <ShareProfileModal profile={currentProfile} onClose={() => hideModal(id)} />);
@@ -309,25 +311,31 @@ export function ProfileDetailViewV3({
     {
       id: "export",
       label: t('profiles.export'),
-      icon: "solar:download-bold",
+      icon: "solar:download-linear",
       onClick: () => handleOpenExportModal(),
+    },
+    {
+      id: "sync-packs",
+      label: t('syncPacks.title'),
+      icon: "solar:refresh-circle-linear",
+      onClick: () => navigate("/sync-packs", { state: { fromProfileId: currentProfile.id } }),
     },
     ...(currentProfile.modpack_info && modpackVersions ? [{
       id: "modpack-versions",
       label: t('profiles.modpackVersions'),
-      icon: "solar:archive-bold",
+      icon: "solar:archive-linear",
       onClick: () => handleOpenModpackVersionsModal(),
     }] : []),
     {
       id: "open-folder",
       label: t('profiles.openFolder'),
-      icon: "solar:folder-bold",
+      icon: "solar:folder-linear",
       onClick: () => handleOpenFolder(),
     },
     {
       id: "delete",
       label: t('profiles.delete'),
-      icon: "solar:trash-bin-trash-bold",
+      icon: "solar:trash-bin-trash-linear",
       destructive: true,
       separator: true,
       onClick: () => handleDeleteProfile(),
@@ -346,16 +354,7 @@ export function ProfileDetailViewV3({
     setIsContextMenuOpen(newState);
     setOpenContextMenuId(newState ? contextMenuId : null);
 
-    if (!isContextMenuOpen && event?.currentTarget) {
-      const buttonRect = event.currentTarget.getBoundingClientRect();
-      const containerRect = event.currentTarget.closest('.relative')?.getBoundingClientRect();
-      if (containerRect) {
-        setContextMenuPosition({
-          x: buttonRect.right - containerRect.left - 200,
-          y: buttonRect.bottom - containerRect.top + 4,
-        });
-      }
-    }
+    if (newState && event) setContextMenuPosition(menuBelow(event.currentTarget));
   }, [openContextMenuId, contextMenuId, isContextMenuOpen, setOpenContextMenuId]);
 
   // ── Effects ───────────────────────────────────────────────────────────────
@@ -404,8 +403,10 @@ export function ProfileDetailViewV3({
   const [diskSize, setDiskSize] = useState<number | null>(
     () => useContentCacheStore.getState().getDiskSize(profile.id) ?? null,
   );
+  const [diskFailed, setDiskFailed] = useState(false);
   useEffect(() => {
     let cancelled = false;
+    setDiskFailed(false);
     ProfileService.getProfileDiskSize(currentProfile.id)
       .then((size) => {
         useContentCacheStore.getState().setDiskSize(currentProfile.id, size);
@@ -413,6 +414,7 @@ export function ProfileDetailViewV3({
       })
       .catch((err) => {
         console.warn("[V3] Failed to fetch disk size:", err);
+        if (!cancelled) setDiskFailed(true);
       });
     return () => { cancelled = true; };
   }, [currentProfile.id, currentProfile.playtime_seconds]);
@@ -424,7 +426,7 @@ export function ProfileDetailViewV3({
   const isVanillaLoader = !currentProfile.loader || currentProfile.loader === "vanilla";
   const modpackLabel = modpackVersions?.installed_version
     ? `${modpackVersions.installed_version.name ?? t("profiles.v3.stats.modpack")}`
-    : hasModpack ? t("profiles.v3.stats.modpack") : t("profiles.v3.time.placeholder");
+    : hasModpack ? t("profiles.v3.stats.modpack") : "—";
   const modpackVersionNumber = modpackVersions?.installed_version?.version_number ?? null;
 
   const chipsNode = (
@@ -502,7 +504,7 @@ export function ProfileDetailViewV3({
                 );
               })()}
               <EditableChipV3
-                icon={currentProfile.group ? "solar:folder-bold" : "solar:add-circle-linear"}
+                icon={currentProfile.group ? "solar:folder-linear" : "solar:add-circle-linear"}
                 tone={currentProfile.group ? "fat" : "ghost"}
                 disabled={chipEditors.isLocked}
                 disabledReason={chipEditors.lockReason}
@@ -600,29 +602,32 @@ export function ProfileDetailViewV3({
   );
 
   const moreMenuNode = (
-        <div className="relative">
-          <Tooltip content={t('profiles.moreOptions')} position="top" delay={0}>
-            <button
-              ref={moreButtonRef}
-              onClick={toggleContextMenu}
-              className="p-2 rounded hover:bg-white/5 text-white/50 hover:text-white transition-colors"
-            >
-              <Icon icon="solar:menu-dots-bold" className="w-4 h-4" />
-            </button>
-          </Tooltip>
-
-          <SettingsContextMenu
-            profile={currentProfile}
-            isOpen={isContextMenuOpen}
-            position={contextMenuPosition}
-            items={contextMenuItems}
-            onClose={() => {
-              setIsContextMenuOpen(false);
-              setOpenContextMenuId(null);
-            }}
-            triggerButtonRef={moreButtonRef}
-          />
-        </div>
+    <>
+      <button
+        ref={moreButtonRef}
+        type="button"
+        onClick={toggleContextMenu}
+        className="schnitt-icon-btn"
+        aria-label={t('profiles.moreOptions')}
+        aria-haspopup="menu"
+        aria-expanded={isContextMenuOpen}
+        title={t('profiles.moreOptions')}
+      >
+        <Icon icon="solar:menu-dots-bold" />
+      </button>
+      <ProfileMenu
+        profile={currentProfile}
+        isOpen={isContextMenuOpen}
+        position={contextMenuPosition}
+        // im Look stehen Bearbeiten und Ordner als Knöpfe daneben
+        items={look.ProfileDetail ? contextMenuItems.filter((item) => item.id !== "edit" && item.id !== "open-folder") : contextMenuItems}
+        onClose={() => {
+          setIsContextMenuOpen(false);
+          setOpenContextMenuId(null);
+        }}
+        triggerButtonRef={moreButtonRef}
+      />
+    </>
   );
 
   const contentNode = (
@@ -753,14 +758,9 @@ export function ProfileDetailViewV3({
             lastPlayed: formatRelativeTime(currentProfile.last_played),
             playtime: formatPlaytime(currentProfile.playtime_seconds),
             hasPlaytime: !!currentProfile.playtime_seconds,
-            disk: diskSize == null ? null : formatBytes(diskSize),
+            disk: diskSize == null ? (diskFailed ? null : undefined) : formatBytes(diskSize),
           }}
-          actions={{
-            onSyncPacks: () => navigate("/sync-packs", { state: { fromProfileId: currentProfile.id } }),
-            onOpenFolder: handleOpenFolder,
-            onDuplicate: handleDuplicateProfile,
-            onExport: handleOpenExportModal,
-          }}
+          onOpenFolder={handleOpenFolder}
           moreMenu={moreMenuNode}
           nav={{
             items: buildProfileNavGroups(currentProfile).flatMap((group, index) =>

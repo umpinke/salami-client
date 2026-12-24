@@ -56,6 +56,18 @@ function pie(part: number): string {
   return `M0 0V${-far}A${far} ${far} 0 ${part > 0.5 ? 1 : 0} 1 ${n(Math.cos(angle) * far)} ${n(Math.sin(angle) * far)}Z`;
 }
 
+/** Zeichen für Salami-Punkte: dieselbe Scheibe wie in der App, grob genug für Schriftgröße. */
+export function PointSlice() {
+  return (
+    <svg viewBox="0 0 100 100" className="schnitt-point" aria-hidden="true">
+      <circle cx="50" cy="50" r="49" className="schnitt-s-rind" />
+      <circle cx="50" cy="50" r="43" className="schnitt-s-meat" />
+      <path className="schnitt-s-fat" d="M25 30a8 6 0 1 0 16 0a8 6 0 1 0-16 0M63 46a7 8 0 1 0 14 0a7 8 0 1 0-14 0M34 72a8 6 0 1 0 16 0a8 6 0 1 0-16 0M20 54a4 5 0 1 0 8 0a4 5 0 1 0-8 0" />
+      <path className="schnitt-s-fat-2" d="M53 22a5 4 0 1 0 10 0a5 4 0 1 0-10 0M42 48a6 5 0 1 0 12 0a6 5 0 1 0-12 0M61 74a5 5 0 1 0 10 0a5 5 0 1 0-10 0" />
+    </svg>
+  );
+}
+
 interface MiniSliceProps {
   /** Bestimmt das Muster: gleicher Text, gleiche Scheibe. */
   seed: string;
@@ -64,7 +76,7 @@ interface MiniSliceProps {
   fill?: number;
 }
 
-/** Kleine Salamischeibe im Stil der großen auf der Startseite. Farben aus `look.css` (`schnitt-s-*`). */
+/** Kleine Salamischeibe im Stil der großen. Farben aus `look.css` (`schnitt-s-*`). */
 export function MiniSlice({ seed, className, fill }: MiniSliceProps) {
   const id = useId().replace(/:/g, "");
   const spots = useMemo(() => fatSpots(seed), [seed]);
@@ -80,8 +92,7 @@ export function MiniSlice({ seed, className, fill }: MiniSliceProps) {
       )}
       {part > 0 && (
         <g clipPath={cut ? `url(#${id})` : undefined}>
-          <circle r={R} className="schnitt-s-gold" />
-          <circle r={R - 2.6} className="schnitt-s-rind" />
+          <circle r={R} className="schnitt-s-rind" />
           <circle r={R - 8} className="schnitt-s-meat" />
           {spots.map((spot, i) => (
             <path key={i} d={spot.d} className={spot.light ? "schnitt-s-fat-2" : "schnitt-s-fat"} />

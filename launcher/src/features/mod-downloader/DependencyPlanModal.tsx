@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Icon } from "@iconify/react";
 import { Modal } from "../../components/ui/Modal";
 import { Checkbox } from "../../components/ui/Checkbox";
-import { KanteButton, PLAIN_CARD } from "../../components/modrinth/v2/FeinkostParts";
+import { KanteButton } from "../../components/modrinth/v2/FeinkostParts";
 import type { DependencyPlan, PlannedDependency } from "./dependency-plan";
 import "./i18n";
 
@@ -50,7 +50,6 @@ export function DependencyPlanModal({ name, plan, onDone }: Props) {
   return (
     <Modal
       title={t("salami.downloader.plan.title", { name })}
-      titleIcon={<Icon icon="solar:box-bold" className="w-6 h-6" />}
       onClose={() => finish(false)}
       width="md"
       footer={
@@ -69,7 +68,7 @@ export function DependencyPlanModal({ name, plan, onDone }: Props) {
               size="lg"
               tone={hasConflicts ? "danger" : "primary"}
               onClick={() => finish(true)}
-              icon={<Icon icon={hasConflicts ? "solar:danger-triangle-bold" : "solar:download-minimalistic-bold"} className="h-5 w-5" />}
+              icon={<Icon icon={hasConflicts ? "solar:danger-triangle-linear" : "solar:download-minimalistic-linear"} className="h-5 w-5" />}
             >
               {t(hasConflicts ? "salami.downloader.plan.install_anyway" : "salami.downloader.plan.install")}
             </KanteButton>
@@ -77,24 +76,24 @@ export function DependencyPlanModal({ name, plan, onDone }: Props) {
         </div>
       }
     >
-      <div className="space-y-4 px-5 py-4">
+      <div className="look-pick space-y-5">
         {hasConflicts && (
-          <Section icon="solar:danger-triangle-bold" title={t("salami.downloader.plan.conflicts")} tone="text-amber-300">
-            <p className="text-sm text-white/70 mb-2">{t("salami.downloader.plan.conflict_hint", { name })}</p>
+          <Section icon="solar:danger-triangle-linear" title={t("salami.downloader.plan.conflicts")} tone="warning">
+            <p className="look-mod-note mb-2">{t("salami.downloader.plan.conflict_hint", { name })}</p>
             {plan.conflicts.map((dep) => (
               <Row key={dep.projectId} text={label(dep)} />
             ))}
           </Section>
         )}
         {plan.required.length > 0 && (
-          <Section icon="solar:download-minimalistic-bold" title={t("salami.downloader.plan.required")}>
+          <Section icon="solar:download-minimalistic-linear" title={t("salami.downloader.plan.required")}>
             {plan.required.map((dep) => (
               <Row key={dep.projectId} text={label(dep)} />
             ))}
           </Section>
         )}
         {plan.optional.length > 0 && (
-          <Section icon="solar:add-circle-bold" title={t("salami.downloader.plan.optional")}>
+          <Section icon="solar:add-circle-linear" title={t("salami.downloader.plan.optional")}>
             {plan.optional.map((dep) => (
               <Checkbox
                 key={dep.projectId}
@@ -107,7 +106,7 @@ export function DependencyPlanModal({ name, plan, onDone }: Props) {
           </Section>
         )}
         {plan.alreadyInstalled.length > 0 && (
-          <Section icon="solar:check-circle-bold" title={t("salami.downloader.plan.already")} tone="text-white/50">
+          <Section icon="solar:check-circle-linear" title={t("salami.downloader.plan.already")}>
             {plan.alreadyInstalled.map((dep) => (
               <Row key={dep.projectId} text={label(dep)} dim />
             ))}
@@ -118,22 +117,21 @@ export function DependencyPlanModal({ name, plan, onDone }: Props) {
   );
 }
 
-function Section({ icon, title, tone = "text-white", children }: { icon: string; title: string; tone?: string; children: React.ReactNode }) {
+function Section({ icon, title, tone, children }: { icon: string; title: string; tone?: string; children: React.ReactNode }) {
   return (
-    <div className="p-3" style={PLAIN_CARD}>
-      <div className={`mb-2 flex items-center gap-2 font-minecraft text-base ${tone}`}>
-        <Icon icon={icon} className="w-5 h-5" />
+    <section className="look-plan" data-tone={tone}>
+      <h3>
+        <Icon icon={icon} className="h-5 w-5" />
         {title}
-      </div>
-      <div className="pl-7 space-y-1">{children}</div>
-    </div>
+      </h3>
+      <div className="space-y-1 pl-7">{children}</div>
+    </section>
   );
 }
 
 function Row({ text, dim }: { text: string; dim?: boolean }) {
   return (
-    <div className={`flex items-center gap-2 text-sm ${dim ? "text-white/50" : "text-white/85"}`}>
-      <span className="h-1.5 w-1.5 flex-shrink-0 rounded-full bg-[#f3e3d3]/60" aria-hidden="true" />
+    <div className="look-plan-row" data-dim={dim || undefined}>
       {text}
     </div>
   );

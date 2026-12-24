@@ -149,9 +149,8 @@ public final class SalamiClientGameTest implements FabricClientGameTest {
 			// --- Freunde und Cosmetics (im Test ohne Server: Hinweis statt Liste) ---
 			context.setScreen(() -> new FriendsScreen(null));
 			context.waitTicks(3);
-			check(context.computeOnClient(c -> c.screen instanceof FriendsScreen friends && friends.isTyping()),
-				"Friends screen did not open with a focused input");
-			check(context.computeOnClient(GametestCompat::acceptsTypedText), "Friends: window does not accept typed text");
+			check(context.computeOnClient(c -> c.screen instanceof FriendsScreen friends && !friends.isTyping()),
+				"Friends without a server must only show the reason, not a focused input");
 			context.takeScreenshot("salami-04b-friends");
 			context.setScreen(() -> new CosmeticsScreen(null));
 			context.waitTicks(20); // gemalte Capes brauchen ein paar Ticks für die Vorschau

@@ -114,6 +114,9 @@ public final class SalamiWindow {
 
 	/** „Zurück“ oben links im Fenster. */
 	public static int[] backButton(Font font, int[] frame) {
+		if (skin().titleLeft()) {
+			return new int[] {frame[0] + PAD - 4, frame[1] + 5, frame[0] + PAD + 10, frame[1] + 19};
+		}
 		int w = font.width(I18n.get("salami.mods.back")) + 12;
 		return new int[] {frame[0] + 5, frame[1] + 5, frame[0] + 5 + w, frame[1] + 19};
 	}
@@ -121,6 +124,60 @@ public final class SalamiWindow {
 	/** Oberkante des Inhalts unter der Kopfzeile. */
 	public static int contentTop(int[] frame) {
 		return frame[1] + HEADER + 5;
+	}
+
+	/** Zeichnet „Zurück“: als Pfeil ({@link Skin#titleLeft}) oder als Text. */
+	public static void drawBack(GuiGraphics g, Font font, int[] back, int mx, int my) {
+		Skin skin = skin();
+		Skin.UiState state = state(back, mx, my);
+		if (skin.titleLeft()) {
+			skin.iconButton(g, back[0], back[1], back[2] - back[0], Skin.ButtonKind.GHOST, state);
+			dev.salamiclient.gui.skin.Icons.back(g, (back[0] + back[2]) / 2F, (back[1] + back[3]) / 2F, skin.buttonInk(Skin.ButtonKind.GHOST, state));
+			return;
+		}
+		skin.button(g, font, back[0], back[1], back[2] - back[0], back[3] - back[1], I18n.get("salami.mods.back"), Skin.ButtonKind.GHOST, state);
+	}
+
+	/** Titel links neben dem Pfeil: groß, wenn er bis {@code right} passt, sonst klein und notfalls mit „…“. */
+	public static void drawLeftTitle(GuiGraphics g, Font font, int[] back, String title, int right) {
+		Skin skin = skin();
+		int x = back[2] + 4;
+		float scale = skin.headingWidth(font, title, 1.5f) <= right - x ? 1.5f : 1f;
+		String shown = title;
+		while (shown.length() > 2 && skin.headingWidth(font, shown, scale) > right - x) {
+			shown = shown.substring(0, shown.length() - 2).stripTrailing() + "…";
+		}
+		skin.heading(g, font, shown, x, back[1] + (scale > 1 ? 2 : 3), skin.ink(Skin.Surface.WINDOW).text(), scale);
+	}
+
+	/**
+	 * Liegt dieses HUD-Element (z. B. das Wasserzeichen) gerade unter einem Salami-Fenster, der Einstellungsleiste oder der
+	 * Knopfleiste der Panel-Ansicht? Dann wird es nicht gezeichnet, sonst scheint es durch die Knöpfe.
+	 */
+	public static boolean covers(dev.salamiclient.module.HudModule hud, int guiWidth, int guiHeight) {
+		net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+		net.minecraft.client.gui.screens.Screen screen = mc.screen;
+		if (screen instanceof ModSettingsScreen settings) {
+			return hud.screenX(guiWidth) + hud.boxWidth() * hud.effectiveScale() / 2F < settings.sidebarWidth();
+		}
+		if (screen instanceof dev.salamiclient.gui.clickgui.ClickGuiScreen panels) {
+			return hud.screenY(guiHeight) < panels.barHeight();
+		}
+		if (!compactOpen(screen)) {
+			return false;
+		}
+		Canvas window = canvas(guiWidth, guiHeight);
+		float left = hud.screenX(guiWidth);
+		float top = hud.screenY(guiHeight);
+		return left < window.guiX(window.w()) && left + hud.boxWidth() * hud.effectiveScale() > window.ox()
+			&& top < window.guiY(window.h()) && top + hud.boxHeight() * hud.effectiveScale() > window.oy();
+	}
+
+	/** Ist gerade ein Salami-Fenster in der Bildschirmmitte offen? Dann bleibt auch das Fadenkreuz darunter weg. */
+	public static boolean compactOpen(net.minecraft.client.gui.screens.Screen screen) {
+		return screen instanceof SalamiMenuScreen || screen instanceof ModsScreen || screen instanceof ConfigsScreen
+			|| screen instanceof CosmeticsScreen || screen instanceof FriendsScreen || screen instanceof MusicScreen
+			|| screen instanceof ProfilesScreen || screen instanceof ShareProfileScreen || screen instanceof MinigamesScreen;
 	}
 
 	/**
@@ -133,8 +190,11 @@ public final class SalamiWindow {
 		boolean band = skin.windowHeader(g, frame[0], frame[1], frame[2] - frame[0], HEADER);
 		Skin.Ink ink = skin.ink(Skin.Surface.WINDOW);
 		int[] back = backButton(font, frame);
-		skin.button(g, font, back[0], back[1], back[2] - back[0], back[3] - back[1], I18n.get("salami.mods.back"),
-			Skin.ButtonKind.GHOST, Skin.UiState.of(inside(back, mx, my)));
+		drawBack(g, font, back, mx, my);
+		if (skin.titleLeft()) {
+			drawLeftTitle(g, font, back, title, frame[2] - Math.max(PAD, rightReserve + 6));
+			return;
+		}
 		int center = (frame[0] + frame[2]) / 2;
 		int half = Math.min(center - back[2] - 6, frame[2] - rightReserve - 6 - center);
 		float scale = skin.headingWidth(font, title, 1.5f) <= 2 * half ? 1.5f : 1f;

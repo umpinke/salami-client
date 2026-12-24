@@ -3,12 +3,8 @@
 import { Icon } from "@iconify/react";
 import { Modal } from "../ui/Modal";
 import { Button } from "../ui/buttons/Button";
-import { IconButton } from "../ui/buttons/IconButton";
 import { useMinecraftAuthStore } from "../../store/minecraft-auth-store";
 import type { MinecraftAccount } from "../../types/minecraft";
-import { DropdownHeader } from "../ui/dropdown/DropdownHeader";
-import { DropdownFooter } from "../ui/dropdown/DropdownFooter";
-import { DropdownDivider } from "../ui/dropdown/DropdownDivider";
 import { StatusMessage } from "../ui/StatusMessage";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -51,150 +47,73 @@ export function MinecraftAccountManager({
     }
   };
 
+  const list =
+    isLoading && accounts.length === 0 ? (
+      <div className="schnitt-dlg-wait">
+        <Icon icon="svg-spinners:ring-resize" />
+        <span>{t('auth.loadingAccounts')}</span>
+      </div>
+    ) : accounts.length === 0 ? (
+      <div className={isInDropdown ? "px-2.5 py-3" : "py-2"}>
+        <p className="schnitt-dlg-name">{t('auth.noAccountsFound')}</p>
+        <p className="schnitt-dlg-hint">{t('auth.addAccountToGetStarted')}</p>
+      </div>
+    ) : (
+      accounts.map((account) => (
+        <AccountItem
+          key={account.id}
+          account={account}
+          onSetActive={handleSetActive}
+          onRemoveAccount={handleRemoveAccount}
+          isLoading={isLoading}
+          isDropdownItem={isInDropdown}
+        />
+      ))
+    );
+
   if (isInDropdown) {
     return (
-      <div className="flex flex-col max-h-[400px]">
-        <DropdownHeader title={t('auth.minecraftAccounts')}>
-          <button
-            onClick={onClose}
-            className="text-white/70 hover:text-white transition-colors"
-          >
-            <Icon icon="solar:close-circle-bold" className="w-5 h-5" />
-          </button>
-        </DropdownHeader>
-
-        <div className="overflow-y-auto custom-scrollbar max-h-[300px]">
-          {isLoading && accounts.length === 0 ? (
-            <div className="py-3 px-3 text-center">
-              <Icon
-                icon="svg-spinners:ring-resize"
-                className="w-5 h-5 mx-auto text-white/70"
-              />
-              <p className="mt-1 text-white/70 text-sm font-minecraft">{t('auth.loadingAccounts')}</p>
-            </div>
-          ) : accounts.length === 0 ? (
-            <div className="py-4 px-3 text-center">
-              <Icon
-                icon="solar:user-cross-bold"
-                className="w-6 h-6 mx-auto text-white/50 mb-1"
-              />
-              <p className="text-white/70 text-sm font-minecraft">{t('auth.noAccountsFound')}</p>
-              <p className="mt-1 text-white/50 text-[0.6em] font-minecraft">
-                {t('auth.addAccountToGetStarted')}
-              </p>
-            </div>
-          ) : (
-            <div className="p-2 space-y-2">
-              {accounts.map((account) => (
-                <AccountItem
-                  key={account.id}
-                  account={account}
-                  onSetActive={handleSetActive}
-                  onRemoveAccount={handleRemoveAccount}
-                  isLoading={isLoading}
-                  isDropdownItem
-                />
-              ))}
-            </div>
-          )}
+      <>
+        <div className="look-menu-head">
+          <span>{t('auth.minecraftAccounts')}</span>
+          <span className="schnitt-tools schnitt-tools--sm">
+            <button type="button" onClick={onClose} title={t('common.close')} aria-label={t('common.close')}>
+              <Icon icon="lucide:x" />
+            </button>
+          </span>
         </div>
-
-        <DropdownDivider />
-
-        <DropdownFooter>
-          <Button
-            variant="default"
-            onClick={handleAddAccount}
-            disabled={isLoading}
-            icon={
-              <Icon
-                icon={isLoading ? "svg-spinners:ring-resize" : "solar:add-circle-bold"}
-                className="w-3 h-3"
-              />
-            }
-            size="sm"
-            className="w-full"
-          >
-            {isLoading ? t('auth.processing') : t('auth.addAccount')}
-          </Button>
-        </DropdownFooter>
-      </div>
+        <div className="custom-scrollbar max-h-[300px] overflow-y-auto">{list}</div>
+        <div className="look-menu-line" />
+        <button type="button" className="look-menu-item" onClick={handleAddAccount} disabled={isLoading}>
+          <Icon icon={isLoading ? "svg-spinners:ring-resize" : "lucide:plus"} className="h-5 w-5" />
+          <span>{isLoading ? t('auth.processing') : t('auth.addAccount')}</span>
+        </button>
+      </>
     );
   }
 
   return (
-    <Modal title={t('auth.accountManager')} onClose={onClose} width="lg">
-      <div className="p-6">
-        {error && <StatusMessage type="error" message={error} />}
-
-        <div className="space-y-6">
-          <div>
-            <h3 className="text-base font-smallcaps text-white mb-5 select-none">
-              {t('auth.manageAccounts')}
-            </h3>
-            <p className="text-sm text-white/70 mb-6 font-smallcaps tracking-wide select-none">
-              {t('auth.manageAccountsDescription')}
-            </p>
-          </div>
-
-          <div className="bg-black/30 backdrop-blur-md border-2 border-white/20 p-5 rounded-md">
-            <h3 className="text-base text-white font-medium mb-3 select-none">
-              {t('auth.yourAccounts')}
-            </h3>
-
-            <div className="space-y-3 max-h-[40vh] overflow-y-auto custom-scrollbar">
-              {isLoading && accounts.length === 0 ? (
-                <div className="py-4 text-center">
-                  <Icon
-                    icon="svg-spinners:ring-resize"
-                    className="w-8 h-8 mx-auto text-white/70"
-                  />
-                  <p className="mt-2 text-white/70 text-sm">
-                    {t('auth.loadingAccounts')}
-                  </p>
-                </div>
-              ) : accounts.length === 0 ? (
-                <div className="py-6 text-center">
-                  <Icon
-                    icon="solar:user-cross-bold"
-                    className="w-12 h-12 mx-auto text-white/50 mb-3"
-                  />
-              <p className="text-white/70 text-sm">{t('auth.noAccountsFound')}</p>
-                  <p className="mt-1 text-white/50 text-lg">
-                    {t('auth.addAccountToGetStarted')}
-                  </p>
-                </div>
-              ) : (
-                accounts.map((account) => (
-                  <AccountItem
-                    key={account.id}
-                    account={account}
-                    onSetActive={handleSetActive}
-                    onRemoveAccount={handleRemoveAccount}
-                    isLoading={isLoading}
-                  />
-                ))
-              )}
-            </div>
-          </div>
-
-          <div className="flex justify-end gap-3">
-            <Button
-              variant="success"
-              onClick={handleAddAccount}
-              disabled={isLoading}
-              icon={
-                <Icon
-                  icon={isLoading ? "svg-spinners:ring-resize" : "solar:add-circle-bold"}
-                  className="w-5 h-5"
-                />
-              }
-              size="lg"
-            >
-              {isLoading ? t('auth.processing') : t('auth.addMinecraftAccount')}
-            </Button>
-          </div>
+    <Modal
+      title={t('auth.accountManager')}
+      onClose={onClose}
+      width="md"
+      footer={
+        <div className="flex justify-end">
+          <Button
+            variant="3d"
+            onClick={handleAddAccount}
+            disabled={isLoading}
+            icon={<Icon icon={isLoading ? "svg-spinners:ring-resize" : "lucide:plus"} className="h-5 w-5" />}
+          >
+            {isLoading ? t('auth.processing') : t('auth.addMinecraftAccount')}
+          </Button>
         </div>
+      }
+    >
+      <div className="space-y-4 p-6">
+        {error && <StatusMessage type="error" message={error} className="mb-0" />}
+        <p className="schnitt-dlg-text">{t('auth.manageAccountsDescription')}</p>
+        <div className="custom-scrollbar max-h-[40vh] overflow-y-auto">{list}</div>
       </div>
     </Modal>
   );
@@ -219,9 +138,6 @@ function AccountItem({
   const [isActivating, setIsActivating] = useState(false);
   const [isRemoving, setIsRemoving] = useState(false);
   const { t } = useTranslation();
-  // Avatar sizes in pixels
-  const avatarSizePx = isDropdownItem ? 32 : 40;
-
   const handleAccountClick = () => {
     if (
       account.active ||
@@ -269,94 +185,30 @@ function AccountItem({
 
   const effectiveIsLoading = isLoading || isActivating || isRemoving;
 
+  const name = account.minecraft_username || account.username;
+
   return (
-    <div
-      ref={itemRef}
-      data-selected={account.active || undefined}
-      className={`look-option flex items-center justify-between rounded-md ${
-        account.active ? "bg-white/10" : "bg-black/40 hover:bg-white/5"
-      } border border-white/10 hover:border-white/20 transition-colors overflow-hidden ${
-        !account.active && !effectiveIsLoading
-          ? "cursor-pointer"
-          : "cursor-default"
-      } ${isActivating ? "opacity-75" : ""}`}
-      onClick={!account.active ? handleAccountClick : undefined}
-    >
-      <div className="flex items-center gap-2 min-w-0 flex-grow p-2">
-        <div
-          className="relative overflow-hidden border border-white/20 flex items-center justify-center bg-black/50 flex-shrink-0 rounded-sm"
-          style={{
-            width: isDropdownItem ? '32px' : '40px',
-            height: isDropdownItem ? '32px' : '40px',
-          }}
-        >
-          <PlayerHead
-            uuid={account.id}
-            username={account.minecraft_username || account.username}
-            size={avatarSizePx}
-            className={isDropdownItem ? "text-xs" : ""}
-          />
-        </div>
-        <div className="min-w-0 flex items-center">
-          <h4
-            className={`${isDropdownItem ? "text-lg" : "text-base"} text-white font-smallcaps truncate`}
-            title={account.minecraft_username || account.username}
-          >
-            {account.minecraft_username || account.username}
-          </h4>
-          {isActivating && (
-            <Icon
-              icon="svg-spinners:ring-resize"
-              className={`${isDropdownItem ? "w-4 h-4" : "w-5 h-5"} text-white/80 ml-2`}
-            />
-          )}
-        </div>
-      </div>
-      <div className="flex items-center gap-1 flex-shrink-0 p-1">
-        {isDropdownItem ? (
-          <IconButton
-            variant="ghost"
-            onClick={handleRemoveClick}
-            disabled={effectiveIsLoading}
-            shadowDepth="short"
-            icon={
-              isRemoving ? (
-                <Icon
-                  icon="svg-spinners:ring-resize"
-                  className="w-3 h-3"
-                />
-              ) : (
-                <Icon icon="solar:trash-bin-trash-bold" className="w-3 h-3" />
-              )
-            }
-            size="xs"
-            aria-label={t('auth.removeAccount')}
-          />
-        ) : (
-          <Button
-            variant="destructive"
-            onClick={handleRemoveClick}
-            disabled={effectiveIsLoading}
-            size="md"
-            aria-label={t('auth.removeAccount')}
-          >
-            {isRemoving ? (
-              <>
-                <Icon
-                  icon="svg-spinners:ring-resize"
-                  className="w-5 h-5"
-                />
-                <span className="ml-2">{t('auth.removing')}</span>
-              </>
-            ) : (
-              <>
-                <Icon icon="solar:trash-bin-trash-bold" className="w-5 h-5" />
-                <span className="ml-1">{t('auth.remove')}</span>
-              </>
-            )}
-          </Button>
+    <div ref={itemRef} className={`schnitt-konto ${isDropdownItem ? "" : "schnitt-konto--gross"}`} data-active={account.active || undefined}>
+      <button
+        type="button"
+        className="schnitt-konto-pick"
+        aria-pressed={account.active}
+        disabled={effectiveIsLoading}
+        onClick={handleAccountClick}
+      >
+        <span className="schnitt-konto-head">
+          <PlayerHead uuid={account.id} username={name} size={64} fill className="text-xs" />
+        </span>
+        <span className="min-w-0 flex-1 truncate" title={name}>{name}</span>
+        {(isActivating || account.active) && (
+          <Icon icon={isActivating ? "svg-spinners:ring-resize" : "lucide:check"} className="schnitt-konto-mark" />
         )}
-      </div>
+      </button>
+      <span className={`schnitt-tools ${isDropdownItem ? "schnitt-tools--sm" : ""}`}>
+        <button type="button" onClick={handleRemoveClick} disabled={effectiveIsLoading} title={t('auth.removeAccount')} aria-label={`${t('auth.removeAccount')}: ${name}`}>
+          <Icon icon={isRemoving ? "svg-spinners:ring-resize" : "solar:trash-bin-trash-linear"} />
+        </button>
+      </span>
     </div>
   );
 }

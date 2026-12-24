@@ -52,7 +52,6 @@ import { listen, type UnlistenFn } from '@tauri-apps/api/event';
 import { EventType, type EventPayload } from '../../../types/events';
 import { ProgressToast } from '../../ui/ProgressToast';
 import { Button } from '../../ui/buttons/Button';
-import { SearchInput } from '../../ui/SearchInput';
 import { Dropdown } from '../../ui/dropdown/Dropdown';
 import { Icon } from '@iconify/react';
 import { cn } from '../../../lib/utils';
@@ -67,7 +66,7 @@ import { ModrinthQuickInstallModalV2 } from './ModrinthQuickInstallModalV2'; // 
 // Removed ModrinthInstallModalV2 - now using the universal ModrinthQuickInstallProfilesModal
 import { ModrinthFilterSidebarV2 } from './ModrinthFilterSidebarV2'; // Import the new sidebar component
 import { ModrinthProjectCardV2 } from './ModrinthProjectCardV2'; // Import the new project card component
-import { ModrinthSearchControlsV2 } from './ModrinthSearchControlsV2'; // Import the new search controls component
+import { ModrinthSearchControlsV2, ModrinthTypeTabs } from './ModrinthSearchControlsV2'; // Import the new search controls component
 import { KanteButton } from './FeinkostParts';
 import { LoadingSpinner } from '../../ui/LoadingSpinner';
 import { EmptyState } from '../../ui/EmptyState';
@@ -119,6 +118,8 @@ export interface ModrinthSearchV2Props {
   overrideDisplayContext?: "detail" | "standalone"; // New prop
   initialProjectType?: ModrinthProjectType; // Added new prop
   allowedProjectTypes?: ModrinthProjectType[]; // New prop for allowed project types
+  /** Suche, Sortierung und Filter-Knopf stehen im roten Band der Seite (Reiter „Mods“). */
+  searchInHead?: boolean;
   disableVirtualization?: boolean; // New prop to disable Virtuoso and use infinite div scrolling
   traceScope?: string; // Only the instance owning the scope emits perf marks
   /**
@@ -155,6 +156,7 @@ export function ModrinthSearchV2({
   overrideDisplayContext, // Destructure new prop
   initialProjectType, // Added new prop
   allowedProjectTypes, // Destructure new prop
+  searchInHead = false,
   disableVirtualization = false, // Default to false (use Virtuoso by default)
   onProjectClick,
   traceScope,
@@ -204,11 +206,11 @@ export function ModrinthSearchV2({
   const noResultsTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   
   const sortOptions: { value: UnifiedSortType; label: string; icon?: string }[] = [
-    { value: UnifiedSortType.Relevance, label: t('content.search.sort.relevance'), icon: 'solar:sort-bold' },
-    { value: UnifiedSortType.Downloads, label: t('content.search.sort.downloads'), icon: 'solar:download-bold' },
-    { value: UnifiedSortType.Follows, label: t('content.search.sort.follows'), icon: 'solar:heart-bold' },
-    { value: UnifiedSortType.Newest, label: t('content.search.sort.newest'), icon: 'solar:calendar-mark-bold' },
-    { value: UnifiedSortType.Updated, label: t('content.search.sort.updated'), icon: 'solar:refresh-bold' },
+    { value: UnifiedSortType.Relevance, label: t('content.search.sort.relevance'), icon: 'solar:sort-linear' },
+    { value: UnifiedSortType.Downloads, label: t('content.search.sort.downloads'), icon: 'solar:download-minimalistic-linear' },
+    { value: UnifiedSortType.Follows, label: t('content.search.sort.follows'), icon: 'solar:heart-linear' },
+    { value: UnifiedSortType.Newest, label: t('content.search.sort.newest'), icon: 'solar:calendar-linear' },
+    { value: UnifiedSortType.Updated, label: t('content.search.sort.updated'), icon: 'solar:refresh-linear' },
   ];
 
   const [allCategoriesData, setAllCategoriesData] = useState<ModrinthCategory[]>([]);
@@ -2192,7 +2194,6 @@ export function ModrinthSearchV2({
   }, []);
 
   const accentColor = useThemeStore((state) => state.accentColor); // Get accent color
-  const [hoveredVersionId, setHoveredVersionId] = useState<string | null>(null); // New state for version hover
   const [openVersionDropdowns, setOpenVersionDropdowns] = useState<Record<string, { type: boolean; gameVersion: boolean; loader: boolean }>>({});
 
   const toggleVersionDropdown = (projectId: string, dropdownType: 'type' | 'gameVersion' | 'loader') => {
@@ -2973,7 +2974,6 @@ export function ModrinthSearchV2({
                       installedVersions={selectedProfile ? (installedVersions[selectedProfile.id] || {}) : {}}
                       selectedProfile={selectedProfile}
                       selectedProfileId={selectedProfile?.id}
-                      hoveredVersionId={hoveredVersionId}
                       gameVersionsData={gameVersionsData}
                       showAllGameVersionsSidebar={showAllGameVersionsSidebar}
                       selectedGameVersionsSidebar={selectedGameVersions}
@@ -2983,7 +2983,6 @@ export function ModrinthSearchV2({
                       onCloseAllVersionDropdowns={closeAllVersionDropdowns}
                       onLoadMoreVersions={loadMoreProjectVersions}
                       onInstallVersionClick={handleDirectInstall}
-                      onHoverVersion={setHoveredVersionId}
                       onDeleteVersionClick={handleDeleteVersionFromProfile}
                       onToggleEnableClick={
                         installTarget?.type === "syncPack"
@@ -2996,17 +2995,21 @@ export function ModrinthSearchV2({
                 };
 
   return (
-    // Overall container: now flex-row to place left content and sidebar side-by-side
-    <div className={`modrinth-search-v2 flex flex-row h-full gap-3 ${className}`}> {/* Added gap-3 */} 
-      {/* Left Content Area: Takes up most space, contains search bar and results */} 
-      <div className="left-content-area flex flex-col flex-1 overflow-hidden">
+    <div className={`modrinth-search-v2 ${className}`}>
+      <ModrinthTypeTabs
+        projectType={projectType}
+        onProjectTypeChange={handleProjectTypeChange}
+        allProjectTypes={allowedProjectTypes || ALL_MODRINTH_PROJECT_TYPES}
+        modSource={modSource}
+        onModSourceChange={setModSource}
+      />
+      <div className="look-search-cols">
+      <div className="left-content-area flex min-w-0 flex-1 flex-col">
         {/* Search controls are now in a separate component */}
         <ModrinthSearchControlsV2
           searchTerm={searchTerm}
           onSearchTermChange={setSearchTerm}
           projectType={projectType}
-          onProjectTypeChange={handleProjectTypeChange}
-          allProjectTypes={allowedProjectTypes || ALL_MODRINTH_PROJECT_TYPES} // Use filtered list
           profiles={internalProfiles}
           selectedProfile={selectedProfile}
           onSelectedProfileChange={(profile) => {
@@ -3034,9 +3037,7 @@ export function ModrinthSearchV2({
           onRemoveClientRequiredTag={removeClientRequiredTag}
           onRemoveServerRequiredTag={removeServerRequiredTag}
           onClearAllFilters={clearAllFilters}
-          overrideDisplayContext={overrideDisplayContext} // Pass down
-          modSource={modSource}
-          onModSourceChange={setModSource}
+          inHead={searchInHead}
         />
 
         {/* Search Results Area (scrollable within the left content area) */}
@@ -3049,13 +3050,13 @@ export function ModrinthSearchV2({
           )}
           {searchResults.length === 0 && !loading && error && (
             <EmptyState
-              icon="solar:danger-triangle-bold"
+              icon="solar:danger-triangle-linear"
               message={t('content.search.error', { error })}
               compact
             />
           )}
           {searchResults.length === 0 && !loading && !error && showNoResultsMessage && (
-            <EmptyState icon="solar:magnifer-bold" message={t('content.search.no_results')} compact />
+            <EmptyState icon="solar:magnifer-linear" message={t('content.search.no_results')} compact />
           )}
 
           {searchResults.length > 0 && (
@@ -3096,7 +3097,6 @@ export function ModrinthSearchV2({
                       installedVersions={selectedProfile ? (installedVersions[selectedProfile.id] || {}) : {}}
                       selectedProfile={selectedProfile}
                       selectedProfileId={selectedProfile?.id}
-                      hoveredVersionId={hoveredVersionId}
                       gameVersionsData={gameVersionsData}
                       showAllGameVersionsSidebar={showAllGameVersionsSidebar}
                       selectedGameVersionsSidebar={selectedGameVersions}
@@ -3106,7 +3106,6 @@ export function ModrinthSearchV2({
                       onCloseAllVersionDropdowns={closeAllVersionDropdowns}
                       onLoadMoreVersions={loadMoreProjectVersions}
                       onInstallVersionClick={handleDirectInstall}
-                      onHoverVersion={setHoveredVersionId}
                       onDeleteVersionClick={handleDeleteVersionFromProfile}
                       onToggleEnableClick={
                         installTarget?.type === "syncPack"
@@ -3137,7 +3136,7 @@ export function ModrinthSearchV2({
 
                 {/* End of results */}
                 {!loading && searchResults.length > 0 && searchResults.length >= totalHits && (
-                  <div className="p-4 text-center text-sm text-white/35">
+                  <div className="look-mod-note p-4 text-center">
                     {t('content.search.no_more_results')}
                   </div>
                 )}
@@ -3162,7 +3161,7 @@ export function ModrinthSearchV2({
                     }
                     if (!loading && searchResults.length > 0 && searchResults.length >= totalHits) {
                        return (
-                        <div className="p-4 text-center text-sm text-white/35">
+                        <div className="look-mod-note p-4 text-center">
                           {t('content.search.no_more_results')}
                         </div>
                       );
@@ -3195,7 +3194,7 @@ export function ModrinthSearchV2({
                     }
                     if (!loading && searchResults.length > 0 && searchResults.length >= totalHits) {
                        return (
-                        <div className="p-4 text-center text-sm text-white/35">
+                        <div className="look-mod-note p-4 text-center">
                           {t('content.search.no_more_results')}
                         </div>
                       );
@@ -3215,7 +3214,6 @@ export function ModrinthSearchV2({
       {isSidebarVisible && (
         <ModrinthFilterSidebarV2
           projectType={projectType}
-          accentColor={accentColor}
           gameVersionSearchTerm={gameVersionSearchTerm}
           onGameVersionSearchTermChange={setGameVersionSearchTerm}
           displayedGameVersions={displayedGameVersions}
@@ -3236,6 +3234,8 @@ export function ModrinthSearchV2({
           onServerRequiredToggle={() => setFilterServerRequired(!filterServerRequired)}
         />
       )}
+
+      </div>
 
       {/* Regular Install Modal - Now using global modal system */}
 

@@ -593,10 +593,6 @@ nav button:not(.no-radius),
 }
 
 /* Backdrop blur which also works on Linux */
-.backdrop-blur-md-anyos {
-    backdrop-filter: blur(12px);
-}
-
 @keyframes nrc-claim-glow {
     0%,
     100% {

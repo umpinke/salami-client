@@ -81,18 +81,18 @@ export const ModrinthQuickProfile: React.FC<ModrinthQuickProfileProps> = ({
   return (
     <div
       className={cn(
-        "p-1 sm:p-2 md:p-4 space-y-4",
+        "space-y-4",
         isLoading && "opacity-70 pointer-events-none",
       )}
     >
       <div>
-        <h3 className="text-xl sm:text-2xl text-white font-minecraft normal-case">
+        <h3 className="look-pick-lead">
           {isActuallyCopying
             ? t('modrinth.quick_profile.copy_prefix')
             : t('modrinth.quick_profile.install_prefix')}
-          <span style={{ color: accentColor.value }}>{projectTitle}</span>
+          <strong>{projectTitle}</strong>
           {versionNumber && (
-            <span className="text-white/45"> v{versionNumber}</span>
+            <span> v{versionNumber}</span>
           )}
           {isActuallyCopying
             ? t('modrinth.quick_profile.copy_suffix')
@@ -100,7 +100,7 @@ export const ModrinthQuickProfile: React.FC<ModrinthQuickProfileProps> = ({
         </h3>
       </div>
 
-      <p className="text-xs sm:text-sm text-white/55">
+      <p className="look-mod-note">
         {isActuallyCopying
           ? t('modrinth.quick_profile.copy_description', {
               name:
@@ -123,7 +123,7 @@ export const ModrinthQuickProfile: React.FC<ModrinthQuickProfileProps> = ({
             value={profileName}
             onChange={(e) => onProfileNameChange(e.target.value)}
             placeholder={t('placeholders.new_profile_name')}
-            icon="solar:user-bold"
+            icon="solar:user-linear"
             error={error || undefined}
             disabled={isLoading}
           />
@@ -132,11 +132,11 @@ export const ModrinthQuickProfile: React.FC<ModrinthQuickProfileProps> = ({
           icon={
             isActuallyCopying ? (
               <Icon
-                icon="solar:close-circle-bold-duotone"
+                icon="solar:close-circle-linear"
                 className="w-5 h-5"
               />
             ) : (
-              <Icon icon="solar:copy-bold-duotone" className="w-5 h-5" />
+              <Icon icon="solar:copy-linear" className="w-5 h-5" />
             )
           }
           onClick={handleToggleCopySection}
@@ -156,51 +156,46 @@ export const ModrinthQuickProfile: React.FC<ModrinthQuickProfileProps> = ({
       {(showSourceSelectInput || isActuallyCopying) && (
         <div className="pt-2 animated-fade-in space-y-2">
           <div className="flex items-center justify-between">
-            <label className="text-xs font-minecraft text-white/55">
+            <label className="look-mod-note">
               {t('modrinth.quick_profile.source_label')}
             </label>
-            <span className="text-xs text-white/50 font-minecraft">
+            <span className="look-mod-note">
               {t('modrinth.quick_profile.profile_count', { count: filteredProfiles.length })}
             </span>
           </div>
 
           {profilesLoading ? (
-            <div className="flex items-center justify-center gap-2 p-3 rounded-lg bg-white/[0.045]">
-              <Icon icon="svg-spinners:ring-resize" className="w-4 h-4 text-white/50" />
-              <span className="text-sm text-white/50 font-minecraft">{t('profiles.loadingProfiles')}</span>
+            <div className="look-mod-note flex items-center justify-center gap-2 p-3">
+              <Icon icon="svg-spinners:ring-resize" className="h-4 w-4" />
+              <span>{t('profiles.loadingProfiles')}</span>
             </div>
           ) : storeProfiles.length === 0 ? (
-            <div className="flex items-center justify-center gap-2 p-3 rounded-lg bg-white/[0.045]">
-              <Icon icon="solar:folder-error-bold" className="w-4 h-4 text-amber-500" />
-              <span className="text-sm text-amber-500 font-minecraft">{t('profiles.no_profiles_available')}</span>
+            <div className="look-mod-note flex items-center justify-center gap-2 p-3">
+              <Icon icon="solar:folder-error-linear" className="h-4 w-4" />
+              <span>{t('profiles.no_profiles_available')}</span>
             </div>
           ) : (
             <>
               {/* Search Bar */}
-              <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-2 flex items-center pointer-events-none">
-                  <Icon icon="solar:magnifer-bold" className="w-3 h-3 text-white/50" />
-                </div>
+              <div className="look-input flex h-10 items-center gap-2 px-3">
+                <Icon icon="solar:magnifer-linear" className="h-4 w-4 flex-shrink-0" />
                 <input
                   type="text"
                   value={profileSearchValue}
                   onChange={(e) => setProfileSearchValue(e.target.value)}
                   placeholder={t('placeholders.search_profiles')}
-                  className="w-full pl-7 pr-3 py-1.5 bg-white/[0.08] border border-white/10 rounded-md text-xs text-white placeholder-white/50 focus:border-accent focus:outline-none transition-colors"
+                  className="min-w-0 flex-1 bg-transparent text-sm outline-none"
                   disabled={isLoading}
                 />
                 {profileSearchValue && (
-                  <button
-                    onClick={() => setProfileSearchValue('')}
-                    className="absolute inset-y-0 right-0 pr-2 flex items-center hover:bg-white/10 rounded-r-md"
-                  >
-                    <Icon icon="solar:close-circle-bold" className="w-3 h-3 text-white/50 hover:text-white" />
+                  <button type="button" onClick={() => setProfileSearchValue('')} aria-label="Clear search">
+                    <Icon icon="lucide:x" className="h-4 w-4" />
                   </button>
                 )}
               </div>
 
               {/* Profile Grid */}
-              <div className="grid grid-cols-3 gap-1.5 max-h-32 overflow-y-auto scrollbar-thin scrollbar-thumb-white/20 scrollbar-track-transparent">
+              <div className="look-pick-grid">
                 {displayedProfiles.map((profile) => (
                   <button
                     key={profile.id}
@@ -209,28 +204,13 @@ export const ModrinthQuickProfile: React.FC<ModrinthQuickProfileProps> = ({
                       setShowSourceSelectInput(true);
                     }}
                     disabled={isLoading}
-                    className={cn(
-                      "flex flex-col items-center gap-1 p-2 rounded-md bg-white/[0.045] border transition-colors duration-150 hover:bg-white/[0.08] text-center",
-                      selectedSourceProfileId === profile.id
-                        ? "border-accent bg-accent/10"
-                        : "border-white/10 hover:border-white/20",
-                      isLoading && "opacity-50 cursor-not-allowed"
-                    )}
+                    className="look-option"
+                    data-selected={selectedSourceProfileId === profile.id || undefined}
+                    aria-pressed={selectedSourceProfileId === profile.id}
+                    title={profile.name}
                   >
-                    <div className="w-5 h-5 rounded flex items-center justify-center overflow-hidden bg-black/40">
-                      <Icon icon="solar:user-bold" className="w-3 h-3 text-white/70" />
-                    </div>
-                    <div className="flex-1 min-w-0 w-full">
-                      <div className="text-xs font-minecraft text-white truncate" title={profile.name}>
-                        {profile.name}
-                      </div>
-                      <div className="text-xs text-white/40 font-minecraft truncate">
-                        {profile.game_version}
-                      </div>
-                    </div>
-                    {selectedSourceProfileId === profile.id && (
-                      <Icon icon="solar:check-circle-bold" className="w-3 h-3 text-accent flex-shrink-0" />
-                    )}
+                    <span className="block truncate">{profile.name}</span>
+                    <small>{profile.game_version}</small>
                   </button>
                 ))}
 
@@ -238,10 +218,9 @@ export const ModrinthQuickProfile: React.FC<ModrinthQuickProfileProps> = ({
                   <button
                     onClick={handleLoadMoreProfiles}
                     disabled={isLoading}
-                    className="flex flex-col items-center justify-center gap-1 p-2 rounded-md bg-white/[0.045] border border-white/10 hover:border-white/20 hover:bg-white/[0.08] transition-colors duration-150 disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="look-option"
                   >
-                    <Icon icon="solar:add-circle-bold" className="w-4 h-4 text-white/50" />
-                    <span className="text-xs font-minecraft text-white/50">
+                    <span>
                       {t('mod_detail.more_categories', { count: Math.min(9, filteredProfiles.length - maxProfilesToShow) })}
                     </span>
                   </button>
@@ -249,16 +228,15 @@ export const ModrinthQuickProfile: React.FC<ModrinthQuickProfileProps> = ({
               </div>
 
               {filteredProfiles.length === 0 && profileSearchValue && (
-                <div className="text-center py-2">
-                  <Icon icon="solar:magnifer-bold" className="w-4 h-4 text-white/30 mx-auto mb-1" />
-                  <span className="text-xs text-white/50 font-minecraft">{t('profiles.noProfilesFound')}</span>
+                <div className="look-mod-note py-2 text-center">
+                  <span>{t('profiles.noProfilesFound')}</span>
                 </div>
               )}
             </>
           )}
 
           {storeProfiles.length === 0 && !profilesLoading && (
-            <p className="text-xs text-amber-500 mt-2 text-center">
+            <p className="look-mod-note mt-2 text-center">
               {t('modrinth.quick_profile.no_source_profiles')}
             </p>
           )}

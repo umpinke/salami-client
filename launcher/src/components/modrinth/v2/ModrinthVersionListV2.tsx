@@ -1,7 +1,7 @@
 "use client";
 
 import type React from "react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type {
   ModrinthGameVersion,
@@ -12,13 +12,9 @@ import type { UnifiedVersion } from "../../../types/unified";
 import type { AccentColor } from "../../../store/useThemeStore";
 import type { ContentInstallStatus } from "../../../types/profile";
 import { Icon } from "@iconify/react";
-import { Button } from "../../ui/buttons/Button";
 import { Checkbox } from "../../ui/Checkbox";
 import { ModrinthVersionItemV2 } from "./ModrinthVersionItemV2";
 import { Select, type SelectOption } from "../../ui/Select";
-import { TagBadge } from "../../ui/TagBadge";
-import { gsap } from "gsap";
-import { useThemeStore } from "../../../store/useThemeStore";
 import { EmptyState } from "../../ui/EmptyState";
 import { KanteButton, RemovableLabel, tagLabel } from "./FeinkostParts";
 
@@ -47,7 +43,6 @@ interface ModrinthVersionListV2Props {
   installingModpackVersionStates?: Record<string, boolean>;
   selectedProfile: any | null; // Replace 'any' with actual Profile type if available
   accentColor: AccentColor;
-  hoveredVersionId: string | null;
   gameVersionsData: ModrinthGameVersion[]; // Needed for filtering
   showAllGameVersionsSidebar: boolean; // State from main sidebar
   selectedGameVersionsSidebar: string[]; // State from main sidebar
@@ -75,7 +70,6 @@ interface ModrinthVersionListV2Props {
     project: ModrinthSearchHit,
     version: UnifiedVersion,
   ) => void;
-  onHoverVersion: (id: string | null) => void;
   selectedProfileId?: string | null;
   onDeleteClick?: (
     profileId: string,
@@ -105,7 +99,6 @@ export const ModrinthVersionListV2: React.FC<ModrinthVersionListV2Props> = ({
   installingModpackVersionStates,
   selectedProfile,
   accentColor,
-  hoveredVersionId,
   gameVersionsData,
   showAllGameVersionsSidebar,
   selectedGameVersionsSidebar,
@@ -116,15 +109,12 @@ export const ModrinthVersionListV2: React.FC<ModrinthVersionListV2Props> = ({
   onLoadMore,
   onInstallClick,
   onInstallModpackVersionAsProfileClick,
-  onHoverVersion,
   selectedProfileId,
   onDeleteClick,
   onToggleEnableClick,
 }) => {
   const { t } = useTranslation();
-  const containerRef = useRef<HTMLDivElement>(null);
   const [showFilters, setShowFilters] = useState(false);
-  const isAnimationEnabled = useThemeStore((state) => state.isBackgroundAnimationEnabled);
 
   // Create Select options for version type
   const versionTypeOptions: SelectOption[] = [
@@ -133,25 +123,6 @@ export const ModrinthVersionListV2: React.FC<ModrinthVersionListV2Props> = ({
     { value: "beta", label: t('mod_detail.versions.beta') },
     { value: "alpha", label: t('mod_detail.versions.alpha') },
   ];
-
-  // Animation for the container when it mounts
-  useEffect(() => {
-    if (containerRef.current && isAnimationEnabled) {
-      // Use a more performant animation approach
-      requestAnimationFrame(() => {
-        gsap.fromTo(
-          containerRef.current,
-          { opacity: 0, y: 20 },
-          {
-            opacity: 1,
-            y: 0,
-            duration: 0.4,
-            ease: "power2.out",
-          },
-        );
-      });
-    }
-  }, [isAnimationEnabled]);
 
   // Update showFilters state when filters change
   useEffect(() => {
@@ -257,7 +228,7 @@ export const ModrinthVersionListV2: React.FC<ModrinthVersionListV2Props> = ({
         value: gv,
         label: gv,
         icon: filters.gameVersions.includes(gv) ? (
-          <Icon icon="solar:check-circle-bold" className="w-4 h-4" />
+          <Icon icon="solar:check-circle-linear" className="w-4 h-4" />
         ) : undefined,
       })),
     ],
@@ -271,7 +242,7 @@ export const ModrinthVersionListV2: React.FC<ModrinthVersionListV2Props> = ({
         value: loader,
         label: tagLabel(loader),
         icon: filters.loaders.includes(loader) ? (
-          <Icon icon="solar:check-circle-bold" className="w-4 h-4" />
+          <Icon icon="solar:check-circle-linear" className="w-4 h-4" />
         ) : undefined,
       })),
     ],
@@ -285,9 +256,8 @@ export const ModrinthVersionListV2: React.FC<ModrinthVersionListV2Props> = ({
     onFilterChange(projectId, "loaders", []);
   };
 
-  // --- JSX Rendering (To be moved here in the next step) ---
   return (
-    <div ref={containerRef} className="p-3 relative">
+    <div>
       {/* Filterleiste: ruhige Zeile über der Versionsliste */}
       <div className="mb-3">
         <div className="flex flex-wrap gap-2 items-center">
@@ -378,7 +348,7 @@ export const ModrinthVersionListV2: React.FC<ModrinthVersionListV2Props> = ({
               tone="ghost"
               size="sm"
               onClick={handleClearAllFilters}
-              icon={<Icon icon="solar:trash-bin-trash-bold" className="h-4 w-4" />}
+              icon={<Icon icon="solar:trash-bin-minimalistic-linear" className="h-4 w-4" />}
             >
               {t('content.filters.clear_all')}
             </KanteButton>
@@ -401,7 +371,6 @@ export const ModrinthVersionListV2: React.FC<ModrinthVersionListV2Props> = ({
             {filters.loaders.map((loader) => (
               <RemovableLabel
                 key={`loader-${loader}`}
-                tone="red"
                 onRemove={() => onFilterChange(projectId, "loaders", filters.loaders.filter((l) => l !== loader))}
               >
                 {tagLabel(loader)}
@@ -413,7 +382,7 @@ export const ModrinthVersionListV2: React.FC<ModrinthVersionListV2Props> = ({
 
       {/* Filtered Versions List - Moved from ModrinthSearchV2 */}
       {filteredVersions.length > 0 ? (
-        <div className="space-y-2">
+        <div className="look-version-list">
           {filteredVersions.slice(0, displayedCount).map((version) => {
             const versionStatus = selectedProfile
               ? installedVersions?.[version.id] || null
@@ -421,7 +390,6 @@ export const ModrinthVersionListV2: React.FC<ModrinthVersionListV2Props> = ({
             const isInstalling = installingVersionStates?.[version.id] || false;
             const isInstallingModpackVersion =
               installingModpackVersionStates?.[version.id] || false;
-            const isVersionHovered = hoveredVersionId === version.id;
             return (
               <ModrinthVersionItemV2
                 key={version.id}
@@ -430,10 +398,6 @@ export const ModrinthVersionListV2: React.FC<ModrinthVersionListV2Props> = ({
                 versionStatus={versionStatus}
                 isInstalling={isInstalling}
                 isInstallingModpackVersion={isInstallingModpackVersion}
-                accentColor={accentColor}
-                isHovered={isVersionHovered}
-                onMouseEnter={() => onHoverVersion(version.id)}
-                onMouseLeave={() => onHoverVersion(null)}
                 onInstallClick={onInstallClick}
                 onInstallModpackVersionAsProfileClick={
                   onInstallModpackVersionAsProfileClick
@@ -449,7 +413,7 @@ export const ModrinthVersionListV2: React.FC<ModrinthVersionListV2Props> = ({
             <KanteButton
               onClick={() => onLoadMore(projectId)}
               size="sm"
-              className="mt-1 w-full"
+              className="mt-3"
             >
               {t('content.search.load_more', { remaining: filteredVersions.length - displayedCount })}
             </KanteButton>
@@ -457,7 +421,7 @@ export const ModrinthVersionListV2: React.FC<ModrinthVersionListV2Props> = ({
         </div>
       ) : (
         <EmptyState
-          icon="solar:filter-bold"
+          icon="solar:filter-linear"
           message={t('modrinth.no_versions_match_filters')}
           compact
           fullHeight={false}

@@ -780,8 +780,8 @@ export interface CosmeticsView {
   /**
    * `body`: die ganze Figur. `head`: Kopf und Schultern, für Hüte. `top`: Kopf mit Platz darüber, für
    * das, was auf ihm steht. `wide`: mit Platz neben der Figur. `tall`: mit Platz über dem Kopf, für
-   * Requisiten, die hoch über die Figur ragen (das Schild bei „Frohe Weihnachten“). `hip`: die Hüfte,
-   * für Gürtel. `chest`: Hals und Brust, für Schal und Kette. `back`: der Oberkörper mit Platz für Flügel. `set`: ganze Figur mit etwas Luft für hohe Hüte,
+   * Requisiten, die hoch über die Figur ragen (das Schild bei „Frohe Weihnachten“). `hip`: Hüfte und Beine nah,
+   * für Gürtel. `chest`: Kopf bis Hüfte, für Schal, Kette und Taschen. `back`: der Oberkörper mit Platz für Flügel. `set`: ganze Figur mit etwas Luft für hohe Hüte,
    * `winged`: dasselbe mit Platz für Flügel an den Seiten; `wings`: Flügel von hinten, im Hochformat weiter weg.
    */
   focus: "body" | "head" | "top" | "wide" | "tall" | "hip" | "chest" | "back" | "set" | "winged" | "wings";
@@ -867,6 +867,7 @@ function beltView(belt: CatalogBelt): CosmeticsView {
   if (belt.slot === "neck") return { focus: "chest", rotation: -0.35 };
   const weight = { left: 0, right: 0, back: 0, front: 0 };
   let reach = 0;
+  let lowest = 0;
   const visit = (parts: HatPart[], parent: Matrix4) => {
     for (const part of parts) {
       const place = new Group();
@@ -886,6 +887,7 @@ function beltView(belt: CatalogBelt): CosmeticsView {
           for (const cornerY of [y, y + h]) {
             for (const cornerZ of [z, z + d]) {
               const corner = new Vector3(cornerX, cornerY, cornerZ).applyMatrix4(matrix);
+              lowest = Math.max(lowest, corner.y);
               reach = Math.max(reach, Math.hypot(corner.x, corner.z), Math.abs(corner.y - 12));
             }
           }
@@ -896,7 +898,8 @@ function beltView(belt: CatalogBelt): CosmeticsView {
   };
   visit(belt.parts, new Matrix4().makeScale(belt.scale, belt.scale, belt.scale));
   // was sehr weit absteht (langer Schwanz), braucht die ganze Figur im Bild
-  const focus = reach > 15 ? "body" : "hip";
+  // y läuft vom Hals (0) nach unten, die Hüfte liegt bei 12
+  const focus = reach > 15 ? "body" : lowest < 12 ? "chest" : "hip";
   if (weight.back > Math.max(weight.left, weight.right, weight.front)) return { focus, rotation: Math.PI - 0.7 };
   if (Math.max(weight.left, weight.right) > weight.front) return { focus, rotation: weight.right > weight.left ? 0.9 : -0.9 };
   return { focus, rotation: -0.35 };
@@ -920,8 +923,8 @@ const FRAMES: Record<CosmeticsView["focus"], { y: number; zoom: number; /** Höc
   body: { y: 0, zoom: 0.8, byWidth: 1.2 },
   head: { y: -13.5, zoom: 1.35, byWidth: 1.6 },
   top: { y: -16, zoom: 1.1 },
-  chest: { y: -7, zoom: 1.25, byWidth: 1.7 },
-  hip: { y: 4, zoom: 1.1 },
+  chest: { y: -5, zoom: 1.42 },
+  hip: { y: 6.4, zoom: 1.65 },
   back: { y: -3, zoom: 0.72 },
   wide: { y: 0, zoom: 0.72 },
   tall: { y: -7, zoom: 0.6 },
@@ -932,6 +935,8 @@ const FRAMES: Record<CosmeticsView["focus"], { y: number; zoom: number; /** Höc
 
 /** Stellt Abstand, Höhe und Drehung der Figur ein. */
 export function frameFigure(viewer: SkinViewer, view: CosmeticsView): void {
+  // Hochkant ist Platz für die ganze Figur
+  if ((view.focus === "hip" || view.focus === "chest") && viewer.height > viewer.width) view = { ...view, focus: "body" };
   const { y, zoom, byWidth } = FRAMES[view.focus];
   viewer.playerWrapper.position.y = y;
   viewer.playerWrapper.rotation.set(TILT, view.rotation, 0);

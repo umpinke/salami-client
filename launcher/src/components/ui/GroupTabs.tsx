@@ -1,7 +1,6 @@
 "use client";
 
 import { Icon } from "@iconify/react";
-import { useThemeStore } from "../../store/useThemeStore";
 
 export interface GroupTab {
   /** Unique identifier for the group */
@@ -41,53 +40,25 @@ export function GroupTabs({
   onAddGroup,
   className = "",
   addButtonText = "ADD GROUP",
-  addButtonIcon = "solar:add-circle-bold",
+  addButtonIcon = "solar:add-circle-linear",
 }: GroupTabsProps) {
-  const accentColor = useThemeStore((state) => state.accentColor);
-
-  const handleGroupClick = (groupId: string) => {
-    onGroupChange(groupId);
-  };
-
-  const handleAddGroupClick = () => {
-    onAddGroup?.();
-  };
-
   return (
-    <div className={`mb-4 ${className}`}>
-      <div className="flex items-center gap-2 flex-wrap">
+    <div className={`mb-4 flex items-center gap-2 ${className}`}>
+      <div className="schnitt-switch schnitt-switch--wrap">
         {groups.map((group) => (
-          <button
-            key={group.id}
-            onClick={() => handleGroupClick(group.id)}
-                         className={`px-3 py-1 rounded-lg font-smallcaps text-lg transition-all duration-200 flex items-center gap-2 border ${
-              activeGroup === group.id
-                ? 'text-white'
-                : 'text-white/60 bg-white/[0.045] hover:bg-white/[0.08] hover:text-white border-white/[0.09]'
-            }`}
-            style={{
-              backgroundColor: activeGroup === group.id ? accentColor.value : undefined,
-              borderColor: activeGroup === group.id ? accentColor.value : undefined,
-            }}
-          >
-            {group.icon && (
-              <Icon icon={group.icon} className="w-4 h-4" />
-            )}
-            <span>{group.name}</span>
+          <button key={group.id} type="button" onClick={() => onGroupChange(group.id)} aria-pressed={activeGroup === group.id}>
+            {group.icon && <Icon icon={group.icon} />}
+            {group.name}
           </button>
         ))}
-        
-        {/* Add Group Button */}
-        {showAddButton && (
-          <button
-            onClick={handleAddGroupClick}
-            className="px-3 py-1 rounded-lg border border-dashed border-white/30 hover:border-white/50 text-white/50 hover:text-white/70 transition-all duration-200 flex items-center gap-2"
-          >
-            <Icon icon={addButtonIcon} className="w-4 h-4" />
-            <span className="font-smallcaps text-lg transform -translate-y-0.5">{addButtonText}</span>
-          </button>
-        )}
       </div>
+
+      {showAddButton && (
+        <button type="button" onClick={onAddGroup} className="look-btn look-btn--ghost h-9 px-3 text-sm">
+          <Icon icon={addButtonIcon} className="h-4 w-4" />
+          {addButtonText}
+        </button>
+      )}
     </div>
   );
 }

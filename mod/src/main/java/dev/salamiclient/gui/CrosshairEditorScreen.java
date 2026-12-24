@@ -2,6 +2,7 @@ package dev.salamiclient.gui;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.salamiclient.gui.skin.Skin;
+import dev.salamiclient.gui.skin.TextFit;
 import dev.salamiclient.modules.client.GuiScaleModule;
 import dev.salamiclient.modules.visual.CrosshairModule;
 import dev.salamiclient.render.GuiDraw;
@@ -527,10 +528,10 @@ public final class CrosshairEditorScreen extends Screen {
 				if (i == 0) {
 					// „Modulfarbe“: kleines M
 					int ink0 = GuiDraw.textOn(monoColor | 0xFF000000);
-					GuiDraw.text(g, font, "M", b[0] + (b[2] - b[0] - font.width("M")) / 2, b[1] + (b[3] - b[1] - 8) / 2 + 1, ink0, false);
+					TextFit.line(g, font, "M", b[0] + (b[2] - b[0] - TextFit.lineWidth(font, "M")) / 2, b[1] + (b[3] - b[1] - 8) / 2 + 1, ink0, false);
 				}
 			} else {
-				Skin.ButtonKind kind = item.tool() == Tool.SAVE || selected(item) ? Skin.ButtonKind.PRIMARY : Skin.ButtonKind.SECONDARY;
+				Skin.ButtonKind kind = item.tool() == Tool.SAVE ? Skin.ButtonKind.PRIMARY : selected(item) ? Skin.ButtonKind.SELECTED : Skin.ButtonKind.SECONDARY;
 				Skin.UiState state = Skin.UiState.of(over, enabled(item));
 				skin.button(g, font, b[0], b[1], b[2] - b[0], b[3] - b[1], label(item), kind, state);
 				if (item.tool() == Tool.MIRROR) {
@@ -581,7 +582,7 @@ public final class CrosshairEditorScreen extends Screen {
 		}
 		if (saved.isEmpty()) {
 			int[] sv = l.saved();
-			GuiDraw.text(g, font, I18n.get("salami.crosshair_editor.no_saved"), sv[0], sv[1] + 6, ink.dim(), false);
+			TextFit.line(g, font, I18n.get("salami.crosshair_editor.no_saved"), sv[0], sv[1] + 6, ink.dim(), false);
 		}
 
 		SalamiWindow.hint(g, font, hintText(), uiW(), uiH());

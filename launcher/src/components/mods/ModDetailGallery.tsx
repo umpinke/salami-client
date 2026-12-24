@@ -5,8 +5,6 @@ import { Icon } from "@iconify/react";
 import { useTranslation } from "react-i18next";
 import type { UnifiedGalleryImage } from "../../types/unified";
 import { ModDetailLightbox } from "./ModDetailLightbox";
-import { hexAlpha, KANTE_SOFT, SURFACE } from "../ui/design-system";
-import { useThemeStore } from "../../store/useThemeStore";
 import { DeliLabel } from "../../themes/salami/SalamiStage";
 import { KanteButton, SectionHeading } from "../modrinth/v2/FeinkostParts";
 
@@ -16,7 +14,6 @@ interface ModDetailGalleryProps {
 
 export function ModDetailGallery({ images }: ModDetailGalleryProps) {
   const { t } = useTranslation();
-  const accentColor = useThemeStore((s) => s.accentColor);
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState(0);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
@@ -52,7 +49,7 @@ export function ModDetailGallery({ images }: ModDetailGalleryProps) {
         <SectionHeading
           className="mb-3"
           right={
-            <span className="flex-shrink-0 text-xs text-white/50 font-minecraft">
+            <span className="look-mod-note">
               {t("mod_detail.gallery.count", { count: images.length })}
             </span>
           }
@@ -68,8 +65,7 @@ export function ModDetailGallery({ images }: ModDetailGalleryProps) {
               <KanteButton
                 iconOnly
                 onClick={scrollLeft}
-                style={{ backgroundColor: SURFACE.solidRaised }}
-                icon={<Icon icon="solar:alt-arrow-left-bold" className="w-5 h-5" />}
+                icon={<Icon icon="solar:alt-arrow-left-linear" className="w-5 h-5" />}
               />
             </div>
           )}
@@ -80,8 +76,7 @@ export function ModDetailGallery({ images }: ModDetailGalleryProps) {
               <KanteButton
                 iconOnly
                 onClick={scrollRight}
-                style={{ backgroundColor: SURFACE.solidRaised }}
-                icon={<Icon icon="solar:alt-arrow-right-bold" className="w-5 h-5" />}
+                icon={<Icon icon="solar:alt-arrow-right-linear" className="w-5 h-5" />}
               />
             </div>
           )}
@@ -89,7 +84,8 @@ export function ModDetailGallery({ images }: ModDetailGalleryProps) {
           {/* Image Container */}
           <div
             ref={scrollContainerRef}
-            className="flex gap-3 overflow-x-auto [&::-webkit-scrollbar]:hidden"
+            data-few={images.length <= 3 || undefined}
+            className="look-mod-shots flex gap-3 overflow-x-auto [&::-webkit-scrollbar]:hidden"
             style={{
               scrollSnapType: "x mandatory",
               scrollbarWidth: "none",
@@ -100,21 +96,8 @@ export function ModDetailGallery({ images }: ModDetailGalleryProps) {
             <button
               key={image.url}
               onClick={() => openLightbox(index)}
-              className="look-mod-shot group relative my-1 flex-shrink-0 overflow-hidden border transition-[transform,border-color,box-shadow] duration-200 hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
-              style={{
-                scrollSnapAlign: "start",
-                borderRadius: "var(--border-radius)",
-                borderColor: SURFACE.line,
-                boxShadow: KANTE_SOFT,
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.borderColor = hexAlpha(accentColor.value, 0.55);
-                e.currentTarget.style.boxShadow = `0 10px 24px -12px ${hexAlpha(accentColor.value, 0.6)}`;
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.borderColor = SURFACE.line;
-                e.currentTarget.style.boxShadow = KANTE_SOFT;
-              }}
+              className="look-mod-shot"
+              style={{ scrollSnapAlign: "start" }}
             >
               <img
                 src={image.thumbnail_url || image.url}
@@ -123,31 +106,16 @@ export function ModDetailGallery({ images }: ModDetailGalleryProps) {
                 loading="lazy"
               />
 
-              {/* Hover Overlay */}
-              <div className="absolute inset-0 flex items-center justify-center bg-transparent transition-colors duration-200 group-hover:bg-[rgba(21,16,14,0.45)]">
-                <Icon
-                  icon="solar:magnifer-zoom-in-bold"
-                  className="w-8 h-8 text-[#f3e3d3] opacity-0 group-hover:opacity-100 transition-opacity duration-200"
-                />
-              </div>
-
               {/* Featured Badge */}
               {image.featured && (
-                <div className="absolute top-2 left-2">
-                  <DeliLabel size="sm" tone="red">{t("mod_detail.gallery.featured")}</DeliLabel>
+                <div className="pointer-events-none absolute left-2 top-2">
+                  <DeliLabel size="sm">{t("mod_detail.gallery.featured")}</DeliLabel>
                 </div>
               )}
 
               {/* Title (if available) */}
               {image.title && (
-                <div
-                  className="absolute bottom-0 left-0 right-0 p-2"
-                  style={{ background: "linear-gradient(to top, rgba(21,16,14,0.85), rgba(21,16,14,0))" }}
-                >
-                  <p className="text-xs text-white font-minecraft truncate">
-                    {image.title}
-                  </p>
-                </div>
+                <span className="look-mod-shot-title">{image.title}</span>
               )}
             </button>
           ))}

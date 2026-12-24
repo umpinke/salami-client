@@ -83,6 +83,9 @@ export function useConfirmDialog() {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (!isOpen) return;
 
+      // Enter auf einem anderen Knopf (Abbrechen, Schließen) drückt diesen
+      if (e.target instanceof HTMLButtonElement && e.target !== confirmButtonRef.current) return;
+
       if (e.key === "Enter" && isValid) {
         e.preventDefault();
         handleConfirm();
@@ -105,17 +108,15 @@ export function useConfirmDialog() {
         variant="secondary"
         onClick={handleClose}
         size="md"
-        className="text-base"
       >
         {options.cancelText || t('common.cancel')}
       </Button>
       <Button
         ref={confirmButtonRef}
-        variant={options.type === "danger" ? "destructive" : "default"}
+        variant={options.type === "danger" ? "destructive" : "3d"}
         onClick={handleConfirm}
         disabled={options.type === "input" && !isValid}
         size="md"
-        className="text-base"
       >
         {options.confirmText || t('common.confirm')}
       </Button>
@@ -136,22 +137,22 @@ export function useConfirmDialog() {
   const renderContent = () => (
     <div className="p-6 space-y-6" onClick={(e) => e.stopPropagation()}>
       {options.message && (
-        <StatusMessage
-          type={getStatusMessageType()}
-          message={options.message}
-        />
+        options.type === "warning" || options.type === "danger" ? (
+          <StatusMessage type={getStatusMessageType()} message={options.message} className="mb-0" />
+        ) : (
+          <p className="schnitt-dlg-text">{options.message}</p>
+        )
       )}
 
       {options.type === "input" && (
         <div className="space-y-4">
           {options.inputLabel && (
-            <p className="text-lg font-minecraft">{options.inputLabel}</p>
+            <p className="schnitt-dlg-label">{options.inputLabel}</p>
           )}
           <Input
             value={inputValue}
             onChange={handleInputChange}
             placeholder={options.inputPlaceholder}
-            className="text-base py-3"
             error={!isValid ? t('common.field_required') : undefined}
             autoFocus
             onClick={(e) => e.stopPropagation()}

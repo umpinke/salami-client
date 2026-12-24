@@ -10,9 +10,7 @@ import { ModPlatform } from "../../types/unified";
 import type { AccentColor } from "../../store/useThemeStore";
 import type { Profile } from "../../types/profile";
 import { ProgressToast } from "../ui/ProgressToast";
-import { kopfband, KANTE_SOFT } from "../ui/design-system";
-import { DeliLabel } from "../../themes/salami/SalamiStage";
-import { ICON_WELL, isLoaderTag, KanteButton, PLAIN_CARD, projectTypeKey, QuietTag, tagLabel } from "../modrinth/v2/FeinkostParts";
+import { compactNumber, Fact, isLoaderTag, KanteButton, ModImage, projectTypeKey, tagLabel } from "../modrinth/v2/FeinkostParts";
 import { openExternalUrl } from "../../services/tauri-service";
 import { useProfileStore } from "../../store/profile-store";
 import { useGlobalModalStore } from "../../hooks/useGlobalModal";
@@ -25,6 +23,7 @@ import { errorText } from "../../utils/error-text";
 import { ContentType, type ContentInstallTarget, type InstallContentPayload } from "../../types/content";
 import { EventType, type EventPayload } from "../../types/events";
 import { useNavigate } from "react-router-dom";
+import { HeadTitle } from "../../themes/looks/anschnitt/PageHead";
 import { findBestVersionFor } from '../../features/mod-downloader/version-selection';
 
 interface ModDetailHeaderProps {
@@ -34,16 +33,8 @@ interface ModDetailHeaderProps {
   onToggleVersions: () => void;
   targetProfile?: Profile;
   installTarget?: ContentInstallTarget;
-}
-
-function formatNumber(num: number): string {
-  if (num >= 1000000) {
-    return `${(num / 1000000).toFixed(1)}M`;
-  }
-  if (num >= 1000) {
-    return `${(num / 1000).toFixed(1)}K`;
-  }
-  return num.toLocaleString();
+  /** Der Name steht im Band der Seite statt hier (nicht in der Schublade, dort gibt es kein Band). */
+  titleInBand?: boolean;
 }
 
 function getProjectTypeIcon(type: string): string {
@@ -80,8 +71,8 @@ function findBestVersionForProfile(profile: Profile, versions: UnifiedVersion[])
   return findBestVersionFor(profile, versions);
 }
 
-export function ModDetailHeader({ project, accentColor, showVersions, onToggleVersions, targetProfile, installTarget }: ModDetailHeaderProps) {
-  const { t } = useTranslation();
+export function ModDetailHeader({ project, accentColor, showVersions, onToggleVersions, targetProfile, installTarget, titleInBand }: ModDetailHeaderProps) {
+  const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const { profiles, fetchProfiles } = useProfileStore();
   const showModal = useGlobalModalStore(state => state.openModal);
@@ -399,135 +390,75 @@ export function ModDetailHeader({ project, accentColor, showVersions, onToggleVe
   const categoryTags = project.categories.filter((c) => !isLoaderTag(c));
   const loaderTags = project.categories.filter((c) => isLoaderTag(c));
 
+  const title = (
+    <button type="button" onClick={handleOpenProjectPage} title={project.title} className="look-mod-title">
+      {project.title}
+    </button>
+  );
+
   return (
-    // Feinkost-Kopf: Karte mit Kopfband im Salami-Anschnitt, das Projektbild ragt ins Band
-    <div className="look-card look-mod-header relative overflow-hidden" style={{ ...PLAIN_CARD, boxShadow: KANTE_SOFT }}>
-      <div
-        className="salami-fat-spots relative flex h-16 items-start justify-end gap-4 px-4 pt-3"
-        style={kopfband(accentColor.value)}
-      >
-        {/* Kennzahlen auf dem Band */}
-        <div className="flex items-center gap-4 font-minecraft text-sm text-[#f3e3d3]">
-          <span className="flex items-center gap-1.5" title={project.downloads.toLocaleString()}>
-            <Icon icon="solar:download-minimalistic-bold" className="h-4 w-4" />
-            {formatNumber(project.downloads)}
-          </span>
-          <span className="flex items-center gap-1.5" title={project.followers.toLocaleString()}>
-            <Icon icon="solar:heart-bold" className="h-4 w-4" />
-            {formatNumber(project.followers)}
-          </span>
+    <div className="look-mod-header">
+      <ModImage
+        src={project.icon_url}
+        className="look-mod-img--lg"
+        fallback={<Icon icon={getProjectTypeIcon(project.project_type)} className="h-10 w-10" />}
+      />
+
+      <div className="min-w-0 flex-1">
+        {titleInBand ? <HeadTitle>{title}</HeadTitle> : title}
+        {project.author && <p className="look-mod-by">{t('content.by_creator', { creator: project.author })}</p>}
+        <p className="look-mod-lead">{project.description}</p>
+        <div className="look-facts">
+          <Fact icon="solar:download-minimalistic-linear" title={project.downloads.toLocaleString(i18n.language)}>
+            {compactNumber(project.downloads, i18n.language)}
+          </Fact>
+          <Fact icon="solar:heart-linear" title={project.followers.toLocaleString(i18n.language)}>
+            {compactNumber(project.followers, i18n.language)}
+          </Fact>
+          <Fact icon={project.source === ModPlatform.Modrinth ? "simple-icons:modrinth" : "simple-icons:curseforge"}>
+            {project.source}
+          </Fact>
+          <Fact>{typeKey ? t(typeKey) : project.project_type}</Fact>
+          {loaderTags.map((loader) => <Fact key={loader}>{tagLabel(loader)}</Fact>)}
+          {categoryTags.slice(0, 4).map((category) => <Fact key={category}>{tagLabel(category)}</Fact>)}
+          {categoryTags.length > 4 && (
+            <Fact title={categoryTags.slice(4).map(tagLabel).join(", ")}>
+              {t('mod_detail.more_categories', { count: categoryTags.length - 4 })}
+            </Fact>
+          )}
         </div>
       </div>
 
-      <div className="flex gap-5 px-5 pb-5">
-        {/* Project Icon */}
-        <div
-          className="relative z-10 -mt-10 h-28 w-28 flex-shrink-0 self-start overflow-hidden border-[3px]"
-          style={{
-            borderColor: "#f3e3d3",
-            backgroundColor: ICON_WELL,
-            borderRadius: "calc(var(--border-radius) * 0.9)",
-            boxShadow: "0 3px 0 rgba(0,0,0,0.35)",
+      <div className="look-mod-header-actions">
+        <KanteButton
+          tone={isInstalling ? "secondary" : "primary"}
+          size="lg"
+          disabled={isInstalling}
+          onClick={(e) => {
+            e.stopPropagation();
+            handleInstallClick();
           }}
-        >
-          {project.icon_url ? (
-            <img
-              src={project.icon_url}
-              alt={`${project.title} icon`}
-              className="w-full h-full object-cover"
+          icon={
+            <Icon
+              icon={isInstalling ? "solar:refresh-linear" : "solar:download-minimalistic-linear"}
+              className={isInstalling ? "h-5 w-5 animate-spin-slow" : "h-5 w-5"}
             />
-          ) : (
-            <div className="w-full h-full flex items-center justify-center">
-              <Icon icon={getProjectTypeIcon(project.project_type)} className="w-12 h-12 text-[#f3e3d3]/40" />
-            </div>
-          )}
-        </div>
-
-        {/* Project Info */}
-        <div className="flex-1 min-w-0 flex flex-col pt-3">
-          {/* Title Row */}
-          <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
-            <div className="min-w-0">
-              <button
-                onClick={handleOpenProjectPage}
-                className="text-left font-minecraft text-3xl leading-tight text-white transition-colors hover:underline"
-                style={{ textDecorationColor: accentColor.value }}
-              >
-                {project.title}
-              </button>
-              {project.author && (
-                <p className="mt-1 text-sm text-white/55">
-                  {t('content.by_creator', { creator: project.author })}
-                </p>
-              )}
-            </div>
-
-            {/* Install Button + Versions Toggle */}
-            <div className="flex flex-shrink-0 items-center gap-2">
-              <KanteButton
-                tone={isInstalling ? "secondary" : "primary"}
-                size="lg"
-                disabled={isInstalling}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handleInstallClick();
-                }}
-                icon={
-                  <Icon
-                    icon={isInstalling ? "solar:refresh-bold" : "solar:download-minimalistic-bold"}
-                    className={isInstalling ? "h-5 w-5 animate-spin-slow" : "h-5 w-5"}
-                  />
-                }
-              >
-                {isInstalling ? t('modrinth.installing') : t('modrinth.install')}
-              </KanteButton>
-              <KanteButton
-                size="lg"
-                active={showVersions}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onToggleVersions();
-                }}
-                title={showVersions ? t('modrinth.hide_versions') : t('modrinth.show_versions')}
-                icon={<Icon icon="solar:list-bold" className="h-5 w-5" />}
-              >
-                {showVersions ? t('modrinth.hide_versions') : t('modrinth.show_versions')}
-              </KanteButton>
-            </div>
-          </div>
-
-          {/* Description */}
-          <p className="mt-3 line-clamp-2 text-sm text-white/75">
-            {project.description}
-          </p>
-
-          {/* Meta Row: Quelle und Typ ruhig, Loader und Kategorien als Theken-Etiketten */}
-          <div className="mt-4 flex flex-wrap items-center gap-1.5">
-            <QuietTag>
-              <Icon
-                icon={project.source === ModPlatform.Modrinth ? "simple-icons:modrinth" : "simple-icons:curseforge"}
-                className="h-3 w-3"
-              />
-              {project.source}
-            </QuietTag>
-            <QuietTag>
-              <Icon icon={getProjectTypeIcon(project.project_type)} className="h-3 w-3" />
-              {typeKey ? t(typeKey) : project.project_type}
-            </QuietTag>
-
-            {loaderTags.map((loader) => (
-              <DeliLabel key={loader} size="sm" tone="red">{tagLabel(loader)}</DeliLabel>
-            ))}
-            {categoryTags.slice(0, 4).map((category) => (
-              <DeliLabel key={category} size="sm">{tagLabel(category)}</DeliLabel>
-            ))}
-            {categoryTags.length > 4 && (
-              <span className="text-xs text-white/50 font-minecraft">
-                {t('mod_detail.more_categories', { count: categoryTags.length - 4 })}
-              </span>
-            )}
-          </div>
-        </div>
+          }
+        >
+          {isInstalling ? t('modrinth.installing') : t('modrinth.install')}
+        </KanteButton>
+        <KanteButton
+          size="lg"
+          active={showVersions}
+          onClick={(e) => {
+            e.stopPropagation();
+            onToggleVersions();
+          }}
+          aria-expanded={showVersions}
+          icon={<Icon icon="solar:list-linear" className="h-5 w-5" />}
+        >
+          {showVersions ? t('modrinth.hide_versions') : t('modrinth.show_versions')}
+        </KanteButton>
       </div>
     </div>
   );

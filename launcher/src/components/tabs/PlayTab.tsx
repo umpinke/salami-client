@@ -6,8 +6,6 @@ import { useMinecraftAuthStore } from "../../store/minecraft-auth-store";
 import { useProfileStore } from "../../store/profile-store";
 import { useThemeStore } from "../../store/useThemeStore";
 import { useLook } from "../../themes/looks/registry";
-import { OnlineCountBadge } from "../launcher/OnlineCountBadge";
-import { SpecialQuestBadge } from "../quests/SpecialQuest";
 import { RetroGridEffect } from "../effects/RetroGridEffect";
 import {
   BACKGROUND_EFFECTS,
@@ -83,13 +81,6 @@ export function PlayTab() {
             customGridLineColor={`${accentColor.value}80`}
           />
         )}
-
-        {/* Special Quest und Online-Zähler unten rechts */}
-        <div className="absolute bottom-6 right-8 z-20 flex items-center gap-5">
-          {/* Special Quest (z. B. Weihnachten), nur solange eine läuft */}
-          <SpecialQuestBadge />
-          <OnlineCountBadge />
-        </div>
 
         {/* <VersionInfo
           profileId={currentDisplayProfile?.id || ""}

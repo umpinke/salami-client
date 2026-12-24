@@ -1,11 +1,13 @@
-import { Icon } from "@iconify/react";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { MainLaunchButton } from "../../../components/launcher/MainLaunchButton";
+import { OnlineCountBadge } from "../../../components/launcher/OnlineCountBadge";
+import { SpecialQuestBadge } from "../../../components/quests/SpecialQuest";
 import { useProfileWizardStore } from "../../../store/profile-wizard-store";
 import type { Profile } from "../../../types/profile";
 import { formatRelativeTime } from "../../../utils/format-relative-time";
 import type { LookPlayViewProps } from "../types";
+import { Disc } from "./PageHead";
 
 const OTHER_COUNT = 3;
 const LOADER_NAMES: Record<string, string> = {
@@ -31,9 +33,8 @@ function titleSize(name: string): "xl" | "l" | "m" | "s" {
 }
 
 /**
- * Startseite des Looks „Anschnitt“: links der Profilname in riesiger Schrift, darunter der Start-Knopf
- * und die zuletzt gespielten anderen Profile. Die große Scheibe rechts liegt im `Backdrop` (index.tsx),
- * damit sie auch hinter der oberen Leiste durchläuft. Gestartet wird über `MainLaunchButton`.
+ * Startseite: die Bühne ist ein einziges Band mit Profilname, Start-Knopf und Scheibe; die Fußleiste darunter schneidet
+ * die Scheibe an und trägt die anderen Profile, die laufende Special Quest und den Online-Zähler.
  */
 export function AnschnittPlayView({ profiles, selectedProfile, versions, onVersionChange, playerName }: LookPlayViewProps) {
   const { t } = useTranslation();
@@ -54,7 +55,8 @@ export function AnschnittPlayView({ profiles, selectedProfile, versions, onVersi
 
   return (
     <div className="schnitt-home">
-      <div className="schnitt-front">
+      <div className="schnitt-stage">
+        <Disc />
         <div className="schnitt-main">
           <h1 className="schnitt-title" data-size={titleSize(title)} title={title}>
             {title}
@@ -73,8 +75,8 @@ export function AnschnittPlayView({ profiles, selectedProfile, versions, onVersi
             !hasProfiles && <p className="schnitt-meta">{t("salami.play.no_profile_hint")}</p>
           )}
 
-          {hasProfiles ? (
-            <div className="schnitt-launch">
+          <div className="schnitt-launch">
+            {hasProfiles ? (
               <MainLaunchButton
                 defaultVersion={selectedProfile?.id ?? versions[0]?.id}
                 onVersionChange={onVersionChange}
@@ -82,19 +84,21 @@ export function AnschnittPlayView({ profiles, selectedProfile, versions, onVersi
                 maxWidth="none"
                 playLabel={t("schnitt.play.cut")}
               />
-            </div>
-          ) : (
-            <button type="button" className="schnitt-btn schnitt-btn--accent schnitt-btn--lg" onClick={() => openProfileWizard(null)}>
-              <Icon icon="solar:add-circle-linear" />
-              {t("salami.play.create_profile")}
-            </button>
-          )}
+            ) : (
+              <button type="button" className="schnitt-pill schnitt-pill--lg" onClick={() => openProfileWizard(null)}>
+                {t("salami.play.create_profile")}
+              </button>
+            )}
+          </div>
         </div>
+      </div>
 
+      <footer className="schnitt-foot">
         {others.length > 0 && (
-          <section className="schnitt-others" aria-label={t("schnitt.play.others")}>
+          <section className="schnitt-foot-profiles">
+            <h2 className="schnitt-foot-label">{t("schnitt.play.others")}</h2>
             {others.map((profile) => (
-              <button key={profile.id} type="button" className="schnitt-other" onClick={() => onVersionChange(profile.id)} title={profile.name}>
+              <button key={profile.id} type="button" className="schnitt-foot-card" onClick={() => onVersionChange(profile.id)} title={profile.name}>
                 <b>{profile.name}</b>
                 <span>
                   {profile.game_version}, {profile.last_played ? formatRelativeTime(profile.last_played) : t("schnitt.play.never")}
@@ -103,7 +107,11 @@ export function AnschnittPlayView({ profiles, selectedProfile, versions, onVersi
             ))}
           </section>
         )}
-      </div>
+        <section className="schnitt-foot-side">
+          <SpecialQuestBadge />
+          <OnlineCountBadge />
+        </section>
+      </footer>
     </div>
   );
 }

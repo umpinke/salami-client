@@ -1,71 +1,59 @@
 "use client";
 
-import { Icon } from "@iconify/react";
-import { cn } from "../lib/utils";
+import { toast } from "react-hot-toast";
+import { useTranslation } from "react-i18next";
 import { useLauncherTheme } from "../hooks/useLauncherTheme";
-import { LAUNCHER_THEMES } from "../store/launcher-theme-store";
+import { LAUNCHER_THEMES, useLauncherThemeStore } from "../store/launcher-theme-store";
+import { ACCENT_COLORS, useThemeStore } from "../store/useThemeStore";
+import { MiniSlice } from "../themes/looks/anschnitt/MiniSlice";
+import { SALAMI_THEME_ID } from "../themes/salami/salami-theme";
 
-interface ThemeSelectorProps {
-  disabled?: boolean;
-}
+/** Übersetzte Namen; Themes ohne Eintrag heißen wie in LAUNCHER_THEMES. */
+const NAME_KEYS: Record<string, string> = {
+  [SALAMI_THEME_ID]: "salami.mode.title",
+  christmas_theme: "salami.mode.christmas",
+};
 
-export function ThemeSelector({ disabled }: ThemeSelectorProps) {
-  const { selectedThemeId, toggleTheme } = useLauncherTheme();
-  const themes = Object.values(LAUNCHER_THEMES);
+/** Genau ein Theme ist gewählt: Standard (keins, eigene Akzentfarbe), Salami-Modus oder ein anderes. */
+export function ThemeSelector() {
+  const { t } = useTranslation();
+  const { selectedThemeId } = useLauncherTheme();
+  const selectTheme = useLauncherThemeStore((s) => s.selectTheme);
+  const originalAccent = useLauncherThemeStore((s) => s.originalAccentColor);
+  const accent = useThemeStore((s) => s.accentColor);
+
+  const pick = (id: string | null) => {
+    if (id === selectedThemeId) return;
+    if (id === SALAMI_THEME_ID) toast.success(t("salami.mode.enabled"));
+    else if (selectedThemeId === SALAMI_THEME_ID) toast.success(t("salami.mode.disabled"));
+    selectTheme(id);
+  };
+
+  const tile = (id: string | null, name: string, color: string) => (
+    <button
+      key={id ?? "standard"}
+      type="button"
+      onClick={() => pick(id)}
+      data-selected={id === selectedThemeId || undefined}
+      aria-pressed={id === selectedThemeId}
+      className="look-option look-set-tile"
+    >
+      {id === SALAMI_THEME_ID ? <MiniSlice seed={id} /> : <span className="look-set-swatch" style={{ backgroundColor: color }} />}
+      {name}
+    </button>
+  );
 
   return (
-    <div className="flex flex-wrap gap-3">
-      {themes.map((theme) => {
-        const isSelected = selectedThemeId === theme.id;
-
-        return (
-          <button
-            key={theme.id}
-            onClick={() => {
-              if (!disabled) {
-                toggleTheme(theme.id);
-              }
-            }}
-            disabled={disabled}
-            className={cn(
-              "relative flex items-center gap-3 px-4 py-3 rounded-lg border-2 transition-all duration-200",
-              isSelected
-                ? "border-white/60 bg-white/10"
-                : "border-[#ffffff20] bg-black/20",
-              disabled
-                ? "opacity-40 cursor-not-allowed"
-                : "hover:border-[#ffffff40] hover:bg-white/5 cursor-pointer"
-            )}
-          >
-            <div
-              className={cn(
-                "w-8 h-8 rounded-md border-2 border-white/20 shadow-lg transition-transform",
-                isSelected && "scale-105"
-              )}
-              style={{
-                backgroundColor: theme.accentColor.value,
-                boxShadow: isSelected ? `0 0 12px ${theme.accentColor.value}50` : undefined,
-              }}
-            />
-            <div className="flex flex-col items-start">
-              <span
-                className={cn(
-                  "font-minecraft text-base transition-colors",
-                  isSelected ? "text-white" : "text-white/80"
-                )}
-              >
-                {theme.name}
-              </span>
-            </div>
-            {isSelected && (
-              <Icon
-                icon="solar:check-circle-bold"
-                className="w-5 h-5 text-white absolute top-2 right-2"
-              />
-            )}
-          </button>
-        );
-      })}
+    <div>
+      <div className="look-set-tiles">
+        {tile(null, t("salami.mode.standard"), (selectedThemeId ? originalAccent ?? ACCENT_COLORS.salami : accent).value)}
+        {Object.values(LAUNCHER_THEMES).map((theme) =>
+          tile(theme.id, NAME_KEYS[theme.id] ? t(NAME_KEYS[theme.id]) : theme.name, theme.accentColor.value),
+        )}
+      </div>
+      <p className="look-set-hint">
+        {t("salami.mode.description")} {t("salami.mode.game_hint")}
+      </p>
     </div>
   );
 }

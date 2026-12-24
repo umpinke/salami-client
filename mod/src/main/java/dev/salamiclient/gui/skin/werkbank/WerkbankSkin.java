@@ -96,7 +96,7 @@ public final class WerkbankSkin implements Skin {
 		boolean hover = state == UiState.HOVER || state == UiState.PRESSED;
 		boolean disabled = state == UiState.DISABLED;
 		switch (kind) {
-			case PRIMARY -> stone(g, x, y, w, h, TINT_GREEN, hover, disabled);
+			case PRIMARY, SELECTED -> stone(g, x, y, w, h, TINT_GREEN, hover, disabled);
 			case SECONDARY -> stone(g, x, y, w, h, 0xFFFFFFFF, hover, disabled);
 			case DANGER -> stone(g, x, y, w, h, TINT_RED, hover, disabled);
 			case GHOST -> {

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { Icon } from "@iconify/react";
 import { useTranslation } from "react-i18next";
 import i18n from "../../i18n/i18n";
@@ -33,9 +34,9 @@ import { ClipThumbnail } from "./ClipThumbnail";
 import { RenameClipModal } from "./RenameClipModal";
 import { VerticalExport } from "./VerticalExport";
 import { parseErrorMessage } from "../../utils/error-utils";
+import { formatBytes } from "../../utils/format-file-size";
+import { formatRelativeTime } from "../../utils/format-relative-time";
 import { LoadingSpinner } from "../ui/LoadingSpinner";
-import { SURFACE, hexAlpha, kante } from "../ui/design-system";
-import { DeliLabel } from "../../themes/salami/SalamiStage";
 
 export type ClipSort = "newest" | "oldest" | "largest";
 
@@ -198,10 +199,9 @@ export function ClipGallery({
   if (clips.length === 0) {
     return (
       <EmptyState
-        icon="solar:video-library-bold"
+        icon="solar:video-library-linear"
         message={t("clips.gallery.empty")}
         description={t("clips.gallery.empty_hint")}
-        smallDescription
       />
     );
   }
@@ -220,20 +220,19 @@ export function ClipGallery({
 
       {shown.length === 0 && (
         <EmptyState
-          icon={search.trim() ? "solar:magnifer-bold" : "solar:star-bold"}
+          icon={search.trim() ? "solar:magnifer-linear" : "solar:star-linear"}
           message={
             search.trim()
               ? t("clips.gallery.no_match", { search: search.trim() })
               : t("clips.gallery.no_favourites")
           }
           description={search.trim() ? undefined : t("clips.gallery.no_favourites_hint")}
-          smallDescription
           compact
           fullHeight={false}
         />
       )}
 
-      <div className="look-clip-grid grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-4">
+      <div className="look-clip-grid">
         {shown.map((clip, index) => (
           <ClipCard
             key={clip.path}
@@ -254,38 +253,44 @@ export function ClipGallery({
         ))}
       </div>
 
-      {selected && (
-        <ClipPlayer
-          clip={selected}
-          onClose={() => setSelected(null)}
-          onVertical={() => setVertical(selected)}
-          t={t}
-        />
-      )}
+      {/* am <body>, sonst liegt die obere Leiste über den Dialogen */}
+      {createPortal(
+        <>
+          {selected && (
+            <ClipPlayer
+              clip={selected}
+              onClose={() => setSelected(null)}
+              onVertical={() => setVertical(selected)}
+              t={t}
+            />
+          )}
 
-      {renaming && (
-        <RenameClipModal
-          key={renaming.path}
-          currentName={renaming.name}
-          onClose={() => setRenaming(null)}
-          onConfirm={(name) => rename(renaming, name)}
-        />
-      )}
+          {renaming && (
+            <RenameClipModal
+              key={renaming.path}
+              currentName={renaming.name}
+              onClose={() => setRenaming(null)}
+              onConfirm={(name) => rename(renaming, name)}
+            />
+          )}
 
-      {vertical && (
-        <VerticalExport
-          src={convertFileSrc(vertical.path)}
-          path={vertical.path}
-          onClose={() => setVertical(null)}
-          onDone={() => {
-            setVertical(null);
-            void refresh();
-          }}
-          t={t}
-        />
-      )}
+          {vertical && (
+            <VerticalExport
+              src={convertFileSrc(vertical.path)}
+              path={vertical.path}
+              onClose={() => setVertical(null)}
+              onDone={() => {
+                setVertical(null);
+                void refresh();
+              }}
+              t={t}
+            />
+          )}
 
-      {confirmDialog}
+          {confirmDialog}
+        </>,
+        document.body,
+      )}
     </div>
   );
 }
@@ -315,9 +320,7 @@ function ClipCard({
   onVertical: () => void;
   t: Translate;
 }) {
-  const accentColor = useThemeStore((state) => state.accentColor);
   const animated = useThemeStore((state) => state.isBackgroundAnimationEnabled);
-  const [hovered, setHovered] = useState(false);
 
   const favouriteLabel = clip.favourite
     ? t("clips.gallery.unfavourite")
@@ -326,48 +329,27 @@ function ClipCard({
   return (
     <div
       className={cn(
-        "look-clip-card group relative flex flex-col overflow-hidden border transition-all duration-200",
+        "look-clip-card group",
         animated && "animate-in fade-in duration-500 fill-mode-both",
         busy && "pointer-events-none",
       )}
-      // Salami-Feinkost: Karte wie die Profil-Kachel – beim Hover 2px hoch, Rand und Schein im Akzent
-      style={{
-        animationDelay: animated ? `${Math.min(index, 24) * 0.04}s` : undefined,
-        backgroundColor: SURFACE.base,
-        borderColor: hovered ? hexAlpha(accentColor.value, 0.55) : SURFACE.line,
-        borderRadius: "var(--border-radius)",
-        transform: hovered ? "translateY(-2px)" : undefined,
-        boxShadow: hovered ? `0 10px 24px -12px ${hexAlpha(accentColor.value, 0.6)}` : undefined,
-      }}
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
+      style={{ animationDelay: animated ? `${Math.min(index, 24) * 0.04}s` : undefined }}
     >
       <button
         type="button"
         onClick={onPlay}
-        className="no-radius relative block w-full focus:outline-none"
+        className="look-clip-play"
         aria-label={t("clips.gallery.play")}
       >
         <ClipThumbnail clip={clip} onStored={onThumbnail} />
-        <span className="absolute inset-0 flex items-center justify-center bg-black/45 opacity-0 group-hover:opacity-100 transition-opacity duration-150">
-          <span
-            className="flex h-12 w-12 items-center justify-center text-white"
-            style={{
-              backgroundColor: accentColor.value,
-              boxShadow: kante(accentColor.value),
-              borderRadius: "calc(var(--border-radius) * 0.8)",
-            }}
-          >
-            <Icon icon="solar:play-bold" className="w-6 h-6" />
-          </span>
+        <span className="look-clip-play-mark">
+          <Icon icon="solar:play-bold" />
         </span>
         {clip.durationSeconds !== null && (
-          <span className="pointer-events-none absolute bottom-2 right-2">
-            <DeliLabel size="sm">{formatLength(clip.durationSeconds)}</DeliLabel>
-          </span>
+          <span className="look-clip-length">{formatLength(clip.durationSeconds)}</span>
         )}
         {busy && (
-          <span className="absolute inset-0 flex items-center justify-center" style={{ backgroundColor: SURFACE.veil }}>
+          <span className="look-clip-busy">
             <LoadingSpinner size="sm" shadowDepth="none" />
           </span>
         )}
@@ -379,44 +361,30 @@ function ClipCard({
           label={favouriteLabel}
           aria-pressed={clip.favourite}
           onClick={() => onFavourite(!clip.favourite)}
-          className={
-            clip.favourite
-              ? "text-yellow-400 hover:text-yellow-300"
-              : "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100"
-          }
+          className={clip.favourite ? undefined : "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100"}
         />
       </div>
 
-      <div className="absolute top-2 right-2 z-20 flex items-center gap-1 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-200">
-        <ClipIconButton icon="solar:pen-bold" label={t("clips.gallery.rename")} onClick={onRename} />
-        <ClipIconButton icon="solar:smartphone-bold" label={t("clips.gallery.vertical")} onClick={onVertical} />
-        <ClipIconButton icon="solar:folder-with-files-bold" label={t("clips.gallery.reveal")} onClick={onReveal} />
+      <div className="absolute top-2 right-2 z-20 flex items-center gap-1.5 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-200">
+        <ClipIconButton icon="solar:pen-linear" label={t("clips.gallery.rename")} onClick={onRename} />
+        <ClipIconButton icon="solar:smartphone-linear" label={t("clips.gallery.vertical")} onClick={onVertical} />
+        <ClipIconButton icon="solar:folder-with-files-linear" label={t("clips.gallery.reveal")} onClick={onReveal} />
         <ClipIconButton
-          icon="solar:trash-bin-trash-bold"
+          icon="solar:trash-bin-trash-linear"
           label={t("clips.gallery.delete")}
           tone="danger"
           onClick={onDelete}
         />
       </div>
 
-      <div className="look-clip-caption flex flex-col gap-1 px-3 py-2.5 min-w-0">
-        <span
-          className="look-clip-title font-minecraft text-lg leading-tight text-white whitespace-nowrap overflow-hidden text-ellipsis normal-case"
-          title={clipTitle(clip, t)}
-        >
+      <div className="look-clip-caption">
+        <span className="look-clip-title" title={clipTitle(clip, t)}>
           {clipTitle(clip, t)}
         </span>
-        <div className="look-clip-meta flex items-center gap-2 text-xs text-white/55 min-w-0">
-          {clip.game && (
-            <>
-              <span className="truncate">{clip.game}</span>
-              <span className="w-px h-3 bg-white/30 shrink-0" />
-            </>
-          )}
-          <span className="truncate">{formatWhen(clip.createdAt, t)}</span>
-          <span className="w-px h-3 bg-white/30 shrink-0" />
-          <span className="shrink-0 text-white/50">{formatBytes(clip.sizeBytes)}</span>
-        </div>
+        {clip.game && <span className="look-clip-meta">{clip.game}</span>}
+        <span className="look-clip-meta">
+          {formatWhen(clip.createdAt)} · {formatBytes(clip.sizeBytes)}
+        </span>
       </div>
     </div>
   );
@@ -484,7 +452,7 @@ function ClipPlayer({
       <Button
         variant="secondary"
         size="sm"
-        icon={<Icon icon="solar:smartphone-bold" className="w-4 h-4" />}
+        icon={<Icon icon="solar:smartphone-linear" className="w-4 h-4" />}
         onClick={onVertical}
       >
         {t("clips.vertical.open")}
@@ -492,7 +460,7 @@ function ClipPlayer({
       <Button
         variant="default"
         size="sm"
-        icon={<Icon icon="solar:scissors-bold" className="w-4 h-4" />}
+        icon={<Icon icon="solar:scissors-linear" className="w-4 h-4" />}
         onClick={() => setTrimming(true)}
         disabled={duration <= 0}
       >
@@ -504,10 +472,9 @@ function ClipPlayer({
   return (
     <Modal
       title={clipTitle(clip, t)}
-      titleIcon={<Icon icon="solar:videocamera-record-bold" className="w-5 h-5" />}
       titleSubtitle={
-        <span className="font-minecraft text-xs text-white/60">
-          {formatWhen(clip.createdAt, t)} · {formatBytes(clip.sizeBytes)}
+        <span className="look-set-hint">
+          {formatWhen(clip.createdAt)} · {formatBytes(clip.sizeBytes)}
         </span>
       }
       onClose={onClose}
@@ -529,7 +496,7 @@ function ClipPlayer({
           />
         ) : (
           <div
-            className="mx-auto w-full max-h-[calc(90vh-14rem)] overflow-hidden rounded-lg border border-white/10 bg-black"
+            className="look-clip-video mx-auto w-full max-h-[calc(90vh-14rem)]"
             style={{
               aspectRatio: `${ratio}`,
               maxWidth: `calc((90vh - 14rem) * ${ratio})`,
@@ -569,52 +536,29 @@ function StorageBar({
   filtered: boolean;
   t: Translate;
 }) {
-  const accentColor = useThemeStore((state) => state.accentColor);
   const unlimited = usage.limitBytes === 0;
   const ratio = unlimited ? 0 : Math.min(1, usage.usedBytes / usage.limitBytes);
   const crowded = ratio > 0.9;
 
   return (
-    <div className="flex items-center gap-4 px-1">
-      <span className="font-minecraft text-base text-white/80 whitespace-nowrap">
+    <div className="look-clip-storage" data-crowded={crowded || undefined}>
+      <span>
         {filtered
           ? t("clips.gallery.count_filtered", { shown, count })
           : t("clips.gallery.count", { count })}
       </span>
       {!unlimited && (
-        <div
-          className="flex-1 h-2 overflow-hidden border"
-          style={{ backgroundColor: "rgba(0, 0, 0, 0.35)", borderColor: SURFACE.line, borderRadius: 999 }}
-        >
-          <div
-            className={cn("h-full transition-all duration-300", crowded && "bg-yellow-400")}
-            style={{
-              width: `${Math.max(2, ratio * 100)}%`,
-              backgroundColor: crowded ? undefined : accentColor.value,
-              borderRadius: 999,
-            }}
-          />
+        <div className="schnitt-bar">
+          <span style={{ width: `${Math.max(2, ratio * 100)}%` }} />
         </div>
       )}
-      <span
-        className={cn(
-          "font-minecraft text-xs whitespace-nowrap",
-          crowded ? "text-yellow-400" : "text-white/60",
-          unlimited && "ml-auto",
-        )}
-      >
+      <small>
         {unlimited
           ? formatBytes(usage.usedBytes)
           : `${formatBytes(usage.usedBytes)} / ${formatBytes(usage.limitBytes)}`}
-      </span>
+      </small>
     </div>
   );
-}
-
-function formatBytes(bytes: number): string {
-  if (bytes >= 1024 ** 3) return `${(bytes / 1024 ** 3).toFixed(1)} GB`;
-  if (bytes >= 1024 ** 2) return `${Math.round(bytes / 1024 ** 2)} MB`;
-  return `${Math.max(1, Math.round(bytes / 1024))} KB`;
 }
 
 /**
@@ -634,17 +578,9 @@ function clipTitle(clip: { name: string; createdAt: number }, t: Translate): str
   return t("clips.gallery.auto_title", { when });
 }
 
-function formatWhen(unixSeconds: number, t: Translate): string {
-  const seconds = Math.max(0, Math.floor(Date.now() / 1000) - unixSeconds);
-
-  if (seconds < 60) return t("clips.gallery.just_now");
-  if (seconds < 3600) return t("clips.gallery.minutes_ago", { count: Math.floor(seconds / 60) });
-  if (seconds < 86_400) return t("clips.gallery.hours_ago", { count: Math.floor(seconds / 3600) });
-
-  return new Date(unixSeconds * 1000).toLocaleString(undefined, {
-    day: "2-digit",
-    month: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+/** Am selben Tag wie überall im Launcher („vor 3 Std“), ältere Clips mit Datum und Uhrzeit. */
+function formatWhen(unixSeconds: number): string {
+  const date = new Date(unixSeconds * 1000);
+  if (Date.now() - date.getTime() < 86_400_000) return formatRelativeTime(date.toISOString());
+  return date.toLocaleString(i18n.language, { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 }

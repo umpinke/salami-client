@@ -15,15 +15,9 @@ interface BetaNoticeProps {
 
 export function BetaNotice({ tag, hint, feedbackLabel, feedbackUrl, className }: BetaNoticeProps) {
   return (
-    <div className={cn("flex items-center gap-2.5", className)}>
-      <span
-        className="rounded px-1.5 py-0.5 font-minecraft text-[10px] tracking-wider"
-        style={{ backgroundColor: "#fff1e2", color: "#7d1a1e" }}
-      >
-        {tag}
-      </span>
-
-      <span className="truncate font-minecraft text-xs normal-case text-white/75">{hint}</span>
+    <div className={cn("look-beta", className)}>
+      <strong>{tag}</strong>
+      <span>{hint}</span>
 
       <button
         type="button"
@@ -31,9 +25,10 @@ export function BetaNotice({ tag, hint, feedbackLabel, feedbackUrl, className }:
           event.preventDefault();
           openExternalUrl(feedbackUrl);
         }}
-        className="ml-auto flex shrink-0 items-center gap-1.5 font-minecraft text-xs normal-case text-white/75 transition-colors hover:text-white/80"
+        onKeyDown={(event) => event.key === "Enter" && openExternalUrl(feedbackUrl)}
+        className="look-set-link"
       >
-        <Icon icon="ic:baseline-discord" className="h-3.5 w-3.5" />
+        <Icon icon="ic:baseline-discord" className="h-4 w-4" />
         {feedbackLabel}
       </button>
     </div>

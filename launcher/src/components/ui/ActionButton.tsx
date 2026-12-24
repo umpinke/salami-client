@@ -2,8 +2,7 @@
 
 import React from "react";
 import { Icon } from "@iconify/react";
-import { useThemeStore } from "../../store/useThemeStore";
-import { KANTE_SOFT, SURFACE, kante } from "./design-system";
+import { cn } from "../../lib/utils";
 
 export type ActionButtonVariant = "primary" | "secondary" | "icon-only" | "destructive" | "text" | "highlight";
 
@@ -30,6 +29,13 @@ export interface ActionButtonProps {
   iconClassName?: string;
 }
 
+const SIZES = {
+  sm: { box: "h-8 px-3.5 text-[13px]", round: "h-8 w-8", glyph: "h-3.5 w-3.5" },
+  md: { box: "h-10 px-[18px] text-[15px]", round: "h-10 w-10", glyph: "h-[18px] w-[18px]" },
+  lg: { box: "h-11 px-6 text-base", round: "h-11 w-11", glyph: "h-5 w-5" },
+} as const;
+
+/** Knopf der Werkzeugleisten: Symbol, dazu wahlweise Text. Aussehen über `look-btn--*` (bausteine.css). */
 export function ActionButton({
   id,
   label,
@@ -42,157 +48,24 @@ export function ActionButton({
   size = "md",
   iconClassName = "",
 }: ActionButtonProps) {
-  const accentColor = useThemeStore((state) => state.accentColor);
-
-  // Auto-detect icon-only if no label is provided (but preserve special variants)
-  const effectiveVariant = !label && variant !== "icon-only" && variant !== "highlight" && variant !== "text" ? "icon-only" : variant;
-
-  const handleClick = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    if (!disabled && onClick) {
-      onClick(e);
-    }
-  };
-
-  const getSizeClasses = () => {
-    switch (size) {
-      case "sm":
-        return effectiveVariant === "icon-only"
-          ? "py-1.5 px-1.5 text-sm"
-          : "px-2 py-0.5 text-base";
-      case "lg":
-        return effectiveVariant === "icon-only"
-          ? "py-[0.57rem] px-[0.57rem] text-lg"
-          : "px-4 py-1.5 text-lg";
-      default: // md
-        return effectiveVariant === "icon-only"
-          ? "py-[0.57rem] px-[0.57rem] text-base"
-          : "px-3 py-1 text-base";
-    }
-  };
-
-  const getIconSize = () => {
-    switch (size) {
-      case "sm":
-        return effectiveVariant === "icon-only" ? "w-4 h-4" : "w-3 h-3";
-      case "lg":
-        return effectiveVariant === "icon-only" ? "w-6 h-6" : "w-5 h-5";
-      default: // md
-        return effectiveVariant === "icon-only" ? "w-5 h-5" : "w-4 h-4";
-    }
-  };
-
-  const getButtonStyles = () => {
-    const baseClasses = (effectiveVariant === "text" || effectiveVariant === "highlight")
-      ? `transition-all duration-200 font-smallcaps flex items-center gap-2 ${getSizeClasses()}`
-      : `transition-all duration-150 active:translate-y-px border font-minecraft rounded-lg flex items-center gap-2 ${getSizeClasses()}`;
-    
-    switch (effectiveVariant) {
-      case "primary":
-        return {
-          className: `${baseClasses} text-white hover:brightness-110`,
-          style: {
-            backgroundColor: accentColor.value,
-            borderColor: "transparent",
-            color: 'white',
-            boxShadow: kante(accentColor.value),
-          },
-        };
-      
-      case "secondary":
-        return {
-          className: `${baseClasses} text-white/75 hover:text-white hover:brightness-125`,
-          style: { backgroundColor: SURFACE.hover, borderColor: SURFACE.line, boxShadow: KANTE_SOFT },
-        };
-      
-      case "icon-only":
-        return {
-          className: `${baseClasses} text-white/75 hover:text-white hover:brightness-125 justify-center`,
-          style: { backgroundColor: SURFACE.hover, borderColor: SURFACE.line, boxShadow: KANTE_SOFT },
-        };
-      
-      case "destructive":
-        return {
-          className: `${baseClasses} bg-red-600/20 hover:bg-red-600/30 text-white hover:text-white border-red-500/30 hover:border-red-500/50`,
-          style: { boxShadow: KANTE_SOFT },
-        };
-      
-      case "text":
-        return {
-          className: `${baseClasses} text-white/60 hover:text-white cursor-pointer`,
-          style: {
-            backgroundColor: 'transparent',
-            border: 'none',
-          },
-          onMouseEnter: (e: React.MouseEvent<HTMLButtonElement>) => {
-            if (!disabled) {
-              e.currentTarget.style.backgroundColor = `${accentColor.value}10`;
-              e.currentTarget.style.color = 'white';
-            }
-          },
-          onMouseLeave: (e: React.MouseEvent<HTMLButtonElement>) => {
-            if (!disabled) {
-              e.currentTarget.style.backgroundColor = 'transparent';
-              e.currentTarget.style.color = 'rgba(255, 255, 255, 0.6)';
-            }
-          },
-        };
-      
-      case "highlight":
-        return {
-          className: `${baseClasses} cursor-pointer`,
-          style: {
-            backgroundColor: 'transparent',
-            border: 'none',
-            color: accentColor.value,
-          },
-          onMouseEnter: (e: React.MouseEvent<HTMLButtonElement>) => {
-            if (!disabled) {
-              e.currentTarget.style.backgroundColor = `${accentColor.value}20`;
-              e.currentTarget.style.color = accentColor.value;
-              e.currentTarget.style.textShadow = `0 0 8px ${accentColor.value}40`;
-            }
-          },
-          onMouseLeave: (e: React.MouseEvent<HTMLButtonElement>) => {
-            if (!disabled) {
-              e.currentTarget.style.backgroundColor = 'transparent';
-              e.currentTarget.style.color = accentColor.value;
-              e.currentTarget.style.textShadow = 'none';
-            }
-          },
-        };
-      
-      default:
-        return {
-          className: `${baseClasses} text-white/75 hover:text-white hover:brightness-125`,
-          style: { backgroundColor: SURFACE.hover, borderColor: SURFACE.line, boxShadow: KANTE_SOFT },
-        };
-    }
-  };
-
-  const buttonStyles = getButtonStyles();
-  const isDisabled = disabled;
+  const iconOnly = !label || variant === "icon-only";
+  const dims = SIZES[size];
 
   return (
     <button
       id={id}
-      onClick={handleClick}
-      className={`look-btn look-btn--${effectiveVariant === 'icon-only' ? 'secondary' : effectiveVariant} ${buttonStyles.className} ${isDisabled ? 'opacity-50 cursor-not-allowed' : ''} ${className}`}
-      style={!isDisabled ? buttonStyles.style : { ...buttonStyles.style, opacity: 0.5 }}
-      onMouseEnter={!isDisabled ? buttonStyles.onMouseEnter : undefined}
-      onMouseLeave={!isDisabled ? buttonStyles.onMouseLeave : undefined}
+      type="button"
+      onClick={(e) => {
+        e.stopPropagation();
+        onClick?.(e);
+      }}
+      className={cn("look-btn", `look-btn--${variant === "icon-only" ? "secondary" : variant}`, iconOnly ? `look-btn--icon ${dims.round}` : dims.box, className)}
       title={tooltip}
-      disabled={isDisabled}
+      aria-label={iconOnly ? label ?? tooltip : undefined}
+      disabled={disabled}
     >
-      <div className={effectiveVariant === "icon-only" ? `${getIconSize()} flex items-center justify-center` : `${getIconSize()} flex items-center justify-center`}>
-        <Icon
-          icon={icon}
-          className={`${getIconSize()} ${iconClassName}`}
-        />
-      </div>
-      {effectiveVariant !== "icon-only" && label && (
-        <span style={{ transform: 'translateY(-0.075em)' }}>{label}</span>
-      )}
+      <Icon icon={icon} className={cn("flex-shrink-0", dims.glyph, iconClassName)} />
+      {!iconOnly && <span>{label}</span>}
     </button>
   );
 }

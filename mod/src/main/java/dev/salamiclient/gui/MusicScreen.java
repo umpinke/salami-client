@@ -254,7 +254,7 @@ public final class MusicScreen extends Screen {
 		int[] b = body();
 		int y = b[1] + 2;
 		for (FormattedCharSequence line : font.split(Component.translatable("salami.music.system.info"), b[2] - b[0])) {
-			GuiDraw.text(g, font, line, b[0], y, ink.dim(), false);
+			TextFit.line(g, font, line, b[0], y, ink.dim(), false);
 			y += 10;
 		}
 		y += 8;
@@ -266,13 +266,13 @@ public final class MusicScreen extends Screen {
 			case UNKNOWN -> "salami.music.system.checking";
 		};
 		for (FormattedCharSequence line : font.split(Component.translatable(key), b[2] - b[0])) {
-			GuiDraw.text(g, font, line, b[0], y, support == SystemMedia.Support.FULL ? ink.accent() : ink.text(), false);
+			TextFit.line(g, font, line, b[0], y, ink.text(), false);
 			y += 10;
 		}
 		if (music.internal()) {
 			y += 8;
 			for (FormattedCharSequence line : font.split(Component.translatable("salami.music.system.internal_active"), b[2] - b[0])) {
-				GuiDraw.text(g, font, line, b[0], y, ink.dim(), false);
+				TextFit.line(g, font, line, b[0], y, ink.dim(), false);
 				y += 10;
 			}
 		}
@@ -285,13 +285,14 @@ public final class MusicScreen extends Screen {
 		Skin.Ink input = skin.ink(Skin.Surface.INPUT);
 		skin.input(g, field[0], field[1], field[2] - field[0], field[3] - field[1], typing);
 		int inner = field[2] - field[0] - 8;
+		String shown = TextFit.tail(font, link, inner);
 		if (link.isEmpty()) {
 			TextFit.draw(g, font, I18n.get("salami.music.link_placeholder"), field[0] + 4, field[1] + 5, inner, input.dim());
 		} else {
-			GuiDraw.text(g, font, font.plainSubstrByWidth(link, inner, true), field[0] + 4, field[1] + 5, input.text(), false);
+			TextFit.line(g, font, shown, field[0] + 4, field[1] + 5, input.text(), false);
 		}
 		if (typing && (System.currentTimeMillis() / 500) % 2 == 0) {
-			int cx = field[0] + 4 + Math.min(font.width(link), inner);
+			int cx = field[0] + 4 + TextFit.lineWidth(font, shown);
 			g.fill(cx, field[1] + 4, cx + 1, field[3] - 4, input.text());
 		}
 		int[] imp = importButton();
@@ -306,7 +307,7 @@ public final class MusicScreen extends Screen {
 			int[] b = body();
 			int y = b[1] + 40;
 			for (FormattedCharSequence line : font.split(Component.translatable("salami.music.playlists.empty"), b[2] - b[0])) {
-				GuiDraw.text(g, font, line, b[0], y, window.dim(), false);
+				TextFit.line(g, font, line, b[0], y, window.dim(), false);
 				y += 10;
 			}
 			return;
@@ -363,7 +364,7 @@ public final class MusicScreen extends Screen {
 		if (files.isEmpty()) {
 			int y = b[1] + 40;
 			for (FormattedCharSequence line : font.split(Component.translatable("salami.music.files.empty"), b[2] - b[0])) {
-				GuiDraw.text(g, font, line, b[0], y, window.dim(), false);
+				TextFit.line(g, font, line, b[0], y, window.dim(), false);
 				y += 10;
 			}
 			return;
@@ -376,7 +377,7 @@ public final class MusicScreen extends Screen {
 		Skin.Ink window = skin.ink(Skin.Surface.WINDOW);
 		int[] list = trackList();
 		Track playing = music.player().track();
-		int numberW = font.width(String.valueOf(tracks.size())) + 6;
+		int numberW = TextFit.lineWidth(font, String.valueOf(tracks.size())) + 6;
 		g.enableScissor(list[0] - 2, list[1], list[2] + 2, list[3]);
 		for (int i = 0; i < tracks.size(); i++) {
 			Track track = tracks.get(i);
@@ -387,17 +388,17 @@ public final class MusicScreen extends Screen {
 			boolean hovered = mx >= list[0] && mx < list[2] && my >= Math.max(y, list[1]) && my < Math.min(y + TRACK_ROW, list[3]);
 			boolean current = playing != null && playing == track;
 			skin.row(g, list[0], y, list[2] - list[0], TRACK_ROW, current, Skin.UiState.of(hovered && playable));
-			GuiDraw.text(g, font, String.valueOf(i + 1), list[0] + 3, y + 2, card.dim(), false);
+			TextFit.line(g, font, String.valueOf(i + 1), list[0] + 3, y + 2, card.dim(), false);
 			// eigene Dateien haben keine bekannte Länge: dort steht der Dateityp
 			String time = track.seconds() > 0 ? NowPlaying.time(track.seconds() * 1000L) : tab() == Tab.FILES ? MusicLibrary.extension(track.id()) : "";
-			int timeW = time.isEmpty() ? 0 : font.width(time) + 6;
+			int timeW = time.isEmpty() ? 0 : TextFit.lineWidth(font, time) + 6;
 			int room = list[2] - list[0] - numberW - timeW - 6;
 			int used = TextFit.draw(g, font, GuiDraw.ellipsize(font, track.title(), room), list[0] + numberW, y + 2, room, current ? card.accent() : card.text(), 1f);
 			if (!track.artist().isEmpty() && room - used > 30) {
-				GuiDraw.text(g, font, GuiDraw.ellipsize(font, track.artist(), room - used - 8), list[0] + numberW + used + 8, y + 2, card.dim(), false);
+				TextFit.line(g, font, GuiDraw.ellipsize(font, track.artist(), room - used - 8), list[0] + numberW + used + 8, y + 2, card.dim(), false);
 			}
 			if (!time.isEmpty()) {
-				GuiDraw.text(g, font, time, list[2] - 3 - font.width(time), y + 2, card.dim(), false);
+				TextFit.line(g, font, time, list[2] - 3 - TextFit.lineWidth(font, time), y + 2, card.dim(), false);
 			}
 		}
 		g.disableScissor();
@@ -425,9 +426,9 @@ public final class MusicScreen extends Screen {
 			TextFit.draw(g, font, detail, r[0], r[1] + 12, textRoom, ink.dim());
 			String time = now.positionNow() < 0 ? "" : now.lengthMs() > 0
 				? NowPlaying.time(now.positionNow()) + " / " + NowPlaying.time(now.lengthMs()) : NowPlaying.time(now.positionNow());
-			GuiDraw.text(g, font, time, r[0], r[1] + 23, ink.dim(), false);
+			TextFit.line(g, font, time, r[0], r[1] + 23, ink.dim(), false);
 			float progress = now.progress();
-			int barX = r[0] + font.width("0:00 / 0:00") + 8;
+			int barX = r[0] + TextFit.lineWidth(font, "0:00 / 0:00") + 8;
 			if (progress >= 0 && barX < r[0] + textRoom - 10) {
 				g.fill(barX, r[1] + 26, r[0] + textRoom, r[1] + 28, ink.line());
 				g.fill(barX, r[1] + 26, barX + Math.round((r[0] + textRoom - barX) * progress), r[1] + 28, ink.accent());
@@ -451,7 +452,11 @@ public final class MusicScreen extends Screen {
 			int ix = c[0] + (c[2] - c[0] - 7) / 2;
 			int iy = c[1] + (c[3] - c[1] - 7) / 2;
 			switch (i) {
-				case 0 -> MusicModule.skip(g, ix, iy, false, color);
+				case 0, 2 -> {
+					if (!Icons.line(g, i == 0 ? "previous" : "next", ix + 3.5F, iy + 3.5F, 10, color)) {
+						MusicModule.skip(g, ix, iy, i == 2, color);
+					}
+				}
 				case 1 -> {
 					if (playing) {
 						Icons.pause(g, ix, iy, color);
@@ -459,13 +464,12 @@ public final class MusicScreen extends Screen {
 						Icons.play(g, ix + 1, iy, color);
 					}
 				}
-				case 2 -> MusicModule.skip(g, ix, iy, true, color);
 				default -> g.fill(ix, iy, ix + 7, iy + 7, color);
 			}
 		}
 		int[] v = volumeSlider();
 		NumberSetting volume = module.volumeSetting();
-		GuiDraw.text(g, font, I18n.get("salami.music.volume", volume.display()), v[0], r[1] + 3, ink.dim(), false);
+		TextFit.line(g, font, I18n.get("salami.music.volume", volume.display()), v[0], r[1] + 3, ink.dim(), false);
 		skin.slider(g, v[0], v[1], v[2] - v[0], v[3] - v[1], (float) volume.fraction(), Skin.UiState.of(SalamiWindow.inside(v, mx, my) || draggingVolume));
 	}
 

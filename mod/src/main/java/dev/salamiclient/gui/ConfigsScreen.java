@@ -2,6 +2,7 @@ package dev.salamiclient.gui;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.salamiclient.SalamiClient;
+import dev.salamiclient.gui.skin.Icons;
 import dev.salamiclient.gui.skin.Skin;
 import dev.salamiclient.gui.skin.TextFit;
 import dev.salamiclient.modules.client.GuiScaleModule;
@@ -139,9 +140,12 @@ public final class ConfigsScreen extends Screen {
 
 		List<FormattedCharSequence> hint = font.split(Component.translatable("salami.configs.hint"), fw - 2 * PAD);
 		for (int i = 0; i < Math.min(2, hint.size()); i++) {
-			GuiDraw.text(g, font, hint.get(i), f[0] + PAD, SalamiWindow.contentTop(f) + i * 10, ink.dim(), false);
+			TextFit.line(g, font, hint.get(i), f[0] + PAD, SalamiWindow.contentTop(f) + i * 10, ink.dim(), false);
 		}
 
+		// Beschreibung kleiner und leiser als der Titel; Minecrafts Schrift bleibt in ihrer Größe, kleiner wäre sie unscharf
+		boolean smooth = skin.ownTextWidth(font, "x") >= 0;
+		float small = smooth ? 0.85F : 1F;
 		for (Action action : Action.values()) {
 			int[] r = actionRect(action);
 			boolean hovered = inside(r, mx, my);
@@ -150,17 +154,27 @@ public final class ConfigsScreen extends Screen {
 			Skin.Ink card = skin.ink(Skin.Surface.CARD);
 			int labelColor = danger ? card.warning() : hovered ? card.accent() : card.text();
 			int room = r[2] - r[0] - 26;
-			TextFit.draw(g, font, I18n.get(action.key), r[0] + 8, r[1] + 5, room, labelColor);
-			TextFit.draw(g, font, I18n.get(action.descKey), r[0] + 8, r[1] + 16, room, card.dim());
+			String label = I18n.get(action.key);
+			if (skin.headingWidth(font, label, 1F) <= room) {
+				skin.heading(g, font, label, r[0] + 8, r[1] + 5, labelColor, 1F);
+			} else {
+				TextFit.draw(g, font, label, r[0] + 8, r[1] + 5, room, labelColor);
+			}
+			g.pose().pushMatrix();
+			g.pose().translate(r[0] + 8, r[1] + (smooth ? 15.5F : 16F));
+			g.pose().scale(small, small);
+			TextFit.draw(g, font, I18n.get(action.descKey), 0, 0, Math.round(room / small),
+				smooth && !hovered ? GuiDraw.fade(card.dim(), 0.8F) : card.dim());
+			g.pose().popMatrix();
 			int arrowX = r[2] - 12 + (hovered ? 2 : 0);
-			GuiDraw.text(g, font, ">", arrowX, r[1] + 10, hovered ? labelColor : card.line(), false);
+			Icons.chevron(g, arrowX, r[1] + ACTION_H / 2 - 2, false, hovered ? labelColor : card.dim());
 		}
 
 		if (!status.getString().isEmpty()) {
 			List<FormattedCharSequence> lines = font.split(status, fw - 2 * PAD);
 			int y = f[3] - 8 - lines.size() * 10;
 			for (FormattedCharSequence line : lines) {
-				GuiDraw.text(g, font, line, (f[0] + f[2] - font.width(line)) / 2, y, statusError ? ink.warning() : ink.accent(), false);
+				TextFit.line(g, font, line, (f[0] + f[2] - TextFit.lineWidth(font, line)) / 2, y, statusError ? ink.warning() : ink.accent(), false);
 				y += 10;
 			}
 		}

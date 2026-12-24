@@ -4,21 +4,20 @@ import dev.salamiclient.gui.skin.Icons;
 import dev.salamiclient.gui.skin.MenuView;
 import dev.salamiclient.gui.skin.ModsView;
 import dev.salamiclient.gui.skin.Skin;
-import dev.salamiclient.gui.skin.TextFit;
 import dev.salamiclient.render.GuiDraw;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 
 /**
- * Look „Anschnitt“ – der Standard, in der Formsprache des gleichnamigen Looks von Launcher und App: neutral
- * dunkler Grund, kantige Flächen mit angeschnittener Ecke, allein Salami-Rot als Akzent (Hauptaktion, „an“,
- * gewählt), kein Gold. Farben und
- * Formen in {@link Schnitt}; Startmenü und Mod-Liste in {@link AnschnittMenuView} und {@link AnschnittModsView}.
+ * Look „Anschnitt“ – der Standard, passend zu Launcher und App: durchscheinendes warmes Fast-Schwarz mit kleinen
+ * Rundungen, Creme gefüllt nur für die Hauptaktion, Salami-Rot als Zeichen (an, gewählt, Zähler), kein Gold. Farben und
+ * Formen in {@link Schnitt}, Schrift in {@link Archivo}; Startmenü und Mod-Liste in {@link AnschnittMenuView} und
+ * {@link AnschnittModsView}.
  */
 public final class AnschnittSkin implements Skin {
-	private static final Ink INK = new Ink(Schnitt.CREAM, Schnitt.MUTED, Schnitt.MEAT_TEXT, Schnitt.WHITE, Schnitt.LINE, Schnitt.WARNING);
-	/** Ecke von Fenstern. */
-	static final int CUT = 7;
+	private static final Ink INK = new Ink(Schnitt.TEXT, Schnitt.MUTED, Schnitt.MEAT_TEXT, Schnitt.ON_CREAM, Schnitt.LINE, Schnitt.WARNING);
+	private static final float LABEL = 9F;
+	private static final float BODY = 8.7F;
 
 	private final AnschnittMenuView menuView = new AnschnittMenuView();
 	private final AnschnittModsView modsView = new AnschnittModsView(this);
@@ -36,25 +35,36 @@ public final class AnschnittSkin implements Skin {
 		g.fill(0, 0, width, height, 0x30000000);
 	}
 
+	/** Startmenü und Mod-Liste zeichnen ihr Fenster selbst – ohne zusätzlichen Schleier darunter. */
+	@Override
+	public boolean ownWindow() {
+		return true;
+	}
+
 	@Override
 	public int backdropTop() {
 		return 0;
 	}
 
-	/** Fenster: durchscheinender Grund mit dunklem Rand – kein Schatten, keine zweite Linie. */
-	static void window(GuiGraphics g, int x, int y, int w, int h) {
-		Schnitt.box(g, x, y, w, h, CUT, Schnitt.PELLE, Schnitt.RIND);
-	}
-
-	/** Kopfband oben im Fenster (innerhalb des Rands): etwas heller als der Grund, darunter die rote Linie. */
-	static void band(GuiGraphics g, int x, int y, int w, int h) {
-		Schnitt.cut(g, x + 1, y + 1, w - 2, h - 2, CUT - 1, Schnitt.BAND);
-		g.fill(x + 1, y + h - 1, x + w - 1, y + h, Schnitt.MEAT);
+	@Override
+	public boolean lineIcons() {
+		return true;
 	}
 
 	@Override
+	public boolean titleLeft() {
+		return true;
+	}
+
+	/** Fenster: durchscheinender Grund, kaum sichtbarer heller Rand (hält es nachts von der Welt ab). */
+	static void window(GuiGraphics g, int x, int y, int w, int h) {
+		Schnitt.box(g, x, y, w, h, Schnitt.R_WINDOW, Schnitt.PELLE, Schnitt.LINE);
+	}
+
+	/** Kopfzeile der Fenster: kein Band, nur eine feine Linie. */
+	@Override
 	public boolean windowHeader(GuiGraphics g, int x, int y, int width, int height) {
-		band(g, x, y, width, height);
+		g.fill(x + 10, y + height, x + width - 10, y + height + 1, Schnitt.LINE);
 		return true;
 	}
 
@@ -64,21 +74,15 @@ public final class AnschnittSkin implements Skin {
 			case WINDOW -> window(g, x, y, width, height);
 			case SIDE -> {
 				if (height <= 26) {
-					// Kopf eines Panels: dunkles Band mit roter Kante
-					// (Panels stehen allein über der Welt: eigener, kräftigerer Grund)
-					Schnitt.box(g, x, y, width, height, 5, Schnitt.alpha(Schnitt.PELLE, 0xD8), 0);
-					g.fill(x, y, x + 2, y + height, Schnitt.MEAT);
+					// Kopf eines Panels: steht allein über der Welt, darum kräftiger
+					GuiDraw.rounded(g, x, y, width, height, Schnitt.R_FIELD, Schnitt.PANEL_HEAD);
 				} else {
-					Schnitt.box(g, x, y, width, height, 5, Schnitt.alpha(Schnitt.PELLE, 0xC4), 0);
-					g.fill(x, y, x + 2, y + height, Schnitt.MEAT);
+					GuiDraw.rounded(g, x, y, width, height, Schnitt.R_CARD, Schnitt.S1);
 				}
 			}
-			case CARD -> Schnitt.cut(g, x, y, width, height, 4, Schnitt.S1);
-			case POPUP -> {
-				Schnitt.box(g, x, y, width, height, 5, Schnitt.SOLID, Schnitt.LINE_STRONG);
-				g.fill(x + 1, y + 1, x + width - 6, y + 2, Schnitt.MEAT);
-			}
-			case INPUT -> Schnitt.box(g, x, y, width, height, 0, Schnitt.INPUT, Schnitt.LINE);
+			case CARD -> GuiDraw.rounded(g, x, y, width, height, Schnitt.R_CARD, Schnitt.S1);
+			case POPUP -> Schnitt.box(g, x, y, width, height, Schnitt.R_CARD, Schnitt.SOLID, Schnitt.LINE_STRONG);
+			case INPUT -> Schnitt.box(g, x, y, width, height, Schnitt.R_FIELD, Schnitt.INPUT, Schnitt.LINE);
 		}
 	}
 
@@ -95,8 +99,8 @@ public final class AnschnittSkin implements Skin {
 		if (label == null || label.isEmpty()) {
 			return;
 		}
-		int textY = y + (height - 8) / 2 + (state == UiState.PRESSED ? 1 : 0);
-		TextFit.drawCentered(g, font, label, x + width / 2, textY, width - 8, buttonInk(kind, state));
+		float centerY = y + height / 2F + (state == UiState.PRESSED ? 1 : 0);
+		Archivo.centered(g, font, Archivo.Face.BOLD, label, x + width / 2F, centerY, LABEL, width - 6, buttonInk(kind, state));
 	}
 
 	@Override
@@ -106,25 +110,21 @@ public final class AnschnittSkin implements Skin {
 
 	private static void plate(GuiGraphics g, int x, int y, int w, int h, ButtonKind kind, UiState state) {
 		boolean hover = state == UiState.HOVER || state == UiState.PRESSED;
-		int c = Math.min(3, h / 4);
+		int r = Math.min(Schnitt.R_CARD, h / 3);
 		if (state == UiState.DISABLED) {
 			if (kind != ButtonKind.GHOST) {
-				Schnitt.box(g, x, y, w, h, c, Schnitt.alpha(Schnitt.S2, 0x90), 0);
+				GuiDraw.rounded(g, x, y, w, h, r, Schnitt.S1);
 			}
 			return;
 		}
 		switch (kind) {
-			case PRIMARY -> {
-				Schnitt.cut(g, x, y, w, h, c, hover ? Schnitt.MEAT_HI : Schnitt.MEAT);
-				if (hover) {
-					Schnitt.cutOutline(g, x, y, w, h, c, Schnitt.WHITE);
-				}
-			}
-			case SECONDARY -> Schnitt.box(g, x, y, w, h, c, hover ? Schnitt.S4 : Schnitt.S3, hover ? Schnitt.CREAM : 0);
-			case DANGER -> Schnitt.box(g, x, y, w, h, c, hover ? Schnitt.MEAT_DARK : 0, hover ? Schnitt.MEAT_HI : Schnitt.MEAT);
+			case PRIMARY -> GuiDraw.rounded(g, x, y, w, h, r, hover ? Schnitt.CREAM_HI : Schnitt.CREAM);
+			case SELECTED -> GuiDraw.rounded(g, x, y, w, h, r, hover ? Schnitt.MEAT_HI : Schnitt.MEAT);
+			case SECONDARY -> Schnitt.box(g, x, y, w, h, r, hover ? Schnitt.S4 : Schnitt.S3, hover ? Schnitt.LINE_STRONG : 0);
+			case DANGER -> Schnitt.box(g, x, y, w, h, r, hover ? Schnitt.MEAT : Schnitt.S1, hover ? 0 : Schnitt.MEAT_TEXT);
 			case GHOST -> {
 				if (hover) {
-					Schnitt.box(g, x, y, w, h, c, 0x38000000, Schnitt.LINE_STRONG);
+					GuiDraw.rounded(g, x, y, w, h, r, Schnitt.S3);
 				}
 			}
 		}
@@ -133,14 +133,14 @@ public final class AnschnittSkin implements Skin {
 	@Override
 	public int buttonInk(ButtonKind kind, UiState state) {
 		if (state == UiState.DISABLED) {
-			return Schnitt.alpha(Schnitt.FAINT, 0xA0);
+			return Schnitt.alpha(Schnitt.FAINT, 0xB0);
 		}
 		boolean hover = state == UiState.HOVER || state == UiState.PRESSED;
 		return switch (kind) {
-			case PRIMARY -> Schnitt.WHITE;
-			case SECONDARY -> Schnitt.CREAM;
-			case DANGER -> hover ? 0xFFFFFFFF : Schnitt.MEAT_TEXT;
-			case GHOST -> hover ? 0xFFFFFFFF : Schnitt.CREAM;
+			case PRIMARY -> Schnitt.ON_CREAM;
+			case SELECTED -> Schnitt.WHITE;
+			case SECONDARY, GHOST -> hover ? Schnitt.CREAM_HI : Schnitt.CREAM;
+			case DANGER -> hover ? Schnitt.WHITE : Schnitt.MEAT_TEXT;
 		};
 	}
 
@@ -151,39 +151,27 @@ public final class AnschnittSkin implements Skin {
 
 	@Override
 	public void toggle(GuiGraphics g, int x, int y, boolean on, UiState state) {
-		boolean hover = state == UiState.HOVER || state == UiState.PRESSED;
-		if (on) {
-			g.fill(x, y, x + 18, y + 9, hover ? Schnitt.MEAT_HI : Schnitt.MEAT);
-			g.fill(x + 10, y + 1, x + 17, y + 8, Schnitt.WHITE);
-		} else {
-			g.fill(x, y, x + 18, y + 9, Schnitt.INPUT);
-			GuiDraw.outline(g, x, y, 18, 9, hover ? Schnitt.LINE_STRONG : Schnitt.LINE);
-			g.fill(x + 1, y + 1, x + 8, y + 8, hover ? Schnitt.MUTED : Schnitt.FAINT);
-		}
-		if (hover) {
-			GuiDraw.outline(g, x - 1, y - 1, 20, 11, Schnitt.alpha(Schnitt.CREAM, 0x90));
-		}
 		if (state == UiState.DISABLED) {
-			g.fill(x, y, x + 18, y + 9, Schnitt.alpha(Schnitt.PELLE, 0xA0));
+			GuiDraw.rounded(g, x, y, 18, 9, 4, Schnitt.S2);
+			GuiDraw.rounded(g, on ? x + 10 : x + 1, y + 1, 7, 7, 3, Schnitt.alpha(Schnitt.FAINT, 0x80));
+			return;
 		}
+		Schnitt.toggle(g, x, y, 18, 9, on, state == UiState.HOVER || state == UiState.PRESSED);
 	}
 
 	@Override
 	public void checkbox(GuiGraphics g, int x, int y, int size, boolean checked, UiState state) {
 		boolean hover = state == UiState.HOVER;
+		boolean disabled = state == UiState.DISABLED;
 		if (checked) {
-			g.fill(x, y, x + size, y + size, hover ? Schnitt.MEAT_HI : Schnitt.MEAT);
+			GuiDraw.rounded(g, x, y, size, size, 2, disabled ? Schnitt.S4 : hover ? Schnitt.MEAT_HI : Schnitt.MEAT);
 			if (size >= 7) {
-				Icons.check(g, x + (size - 7) / 2, y + (size - 5) / 2, Schnitt.CREAM);
+				Icons.check(g, x + (size - 7) / 2, y + (size - 5) / 2, disabled ? Schnitt.FAINT : Schnitt.WHITE);
 			} else {
-				g.fill(x + 2, y + 2, x + size - 2, y + size - 2, Schnitt.CREAM);
+				g.fill(x + 2, y + 2, x + size - 2, y + size - 2, disabled ? Schnitt.FAINT : Schnitt.WHITE);
 			}
 		} else {
-			g.fill(x, y, x + size, y + size, Schnitt.INPUT);
-			GuiDraw.outline(g, x, y, size, size, hover ? Schnitt.CREAM : Schnitt.LINE_STRONG);
-		}
-		if (state == UiState.DISABLED) {
-			g.fill(x, y, x + size, y + size, Schnitt.alpha(Schnitt.PELLE, 0xA0));
+			Schnitt.box(g, x, y, size, size, 2, Schnitt.INPUT, disabled ? Schnitt.LINE : hover ? Schnitt.CREAM : Schnitt.LINE_STRONG);
 		}
 	}
 
@@ -191,110 +179,88 @@ public final class AnschnittSkin implements Skin {
 	public void tab(GuiGraphics g, Font font, int x, int y, int width, int height, String label, String count, boolean active,
 		boolean vertical, UiState state) {
 		boolean hover = state == UiState.HOVER;
-		int textY = y + (height - 8) / 2;
-		int textColor = active ? 0xFFFFFFFF : hover ? Schnitt.CREAM : Schnitt.MUTED;
+		int textColor = active ? Schnitt.WHITE : hover ? Schnitt.CREAM : Schnitt.MUTED;
+		float centerY = y + height / 2F;
+		if (active || hover) {
+			GuiDraw.rounded(g, x, y, width, height, Schnitt.R_FIELD, active ? Schnitt.MEAT : Schnitt.S3);
+		}
+		Archivo.Face face = active ? Archivo.Face.BOLD : Archivo.Face.TEXT;
 		if (vertical) {
-			if (active) {
-				Schnitt.cut(g, x, y, width, height, 3, Schnitt.MEAT);
-				g.fill(x, y, x + 2, y + height, Schnitt.WHITE);
-			} else if (hover) {
-				Schnitt.cut(g, x, y, width, height, 3, Schnitt.S3);
-			}
-			int countW = count == null ? 0 : font.width(count) + 4;
-			if (count != null) {
-				GuiDraw.text(g, font, count, x + width - 5 - font.width(count), textY, active ? Schnitt.FAT : Schnitt.FAINT, false);
-			}
-			TextFit.draw(g, font, label, x + 7, textY, width - 12 - countW, textColor);
+			float countW = count == null ? 0 : Archivo.right(g, font, Archivo.Face.TEXT, count, x + width - 6, centerY, 8F, width / 2F, textColor) + 4;
+			Archivo.fitted(g, font, face, label, x + 7, centerY, LABEL, width - 13 - countW, textColor);
 			return;
 		}
-		if (active) {
-			Schnitt.cut(g, x, y, width, height, 3, Schnitt.MEAT);
-		} else {
-			// nicht gewählt: nur Schrift, eine Fläche erst unter der Maus
-			if (hover) {
-				Schnitt.cut(g, x, y, width, height, 3, Schnitt.S3);
-			}
-		}
-		String text = count == null ? label : label + " " + count;
-		TextFit.drawCentered(g, font, text, x + width / 2, textY, width - 6, textColor);
+		Archivo.centered(g, font, face, count == null ? label : label + " " + count, x + width / 2F, centerY, LABEL, width - 6, textColor);
 	}
 
 	@Override
 	public void row(GuiGraphics g, int x, int y, int width, int height, boolean selected, UiState state) {
 		boolean hover = state == UiState.HOVER || state == UiState.PRESSED;
-		if (height > 24) {
-			int fill = selected ? Schnitt.mix(Schnitt.S1, Schnitt.MEAT, 0.14F) : hover ? Schnitt.S3 : Schnitt.S1;
-			Schnitt.box(g, x, y, width, height, 5, fill, selected ? Schnitt.MEAT_HI : hover ? Schnitt.LINE_STRONG : 0);
-			if (selected || hover) {
-				g.fill(x, y, x + 2, y + height, Schnitt.MEAT_HI);
-			}
-			if (state == UiState.DISABLED) {
-				Schnitt.cut(g, x, y, width, height, 5, Schnitt.alpha(Schnitt.PELLE, 0x90));
-			}
-			return;
-		}
+		boolean card = height > 24;
+		int r = card ? Schnitt.R_CARD : 3;
 		if (selected) {
-			g.fill(x, y, x + width, y + height, Schnitt.alpha(Schnitt.MEAT, 0x50));
-			g.fill(x, y, x + 2, y + height, Schnitt.MEAT_HI);
+			if (card) {
+				GuiDraw.rounded(g, x, y, width, height, r, Schnitt.S1);
+			}
+			Schnitt.box(g, x, y, width, height, r, Schnitt.alpha(Schnitt.MEAT, hover ? 0x4C : 0x38), card ? Schnitt.MEAT_HI : 0);
+			if (!card) {
+				GuiDraw.rounded(g, x, y + 2, 2, height - 4, 1, Schnitt.MEAT_HI);
+			}
 		} else if (hover) {
-			g.fill(x, y, x + width, y + height, 0x18FFFFFF);
-			g.fill(x, y, x + 2, y + height, Schnitt.MEAT_HI);
+			GuiDraw.rounded(g, x, y, width, height, r, card ? Schnitt.S3 : Schnitt.S2);
+		} else if (card) {
+			GuiDraw.rounded(g, x, y, width, height, r, state == UiState.DISABLED ? Schnitt.alpha(Schnitt.S1, 0x80) : Schnitt.S1);
 		}
 	}
 
 	@Override
 	public void input(GuiGraphics g, int x, int y, int width, int height, boolean focused) {
-		g.fill(x, y, x + width, y + height, Schnitt.INPUT);
-		GuiDraw.outline(g, x, y, width, height, focused ? Schnitt.MEAT_HI : Schnitt.LINE_STRONG);
+		Schnitt.box(g, x, y, width, height, Math.min(Schnitt.R_FIELD, height / 3), Schnitt.INPUT, focused ? Schnitt.CREAM : Schnitt.LINE_STRONG);
 	}
 
 	@Override
 	public void slider(GuiGraphics g, int x, int y, int width, int height, float value, UiState state) {
 		float v = Math.max(0, Math.min(1, value));
 		boolean hover = state == UiState.HOVER || state == UiState.PRESSED;
-		int trackY = y + (height - 4) / 2;
+		boolean disabled = state == UiState.DISABLED;
+		int track = height >= 8 ? 4 : 2;
+		int trackY = y + (height - track) / 2;
 		int left = x + 2;
 		int right = x + width - 2;
-		g.fill(left, trackY, right, trackY + 4, Schnitt.INPUT);
-		GuiDraw.outline(g, left, trackY, right - left, 4, Schnitt.LINE);
+		GuiDraw.rounded(g, left, trackY, right - left, track, track / 2, Schnitt.S4);
 		int kx = left + Math.round((right - left) * v);
 		if (kx > left) {
-			g.fill(left, trackY, kx, trackY + 4, state == UiState.DISABLED ? Schnitt.S4 : Schnitt.MEAT);
+			GuiDraw.rounded(g, left, trackY, kx - left, track, track / 2, disabled ? Schnitt.S4 : Schnitt.MEAT);
 		}
-		int knobH = Math.min(height, 10);
-		int ky = y + (height - knobH) / 2;
-		g.fill(kx - 2, ky, kx + 2, ky + knobH, state == UiState.DISABLED ? Schnitt.FAINT : hover ? 0xFFFFFFFF : Schnitt.CREAM);
-		if (hover) {
-			GuiDraw.outline(g, kx - 3, ky - 1, 6, knobH + 2, Schnitt.MEAT_HI);
-		}
+		int knob = height >= 8 ? 8 : Math.max(4, height);
+		GuiDraw.rounded(g, kx - knob / 2, y + (height - knob) / 2, knob, knob, knob / 2,
+			disabled ? Schnitt.FAINT : hover ? Schnitt.WHITE : Schnitt.CREAM);
 	}
 
 	@Override
 	public void scrollbar(GuiGraphics g, int x, int y, int width, int height, int thumbY, int thumbHeight, UiState state) {
 		boolean hover = state == UiState.HOVER || state == UiState.PRESSED;
-		int w = Math.min(width, 3);
-		int cx = x + (width - w) / 2;
-		g.fill(cx, y, cx + w, y + height, 0x30000000);
-		g.fill(cx, y + thumbY, cx + w, y + thumbY + thumbHeight, hover ? Schnitt.CREAM : Schnitt.FAINT);
+		int w = Math.min(width, 2);
+		GuiDraw.rounded(g, x + (width - w) / 2, y + thumbY, w, thumbHeight, 1, hover ? Schnitt.CREAM : Schnitt.alpha(Schnitt.CREAM, 0x70));
 	}
 
 	@Override
 	public void badge(GuiGraphics g, Font font, int x, int y, String text) {
-		int w = Math.max(11, font.width(text) + 6);
-		g.fill(x - w, y, x, y + 11, Schnitt.MEAT);
-		GuiDraw.text(g, font, text, x - w + (w - font.width(text) + 1) / 2, y + 2, Schnitt.WHITE, false);
+		int w = Math.max(11, (int) Math.ceil(Archivo.width(font, Archivo.Face.BOLD, text, 7.5F)) + 6);
+		GuiDraw.rounded(g, x - w, y, w, 11, 5, Schnitt.MEAT);
+		Archivo.centered(g, font, Archivo.Face.BOLD, text, x - w / 2F, y + 5.5F, 7.5F, w, Schnitt.WHITE);
 	}
 
 	@Override
 	public void tag(GuiGraphics g, Font font, int x, int y, String text) {
 		int w = tagWidth(font, text);
-		Schnitt.box(g, x, y, w, tagHeight(), 3, Schnitt.SOLID, Schnitt.LINE_STRONG);
-		GuiDraw.text(g, font, text, x + 5, y + 3, Schnitt.CREAM, false);
+		GuiDraw.rounded(g, x, y, w, tagHeight(), Schnitt.R_FIELD, Schnitt.SOLID);
+		Archivo.centered(g, font, Archivo.Face.TEXT, text, x + w / 2F, y + tagHeight() / 2F, 8F, w - 6, Schnitt.TEXT);
 	}
 
 	@Override
 	public int tagWidth(Font font, String text) {
-		return font.width(text) + 10;
+		return (int) Math.ceil(Archivo.width(font, Archivo.Face.TEXT, text, 8F)) + 12;
 	}
 
 	@Override
@@ -309,14 +275,33 @@ public final class AnschnittSkin implements Skin {
 
 	// ------------------------------------------------------------------ Schrift
 
+	/** Titel breit und fett, Zwischenüberschriften und Namen halbfett; Grundlinie wie bei Minecrafts Schrift. */
 	@Override
 	public void heading(GuiGraphics g, Font font, String text, int x, int y, int color, float scale) {
-		Schnitt.bold(g, font, text, x, y, color, scale);
+		Archivo.draw(g, font, headingFace(scale), text, x, y + 7F * scale - (scale > 1F ? 1F : 0F), headingSize(scale), color);
 	}
 
 	@Override
 	public int headingWidth(Font font, String text, float scale) {
-		return Schnitt.boldWidth(font, text, scale);
+		return (int) Math.ceil(Archivo.width(font, headingFace(scale), text, headingSize(scale)));
+	}
+
+	@Override
+	public float ownText(GuiGraphics g, Font font, String text, float x, float y, float maxWidth, int color, float anchor) {
+		return Archivo.line(g, font, text, x, y + 7F, BODY, maxWidth, color, anchor);
+	}
+
+	@Override
+	public float ownTextWidth(Font font, String text) {
+		return Archivo.width(font, Archivo.Face.TEXT, text, BODY);
+	}
+
+	private static Archivo.Face headingFace(float scale) {
+		return scale > 1F ? Archivo.Face.WIDE : Archivo.Face.BOLD;
+	}
+
+	private static float headingSize(float scale) {
+		return scale > 1F ? 8.7F * scale : 9.5F;
 	}
 
 	// ------------------------------------------------------------------ Bildschirme mit eigenem Aufbau

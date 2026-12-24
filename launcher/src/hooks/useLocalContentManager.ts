@@ -353,7 +353,7 @@ export function useLocalContentManager<T extends LocalContentItem>({
     switch (platform) {
       case 'modrinth': return 'Modrinth';
       case 'curseforge': return 'CurseForge';
-      case 'local': return 'Local';
+      case 'local': return i18n.t('schnitt.item.local');
       default: return 'Unknown';
     }
   }, [getItemPlatform]);

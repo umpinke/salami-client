@@ -200,14 +200,14 @@ export function LogsTabV3({ profile, isActive = true, onRefresh }: LogsTabV3Prop
   const selectedFilename = selectedPath ? getFilename(selectedPath) : t("profiles.v3.logs.noFile");
 
   return (
-    <div className="relative flex min-h-0 flex-1 flex-col gap-3 p-4">
+    <div className="relative flex min-h-0 flex-1 flex-col gap-3 px-5 pb-4 pt-3.5">
       {/* ── Kopf: Datei, Suche, Aktionen ──────────────────────────────────── */}
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative">
           <button
             onClick={() => setFileMenuOpen(v => !v)}
             disabled={logFiles.length === 0}
-            className="flex h-9 max-w-[240px] items-center gap-2 rounded-full border border-white/[0.08] bg-white/[0.04] px-3 text-sm text-white/85 hover:bg-white/[0.08] disabled:opacity-50"
+            className="schnitt-pill max-w-[240px]"
           >
             <Icon icon="solar:document-text-linear" className="h-4 w-4 shrink-0 text-white/50" />
             <span className="truncate">{selectedFilename}</span>
@@ -238,7 +238,7 @@ export function LogsTabV3({ profile, isActive = true, onRefresh }: LogsTabV3Prop
         />
 
         <LogToolButton
-          icon="solar:share-bold"
+          icon="solar:share-linear"
           label={t("salami_logs.share")}
           title={t("salami_logs.share_tooltip")}
           onClick={handleUpload}
@@ -268,7 +268,7 @@ export function LogsTabV3({ profile, isActive = true, onRefresh }: LogsTabV3Prop
       <LevelChips enabled={enabledLevels} counts={counts} onToggle={toggleLevel} />
 
       {/* ── Inhalt ──────────────────────────────────────────────────────────── */}
-      <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-white/[0.06] bg-black/25 py-2">
+      <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden schnitt-karte py-2">
         {error && (
           <div className="absolute left-3 right-3 top-3 z-20 flex items-start gap-3 rounded-xl border border-red-400/30 bg-red-500/10 p-3">
             <Icon icon="solar:danger-triangle-bold" className="mt-0.5 h-5 w-5 shrink-0 text-red-300" />
@@ -334,7 +334,7 @@ export function LogsTabV3({ profile, isActive = true, onRefresh }: LogsTabV3Prop
         )}
       </div>
 
-      <LogSummary lines={parsedLines.length} counts={counts} />
+      <LogSummary lines={parsedLines.length} />
     </div>
   );
 }

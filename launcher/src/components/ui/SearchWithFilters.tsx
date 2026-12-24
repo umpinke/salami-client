@@ -3,7 +3,7 @@
 import { Icon } from "@iconify/react";
 import { useRef } from "react";
 import { StableIcon } from "./IconWrapper";
-import { CustomDropdown } from "./CustomDropdown";
+import { FilterMenu } from "./FilterMenu";
 import type { DropdownOption } from "./CustomDropdown";
 
 export interface SearchWithFiltersProps {
@@ -35,12 +35,12 @@ export interface SearchWithFiltersProps {
   showSort?: boolean;
   /** Whether to show the filter dropdown */
   showFilter?: boolean;
-  /** Custom filter control rendered in the filter slot (inside the search bar), replacing the default dropdown. */
+  /** Eigene Filterauswahl neben dem Suchfeld statt der eingebauten. */
   filterSlot?: React.ReactNode;
-  dropdownSize?: 'sm' | 'md';
   compact?: boolean;
 }
 
+/** Suchfeld; Sortierung und Filter stehen beschriftet daneben, nicht als Symbole im Feld. */
 export function SearchWithFilters({
   placeholder = "Search...",
   searchValue = "",
@@ -53,11 +53,10 @@ export function SearchWithFilters({
   filterValue = "",
   onFilterChange,
   className = "",
-  searchIcon = "solar:magnifer-bold",
+  searchIcon = "solar:magnifer-linear",
   showSort = true,
   showFilter = true,
   filterSlot,
-  dropdownSize = 'md',
   compact = false,
 }: SearchWithFiltersProps) {
   const inputRef = useRef<HTMLInputElement>(null);
@@ -84,15 +83,12 @@ export function SearchWithFilters({
   const hasSearchValue = Boolean(searchValue);
 
   return (
-    <div className={`flex items-center gap-4 ${className}`}>
-      {/* Search with integrated filters */}
+    <div className={`look-search flex items-center gap-2.5 ${className}`}>
       <div
-        className={`look-input flex items-center gap-2 bg-white/[0.045] rounded-lg border border-white/[0.09] hover:border-white/20 transition-colors ${
-          compact ? "px-3 py-2 w-full" : "px-4 py-3 flex-1 max-w-md"
-        }`}
+        className={`look-input flex items-center gap-2 ${compact ? "h-10 px-3 w-full" : "h-11 pl-4 pr-2 flex-1 max-w-md"}`}
       >
         <div className="flex items-center gap-2 flex-1 min-w-0">
-          <StableIcon icon={searchIcon} className="w-4 h-4 text-white/50 shrink-0" />
+          <StableIcon icon={searchIcon} className="w-[18px] h-[18px] shrink-0" />
           <input
             ref={inputRef}
             type="text"
@@ -100,7 +96,7 @@ export function SearchWithFilters({
             value={searchValue}
             onChange={handleSearchChange}
             onKeyDown={handleSearchKeyDown}
-            className="bg-transparent text-white placeholder-white/50 font-minecraft text-sm flex-1 min-w-0 outline-none"
+            className="bg-transparent text-[15px] flex-1 min-w-0 outline-none"
           />
           {hasSearchValue && (
             <button
@@ -113,55 +109,10 @@ export function SearchWithFilters({
             </button>
           )}
         </div>
-        
-        {/* Sort Filter */}
-        {showSortSection && (
-          <>
-            {/* Separator */}
-            <div className="h-4 w-px bg-white/20 mx-2"></div>
-            
-            {/* Sort Filter Button */}
-            <div className="relative">
-              <CustomDropdown
-                label=""
-                value={sortValue}
-                onChange={onSortChange}
-                options={sortOptions}
-                className="w-auto"
-                size={dropdownSize}
-              />
-            </div>
-          </>
-        )}
-        
-        {/* Version/Filter */}
-        {filterSlot ? (
-          <>
-            {/* Separator */}
-            <div className="h-4 w-px bg-white/20 mx-2"></div>
-            <div className="relative">{filterSlot}</div>
-          </>
-        ) : (
-          showFilterSection && (
-            <>
-              {/* Separator */}
-              <div className="h-4 w-px bg-white/20 mx-2"></div>
-
-              {/* Filter Button */}
-              <div className="relative">
-                <CustomDropdown
-                  label=""
-                  value={filterValue}
-                  onChange={onFilterChange}
-                  options={filterOptions}
-                  className="w-auto"
-                  size={dropdownSize}
-                />
-              </div>
-            </>
-          )
-        )}
       </div>
+
+      {showSortSection && <FilterMenu kind="sort" value={sortValue} options={sortOptions} onChange={onSortChange} />}
+      {filterSlot ?? (showFilterSection && <FilterMenu kind="filter" value={filterValue} options={filterOptions} onChange={onFilterChange} />)}
     </div>
   );
 }

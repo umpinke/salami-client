@@ -28,8 +28,8 @@ import java.util.List;
  */
 public final class Popups {
 	public enum Kind {
-		INFO(0xFFA88C7A),
-		SUCCESS(0xFF5CC46A),
+		INFO(0xFFB9AEA5),
+		SUCCESS(0xFF63C47C),
 		WARN(0xFFFFB020),
 		ERROR(0xFFFF5555);
 

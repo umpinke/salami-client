@@ -6,24 +6,20 @@ import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 
 import { Modal } from "../../components/ui/Modal";
 import { Button } from "../../components/ui/buttons/Button";
-import { FK_CARD_CLASS, FK_INPUT_CLASS, FK_SOFT_BUTTON_CLASS, fkCardStyle } from "../../components/profiles/v3/shared/feinkost";
-import { SALAMI_COLORS } from "../../themes/salami/salami-theme";
-import { useThemeStore } from "../../store/useThemeStore";
 import type { Profile } from "../../types/profile";
 import { errorText, FriendsService } from "../friends/friends-service";
 import { SharesService, type Share, type ShareAccess, type ShareContents } from "./shares-service";
 
 const ACCESS: { id: ShareAccess; icon: string }[] = [
-  { id: "everyone", icon: "solar:global-bold" },
-  { id: "friends", icon: "solar:users-group-rounded-bold" },
-  { id: "people", icon: "solar:user-check-bold" },
+  { id: "everyone", icon: "solar:global-linear" },
+  { id: "friends", icon: "solar:users-group-rounded-linear" },
+  { id: "people", icon: "solar:user-check-linear" },
 ];
 const PLAYER_NAME = /^[A-Za-z0-9_]{1,16}$/;
 
 /** Ein Profil per Code teilen: Freigabe wählen, Code bekommen, eigene Codes ändern oder löschen. */
 export function ShareProfileModal({ profile, onClose }: { profile: Profile; onClose: () => void }) {
   const { t, i18n } = useTranslation();
-  const accent = useThemeStore((state) => state.accentColor.value);
   const [access, setAccess] = useState<ShareAccess>("everyone");
   const [people, setPeople] = useState<string[]>([]);
   const [contents, setContents] = useState<ShareContents | null>(null);
@@ -97,7 +93,6 @@ export function ShareProfileModal({ profile, onClose }: { profile: Profile; onCl
   return (
     <Modal
       title={t("salami.shares.title", { name: profile.name })}
-      titleIcon={<Icon icon="solar:share-bold" className="h-6 w-6" />}
       onClose={onClose}
       width="md"
       footer={
@@ -108,7 +103,7 @@ export function ShareProfileModal({ profile, onClose }: { profile: Profile; onCl
             </Button>
           )}
           {done ? (
-            <Button variant="3d" size="md" onClick={() => void copy(current.code)} icon={<Icon icon="solar:copy-bold" className="h-5 w-5" />}>
+            <Button variant="3d" size="md" onClick={() => void copy(current.code)} icon={<Icon icon="solar:copy-linear" className="h-5 w-5" />}>
               {t("salami.shares.copy")}
             </Button>
           ) : (
@@ -117,7 +112,7 @@ export function ShareProfileModal({ profile, onClose }: { profile: Profile; onCl
               size="md"
               onClick={() => void submit()}
               disabled={busy || (access === "people" && people.length === 0)}
-              icon={<Icon icon={busy ? "svg-spinners:ring-resize" : "solar:key-bold"} className="h-5 w-5" />}
+              icon={busy ? <Icon icon="svg-spinners:ring-resize" className="h-4 w-4" /> : null}
             >
               {busy ? t("salami.shares.creating") : t(editing ? "salami.shares.save" : "salami.shares.create")}
             </Button>
@@ -131,26 +126,21 @@ export function ShareProfileModal({ profile, onClose }: { profile: Profile; onCl
         {!done && (
           <>
             <div className="space-y-2">
-              <h3 className="font-minecraft text-base text-white">{t("salami.shares.who")}</h3>
+              <h3 className="schnitt-dlg-title">{t("salami.shares.who")}</h3>
               {ACCESS.map(({ id, icon }) => (
                 <button
                   key={id}
                   type="button"
                   aria-pressed={access === id}
+                  data-selected={access === id || undefined}
                   onClick={() => setAccess(id)}
-                  className={`flex w-full items-center gap-4 px-4 py-3 text-left ${FK_CARD_CLASS}`}
-                  style={fkCardStyle(accent, access === id)}
+                  className="look-option flex w-full items-center gap-4 px-4 py-3 text-left"
                 >
-                  <Icon icon={icon} className="h-6 w-6 flex-shrink-0" style={{ color: access === id ? accent : "rgba(255,255,255,0.45)" }} />
+                  <Icon icon={icon} className="schnitt-dlg-symbol" />
                   <span className="min-w-0 flex-1">
-                    <span className="block font-minecraft text-sm text-white">{t(`salami.shares.access.${id}`)}</span>
-                    <span className="block text-xs text-white/55">{t(`salami.shares.access.${id}.text`)}</span>
+                    <span className="schnitt-dlg-name block">{t(`salami.shares.access.${id}`)}</span>
+                    <span className="schnitt-dlg-hint block">{t(`salami.shares.access.${id}.text`)}</span>
                   </span>
-                  <Icon
-                    icon={access === id ? "solar:check-circle-bold" : "solar:round-alt-arrow-right-linear"}
-                    className={`h-5 w-5 flex-shrink-0 ${access === id ? "" : "opacity-0"}`}
-                    style={{ color: accent }}
-                  />
                 </button>
               ))}
             </div>
@@ -159,37 +149,39 @@ export function ShareProfileModal({ profile, onClose }: { profile: Profile; onCl
         )}
 
         {!current && contents && (
-          <div className="space-y-1 text-xs leading-relaxed text-white/55">
+          <div className="schnitt-dlg-hint space-y-1">
             <p>{t("salami.shares.contents", { count: contents.modCount })}</p>
             <p>{t("salami.shares.contents.not")}</p>
             {contents.skipped.length > 0 && (
-              <p className="text-amber-300/80">{t("salami.shares.contents.skipped", { names: contents.skipped.join(", ") })}</p>
+              <p className="schnitt-dlg-warn">{t("salami.shares.contents.skipped", { names: contents.skipped.join(", ") })}</p>
             )}
           </div>
         )}
 
         {shares.length > 0 && (
           <div className="space-y-2">
-            <h3 className="font-minecraft text-base text-white">{t("salami.shares.mine")}</h3>
-            <div className="max-h-56 space-y-2 overflow-y-auto pr-1">
+            <h3 className="schnitt-dlg-title">{t("salami.shares.mine")}</h3>
+            <div className="max-h-56 overflow-y-auto">
               {shares.map((share) => (
-                <div key={share.code} className={`flex items-center gap-3 px-3 py-2 ${FK_CARD_CLASS}`} style={fkCardStyle(accent, false, share.code === current?.code)}>
-                  <button type="button" onClick={() => void copy(share.code)} title={t("salami.shares.copy")} className="font-minecraft text-sm tracking-wider" style={{ color: SALAMI_COLORS.fat }}>
+                <div key={share.code} data-selected={share.code === current?.code || undefined} className="schnitt-row grid-cols-[104px_minmax(0,1fr)_auto]">
+                  <button type="button" onClick={() => void copy(share.code)} title={t("salami.shares.copy")} className="schnitt-dlg-code schnitt-dlg-code--sm">
                     {share.code}
                   </button>
-                  <div className="min-w-0 flex-1">
-                    <div className="truncate text-xs text-white/80">{share.name}</div>
-                    <div className="truncate text-[11px] text-white/45">
+                  <div className="min-w-0">
+                    <div className="schnitt-dlg-name truncate" title={share.name}>{share.name}</div>
+                    <div className="schnitt-dlg-hint truncate">
                       {accessLabel(share)} · {t("salami.shares.used", { count: share.uses })} ·{" "}
                       {t("salami.shares.until", { date: new Date(share.expires).toLocaleDateString(i18n.language) })}
                     </div>
                   </div>
-                  <button type="button" disabled={busy} onClick={() => edit(share)} title={t("salami.shares.change")} aria-label={t("salami.shares.change")} className={`p-2 ${FK_SOFT_BUTTON_CLASS}`}>
-                    <Icon icon="solar:pen-bold" className="h-4 w-4" />
-                  </button>
-                  <button type="button" disabled={busy} onClick={() => void remove(share)} title={t("salami.shares.delete")} aria-label={t("salami.shares.delete")} className={`p-2 ${FK_SOFT_BUTTON_CLASS}`}>
-                    <Icon icon="solar:trash-bin-trash-bold" className="h-4 w-4" />
-                  </button>
+                  <div className="schnitt-tools">
+                    <button type="button" disabled={busy} onClick={() => edit(share)} title={t("salami.shares.change")} aria-label={t("salami.shares.change")}>
+                      <Icon icon="solar:pen-linear" />
+                    </button>
+                    <button type="button" disabled={busy} onClick={() => void remove(share)} title={t("salami.shares.delete")} aria-label={t("salami.shares.delete")}>
+                      <Icon icon="solar:trash-bin-trash-linear" />
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
@@ -200,21 +192,13 @@ export function ShareProfileModal({ profile, onClose }: { profile: Profile; onCl
   );
 }
 
-/** Der Code groß auf einem Theken-Etikett (Creme, Lochung links und rechts). */
+/** Der Code groß zum Abtippen und Vorlesen. */
 function CodeTicket({ code, label, hint }: { code: string; label: string; hint?: string }) {
   return (
-    <div className="space-y-2">
-      <div
-        className="relative flex flex-col items-center overflow-hidden px-6 py-5"
-        style={{ backgroundColor: SALAMI_COLORS.fat, color: SALAMI_COLORS.pepper, borderRadius: "var(--border-radius)", boxShadow: `0 4px 0 ${SALAMI_COLORS.casing}` }}
-      >
-        <span className="font-minecraft text-xs opacity-70">{label}</span>
-        <span className="select-text font-minecraft text-4xl tracking-[0.14em]">{code}</span>
-        {["left-3", "right-3"].map((side) => (
-          <span key={side} className={`absolute top-1/2 h-3 w-3 -translate-y-1/2 rounded-full ${side}`} style={{ backgroundColor: SALAMI_COLORS.casing }} />
-        ))}
-      </div>
-      {hint && <p className="text-center text-xs text-white/60">{hint}</p>}
+    <div className="schnitt-dlg-ticket">
+      <span className="schnitt-dlg-hint">{label}</span>
+      <span className="schnitt-dlg-code select-text">{code}</span>
+      {hint && <p className="schnitt-dlg-hint">{hint}</p>}
     </div>
   );
 }
@@ -222,7 +206,6 @@ function CodeTicket({ code, label, hint }: { code: string; label: string; hint?:
 /** Spieler aussuchen: aus der Freundesliste antippen oder per Minecraft-Name dazuschreiben. */
 function PeoplePicker({ people, onChange }: { people: string[]; onChange: (people: string[]) => void }) {
   const { t } = useTranslation();
-  const accent = useThemeStore((state) => state.accentColor.value);
   const [friends, setFriends] = useState<string[]>([]);
   const [name, setName] = useState("");
   const has = (n: string) => people.some((p) => p.toLowerCase() === n.toLowerCase());
@@ -252,40 +235,40 @@ function PeoplePicker({ people, onChange }: { people: string[]; onChange: (peopl
           maxLength={16}
           placeholder={t("salami.shares.people.placeholder")}
           spellCheck={false}
-          className={`min-w-0 flex-1 px-3 py-2 text-sm ${FK_INPUT_CLASS}`}
+          className="look-input h-10 min-w-0 flex-1 px-3.5 text-[15px] outline-none"
+          aria-label={t("salami.shares.people.placeholder")}
         />
-        <button type="submit" disabled={!PLAYER_NAME.test(name.trim())} className={`px-4 py-2 font-minecraft text-sm disabled:opacity-40 ${FK_SOFT_BUTTON_CLASS}`}>
+        <Button type="submit" variant="secondary" disabled={!PLAYER_NAME.test(name.trim())}>
           {t("salami.shares.people.add")}
-        </button>
+        </Button>
       </form>
       {people.length === 0 ? (
-        <p className="text-xs text-white/50">{t("salami.shares.people.empty")}</p>
+        <p className="schnitt-dlg-hint">{t("salami.shares.people.empty")}</p>
       ) : (
         <div className="flex flex-wrap gap-2">
           {people.map((p) => (
-            <button
+            <Button
               key={p}
-              type="button"
+              variant="secondary"
+              size="sm"
               onClick={() => onChange(people.filter((x) => x !== p))}
               aria-label={t("salami.shares.people.remove", { name: p })}
-              className="flex items-center gap-2 px-3 py-1.5 text-sm"
-              style={{ backgroundColor: accent, color: SALAMI_COLORS.fat, borderRadius: "calc(var(--border-radius) * 0.8)" }}
+              icon={<Icon icon="lucide:x" className="h-4 w-4" />}
+              iconPosition="right"
             >
               {p}
-              <Icon icon="solar:close-circle-bold" className="h-4 w-4 opacity-80" />
-            </button>
+            </Button>
           ))}
         </div>
       )}
       {suggestions.length > 0 && (
         <div className="space-y-1.5">
-          <p className="text-xs text-white/50">{t("salami.shares.people.friends")}</p>
-          <div className="flex max-h-24 flex-wrap gap-2 overflow-y-auto">
+          <p className="schnitt-dlg-hint">{t("salami.shares.people.friends")}</p>
+          <div className="flex max-h-24 flex-wrap gap-1 overflow-y-auto">
             {suggestions.map((f) => (
-              <button key={f} type="button" onClick={() => add(f)} className={`flex items-center gap-1.5 px-3 py-1.5 text-sm ${FK_SOFT_BUTTON_CLASS}`}>
-                <Icon icon="solar:add-circle-bold" className="h-4 w-4 opacity-60" />
+              <Button key={f} variant="ghost" size="sm" onClick={() => add(f)} icon={<Icon icon="lucide:plus" className="h-4 w-4" />}>
                 {f}
-              </button>
+              </Button>
             ))}
           </div>
         </div>

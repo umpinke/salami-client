@@ -29,10 +29,8 @@ export function ClipIconButton({
         aria-label={label}
         disabled={disabled}
         className={cn(
-          // Salami: wie die kleinen Knöpfe auf der Profil-Kachel – dunkles Feld ohne Rahmen
-          "w-8 h-8 flex items-center justify-center bg-black/40 text-white/75 hover:text-white transition-colors duration-150",
-          tone === "danger" ? "hover:bg-red-700/80" : "hover:bg-black/60",
-          disabled && "cursor-not-allowed opacity-40",
+          "look-clip-btn",
+          tone === "danger" && "look-clip-btn--danger",
           className,
         )}
         {...rest}

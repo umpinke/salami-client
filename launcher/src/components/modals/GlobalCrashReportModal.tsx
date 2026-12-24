@@ -264,23 +264,20 @@ ${gameLog}`
   const primaryButtonText = t('crash_modal.button.upload_only');
 
   const modalFooter = (
-    <div className="flex gap-3 w-full">
-      <div className="relative flex-1">
-        <Button
-          onClick={handlePrimaryAction}
-          variant="secondary"
-          icon={<Icon icon="solar:cloud-upload-bold" className="w-5 h-5" />}
-          disabled={isProcessing || !crashData?.process_metadata}
-          className="w-full justify-center whitespace-nowrap"
-        >
-          {primaryButtonText}
-        </Button>
-      </div>
+    <div className="flex justify-end gap-3">
+      <Button
+        onClick={handlePrimaryAction}
+        variant="3d"
+        icon={<Icon icon={isProcessing ? "svg-spinners:ring-resize" : "lucide:cloud-upload"} className="h-5 w-5" />}
+        disabled={isProcessing || !crashData?.process_metadata}
+      >
+        {primaryButtonText}
+      </Button>
     </div>
   );
 
   const titleSubtitleNode = (
-    <p className="text-xs font-minecraft text-gray-400">
+    <p className="schnitt-dlg-hint">
       {t('crash_modal.profile_label')}: {crashData.process_metadata?.profile_name || profileName || t('common.loading')}
     </p>
   );
@@ -288,36 +285,25 @@ ${gameLog}`
   return (
     <Modal
       title={t('crash_modal.title')}
-      titleIcon={<Icon icon="solar:danger-bold" className="w-7 h-7 text-red-400" />}
       titleSubtitle={titleSubtitleNode}
       onClose={() => !isProcessing && closeCrashModal()}
       width="lg"
       footer={modalFooter}
     >
-      <div className="p-6 space-y-4 text-white text-base text-center">
+      <div className="p-6">
         {isProcessing ? (
-          <div className="flex flex-col items-center justify-center gap-4 py-10">
-            <Icon icon="solar:shield-check-bold" className="w-12 h-12 text-amber-300 animate-pulse" />
-            <p className="text-lg font-minecraft text-gray-200">
-              {statusText ?? t('common.loading')}
-            </p>
+          <div className="schnitt-dlg-wait">
+            <Icon icon="svg-spinners:ring-resize" />
+            <span>{statusText ?? t('common.loading')}</span>
           </div>
         ) : (
-          <>
-            <p className="pt-3 text-gray-300 text-lg font-minecraft">
-              {t('crash_modal.description')}
-            </p>
-
-            <p className="pt-4 text-base font-smallcaps text-red-400">
+          <div className="space-y-3">
+            <p className="schnitt-dlg-text">{t('crash_modal.description')}</p>
+            <p className="schnitt-dlg-name">
               {t('crash_modal.exit_code')}: {crashData.exit_code ?? 'N/A'}
             </p>
-
-            <div className="pt-4 space-y-3 text-left">
-              <p className="text-sm font-minecraft text-gray-400">
-                {t('crash_modal.upload_notice')}
-              </p>
-            </div>
-          </>
+            <p className="schnitt-dlg-hint">{t('crash_modal.upload_notice')}</p>
+          </div>
         )}
       </div>
     </Modal>

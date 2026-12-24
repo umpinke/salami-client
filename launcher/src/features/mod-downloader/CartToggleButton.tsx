@@ -6,7 +6,7 @@ import type { UnifiedModSearchResult } from "../../types/unified";
 import { cartItemFrom, cartKeyOf, useInstallCartStore } from "./cart-store";
 import "./i18n";
 
-/** Kleiner Knopf auf Projektkarten: Projekt in den Mod-Warenkorb legen / herausnehmen. */
+/** Kleiner Knopf auf Projektkarten: Projekt vormerken, um später alle auf einmal zu installieren. */
 export function CartToggleButton({ project }: { project: UnifiedModSearchResult }) {
   const { t } = useTranslation();
   const key = cartKeyOf(project.source, project.project_id);
@@ -19,10 +19,12 @@ export function CartToggleButton({ project }: { project: UnifiedModSearchResult 
   return (
     <KanteButton
       iconOnly
+      tone="ghost"
       active={inCart}
       title={label}
       aria-label={label}
-      icon={<Icon icon={inCart ? "solar:cart-check-bold" : "solar:cart-plus-bold"} className="h-4 w-4" />}
+      aria-pressed={inCart}
+      icon={<Icon icon={inCart ? "solar:bookmark-bold" : "solar:bookmark-linear"} />}
       onClick={(e) => {
         e.stopPropagation();
         if (toggle(cartItemFrom(project))) {

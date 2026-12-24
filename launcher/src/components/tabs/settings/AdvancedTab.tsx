@@ -6,6 +6,8 @@ import { toast } from "react-hot-toast";
 import { useTranslation } from "react-i18next";
 import { Button } from "../../ui/buttons/Button";
 import { SettingsSection } from "../../ui/settings/SettingsSection";
+import { IconButton } from "../../ui/buttons/IconButton";
+import { SettingsNote } from "../../ui/settings/SettingsNote";
 import { SettingRow } from "../../ui/settings/SettingRow";
 import { ToggleSwitch } from "../../ui/ToggleSwitch";
 import { useConfirmDialog } from "../../../hooks/useConfirmDialog";
@@ -13,8 +15,6 @@ import { openExternalUrl } from "../../../services/tauri-service";
 import { getAppVersion } from "../../../services/launcher-config-service";
 import { BRAND } from "../../../config/salami";
 import { useSettingsConfig, useSettingsKeywords } from "./settings-context";
-import { SURFACE } from "../../ui/design-system";
-import { SALAMI_COLORS } from "../../../themes/salami/salami-theme";
 import { PortableSection } from "../../portable/PortableSection";
 
 export function AdvancedTab() {
@@ -44,7 +44,7 @@ export function AdvancedTab() {
 
   return (
     <div className="space-y-6">
-      <SettingsSection id="settings-section-login_cache" help={t("settings.help.section.login_cache")} title={t("settings.sections.login_cache")} icon="solar:login-3-bold" keywords={kw("settings.sections.login_cache", "login", "cache", "anmeldung")}>
+      <SettingsSection id="settings-section-login_cache" help={t("settings.help.section.login_cache")} title={t("settings.sections.login_cache")} icon="solar:login-3-linear" keywords={kw("settings.sections.login_cache", "login", "cache", "anmeldung")}>
         <SettingRow
           label={t("settings.browser_login")}
           help={t("settings.help.settings.browser_login")}
@@ -93,23 +93,22 @@ export function AdvancedTab() {
         id="settings-section-gamedir"
         help={t("settings.help.section.gamedir")}
         title={t("settings.game_data_dir.title")}
-        icon="solar:folder-bold"
+        icon="solar:folder-linear"
         keywords={kw("settings.game_data_dir.title", "game", "data", "directory", "ordner", "verzeichnis", "pfad", "path", "folder")}
         description={t("settings.game_data_dir.description")}
       >
-        <div className="flex gap-3 py-3">
+        <div className="look-set-field">
           <input
             type="text"
             value={tempConfig?.custom_game_directory || ""}
             placeholder={t("settings.game_data_dir.placeholder")}
-            className="flex-1 p-3 rounded-md bg-black/40 border border-[#ffffff20] text-white placeholder-white/40 font-minecraft focus:outline-none focus:ring-2 focus:ring-white/30"
+            className="look-input look-set-input flex-1"
             disabled={saving}
             readOnly
           />
           {tempConfig?.custom_game_directory && (
-            <Button
-              variant="ghost"
-              className="px-4 py-3 border border-[#ffffff20] hover:bg-red-500/20 hover:border-red-500/30 transition-colors"
+            <IconButton
+              size="md"
               disabled={saving}
               onClick={() => {
                 if (tempConfig) {
@@ -120,13 +119,12 @@ export function AdvancedTab() {
                 }
               }}
               title={t("settings.game_data_dir.reset_tooltip")}
-            >
-              <Icon icon="solar:close-circle-bold" className="w-5 h-5 text-red-400" />
-            </Button>
+            aria-label={t("settings.game_data_dir.reset_tooltip")}
+            icon={<Icon icon="solar:close-circle-linear" />}
+            />
           )}
-          <Button
-            variant="ghost"
-            className="px-4 py-3 border border-[#ffffff20] hover:bg-white/5 transition-colors"
+          <IconButton
+            size="md"
             disabled={saving}
             onClick={async () => {
               try {
@@ -147,9 +145,9 @@ export function AdvancedTab() {
               }
             }}
             title={t("settings.game_data_dir.select_tooltip")}
-          >
-            <Icon icon="solar:folder-open-bold" className="w-5 h-5" />
-          </Button>
+          aria-label={t("settings.game_data_dir.select_tooltip")}
+          icon={<Icon icon="solar:folder-open-linear" />}
+          />
         </div>
       </SettingsSection>
 
@@ -159,7 +157,7 @@ export function AdvancedTab() {
         id="settings-section-hooks"
         help={t("settings.help.section.hooks")}
         title={t("settings.hooks.title")}
-        icon="solar:code-bold"
+        icon="solar:code-linear"
         keywords={kw("settings.hooks.title", "hook", "hooks", "script", "skript", "command", "befehl", "wrapper")}
         description={t("settings.hooks.description")}
         headerActions={
@@ -169,7 +167,7 @@ export function AdvancedTab() {
             onClick={() => setIsHooksExpanded((v) => !v)}
             icon={
               <Icon
-                icon={isHooksExpanded ? "solar:alt-arrow-up-bold" : "solar:alt-arrow-down-bold"}
+                icon={isHooksExpanded ? "solar:alt-arrow-up-linear" : "solar:alt-arrow-down-linear"}
                 className="w-5 h-5"
               />
             }
@@ -179,13 +177,10 @@ export function AdvancedTab() {
         }
       >
         {isHooksExpanded && (
-          <div className="space-y-6 py-3">
-            <div className="p-4 rounded-lg border border-[#ffffff20] hover:bg-black/30 transition-colors">
-              <div className="flex items-start justify-between mb-3">
-                <div className="flex items-center gap-2">
-                  <Icon icon="solar:play-circle-bold" className="w-5 h-5 text-white" />
-                  <h5 className="font-smallcaps text-base text-white">{t("settings.hooks.pre_launch.title")}</h5>
-                </div>
+          <div className="look-set-hooks">
+            <div className="look-set-row">
+              <div className="look-set-hook-head">
+                <h5 className="look-set-label">{t("settings.hooks.pre_launch.title")}</h5>
                 <Button
                   variant={isPreLaunchEditEnabled ? "secondary" : "ghost"}
                   size="sm"
@@ -210,7 +205,7 @@ export function AdvancedTab() {
                   }}
                   icon={
                     <Icon
-                      icon={isPreLaunchEditEnabled ? "solar:lock-unlocked-bold" : "solar:lock-keyhole-bold"}
+                      icon={isPreLaunchEditEnabled ? "solar:lock-unlocked-linear" : "solar:lock-keyhole-linear"}
                       className="w-4 h-4"
                     />
                   }
@@ -218,25 +213,22 @@ export function AdvancedTab() {
                   {isPreLaunchEditEnabled ? t("settings.hooks.disable_editing") : t("settings.hooks.enable_editing")}
                 </Button>
               </div>
-              <p className="text-sm text-white/60 font-minecraft mb-4">
+              <p className="look-set-hint">
                 {t("settings.hooks.pre_launch.description")}
               </p>
               <HookInput
                 value={tempConfig?.hooks?.pre_launch || ""}
                 onCommit={(value) => commitHook("pre_launch", value)}
                 placeholder={t("settings.hooks.pre_launch.placeholder")}
-                className="w-full p-3 rounded-md bg-black/40 border border-[#ffffff20] text-white placeholder-white/40 font-minecraft focus:outline-none focus:ring-2 focus:ring-white/30"
+                className="look-input look-set-input"
                 disabled={saving || !isPreLaunchEditEnabled}
                 title={!isPreLaunchEditEnabled ? t("settings.hooks.pre_launch.disabled_tooltip") : undefined}
               />
             </div>
 
-            <div className="p-4 rounded-lg border border-[#ffffff20] hover:bg-black/30 transition-colors">
-              <div className="flex items-start justify-between mb-3">
-                <div className="flex items-center gap-2">
-                  <Icon icon="solar:shield-bold" className="w-5 h-5 text-white" />
-                  <h5 className="font-smallcaps text-base text-white">{t("settings.hooks.wrapper.title")}</h5>
-                </div>
+            <div className="look-set-row">
+              <div className="look-set-hook-head">
+                <h5 className="look-set-label">{t("settings.hooks.wrapper.title")}</h5>
                 <Button
                   variant={isWrapperEditEnabled ? "secondary" : "ghost"}
                   size="sm"
@@ -261,7 +253,7 @@ export function AdvancedTab() {
                   }}
                   icon={
                     <Icon
-                      icon={isWrapperEditEnabled ? "solar:lock-unlocked-bold" : "solar:lock-keyhole-bold"}
+                      icon={isWrapperEditEnabled ? "solar:lock-unlocked-linear" : "solar:lock-keyhole-linear"}
                       className="w-4 h-4"
                     />
                   }
@@ -269,25 +261,22 @@ export function AdvancedTab() {
                   {isWrapperEditEnabled ? t("settings.hooks.disable_editing") : t("settings.hooks.enable_editing")}
                 </Button>
               </div>
-              <p className="text-sm text-white/60 font-minecraft mb-4">
+              <p className="look-set-hint">
                 {t("settings.hooks.wrapper.description")}
               </p>
               <HookInput
                 value={tempConfig?.hooks?.wrapper || ""}
                 onCommit={(value) => commitHook("wrapper", value)}
                 placeholder={t("settings.hooks.wrapper.placeholder")}
-                className="w-full p-3 rounded-md bg-black/40 border border-[#ffffff20] text-white placeholder-white/40 font-minecraft focus:outline-none focus:ring-2 focus:ring-white/30"
+                className="look-input look-set-input"
                 disabled={saving || !isWrapperEditEnabled}
                 title={!isWrapperEditEnabled ? t("settings.hooks.wrapper.disabled_tooltip") : undefined}
               />
             </div>
 
-            <div className="p-4 rounded-lg border border-[#ffffff20] hover:bg-black/30 transition-colors">
-              <div className="flex items-start justify-between mb-3">
-                <div className="flex items-center gap-2">
-                  <Icon icon="solar:stop-circle-bold" className="w-5 h-5 text-white" />
-                  <h5 className="font-smallcaps text-base text-white">{t("settings.hooks.post_exit.title")}</h5>
-                </div>
+            <div className="look-set-row">
+              <div className="look-set-hook-head">
+                <h5 className="look-set-label">{t("settings.hooks.post_exit.title")}</h5>
                 <Button
                   variant={isPostExitEditEnabled ? "secondary" : "ghost"}
                   size="sm"
@@ -312,7 +301,7 @@ export function AdvancedTab() {
                   }}
                   icon={
                     <Icon
-                      icon={isPostExitEditEnabled ? "solar:lock-unlocked-bold" : "solar:lock-keyhole-bold"}
+                      icon={isPostExitEditEnabled ? "solar:lock-unlocked-linear" : "solar:lock-keyhole-linear"}
                       className="w-4 h-4"
                     />
                   }
@@ -320,52 +309,28 @@ export function AdvancedTab() {
                   {isPostExitEditEnabled ? t("settings.hooks.disable_editing") : t("settings.hooks.enable_editing")}
                 </Button>
               </div>
-              <p className="text-sm text-white/60 font-minecraft mb-4">
+              <p className="look-set-hint">
                 {t("settings.hooks.post_exit.description")}
               </p>
               <HookInput
                 value={tempConfig?.hooks?.post_exit || ""}
                 onCommit={(value) => commitHook("post_exit", value)}
                 placeholder={t("settings.hooks.post_exit.placeholder")}
-                className="w-full p-3 rounded-md bg-black/40 border border-[#ffffff20] text-white placeholder-white/40 font-minecraft focus:outline-none focus:ring-2 focus:ring-white/30"
+                className="look-input look-set-input"
                 disabled={saving || !isPostExitEditEnabled}
                 title={!isPostExitEditEnabled ? t("settings.hooks.post_exit.disabled_tooltip") : undefined}
               />
             </div>
 
-            <div className="mt-6 p-4 rounded-lg border border-orange-500/30 bg-orange-900/20">
-              <div className="flex items-start gap-3">
-                <Icon icon="solar:danger-triangle-bold" className="w-6 h-6 text-orange-400 flex-shrink-0 mt-1" />
-                <div>
-                  <h4 className="text-sm font-smallcaps text-orange-300 mb-2">
-                    {t("settings.hooks.warning.title")}
-                  </h4>
-                  <p className="text-sm text-orange-200/80 font-minecraft">
-                    {t("settings.hooks.warning.description")}
-                  </p>
-                </div>
-              </div>
-            </div>
+            <SettingsNote tone="warning" title={t("settings.hooks.warning.title")}>
+              {t("settings.hooks.warning.description")}
+            </SettingsNote>
 
-            {/* Salami: Hinweis in Fett-Creme statt kaltem Blau */}
-            <div
-              className="mt-6 p-4 rounded-lg border"
-              style={{ backgroundColor: SURFACE.base, borderColor: SURFACE.line }}
-            >
-              <div className="flex items-start gap-3">
-                <Icon icon="solar:info-circle-bold" className="w-6 h-6 flex-shrink-0 mt-1" style={{ color: SALAMI_COLORS.fat }} />
-                <div>
-                  <h4 className="text-sm font-minecraft normal-case tracking-normal text-white mb-2">
-                    {t("settings.hooks.examples.title")}
-                  </h4>
-                  <div className="space-y-2 text-sm text-white/70 font-minecraft">
-                    <p><strong>Pre-Launch:</strong> <code>echo "Starting game..."</code></p>
-                    <p><strong>Wrapper:</strong> <code>firejail</code> or <code>gamemoderun</code></p>
-                    <p><strong>Post-Exit:</strong> <code>notify-send "Game finished"</code></p>
-                  </div>
-                </div>
-              </div>
-            </div>
+            <SettingsNote title={t("settings.hooks.examples.title")}>
+              <p>Pre-Launch: <code>echo "Starting game..."</code></p>
+              <p>Wrapper: <code>firejail</code> or <code>gamemoderun</code></p>
+              <p>Post-Exit: <code>notify-send "Game finished"</code></p>
+            </SettingsNote>
           </div>
         )}
       </SettingsSection>
@@ -374,28 +339,28 @@ export function AdvancedTab() {
         id="settings-section-about"
         help={t("settings.help.section.about")}
         title={t("settings.about.title")}
-        icon="solar:info-circle-bold"
+        icon="solar:info-circle-linear"
         keywords={kw("settings.about.title", "about", "info", "version", "license", "licenses", "lizenz", "lizenzen", "gpl", "source", "quellcode", "credits")}
       >
-        <div className="space-y-3 py-3">
-          <p className="text-sm text-white/80 font-minecraft">
+        <div className="look-set-form">
+          <p className="look-set-label">
             {BRAND.name} {appVersion ? `v${appVersion}` : ""}
           </p>
-          <p className="text-sm text-white/60 font-minecraft">{t("about.attribution")}</p>
+          <p className="look-set-hint">{t("about.attribution")}</p>
           <div className="flex flex-wrap gap-3">
             <Button
-              variant="ghost"
+              variant="secondary"
               size="sm"
               onClick={() => void openExternalUrl(BRAND.sourceUrl)}
-              icon={<Icon icon="solar:code-bold" className="w-5 h-5" />}
+              icon={<Icon icon="solar:code-linear" className="w-5 h-5" />}
             >
               {t("about.source_code")}
             </Button>
             <Button
-              variant="ghost"
+              variant="secondary"
               size="sm"
               onClick={() => void openExternalUrl(`${BRAND.sourceUrl}/blob/main/launcher/LICENSE`)}
-              icon={<Icon icon="solar:document-text-bold" className="w-5 h-5" />}
+              icon={<Icon icon="solar:document-text-linear" className="w-5 h-5" />}
             >
               {t("settings.licenses.view")}
             </Button>

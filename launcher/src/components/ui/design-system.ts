@@ -87,46 +87,37 @@ export const mixHex = (a: string, b: string, t: number): string => {
   return `rgb(${c[0]}, ${c[1]}, ${c[2]})`;
 };
 
-/** Lesbare Schriftfarbe auf einer vollflächigen Farbe. */
+const channel = (value: number): number => {
+  const c = value / 255;
+  return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+};
+
+const INK = "#1b1415";
+const INK_LUMINANCE = 0.0075;
+
+/** Lesbare Schriftfarbe auf einer vollflächigen Farbe: Weiß, solange es 4,5:1 schafft, sonst die kontrastreichere. */
 export const readableOn = (hex: string): string => {
   const rgb = parseHex(hex);
   if (!rgb) return "#ffffff";
-  const luminance = (0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2]) / 255;
-  return luminance > 0.62 ? "#1b1415" : "#ffffff";
+  const luminance = 0.2126 * channel(rgb[0]) + 0.7152 * channel(rgb[1]) + 0.0722 * channel(rgb[2]);
+  const white = 1.05 / (luminance + 0.05);
+  const ink = (luminance + 0.05) / (INK_LUMINANCE + 0.05);
+  return white >= 4.5 || white >= ink ? "#ffffff" : INK;
 };
 
-export interface ButtonSkin {
-  background: string;
-  border: string;
-  color: string;
-  shadow: string;
-}
-
-/** Aussehen aller Knöpfe: gefüllt (3d), getönt (Standard/Status), neutral oder unsichtbar. */
-export const getButtonSkin = (variant: ComponentVariant, accentColor: AccentColor, hovered: boolean): ButtonSkin => {
-  if (variant === "ghost") {
-    return { background: hovered ? SURFACE.hover : "transparent", border: "transparent", color: "#ffffff", shadow: "none" };
-  }
-  // Salami-Feinkost: Knöpfe haben eine harte Kante nach unten statt weichem Schein
-  if (variant === "secondary" || variant === "flat-secondary") {
-    return { background: hovered ? SURFACE.raised : SURFACE.hover, border: SURFACE.line, color: "#f3f1f1", shadow: KANTE_SOFT };
-  }
-  if (variant === "3d" || variant === "elevated") {
-    const fill = hovered ? accentColor.light || accentColor.value : accentColor.value;
-    return {
-      background: fill,
-      border: "transparent",
-      color: readableOn(accentColor.value),
-      shadow: kante(accentColor.value),
-    };
-  }
-  const colors = getVariantColors(variant, accentColor);
-  return {
-    background: hexAlpha(colors.main, hovered ? 0.28 : 0.16),
-    border: hexAlpha(colors.main, hovered ? 0.5 : 0.28),
-    color: colors.text,
-    shadow: KANTE_SOFT,
-  };
+/** Knopfart → Klasse `look-btn--…` (Farben in `themes/looks/anschnitt/bausteine.css`). */
+export const BUTTON_TONE: Record<ComponentVariant, string> = {
+  "3d": "primary",
+  elevated: "primary",
+  default: "secondary",
+  flat: "secondary",
+  secondary: "secondary",
+  "flat-secondary": "secondary",
+  ghost: "ghost",
+  warning: "warning",
+  destructive: "destructive",
+  info: "secondary",
+  success: "success",
 };
 
 /** Harte Unterkante eines vollen Knopfs (Feinkost-Stil): die Knopffarbe, kräftig abgedunkelt. */
@@ -213,22 +204,20 @@ export const getSizeClasses = (size: ComponentSize, element: "button" | "input" 
   
   if (element === "input") {
     switch (size) {
-      case "xs": return "h-[36px] px-5 text-xs";
-      case "sm": return "h-[42px] px-6 text-sm";
-      case "md": return "h-[50px] px-8 text-sm";
-      case "lg": return "h-[58px] px-10 text-base";
-      case "xl": return "h-[66px] px-12 text-base";
-      default: return "h-[50px] px-8 text-sm";
+      case "xs": return "h-8 px-3 text-[13px]";
+      case "sm": return "h-9 px-3 text-sm";
+      case "lg": return "h-11 px-4 text-[15px]";
+      case "xl": return "h-[52px] px-5 text-base";
+      default: return "h-10 px-3.5 text-[15px]";
     }
   }
-  
+
   switch (size) {
-    case "xs": return "h-[36px] px-5 py-2 text-xs";
-    case "sm": return "h-[42px] px-6 py-2 text-sm";
-    case "md": return "h-[50px] px-8 py-2.5 text-sm";
-    case "lg": return "h-[58px] px-10 py-3 text-base";
-    case "xl": return "h-[66px] px-12 py-4 text-base";
-    default: return "h-[50px] px-8 py-2.5 text-sm";
+    case "xs": return "h-8 px-3.5 text-[13px]";
+    case "sm": return "h-9 px-4 text-sm";
+    case "lg": return "h-11 px-6 text-base";
+    case "xl": return "h-[52px] px-8 text-lg";
+    default: return "h-10 px-5 text-[15px]";
   }
 };
 

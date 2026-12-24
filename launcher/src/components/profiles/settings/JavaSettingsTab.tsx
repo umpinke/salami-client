@@ -8,15 +8,14 @@ import { useThemeStore } from "../../../store/useThemeStore";
 import { RangeSlider } from "../../ui/RangeSlider";
 import { Input, SearchStyleTextArea } from "../../ui/Input";
 import { Checkbox } from "../../ui/Checkbox";
-import { Card } from "../../ui/Card";
 import { gsap } from "gsap";
 import { invoke } from "@tauri-apps/api/core";
 import { open } from "@tauri-apps/plugin-dialog";
 import { toast } from "react-hot-toast";
-import { cn } from "../../../lib/utils";
 import { getGlobalMemorySettings, setGlobalMemorySettings, getGlobalCustomJvmArgs, setGlobalCustomJvmArgs } from "../../../services/launcher-config-service";
 import type { MemorySettings } from "../../../types/launcherConfig";
 import { useTranslation } from "react-i18next";
+import { formatDecimal } from "../../../utils/format-file-size";
 import { parseErrorMessage } from "../../../utils/error-utils";
 
 interface JavaSettingsTabProps {
@@ -52,7 +51,6 @@ export function JavaSettingsTab({
   const [useCustomArgs, setUseCustomArgs] = useState(
     (editedProfile.settings?.custom_jvm_args?.length || 0) > 0,
   );
-  const accentColor = useThemeStore((state) => state.accentColor);
   const isBackgroundAnimationEnabled = useThemeStore(
     (state) => state.isBackgroundAnimationEnabled,
   );
@@ -427,20 +425,12 @@ export function JavaSettingsTab({
     <div ref={tabRef} className="space-y-6 select-none">
       <div ref={memoryRef} className="space-y-4">
         <div>
-          <h3 className="text-lg font-smallcaps text-white mb-3">
+          <h3 className="look-set-title">
             {editedProfile.is_standard_version ? t('profiles.settings.globalMemoryAllocated') : t('profiles.settings.memoryAllocated')}
           </h3>
-          <Card
-            variant="flat"
-            className="p-4 border border-white/10 bg-black/20"
-          >
+          <div>
             {(editedProfile.is_standard_version && (isLoadingGlobalMemory || !globalMemorySettings)) || !isSystemRamLoaded ? (
-              <div className="flex items-center justify-center py-8">
-                <Icon icon="svg-spinners:ring-resize" className="w-6 h-6 text-white mr-3" />
-                <span className="text-white font-smallcaps">
-                  {t('profiles.settings.loadingSettings')}
-                </span>
-              </div>
+              <div className="look-set-wait"><Icon icon="svg-spinners:ring-resize" />{t('profiles.settings.loadingSettings')}</div>
             ) : (
               <>
                 <RangeSlider
@@ -455,25 +445,25 @@ export function JavaSettingsTab({
                   min={512}
                   max={systemRam}
                   step={512}
-                  valueLabel={`${tempRamMb} MB (${(tempRamMb / 1024).toFixed(1)} GB)`}
+                  valueLabel={`${tempRamMb} MB (${formatDecimal(tempRamMb / 1024)} GB)`}
                   minLabel="512 MB"
                   maxLabel={`${systemRam} MB`}
                   variant="flat"
                   recommendedRange={[4096, 8192]}
                   unit="MB"
                 />
-                <div className="mt-3 text-xs text-white/70 tracking-wide font-minecraft">
+                <div className="look-set-hint mt-2">
                   {t('profiles.settings.recommended')}: {recommendedMaxRam} MB (
-                  {(recommendedMaxRam / 1024).toFixed(1)} GB)
+                  {formatDecimal(recommendedMaxRam / 1024)} GB)
                   {editedProfile.is_standard_version && (
-                    <div className="mt-1 text-accent font-minecraft">
+                    <div className="mt-1 text-white">
                       {t('profiles.settings.appliesToAllStandard')}
                     </div>
                   )}
                 </div>
               </>
             )}
-          </Card>
+          </div>
         </div>
       </div>
 
@@ -492,10 +482,10 @@ export function JavaSettingsTab({
 
           {!useCustomJava && (
             <div className="mt-3">
-              <div className="text-base text-white font-smallcaps mb-2 tracking-wide select-none">
+              <div className="look-set-label">
                 {t('profiles.settings.usingDefaultJava')}
               </div>
-              <div className="text-xs text-white/70 break-words select-none">
+              <div className="look-set-hint">
                 {t('profiles.settings.defaultJavaDescription')}
               </div>
             </div>
@@ -504,19 +494,13 @@ export function JavaSettingsTab({
           {useCustomJava && (
             <div className="mt-3 space-y-4">
               {isDetectingJava && (
-                <div className="flex items-center text-white/70 font-smallcaps">
-                  <Icon
-                    icon="svg-spinners:ring-resize"
-                    className="w-5 h-5 mr-2"
-                  />
-                  <span>{t('profiles.settings.detectingJava')}</span>
-                </div>
+                <div className="look-set-wait"><Icon icon="svg-spinners:ring-resize" />{t('profiles.settings.detectingJava')}</div>
               )}
 
               <div>
                 <label
                   htmlFor="custom-java-path-input"
-                  className="block text-xs text-white/70 font-minecraft mt-3 mb-2 tracking-wide"
+                  className="look-set-field-label"
                 >
                   {t('profiles.settings.manualJavaPath')}
                 </label>
@@ -527,17 +511,15 @@ export function JavaSettingsTab({
                     onChange={(e) => handleJavaPathInputChange(e.target.value)}
                     placeholder={t('placeholders.java_path')}
                     className="flex-1 text-base py-3"
-                    variant="flat"
                   />
                   <Button
-                    variant="secondary"
                     size="md"
                     onClick={browseForJavaPath}
-                    shadowDepth="short"
+                   
                     icon={
                       <Icon
-                        icon="solar:folder-with-files-bold"
-                        className="w-5 h-5 text-white"
+                        icon="solar:folder-with-files-linear"
+                        className="w-5 h-5"
                       />
                     }
                     className="text-base"
@@ -550,35 +532,25 @@ export function JavaSettingsTab({
 
               {detectedJavaInstallations.length > 0 && !isDetectingJava && (
                 <div className="space-y-2 pt-2">
-                  <h4 className="text-xs text-white/70 font-minecraft mb-2 tracking-wide">
+                  <h4 className="look-set-field-label">
                     {t('profiles.settings.detectedJavaInstallations')}
                   </h4>
-                  <div className="max-h-40 overflow-y-auto custom-scrollbar space-y-1 p-2 bg-white/[0.03] rounded-lg">
+                  <div className="-mx-2.5 max-h-44 overflow-y-auto px-2.5 custom-scrollbar">
                     {detectedJavaInstallations.map((java) => (
                       <button
                         key={java.path}
                         onClick={() => handleDetectedJavaListItemClick(java)}
                         title={java.path}
                         data-selected={customJavaPathInput === java.path || undefined}
-                        className={cn(
-                          "look-option w-full text-left p-2 border transition-all duration-150 font-minecraft text-xs rounded-md",
-                          customJavaPathInput === java.path
-                            ? "bg-accent/30 border-accent text-white"
-                            : "bg-white/[0.045] border-white/[0.09] hover:bg-white/[0.08] hover:border-white/20 text-white/80",
-                        )}
-                        style={
-                          customJavaPathInput === java.path
-                            ? {
-                                borderColor: accentColor.value,
-                                backgroundColor: `${accentColor.value}20`,
-                              }
-                            : {}
-                        }
+                        aria-pressed={customJavaPathInput === java.path}
+                        className="look-set-pick"
                       >
-                        <span className="block truncate">{java.path}</span>
-                        <span className="block text-xs opacity-70 font-minecraft truncate">
-                          (v{java.major_version} - {java.vendor} -{" "}
-                          {java.architecture})
+                        <span className="look-set-radio" />
+                        <span className="look-set-pick-text">
+                        <span>{java.path}</span>
+                          <small>
+                            v{java.major_version} · {java.vendor} · {java.architecture}
+                          </small>
                         </span>
                       </button>
                     ))}
@@ -598,7 +570,7 @@ export function JavaSettingsTab({
                       className="w-5 h-5"
                     />
                   ) : (
-                    <Icon icon="solar:test-tube-bold" className="w-5 h-5" />
+                    <Icon icon="solar:test-tube-linear" className="w-5 h-5" />
                   )
                 }
                 className="text-base mt-2 w-full sm:w-auto"
@@ -627,10 +599,7 @@ export function JavaSettingsTab({
         {useCustomArgs && (
           <div className="custom-args-textarea">
             {editedProfile.is_standard_version && isLoadingGlobalJvmArgs ? (
-              <div className="flex items-center justify-center py-8">
-                <Icon icon="svg-spinners:ring-resize" className="w-6 h-6 text-white mr-3" />
-                <span className="text-white font-smallcaps">{t('profiles.settings.loadingSettings')}</span>
-              </div>
+              <div className="look-set-wait"><Icon icon="svg-spinners:ring-resize" />{t('profiles.settings.loadingSettings')}</div>
             ) : (
               <>
                 <SearchStyleTextArea
@@ -642,10 +611,10 @@ export function JavaSettingsTab({
                   placeholder={t('profiles.settings.enterJavaArgs')}
                   minHeight="100px"
                 />
-                <p className="mt-2 text-xs text-white/50 font-minecraft tracking-wide">
+                <p className="look-set-hint mt-2">
                   {t('profiles.settings.javaArgsHint')}
                   {editedProfile.is_standard_version && (
-                    <span className="block mt-1 text-accent">
+                    <span className="block mt-1 text-white">
                       {t('profiles.settings.appliesToAllStandard')}
                     </span>
                   )}

@@ -227,9 +227,7 @@ public final class ClickGuiScreen extends Screen {
 		SalamiWindow.hint(graphics, font, I18n.get("salami.clickgui.hint"), uiWidth(), uiHeight());
 		boolean overPicker = picker != null && picker.contains(mx, my);
 		int bx = overPicker ? -1 : mx;
-		// dunkler Streifen hinter der Knopfleiste: das HUD (Wasserzeichen oben links) scheint sonst durch die Knöpfe
-		graphics.fill(0, 0, uiWidth(), controlBottom() + 3, 0xA0101012);
-		topButton(graphics, skin, modsButton(), I18n.get("salami.clickgui.mods"), bx, my, Skin.ButtonKind.PRIMARY);
+		topButton(graphics, skin, modsButton(), I18n.get("salami.clickgui.mods"), bx, my, Skin.ButtonKind.SELECTED);
 		topButton(graphics, skin, configsButton(), I18n.get("salami.clickgui.configs"), bx, my, Skin.ButtonKind.SECONDARY);
 		topButton(graphics, skin, cosmeticsButton(), I18n.get("salami.clickgui.cosmetics"), bx, my, Skin.ButtonKind.SECONDARY);
 		topButton(graphics, skin, minigamesButton(), I18n.get("salami.clickgui.minigames"), bx, my, Skin.ButtonKind.SECONDARY);
@@ -279,12 +277,12 @@ public final class ClickGuiScreen extends Screen {
 			}
 		}
 		String count = enabled + "/" + total;
-		int countX = markerX - 5 - font.width(count);
-		GuiDraw.text(g, font, count, countX, textY, side.dim(), false);
+		int countX = markerX - 5 - TextFit.lineWidth(font, count);
+		TextFit.line(g, font, count, countX, textY, side.dim(), false);
 		TextFit.draw(g, font, I18n.get(panel.category.translationKey()), panel.x + PADDING, textY, countX - 4 - panel.x - PADDING, side.text());
 
 		if (panel.open && rows.isEmpty()) {
-			GuiDraw.text(g, font, I18n.get("salami.clickgui.empty"), panel.x + PADDING, panel.y + HEADER_HEIGHT + 4, ink.dim(), false);
+			TextFit.line(g, font, I18n.get("salami.clickgui.empty"), panel.x + PADDING, panel.y + HEADER_HEIGHT + 4, ink.dim(), false);
 		}
 
 		// Zeilen nur im sichtbaren Teil; was darüber hinausgeht, erreicht das Mausrad
@@ -330,6 +328,11 @@ public final class ClickGuiScreen extends Screen {
 		return 3;
 	}
 
+	/** Höhe der Knopfleiste in GUI-Pixeln – HUD-Elemente darunter bleiben weg. */
+	public float barHeight() {
+		return controlBottom() * uiScale;
+	}
+
 	/** Oberkante des Standard-Layouts der Panels; auch für Tests. */
 	public static int panelTop() {
 		return top() + 2;
@@ -365,7 +368,7 @@ public final class ClickGuiScreen extends Screen {
 
 	/** Linke Kante des HUD-Editor-Knopfs (ganz rechts in der Leiste). */
 	private int hudLeft() {
-		return uiWidth() - (font.width(I18n.get("salami.clickgui.hud_editor")) + 12) - 6;
+		return uiWidth() - (TextFit.lineWidth(font, I18n.get("salami.clickgui.hud_editor")) + 12) - 6;
 	}
 
 	private int[] hudButton() {
@@ -373,25 +376,25 @@ public final class ClickGuiScreen extends Screen {
 	}
 
 	private int[] modsButton() {
-		int w = font.width(I18n.get("salami.clickgui.mods")) + 16;
+		int w = TextFit.lineWidth(font, I18n.get("salami.clickgui.mods")) + 16;
 		return new int[] {6, barTop(), 6 + w, barTop() + BAR_H};
 	}
 
 	private int[] configsButton() {
 		int left = modsButton()[2] + 4;
-		int w = font.width(I18n.get("salami.clickgui.configs")) + 12;
+		int w = TextFit.lineWidth(font, I18n.get("salami.clickgui.configs")) + 12;
 		return new int[] {left, barTop(), left + w, barTop() + BAR_H};
 	}
 
 	private int[] cosmeticsButton() {
 		int left = configsButton()[2] + 4;
-		int w = font.width(I18n.get("salami.clickgui.cosmetics")) + 12;
+		int w = TextFit.lineWidth(font, I18n.get("salami.clickgui.cosmetics")) + 12;
 		return new int[] {left, barTop(), left + w, barTop() + BAR_H};
 	}
 
 	private int[] minigamesButton() {
 		int left = cosmeticsButton()[2] + 4;
-		int w = font.width(I18n.get("salami.clickgui.minigames")) + 12;
+		int w = TextFit.lineWidth(font, I18n.get("salami.clickgui.minigames")) + 12;
 		return new int[] {left, barTop(), left + w, barTop() + BAR_H};
 	}
 
@@ -411,7 +414,7 @@ public final class ClickGuiScreen extends Screen {
 	private int[][] scaleControls() {
 		int right = hudLeft() - 4;
 		int plus = right - CONTROL_BUTTON;
-		int label = plus - (font.width("200%") + 8);
+		int label = plus - (TextFit.lineWidth(font, "200%") + 8);
 		int minus = label - CONTROL_BUTTON;
 		return new int[][] {{minus, label}, {label, plus}, {plus, right}};
 	}
@@ -501,7 +504,7 @@ public final class ClickGuiScreen extends Screen {
 	/** „Öffnen“-Knopf links vom Pfeil, nur bei Modulen mit eigenem Menü: {x0, y0, x1, y1}. */
 	private int[] openButton(Panel panel, Row row) {
 		int right = panel.x + PANEL_WIDTH - 2 - PADDING - 3 - 5;
-		int w = font.width(I18n.get("salami.clickgui.open")) + 8;
+		int w = TextFit.lineWidth(font, I18n.get("salami.clickgui.open")) + 8;
 		return new int[] {right - w, row.y() + 1, right, row.y() + row.height() - 1};
 	}
 
@@ -538,7 +541,7 @@ public final class ClickGuiScreen extends Screen {
 			value = GuiDraw.ellipsize(font, SettingText.deviceLabel(device.get()), (right - left) / 2);
 			valueColor = ink.accent();
 		} else if (setting instanceof KeybindSetting keybind) {
-			value = listeningKeybind == keybind ? "..." : keybind.keyName();
+			value = listeningKeybind == keybind ? "..." : keybind.shownName();
 			chip = true;
 			valueColor = listeningKeybind == keybind ? inputInk.accent() : inputInk.text();
 		} else if (setting instanceof ColorSetting color) {
@@ -560,7 +563,7 @@ public final class ClickGuiScreen extends Screen {
 			value = String.valueOf(setting.get());
 		}
 
-		int valueWidth = font.width(value);
+		int valueWidth = TextFit.lineWidth(font, value);
 		int valueLeft = valueRight - valueWidth;
 		if (chip) {
 			// Taste als kleines Feld
@@ -581,7 +584,7 @@ public final class ClickGuiScreen extends Screen {
 		}
 		TextFit.draw(g, font, label(setting), left, textY, labelRight - left, ink.dim());
 		if (!value.isEmpty()) {
-			GuiDraw.text(g, font, value, valueRight - valueWidth, textY, valueColor, false);
+			TextFit.line(g, font, value, valueRight - valueWidth, textY, valueColor, false);
 		}
 	}
 
@@ -595,10 +598,10 @@ public final class ClickGuiScreen extends Screen {
 		Icons.chevron(g, left, row.y() + (open ? 6 : 5), open, hovered ? ink.accent() : ink.dim());
 		String title = APPEARANCE.equals(row.section()) ? I18n.get("salami.mods.appearance") : SettingText.group(row.module(), row.section());
 		String count = open ? "" : "(" + sectionSize(row.module(), row.section()) + ")";
-		int countW = count.isEmpty() ? 0 : font.width(count) + 4;
+		int countW = count.isEmpty() ? 0 : TextFit.lineWidth(font, count) + 4;
 		skin.heading(g, font, TextFit.wrap(font, title, right - left - 10 - countW, 1).get(0), left + 9, row.y() + 3, ink.accent(), 1f);
 		if (!count.isEmpty()) {
-			GuiDraw.text(g, font, count, right - font.width(count), row.y() + 3, ink.dim(), false);
+			TextFit.line(g, font, count, right - TextFit.lineWidth(font, count), row.y() + 3, ink.dim(), false);
 		}
 		g.fill(left + 9, row.y() + row.height() - 1, right, row.y() + row.height(), GuiDraw.fade(ink.line(), 0.6F));
 	}

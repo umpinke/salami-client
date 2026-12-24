@@ -1,121 +1,89 @@
-# Looks – Regeln und Stellschrauben
+# Aussehen des Launchers – Regeln und Bausteine
 
-Es gibt nur noch einen Look: `anschnitt` (User-Entscheidung 15.12.2026; klar, regal, panorama und klassik
-samt Auswahl stehen in der Git-Geschichte). `LookSync` setzt `<html data-look="anschnitt">`.
+Es gibt einen Look: `anschnitt`. `LookSync` setzt `<html data-look="anschnitt">`, alle Regeln hängen an
+`:root[data-look="anschnitt"]`. Vorbild ist eine angeschnittene Salami: eine fast schwarze Leiste, ein rotes Band,
+darunter ruhige dunkle Arbeitsfläche. Die Kurzfassung für Farben und Text steht in `themes/salami/DESIGN.md`.
 
-Gestaltung: roter Grund, Inhalt liegt direkt darauf. Salamischeiben tragen Bilder und Fortschritt
-(`MiniSlice`, mit `fill` als Füllstand), dunkle Flächen (Pelle) nur für Kacheln mit Bild, Felder, Menüs und
-Dialoge. Die Hauptaktion ist immer die Creme-Pille (`schnitt-pill`). Hauptseiten bekommen ihre große
-Überschrift von `PageHead` in `AppLayout`, der gemeinsame Seitenrand heißt `--rand` (`pages.css`). Beim
-Wechsel des Reiters rollt eine Scheibe durchs Fenster (`SliceRoll.tsx`); bei „Bewegung reduzieren“ nicht.
+## Drei Zonen
 
-Eigener Aufbau: Profile = Speisekarte (gewählte Zeile aufgeklappt, Scheibe dreht mit), Skins = Umkleide,
-Shop = Ware an goldenen Stangen (`ShopRail`/`HangingItem`, feste Reihenhöhe `row`). Lage der Scheibe je Seite:
-`SLICE_PLACE` in `index.tsx` + `.schnitt-disc[data-place]`; Suche und Knöpfe dort per `HeadSlot` neben der Überschrift.
+1. **Leiste** (`look-topbar`, 52 px): Logo, Reiter (`AnschnittNav`), Update, − 100 % +, laufende Spiele, Konto, Zahnrad,
+   Fensterknöpfe. Knöpfe dort: `schnitt-bar-btn`. Der offene Reiter hat die Farbe des Bandes und geht ohne Naht in es über,
+   deshalb steht **unter der Leiste immer ein Band**. Zähler kommen aus `TopNavItem.count`.
+   Wird es eng, kürzt sich der Kontoname; unter 1360 px zeigt der Update-Knopf nur sein Symbol, unter 980 px schieben sich die Reiter.
+2. **Band** (`PageHead`, `AppLayout` setzt es auf jede Seite): trägt den Seitennamen. Größe und Scheibe stehen in `PAGE_BAND`
+   (`anschnitt/PageHead.tsx`): `flach` 76 px, `mittel` 124 px, `gross`. Wer dort fehlt, ist eine Arbeitsseite: flach, ohne
+   Scheibe. „Spielen“ (`schnitt-stage`) und die Profilseite (`schnitt-profile-top`) bringen ihr eigenes Band mit.
+3. **Blatt** (`schnitt-page-body`): Inhalt mit Rand `--rand`; Hauptspalte ab `--schnitt-spalte` + `--schnitt-luecke`.
 
-## Was ein Look liefert (`themes/looks/<id>/`)
+**Scheibe** (`Disc`): nur auf Spielen, Profile, Skins und Shop, dazu `MiniSlice` als Fortschritt und Profilbild. Sie liegt nie
+über oder unter Bedienbarem und wird immer von einer anderen Fläche angeschnitten. `disc: "links" | "rechts"` zieht das Band als
+Spalte der Breite `--figur` hinter eine Figur.
 
-- `index.tsx` exportiert `look: LookDefinition`:
-  - `navPlacement`: `"top"` (Mitte der oberen Leiste), `"below-top"` (eigene Zeile darunter),
-    `"bottom"` (Leiste am unteren Rand) oder `"left"` (schmale Leiste links neben dem Inhalt, Klasse
-    `look-nav-row--left`). `AppLayout` setzt die Navigation dorthin.
-  - `Nav` (`LookNavProps`): die Hauptnavigation. Einträge mit `isAction` (Einstellungen) gehören nicht
-    hinein, außer der Look will sie zeigen; `onItemClick(id)` navigiert bzw. öffnet die Einstellungen.
-    Beschriftungen kommen fertig übersetzt in `item.label`. Pixel-Symbole: `themes/salami/PixelIcon`.
-  - `PlayView` (`LookPlayViewProps`): die Startseite. Muss können, was
-    `components/launcher/SalamiPlayView.tsx` kann: gewähltes Profil, Start-Knopf
-    (`MainLaunchButton` mit Profilwahl – wiederverwenden, nicht nachbauen), zuletzt gespielt,
-    „kein Profil“ → Profil erstellen, Spielfigur (`PlayerRig`).
-  - `Backdrop` (optional): liegt hinter Leiste und Inhalt (Markise, Rahmen, Muster);
-    `pointer-events: none`. `ownsBackground: true` schaltet die Hintergrund-Effekte ab.
-  - Innenseiten (optional, aber jeder Look soll sie haben – sonst sieht die Seite aus wie der
-    alte NoRisk-Aufbau):
-    - `ProfileDetail` (`LookProfileDetailProps`): die ganze Profilseite. Die Logik bleibt in
-      `ProfileDetailViewV3`; der Look ordnet nur fertige Teile an (Bild, Etiketten, Start,
-      Kennzahlen, Aktionen, „Mehr“-Menü, Reiter mit Zahlen, Inhalt des aktiven Reiters).
-    - `ContentItem` (`ContentTileProps`) + `contentListClassName`: eine Zeile der Inhaltsliste
-      (Mods, Ressourcen, Shader …). Alle Funktionen von `ContentTile` behalten: an/aus, auswählen,
-      Version wechseln (`VersionSelectDropdown`), Schnell-Update, Menü.
-    - `SearchCard` (`LookSearchCardProps`) + `searchGridClassName`: ein Ergebnis im Mod-Browser;
-      die Ergebnisse stehen dann im Raster (`VirtuosoGrid`).
-- `look.css`: alle Regeln **nur** unter `:root[data-look="<id>"]`. Daneben `inner.css`
-  (Innenseiten), `logs.css` (Log-Fenster) und `dialogs.css` (Dialoge, Meldungen, Willkommen,
-  Update-Fenster) – alle in `index.tsx` importiert.
-- `gold.css` (eine Ebene höher, gilt für alle Looks): der Goldschein – Linienfarben, Lichtkanten und Schimmer.
-  Überschreibt `--surface-line*` und die Linien-Variablen der Looks; Stärke über `--gold-*`.
-- Vorschau: `design-preview.html` (Looks per `localStorage`, siehe `src/dev/design-preview.ts`);
-  `?window=updater` (`&status=checking | downloading | error`) zeigt das Update-Fenster,
-  `?signedout` den Willkommens-Bildschirm.
+Plätze für Seiteninhalt (Portale aus `PageHead.tsx`): `HeadSlot` = Suche und Knöpfe (im flachen Band rechts, bei `gross` in der
+Zeile darunter), `BandSlot` = Inhalt des großen Bandes (ersetzt sichtbar den Seitennamen), `DiscSlot` = Bild auf der Scheibe,
+`turnSlice` dreht sie.
 
-## Variablen (in `look.css` unter `:root[data-look="<id>"]` setzen)
+## Variablen (`anschnitt/look.css`)
 
-| Variable | Wirkung |
+| Gruppe | Namen (`--schnitt-…`) |
 |---|---|
-| `--font-minecraft` | Überschriften, Titel, Knopftexte (Klasse `font-minecraft`, alle `h1`–`h6`) |
-| `--font-smallcaps` | Fließtext / Standardschrift |
-| `--border-radius` | Eckenradius überall (`!important` nötig, der Wert wird inline am `<html>` gesetzt) |
-| `--surface-base`, `--surface-hover`, `--surface-raised` | Flächen von Karten, Feldern, Zeilen |
-| `--surface-line`, `--surface-line-strong` | Rahmen/Haarlinien |
-| `--surface-solid`, `--surface-solid-raised`, `--surface-veil` | deckende Flächen (Dialoge, Menüs), Schleier |
-| `--look-kante` | `box-shadow` voller Knöpfe (Standard: harte Unterkante) |
-| `--look-kante-soft` | `box-shadow` flacher Knöpfe und Karten |
-| `--look-band-bg`, `--look-band-border` | Kopfband (Elemente mit Klasse `salami-fat-spots`; deren `background-image` darf der Look ersetzen) |
+| Flächen, hinten → vorn | `leiste`, `blatt`, `karte`, `feld`, `feld-hell` (Maus, gewählt) |
+| Band | `band`, `band-tief` (Felder darauf), `auf-band`, `auf-band-leise` |
+| Schrift | `creme` (Titel), `text`, `leise`, `matt` (nur auf Blatt und Karte) |
+| Hauptaktion | `creme` + `auf-creme` |
+| Akzent | `akzent` (Fläche, Linie), `auf-akzent` (Schrift darauf), `akzent-hell` (Akzent als Schrift oder Symbol) |
+| Zustand | `online`, `fehler`, `warnung` |
+| Form | `pille`, `r-karte` 14, `r-feld` 10, `r-dialog` 20, `schatten` (nur Menüs und Dialoge) |
+| Schriftgrade | `t-klein` 13, `t-text` 15, `t-name` 18, `t-abschnitt` 22, `t-seite` 38 |
+| Raster | `--rand`, `spalte` 200, `luecke` 32 |
 
-Vom Akzent des Spielers stehen bereit: `--accent`, `--accent-hover`, `--accent-light`,
-`--accent-dark`, `--accent-rgb` (für `rgba(var(--accent-rgb), .5)`). Abstufungen per
-`color-mix(in srgb, var(--accent) 60%, black)`. Vorhandene Schriften: `"Inter"` , `"Fredoka"`, `"MinecraftTen"`
-(Pixel), `"Cormorant Garamond"` (Serife, normal + kursiv, 300–700), `"SmallCaps"`.
+Alles Rote und alle Flächen sind per `oklch(from var(--accent) …)` abgeleitet; Creme und Fett bleiben fest. Auf dem Band sind
+`karte`, `feld`, `creme`, `text`, `leise` umgebogen – dieselben Bausteine passen dort ohne eigene Regeln. Die Namen aus
+`design-system.ts` (`SURFACE`, `--surface-*`) zeigen auf dieselben Werte. `<body>` überschreibt `--accent` mit der lesbaren
+Fassung; `accentColor.value` aus dem Store ist die rohe Farbe und auf dunklen Flächen oft zu dunkel → lieber die Variablen.
 
-## Ansatzpunkte (Klassen an den gemeinsamen Bausteinen)
+## Bausteine (`anschnitt/bausteine.css`) – benutzen statt nachbauen
 
-`look-shell` (Fenster), `look-topbar`, `look-nav-row` (Zeile für "below-top"/"bottom"),
-`look-content`, `look-nav` (Standard-Navigation), `look-btn` + `look-btn--primary | accent |
-secondary | ghost | danger | destructive | active`, `look-play` (Start-Knopf-Gruppe), `look-card`,
-`look-tabs` (Reiter-Gruppe), `look-label` + `look-label--fat | red | ghost`, `look-tag`,
-`look-input`, `look-modal`, `look-menu` (Dropdowns, Kontextmenüs), `look-stage`
-(Salamischeiben-Bühne), `salami-fat-spots` (Kopfband).
+- **Knöpfe**, höchstens drei Stufen: Creme (`Button variant="3d"`, `schnitt-pill schnitt-pill--lg`) = die eine Hauptaktion der
+  Seite · Feld (`Button`, `schnitt-pill`) · nur Symbol (`IconButton variant="ghost"`, `schnitt-icon-btn`, Gruppe `schnitt-tools`).
+  In Zeilen (`schnitt-row`, `look-mod-row`) wird Creme erst bei Maus oder Fokus sichtbar. Dazu `--destructive/--danger`,
+  `--success`, `--warning`, `look-btn--active` (Umschalt-Knopf an).
+- **Felder:** `look-input` (`SearchWithFilters`, `Input`, `Select`, `CustomDropdown`). Der Fokusrahmen liegt am ganzen Feld.
+- **Umschalter:** `schnitt-switch` mit `button[aria-pressed]`. **Reiter in der Seite:** `look-tabs`/`schnitt-tabs` mit
+  `role="tab"` und `aria-selected`.
+- **Schalter:** `ToggleSwitch` bzw. `schnitt-toggle` (`role="switch"`). **Kästchen:** `Checkbox`, `CheckboxV2`, `schnitt-check`.
+- **Karte:** `schnitt-karte`/`look-card`, nur für etwas, das ein Bild oder eine Figur hält; nie Karte in Karte.
+- **Zeilenliste:** `schnitt-row` (Linie statt Kasten, Fläche unter der Maus); die Spalten setzt die Seite.
+- **Wählbare Kachel:** `look-option` mit `data-selected`. **Zähler:** `schnitt-count`. **Balken:** `schnitt-bar > span`.
+- **Eigenschaften** (`look-label`, `look-tag`): schlichter Text; nur als `<button>` eine Pille.
+- **Menüs:** `look-menu`, `look-menu-item` (`data-active`, `data-tone="danger"`), `look-menu-head`, `look-menu-line`.
+- **Dialoge:** `Modal` (`look-modal`, `-head`, `-body`, `-foot`): Knöpfe immer in `footer`, rechtsbündig, Hauptaktion zuletzt als `3d`, „Zurück“ links.
+  Darin `schnitt-dlg-text`, `-hint`, `-label`, `-title`, `-name`, `-wait` (lädt), `-error` (`dialogs.css`). Ansehen: `src/dev/dialog-preview.tsx`. **Leer:** `EmptyState` (`look-empty`).
+- **Fokus:** 2 px Creme, 3 px Abstand, gilt überall von selbst – nicht pro Bauteil setzen.
 
-Innenseiten: `look-profile-icon` (Profilbild), `look-content-toolbar` / `look-content-scroll`
-(Inhaltsliste), `look-search-types` / `look-search-bar` / `filters-sidebar` (Mod-Browser),
-`look-clip-grid` / `look-clip-card` / `look-clip-caption` / `look-clip-title` / `look-clip-meta`
-(Clips), `look-settings` / `-side` / `-search` / `-list` / `-entry` / `-tab` (`data-active`) /
-`-sub` / `-divider` / `-paper` (Einstellungen – dieselben Klassen trägt auch der Dialog
-„Profileinstellungen“, beide sehen in jedem Look gleich aus), `look-profile-card` + `data-layout="grid | list | compact"` (Profilübersicht; das Kontextmenü liegt
-in der Karte), `look-mod-detail` / `look-mod-header` / `look-mod-section` (+ `look-mod-description |
-look-mod-side | look-mod-versions`) / `look-mod-gallery` / `look-mod-shot` (Mod-Detailseite),
-`look-version-row` (eine Version im Versions-Verzeichnis), `look-friends` / `look-friends-side` /
-`look-friend-row` (`data-active`) / `look-chat` / `look-chat-day` / `look-chat-msg` (`data-own`)
-(Freunde und Chat), `look-call` + `look-call--incoming | bar | stage | ended` (Anrufe, app-weit über allem;
-Annehmen grün und Auflegen rot sind feste Signalfarben und tragen bewusst keine `kante()`).
+`kante()`, `KANTE_SOFT`, `kopfband()` und inline gesetzte Akzentfüllungen sind Altlasten: Auffangregeln machen daraus
+gewöhnliche Feld-Knöpfe. Auf Creme gehört dunkle Schrift, auch für Meldungen (kein `text-red-400`, `text-green-400`). Beim Anfassen einer Stelle durch die Bausteine ersetzen.
 
-Dialoge und kleine Teile: `look-option` – wählbare Kachel oder Zeile in Dialogen und Einstellungen
-(Profil-Assistent, Versionen, Loader, Java, Auflösung, Konten); gewählt mit `data-selected` (wo der
-Baustein keine Attribute durchreicht: Klasse `look-option--selected`), gesperrt mit
-`aria-disabled` / `look-option--disabled`; `look-option--main` ist der Hauptweg (Eigenes Profil),
-`look-option--image` eine Kachel mit Bild im Hintergrund (Loader). `look-status` +
-`look-status--success | error | warning | info` (Hinweiskästen, `StatusMessage`), `look-toast`
-(+ `look-toast--success | error | loading`), `look-tooltip`, `look-empty` / `look-empty-icon`
-(leere Zustände). Diese Regeln stehen je Look in `dialogs.css`.
+## Dateien
 
-Willkommen und Nebenfenster: `look-welcome` / `-controls` (Fensterknöpfe) / `-hero` / `-title` /
-`-panel` / `-panel-title` / `-skip`; Update-Fenster (325×400, eigenes Fenster mit `LookWindowSync`):
-`look-updater` / `-card` / `-brand` / `-logo` / `-title` / `-status` (`data-status`) / `-progress`
-/ `-bar` / `-actions`. Malt der Look den Hintergrund selbst (`ownsBackground`), entfallen dort wie
-im Hauptfenster die Hintergrund-Effekte.
+`look.css` Rahmen · `bausteine.css` · je Seite eine: `spielen`, `profile` (Übersicht, Detailseite, Inhaltsliste), `mods`,
+`skins`, `shop`, `freunde`, `quests`, `clips`, `settings`, `dialogs` (Meldungen, Willkommen, Update), `logs`. Seitenregeln gehören
+in die Datei der Seite, nicht in die Bausteine. Der Shop (`components/cosmetics`, `components/salami-capes`) wird nur über
+`shop.css` gestaltet.
 
-Helle Flächen (Papier) unter gemeinsamen Bausteinen: die Bausteine sind für dunkle Flächen gebaut
-(`text-white`, `bg-white/x`, inline `rgba(255, 255, 255, …)`, `--surface-*`). Auf einer hellen
-Fläche diese in einer eigenen Klasse umbiegen (alle aktuellen Looks sind dunkel).
+`index.tsx` liefert die `LookDefinition` (`types.ts`): `Nav`, `PlayView`, `ProfileDetail`, `ContentItem`. Die Logik bleibt in den
+gemeinsamen Bauteilen (`MainLaunchButton`, `ProfileDetailViewV3`, `ContentTile`), der Look ordnet nur fertige Teile an.
 
-Viele Bausteine setzen Farben inline; in `look.css` deshalb bei Bedarf `!important`. Fehlt ein
-Ansatzpunkt, im Bericht nennen – nicht die gemeinsamen Bausteine selbst ändern.
+Eigener Hintergrund (Einstellungen → Darstellung): `look-shell[data-media]` lässt Blatt und Bühne durchscheinen. Neue deckende
+Flächen dort eintragen, sonst verdecken sie ihn.
 
 ## Regeln
 
-- Alle Looks bleiben dunkel mit heller Schrift (die Seiten nutzen `text-white`); helle Flächen
-  (Papier, Etiketten) nur auf Elementen, deren Textfarbe der Look selbst setzt.
-- Nichts am Verhalten ändern. Texte über i18n (`themes/salami/salami-texts.ts` für Neues, de + en).
-- Kein CSS-`lowercase`/`uppercase` auf Texten; für Kapitälchen `font-variant-caps`.
-- Jede Seite muss in jedem Look benutzbar sein: Spielen, Profile (+ Detail), Mods (+ Detail),
-  Skins, Shop, Freunde, Clips, Einstellungen, Dialoge. Bei 1280×760 und 1000×700 prüfen.
-- Bewegung kurz (150–200 ms), `prefers-reduced-motion` respektieren.
+- Dunkel mit heller Schrift; Text mindestens 4,5:1. Verhalten und Texte bleiben, neue Texte über i18n (de + en).
+- Kein CSS-`lowercase`/`uppercase`, kein Blur, keine Daueranimation, keine Verläufe oder Leuchten.
+- Bewegung 150–200 ms; `prefers-reduced-motion` schaltet alle Übergänge ab.
+- Neue Symbole: Umriss (`solar:…-linear`), danach `yarn icons` – sonst fehlt das Symbol im Offline-Paket.
+- Prüfen bei 1000×700, 1280×760 und 1600×900 (kleinstes Fenster ist 1080 px breit, mit Zoom wird es enger), Deutsch und Englisch,
+  mit Clips-Reiter (`?clips=on`) und mit blauem, grünem, gelbem und lila Akzent.
+- Vorschau: `design-preview.html` (`src/dev/design-preview.ts`): `?window=updater&status=downloading`, `?window=logs`,
+  `?signedout`, `?clips=on`, `?profil=<Name>`.

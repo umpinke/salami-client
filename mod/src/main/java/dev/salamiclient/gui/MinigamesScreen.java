@@ -389,19 +389,19 @@ public final class MinigamesScreen extends Screen {
 	}
 
 	private void text(GuiGraphics g, String text, int x, int y, int color) {
-		GuiDraw.text(g, font, text, x, y, color, false);
+		TextFit.line(g, font, text, x, y, color, false);
 	}
 
 	private void centered(GuiGraphics g, String text, int centerX, int y, int color) {
-		GuiDraw.text(g, font, text, centerX - font.width(text) / 2, y, color, false);
+		TextFit.line(g, font, text, centerX - TextFit.lineWidth(font, text) / 2, y, color, false);
 	}
 
 	/** Text in {@code scale}-facher Größe, mittig um {@code centerX}. */
 	private void bigText(GuiGraphics g, String text, float centerX, float y, float scale, int color) {
 		g.pose().pushMatrix();
-		g.pose().translate(snap(centerX - font.width(text) * scale / 2), snap(y));
+		g.pose().translate(snap(centerX - TextFit.lineWidth(font, text) * scale / 2), snap(y));
 		g.pose().scale(scale, scale);
-		GuiDraw.text(g, font, text, 0, 0, color, false);
+		TextFit.line(g, font, text, 0, 0, color, false);
 		g.pose().popMatrix();
 	}
 
@@ -411,7 +411,7 @@ public final class MinigamesScreen extends Screen {
 
 	/** Knopf mit Text; liefert die rechte Kante. */
 	private int textButton(GuiGraphics g, Skin skin, int x, int y, String label, Skin.ButtonKind kind, Runnable action) {
-		int w = font.width(label) + 12;
+		int w = TextFit.lineWidth(font, label) + 12;
 		skin.button(g, font, x, y, w, 14, label, kind, Skin.UiState.of(hovered(x, y, x + w, y + 14)));
 		buttons.add(new Button(x, y, x + w, y + 14, action));
 		return x + w;
@@ -425,8 +425,17 @@ public final class MinigamesScreen extends Screen {
 		int[] f = frame();
 		Skin.Ink ink = skin.ink(Skin.Surface.WINDOW);
 		skin.surface(g, Skin.Surface.WINDOW, f[0], f[1], f[2] - f[0], f[3] - f[1]);
-		int backRight = textButton(g, skin, f[0] + 5, f[1] + 5, back, Skin.ButtonKind.GHOST, backAction);
 		int muteX = f[2] - 6 - 18;
+		if (skin.titleLeft()) {
+			int[] arrow = SalamiWindow.backButton(font, f);
+			skin.windowHeader(g, f[0], f[1], f[2] - f[0], HEADER);
+			SalamiWindow.drawBack(g, font, arrow, (int) mouseX, (int) mouseY);
+			buttons.add(new Button(arrow[0], arrow[1], arrow[2], arrow[3], backAction));
+			SalamiWindow.drawLeftTitle(g, font, arrow, title, muteX - 6);
+			iconButton(g, skin, muteX, f[1] + 5, highscores().muted() ? Icon.MUTED : Icon.SOUND, this::toggleMute);
+			return muteX - 4;
+		}
+		int backRight = textButton(g, skin, f[0] + 5, f[1] + 5, back, Skin.ButtonKind.GHOST, backAction);
 		iconButton(g, skin, muteX, f[1] + 5, highscores().muted() ? Icon.MUTED : Icon.SOUND, this::toggleMute);
 		int center = (f[0] + f[2]) / 2;
 		int half = Math.min(center - backRight - 6, muteX - 6 - center);
@@ -466,7 +475,7 @@ public final class MinigamesScreen extends Screen {
 		StringBuilder line = new StringBuilder();
 		for (String part : parts) {
 			String candidate = line.isEmpty() ? part : line + separator + part;
-			if (!line.isEmpty() && font.width(candidate) > maxWidth) {
+			if (!line.isEmpty() && TextFit.lineWidth(font, candidate) > maxWidth) {
 				lines.add(line.toString());
 				line = new StringBuilder(part);
 			} else {
@@ -515,7 +524,7 @@ public final class MinigamesScreen extends Screen {
 	private void drawMenu(GuiGraphics g, Skin skin, Theme theme) {
 		int right = header(g, skin, I18n.get("salami.minigames.title"), I18n.get("salami.mods.back"), this::onClose);
 		String board = I18n.get("salami.minigames.leaderboard");
-		textButton(g, skin, right - font.width(board) - 12, frame()[1] + 5, board, Skin.ButtonKind.SECONDARY, () -> showLeaderboard(selected));
+		textButton(g, skin, right - TextFit.lineWidth(font, board) - 12, frame()[1] + 5, board, Skin.ButtonKind.SECONDARY, () -> showLeaderboard(selected));
 
 		List<String> hints = hintLines(List.of(I18n.get("salami.minigames.hint.menu"), I18n.get("salami.minigames.controls.mute"),
 			I18n.get("salami.minigames.hint.back")));
@@ -620,11 +629,11 @@ public final class MinigamesScreen extends Screen {
 		skin.heading(g, font, name, (tx0 + tx1 - nameW) / 2, top + 8, ink.text(), 1f);
 
 		List<Highscores.Entry> entries = highscores().top(id);
-		int dateW = font.width(formatDate("2000-10-20"));
+		int dateW = TextFit.lineWidth(font, formatDate("2000-10-20"));
 		for (Highscores.Entry entry : entries) {
-			dateW = Math.max(dateW, font.width(formatDate(entry.date())));
+			dateW = Math.max(dateW, TextFit.lineWidth(font, formatDate(entry.date())));
 		}
-		int scoreW = font.width("0000000");
+		int scoreW = TextFit.lineWidth(font, "0000000");
 		int dateX = tx1 - 8 - dateW;
 		int nameX = tx0 + 26;
 		boolean showDate = dateX - 10 - scoreW - nameX >= 50;
@@ -633,7 +642,7 @@ public final class MinigamesScreen extends Screen {
 		text(g, "#", tx0 + 10, headY, ink.dim());
 		text(g, I18n.get("salami.minigames.column.name"), nameX, headY, ink.dim());
 		String scoreHead = I18n.get("salami.minigames.column.score");
-		text(g, scoreHead, scoreRight - font.width(scoreHead), headY, ink.dim());
+		text(g, scoreHead, scoreRight - TextFit.lineWidth(font, scoreHead), headY, ink.dim());
 		if (showDate) {
 			text(g, I18n.get("salami.minigames.column.date"), dateX, headY, ink.dim());
 		}
@@ -648,14 +657,14 @@ public final class MinigamesScreen extends Screen {
 			skin.row(g, tx0 + 4, y - 3, tx1 - tx0 - 8, 14, entry.name().equals(me), Skin.UiState.NORMAL);
 			text(g, String.valueOf(i + 1), tx0 + 10, y, i < MEDALS.length ? medal(i, ink) : ink.dim());
 			String score = String.valueOf(entry.score());
-			text(g, score, scoreRight - font.width(score), y, ink.accent());
-			text(g, fit(displayName(entry.name()), scoreRight - font.width(score) - 8 - nameX), nameX, y, ink.text());
+			text(g, score, scoreRight - TextFit.lineWidth(font, score), y, ink.accent());
+			text(g, fit(displayName(entry.name()), scoreRight - TextFit.lineWidth(font, score) - 8 - nameX), nameX, y, ink.text());
 			if (showDate) {
 				text(g, formatDate(entry.date()), dateX, y, ink.dim());
 			}
 		}
 		String play = I18n.get("salami.minigames.play");
-		int playW = font.width(play) + 12;
+		int playW = TextFit.lineWidth(font, play) + 12;
 		int playY = Math.max(headY + 17 + Highscores.MAX_ENTRIES * 15 + 6, bottom - 22);
 		if (playY + 14 <= bottom - 4) {
 			textButton(g, skin, (tx0 + tx1 - playW) / 2, playY, play, Skin.ButtonKind.PRIMARY, () -> startGame(selected));
@@ -744,7 +753,7 @@ public final class MinigamesScreen extends Screen {
 		boolean beating = score > best && best > 0;
 		text(g, I18n.get("salami.minigames.score"), x + 6, y + 6, ink.dim());
 		String scoreText = String.valueOf(score);
-		float big = font.width(scoreText) * 2 <= INFO_W - 12 ? 2f : 1f;
+		float big = TextFit.lineWidth(font, scoreText) * 2 <= INFO_W - 12 ? 2f : 1f;
 		g.pose().pushMatrix();
 		g.pose().translate(x + 6, y + 17);
 		g.pose().scale(big, big);

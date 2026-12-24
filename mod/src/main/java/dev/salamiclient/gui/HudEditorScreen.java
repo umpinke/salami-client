@@ -169,7 +169,7 @@ public final class HudEditorScreen extends Screen {
 		int[] widths = new int[tools.length];
 		for (int i = 0; i < tools.length; i++) {
 			boolean narrow = tools[i] == Tool.SMALLER || tools[i] == Tool.BIGGER;
-			widths[i] = narrow ? BAR_H : font.width(toolLabel(tools[i])) + 12;
+			widths[i] = narrow ? BAR_H : TextFit.lineWidth(font, toolLabel(tools[i])) + 12;
 		}
 		// Reihen bilden: {erster Knopf, Breite}
 		int maxWidth = Math.max(BAR_H * 4, width - 16 - 8);
@@ -310,7 +310,7 @@ public final class HudEditorScreen extends Screen {
 		int max = width - 24;
 		for (String part : parts) {
 			String candidate = line.isEmpty() ? part : line + "  ·  " + part;
-			if (!line.isEmpty() && font.width(candidate) > max) {
+			if (!line.isEmpty() && TextFit.lineWidth(font, candidate) > max) {
 				lines.add(line.toString());
 				line = new StringBuilder(part);
 			} else {
@@ -414,14 +414,14 @@ public final class HudEditorScreen extends Screen {
 		List<String> hint = hintLines();
 		int hintWidth = 0;
 		for (String line : hint) {
-			hintWidth = Math.max(hintWidth, font.width(line) + 12);
+			hintWidth = Math.max(hintWidth, TextFit.lineWidth(font, line) + 12);
 		}
 		int hintTop = height - 3 - hintHeight();
 		skin.surface(graphics, Skin.Surface.POPUP, (width - hintWidth) / 2, hintTop, hintWidth, hintHeight());
 		Skin.Ink popup = skin.ink(Skin.Surface.POPUP);
 		for (int i = 0; i < hint.size(); i++) {
 			String line = hint.get(i);
-			GuiDraw.text(graphics, font, line, (width - font.width(line)) / 2, hintTop + 3 + i * 10, popup.dim(), false);
+			TextFit.line(graphics, font, line, (width - TextFit.lineWidth(font, line)) / 2, hintTop + 3 + i * 10, popup.dim(), false);
 		}
 	}
 
@@ -443,8 +443,9 @@ public final class HudEditorScreen extends Screen {
 		for (int i = 0; i < tools.length; i++) {
 			int[] r = rects[i];
 			Tool tool = tools[i];
-			boolean primary = tool == Tool.DONE || (tool == Tool.ELEMENTS && listOpen);
-			skin.button(g, font, r[0], r[1], r[2] - r[0], r[3] - r[1], toolLabel(tool), primary ? Skin.ButtonKind.PRIMARY : Skin.ButtonKind.SECONDARY,
+			Skin.ButtonKind kind = tool == Tool.DONE ? Skin.ButtonKind.PRIMARY
+				: tool == Tool.ELEMENTS && listOpen ? Skin.ButtonKind.SELECTED : Skin.ButtonKind.SECONDARY;
+			skin.button(g, font, r[0], r[1], r[2] - r[0], r[3] - r[1], toolLabel(tool), kind,
 				Skin.UiState.of(inside(r, mouseX, mouseY)));
 		}
 	}

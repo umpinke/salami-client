@@ -1,7 +1,6 @@
 package dev.salamiclient.gui.skin.anschnitt;
 
 import dev.salamiclient.gui.Anim;
-import dev.salamiclient.gui.skin.Icons;
 import dev.salamiclient.gui.skin.ModIcons;
 import dev.salamiclient.gui.skin.ModsView;
 import dev.salamiclient.gui.skin.Skin.ButtonKind;
@@ -22,18 +21,20 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * Mod-Liste im Look „Anschnitt“: Kopfband (Scheibe, Titel, Werkzeuge, Suche, „Esc“), darunter die Kategorien und
- * die Mods als kantige Kacheln. Eine Kachel ist an = Salami-Rot mit heller Kante, aus = dunkel; Klick schaltet,
+ * Mod-Liste im Look „Anschnitt“: Kopfzeile (Scheibe, Titel, Werkzeuge, Suche, „Esc“), darunter die Kategorien und die
+ * Mods als ruhige Kacheln mit Symbol, kleinem Schalter und Name. An = heller, Schalter rot. Klick auf die Kachel schaltet,
  * Zahnrad (oder Rechtsklick) öffnet die Einstellungen, der Stern merkt Favoriten. Die Beschreibung steht im
  * Tooltip. Zeichnen, Klicken und Scrollen nutzen {@link #layout}.
  */
 final class AnschnittModsView implements ModsView {
-	private static final int PAD = 8;
-	private static final int BAND = 26;
+	private static final int PAD = 10;
+	private static final int BAND = 29;
 	private static final int TAB_H = 15;
 	private static final int GAP = 4;
 	private static final int TILE_H = 46;
 	private static final int MIN_TILE_W = 60;
+	private static final float NAME = 8.5F;
+	private static final float NAV = 9F;
 
 	private final AnschnittSkin skin;
 	private final Anim anim = new Anim();
@@ -57,10 +58,10 @@ final class AnschnittModsView implements ModsView {
 		Rect window = new Rect(0, 0, uiW, uiH);
 		int x0 = PAD;
 		int x1 = uiW - PAD;
-		int top = 5;
+		int top = 7;
 		int barH = 16;
 
-		int closeW = font.width(model.closeLabel()) + 10;
+		int closeW = (int) Math.ceil(Archivo.width(font, Archivo.Face.BOLD, model.closeLabel(), NAV)) + 12;
 		Rect close = new Rect(x1 - closeW, top, closeW, barH);
 		int searchW = Math.max(60, Math.min(110, uiW * 28 / 100));
 		Rect search = new Rect(close.x() - 4 - searchW, top, searchW, barH);
@@ -74,24 +75,28 @@ final class AnschnittModsView implements ModsView {
 		int count = model.tabs().size();
 		int wanted = 0;
 		for (Tab tab : model.tabs()) {
-			wanted += font.width(tab.label()) + 10;
+			wanted += tabWidth(font, tab);
 		}
 		int room = x1 - x0 - 2 * Math.max(0, count - 1);
 		float shrink = wanted > room ? room / (float) wanted : 1F;
 		List<Rect> tabs = new ArrayList<>();
 		int tx = x0;
 		for (Tab tab : model.tabs()) {
-			int tw = (int) ((font.width(tab.label()) + 10) * shrink);
-			tabs.add(new Rect(tx, BAND + 5, tw, TAB_H));
+			int tw = (int) (tabWidth(font, tab) * shrink);
+			tabs.add(new Rect(tx, BAND + 2, tw, TAB_H));
 			tx += tw + 2;
 		}
 
-		int listTop = BAND + 5 + TAB_H + 5;
+		int listTop = BAND + 2 + TAB_H + 5;
 		Rect list = new Rect(x0, listTop, x1 - x0, uiH - 7 - listTop);
 		int usable = list.w() - 6; // Platz für den Rollbalken
 		int cols = Math.max(2, Math.min(6, (usable + GAP) / (MIN_TILE_W + GAP)));
 		int tileW = (usable - GAP * (cols - 1)) / cols;
 		return new Layout(window, tabs, tools, search, close, list, cols, tileW);
+	}
+
+	private static int tabWidth(Font font, Tab tab) {
+		return (int) Math.ceil(Archivo.width(font, Archivo.Face.BOLD, tab.label(), NAV)) + 13;
 	}
 
 	private static Rect tile(Layout l, int index, double scroll) {
@@ -100,12 +105,13 @@ final class AnschnittModsView implements ModsView {
 		return new Rect(l.list().x() + col * (l.tileW() + GAP), l.list().y() + 1 + row * (TILE_H + GAP) - (int) Math.round(scroll), l.tileW(), TILE_H);
 	}
 
+	/** Stern und Zahnrad stehen zwischen Symbol und Schalter. */
 	private static Rect star(Rect tile) {
-		return new Rect(tile.x() + tile.w() - 16, tile.y() + 1, 13, 13);
+		return new Rect(tile.x() + 20, tile.y() + 3, 11, 13);
 	}
 
 	private static Rect gear(Rect tile) {
-		return new Rect(tile.x() + 1, tile.y() + 1, 13, 13);
+		return new Rect(tile.x() + 31, tile.y() + 3, 11, 13);
 	}
 
 	@Override
@@ -132,34 +138,25 @@ final class AnschnittModsView implements ModsView {
 		g.pose().translate(0, (1F - in) * 10F);
 
 		AnschnittSkin.window(g, 0, 0, uiW, uiH);
-		AnschnittSkin.band(g, 0, 0, uiW, BAND);
-		// kleine Scheibe vor dem Titel
-		Schnitt.slice(g, PAD + 8, BAND / 2F, 8);
+		Schnitt.slice(g, PAD, 7, 16);
 		int titleX = PAD + 21;
 		int titleW = (l.tools().isEmpty() ? l.search().x() : l.tools().get(0).x()) - titleX - 5;
-		String title = model.title().toUpperCase(Locale.ROOT);
-		float titleScale = Schnitt.boldWidth(font, title, 1.5F) <= titleW ? 1.5F : 1F;
-		if (Schnitt.boldWidth(font, title, titleScale) <= titleW) {
-			Schnitt.bold(g, font, title, titleX, titleScale > 1F ? 8 : 9, 0xFFFFFFFF, titleScale);
-		}
+		Archivo.fitted(g, font, Archivo.Face.WIDE, model.title(), titleX, 15, 13F, titleW, Schnitt.CREAM);
 		for (int i = 0; i < l.tools().size(); i++) {
 			Rect r = l.tools().get(i);
-			boolean over = r.contains(mouseX, mouseY);
-			Schnitt.box(g, r.x(), r.y(), r.w(), r.h(), 3, over ? Schnitt.MEAT : Schnitt.S3, over ? Schnitt.WHITE : 0);
-			Icons.draw(g, model.tools().get(i).kind(), r.x() + 2, r.y() + 2, over ? 0xFFFFFFFF : Schnitt.CREAM);
+			skin.iconButton(g, r.x(), r.y(), r.w(), ButtonKind.GHOST, UiState.of(r.contains(mouseX, mouseY)));
+			ModIcons.draw(g, "menu_" + model.tools().get(i).kind().name().toLowerCase(Locale.ROOT), r.x() + 2, r.y() + 2, 12, Schnitt.CREAM);
 		}
 
 		// Suchfeld und Schließen
 		Rect s = l.search();
 		boolean empty = model.query().isEmpty();
 		skin.input(g, s.x(), s.y(), s.w(), s.h(), !empty);
-		Icons.magnifier(g, s.x() + 5, s.y() + 4, false, Schnitt.MUTED);
+		ModIcons.draw(g, "menu_search", s.x() + 4, s.y() + 4, 8, Schnitt.MUTED);
 		String shown = empty ? model.searchHint() : model.query() + ((System.currentTimeMillis() / 500) % 2 == 0 ? "_" : "");
-		TextFit.draw(g, font, shown, s.x() + 16, s.y() + 4, s.w() - 20, empty ? Schnitt.FAINT : Schnitt.CREAM);
+		Archivo.fitted(g, font, Archivo.Face.TEXT, shown, s.x() + 16, s.y() + s.h() / 2F, NAME, s.w() - 20, empty ? Schnitt.MUTED : Schnitt.CREAM);
 		Rect c = l.close();
-		boolean overClose = c.contains(mouseX, mouseY);
-		Schnitt.box(g, c.x(), c.y(), c.w(), c.h(), 3, overClose ? Schnitt.MEAT : Schnitt.S3, overClose ? Schnitt.WHITE : 0);
-		TextFit.drawCentered(g, font, model.closeLabel(), c.x() + c.w() / 2, c.y() + 4, c.w() - 4, overClose ? 0xFFFFFFFF : Schnitt.CREAM);
+		skin.button(g, font, c.x(), c.y(), c.w(), c.h(), model.closeLabel(), ButtonKind.SECONDARY, UiState.of(c.contains(mouseX, mouseY)));
 
 		for (int i = 0; i < l.tabs().size(); i++) {
 			Rect r = l.tabs().get(i);
@@ -210,63 +207,30 @@ final class AnschnittModsView implements ModsView {
 		int w = r.w();
 		int h = r.h();
 
-		int fill = on ? Schnitt.mix(Schnitt.MEAT, Schnitt.MEAT_HI, t) : Schnitt.mix(extra ? Schnitt.S1 : Schnitt.S2, Schnitt.S4, t * 0.8F);
-		Schnitt.cut(g, x, y, w, h, 6, fill);
-		if (on) {
-			// helle Kante unten: „an“ auch ohne Farbe lesbar
-			g.fill(x, y + h - 1, x + w, y + h, Schnitt.FAT);
-		}
-		if (over) {
-			Schnitt.cutOutline(g, x, y, w, h, 6, 0xFFFFFFFF);
+		GuiDraw.rounded(g, x, y, w, h, Schnitt.R_CARD, Schnitt.mix(on ? Schnitt.S3 : Schnitt.S1, Schnitt.S4, t));
+		int ink = on || over ? Schnitt.CREAM : Schnitt.MUTED;
+		ModIcons.draw(g, item.id(), x + 5, y + 5, 14, ink);
+		if (!extra) {
+			Schnitt.toggle(g, x + w - 6 - 14, y + 6, 14, 7, on, over);
 		}
 
-		int iconColor = on ? 0xFFFFFFFF : over ? Schnitt.CREAM : extra ? Schnitt.MUTED : Schnitt.FAINT;
-		int size = 18;
-		ModIcons.draw(g, item.id(), x + (w - size) / 2, y + 5 - Math.round(t), size, iconColor);
-
-		List<String> name = TextFit.wrap(font, item.name(), w - 6, 2);
-		if (name.get(name.size() - 1).endsWith("…")) {
-			// passt nicht in zwei Zeilen: lieber etwas kleiner als abgeschnitten
-			name = TextFit.wrap(font, item.name(), Math.round((w - 5) / 0.72F), 2);
-			if (name.get(name.size() - 1).endsWith("…")) {
-				name = List.of(item.name());
-			}
-		}
-		int ty = y + 25 + (name.size() == 1 ? 4 : 0);
-		int nameColor = on ? 0xFFFFFFFF : over ? Schnitt.CREAM : Schnitt.MUTED;
+		Archivo.Face face = on ? Archivo.Face.BOLD : Archivo.Face.TEXT;
+		List<String> name = Archivo.twoLines(font, face, item.name(), NAME, w - 11);
+		float ty = y + (name.size() == 1 ? 34F : 28.5F);
 		for (String line : name) {
-			centered(g, font, line, x + w / 2, ty, w - 5, nameColor);
-			ty += 9;
+			Archivo.fitted(g, font, face, line, x + 6, ty, NAME, w - 10, ink);
+			ty += 9.5F;
 		}
 
 		if (item.toggleable() && (item.favorite() || over)) {
 			Rect star = star(r);
 			boolean overStar = star.contains(mx, my);
-			ModIcons.star(g, item.favorite(), star.x() + 2, star.y() + 2, 9, item.favorite() || overStar ? 0xFFFFFFFF : Schnitt.MUTED);
+			ModIcons.star(g, item.favorite(), star.x() + 1, star.y() + 2, 9, item.favorite() || overStar ? Schnitt.CREAM_HI : Schnitt.MUTED);
 		}
 		if (item.hasSettings() && over) {
 			Rect gear = gear(r);
-			Icons.gear(g, gear.x() + 3, gear.y() + 3, gear.contains(mx, my) ? 0xFFFFFFFF : Schnitt.MUTED);
+			ModIcons.draw(g, "menu_settings", gear.x() + 1, gear.y() + 2, 9, gear.contains(mx, my) ? Schnitt.CREAM_HI : Schnitt.MUTED);
 		}
-		if (extra && item.tag() != null && over) {
-			// mitgelieferte Mod: lässt sich hier nicht schalten
-			g.fill(x + 1, y + h - 3, x + w - 1, y + h, Schnitt.FAINT);
-		}
-	}
-
-	/** Name mittig; ein langes Wort („Rüstungsanzeige“) wird verkleinert statt mit „…“ gekürzt. */
-	private static void centered(GuiGraphics g, Font font, String text, int cx, int y, int maxW, int color) {
-		int w = font.width(text);
-		if (w <= maxW) {
-			GuiDraw.text(g, font, text, cx - w / 2, y, color, false);
-			return;
-		}
-		float scale = Math.max(0.6F, maxW / (float) w);
-		g.pose().pushMatrix();
-		g.pose().translate(cx - w * scale / 2F, y + (1F - scale) * 4F);
-		g.pose().scale(scale, scale);
-		GuiDraw.text(g, font, GuiDraw.ellipsize(font, text, Math.round(maxW / scale)), 0, 0, color, false);
-		g.pose().popMatrix();
 	}
 
 	// ------------------------------------------------------------------ Eingabe

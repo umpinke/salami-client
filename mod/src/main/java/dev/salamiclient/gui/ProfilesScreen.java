@@ -7,7 +7,6 @@ import dev.salamiclient.friends.ProfileShares;
 import dev.salamiclient.gui.skin.Skin;
 import dev.salamiclient.gui.skin.TextFit;
 import dev.salamiclient.modules.client.GuiScaleModule;
-import dev.salamiclient.render.GuiDraw;
 import dev.salamiclient.util.Chat;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.ConfirmScreen;
@@ -200,13 +199,14 @@ public final class ProfilesScreen extends Screen {
 		Skin.Ink ink = skin.ink(Skin.Surface.INPUT);
 		skin.input(g, r[0], r[1], r[2] - r[0], r[3] - r[1], typing);
 		int inner = r[2] - r[0] - 8;
+		String shown = TextFit.tail(font, name, inner);
 		if (name.isEmpty()) {
 			TextFit.draw(g, font, I18n.get("salami.profiles.name_placeholder"), r[0] + 4, r[1] + 5, inner, ink.dim());
 		} else {
-			GuiDraw.text(g, font, font.plainSubstrByWidth(name, inner, true), r[0] + 4, r[1] + 5, ink.text(), false);
+			TextFit.line(g, font, shown, r[0] + 4, r[1] + 5, ink.text(), false);
 		}
 		if (typing && (System.currentTimeMillis() / 500) % 2 == 0) {
-			int cx = r[0] + 4 + Math.min(font.width(name), inner);
+			int cx = r[0] + 4 + TextFit.lineWidth(font, shown);
 			g.fill(cx, r[1] + 4, cx + 1, r[3] - 4, ink.text());
 		}
 	}
@@ -233,7 +233,7 @@ public final class ProfilesScreen extends Screen {
 			skin.row(g, a[0], y, a[2] - a[0], ROW, sel, Skin.UiState.of(hovered));
 			boolean active = p.id().equals(activeId);
 			String badge = active ? I18n.get("salami.profiles.active_badge") : "";
-			int badgeW = active ? font.width(badge) + 8 : 0;
+			int badgeW = active ? TextFit.lineWidth(font, badge) + 8 : 0;
 			TextFit.draw(g, font, p.name(), a[0] + 8, y + 5, a[2] - a[0] - 16 - badgeW, sel ? card.accent() : card.text());
 			String sub = I18n.get("salami.profiles.meta", p.mcVersion(), p.savedAt() > 0 ? date.format(new Date(p.savedAt())) : "?");
 			if (p.look() != null) {
@@ -241,7 +241,7 @@ public final class ProfilesScreen extends Screen {
 			}
 			TextFit.draw(g, font, sub, a[0] + 8, y + 16, a[2] - a[0] - 16, card.dim());
 			if (active) {
-				GuiDraw.text(g, font, badge, a[2] - 4 - font.width(badge), y + 5, card.accent(), false);
+				TextFit.line(g, font, badge, a[2] - 4 - TextFit.lineWidth(font, badge), y + 5, card.accent(), false);
 			}
 		}
 		g.disableScissor();

@@ -65,9 +65,9 @@ export interface LookProfileDetailProps {
   chips: ReactNode;
   launch: { isLaunching: boolean; statusMessage: string | null; onLaunch: () => void };
   onEdit: () => void;
-  stats: { lastPlayed: string; playtime: string; hasPlaytime: boolean; disk: string | null };
-  actions: { onSyncPacks: () => void; onOpenFolder: () => void; onDuplicate: () => void; onExport: () => void };
-  /** „Mehr“-Knopf samt Kontextmenü (bringt seinen eigenen `relative`-Rahmen mit). */
+  stats: { lastPlayed: string; playtime: string; hasPlaytime: boolean; /** undefined = wird noch berechnet, null = nicht zu ermitteln */ disk: string | null | undefined };
+  onOpenFolder: () => void;
+  /** „Mehr“-Knopf samt Menü: Teilen, Exportieren, Duplizieren, Sync Packs, Modpack-Versionen, Löschen. */
   moreMenu: ReactNode;
   nav: { items: LookProfileNavItem[]; active: NavKey; onChange: (key: NavKey) => void };
   /** Inhalt des aktiven Reiters (Liste, Welten, Screenshots oder Logs) – füllt die Höhe, scrollt selbst. */
@@ -95,11 +95,6 @@ export interface LookSearchCardProps {
 
 export interface LookDefinition {
   id: LookId;
-  /**
-   * Wo die Navigation sitzt: "top" in der Mitte der oberen Leiste, "below-top" als eigene Zeile
-   * darunter, "bottom" als Leiste am unteren Fensterrand, "left" als schmale Leiste links neben dem Inhalt.
-   */
-  navPlacement: "top" | "below-top" | "bottom" | "left";
   Nav: ComponentType<LookNavProps>;
   /** Die Startseite (Reiter „Spielen“). */
   PlayView: ComponentType<LookPlayViewProps>;

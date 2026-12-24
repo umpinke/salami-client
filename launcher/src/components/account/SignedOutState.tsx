@@ -35,17 +35,16 @@ export function SignedOutState({ icon, title, description }: SignedOutStateProps
       icon={icon}
       message={title}
       description={description}
-      smallDescription
       action={
         <Button
           onClick={startLogin}
           disabled={isLoading}
-          variant="default"
+          variant="3d"
           size="md"
           icon={
             <Icon
               icon={isLoading ? "svg-spinners:ring-resize" : "simple-icons:microsoft"}
-              className="w-5 h-5"
+              className="h-4 w-4"
             />
           }
         >

@@ -3,14 +3,32 @@ package dev.salamiclient.gui.skin;
 import net.minecraft.client.gui.GuiGraphics;
 
 /**
- * Pixel-Symbole aus einfachen Rechtecken, für alle Looks gleich (jeder Look färbt sie selbst).
- * Große Symbole sind 12 × 12, kleine 7 × 7 UI-Pixel; (x, y) ist jeweils die linke obere Ecke.
+ * Pixel-Symbole aus einfachen Rechtecken (jeder Look färbt sie selbst). Große Symbole sind 12 × 12, kleine 7 × 7
+ * UI-Pixel; (x, y) ist jeweils die linke obere Ecke. Looks mit {@link Skin#lineIcons} bekommen an derselben Stelle ein
+ * Linien-Symbol.
  */
 public final class Icons {
 	public static final int BIG = 12;
 	public static final int SMALL = 7;
 
 	private Icons() {}
+
+	/** Linien-Symbol {@code menu_<name>} mittig um (cx, cy), wenn der Look das will. */
+	public static boolean line(GuiGraphics g, String name, float cx, float cy, int size, int color) {
+		if (TextFit.plain || !Skins.current().lineIcons()) {
+			return false;
+		}
+		g.pose().pushMatrix();
+		g.pose().translate(cx - size / 2F, cy - size / 2F);
+		ModIcons.draw(g, "menu_" + name, 0, 0, size, color);
+		g.pose().popMatrix();
+		return true;
+	}
+
+	/** Pfeil „Zurück“, mittig um (cx, cy); nur für Looks mit {@link Skin#titleLeft}. */
+	public static void back(GuiGraphics g, float cx, float cy, int color) {
+		line(g, "back", cx, cy, 11, color);
+	}
 
 	/** Großes Symbol (12 × 12) für einen Eintrag des Startmenüs. */
 	public static void draw(GuiGraphics g, MenuView.Kind kind, int x, int y, int color) {
@@ -74,6 +92,9 @@ public final class Icons {
 
 	/** Zahnrad (7 × 7): Ring mit Loch und vier Zähnen. */
 	public static void gear(GuiGraphics g, int x, int y, int color) {
+		if (line(g, "settings", x + 3.5F, y + 3.75F, 10, color)) {
+			return;
+		}
 		g.fill(x + 3, y, x + 4, y + 1, color);
 		g.fill(x + 1, y + 1, x + 6, y + 2, color);
 		g.fill(x + 1, y + 2, x + 3, y + 3, color);
@@ -107,6 +128,9 @@ public final class Icons {
 
 	/** Lupe mit − oder + im Glas (10 × 10). */
 	public static void magnifier(GuiGraphics g, int x, int y, boolean plus, int color) {
+		if (line(g, plus ? "zoom_in" : "zoom_out", x + 5F, y + 5.5F, 10, color)) {
+			return;
+		}
 		g.fill(x + 1, y, x + 6, y + 1, color);
 		g.fill(x + 1, y + 6, x + 6, y + 7, color);
 		g.fill(x, y + 1, x + 1, y + 6, color);
@@ -119,8 +143,28 @@ public final class Icons {
 		}
 	}
 
+	/** Lupe für Suchfelder (10 × 10). */
+	public static void search(GuiGraphics g, int x, int y, int color) {
+		if (!line(g, "search", x + 5F, y + 5F, 9, color)) {
+			magnifier(g, x, y, false, color);
+		}
+	}
+
+	/** Kleiner Pfeil nach links (3 × 5), Gegenstück zu {@link #chevron}. */
+	public static void chevronLeft(GuiGraphics g, int x, int y, int color) {
+		if (line(g, "left", x + 2.5F, y + 2F, 8, color)) {
+			return;
+		}
+		g.fill(x + 3, y, x + 4, y + 5, color);
+		g.fill(x + 2, y + 1, x + 3, y + 4, color);
+		g.fill(x + 1, y + 2, x + 2, y + 3, color);
+	}
+
 	/** Kleiner Pfeil (5 × 3 bzw. 3 × 5): nach unten (aufgeklappt) oder nach rechts (zugeklappt). */
 	public static void chevron(GuiGraphics g, int x, int y, boolean down, int color) {
+		if (line(g, down ? "down" : "open", x + 2.5F, y + (down ? 1F : 2F), 8, color)) {
+			return;
+		}
 		if (down) {
 			g.fill(x, y, x + 5, y + 1, color);
 			g.fill(x + 1, y + 1, x + 4, y + 2, color);
@@ -134,6 +178,9 @@ public final class Icons {
 
 	/** Haken (7 × 5). */
 	public static void check(GuiGraphics g, int x, int y, int color) {
+		if (line(g, "check", x + 3.5F, y + 2.5F, 9, color)) {
+			return;
+		}
 		g.fill(x, y + 2, x + 1, y + 3, color);
 		g.fill(x + 1, y + 3, x + 2, y + 4, color);
 		g.fill(x + 2, y + 4, x + 3, y + 5, color);
@@ -145,6 +192,9 @@ public final class Icons {
 
 	/** Kreuz (5 × 5). */
 	public static void cross(GuiGraphics g, int x, int y, int color) {
+		if (line(g, "close", x + 2.5F, y + 2.5F, 9, color)) {
+			return;
+		}
 		for (int k = 0; k < 5; k++) {
 			g.fill(x + k, y + k, x + k + 1, y + k + 1, color);
 			g.fill(x + 4 - k, y + k, x + 5 - k, y + k + 1, color);
@@ -153,6 +203,9 @@ public final class Icons {
 
 	/** Schloss (7 × 9) – noch nicht verdient. */
 	public static void lock(GuiGraphics g, int x, int y, int color) {
+		if (line(g, "lock", x + 3.5F, y + 4.5F, 10, color)) {
+			return;
+		}
 		g.fill(x + 2, y, x + 5, y + 1, color);
 		g.fill(x + 1, y + 1, x + 2, y + 4, color);
 		g.fill(x + 5, y + 1, x + 6, y + 4, color);
@@ -168,6 +221,9 @@ public final class Icons {
 
 	/** Lautsprecher (12 × 9); {@code muted}: mit Kreuz in {@code muteColor}. */
 	public static void speaker(GuiGraphics g, int x, int y, boolean muted, int color, int muteColor) {
+		if (line(g, muted ? "muted" : "sound", x + 6F, y + 5F, 11, muted ? muteColor : color)) {
+			return;
+		}
 		g.fill(x, y + 3, x + 3, y + 6, color);
 		g.fill(x + 3, y + 2, x + 4, y + 7, color);
 		g.fill(x + 4, y + 1, x + 5, y + 8, color);
@@ -182,12 +238,18 @@ public final class Icons {
 
 	/** Pause (7 × 7). */
 	public static void pause(GuiGraphics g, int x, int y, int color) {
+		if (line(g, "pause", x + 3.5F, y + 3.5F, 10, color)) {
+			return;
+		}
 		g.fill(x + 1, y, x + 3, y + 7, color);
 		g.fill(x + 4, y, x + 6, y + 7, color);
 	}
 
 	/** Abspielen (7 × 7). */
 	public static void play(GuiGraphics g, int x, int y, int color) {
+		if (line(g, "play", x + 3.5F, y + 3.5F, 10, color)) {
+			return;
+		}
 		for (int k = 0; k < 4; k++) {
 			g.fill(x + 1 + k, y + k, x + 2 + k, y + 7 - k, color);
 		}
@@ -195,6 +257,9 @@ public final class Icons {
 
 	/** Pokal (12 × 11). */
 	public static void trophy(GuiGraphics g, int x, int y, int color) {
+		if (line(g, "trophy", x + 6F, y + 5.5F, 12, color)) {
+			return;
+		}
 		g.fill(x + 2, y, x + 10, y + 1, color);
 		g.fill(x + 3, y + 1, x + 9, y + 5, color);
 		g.fill(x + 4, y + 5, x + 8, y + 6, color);
@@ -208,6 +273,9 @@ public final class Icons {
 
 	/** Plus (7 × 7). */
 	public static void plus(GuiGraphics g, int x, int y, int color) {
+		if (line(g, "plus", x + 3.5F, y + 3.5F, 10, color)) {
+			return;
+		}
 		g.fill(x + 3, y, x + 4, y + 7, color);
 		g.fill(x, y + 3, x + 7, y + 4, color);
 	}
@@ -221,6 +289,9 @@ public final class Icons {
 
 	/** Pfeil im Kreis gegen den Uhrzeigersinn (7 × 7) – „Zurücksetzen“. */
 	public static void reset(GuiGraphics g, int x, int y, int color) {
+		if (line(g, "reset", x + 3.5F, y + 3.75F, 10, color)) {
+			return;
+		}
 		g.fill(x, y, x + 1, y + 3, color);
 		g.fill(x + 1, y + 2, x + 3, y + 3, color);
 		g.fill(x + 1, y + 1, x + 2, y + 2, color);

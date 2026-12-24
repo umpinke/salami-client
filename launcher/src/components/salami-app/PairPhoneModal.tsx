@@ -8,7 +8,6 @@ import { Modal } from "../ui/Modal";
 import { Button } from "../ui/buttons/Button";
 import { useConfirmDialog } from "../../hooks/useConfirmDialog";
 import { openExternalUrl } from "../../services/tauri-service";
-import { useThemeStore } from "../../store/useThemeStore";
 import {
   SalamiAppService,
   errorText,
@@ -40,7 +39,6 @@ function spacedCode(code: string): string {
 
 export function PairPhoneModal({ status, onClose }: PairPhoneModalProps) {
   const { t, i18n } = useTranslation();
-  const accentColor = useThemeStore((s) => s.accentColor);
   const { confirm, confirmDialog } = useConfirmDialog();
   const [code, setCode] = useState<SalamiPairCode | null>(null);
   const [codeError, setCodeError] = useState<string | null>(null);
@@ -137,120 +135,79 @@ export function PairPhoneModal({ status, onClose }: PairPhoneModalProps) {
   const qrSrc = code ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(code.qrSvg)}` : null;
 
   return (
-    <Modal
-      title={t("salami.app.modal.title")}
-      titleIcon={<Icon icon="solar:smartphone-bold" className="w-6 h-6" style={{ color: accentColor.value }} />}
-      onClose={onClose}
-      width="md"
-    >
-      <div className="p-6 space-y-5 font-minecraft">
-        {status.accountName && (
-          <p className="text-sm text-white/60">{t("salami.app.modal.account", { name: status.accountName })}</p>
-        )}
-        {!status.enabled && (
-          <div className="flex gap-2 rounded-lg border border-amber-400/30 bg-amber-400/10 p-3 text-xs text-amber-100">
-            <Icon icon="solar:info-circle-bold" className="w-4 h-4 flex-shrink-0 mt-0.5" />
-            <span>{t("salami.app.modal.sync_off")}</span>
-          </div>
-        )}
+    <Modal title={t("salami.app.modal.title")} onClose={onClose} width="md">
+      <div className="schnitt-pair">
+        {status.accountName && <p>{t("salami.app.modal.account", { name: status.accountName })}</p>}
+        {!status.enabled && <p className="schnitt-pair-warn">{t("salami.app.modal.sync_off")}</p>}
 
-        <div className="flex flex-col sm:flex-row items-center gap-6 rounded-xl border border-white/10 bg-black/25 p-5">
-          <div className="w-44 h-44 flex-shrink-0 rounded-lg bg-white p-2 flex items-center justify-center">
+        <div className="schnitt-pair-code">
+          <div className="schnitt-pair-qr">
             {qrSrc && !expired ? (
-              <img
-                src={qrSrc}
-                alt={code?.url ?? ""}
-                className="w-full h-full"
-                style={{ imageRendering: "pixelated" }}
-                draggable={false}
-              />
+              <img src={qrSrc} alt={code?.url ?? ""} draggable={false} />
             ) : (
-              <Icon
-                icon={loadingCode ? "solar:refresh-bold" : "solar:qr-code-bold"}
-                className={`w-16 h-16 text-black/25 ${loadingCode ? "animate-spin" : ""}`}
-              />
+              <Icon icon={loadingCode ? "svg-spinners:ring-resize" : "solar:qr-code-linear"} aria-hidden="true" />
             )}
           </div>
-
-          <div className="flex-1 min-w-0 text-center sm:text-left space-y-3">
-            <p className="text-xs text-white/50">{t("salami.app.modal.code")}</p>
+          <div>
+            <span>{t("salami.app.modal.code")}</span>
             {code && !expired ? (
               <>
-                <p className="text-5xl leading-none tracking-[0.15em] text-white select-all tabular-nums">
-                  {spacedCode(code.code)}
-                </p>
-                <p className="text-xs text-white/50">
-                  {t("salami.app.modal.valid_for", { time: formatRemaining(remaining) })}
-                </p>
+                <b>{spacedCode(code.code)}</b>
+                <span>{t("salami.app.modal.valid_for", { time: formatRemaining(remaining) })}</span>
               </>
             ) : loadingCode ? (
-              <p className="text-sm text-white/60">{t("salami.app.modal.loading")}</p>
+              <p>{t("salami.app.modal.loading")}</p>
             ) : codeError ? (
-              <p className="text-sm text-red-300">{t("salami.app.modal.error", { error: codeError })}</p>
+              <p className="schnitt-pair-error">{t("salami.app.modal.error", { error: codeError })}</p>
             ) : (
-              <p className="text-sm text-white/60">{t("salami.app.modal.expired")}</p>
+              <p>{t("salami.app.modal.expired")}</p>
             )}
             {(expired || codeError) && !loadingCode && (
-              <Button
-                size="sm"
-                variant="secondary"
-                onClick={() => void newCode()}
-                icon={<Icon icon="solar:refresh-bold" />}
-              >
+              <button type="button" className="schnitt-pill" onClick={() => void newCode()}>
                 {codeError ? t("salami.app.modal.retry") : t("salami.app.modal.new_code")}
-              </Button>
+              </button>
             )}
           </div>
         </div>
+        <p>{t("salami.app.modal.steps")}</p>
 
-        <p className="text-sm text-white/70">{t("salami.app.modal.steps")}</p>
-
-        <button
-          type="button"
-          onClick={() => void openExternalUrl(status.downloadUrl)}
-          className="w-full flex items-center gap-3 rounded-lg border border-white/10 bg-white/5 hover:bg-white/10 px-4 py-3 text-left transition-colors"
-        >
-          <Icon icon="solar:download-minimalistic-bold" className="w-5 h-5 flex-shrink-0" style={{ color: accentColor.value }} />
-          <span className="flex-1 min-w-0">
-            <span className="block text-sm text-white">{t("salami.app.modal.get_app")}</span>
-            <span className="block text-xs text-white/50">{t("salami.app.modal.get_app_hint")}</span>
+        <button type="button" className="schnitt-pair-app" onClick={() => void openExternalUrl(status.downloadUrl)}>
+          <Icon icon="solar:download-minimalistic-linear" aria-hidden="true" />
+          <span>
+            <b>{t("salami.app.modal.get_app")}</b>
+            <span>{t("salami.app.modal.get_app_hint")}</span>
           </span>
-          <Icon icon="solar:arrow-right-up-linear" className="w-4 h-4 text-white/50" />
+          <Icon icon="solar:arrow-right-up-linear" aria-hidden="true" />
         </button>
 
-        <div className="space-y-2">
-          <h4 className="text-xs text-white/50">{t("salami.app.devices.title")}</h4>
-          {devicesError ? (
-            <p className="text-xs text-red-300">{t("salami.app.devices.failed", { error: devicesError })}</p>
-          ) : devices === null ? null : devices.length === 0 ? (
-            <p className="text-sm text-white/50">{t("salami.app.devices.empty")}</p>
-          ) : (
-            <ul className="space-y-2">
-              {devices.map((device) => (
-                <li
-                  key={device.id}
-                  className="flex items-center gap-3 rounded-lg border border-white/10 bg-black/20 px-3 py-2"
-                >
-                  <Icon icon="solar:smartphone-2-bold" className="w-5 h-5 text-white/60 flex-shrink-0" />
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm text-white truncate">{device.name || t("salami.app.devices.unknown")}</p>
-                    <p className="text-xs text-white/45 truncate">
-                      {[
-                        device.pairedAt && t("salami.app.devices.paired_at", { date: formatDate(device.pairedAt) }),
-                        device.lastSeen && t("salami.app.devices.last_seen", { date: formatDate(device.lastSeen) }),
-                      ]
-                        .filter(Boolean)
-                        .join(" · ")}
-                    </p>
-                  </div>
-                  <Button size="sm" variant="ghost" onClick={() => void removeDevice(device)}>
-                    {t("salami.app.devices.remove")}
-                  </Button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
+        <h3>{t("salami.app.devices.title")}</h3>
+        {devicesError ? (
+          <p className="schnitt-pair-error">{t("salami.app.devices.failed", { error: devicesError })}</p>
+        ) : devices === null ? null : devices.length === 0 ? (
+          <p>{t("salami.app.devices.empty")}</p>
+        ) : (
+          <ul>
+            {devices.map((device) => (
+              <li key={device.id}>
+                <Icon icon="solar:smartphone-linear" aria-hidden="true" />
+                <span>
+                  <b title={device.name || undefined}>{device.name || t("salami.app.devices.unknown")}</b>
+                  <span>
+                    {[
+                      device.pairedAt && t("salami.app.devices.paired_at", { date: formatDate(device.pairedAt) }),
+                      device.lastSeen && t("salami.app.devices.last_seen", { date: formatDate(device.lastSeen) }),
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </span>
+                </span>
+                <Button size="sm" variant="ghost" onClick={() => void removeDevice(device)}>
+                  {t("salami.app.devices.remove")}
+                </Button>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
       {confirmDialog}
     </Modal>

@@ -1113,6 +1113,9 @@ public final class CosmeticsScreen extends Screen {
 		// ein Buddy, der dabei ist, hat seinen Namen immer in einer Zeile: darunter steht sein Platz
 		String place = equipped && card.key().startsWith("buddy:") ? wornPlace(card.key().substring("buddy:".length())) : null;
 		List<String> lines = place != null ? List.of(card.label()) : TextFit.wrap(font, card.label(), CARD_W - 6, 2);
+		if (lines.size() == 1) {
+			lines = List.of(card.label()); // ein langes Wort wird beim Zeichnen kleiner statt abgeschnitten
+		}
 		String badge = card.key().startsWith("own:") || card.key().equals("custom") ? I18n.get("salami.cosmetics.own_badge")
 			: card.key().startsWith("official:") ? I18n.get("salami.cosmetics.official_badge")
 			: locked ? BundleCatalog.lockedBadge(reward(card.key())) : place;

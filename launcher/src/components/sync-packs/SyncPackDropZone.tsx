@@ -6,7 +6,7 @@ import { useThemeStore } from "../../store/useThemeStore";
 import type { SyncPack, SyncTargetPreset } from "../../types/syncPacks";
 import { SYNC_TARGET_PRESETS } from "../../types/syncPacks";
 import { Tooltip } from "../ui/Tooltip";
-import { FK_PRIMARY_BUTTON_CLASS, FK_SOFT_BUTTON_CLASS, fkPrimaryStyle } from "../profiles/v3/shared/feinkost";
+import { FK_SOFT_BUTTON_CLASS } from "../profiles/v3/shared/feinkost";
 import { SALAMI_COLORS } from "../../themes/salami/salami-theme";
 
 export interface SyncPackDropZoneProps {
@@ -109,8 +109,7 @@ export function SyncPackDropZone({
             <button
               onClick={onBrowseMods}
               disabled={showBusy || !canBrowse}
-              className={`h-8 px-3 text-sm disabled:opacity-30 ${FK_PRIMARY_BUTTON_CLASS}`}
-              style={fkPrimaryStyle(accentColor.value)}
+              className="look-btn look-btn--primary h-8 px-3 text-sm"
             >
               + {t("syncPacks.add.mods")}
             </button>

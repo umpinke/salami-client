@@ -74,12 +74,11 @@ export function ProfileDuplicateModal() {
       onClose={handleClose}
       width="md"
       footer={
-        <div className="flex justify-between">
+        <div className="flex justify-end gap-3">
           <Button
             variant="secondary"
             onClick={handleClose}
             size="md"
-            className="text-base"
             disabled={isLoading}
           >
             {t('common.cancel')}
@@ -89,38 +88,25 @@ export function ProfileDuplicateModal() {
             onClick={handleDuplicate}
             disabled={isLoading || !newProfileName.trim()}
             size="md"
-            className="text-base"
+            icon={isLoading ? <Icon icon="svg-spinners:ring-resize" className="h-4 w-4" /> : null}
           >
-            {isLoading ? (
-              <div className="flex items-center gap-3">
-                <Icon
-                  icon="svg-spinners:ring-resize"
-                  className="w-6 h-6 text-white"
-                />
-                <span>{t('profile_duplicate.button.duplicating')}</span>
-              </div>
-            ) : (
-              <div className="flex items-center gap-3">
-                <Icon icon="solar:copy-bold" className="w-6 h-6 text-white" />
-                <span>{t('profile_duplicate.button.duplicate')}</span>
-              </div>
-            )}
+            {isLoading ? t('profile_duplicate.button.duplicating') : t('profile_duplicate.button.duplicate')}
           </Button>
         </div>
       }
     >
       <div className="space-y-6 p-6">
-        <div className="text-center">
-          <p className="text-base font-smallcaps text-white/80 mb-4">
+        <div className="space-y-2">
+          <p className="schnitt-dlg-text break-words">
             {t('profile_duplicate.description', { name: sourceProfile.name })}
           </p>
-          <p className="text-xs text-white/60 font-minecraft tracking-wide">
+          <p className="schnitt-dlg-hint">
             {t('profile_duplicate.copy_notice')}
           </p>
         </div>
 
         <div>
-          <label className="block text-base font-smallcaps text-white mb-2">
+          <label className="schnitt-dlg-label mb-2">
             {t('profile_duplicate.new_name_label')}
           </label>
           <SearchStyleInput

@@ -10,7 +10,7 @@ import { ModPlatform } from "../../types/unified";
 import { sanitizeRichHtml } from "../../utils/html-sanitize";
 import { rehypeStrictSanitize } from "../../utils/rehype-strict-sanitize";
 import { EmptyState } from "../ui/EmptyState";
-import { PLAIN_CARD, SectionHeading } from "../modrinth/v2/FeinkostParts";
+import { SectionHeading } from "../modrinth/v2/FeinkostParts";
 
 interface ModDetailDescriptionProps {
   body: string;
@@ -22,16 +22,16 @@ export function ModDetailDescription({ body, source }: ModDetailDescriptionProps
 
   if (!body || body.trim().length === 0) {
     return (
-      <div className="look-card look-mod-section look-mod-description p-5" style={PLAIN_CARD}>
+      <div className="look-mod-description">
         <SectionHeading className="mb-2">{t('mod_detail.description')}</SectionHeading>
-        <EmptyState icon="solar:document-text-bold" message={t('mod_detail.no_description')} compact fullHeight={false} />
+        <EmptyState icon="solar:document-text-linear" message={t('mod_detail.no_description')} compact fullHeight={false} />
       </div>
     );
   }
 
   return (
-    <div className="look-card look-mod-section look-mod-description p-5" style={PLAIN_CARD}>
-      <SectionHeading className="mb-4">{t('mod_detail.description')}</SectionHeading>
+    <div className="look-mod-description">
+      <SectionHeading className="mb-2">{t('mod_detail.description')}</SectionHeading>
 
       <div>
         {source === ModPlatform.CurseForge ? (

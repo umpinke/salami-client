@@ -1,0 +1,892 @@
+/*
+ * Look „anschnitt“ – Mods: 1 Suche und Liste · 2 Versionen · 3 Filter · 4 Detailseite · 5 Installieren-Dialoge, Warenkorb.
+ * Zeilen mit Linien statt Kästen; je Zeile eine gefüllte Aktion, cremefarben erst unter der Maus oder dem Fokus.
+ */
+
+/* ───────────────────────── 1 Suche und Liste ───────────────────────── */
+
+:root[data-look="anschnitt"] .modrinth-search-v2 {
+  display: flex;
+  flex-direction: column;
+}
+
+:root[data-look="anschnitt"] .look-search-types {
+  display: flex;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 20px;
+  margin-bottom: 14px;
+}
+
+:root[data-look="anschnitt"] .look-search-cols {
+  display: flex;
+  flex: 1;
+  gap: 28px;
+  min-height: 0;
+}
+
+/* Suche, Sortierung, Filter: auf „Mods“ im Band, in der Schublade eines Profils über der Liste */
+:root[data-look="anschnitt"] .look-search-row {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+:root[data-look="anschnitt"] .look-search-bar {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  gap: 12px;
+}
+
+/* Platz für den Fokusrahmen */
+:root[data-look="anschnitt"] .look-search-bar:not(:empty) {
+  margin-bottom: 10px;
+}
+
+:root[data-look="anschnitt"] .look-search-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+:root[data-look="anschnitt"] .look-mod-note {
+  color: var(--schnitt-leise);
+  font-size: var(--schnitt-t-klein);
+  font-weight: 500;
+}
+
+/* Bild und Knopf stehen in einer Flucht mit dem Suchfeld, die Fläche unter der Maus ragt darüber hinaus */
+:root[data-look="anschnitt"] :is(.search-results-area, .look-version-list, .look-pick-list) {
+  margin-right: -12px;
+  margin-left: -12px;
+}
+
+:root[data-look="anschnitt"] .look-mod-row {
+  position: relative;
+}
+
+:root[data-look="anschnitt"] .look-mod-row:not([data-first])::before,
+:root[data-look="anschnitt"] .look-version-row + .look-version-row::before,
+:root[data-look="anschnitt"] .look-pick-row + .look-pick-row::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 12px;
+  left: 12px;
+  height: 1px;
+  background: var(--schnitt-linie);
+}
+
+:root[data-look="anschnitt"] .look-mod-main {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 12px;
+  border-radius: var(--schnitt-r-karte);
+  cursor: pointer;
+}
+
+:root[data-look="anschnitt"] :is(.look-mod-main, .look-version-row):hover {
+  background: var(--schnitt-karte);
+}
+
+:root[data-look="anschnitt"] .look-mod-img {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  overflow: hidden;
+  border-radius: var(--schnitt-r-karte);
+  background: var(--schnitt-feld);
+  color: var(--schnitt-leise);
+  font-size: 22px;
+  font-weight: 800;
+}
+
+:root[data-look="anschnitt"] .look-mod-img > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+:root[data-look="anschnitt"] .look-mod-img--md {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--schnitt-r-feld);
+  font-size: 18px;
+}
+
+:root[data-look="anschnitt"] .look-mod-img--sm {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  font-size: 14px;
+}
+
+:root[data-look="anschnitt"] .look-mod-name {
+  overflow: hidden;
+  border-radius: 4px !important;
+  color: var(--schnitt-creme);
+  font-size: var(--schnitt-t-name);
+  font-weight: 700;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:root[data-look="anschnitt"] .look-mod-name:focus-visible {
+  outline-offset: 0 !important;
+}
+
+:root[data-look="anschnitt"] .look-mod-author {
+  flex-shrink: 2;
+  min-width: 40px;
+  overflow: hidden;
+  color: var(--schnitt-matt);
+  font-size: var(--schnitt-t-klein);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:root[data-look="anschnitt"] .look-mod-author:hover {
+  color: var(--schnitt-creme);
+  text-decoration: underline;
+}
+
+:root[data-look="anschnitt"] .look-mod-text {
+  overflow: hidden;
+  margin: 1px 0 0;
+  color: var(--schnitt-leise);
+  font-size: 14px;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Kennzahlen und Eigenschaften: schlichter Text in einer Reihe */
+:root[data-look="anschnitt"] .look-facts {
+  display: flex;
+  gap: 0 14px;
+  margin-top: 4px;
+  overflow: hidden;
+  color: var(--schnitt-leise);
+  font-size: var(--schnitt-t-klein);
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+:root[data-look="anschnitt"] .look-mod-main .look-facts {
+  /* was nicht mehr in die Zeile passt, fällt ganz weg statt mitten im Wort abzureißen */
+  flex-wrap: wrap;
+  height: 1.4em;
+}
+
+:root[data-look="anschnitt"] .look-fact {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 5px;
+}
+
+:root[data-look="anschnitt"] .look-fact > svg {
+  width: 14px;
+  height: 14px;
+}
+
+:root[data-look="anschnitt"] .look-fact[data-tone="ok"] {
+  color: var(--schnitt-online);
+}
+
+:root[data-look="anschnitt"] .look-mod-actions {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 4px;
+}
+
+/* geteilter Knopf: links installieren, rechts eine andere Version wählen */
+:root[data-look="anschnitt"] .look-split {
+  display: flex;
+  gap: 1px;
+  margin-left: 6px;
+}
+
+:root[data-look="anschnitt"] .look-split > .look-btn:first-child {
+  min-width: 112px;
+  padding-right: 12px;
+  border-radius: var(--schnitt-pille) 0 0 var(--schnitt-pille) !important;
+}
+
+:root[data-look="anschnitt"] .look-split > .look-split-arrow {
+  width: 38px;
+  padding-right: 4px;
+  border-radius: 0 var(--schnitt-pille) var(--schnitt-pille) 0 !important;
+}
+
+:root[data-look="anschnitt"] :is(.look-mod-actions, .look-pick-row) .look-btn--icon {
+  font-size: 19px;
+}
+
+:root[data-look="anschnitt"] .look-btn--icon.look-btn--active {
+  background: transparent;
+  color: var(--schnitt-akzent-hell);
+}
+
+:root[data-look="anschnitt"] .look-btn--icon.look-btn--active:hover {
+  background: var(--schnitt-feld-hell);
+}
+
+:root[data-look="anschnitt"] .look-btn--icon[data-tone="danger"]:not(:disabled):hover {
+  color: var(--schnitt-fehler);
+}
+
+/* schon installiert: nur Text, voll lesbar */
+:root[data-look="anschnitt"] .look-btn--done,
+:root[data-look="anschnitt"] .look-btn--done:disabled {
+  background: transparent;
+  color: var(--schnitt-leise);
+  opacity: 1;
+  cursor: default;
+}
+
+:root[data-look="anschnitt"] .look-split > .look-btn--done {
+  justify-content: flex-end;
+}
+
+:root[data-look="anschnitt"] .look-btn--done > svg {
+  color: var(--schnitt-online);
+}
+
+/* Creme nur in der Zeile, die gerade dran ist. Ein Mausklick lässt den Fokus zurück, deshalb zählt nur der sichtbare. */
+:root[data-look="anschnitt"] body :is(.look-mod-main, .look-version-row, .look-pick-row):not(:hover, :has(:focus-visible)) .look-btn--primary {
+  background: var(--schnitt-feld);
+  color: var(--schnitt-text);
+}
+
+/* ───────────────────────── 2 Versionen (in der Liste und auf der Detailseite) ───────────────────────── */
+
+/* eingerückt unter dem Namen */
+:root[data-look="anschnitt"] .look-mod-open {
+  padding: 2px 12px 18px 84px;
+}
+
+:root[data-look="anschnitt"] .look-version-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 20px;
+  padding: 11px 12px;
+  border-radius: var(--schnitt-r-karte);
+}
+
+:root[data-look="anschnitt"] .look-version-row h5,
+:root[data-look="anschnitt"] .look-pick-row h4 {
+  overflow: hidden;
+  margin: 0;
+  color: var(--schnitt-creme);
+  font-size: var(--schnitt-t-text);
+  font-weight: 650;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Name als Knopf (öffnet das Profil): er kürzt selbst, damit der Fokusrahmen nicht abgeschnitten wird */
+:root[data-look="anschnitt"] .look-pick-row h4:has(> button) {
+  overflow: visible;
+}
+
+:root[data-look="anschnitt"] .look-pick-row h4 > button {
+  max-width: 100%;
+  overflow: hidden;
+  border-radius: 4px !important;
+  font: inherit;
+  text-overflow: ellipsis;
+  vertical-align: bottom;
+}
+
+:root[data-look="anschnitt"] .look-version-row .look-facts,
+:root[data-look="anschnitt"] .look-pick-row .look-facts {
+  margin-top: 2px;
+}
+
+:root[data-look="anschnitt"] .look-version-stats {
+  display: grid;
+  justify-items: end;
+  gap: 2px;
+  color: var(--schnitt-leise);
+  font-size: var(--schnitt-t-klein);
+  font-variant-numeric: tabular-nums;
+}
+
+/* „Mehr laden“ in der Flucht der Namen */
+:root[data-look="anschnitt"] .look-version-list > .look-btn {
+  margin-left: 12px;
+}
+
+/* ───────────────────────── 3 Filter ───────────────────────── */
+
+:root[data-look="anschnitt"] .filters-sidebar {
+  flex: none;
+  width: 232px;
+  height: 100%;
+  padding-bottom: 24px;
+  overflow-y: auto;
+}
+
+:root[data-look="anschnitt"] .look-filter-group + .look-filter-group {
+  border-top: 1px solid var(--schnitt-linie);
+}
+
+:root[data-look="anschnitt"] .look-filter-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 48px;
+  padding: 0 4px 0 0;
+  color: var(--schnitt-text);
+  font-size: var(--schnitt-t-text);
+  font-weight: 650;
+  text-align: left;
+}
+
+:root[data-look="anschnitt"] .look-filter-head:is(:hover, [aria-expanded="true"]) {
+  color: var(--schnitt-creme);
+}
+
+:root[data-look="anschnitt"] .look-filter-head > svg {
+  color: var(--schnitt-leise);
+}
+
+:root[data-look="anschnitt"] .look-filter-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  padding: 0 0 14px;
+}
+
+:root[data-look="anschnitt"] .look-filter-body > .space-y-2 > .look-input {
+  margin: 0;
+}
+
+:root[data-look="anschnitt"] .look-filter-list {
+  max-height: 336px;
+  margin-left: -8px;
+  overflow-y: auto;
+}
+
+:root[data-look="anschnitt"] .look-filter-option {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 34px;
+  padding: 4px 8px;
+  border-radius: 8px !important;
+  color: var(--schnitt-leise);
+  font-size: 14px;
+  font-weight: 550;
+  text-align: left;
+}
+
+:root[data-look="anschnitt"] .look-filter-option:hover {
+  background: var(--schnitt-karte);
+  color: var(--schnitt-creme);
+}
+
+:root[data-look="anschnitt"] .look-filter-option[aria-pressed="true"] {
+  color: var(--schnitt-creme);
+  font-weight: 700;
+}
+
+:root[data-look="anschnitt"] :is(.look-filter-option, .look-filter-head):focus-visible {
+  outline-offset: -2px !important;
+}
+
+:root[data-look="anschnitt"] .look-filter-icon,
+:root[data-look="anschnitt"] .look-filter-icon > svg {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+}
+
+:root[data-look="anschnitt"] .look-filter-check {
+  flex-shrink: 0;
+  width: 17px;
+  height: 17px;
+  color: var(--schnitt-akzent-hell);
+}
+
+/* gewählte Filter unter dem Suchfeld */
+:root[data-look="anschnitt"] body .look-filter-chip > svg {
+  color: var(--schnitt-leise);
+}
+
+/* ───────────────────────── 4 Detailseite ───────────────────────── */
+
+:root[data-look="anschnitt"] .look-mod-scroll {
+  margin-right: calc(var(--rand) * -1);
+  padding: 4px var(--rand) 32px 0;
+}
+
+/* in der Schublade „Mods hinzufügen“ gibt es keinen Seitenrand */
+:root[data-look="anschnitt"] .look-mod-detail[data-embedded] {
+  --rand: 16px;
+  padding: 12px var(--rand) 0;
+}
+
+:root[data-look="anschnitt"] .look-mod-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 24px;
+}
+
+:root[data-look="anschnitt"] .look-mod-img--lg {
+  width: 112px;
+  height: 112px;
+  border-radius: 20px;
+}
+
+:root[data-look="anschnitt"] .look-mod-title {
+  max-width: 100%;
+  color: var(--schnitt-creme);
+  font-size: 34px;
+  font-stretch: 114%;
+  font-weight: 850;
+  letter-spacing: -0.025em;
+  line-height: 1.08;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+
+:root[data-look="anschnitt"] .look-mod-title:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+/* im Band: Schrift des Seitentitels, eine Zeile */
+:root[data-look="anschnitt"] h1 .look-mod-title {
+  display: block;
+  overflow: hidden;
+  font: inherit;
+  letter-spacing: inherit;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:root[data-look="anschnitt"] h1 .look-mod-title:focus-visible {
+  outline-offset: -2px !important;
+}
+
+:root[data-look="anschnitt"] .look-mod-by {
+  margin: 4px 0 0;
+  color: var(--schnitt-leise);
+  font-size: 14px;
+}
+
+:root[data-look="anschnitt"] .look-mod-lead {
+  display: -webkit-box;
+  max-width: 640px;
+  margin: 10px 0 0;
+  overflow: hidden;
+  color: var(--schnitt-text);
+  font-size: var(--schnitt-t-text);
+  line-height: 1.45;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+:root[data-look="anschnitt"] .look-mod-header .look-facts {
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+
+:root[data-look="anschnitt"] .look-mod-header-actions {
+  display: grid;
+  flex-shrink: 0;
+  gap: 8px;
+}
+
+:root[data-look="anschnitt"] .look-mod-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+:root[data-look="anschnitt"] .look-mod-heading h3 {
+  margin: 0;
+  color: var(--schnitt-creme);
+  font-size: var(--schnitt-t-abschnitt);
+  font-weight: 750;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+}
+
+:root[data-look="anschnitt"] .look-mod-heading[data-size="sm"] h3 {
+  font-size: 16px;
+  letter-spacing: 0;
+}
+
+:root[data-look="anschnitt"] .look-mod-shot {
+  position: relative;
+  flex-shrink: 0;
+  margin: 4px 0;
+  cursor: zoom-in;
+  overflow: hidden;
+  border-radius: var(--schnitt-r-karte) !important;
+}
+
+:root[data-look="anschnitt"] .look-mod-shot > img {
+  transition: filter 150ms ease;
+}
+
+:root[data-look="anschnitt"] .look-mod-shot:hover > img {
+  filter: brightness(1.15);
+}
+
+:root[data-look="anschnitt"] .look-mod-shot:focus-visible {
+  outline-offset: -3px !important;
+}
+
+:root[data-look="anschnitt"] .look-mod-shot-title {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  padding: 6px 12px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--schnitt-leiste) 82%, transparent);
+  color: var(--schnitt-creme);
+  font-size: var(--schnitt-t-klein);
+  font-weight: 600;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Bild groß, über dem ganzen Fenster */
+:root[data-look="anschnitt"] .look-lightbox {
+  background: color-mix(in srgb, var(--schnitt-leiste) 95%, transparent);
+}
+
+:root[data-look="anschnitt"] .look-lightbox > .schnitt-icon-btn {
+  width: 48px;
+  height: 48px;
+  background: var(--schnitt-feld);
+  color: var(--schnitt-creme);
+  font-size: 22px;
+}
+
+:root[data-look="anschnitt"] .look-lightbox > .schnitt-icon-btn:hover {
+  background: var(--schnitt-feld-hell);
+}
+
+:root[data-look="anschnitt"] .look-lightbox h3 {
+  margin: 0;
+  color: var(--schnitt-creme);
+  font-size: var(--schnitt-t-name);
+  font-weight: 700;
+}
+
+:root[data-look="anschnitt"] .look-lightbox-thumb {
+  flex-shrink: 0;
+  width: 64px;
+  height: 48px;
+  margin: 2px;
+  overflow: hidden;
+  border-radius: 8px !important;
+  opacity: 0.55;
+}
+
+:root[data-look="anschnitt"] .look-lightbox-thumb:hover {
+  opacity: 1;
+}
+
+:root[data-look="anschnitt"] .look-lightbox-thumb[aria-current="true"] {
+  box-shadow: 0 0 0 2px var(--schnitt-creme);
+  opacity: 1;
+}
+
+/* Anzahl gleich neben der Überschrift; bis zu drei Bilder teilen sich die ganze Breite */
+:root[data-look="anschnitt"] .look-mod-gallery .look-mod-heading {
+  justify-content: flex-start;
+}
+
+:root[data-look="anschnitt"] .look-mod-shots[data-few] > .look-mod-shot {
+  flex: 0 0 calc((100% - 24px) / 3);
+}
+
+:root[data-look="anschnitt"] .look-mod-shots[data-few] img {
+  width: 100%;
+  max-width: none;
+  height: auto;
+  aspect-ratio: 2;
+}
+
+/* Pfeile liegen auf den Bildern und brauchen eine Fläche */
+:root[data-look="anschnitt"] .look-mod-gallery .look-btn--icon {
+  background: var(--schnitt-leiste);
+  color: var(--schnitt-creme);
+}
+
+:root[data-look="anschnitt"] .look-mod-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 260px;
+  gap: 48px;
+  margin-top: 28px;
+}
+
+:root[data-look="anschnitt"] .look-mod-description {
+  max-width: 760px;
+}
+
+:root[data-look="anschnitt"] body .look-mod-description :not(code, pre, code *) {
+  font-family: var(--schnitt-sans);
+}
+
+/* Seitenspalte: Abschnitte, getrennt durch Linien */
+:root[data-look="anschnitt"] .look-mod-section + .look-mod-section {
+  margin-top: 18px;
+  padding-top: 18px;
+  border-top: 1px solid var(--schnitt-linie);
+}
+
+:root[data-look="anschnitt"] .look-mod-section > .look-mod-heading {
+  margin-bottom: 8px;
+}
+
+:root[data-look="anschnitt"] .look-mod-dl {
+  display: grid;
+  gap: 7px;
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+:root[data-look="anschnitt"] .look-mod-dl > div:not([data-stack]) {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+:root[data-look="anschnitt"] .look-mod-dl dt {
+  flex-shrink: 0;
+  color: var(--schnitt-matt);
+}
+
+:root[data-look="anschnitt"] .look-mod-dl dd {
+  min-width: 0;
+  margin: 0;
+  color: var(--schnitt-text);
+  overflow-wrap: anywhere;
+}
+
+:root[data-look="anschnitt"] .look-mod-dl > div:not([data-stack]) > dd {
+  text-align: right;
+}
+
+:root[data-look="anschnitt"] .look-mod-dl dd > button {
+  text-align: right;
+  text-decoration: underline;
+  text-decoration-color: var(--schnitt-matt);
+  text-underline-offset: 3px;
+}
+
+:root[data-look="anschnitt"] .look-mod-dl dd > button:hover {
+  color: var(--schnitt-creme);
+  text-decoration-color: currentColor;
+}
+
+:root[data-look="anschnitt"] .look-mod-link {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: calc(100% + 16px);
+  min-height: 38px;
+  margin: 0 -8px;
+  padding: 5px 8px;
+  border-radius: 8px !important;
+  color: var(--schnitt-text);
+  font-size: 14px;
+  font-weight: 550;
+  line-height: 1.3;
+  text-align: left;
+}
+
+:root[data-look="anschnitt"] .max-h-64 > .look-mod-link {
+  width: 100%;
+  margin: 0;
+  padding: 5px 0;
+}
+
+:root[data-look="anschnitt"] .look-mod-link:hover {
+  background: var(--schnitt-karte);
+  color: var(--schnitt-creme);
+}
+
+:root[data-look="anschnitt"] .look-mod-link:focus-visible {
+  outline-offset: -2px !important;
+}
+
+:root[data-look="anschnitt"] .look-mod-link > svg {
+  flex-shrink: 0;
+  width: 17px;
+  height: 17px;
+  color: var(--schnitt-leise);
+}
+
+:root[data-look="anschnitt"] .look-mod-link > svg:last-child {
+  width: 15px;
+  height: 15px;
+  color: var(--schnitt-matt);
+}
+
+:root[data-look="anschnitt"] .look-mod-link small {
+  color: var(--schnitt-matt);
+  font-size: var(--schnitt-t-klein);
+  font-weight: 500;
+}
+
+/* ───────────────────────── 5 Installieren-Dialoge, Warenkorb ───────────────────────── */
+
+:root[data-look="anschnitt"] .look-pick {
+  padding: 4px 28px 20px;
+}
+
+:root[data-look="anschnitt"] .look-pick-list {
+  padding: 0;
+  list-style: none;
+}
+
+:root[data-look="anschnitt"] .look-pick-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 64px;
+  padding: 9px 12px;
+  border-radius: var(--schnitt-r-karte);
+}
+
+:root[data-look="anschnitt"] .look-pick-row[data-clickable] {
+  cursor: pointer;
+}
+
+:root[data-look="anschnitt"] .look-pick-row:is(:hover, [data-selected]) {
+  background: var(--schnitt-karte);
+}
+
+:root[data-look="anschnitt"] .look-pick-lead {
+  margin: 0;
+  color: var(--schnitt-leise);
+  font-size: var(--schnitt-t-name);
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+:root[data-look="anschnitt"] .look-pick-lead strong {
+  color: var(--schnitt-creme);
+  font-weight: 750;
+}
+
+:root[data-look="anschnitt"] .look-pick-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  max-height: 190px;
+  padding: 3px;
+  overflow-y: auto;
+}
+
+:root[data-look="anschnitt"] .look-pick-grid > .look-option {
+  min-width: 0;
+  padding: 9px 12px;
+  color: var(--schnitt-text);
+  font-size: 14px;
+  font-weight: 600;
+  text-align: left;
+}
+
+:root[data-look="anschnitt"] .look-pick-grid small {
+  color: var(--schnitt-leise);
+  font-size: var(--schnitt-t-klein);
+  font-weight: 500;
+}
+
+:root[data-look="anschnitt"] .look-plan h3 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0 0 8px;
+  color: var(--schnitt-creme);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+:root[data-look="anschnitt"] .look-plan + .look-plan {
+  padding-top: 18px;
+  border-top: 1px solid var(--schnitt-linie);
+}
+
+:root[data-look="anschnitt"] .look-plan[data-tone="warning"] h3 {
+  color: var(--schnitt-warnung);
+}
+
+:root[data-look="anschnitt"] .look-plan-row {
+  color: var(--schnitt-text);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+:root[data-look="anschnitt"] .look-plan-row[data-dim] {
+  color: var(--schnitt-leise);
+}
+
+:root[data-look="anschnitt"] .look-cart-open {
+  box-shadow: var(--schnitt-schatten);
+}
+
+/* ───────────────────────── Enge Fenster ───────────────────────── */
+
+@media (max-width: 1100px) {
+  :root[data-look="anschnitt"] .look-search-cols {
+    gap: 20px;
+  }
+
+  :root[data-look="anschnitt"] .filters-sidebar {
+    width: 200px;
+  }
+
+  :root[data-look="anschnitt"] .look-mod-open {
+    padding-left: 12px;
+  }
+
+  :root[data-look="anschnitt"] .look-mod-columns {
+    grid-template-columns: minmax(0, 1fr) 230px;
+    gap: 32px;
+  }
+
+  :root[data-look="anschnitt"] .look-mod-header {
+    gap: 18px;
+  }
+
+  :root[data-look="anschnitt"] .look-mod-img--lg {
+    width: 88px;
+    height: 88px;
+  }
+
+  :root[data-look="anschnitt"] .look-mod-title {
+    font-size: 28px;
+  }
+}

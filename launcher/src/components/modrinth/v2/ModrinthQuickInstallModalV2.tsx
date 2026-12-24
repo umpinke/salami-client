@@ -10,12 +10,10 @@ import { Icon } from '@iconify/react';
 import { Modal } from '../../ui/Modal';
 import { Button } from '../../ui/buttons/Button';
 import { useThemeStore } from '../../../store/useThemeStore'; // For accent color on Installed button
-import { cn } from '../../../lib/utils';
 import { ModrinthQuickProfile } from './ModrinthQuickProfile'; // New import
 import { LoadingSpinner } from '../../ui/LoadingSpinner';
 import { EmptyState } from '../../ui/EmptyState';
-import { hexAlpha, SURFACE } from '../../ui/design-system';
-import { KanteButton, PLAIN_CARD } from './FeinkostParts';
+import { Fact, KanteButton } from './FeinkostParts';
 // Potentially import Profile type if available and not 'any'
 // import type { Profile } from '../../../types/profile';
 import { toast } from 'react-hot-toast';
@@ -139,7 +137,7 @@ export const ModrinthQuickInstallModalV2: React.FC<ModrinthQuickInstallModalV2Pr
   const modalContent = (
     <>
       {showQuickProfileView && project ? (
-        <div className="px-6 py-2 sm:py-4">
+        <div>
           <ModrinthQuickProfile
             accentColor={accentColor}
             projectTitle={project.title}
@@ -162,16 +160,13 @@ export const ModrinthQuickInstallModalV2: React.FC<ModrinthQuickInstallModalV2Pr
       ) : error ? (
         <EmptyState icon="solar:danger-triangle-bold" message={error} compact fullHeight={false} />
       ) : versions && versions.length > 0 ? (
-        <div className="px-6 py-4">
-          <p className="text-white/70 mb-4 text-xs">
+        <div>
+          <p className="look-mod-note mb-3">
             {t('modrinth.quick_install_description')}
           </p>
 
           <div className="mb-1">
-            <div 
-              className="look-card max-h-60 overflow-y-auto custom-scrollbar"
-              style={PLAIN_CARD}
-            >
+            <div className="look-pick-list">
               {profiles.length > 0 ? (
                 [...profiles]
                   .sort((a, b) => {
@@ -189,31 +184,23 @@ export const ModrinthQuickInstallModalV2: React.FC<ModrinthQuickInstallModalV2Pr
                     return (
                       <div
                         key={profile.id}
-                        className={cn(
-                          "p-3 border-b last:border-b-0 flex justify-between items-center hover:bg-white/[0.06] transition-colors duration-150"
-                        )}
-                        style={{
-                          backgroundColor: profile.id === selectedProfileId ? hexAlpha(accentColor.value, 0.16) : undefined,
-                          borderBottomColor: SURFACE.line,
-                        }}
+                        className="look-pick-row"
+                        data-selected={profile.id === selectedProfileId || undefined}
                       >
-                        <div className="text-white flex-grow mr-3 min-w-0">
-                          <span className="font-medium text-base font-minecraft truncate">{profile.name}</span>
+                        <div className="min-w-0 flex-1">
+                          <h4 title={profile.name}>{profile.name}</h4>
                           {profile.id === selectedProfileId && (
-                            <span className="ml-2 text-xs text-[#f3e3d3]">
-                              ({t('modrinth.current_profile')})
-                            </span>
+                            <div className="look-facts"><Fact>{t('modrinth.current_profile')}</Fact></div>
                           )}
                           {isCompatible && bestVersion && (
-                            <div className="text-xs text-white/50 mt-0.5 truncate">
-                              {t('modrinth.version_label', { version: bestVersion.version_number })}
+                            <div className="look-facts">
+                              <Fact>{t('modrinth.version_label', { version: bestVersion.version_number })}</Fact>
                             </div>
                           )}
                         </div>
 
                         {installingProfiles[profile.id] ? (
                           <KanteButton
-                            size="sm"
                             disabled
                             className="cursor-wait"
                             icon={<Icon icon="svg-spinners:ring-resize" className="w-3.5 h-3.5" />}
@@ -231,17 +218,15 @@ export const ModrinthQuickInstallModalV2: React.FC<ModrinthQuickInstallModalV2Pr
                                 }
                               }
                             }}
-                            size="sm"
                             tone="danger"
-                            icon={<Icon icon="solar:trash-bin-trash-bold" className="w-3.5 h-3.5" />}
+                            icon={<Icon icon="solar:trash-bin-minimalistic-linear" className="w-3.5 h-3.5" />}
                           >
                             {t('common.uninstall')}
                           </KanteButton>
                         ) : !isCompatible ? (
                           <KanteButton
-                            size="sm"
                             disabled
-                            icon={<Icon icon="solar:danger-bold" className="w-3.5 h-3.5" />}
+                            icon={<Icon icon="solar:danger-triangle-linear" className="w-3.5 h-3.5" />}
                           >
                             {t('modrinth.not_compatible')}
                           </KanteButton>
@@ -249,9 +234,7 @@ export const ModrinthQuickInstallModalV2: React.FC<ModrinthQuickInstallModalV2Pr
                           <KanteButton
                             onClick={() => onInstallToProfile(profile.id)}
                             disabled={installingProfiles[profile.id]}
-                            size="sm"
                             tone="primary"
-                            icon={<Icon icon="solar:download-minimalistic-bold" className="w-3.5 h-3.5" />}
                           >
                             {t('modrinth.install')}
                           </KanteButton>
@@ -260,7 +243,7 @@ export const ModrinthQuickInstallModalV2: React.FC<ModrinthQuickInstallModalV2Pr
                     );
                   })
               ) : (
-                <p className="p-4 text-center text-white/50">
+                <p className="look-mod-note p-4 text-center">
                   {t('modrinth.no_profiles_available')}
                 </p>
               )}
@@ -294,7 +277,6 @@ export const ModrinthQuickInstallModalV2: React.FC<ModrinthQuickInstallModalV2Pr
         icon="solar:check-circle-bold"
         compact
         fullHeight={false}
-        smallDescription
         message={sourceProfileToCopyId ? t('modrinth.profile_copied_installed') : t('modrinth.profile_created_installed')}
         description={
           t('modrinth.install_success_message', { title: project.title, version: versions?.[0]?.version_number || 'latest', profile: quickProfileName.trim() }) +
@@ -310,7 +292,6 @@ export const ModrinthQuickInstallModalV2: React.FC<ModrinthQuickInstallModalV2Pr
         icon="solar:close-circle-bold"
         compact
         fullHeight={false}
-        smallDescription
         message={t('modrinth.operation_failed')}
         description={lastCreationErrorMessage || t('modrinth.error_creating_or_installing')}
       />
@@ -328,20 +309,13 @@ export const ModrinthQuickInstallModalV2: React.FC<ModrinthQuickInstallModalV2Pr
           (sourceProfileToCopyId ? t('modrinth.copy_profile_install_title', { title: project.title }) : t('modrinth.new_profile_for', { title: project.title })) :
           t('modrinth.quick_install_title', { title: project.title })
       }
-      titleIcon={
-        creationResult ? 
-          (creationResult === 'success' ? <Icon icon="solar:check-circle-bold-duotone" className="w-5 h-5 mr-2" /> : <Icon icon="solar:close-circle-bold-duotone" className="w-5 h-5 mr-2" />) :
-        showQuickProfileView ? 
-          (sourceProfileToCopyId ? <Icon icon="solar:copy-bold-duotone" className="w-5 h-5 mr-2" /> : <Icon icon="solar:folder-with-files-bold-duotone" className="w-5 h-5 mr-2" />) : 
-          <Icon icon="solar:bolt-bold-duotone" className="w-5 h-5" />
-      }
       onClose={handleModalClose}
       width="md"
       footer={
         <div className="flex justify-between items-center w-full">
           {creationResult ? (
             <div className="w-full flex justify-end">
-              <Button onClick={handleModalClose} variant="secondary" shadowDepth="short">
+              <Button onClick={handleModalClose} variant="secondary">
                 {t('common.close')}
               </Button>
             </div>
@@ -351,9 +325,9 @@ export const ModrinthQuickInstallModalV2: React.FC<ModrinthQuickInstallModalV2Pr
                 variant="secondary"
                 onClick={switchToProfileListView}
                 disabled={isCreatingProfile}
-                shadowDepth="short"
+               
                 size="sm"
-                icon={<Icon icon="solar:arrow-left-linear" className="w-4 h-4" />}
+                icon={<Icon icon="solar:alt-arrow-left-linear" className="w-4 h-4" />}
                 className="mr-auto"
               >
                 {t('modrinth.back_to_profiles')}
@@ -375,8 +349,8 @@ export const ModrinthQuickInstallModalV2: React.FC<ModrinthQuickInstallModalV2Pr
                 <Button
                   variant="secondary"
                   onClick={switchToQuickProfileView}
-                  icon={<Icon icon="solar:add-folder-line-duotone" className="w-4 h-4 mr-1" />}
-                  shadowDepth="short"
+                  icon={<Icon icon="solar:add-circle-linear" className="w-4 h-4 mr-1" />}
+                 
                   size="sm"
                   className="mr-auto"
                 >
@@ -386,7 +360,7 @@ export const ModrinthQuickInstallModalV2: React.FC<ModrinthQuickInstallModalV2Pr
               <Button
                 onClick={handleModalClose}
                 variant="secondary"
-                shadowDepth="short"
+               
                 size="sm"
               >
                 {t('common.close')}
@@ -396,7 +370,7 @@ export const ModrinthQuickInstallModalV2: React.FC<ModrinthQuickInstallModalV2Pr
         </div>
       }
     >
-      <div className="px-6 py-4">
+      <div className="look-pick">
         {modalContentLayout}
       </div>
     </Modal>

@@ -11,14 +11,14 @@ type CosmeticsSection = "bundles" | "capes" | "hats" | "belts" | "wings" | "budd
 
 /** Bereiche der Shop-Seite: vorn die Bundles, dann dieselben wie im Cosmetics-Menü des Spiels. */
 const SECTIONS: { id: CosmeticsSection; icon: string; labelKey: string }[] = [
-  { id: "bundles", icon: "solar:gift-bold", labelKey: "salami.cosmetics.tab.bundles" },
-  { id: "capes", icon: "solar:hanger-2-bold", labelKey: "salami.cosmetics.tab.capes" },
-  { id: "hats", icon: "solar:crown-bold", labelKey: "salami.cosmetics.tab.hats" },
-  { id: "belts", icon: "solar:t-shirt-bold", labelKey: "salami.cosmetics.tab.belts" },
-  { id: "wings", icon: "mdi:feather", labelKey: "salami.cosmetics.tab.wings" },
-  { id: "buddies", icon: "solar:cat-bold", labelKey: "salami.cosmetics.tab.buddies" },
-  { id: "emotes", icon: "solar:hand-shake-bold", labelKey: "salami.cosmetics.tab.emotes" },
-  { id: "minime", icon: "solar:users-group-rounded-bold", labelKey: "salami.cosmetics.tab.minime" },
+  { id: "bundles", icon: "solar:gift-linear", labelKey: "salami.cosmetics.tab.bundles" },
+  { id: "capes", icon: "solar:hanger-2-linear", labelKey: "salami.cosmetics.tab.capes" },
+  { id: "hats", icon: "solar:crown-linear", labelKey: "salami.cosmetics.tab.hats" },
+  { id: "belts", icon: "solar:t-shirt-linear", labelKey: "salami.cosmetics.tab.belts" },
+  { id: "wings", icon: "lucide:feather", labelKey: "salami.cosmetics.tab.wings" },
+  { id: "buddies", icon: "solar:cat-linear", labelKey: "salami.cosmetics.tab.buddies" },
+  { id: "emotes", icon: "solar:hand-shake-linear", labelKey: "salami.cosmetics.tab.emotes" },
+  { id: "minime", icon: "solar:users-group-rounded-linear", labelKey: "salami.cosmetics.tab.minime" },
 ];
 
 /**

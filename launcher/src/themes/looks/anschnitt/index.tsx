@@ -1,44 +1,32 @@
-import type { LookBackdropProps, LookDefinition } from "../types";
+import type { LookDefinition } from "../types";
 import { AnschnittContentItem } from "./AnschnittContentItem";
 import { AnschnittNav } from "./AnschnittNav";
 import { AnschnittPlayView } from "./AnschnittPlayView";
 import { AnschnittProfileDetail } from "./AnschnittProfileDetail";
-import { GROUND_SLOT } from "./PageHead";
-import { Slice } from "./Slice";
 import "./texts";
+// Reihenfolge: erst Variablen, Rahmen und Bausteine, dann die Seiten
 import "./look.css";
-import "./inner.css";
-import "./logs.css";
-import "./dialogs.css";
+import "./bausteine.css";
+import "./spielen.css";
+import "./profile.css";
+import "./mods.css";
+import "./skins.css";
+import "./shop.css";
+import "./freunde.css";
+import "./quests.css";
+import "./clips.css";
 import "./settings.css";
-import "./pages.css";
-import "./rang.css";
-
-/** Wo die Scheibe liegt: Profile rechts, Skins links hinter der Figur, im Shop gar nicht, sonst in der Ecke. */
-const SLICE_PLACE: Record<string, string> = { "": "home", play: "home", profiles: "profiles", skins: "skins", capes: "shop" };
-
-/** Roter Grund des ganzen Fensters mit der Salamischeibe. */
-function AnschnittBackdrop({ activeTab }: LookBackdropProps) {
-  return (
-    <div className="schnitt-ground">
-      <div className="schnitt-disc" data-place={SLICE_PLACE[activeTab] ?? "corner"}>
-        <Slice />
-        <div id={GROUND_SLOT} />
-      </div>
-    </div>
-  );
-}
+import "./dialogs.css";
+import "./logs.css";
 
 /**
- * Look „Anschnitt“: dunkler Grund im Salami-Ton, der Profilname riesig (Archivo, breit), rechts eine
- * große angeschnittene Scheibe. Nur die Hauptaktion einer Seite ist golden gefüllt (rang.css). Wählt der Spieler einen anderen Akzent, färbt sich der ganze Launcher danach.
+ * Look „Anschnitt“: Leiste, Band und Blatt (CONTRACT.md). Rot, Blatt und Flächen leiten sich vom Akzent des Spielers
+ * ab; Creme gefüllt ist nur die Hauptaktion der Seite.
  */
 export const look: LookDefinition = {
   id: "anschnitt",
-  navPlacement: "top",
   Nav: AnschnittNav,
   PlayView: AnschnittPlayView,
-  Backdrop: AnschnittBackdrop,
   ownsBackground: true,
   ProfileDetail: AnschnittProfileDetail,
   ContentItem: AnschnittContentItem,

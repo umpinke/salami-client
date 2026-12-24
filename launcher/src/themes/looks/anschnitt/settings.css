@@ -1,134 +1,1128 @@
 /*
- * Look „anschnitt“ – Einstellungsfenster (dunkle Spalte links, gewählter Bereich mit Akzentstrich, Überschriften in Kapitälchen). Haken: look-settings-* (SettingsTab.tsx),
- * look-set-section/-head/-desc/-body (SettingsSection.tsx), look-set-row (SettingRow.tsx).
+ * Look „anschnitt“ – Einstellungen und Profileinstellungen: links die Bereiche, rechts Zeilen mit Linien, kein Kasten im
+ * Kasten. 1 Fenster · 2 Bereiche · 3 Übersicht · 4 Abschnitt und Zeile · 5 Erklärung und Hinweis · 6 Eingaben ·
+ * 7 Auswahl · 8 Listen · 9 Regler.
+ * Haken: look-settings-* (SettingsTab, ProfileSettings), look-set-* (components/ui/settings und die Unterseiten),
+ * look-range (RangeSlider). Die look-set-Klassen gelten auch in den Dialogen für Export, Symlinks und Clips.
  */
 
-:root[data-look="anschnitt"] .look-settings {
-  gap: 0 !important;
-  padding: 0 !important;
+/* ───────────────────────── 1 Fenster ───────────────────────── */
+
+/* Die Spalte der Bereiche läuft bis oben durch, der Titel steht darüber */
+:root[data-look="anschnitt"] .look-modal:has(.look-settings) {
+  --seite: 236px;
+  isolation: isolate;
 }
 
-:root[data-look="anschnitt"] .look-settings-divider {
-  display: none !important;
+:root[data-look="anschnitt"] .look-modal:has(.look-settings)::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 auto 0 0;
+  width: var(--seite);
+  background: var(--schnitt-karte);
 }
 
-:root[data-look="anschnitt"] .look-settings-entry {
-  border: 0 !important;
-  background: transparent !important;
-  box-shadow: none !important;
+:root[data-look="anschnitt"] .look-modal:has(.look-settings) > .look-modal-head {
+  padding: 24px 20px 12px 24px;
 }
 
-:root[data-look="anschnitt"] .look-settings-tab {
-  box-shadow: none !important;
-  font-weight: 500;
+:root[data-look="anschnitt"] .look-modal:has(.look-settings) > .look-modal-head h2 {
+  font-size: 23px;
 }
 
-:root[data-look="anschnitt"] .look-settings-tab span {
-  font-size: 14.5px !important;
+:root[data-look="anschnitt"] .look-modal:has(.look-settings) > .look-modal-foot {
+  padding-left: calc(var(--seite) + 36px);
+  border-top: 0;
 }
 
-:root[data-look="anschnitt"] .look-settings-tab svg {
-  width: 20px !important;
-  height: 20px !important;
+:root[data-look="anschnitt"] .look-modal:has(> .look-modal-foot) .look-settings-paper {
+  border-bottom: 1px solid var(--schnitt-linie);
 }
 
-:root[data-look="anschnitt"] .look-settings-sub {
-  border-color: var(--schnitt-line) !important;
-}
-
-:root[data-look="anschnitt"] .look-settings-sub button {
-  font-size: 13.5px !important;
-}
-
-:root[data-look="anschnitt"] .look-settings-paper > div {
-  padding: 20px 28px !important;
-}
-
-:root[data-look="anschnitt"] .look-set-section + .look-set-section {
-  margin-top: 8px;
-}
-
-:root[data-look="anschnitt"] .look-set-head {
-  border-color: var(--schnitt-line) !important;
-}
-
-:root[data-look="anschnitt"] .look-set-head h3 {
-  font-size: 16px !important;
-  font-weight: 650;
-}
-
-:root[data-look="anschnitt"] .look-set-desc {
-  color: var(--schnitt-faint) !important;
-  font-size: 12.5px !important;
-}
-
-:root[data-look="anschnitt"] .look-set-row {
-  border-color: var(--schnitt-line) !important;
-}
-
-:root[data-look="anschnitt"] .look-set-row > div:first-child > span {
-  font-size: 14px !important;
-  font-weight: 500;
+/* Titel „Profileinstellungen“ muss in die Spalte passen */
+:root[data-look="anschnitt"] .look-modal:has(.look-settings):has(> .look-modal-foot) > .look-modal-head h2 {
+  font-size: 18px;
+  line-height: 32px;
 }
 
 :root[data-look="anschnitt"] .look-settings-side {
-  padding: 18px 0 18px 0;
-  background: var(--schnitt-frame) !important;
-  border-right: 1px solid var(--schnitt-line) !important;
+  width: var(--seite);
+  padding: 8px 12px 16px;
 }
 
 :root[data-look="anschnitt"] .look-settings-search {
-  padding: 0 14px 12px !important;
+  padding: 0 0 12px;
 }
+
+:root[data-look="anschnitt"] .look-settings-paper > div {
+  padding: 8px 32px 36px 36px;
+}
+
+/* sonst hängen die versteckten Eingabefelder der Schalter am Fenster, und Tab schiebt den ganzen Inhalt weg */
+:root[data-look="anschnitt"] .look-settings-paper > div {
+  position: relative;
+}
+
+/* ───────────────────────── 2 Bereiche ───────────────────────── */
 
 :root[data-look="anschnitt"] .look-settings-tab {
   position: relative;
-  border-radius: 0 !important;
-  padding-left: 22px !important;
-  background: transparent !important;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 42px;
+  margin: 2px 0;
+  padding: 0 14px;
+  border-radius: var(--schnitt-r-feld);
+  color: var(--schnitt-leise);
+  font-size: var(--schnitt-t-text);
+  font-weight: 600;
+  text-align: left;
+  transition: background-color 150ms ease, color 150ms ease;
 }
 
-:root[data-look="anschnitt"] .look-settings-tab:hover {
-  background: rgba(255, 255, 255, 0.04) !important;
+:root[data-look="anschnitt"] .look-settings-tab svg {
+  flex: none;
+  width: 19px;
+  height: 19px;
+}
+
+:root[data-look="anschnitt"] .look-settings-tab:is(:hover, [data-active]) {
+  color: var(--schnitt-creme);
 }
 
 :root[data-look="anschnitt"] .look-settings-tab[data-active] {
-  background: rgba(255, 255, 255, 0.05) !important;
-  color: var(--schnitt-text) !important;
+  background: var(--schnitt-feld);
 }
 
 :root[data-look="anschnitt"] .look-settings-tab[data-active]::before {
   content: "";
   position: absolute;
+  top: 11px;
+  bottom: 11px;
   left: 0;
-  top: 6px;
-  bottom: 6px;
   width: 3px;
-  border-radius: 0 3px 3px 0;
-  background: var(--schnitt-aktion);
+  border-radius: 2px;
+  background: var(--schnitt-akzent);
 }
 
 :root[data-look="anschnitt"] .look-settings-sub {
-  margin-left: 32px !important;
+  display: flex;
+  flex-direction: column;
+  margin: 4px 0 8px;
+}
+
+:root[data-look="anschnitt"] .look-settings-sub button {
+  padding: 5px 8px 5px 47px;
+  border-radius: var(--schnitt-r-feld);
+  color: var(--schnitt-leise);
+  font-size: 14px;
+  line-height: 1.35;
+  text-align: left;
+}
+
+:root[data-look="anschnitt"] .look-settings-sub button:is(:hover, [data-active]) {
+  color: var(--schnitt-creme);
+}
+
+:root[data-look="anschnitt"] .look-settings-sub button[data-active] {
+  font-weight: 700;
+}
+
+:root[data-look="anschnitt"] .look-settings-sub button:focus-visible {
+  outline-offset: -3px !important;
+}
+
+/* ───────────────────────── 3 Übersicht ───────────────────────── */
+
+:root[data-look="anschnitt"] .look-set-intro {
+  max-width: 740px;
+  padding-bottom: 20px;
+}
+
+:root[data-look="anschnitt"] .look-set-intro h3 {
+  margin-bottom: 10px;
+  color: var(--schnitt-creme);
+  font-size: 30px;
+  font-stretch: 118%;
+  font-weight: 850;
+  letter-spacing: -0.025em;
+  line-height: 1.1;
+}
+
+:root[data-look="anschnitt"] .look-set-intro p {
+  color: var(--schnitt-leise);
+  font-size: var(--schnitt-t-text);
+  line-height: 1.5;
+}
+
+:root[data-look="anschnitt"] .look-set-intro .look-set-intro-hint {
+  margin-top: 6px;
+  font-size: var(--schnitt-t-klein);
+}
+
+:root[data-look="anschnitt"] .look-set-area {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1.35fr) minmax(0, 1fr) 18px;
+  gap: 0 20px;
+  padding: 20px 0;
+  border-top: 1px solid var(--schnitt-linie);
+  cursor: pointer;
+}
+
+:root[data-look="anschnitt"] .look-set-area-icon {
+  width: 22px;
+  height: 22px;
+  margin-top: 1px;
+  color: var(--schnitt-creme);
+}
+
+:root[data-look="anschnitt"] .look-set-area h4 {
+  color: var(--schnitt-creme);
+  font-size: var(--schnitt-t-name);
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+:root[data-look="anschnitt"] .look-set-area-text p {
+  margin-top: 3px;
+  color: var(--schnitt-leise);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+:root[data-look="anschnitt"] .look-set-area-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 6px 16px;
+}
+
+/* unterstrichene Direktlinks */
+:root[data-look="anschnitt"] :is(.look-set-area-links button, .look-set-link) {
+  color: var(--schnitt-text);
+  font-size: 14px;
+  line-height: 1.35;
+  text-decoration: underline;
+  text-decoration-color: var(--schnitt-linie-stark);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+
+:root[data-look="anschnitt"] .look-set-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: inherit;
+}
+
+:root[data-look="anschnitt"] :is(.look-set-area-links button, .look-set-link):hover {
+  color: var(--schnitt-creme);
+  text-decoration-color: currentColor;
+}
+
+:root[data-look="anschnitt"] .look-set-area-go {
+  width: 18px;
+  height: 18px;
+  margin-top: 3px;
+  color: var(--schnitt-matt);
+}
+
+:root[data-look="anschnitt"] .look-set-area:hover .look-set-area-go {
+  color: var(--schnitt-creme);
+}
+
+/* ───────────────────────── 4 Abschnitt und Zeile ───────────────────────── */
+
+:root[data-look="anschnitt"] .look-set-section {
+  scroll-margin-top: 8px;
+}
+
+:root[data-look="anschnitt"] .look-set-section ~ .look-set-section,
+:root[data-look="anschnitt"] .look-set-results > * + * {
+  margin-top: 34px;
 }
 
 :root[data-look="anschnitt"] .look-set-head {
-  padding-bottom: 8px !important;
+  min-height: 34px;
 }
 
 :root[data-look="anschnitt"] .look-set-head h3 {
-  color: var(--schnitt-muted) !important;
-  font-size: 12px !important;
+  color: var(--schnitt-creme);
+  font-size: var(--schnitt-t-abschnitt);
+  font-weight: 750;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+
+:root[data-look="anschnitt"] .look-set-desc {
+  max-width: 720px;
+  margin: 2px 0 6px;
+  color: var(--schnitt-leise);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+:root[data-look="anschnitt"] .look-set-row {
+  padding: 13px 0;
+}
+
+:root[data-look="anschnitt"] .look-set-row + .look-set-row {
+  border-top: 1px solid var(--schnitt-linie);
+}
+
+:root[data-look="anschnitt"] .look-set-label {
+  color: var(--schnitt-text);
+  font-size: var(--schnitt-t-text);
+  font-weight: 650;
+  line-height: 1.35;
+}
+
+:root[data-look="anschnitt"] .look-set-hint {
+  max-width: 720px;
+  color: var(--schnitt-leise);
+  font-size: var(--schnitt-t-klein);
+  font-weight: 450;
+  line-height: 1.45;
+}
+
+:root[data-look="anschnitt"] .look-set-label + .look-set-hint {
+  margin-top: 2px;
+}
+
+:root[data-look="anschnitt"] .look-set-indent {
+  margin-left: 32px;
+}
+
+:root[data-look="anschnitt"] .look-set-error {
+  color: var(--schnitt-fehler);
+  font-size: 14px;
+}
+
+/* Überschrift über einem Feld (Profileinstellungen, Export) */
+:root[data-look="anschnitt"] .look-set-title {
+  display: block;
+  margin-bottom: 10px;
+  color: var(--schnitt-creme);
+  font-size: 17px;
   font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  line-height: 1.3;
 }
 
-:root[data-look="anschnitt"] .look-set-head svg {
-  width: 16px !important;
-  height: 16px !important;
+:root[data-look="anschnitt"] .look-set-title + .look-set-hint {
+  margin: -6px 0 12px;
 }
 
-:root[data-look="anschnitt"] .look-set-section + .look-set-section {
-  margin-top: 22px;
+:root[data-look="anschnitt"] .look-set-field-label {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--schnitt-leise);
+  font-size: 14px;
+  font-weight: 550;
+}
+
+/* Suche ohne Treffer: „Keine Ergebnisse“ zeigt sich nur, wenn kein Abschnitt übrig ist */
+:root[data-look="anschnitt"] .look-set-results:has(.look-set-section) + .look-empty {
+  display: none;
+}
+
+/* ───────────────────────── 5 Erklärung und Hinweis ───────────────────────── */
+
+:root[data-look="anschnitt"] .look-set-help-btn {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50% !important;
+  box-shadow: inset 0 0 0 1.5px var(--schnitt-linie-stark);
+  color: var(--schnitt-leise);
+  font-size: var(--schnitt-t-klein);
+  font-weight: 700;
+  line-height: 1;
+}
+
+:root[data-look="anschnitt"] .look-set-help-btn:is(:hover, [aria-expanded="true"]) {
+  background: var(--schnitt-feld);
+  box-shadow: none;
+  color: var(--schnitt-creme);
+}
+
+:root[data-look="anschnitt"] .look-set-help {
+  max-width: 720px;
+  margin: 10px 0 6px;
+  padding-left: 14px;
+  border-left: 3px solid var(--schnitt-akzent);
+  color: var(--schnitt-text);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+:root[data-look="anschnitt"] .look-set-help > * + * {
+  margin-top: 6px;
+}
+
+:root[data-look="anschnitt"] .look-set-help-all {
+  height: 34px;
+  padding: 0 12px;
+  font-size: 14px;
+  background: transparent;
+  color: var(--schnitt-leise);
+}
+
+:root[data-look="anschnitt"] .look-set-help-all svg {
+  width: 18px;
+  height: 18px;
+}
+
+:root[data-look="anschnitt"] .look-set-help-all[aria-pressed="true"] {
+  background: var(--schnitt-feld);
+  color: var(--schnitt-creme);
+}
+
+:root[data-look="anschnitt"] .look-set-help-all[aria-pressed="true"] svg {
+  color: var(--schnitt-akzent-hell);
+}
+
+/* Hinweis: Symbol und Text ohne Kasten. StatusMessage sieht in den Einstellungen genauso aus. */
+:root[data-look="anschnitt"] :is(.look-set-note, .look-settings .look-status) {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  max-width: 720px;
+  margin: 0;
+  padding: 10px 0;
+  background-color: transparent !important;
+  color: var(--schnitt-leise);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+:root[data-look="anschnitt"] :is(.look-set-note, .look-settings .look-status) > svg {
+  flex: none;
+  width: 19px;
+  height: 19px;
+  margin: 1px 0 0;
+  color: var(--schnitt-leise);
+}
+
+:root[data-look="anschnitt"] .look-settings .look-status > div {
+  font-size: inherit;
+}
+
+:root[data-look="anschnitt"] :is(.look-set-note[data-tone="warning"], .look-settings .look-status--warning) {
+  color: var(--schnitt-text);
+}
+
+:root[data-look="anschnitt"] :is(.look-set-note[data-tone="warning"], .look-settings .look-status--warning) > svg {
+  color: var(--schnitt-warnung);
+}
+
+:root[data-look="anschnitt"] :is(.look-set-note[data-tone="error"], .look-settings .look-status--error),
+:root[data-look="anschnitt"] :is(.look-set-note[data-tone="error"], .look-settings .look-status--error) > svg {
+  color: var(--schnitt-fehler);
+}
+
+:root[data-look="anschnitt"] :is(.look-set-note[data-tone="success"], .look-settings .look-status--success) > svg {
+  color: var(--schnitt-online);
+}
+
+:root[data-look="anschnitt"] .look-set-note strong {
+  display: block;
+  color: var(--schnitt-text);
+  font-weight: 700;
+}
+
+:root[data-look="anschnitt"] .look-set-note ol {
+  margin: 4px 0;
+  padding-left: 18px;
+  list-style: decimal;
+}
+
+:root[data-look="anschnitt"] .look-set-note code {
+  color: var(--schnitt-text);
+}
+
+:root[data-look="anschnitt"] .look-set-wait {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 0;
+  color: var(--schnitt-leise);
+  font-size: 14px;
+}
+
+:root[data-look="anschnitt"] .look-set-wait svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* ───────────────────────── 6 Eingaben ───────────────────────── */
+
+:root[data-look="anschnitt"] .look-set-form {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+  padding: 8px 0;
+}
+
+:root[data-look="anschnitt"] .look-set-form .look-set-form {
+  padding: 0;
+}
+
+:root[data-look="anschnitt"] .look-set-input {
+  width: 100%;
+  max-width: 720px;
+  height: 42px;
+  padding: 0 14px;
+  font-size: var(--schnitt-t-text);
+}
+
+:root[data-look="anschnitt"] .look-set-form .look-set-input {
+  max-width: 420px;
+}
+
+:root[data-look="anschnitt"] .look-set-field {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 0;
+}
+
+:root[data-look="anschnitt"] .look-set-number {
+  width: 88px;
+  height: 40px;
+  padding: 0 12px;
+  font-size: var(--schnitt-t-text);
+  text-align: right;
+  appearance: textfield;
+}
+
+:root[data-look="anschnitt"] .look-set-number::-webkit-inner-spin-button {
+  appearance: none;
+}
+
+:root[data-look="anschnitt"] .look-set-hotkey {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 176px;
+  height: 40px;
+  padding: 0 16px;
+  font-size: 14px;
+  font-weight: 650;
+}
+
+:root[data-look="anschnitt"] .look-set-hotkey[data-recording] {
+  box-shadow: inset 0 0 0 2px var(--schnitt-akzent) !important;
+}
+
+:root[data-look="anschnitt"] .look-set-hotkey[data-recording] svg {
+  width: 16px;
+  height: 16px;
+  color: var(--schnitt-akzent-hell);
+}
+
+:root[data-look="anschnitt"] .look-set-hotkey .look-set-hint {
+  font-size: 14px;
+}
+
+:root[data-look="anschnitt"] .look-set-hook-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+:root[data-look="anschnitt"] .look-set-hook-head ~ .look-set-input {
+  margin-top: 10px;
+}
+
+:root[data-look="anschnitt"] .look-set-small {
+  height: 34px;
+  padding: 0 16px;
+  font-size: 14px;
+}
+
+:root[data-look="anschnitt"] :is(.look-set-details > summary, .look-set-fold) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  color: var(--schnitt-text);
+  font-size: var(--schnitt-t-text);
+  font-weight: 600;
+  list-style: none;
+  cursor: pointer;
+}
+
+:root[data-look="anschnitt"] .look-set-details > summary::-webkit-details-marker {
+  display: none;
+}
+
+:root[data-look="anschnitt"] .look-set-details[open] > summary svg {
+  transform: rotate(90deg);
+}
+
+:root[data-look="anschnitt"] .look-set-details ol {
+  display: grid;
+  gap: 6px;
+  max-width: 720px;
+  margin: 12px 0 14px;
+  padding-left: 44px;
+  color: var(--schnitt-leise);
+  font-size: 14px;
+  line-height: 1.5;
+  list-style: decimal;
+}
+
+:root[data-look="anschnitt"] .look-set-dialog {
+  display: grid;
+  gap: 20px;
+  padding: 8px 28px 24px;
+}
+
+:root[data-look="anschnitt"] .look-set-path {
+  color: var(--schnitt-text);
+}
+
+/* gewählte Farbe */
+:root[data-look="anschnitt"] .look-swatch-on {
+  box-shadow: 0 0 0 3px var(--schnitt-blatt), 0 0 0 5px var(--schnitt-creme);
+}
+
+/* Profil-ID: klein, zum Kopieren */
+:root[data-look="anschnitt"] .look-set-id {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--schnitt-matt);
+  font-size: var(--schnitt-t-klein);
+}
+
+:root[data-look="anschnitt"] .look-set-id:hover {
+  color: var(--schnitt-text);
+}
+
+/* ───────────────────────── 7 Auswahl ───────────────────────── */
+
+:root[data-look="anschnitt"] .look-set-accent {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 32px;
+  padding: 8px 0;
+}
+
+:root[data-look="anschnitt"] .look-set-custom-color {
+  gap: 10px;
+  padding-left: 12px;
+}
+
+:root[data-look="anschnitt"] .look-set-custom-color small {
+  color: var(--schnitt-leise);
+  font-size: var(--schnitt-t-klein);
+  font-weight: 500;
+}
+
+:root[data-look="anschnitt"] .look-set-swatch {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px var(--schnitt-linie-stark);
+}
+
+:root[data-look="anschnitt"] .look-set-tiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 8px 0;
+}
+
+:root[data-look="anschnitt"] .look-set-tile {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 100%;
+  min-height: 46px;
+  padding: 0 18px 0 14px;
+  color: var(--schnitt-text);
+  font-size: var(--schnitt-t-text);
+  font-weight: 600;
+}
+
+:root[data-look="anschnitt"] .look-set-tile > svg {
+  width: 18px;
+  height: 18px;
+}
+
+:root[data-look="anschnitt"] .look-set-tile > .schnitt-mini {
+  width: 22px;
+  height: 22px;
+}
+
+:root[data-look="anschnitt"] .look-set-aa {
+  color: var(--schnitt-creme);
+  font-size: 19px;
+}
+
+/* Pack-Auswahl eines Profils */
+:root[data-look="anschnitt"] .look-pack-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  max-width: 100%;
+}
+
+:root[data-look="anschnitt"] .look-pack-btn.look-input {
+  width: 100%;
+  height: 42px;
+  padding: 0 14px;
+  font-size: var(--schnitt-t-text);
+  font-weight: 600;
+}
+
+:root[data-look="anschnitt"] .look-pack-btn.schnitt-pill {
+  max-width: 220px;
+  height: 32px;
+  padding: 0 12px;
+  font-size: var(--schnitt-t-klein);
+}
+
+/* Hintergrundeffekte: Vorschau oben, Name darunter */
+:root[data-look="anschnitt"] .look-set-effects {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
+  gap: 12px;
+  padding: 14px 0;
+}
+
+:root[data-look="anschnitt"] .look-set-effect {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  height: 124px;
+  padding: 0 10px 10px;
+  overflow: hidden;
+  color: var(--schnitt-text);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+:root[data-look="anschnitt"] .look-set-effect-picture {
+  position: absolute;
+  inset: 0 0 38px;
+  overflow: hidden;
+  opacity: 0.7;
+}
+
+:root[data-look="anschnitt"] .look-set-effect > svg {
+  position: absolute;
+  top: 28px;
+  width: 30px;
+  height: 30px;
+  color: var(--schnitt-creme);
+}
+
+:root[data-look="anschnitt"] .look-set-effect[data-selected]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 2px var(--schnitt-akzent);
+}
+
+/* Aufnahmequalität und Codec */
+:root[data-look="anschnitt"] .look-set-choice {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 16px;
+  text-align: left;
+}
+
+:root[data-look="anschnitt"] .look-set-choice:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+:root[data-look="anschnitt"] .look-set-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 14px;
+}
+
+:root[data-look="anschnitt"] body .look-set-facts .look-tag {
+  color: var(--schnitt-text) !important;
+}
+
+:root[data-look="anschnitt"] .look-set-loader {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 8px 12px;
+  color: var(--schnitt-text);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+:root[data-look="anschnitt"] .look-set-loader[aria-disabled] {
+  cursor: not-allowed;
+}
+
+:root[data-look="anschnitt"] .look-set-loader small {
+  color: var(--schnitt-leise);
+  font-size: var(--schnitt-t-klein);
+  font-weight: 500;
+}
+
+:root[data-look="anschnitt"] .look-set-account {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 240px;
+  padding: 8px 18px 8px 8px;
+  color: var(--schnitt-text);
+  font-size: var(--schnitt-t-text);
+  font-weight: 600;
+}
+
+:root[data-look="anschnitt"] .look-set-account-head {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--schnitt-feld-hell);
+}
+
+:root[data-look="anschnitt"] .look-set-format {
+  width: 46px;
+  height: 46px;
+  padding: 8px;
+}
+
+:root[data-look="anschnitt"] .look-set-format[aria-disabled="true"] {
+  cursor: not-allowed;
+}
+
+:root[data-look="anschnitt"] .look-set-versions {
+  max-height: 210px;
+  margin-top: 12px;
+  overflow-y: auto;
+}
+
+:root[data-look="anschnitt"] .look-set-version-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  gap: 2px;
+}
+
+:root[data-look="anschnitt"] .look-set-version-grid button {
+  height: 36px;
+  padding: 0 12px;
+  overflow: hidden;
+  border-radius: var(--schnitt-r-feld);
+  color: var(--schnitt-leise);
+  font-size: 14px;
+  font-weight: 600;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:root[data-look="anschnitt"] .look-set-version-grid button:not(:disabled):hover {
+  background: var(--schnitt-karte);
+  color: var(--schnitt-creme);
+}
+
+:root[data-look="anschnitt"] .look-set-version-grid button[aria-pressed="true"] {
+  background: var(--schnitt-akzent);
+  color: var(--schnitt-auf-akzent);
+}
+
+:root[data-look="anschnitt"] .look-set-version-grid button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+:root[data-look="anschnitt"] .look-set-version-grid button:focus-visible {
+  outline-offset: -3px !important;
+}
+
+/* eine Möglichkeit aus einer Liste (weiteres Spiel, Java-Version) */
+:root[data-look="anschnitt"] .look-set-games {
+  padding: 4px 0 8px;
+}
+
+:root[data-look="anschnitt"] .look-set-pick {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: calc(100% + 20px);
+  min-height: 46px;
+  margin: 0 -10px;
+  padding: 6px 10px;
+  border-radius: var(--schnitt-r-feld);
+  color: var(--schnitt-leise);
+  text-align: left;
+}
+
+:root[data-look="anschnitt"] .look-set-pick:not(:disabled):hover,
+:root[data-look="anschnitt"] .look-set-pick[data-selected] {
+  background: var(--schnitt-karte);
+}
+
+:root[data-look="anschnitt"] .look-set-pick:focus-visible {
+  outline-offset: -3px !important;
+}
+
+:root[data-look="anschnitt"] .look-set-pick > svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+
+:root[data-look="anschnitt"] .look-set-radio {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 2px var(--schnitt-matt);
+}
+
+:root[data-look="anschnitt"] .look-set-pick[data-selected] .look-set-radio {
+  box-shadow: inset 0 0 0 5px var(--schnitt-akzent);
+  background: var(--schnitt-creme);
+}
+
+:root[data-look="anschnitt"] :is(.look-set-pick-text, .look-set-file-name) {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+:root[data-look="anschnitt"] :is(.look-set-pick-text, .look-set-file-name) > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:root[data-look="anschnitt"] :is(.look-set-pick-text, .look-set-file-name) > span {
+  color: var(--schnitt-text);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+:root[data-look="anschnitt"] :is(.look-set-pick-text, .look-set-file) small {
+  color: var(--schnitt-leise);
+  font-size: var(--schnitt-t-klein);
+  font-weight: 450;
+}
+
+/* ───────────────────────── 8 Listen (Logs, Sicherungen, Symlinks) ───────────────────────── */
+
+:root[data-look="anschnitt"] .look-set-file {
+  grid-template-columns: 20px minmax(0, 1fr) auto auto auto;
+  gap: 16px;
+  min-height: 56px;
+  margin: 0 -12px;
+}
+
+:root[data-look="anschnitt"] .look-set-remove:hover {
+  color: var(--schnitt-fehler);
+}
+
+:root[data-look="anschnitt"] .look-set-file[data-kind] {
+  grid-template-columns: 20px minmax(0, 1fr) auto;
+}
+
+:root[data-look="anschnitt"] .look-set-file > svg {
+  width: 19px;
+  height: 19px;
+  color: var(--schnitt-leise);
+}
+
+:root[data-look="anschnitt"] .look-set-file > small {
+  white-space: nowrap;
+}
+
+:root[data-look="anschnitt"] :is(.look-set-none, .look-set-results-list) {
+  padding: 8px 0;
+}
+
+:root[data-look="anschnitt"] .look-set-node {
+  margin: 0 -8px;
+  border-radius: var(--schnitt-r-feld);
+  color: var(--schnitt-text);
+}
+
+:root[data-look="anschnitt"] .look-set-node:hover {
+  background: var(--schnitt-karte);
+}
+
+:root[data-look="anschnitt"] .look-set-mono {
+  padding: 5px 0;
+  overflow: hidden;
+  color: var(--schnitt-leise);
+  font-family: ui-monospace, monospace;
+  font-size: var(--schnitt-t-klein);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ───────────────────────── 9 Regler ───────────────────────── */
+
+:root[data-look="anschnitt"] .look-range {
+  position: relative;
+  width: 100%;
+}
+
+:root[data-look="anschnitt"] .look-range[data-disabled] {
+  opacity: 0.45;
+}
+
+:root[data-look="anschnitt"] .look-range-value {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--schnitt-creme);
+  font-size: var(--schnitt-t-text);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+:root[data-look="anschnitt"] .look-range-value svg {
+  width: 14px;
+  height: 14px;
+  color: var(--schnitt-akzent-hell);
+}
+
+:root[data-look="anschnitt"] .look-range-area {
+  position: relative;
+  margin: 0 9px;
+  padding: 12px 0;
+}
+
+:root[data-look="anschnitt"] .look-range-track {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--schnitt-feld-hell);
+}
+
+:root[data-look="anschnitt"] .look-range-track > div {
+  height: 100%;
+  border-radius: 2px;
+  background: var(--schnitt-akzent);
+}
+
+/* Griff wie am Schalter: hell auf Akzent */
+:root[data-look="anschnitt"] .look-range-thumb {
+  position: absolute;
+  z-index: 10;
+  top: 50%;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--schnitt-creme);
+  box-shadow: 0 0 0 4px var(--schnitt-blatt);
+  transform: translate(-50%, -50%);
+  cursor: grab;
+}
+
+:root[data-look="anschnitt"] .look-range-thumb[data-active] {
+  background: #fff;
+}
+
+:root[data-look="anschnitt"] .look-range:has(input:focus-visible) .look-range-thumb {
+  outline: 2px solid var(--schnitt-creme);
+  outline-offset: 3px;
+}
+
+:root[data-look="anschnitt"] .look-range-ends {
+  display: flex;
+  justify-content: space-between;
+  margin-top: -4px;
+  color: var(--schnitt-leise);
+  font-size: var(--schnitt-t-klein);
+}
+
+/* kleiner Regler in der Zeile (Qualität, Deckkraft) */
+:root[data-look="anschnitt"] .look-range-pair {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--schnitt-leise);
+  font-size: var(--schnitt-t-klein);
+}
+
+:root[data-look="anschnitt"] .look-range-native {
+  width: 120px;
+  height: 18px;
+  background: transparent;
+  appearance: none;
+  cursor: pointer;
+}
+
+:root[data-look="anschnitt"] .look-range-native::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--schnitt-feld-hell);
+}
+
+:root[data-look="anschnitt"] .look-range-native::-webkit-slider-thumb {
+  width: 18px;
+  height: 18px;
+  margin-top: -7px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--schnitt-creme);
+  appearance: none;
+}
+
+@media (max-width: 1040px) {
+  :root[data-look="anschnitt"] .look-modal:has(.look-settings) {
+    --seite: 216px;
+  }
+
+  :root[data-look="anschnitt"] .look-modal:has(.look-settings) > .look-modal-head h2 {
+    font-size: 20px;
+  }
+
+  :root[data-look="anschnitt"] .look-modal:has(.look-settings):has(> .look-modal-foot) > .look-modal-head h2 {
+    font-size: 16px;
+  }
+
+  :root[data-look="anschnitt"] .look-settings-paper > div {
+    padding-right: 24px;
+    padding-left: 28px;
+  }
+
+  :root[data-look="anschnitt"] .look-modal:has(.look-settings) > .look-modal-foot {
+    padding-left: calc(var(--seite) + 28px);
+  }
+
+  :root[data-look="anschnitt"] .look-set-area {
+    grid-template-columns: 22px minmax(0, 1fr) minmax(0, 1fr) 18px;
+    gap: 0 16px;
+  }
+
+  :root[data-look="anschnitt"] .look-set-file-date {
+    display: none;
+  }
+
+  :root[data-look="anschnitt"] .look-set-file:not([data-kind]) {
+    grid-template-columns: 20px minmax(0, 1fr) auto auto;
+  }
 }

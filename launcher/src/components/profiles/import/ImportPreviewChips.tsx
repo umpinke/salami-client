@@ -2,7 +2,7 @@
 
 import { useTranslation } from "react-i18next";
 
-import { formatBytes } from "../../../utils/format-relative-time";
+import { formatBytes } from "../../../utils/format-file-size";
 import { truncateEntry } from "./ImportSecurityPanel";
 
 export interface ImportPreviewChipsProps {
@@ -31,7 +31,7 @@ export function ImportPreviewChips(props: ImportPreviewChipsProps) {
   const { t } = useTranslation();
 
   return (
-    <span className="text-sm text-white/45 font-minecraft tracking-wide">
+    <span className="schnitt-dlg-hint">
       {buildPreviewChips(props, t)}
     </span>
   );

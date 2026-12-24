@@ -42,6 +42,16 @@ public interface Skin {
 	 */
 	int backdropTop();
 
+	/** Linien-Symbole ({@code textures/gui/mods/menu_*}) statt der Pixel-Symbole aus {@link Icons}. */
+	default boolean lineIcons() {
+		return false;
+	}
+
+	/** Kopfzeilen mit reinem Pfeil als „Zurück“ und dem Titel links daneben, sonst „Zurück“ als Text und der Titel mittig. */
+	default boolean titleLeft() {
+		return false;
+	}
+
 	/** Eine Fläche der Art {@code kind}. */
 	void surface(GuiGraphics g, Surface kind, int x, int y, int width, int height);
 
@@ -137,6 +147,20 @@ public interface Skin {
 	 */
 	void heading(GuiGraphics g, Font font, String text, int x, int y, int color, float scale);
 
+	/**
+	 * Fließtext in der eigenen Schrift des Looks: Grundlinie 7 unter {@code y}, höchstens {@code maxWidth} breit (0 = egal),
+	 * {@code anchor} 0 = ab x, 0,5 = mittig um x. Liefert die Breite oder -1 = Minecrafts Schrift (Standard). Die
+	 * Bildschirme rufen das nie direkt auf, sondern {@link TextFit}.
+	 */
+	default float ownText(GuiGraphics g, Font font, String text, float x, float y, float maxWidth, int color, float anchor) {
+		return -1F;
+	}
+
+	/** Breite, die {@link #ownText} ohne Grenze braucht, oder -1. */
+	default float ownTextWidth(Font font, String text) {
+		return -1F;
+	}
+
 	/** Breite einer Überschrift wie {@link #heading} sie zeichnet. */
 	int headingWidth(Font font, String text, float scale);
 
@@ -180,6 +204,8 @@ public interface Skin {
 	enum ButtonKind {
 		/** Hauptaktion (Speichern, Öffnen, Installieren). */
 		PRIMARY,
+		/** Gewähltes Werkzeug, aktiver Reiter unter Knöpfen, eingeschaltete Auswahl (kein Aufruf zum Klicken). */
+		SELECTED,
 		/** Normale Aktion. */
 		SECONDARY,
 		/** Löschen, Entfernen, Beenden. */

@@ -6,7 +6,6 @@ export function useLauncherTheme() {
   const {
     selectedThemeId,
     originalAccentColor,
-    selectTheme,
     setOriginalAccentColor,
     getSelectedTheme,
   } = useLauncherThemeStore();
@@ -51,16 +50,11 @@ export function useLauncherTheme() {
     }
   }, [selectedThemeId, originalAccentColor, accentColor.value, setAccentColor, setOriginalAccentColor, getSelectedTheme]);
 
-  const toggleTheme = (themeId: string) => {
-    selectTheme(selectedThemeId === themeId ? null : themeId);
-  };
-
   return {
     selectedThemeId,
     selectedTheme: getSelectedTheme(),
     isThemeActive: selectedThemeId !== null,
     themes: LAUNCHER_THEMES,
-    toggleTheme,
   };
 }
 

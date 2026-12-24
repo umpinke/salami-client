@@ -33,7 +33,8 @@ const sampleProfiles = [
   },
   {
     id: "4fc38730-fe87-431d-81bc-9668b31359f4",
-    name: "PVP",
+    // ?profil=Ein langer Name – zum Prüfen der großen Schrift auf „Spielen“ und „Profile“
+    name: new URLSearchParams(location.search).get("profil") ?? "PVP",
     path: "PVP",
     game_version: "1.21.11",
     loader: "fabric",
@@ -755,7 +756,7 @@ mockIPC((cmd, args) => {
           ].flatMap(([name, d]) => [
             { name, icon: svg(d), project_type: "mod", header: "categories" },
             { name, icon: svg(d), project_type: "modpack", header: "categories" },
-          ]).concat([{ name: "client", icon: svg("M4 5h16v10H4zM8 19h8"), project_type: "mod", header: "environment" }]),
+          ]),
           loaders: ["fabric", "forge", "neoforge", "quilt", "iris", "optifine", "minecraft"].map((name) => ({
             name, icon: svg("M12 3l9 5v8l-9 5-9-5V8z"),
             supported_project_types: name === "iris" || name === "optifine" ? ["shader"] : name === "minecraft" ? ["resourcepack", "datapack"] : ["mod", "modpack"],
@@ -775,8 +776,14 @@ mockIPC((cmd, args) => {
           { team_id: "team", role: "Owner", ordering: 0, user: { id: "u1", username: "jellysquid3", avatar_url: icon("#7a4a35", "J"), bio: null, role: null } },
           { team_id: "team", role: "Mitwirkende", ordering: 1, user: { id: "u2", username: "IMS212", avatar_url: null, bio: null, role: null } },
         ];
+      // je Anfrage ein Status, wie das Backend; ohne fragt die Mod-Suche in der Schublade endlos nach
       case "batch_check_content_installed":
-        return { results: [] };
+        return {
+          results: (a.params as { requests: { request_id: string }[] }).requests.map(({ request_id }) => ({
+            request_id,
+            status: { is_included_in_norisk_pack: false, is_installed: false, is_specific_version_in_pack: false },
+          })),
+        };
     }
   }
   // ── Profil-Detail (Welten, Server, Screenshots) und Sync Packs ──
@@ -790,6 +797,7 @@ mockIPC((cmd, args) => {
   if (cmd === "ping_minecraft_server")
     return { description: "§cSalami §fServer – frisch angeschnitten", description_json: null, version_name: "1.21.11", version_protocol: 774, players_online: 12, players_max: 100, favicon_base64: null, latency_ms: 42, error: null };
   if (cmd === "check_world_lock_status") return false;
+  if (cmd === "get_profile_disk_size") return 846_000_000;
   if (cmd === "list_profile_screenshots")
     return ["2026-11-17_18.02.11.png", "2026-11-12_21.40.03.png", "2026-11-02_15.11.54.png"].map((filename, i) => ({ filename, path: `/capes/${["neon", "prism", "neon"][i]}.png`, modified: new Date(Date.now() - i * 86_400_000).toISOString() }));
   if (cmd === "get_image_preview")

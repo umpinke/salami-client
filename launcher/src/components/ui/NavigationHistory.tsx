@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState, useRef } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { useLocation, useNavigate, useNavigationType } from "react-router-dom";
 import { Icon } from "@iconify/react";
 import { cn } from "../../lib/utils";
 
@@ -46,10 +46,16 @@ function NavIconButton({
 
 export function NavigationHistory({ className }: NavigationHistoryProps) {
   const navigate = useNavigate();
-  const location = useLocation();
-  const [history, setHistory] = useState<string[]>([]);
-  const [currentIndex, setCurrentIndex] = useState(-1);
-  const isNavigatingRef = useRef(false);
+  const navigationType = useNavigationType();
+  const { key } = useLocation();
+  // Der Verlauf ist der des Fensters (`idx` zählt React Router mit). So stimmen die Knöpfe auch nach der Maus-Zurück-Taste
+  // und nach „Zurück“ im Band.
+  const index: number = window.history.state?.idx ?? 0;
+  const [lastIndex, setLastIndex] = useState(index);
+
+  useEffect(() => {
+    setLastIndex((last) => (navigationType === "PUSH" ? index : Math.max(last, index)));
+  }, [key, index, navigationType]);
 
   // Helper function for navigation buttons
   const createNavButton = (
@@ -66,57 +72,10 @@ export function NavigationHistory({ className }: NavigationHistoryProps) {
     />
   );
 
-  // Initialize history with current location
-  useEffect(() => {
-    if (history.length === 0) {
-      const currentPath = location.pathname.replace('/', '') || 'play';
-      setHistory([currentPath]);
-      setCurrentIndex(0);
-    }
-  }, []); // Only run once on mount
-
-  // Track navigation changes
-  useEffect(() => {
-    const currentPath = location.pathname.replace('/', '') || 'play';
-
-    if (isNavigatingRef.current) {
-      isNavigatingRef.current = false;
-      return;
-    }
-
-    setHistory(prev => {
-      if (prev[currentIndex] === currentPath) {
-        return prev;
-      }
-
-      const newHistory = [...prev.slice(0, currentIndex + 1), currentPath];
-      setCurrentIndex(newHistory.length - 1);
-      return newHistory;
-    });
-  }, [location.pathname, currentIndex]);
-
-  const canGoBack = currentIndex > 0;
-  const canGoForward = currentIndex < history.length - 1;
-
-  const handleGoBack = () => {
-    if (canGoBack) {
-      const newIndex = currentIndex - 1;
-      const targetPath = history[newIndex];
-      isNavigatingRef.current = true;
-      setCurrentIndex(newIndex);
-      navigate(`/${targetPath}`);
-    }
-  };
-
-  const handleGoForward = () => {
-    if (canGoForward) {
-      const newIndex = currentIndex + 1;
-      const targetPath = history[newIndex];
-      isNavigatingRef.current = true;
-      setCurrentIndex(newIndex);
-      navigate(`/${targetPath}`);
-    }
-  };
+  const canGoBack = index > 0;
+  const canGoForward = index < lastIndex;
+  const handleGoBack = () => canGoBack && navigate(-1);
+  const handleGoForward = () => canGoForward && navigate(1);
 
   // Keyboard shortcut support: Alt+Arrow and Cmd+Arrow (macOS)
   useEffect(() => {
@@ -143,18 +102,18 @@ export function NavigationHistory({ className }: NavigationHistoryProps) {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [history, currentIndex]);
+  }, [canGoBack, canGoForward, navigate]);
 
   return (
-    <div className={`flex items-center gap-1 ${className}`}>
+    <div className={`flex items-center gap-1 ${className}`} data-tauri-drag-region>
       {createNavButton(
-        <Icon icon="solar:arrow-left-bold" className="w-4 h-4 text-current" />,
+        <Icon icon="solar:alt-arrow-left-linear" className="w-4 h-4 text-current" />,
         handleGoBack,
         !canGoBack,
         "Go back"
       )}
       {createNavButton(
-        <Icon icon="solar:arrow-right-bold" className="w-4 h-4 text-current" />,
+        <Icon icon="solar:alt-arrow-right-linear" className="w-4 h-4 text-current" />,
         handleGoForward,
         !canGoForward,
         "Go forward"

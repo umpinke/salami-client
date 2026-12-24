@@ -7,6 +7,7 @@ import dev.salamiclient.emotes.EmoteCatalog;
 import dev.salamiclient.emotes.EmoteIcons;
 import dev.salamiclient.emotes.Emotes;
 import dev.salamiclient.gui.skin.Skin;
+import dev.salamiclient.gui.skin.TextFit;
 import dev.salamiclient.gui.skin.Skins;
 import dev.salamiclient.render.GuiDraw;
 import net.minecraft.client.KeyMapping;
@@ -97,7 +98,7 @@ public final class EmoteWheelScreen extends Screen {
 		for (int slot = 0; slot < SLOTS; slot++) {
 			Emote emote = emoteAt(slot);
 			if (emote != null) {
-				widest = Math.max(widest, font.width(emote.displayName()));
+				widest = Math.max(widest, TextFit.lineWidth(font, emote.displayName()));
 			}
 		}
 		return widest + ICON + 24;
@@ -149,21 +150,21 @@ public final class EmoteWheelScreen extends Screen {
 			int x = pos[0];
 			int y = pos[1];
 			boolean on = i == hovered;
-			Skin.ButtonKind kind = on ? Skin.ButtonKind.PRIMARY : Skin.ButtonKind.SECONDARY;
+			Skin.ButtonKind kind = on ? Skin.ButtonKind.SELECTED : Skin.ButtonKind.SECONDARY;
 			Skin.UiState state = on ? Skin.UiState.HOVER : Skin.UiState.NORMAL;
 			skin.button(g, font, x, y, w, CHIP_H, "", kind, state);
 			int text = skin.buttonInk(kind, state);
 			g.blit(GuiDraw.TEXTURED, EmoteIcons.texture(emote), x + 5, y + 2, 0f, 0f, ICON, ICON,
 				EmoteIcons.SIZE, EmoteIcons.SIZE, EmoteIcons.SIZE, EmoteIcons.SIZE, text);
-			GuiDraw.text(g, font, emote.displayName(), x + ICON + 9, y + 6, text, false);
-			GuiDraw.text(g, font, String.valueOf(i + 1), x + w - 9, y + 2, GuiDraw.fade(text, 0.5F), false);
+			TextFit.line(g, font, emote.displayName(), x + ICON + 9, y + 6, text, false);
+			TextFit.line(g, font, String.valueOf(i + 1), x + w - 9, y + 2, GuiDraw.fade(text, 0.5F), false);
 		}
 		// Mitte: gewähltes Emote oder Hinweis, darunter die Seite
 		Emote chosen = emoteAt(hovered);
 		String middle = chosen != null ? chosen.displayName() : I18n.get("salami.emotes.wheel");
-		int mw = font.width(middle) + 16;
+		int mw = TextFit.lineWidth(font, middle) + 16;
 		skin.surface(g, Skin.Surface.POPUP, (width - mw) / 2, height / 2 - 9, mw, 18);
-		GuiDraw.text(g, font, middle, (width - font.width(middle)) / 2, height / 2 - 4, chosen != null ? popup.accent() : popup.text(), false);
+		TextFit.line(g, font, middle, (width - TextFit.lineWidth(font, middle)) / 2, height / 2 - 4, chosen != null ? popup.accent() : popup.text(), false);
 		int pages = pages();
 		if (pages > 1) {
 			// ein Punkt pro Seite

@@ -144,8 +144,8 @@ export function GlobalToaster() {
               ...borderRadiusStyle,
             },
             iconTheme: {
-              primary: "#059669",
-              secondary: "#d1fae5",
+              primary: "var(--schnitt-online)",
+              secondary: "var(--schnitt-auf-creme)",
             },
           },
           error: {
@@ -155,10 +155,7 @@ export function GlobalToaster() {
               boxShadow: "none",
               ...borderRadiusStyle,
             },
-            iconTheme: {
-              primary: "#dc2626",
-              secondary: "#fee2e2",
-            },
+            iconTheme: { primary: "var(--schnitt-fehler)", secondary: "var(--schnitt-auf-creme)" },
           },
           loading: {
             className: `look-toast look-toast--loading ${TOAST_BASE_CLASSES} ${borderRadiusClass}`,
@@ -167,10 +164,7 @@ export function GlobalToaster() {
               boxShadow: "none",
               ...borderRadiusStyle,
             },
-            iconTheme: {
-              primary: accentColor.value,
-              secondary: "#ffffff",
-            },
+            iconTheme: { primary: "var(--schnitt-akzent-hell)", secondary: "var(--schnitt-feld-hell)" },
             duration: Infinity,
           },
           duration: 3000,

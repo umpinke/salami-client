@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { Icon } from "@iconify/react";
 import { toast } from "react-hot-toast";
 import { SettingsSection } from "../ui/settings/SettingsSection";
+import { SettingsNote } from "../ui/settings/SettingsNote";
 import { SettingRow } from "../ui/settings/SettingRow";
 import { ToggleSwitch } from "../ui/ToggleSwitch";
 import { Button } from "../ui/buttons/Button";
@@ -86,7 +87,7 @@ export function SalamiAppSettings() {
       id="settings-section-salami-app"
       help={t("settings.help.section.salami-app")}
       title={t("salami.app.title")}
-      icon="solar:smartphone-bold"
+      icon="solar:smartphone-linear"
       keywords={kw("salami.app.title", "app", "handy", "phone", "smartphone", "android", "koppeln", "pair", "sync", "screenshots", "clips", "spielzeit", "playtime", "streak")}
       description={t("salami.app.description")}
     >
@@ -97,7 +98,7 @@ export function SalamiAppSettings() {
             {t("salami.app.sync.description")}{" "}
             <button
               type="button"
-              className="underline underline-offset-2 hover:text-white"
+              className="look-set-link"
               onClick={() => void openExternalUrl(status.privacyUrl)}
             >
               {t("salami.app.privacy")}
@@ -116,17 +117,11 @@ export function SalamiAppSettings() {
       </SettingRow>
 
       {syncOn && status.paired === false && (
-        <div className="flex gap-2 my-2 rounded-lg border border-white/10 bg-white/5 p-3 font-minecraft text-xs text-white/70">
-          <Icon icon="solar:info-circle-bold" className="w-4 h-4 flex-shrink-0 mt-0.5" />
-          <span>{t("salami.app.not_paired")}</span>
-        </div>
+        <SettingsNote>{t("salami.app.not_paired")}</SettingsNote>
       )}
 
       {syncOn && status.storageFull && (
-        <div className="flex gap-2 my-2 rounded-lg border border-amber-400/30 bg-amber-400/10 p-3 font-minecraft text-xs text-amber-100">
-          <Icon icon="solar:danger-triangle-bold" className="w-4 h-4 flex-shrink-0 mt-0.5" />
-          <span>{t("salami.app.storage_full")}</span>
-        </div>
+        <SettingsNote tone="warning">{t("salami.app.storage_full")}</SettingsNote>
       )}
 
       <SettingRow
@@ -144,10 +139,7 @@ export function SalamiAppSettings() {
       </SettingRow>
 
       {syncOn && clipsOn && status.clipsStorageFull && (
-        <div className="flex gap-2 my-2 rounded-lg border border-amber-400/30 bg-amber-400/10 p-3 font-minecraft text-xs text-amber-100">
-          <Icon icon="solar:danger-triangle-bold" className="w-4 h-4 flex-shrink-0 mt-0.5" />
-          <span>{t("salami.app.clips.storage_full")}</span>
-        </div>
+        <SettingsNote tone="warning">{t("salami.app.clips.storage_full")}</SettingsNote>
       )}
 
       <SettingRow
@@ -164,7 +156,7 @@ export function SalamiAppSettings() {
           variant="secondary"
           onClick={openPairing}
           disabled={!status.accountName}
-          icon={<Icon icon="solar:qr-code-bold" />}
+          icon={<Icon icon="solar:qr-code-linear" />}
         >
           {t("salami.app.pair")}
         </Button>
@@ -180,7 +172,7 @@ export function SalamiAppSettings() {
           variant="destructive"
           onClick={() => void deleteData()}
           disabled={deleting || !status.accountName}
-          icon={<Icon icon={deleting ? "solar:refresh-bold" : "solar:trash-bin-trash-bold"} className={deleting ? "animate-spin" : undefined} />}
+          icon={<Icon icon={deleting ? "solar:refresh-linear" : "solar:trash-bin-trash-linear"} className={deleting ? "animate-spin" : undefined} />}
         >
           {t("salami.app.delete")}
         </Button>

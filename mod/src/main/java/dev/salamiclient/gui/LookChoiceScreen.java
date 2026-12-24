@@ -177,7 +177,9 @@ public final class LookChoiceScreen extends Screen {
 			g.fill(0, 0, PREVIEW_W, virtualH, 0xFF3A4A3A);
 			g.fillGradient(0, 0, PREVIEW_W, virtualH, 0xFF5A7A9A, 0xFF2E3A2E);
 			preview.backdrop(g, PREVIEW_W, virtualH);
+			TextFit.plain = true;
 			preview.menuView().render(g, font, model, PREVIEW_W, virtualH, -1000, -1000);
+			TextFit.plain = false;
 			g.pose().popMatrix();
 			g.disableScissor();
 		}

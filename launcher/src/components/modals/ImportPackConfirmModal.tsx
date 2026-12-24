@@ -72,11 +72,11 @@ export function ImportPackConfirmModal() {
         {t("common.cancel")}
       </Button>
       <Button
-        variant="default"
+        variant="3d"
         onClick={handleConfirm}
         size="md"
         disabled={isLoading || isImporting || !trimmedName}
-        icon={<Icon icon="solar:download-bold" className="w-5 h-5 text-white" />}
+        icon={<Icon icon={isImporting ? "svg-spinners:ring-resize" : "solar:download-minimalistic-linear"} className="h-5 w-5" />}
       >
         {t("profiles.import.confirm")}
       </Button>
@@ -103,15 +103,15 @@ export function ImportPackConfirmModal() {
     >
       <div className="p-6 space-y-5">
         {isLoading || !preview ? (
-          <div className="flex items-center gap-3 text-white/70 font-minecraft tracking-wide">
-            <Icon icon="svg-spinners:ring-resize" className="w-5 h-5" />
+          <div className="schnitt-dlg-wait">
+            <Icon icon="svg-spinners:ring-resize" />
             <span>{t("profiles.import.reading_pack")}</span>
           </div>
         ) : (
           <>
             <div className="space-y-4">
               <div className="flex flex-col">
-                <label className="block text-lg font-smallcaps text-white mb-2">
+                <label className="schnitt-dlg-label mb-2">
                   {t("profiles.import.field_name")}
                 </label>
                 <SearchStyleInput
@@ -123,7 +123,7 @@ export function ImportPackConfirmModal() {
               </div>
 
               <div className="flex flex-col">
-                <label className="block text-lg font-smallcaps text-white mb-2">
+                <label className="schnitt-dlg-label mb-2">
                   {t("profiles.import.field_group")}
                 </label>
                 <GroupPicker value={group} onChange={setGroup} options={knownGroups} />

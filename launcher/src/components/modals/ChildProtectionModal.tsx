@@ -38,20 +38,9 @@ export default function ChildProtectionModal() {
                     onClose={async () => {
                       hideModal("child-protection-modal");
                     }}
-                    width="xl"
-                    variant="flat"
-                  >
-                    <div className="p-4">
-                      <p className="text-white/90 mb-6 text-center font-minecraft">
-                        {t('child_protection.description')}
-                      </p>
-                      <p className="text-white/90 mb-6 text-center font-minecraft">
-                        {t('child_protection.review_settings')}
-                      </p>
-                      <p className="text-white/90 mb-6 text-center font-minecraft">
-                        {t('child_protection.setting_location')}
-                      </p>
-                      <div className="flex justify-center gap-4">
+                    width="md"
+                    footer={
+                      <div className="flex justify-end gap-3">
                         <Button
                           variant="secondary"
                           size="md"
@@ -61,12 +50,24 @@ export default function ChildProtectionModal() {
                         </Button>
                         <Button
                           onClick={() => openExternalUrl(`https://www.xbox.com/user/settings/privacy-and-safety?gamertag=${event.payload.message}&activetab=main:privilegetab`)}
-                          variant="info"
+                          variant="3d"
                           size="md"
                         >
                           {t('child_protection.button.open_settings')}
                         </Button>
                       </div>
+                    }
+                  >
+                    <div className="space-y-3 p-6">
+                      <p className="schnitt-dlg-text">
+                        {t('child_protection.description')}
+                      </p>
+                      <p className="schnitt-dlg-text">
+                        {t('child_protection.review_settings')}
+                      </p>
+                      <p className="schnitt-dlg-text">
+                        {t('child_protection.setting_location')}
+                      </p>
                     </div>
                   </Modal>,
                 );

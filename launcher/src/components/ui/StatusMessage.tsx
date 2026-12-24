@@ -33,28 +33,28 @@ export function StatusMessage({
           bg: "bg-green-500/20",
           border: "border-green-500/40",
           text: "text-green-400",
-          icon: "solar:check-circle-bold",
+          icon: "solar:check-circle-linear",
         };
       case "error":
         return {
           bg: "bg-red-500/20",
           border: "border-red-500/40",
           text: "text-red-400",
-          icon: "solar:danger-circle-bold",
+          icon: "solar:danger-circle-linear",
         };
       case "warning":
         return {
           bg: "bg-yellow-500/20",
           border: "border-yellow-500/40",
           text: "text-yellow-400",
-          icon: "solar:danger-triangle-bold",
+          icon: "solar:danger-triangle-linear",
         };
       case "info":
         return {
           bg: "bg-blue-500/20",
           border: "border-blue-500/40",
           text: "text-blue-400",
-          icon: "solar:info-circle-bold",
+          icon: "solar:info-circle-linear",
         };
     }
   };

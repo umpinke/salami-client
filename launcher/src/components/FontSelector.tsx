@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { invoke } from "@tauri-apps/api/core";
 import { Icon } from "@iconify/react";
-import { cn } from "../lib/utils";
 import { FONT_PRESETS } from "../config/fonts";
 import { CUSTOM_FONT_ID, useFontStore } from "../store/font-store";
 import { Combobox } from "./ui/Combobox";
@@ -37,18 +36,9 @@ export function FontSelector({ disabled }: FontSelectorProps) {
       .catch((err) => console.warn("[FontSelector] list_system_fonts failed:", err));
   }, [isCustom]);
 
-  const tileClass = (selected: boolean) =>
-    cn(
-      "relative flex items-center gap-3 px-4 py-3 rounded-lg border-2 transition-all duration-200",
-      selected ? "border-white/60 bg-white/10" : "border-[#ffffff20] bg-black/20",
-      disabled
-        ? "opacity-40 cursor-not-allowed"
-        : "hover:border-[#ffffff40] hover:bg-white/5 cursor-pointer",
-    );
-
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap gap-3">
+      <div className="look-set-tiles">
         {presets.map((preset) => {
           const isSelected = fontId === preset.id;
           return (
@@ -58,26 +48,13 @@ export function FontSelector({ disabled }: FontSelectorProps) {
                 if (!disabled) setFont(preset.id);
               }}
               disabled={disabled}
-              className={tileClass(isSelected)}
+              data-selected={isSelected || undefined}
+              aria-pressed={isSelected}
+              className="look-option look-set-tile"
+              style={{ fontFamily: preset.preview }}
             >
-              <div
-                className={cn(
-                  "w-8 h-8 rounded-md border-2 border-white/20 flex items-center justify-center text-lg leading-none text-white transition-transform",
-                  isSelected && "scale-105",
-                )}
-                style={{ fontFamily: preset.preview }}
-              >
-                Aa
-              </div>
-              <span
-                className={cn("text-base transition-colors", isSelected ? "text-white" : "text-white/80")}
-                style={{ fontFamily: preset.preview }}
-              >
-                {preset.name}
-              </span>
-              {isSelected && (
-                <Icon icon="solar:check-circle-bold" className="w-5 h-5 text-white absolute top-2 right-2" />
-              )}
+              <span className="look-set-aa">Aa</span>
+              {preset.name}
             </button>
           );
         })}
@@ -87,26 +64,13 @@ export function FontSelector({ disabled }: FontSelectorProps) {
             if (!disabled) setFont(CUSTOM_FONT_ID);
           }}
           disabled={disabled}
-          className={tileClass(isCustom)}
+          data-selected={isCustom || undefined}
+          aria-pressed={isCustom}
+          className="look-option look-set-tile"
+          style={customFamily ? { fontFamily: `"${customFamily}", sans-serif` } : undefined}
         >
-          <div
-            className={cn(
-              "w-8 h-8 rounded-md border-2 border-white/20 flex items-center justify-center text-lg leading-none text-white transition-transform",
-              isCustom && "scale-105",
-            )}
-            style={customFamily ? { fontFamily: `"${customFamily}", sans-serif` } : undefined}
-          >
-            <Icon icon="solar:pen-bold" className="w-4 h-4" />
-          </div>
-          <span
-            className={cn("text-base transition-colors", isCustom ? "text-white" : "text-white/80")}
-            style={customFamily ? { fontFamily: `"${customFamily}", sans-serif` } : undefined}
-          >
-            {customFamily?.trim() ? customFamily : t("settings.font.custom")}
-          </span>
-          {isCustom && (
-            <Icon icon="solar:check-circle-bold" className="w-5 h-5 text-white absolute top-2 right-2" />
-          )}
+          <Icon icon="solar:pen-linear" />
+          {customFamily?.trim() ? customFamily : t("settings.font.custom")}
         </button>
       </div>
 
@@ -122,7 +86,7 @@ export function FontSelector({ disabled }: FontSelectorProps) {
             inputStyle={customFamily ? { fontFamily: `"${customFamily}", sans-serif` } : undefined}
             optionStyle={(f) => ({ fontFamily: `"${f}", sans-serif` })}
           />
-          <span className="text-xs text-white/40 font-minecraft">{t("settings.font.available", { count: fonts.length })}</span>
+          <span className="look-set-hint">{t("settings.font.available", { count: fonts.length })}</span>
         </div>
       )}
     </div>

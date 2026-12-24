@@ -11,7 +11,6 @@ import { ProfileIcon } from "../ProfileIcon";
 import { useMinecraftAuthStore } from "../../../store/minecraft-auth-store";
 import { usePlayerAvatar } from "../../../hooks/usePlayerAvatar";
 import type { MinecraftAccount } from "../../../types/minecraft";
-import { cn } from "../../../lib/utils";
 import { useTranslation } from "react-i18next";
 import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 import { toast } from "react-hot-toast";
@@ -116,7 +115,7 @@ export function GeneralSettingsTab({
       <div ref={formRef} className="space-y-6">
         <div className="flex gap-6">
           <div className="flex-1 flex flex-col">
-            <label className="block text-lg font-smallcaps text-white mb-2">
+            <label className="look-set-title">
               {t('profiles.settings.profileName')}
             </label>
             <div className="flex items-center gap-4">
@@ -147,10 +146,10 @@ export function GeneralSettingsTab({
           </div>
 
           <div className="flex-1 flex flex-col">
-            <label className="block text-lg font-smallcaps text-white mb-2">
+            <label className="look-set-title">
               {t('profiles.settings.group')}
             </label>
-            <div className="flex items-center">
+            <div className="flex h-12 items-center">
               <SearchStyleInput
                 value={editedProfile.group || ""}
                 onChange={(e) => updateProfile({ group: e.target.value || null })}
@@ -174,16 +173,16 @@ export function GeneralSettingsTab({
               });
             }}
             description={t('profiles.settings.sharedFolderDescription')}
-            descriptionClassName="font-minecraft text-sm"
+            descriptionClassName="look-set-hint"
             size="lg"
           />
-          <p className="text-xs text-white/50 font-minecraft ml-10 -mt-1">
+          <p className="look-set-hint look-set-indent">
             {t('profiles.settings.canChangeAnytime')}
           </p>
         </div>
 
         <div>
-          <label className="block text-lg font-smallcaps text-white mb-2">
+          <label className="look-set-title">
             {t('profiles.settings.quickPlayPath')}
           </label>
           <SearchStyleInput
@@ -199,18 +198,18 @@ export function GeneralSettingsTab({
             placeholder={t('profiles.settings.quickPlayPlaceholder')}
             className="text-sm"
           />
-          <p className="text-xs text-white/70 mt-2 font-minecraft tracking-wide select-none">
+          <p className="look-set-hint mt-2">
             {t('profiles.settings.quickPlayDescription')}
           </p>
         </div>
 
         <div ref={accountRef} className="space-y-3">
-          <h3 className="text-lg font-smallcaps text-white">
+          <h3 className="look-set-title">
             {t('profiles.settings.preferredAccount')}
           </h3>
           
           {accounts.length > 0 ? (
-            <div className="flex flex-wrap gap-3 p-1">
+            <div className="look-set-tiles">
               {accounts.map((account) => {
                 const isSelected = editedProfile.preferred_account_id === account.id;
                 
@@ -218,70 +217,36 @@ export function GeneralSettingsTab({
                   <button
                     key={account.id}
                     onClick={() => handleAccountSelect(isSelected ? null : account.id)}
-                    className={cn(
-                      "relative group flex flex-col items-center p-3 border-2 transition-all duration-200 rounded-lg hover:scale-105",
-                      isSelected
-                        ? "border-accent shadow-lg"
-                        : "border-white/10 hover:border-white/30",
-                    )}
-                    style={
-                      isSelected
-                        ? {
-                            borderColor: accentColor.value,
-                            backgroundColor: `${accentColor.value}15`,
-                          }
-                        : {}
-                    }
+                    aria-pressed={isSelected}
+                    data-selected={isSelected || undefined}
+                    className="look-option look-set-account"
                     title={`${account.username} (${account.id})`}
                   >
-                    {/* Player Head */}
-                    <div className={cn(
-                      "relative w-16 h-16 rounded-md overflow-hidden border-2 transition-all duration-200",
-                      isSelected ? "border-accent" : "border-white/20"
-                    )}
-                    style={isSelected ? { borderColor: accentColor.value } : {}}>
+                    <span className="look-set-account-head">
                       <AccountAvatar account={account} />
-                      {isSelected && (
-                        <div 
-                          className="absolute inset-0 flex items-center justify-center bg-black/50"
-                        >
-                          <Icon
-                            icon="solar:check-circle-bold"
-                            className="w-8 h-8"
-                            style={{ color: accentColor.value }}
-                          />
-                        </div>
-                      )}
-                    </div>
-                    
-                    {/* Username */}
-                    <div className={cn(
-                      "mt-2 font-smallcaps text-sm text-center max-w-[100px] truncate",
-                      isSelected ? "text-white" : "text-white/70"
-                    )}>
-                      {account.username}
-                    </div>
+                    </span>
+                    <span className="truncate">{account.username}</span>
                   </button>
                 );
               })}
             </div>
           ) : (
-            <div className="text-center py-4 text-white/50 font-smallcaps text-xs">
+            <div className="look-set-hint">
               {t('profiles.settings.noAccountsFound')}
             </div>
           )}
         </div>
 
         {/* Profile ID — discreet, click to copy */}
-        <div className="pt-4 mt-2 border-t border-white/10">
+        <div>
           <button
             type="button"
             onClick={handleCopyProfileId}
             title={t('profiles.settings.copyProfileId')}
-            className="group flex items-center gap-1.5 text-white/30 hover:text-white/55 transition-colors"
+            className="look-set-id"
           >
-            <Icon icon="solar:copy-linear" className="w-3.5 h-3.5" />
-            <span className="font-minecraft text-xs tracking-wide">
+            <Icon icon="solar:copy-linear" />
+            <span>
               {profile.id}
             </span>
           </button>

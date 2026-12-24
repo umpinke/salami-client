@@ -228,7 +228,7 @@ public final class ColorPicker {
 	/** Zurücksetzen: mit Effekten nur ein Symbol am Ende der letzten Zeile, sonst ein Knopf mit Text. */
 	private int[] resetButton(Font font) {
 		int right = x0 + PAD + INNER_W;
-		int w = setting.chromaAllowed() ? ROW_H + 2 : font.width(I18n.get("salami.colorpicker.reset")) + 12;
+		int w = setting.chromaAllowed() ? ROW_H + 2 : TextFit.lineWidth(font, I18n.get("salami.colorpicker.reset")) + 12;
 		return new int[] {right - w, bottomRowY(), right, bottomRowY() + ROW_H};
 	}
 
@@ -334,9 +334,9 @@ public final class ColorPicker {
 		}
 		Skin.Ink inputInk = skin.ink(Skin.Surface.INPUT);
 		String hex = editingHex ? hexBuffer : ColorSetting.toHex(target());
-		GuiDraw.text(g, font, hex, hb[0] + 3, hb[1] + 2, inputInk.text(), false);
+		TextFit.line(g, font, hex, hb[0] + 3, hb[1] + 2, inputInk.text(), false);
 		if (editingHex && (System.currentTimeMillis() / 500) % 2 == 0) {
-			int cx = hb[0] + 3 + font.width(hex);
+			int cx = hb[0] + 3 + TextFit.lineWidth(font, hex);
 			g.fill(cx, hb[1] + 2, cx + 1, hb[3] - 2, inputInk.text());
 		}
 
@@ -373,10 +373,10 @@ public final class ColorPicker {
 			int[] sp = speedSlider(font);
 			float fraction = (float) ((setting.speed() - ColorSetting.MIN_SPEED) / (ColorSetting.MAX_SPEED - ColorSetting.MIN_SPEED));
 			String speed = String.format(java.util.Locale.ROOT, "%.1f s", setting.speed());
-			int track = sp[2] - sp[0] - font.width(speed) - 4;
+			int track = sp[2] - sp[0] - TextFit.lineWidth(font, speed) - 4;
 			skin.slider(g, sp[0], sp[1] + 2, track, ROW_H - 4, fraction,
 				!animated ? Skin.UiState.DISABLED : drag == Drag.SPEED ? Skin.UiState.PRESSED : Skin.UiState.of(inside(sp, mouseX, mouseY)));
-			GuiDraw.text(g, font, speed, sp[2] - font.width(speed), sp[1] + 2, animated ? ink.text() : ink.dim(), false);
+			TextFit.line(g, font, speed, sp[2] - TextFit.lineWidth(font, speed), sp[1] + 2, animated ? ink.text() : ink.dim(), false);
 			for (boolean two : new boolean[] {false, true}) {
 				int[] t = colorTab(two);
 				boolean usable = !two || usesSecond();

@@ -2,25 +2,19 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
+import i18n from '../../i18n/i18n';
 import { Icon } from '@iconify/react';
 import { cn } from '../../lib/utils';
 import type { FileNode } from '../../types/fileSystem'; // Adjust path as necessary
 import { Checkbox } from '../ui/Checkbox'; // Adjust path as necessary
+import { formatBytes } from '../../utils/format-file-size';
 import { useThemeStore } from '../../store/useThemeStore'; // For styling consistency if needed
-
-// Helper to format file size
-export function formatFileSize(sizeInBytes: number): string {
-  if (sizeInBytes < 1024) return `${sizeInBytes} B`;
-  if (sizeInBytes < 1024 * 1024) return `${(sizeInBytes / 1024).toFixed(1)} KB`;
-  if (sizeInBytes < 1024 * 1024 * 1024) return `${(sizeInBytes / (1024 * 1024)).toFixed(1)} MB`;
-  return `${(sizeInBytes / (1024 * 1024 * 1024)).toFixed(1)} GB`;
-}
 
 // Helper to format date
 export function formatDate(timestamp: number | null): string {
   if (timestamp === null) return 'N/A';
   // Assuming timestamp is in seconds, convert to milliseconds for Date constructor
-  return new Date(timestamp * 1000).toLocaleString();
+  return new Date(timestamp * 1000).toLocaleString(i18n.language);
 }
 
 interface FileNodeItemProps {
@@ -48,8 +42,6 @@ const FileNodeItem: React.FC<FileNodeItemProps> = ({
   expandedNodes,
   selectedFiles,
 }) => {
-  const accentColor = useThemeStore((state) => state.accentColor);
-  const [isHovered, setIsHovered] = useState(false);
 
   const handleContentDivClick = (event: React.MouseEvent) => {
     if ((event.target as HTMLElement).closest('.filenode-checkbox-area')) {
@@ -76,21 +68,13 @@ const FileNodeItem: React.FC<FileNodeItemProps> = ({
         node.is_dir ? 'directory' : 'file',
       )}
       style={{ paddingLeft: `${currentDepth * 1.5}rem` }}
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
     >
       <div 
         className={cn(
-            "node-content flex items-center py-1 pr-2 transition-colors duration-150",
+            "look-set-node node-content flex items-center py-1.5 px-2",
             {"cursor-pointer": node.is_dir || !checkboxesEnabled || checkboxesEnabled && !node.is_dir },
         )}
         onClick={handleContentDivClick}
-        style={{
-          backgroundColor: 
-            currentIsSelected && checkboxesEnabled ? `${accentColor.value}30` : 
-            (isHovered && (node.is_dir || !checkboxesEnabled)) ? `${accentColor.value}1A` : 
-            'transparent'
-        }}
       >
         {node.is_dir ? (
           <button
@@ -102,7 +86,7 @@ const FileNodeItem: React.FC<FileNodeItemProps> = ({
             className="expand-toggle-button p-0.5 mr-1 text-white/70 hover:text-white flex-shrink-0"
             aria-label={currentIsExpanded ? 'Collapse' : 'Expand'}
           >
-            <Icon icon={currentIsExpanded ? "solar:alt-arrow-down-bold" : "solar:alt-arrow-right-bold"} className="w-4 h-4" />
+            <Icon icon={currentIsExpanded ? "solar:alt-arrow-down-linear" : "solar:alt-arrow-right-linear"} className="w-4 h-4" />
           </button>
         ) : (
           <span className="expand-placeholder w-[20px] mr-1 flex-shrink-0"></span>
@@ -116,11 +100,11 @@ const FileNodeItem: React.FC<FileNodeItemProps> = ({
           </div>
         )}
 
-        <Icon icon={node.is_dir ? "solar:folder-bold" : "solar:document-bold"} className="w-4 h-4 mr-2 flex-shrink-0 text-white/90 self-center" />
+        <Icon icon={node.is_dir ? "solar:folder-linear" : "solar:document-linear"} className="w-4 h-4 mr-2 flex-shrink-0 self-center" />
         
         <span 
             className={cn(
-              "node-name flex-1 truncate text-sm font-minecraft self-center", 
+              "node-name flex-1 truncate text-sm self-center", 
               {"cursor-pointer": node.is_dir || checkboxesEnabled && !node.is_dir }
             )}
             onClick={(e) => {
@@ -136,11 +120,11 @@ const FileNodeItem: React.FC<FileNodeItemProps> = ({
         </span>
 
         {!node.is_dir && (
-          <span className="node-size text-xs text-white/60 font-minecraft w-[70px] text-right mr-2 tabular-nums flex-shrink-0 self-center">
-            {formatFileSize(node.size)}
+          <span className="node-size look-set-hint w-[70px] text-right mr-2 tabular-nums flex-shrink-0 self-center">
+            {formatBytes(node.size)}
           </span>
         )}
-        <span className="node-date text-xs text-white/60 font-minecraft w-[150px] text-right tabular-nums flex-shrink-0 self-center">
+        <span className="node-date look-set-hint w-[150px] text-right tabular-nums flex-shrink-0 self-center">
           {formatDate(node.last_modified)}
         </span>
       </div>

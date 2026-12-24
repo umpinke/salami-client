@@ -310,7 +310,8 @@ export function App() {
       return;
     }
 
-    navigate(`/${tabId}`);
+    // derselbe Reiter noch einmal: kein zweiter Schritt im Verlauf
+    navigate(`/${tabId}`, { replace: tabId === activeTab });
   };
 
   const profilesTabContext: ProfilesTabContext = {
