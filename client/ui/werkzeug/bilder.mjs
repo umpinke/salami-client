@@ -1,6 +1,6 @@
-// Bilder der Vorschau: `node werkzeug/bilder.mjs <zielordner> [muster]`. Vite muss auf 1440 laufen.
+// Bilder der Vorschau: `node werkzeug/bilder.mjs <zielordner> [muster]`. Vite muss laufen (Port 1440 oder `SALAMI_PORT`).
 import { mkdir } from "node:fs/promises";
-import { oeffnen } from "./browser.mjs";
+import { oeffnen, PORT } from "./browser.mjs";
 
 const [ziel, muster = ""] = process.argv.slice(2);
 if (!ziel) throw new Error("Zielordner fehlt");
@@ -82,7 +82,7 @@ for (const [name, frage, breiten, vorher] of LISTE) {
     const seite = await browser.newPage({ viewport: { width: b, height: M[b] }, locale: "de-DE" });
     seite.on("pageerror", (e) => console.log(`${name}-${b}: ${e.message}`));
     seite.on("console", (m) => ["error", "warning"].includes(m.type()) && console.log(`${name}-${b}: ${m.text().slice(0, 300)}`));
-    await seite.goto(`http://127.0.0.1:1440/?${frage}`);
+    await seite.goto(`http://127.0.0.1:${PORT}/?${frage}`);
     await seite.waitForSelector(".startknopf, .zustand, .willkommen");
     await seite.evaluate(() => document.fonts.ready);
     if (vorher) await vorher(seite);

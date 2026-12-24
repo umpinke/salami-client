@@ -1,6 +1,14 @@
+import { profilTexte } from "./profil.en";
+import { modsTexte } from "./mods.en";
+import { dialogTexte } from "./dialog.en";
+import { neuTexte } from "./neu.en";
 import type { Texte } from "./de";
 
 export const en: Texte = {
+  profilSeite: profilTexte,
+  modsSeite: modsTexte,
+  dialogSeiten: dialogTexte,
+  erstellenSeite: neuTexte,
   allgemein: {
     abbrechen: "Cancel",
     schliessen: "Close",

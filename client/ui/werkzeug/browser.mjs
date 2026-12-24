@@ -2,6 +2,8 @@ import { readdir } from "node:fs/promises";
 import { homedir } from "node:os";
 import { chromium } from "playwright-core";
 
+export const PORT = process.env.SALAMI_PORT ?? 1440;
+
 /** Vorhandenes Chromium aus dem Nutzerverzeichnis, nichts wird nachgeladen */
 export async function oeffnen() {
   const lager = `${homedir()}/.cache/ms-playwright`;

@@ -11,6 +11,12 @@ import "./stil/grund.css";
 import "./stil/bausteine.css";
 import "./stil/rahmen.css";
 import "./stil/seiten.css";
+import "./stil/profil.css";
+import "./stil/mods.css";
+import "./stil/skins.css";
+import "./stil/einstellungen.css";
+import "./stil/logs.css";
+import "./stil/erstellen.css";
 
 async function anheften(ids: string[]) {
   const da = useDaten.getState().profile?.filter((p) => ids.includes(p.id) && !p.pinned) ?? [];

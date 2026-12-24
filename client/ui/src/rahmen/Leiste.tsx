@@ -11,7 +11,7 @@ import { zoomen } from "./tastatur";
 import { Schnelleinstellungen } from "./Schnelleinstellungen";
 
 /** Reiter, hinter denen schon eine Seite steckt; die übrigen zeigt nur die Vorschau mit `?alle=1`. */
-const FERTIG: Seite[] = ["spielen", "profile"];
+const FERTIG: Seite[] = ["spielen", "profile", "mods", "skins"];
 
 export function Fensterknoepfe() {
   const t = useT().leiste;

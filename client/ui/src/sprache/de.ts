@@ -1,5 +1,13 @@
+import { profilTexte } from "./profil.de";
+import { modsTexte } from "./mods.de";
+import { dialogTexte } from "./dialog.de";
+import { neuTexte } from "./neu.de";
 /** Deutsche Texte geben die Form vor; `en.ts` muss dieselben Schlüssel haben, sonst baut es nicht. */
 export const de = {
+  profilSeite: profilTexte,
+  modsSeite: modsTexte,
+  dialogSeiten: dialogTexte,
+  erstellenSeite: neuTexte,
   allgemein: {
     abbrechen: "Abbrechen",
     schliessen: "Schließen",

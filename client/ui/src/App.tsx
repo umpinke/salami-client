@@ -18,12 +18,20 @@ import { useT } from "./sprache";
 
 const Spielen = lazy(() => import("./seiten/Spielen"));
 const Profile = lazy(() => import("./seiten/Profile"));
+const Profil = lazy(() => import("./seiten/profil/Profil"));
+const Mods = lazy(() => import("./seiten/mods/Mods"));
+const Skins = lazy(() => import("./seiten/skins/Skins"));
+const Logs = lazy(() => import("./seiten/logs/Logs"));
 
 function Seiteninhalt() {
   const t = useT();
   const seite = useSeite();
   if (seite === "spielen") return <Spielen />;
   if (seite === "profile") return <Profile />;
+  if (seite === "profil") return <Profil />;
+  if (seite === "mods") return <Mods />;
+  if (seite === "skins") return <Skins />;
+  if (seite === "logs") return <Logs />;
   // nur in der Vorschau erreichbar
   return <Zustand titel={t.leiste[seite]} text={t.programm.folgt} />;
 }

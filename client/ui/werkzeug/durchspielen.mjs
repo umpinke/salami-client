@@ -1,6 +1,6 @@
-// Spielt die Vorschau mit Tastatur und Maus durch und misst die lange Liste. Vite muss auf 1440 laufen.
+// Spielt die Vorschau mit Tastatur und Maus durch und misst die lange Liste. Vite muss laufen (Port 1440 oder `SALAMI_PORT`).
 // Auswahl: `node werkzeug/durchspielen.mjs abgemeldet` nimmt nur Abläufe, deren Adresse das enthält.
-import { oeffnen } from "./browser.mjs";
+import { oeffnen, PORT } from "./browser.mjs";
 
 const muster = process.argv[2] ?? "";
 const browser = await oeffnen();
@@ -16,8 +16,8 @@ async function mit(frage, tun) {
   s.setDefaultTimeout(8000);
   s.on("pageerror", (e) => pruefe(`${frage}: Seitenfehler`, false, e.message));
   s.on("console", (m) => m.type() === "error" && pruefe(`${frage}: Konsole`, false, m.text().slice(0, 200)));
-  s.on("request", (r) => /^(http:\/\/127\.0\.0\.1:1440|data:|blob:)/.test(r.url()) || pruefe("nur eigener Rechner", false, r.url()));
-  await s.goto(`http://127.0.0.1:1440/?${frage}`);
+  s.on("request", (r) => [`http://127.0.0.1:${PORT}/`, "data:", "blob:"].some((a) => r.url().startsWith(a)) || pruefe("nur eigener Rechner", false, r.url()));
+  await s.goto(`http://127.0.0.1:${PORT}/?${frage}`);
   await s.waitForSelector(".startknopf, .zustand, .willkommen");
   try {
     await tun(s);
