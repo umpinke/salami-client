@@ -1901,7 +1901,7 @@ const LOCAL_QUESTS: &[LocalQuest] = &[LocalQuest {
     starts_at: "2026-11-30T23:00:00Z",
     ends_at: "2026-12-24T23:00:00Z",
     claim_until: "2027-01-06T23:00:00Z",
-    cosmetics: &[("cape", "winter"), ("emote", "merry_christmas")],
+    cosmetics: &[("emote", "merry_christmas")],
 }];
 
 /// Minuten einer Sitzung im Zeitraum `[from, to)`, ohne das, was der Server schon kennt.
@@ -2749,7 +2749,7 @@ mod tests {
         let response: QuestsResponse = serde_json::from_value(serde_json::json!({ "quests": [
             { "id": "d-play5", "kind": "daily", "goal": 5, "progress": 1, "done": false, "claimed": false, "reward": { "points": 10 } },
             { "id": "x-xmas2026", "kind": "event", "goal": 600, "progress": 125, "done": false, "claimed": false,
-              "reward": { "points": 300, "cosmetics": [{ "type": "cape", "id": "winter" }] },
+              "reward": { "points": 300, "cosmetics": [{ "type": "emote", "id": "merry_christmas" }] },
               "startsAt": "2026-11-30T23:00:00.000Z", "endsAt": "2026-12-24T23:00:00.000Z", "claimUntil": "2027-01-06T23:00:00.000Z" },
             { "id": "x-kaputt", "kind": "event" }
         ]}))
@@ -2757,6 +2757,6 @@ mod tests {
         let quests = event_quests(response);
         assert_eq!(quests.len(), 1);
         assert_eq!(quests[0].id, "x-xmas2026");
-        assert_eq!(quests[0].reward.cosmetics[0].kind, "cape");
+        assert_eq!(quests[0].reward.cosmetics[0].kind, "emote");
     }
 }

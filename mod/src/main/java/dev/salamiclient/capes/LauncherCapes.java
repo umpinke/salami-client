@@ -25,7 +25,7 @@ public final class LauncherCapes {
 	public static final String DIR_PROPERTY = "salami.capes.dir";
 	private static final long CHECK_MS = 1_000L;
 	/** Wie {@code CapeStore::default} im Launcher. */
-	private static final String DEFAULT = "builtin:salami";
+	private static final String DEFAULT = "builtin:neon";
 	private static final Pattern CAPE_ID = Pattern.compile("[A-Za-z0-9_-]{1,64}");
 
 	private static @Nullable String dir;

@@ -19,7 +19,8 @@
             "26.1.2": { "fabric": { "identifier": "file:dev/salami-core-26.1.2.jar", "filename": "salami-core-26.1.2.jar", "source": null } },
             "26.2": { "fabric": { "identifier": "file:dev/salami-core-26.2.jar", "filename": "salami-core-26.2.jar", "source": null } },
             "26.3": { "fabric": { "identifier": "file:dev/salami-core-26.3.jar", "filename": "salami-core-26.3.jar", "source": null } },
-            "26.4": { "fabric": { "identifier": "file:dev/salami-core-26.4.jar", "filename": "salami-core-26.4.jar", "source": null } }
+            "26.4": { "fabric": { "identifier": "file:dev/salami-core-26.4.jar", "filename": "salami-core-26.4.jar", "source": null } },
+            "26.4.1": { "fabric": { "identifier": "file:dev/salami-core-26.4.jar", "filename": "salami-core-26.4.jar", "source": null } }
           }
         },
         {
@@ -35,7 +36,8 @@
             "26.1.2": { "fabric": { "identifier": "3dM0X6ou", "filename": null, "source": null } },
             "26.2": { "fabric": { "identifier": "ewUK83HI", "filename": null, "source": null } },
             "26.3": { "fabric": { "identifier": "EQKgpeKu", "filename": null, "source": null } },
-            "26.4": { "fabric": { "identifier": "6dNjdXKe", "filename": null, "source": null } }
+            "26.4": { "fabric": { "identifier": "6dNjdXKe", "filename": null, "source": null } },
+            "26.4.1": { "fabric": { "identifier": "PBs6hru1", "filename": null, "source": null } }
           }
         },
         {
@@ -51,7 +53,8 @@
             "26.1.2": { "fabric": { "identifier": "tZQ3jqnf", "filename": null, "source": null } },
             "26.2": { "fabric": { "identifier": "xJZxADzI", "filename": null, "source": null } },
             "26.3": { "fabric": { "identifier": "bAZQdGpg", "filename": null, "source": null } },
-            "26.4": { "fabric": { "identifier": "Q5eO2uNw", "filename": null, "source": null } }
+            "26.4": { "fabric": { "identifier": "Q5eO2uNw", "filename": null, "source": null } },
+            "26.4.1": { "fabric": { "identifier": "Q5eO2uNw", "filename": null, "source": null } }
           }
         },
         {
@@ -67,7 +70,8 @@
             "26.1.2": { "fabric": { "identifier": "Oqq8TOAV", "filename": null, "source": null } },
             "26.2": { "fabric": { "identifier": "f7vZ0VWU", "filename": null, "source": null } },
             "26.3": { "fabric": { "identifier": "xS0Q8LSi", "filename": null, "source": null } },
-            "26.4": { "fabric": { "identifier": "TeGISspc", "filename": null, "source": null } }
+            "26.4": { "fabric": { "identifier": "TeGISspc", "filename": null, "source": null } },
+            "26.4.1": { "fabric": { "identifier": "8yeb3Imo", "filename": null, "source": null } }
           }
         },
         {
@@ -83,7 +87,8 @@
             "26.1.2": { "fabric": { "identifier": "5zROBArX", "filename": null, "source": null } },
             "26.2": { "fabric": { "identifier": "PzdmDwx6", "filename": null, "source": null } },
             "26.3": { "fabric": { "identifier": "T5V2fmpY", "filename": null, "source": null } },
-            "26.4": { "fabric": { "identifier": "VMPIPJjH", "filename": null, "source": null } }
+            "26.4": { "fabric": { "identifier": "VMPIPJjH", "filename": null, "source": null } },
+            "26.4.1": { "fabric": { "identifier": "VMPIPJjH", "filename": null, "source": null } }
           }
         },
         {
@@ -99,7 +104,8 @@
             "26.1.2": { "fabric": { "identifier": "kqX6zOWX", "filename": null, "source": null } },
             "26.2": { "fabric": { "identifier": "Ninn8CgH", "filename": null, "source": null } },
             "26.3": { "fabric": { "identifier": "GhNW7PQ9", "filename": null, "source": null } },
-            "26.4": { "fabric": { "identifier": "kPeEL9g4", "filename": null, "source": null } }
+            "26.4": { "fabric": { "identifier": "kPeEL9g4", "filename": null, "source": null } },
+            "26.4.1": { "fabric": { "identifier": "kPeEL9g4", "filename": null, "source": null } }
           }
         },
         {
@@ -115,7 +121,8 @@
             "26.1.2": { "fabric": { "identifier": "d5ddUdiB", "filename": null, "source": null } },
             "26.2": { "fabric": { "identifier": "d5ddUdiB", "filename": null, "source": null } },
             "26.3": { "fabric": { "identifier": "d5ddUdiB", "filename": null, "source": null } },
-            "26.4": { "fabric": { "identifier": "d5ddUdiB", "filename": null, "source": null } }
+            "26.4": { "fabric": { "identifier": "d5ddUdiB", "filename": null, "source": null } },
+            "26.4.1": { "fabric": { "identifier": "d5ddUdiB", "filename": null, "source": null } }
           }
         },
         {
@@ -131,7 +138,8 @@
             "26.1.2": { "fabric": { "identifier": "GFM8zh9J", "filename": null, "source": null } },
             "26.2": { "fabric": { "identifier": "Nv3xnWXd", "filename": null, "source": null } },
             "26.3": { "fabric": { "identifier": "fg2uyxOW", "filename": null, "source": null } },
-            "26.4": { "fabric": { "identifier": "FFM7lJli", "filename": null, "source": null } }
+            "26.4": { "fabric": { "identifier": "FFM7lJli", "filename": null, "source": null } },
+            "26.4.1": { "fabric": { "identifier": "FFM7lJli", "filename": null, "source": null } }
           }
         },
         {
@@ -147,7 +155,8 @@
             "26.1.2": { "fabric": { "identifier": "b3IPAHgB", "filename": null, "source": null } },
             "26.2": { "fabric": { "identifier": "NDqH16LT", "filename": null, "source": null } },
             "26.3": { "fabric": { "identifier": "lXytLqWj", "filename": null, "source": null } },
-            "26.4": { "fabric": { "identifier": "JQNA7QrS", "filename": null, "source": null } }
+            "26.4": { "fabric": { "identifier": "JQNA7QrS", "filename": null, "source": null } },
+            "26.4.1": { "fabric": { "identifier": "JQNA7QrS", "filename": null, "source": null } }
           }
         },
         {
@@ -163,7 +172,8 @@
             "26.1.2": { "fabric": { "identifier": "ZJ6YTrMY", "filename": null, "source": null } },
             "26.2": { "fabric": { "identifier": "iRo7AZXf", "filename": null, "source": null } },
             "26.3": { "fabric": { "identifier": "kyy7dbrZ", "filename": null, "source": null } },
-            "26.4": { "fabric": { "identifier": "YGfRZrvk", "filename": null, "source": null } }
+            "26.4": { "fabric": { "identifier": "YGfRZrvk", "filename": null, "source": null } },
+            "26.4.1": { "fabric": { "identifier": "YGfRZrvk", "filename": null, "source": null } }
           }
         },
         {
@@ -178,7 +188,9 @@
             "26.1.1": { "fabric": { "identifier": "TQ8147bZ", "filename": null, "source": null } },
             "26.1.2": { "fabric": { "identifier": "TQ8147bZ", "filename": null, "source": null } },
             "26.2": { "fabric": { "identifier": "qADFZPJi", "filename": null, "source": null } },
-            "26.3": { "fabric": { "identifier": "HzJI5xeL", "filename": null, "source": null } }
+            "26.3": { "fabric": { "identifier": "HzJI5xeL", "filename": null, "source": null } },
+            "26.4": { "fabric": { "identifier": "YARW9SiO", "filename": null, "source": null } },
+            "26.4.1": { "fabric": { "identifier": "YARW9SiO", "filename": null, "source": null } }
           }
         },
         {
@@ -194,7 +206,8 @@
             "26.1.2": { "fabric": { "identifier": "hIowUmVK", "filename": null, "source": null } },
             "26.2": { "fabric": { "identifier": "w5Ondgft", "filename": null, "source": null } },
             "26.3": { "fabric": { "identifier": "gjM2TO0L", "filename": null, "source": null } },
-            "26.4": { "fabric": { "identifier": "FkP6Rsat", "filename": null, "source": null } }
+            "26.4": { "fabric": { "identifier": "FkP6Rsat", "filename": null, "source": null } },
+            "26.4.1": { "fabric": { "identifier": "FkP6Rsat", "filename": null, "source": null } }
           }
         },
         {
@@ -210,7 +223,8 @@
             "26.1.2": { "fabric": { "identifier": "zLlqqiTA", "filename": null, "source": null } },
             "26.2": { "fabric": { "identifier": "uo5bAN1Y", "filename": null, "source": null } },
             "26.3": { "fabric": { "identifier": "PHjDtQay", "filename": null, "source": null } },
-            "26.4": { "fabric": { "identifier": "isur8gjV", "filename": null, "source": null } }
+            "26.4": { "fabric": { "identifier": "isur8gjV", "filename": null, "source": null } },
+            "26.4.1": { "fabric": { "identifier": "isur8gjV", "filename": null, "source": null } }
           }
         },
         {
@@ -226,7 +240,8 @@
             "26.1.2": { "fabric": { "identifier": "cCQDtoFu", "filename": null, "source": null } },
             "26.2": { "fabric": { "identifier": "woHKruB1", "filename": null, "source": null } },
             "26.3": { "fabric": { "identifier": "60krd8u8", "filename": null, "source": null } },
-            "26.4": { "fabric": { "identifier": "KdyofmCJ", "filename": null, "source": null } }
+            "26.4": { "fabric": { "identifier": "KdyofmCJ", "filename": null, "source": null } },
+            "26.4.1": { "fabric": { "identifier": "KdyofmCJ", "filename": null, "source": null } }
           }
         },
         {
@@ -242,7 +257,8 @@
             "26.1.2": { "fabric": { "identifier": "PX8FzP3c", "filename": null, "source": null } },
             "26.2": { "fabric": { "identifier": "D5oVCouK", "filename": null, "source": null } },
             "26.3": { "fabric": { "identifier": "t7vAlfgO", "filename": null, "source": null } },
-            "26.4": { "fabric": { "identifier": "cBIRPdu5", "filename": null, "source": null } }
+            "26.4": { "fabric": { "identifier": "cBIRPdu5", "filename": null, "source": null } },
+            "26.4.1": { "fabric": { "identifier": "cBIRPdu5", "filename": null, "source": null } }
           }
         },
         {
@@ -258,7 +274,8 @@
             "26.1.2": { "fabric": { "identifier": "gjIvugXc", "filename": null, "source": null } },
             "26.2": { "fabric": { "identifier": "JmPs4Wie", "filename": null, "source": null } },
             "26.3": { "fabric": { "identifier": "Sp0ctspw", "filename": null, "source": null } },
-            "26.4": { "fabric": { "identifier": "Yvs8Kmgr", "filename": null, "source": null } }
+            "26.4": { "fabric": { "identifier": "Yvs8Kmgr", "filename": null, "source": null } },
+            "26.4.1": { "fabric": { "identifier": "Yvs8Kmgr", "filename": null, "source": null } }
           }
         },
         {
@@ -288,7 +305,8 @@
             "26.1.2": { "fabric": { "identifier": "HV67Kt1R", "filename": null, "source": null } },
             "26.2": { "fabric": { "identifier": "Sv2umZQf", "filename": null, "source": null } },
             "26.3": { "fabric": { "identifier": "czyFT0J7", "filename": null, "source": null } },
-            "26.4": { "fabric": { "identifier": "OmooUgIq", "filename": null, "source": null } }
+            "26.4": { "fabric": { "identifier": "OmooUgIq", "filename": null, "source": null } },
+            "26.4.1": { "fabric": { "identifier": "OmooUgIq", "filename": null, "source": null } }
           }
         },
         {
@@ -304,14 +322,21 @@
             "26.1.2": { "fabric": { "identifier": "2FhPa2uT", "filename": null, "source": null } },
             "26.2": { "fabric": { "identifier": "fMxF0Tus", "filename": null, "source": null } },
             "26.3": { "fabric": { "identifier": "6TDcDJ2S", "filename": null, "source": null } },
-            "26.4": { "fabric": { "identifier": "jbxvF6b1", "filename": null, "source": null } }
+            "26.4": { "fabric": { "identifier": "jbxvF6b1", "filename": null, "source": null } },
+            "26.4.1": { "fabric": { "identifier": "BpuStyfy", "filename": null, "source": null } }
           }
         }
       ],
       "assets": [],
       "isExperimental": false,
       "listing": { "category": "salami", "weight": 100, "hidden": false },
-      "loaderPolicy": { "default": { "fabric": { "version": "0.19.5", "min": null, "strategy": null } }, "byMinecraft": { "26.4": { "fabric": { "version": "0.20.1", "min": null, "strategy": null } } } },
+      "loaderPolicy": {
+        "default": { "fabric": { "version": "0.19.5", "min": null, "strategy": null } },
+        "byMinecraft": {
+          "26.4": { "fabric": { "version": "0.20.1", "min": null, "strategy": null } },
+          "26.4.1": { "fabric": { "version": "0.20.1", "min": null, "strategy": null } }
+        }
+      },
       "startupHelper": null
     }
   },

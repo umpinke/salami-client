@@ -5,12 +5,11 @@
 // erst, ob die Spielzeit hochgeladen werden darf.
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "react-hot-toast";
+import { Icon } from "@iconify/react";
 import { useTranslation } from "react-i18next";
 import { Modal } from "../ui/Modal";
 import { Button } from "../ui/buttons/Button";
-import { CapeFace } from "../salami-capes/CapeFace";
 import { MiniSlice } from "../../themes/looks/anschnitt/MiniSlice";
-import { builtinCapeImage } from "../../services/salami-cape-service";
 import {
   REWARDS_CHANGED,
   claimSpecialQuest,
@@ -71,7 +70,7 @@ export function SpecialQuestBadge() {
     <>
       <span className="schnitt-foot-label">{title(quest)}</span>
       <button type="button" onClick={() => setOpen(true)} className="schnitt-foot-card schnitt-foot-quest" data-ready={ready || undefined} aria-label={title(quest)}>
-        <CapeFace src={builtinCapeImage("winter")} width={34} className="flex-shrink-0" />
+        <Icon icon="solar:gift-bold" className="h-8 w-8 flex-shrink-0" />
         <span className="schnitt-foot-quest-text">
           <b>
             {quest.claimed ? t("salami.quests.claimed") : t("salami.quests.progress", { done: formatDuration(Math.min(quest.progress, quest.goal)), goal: formatDuration(quest.goal) })}
@@ -157,7 +156,7 @@ function SpecialQuestModal({
     <Modal title={title(quest)} onClose={onClose} width="lg" footer={ready ? footer : undefined}>
       <div className="schnitt-special">
         <div className="schnitt-special-cape">
-          <CapeFace src={builtinCapeImage("winter")} width={120} />
+          <Icon icon="solar:gift-bold" className="h-28 w-28" />
         </div>
         <div className="schnitt-special-text">
           <p>{t(`salami.quests.${quest.id}.desc`)}</p>

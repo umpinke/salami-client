@@ -47,7 +47,7 @@ public final class SalamiCapeInvisibleGameTest implements FabricClientGameTest {
 				GametestCompat.hideHud(c, true);
 			});
 			// festes Bild, damit sich zwischen den Screenshots nur die Einstellung ändert
-			set(capes, "cape", CapesModule.Cape.PEPPERONI);
+			set(capes, "cape", CapesModule.Cape.NEON);
 			context.waitTicks(40);
 			context.runOnClient(c -> {
 				c.player.setYBodyRot(c.player.getYRot());

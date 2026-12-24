@@ -8,6 +8,7 @@ import com.google.gson.JsonNull;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.blaze3d.platform.NativeImage;
+import dev.salamiclient.capes.art.CapeDesigns;
 import dev.salamiclient.modules.visual.CapesModule;
 import net.minecraft.util.PngInfo;
 import org.jetbrains.annotations.Nullable;
@@ -83,14 +84,14 @@ public final class CapeLibrary {
 
 	/**
 	 * Auswahl im Launcher: {@code builtin:<name>}, ID eines eigenen Capes oder {@code null}
-	 * (kein Cape). Ohne {@code capes.json} gilt wie im Launcher das Salami-Cape.
+	 * (kein Cape). Ohne {@code capes.json} gilt wie im Launcher das Neon-Cape.
 	 */
 	public static @Nullable String selected(Path dir) {
 		if (!Files.isRegularFile(dir.resolve(STORE))) {
-			return "builtin:salami";
+			return "builtin:" + CapeDesigns.DEFAULT;
 		}
 		JsonElement selected = load(dir).get("selected");
-		return selected == null || selected.isJsonNull() ? null : selected.getAsString();
+		return selected == null || selected.isJsonNull() ? null : CapeDesigns.currentSelection(selected.getAsString());
 	}
 
 	/** Auswahl im Launcher setzen (wie {@code select} in {@code salami_capes.rs}). */
@@ -122,7 +123,7 @@ public final class CapeLibrary {
 		capes.add(cape);
 		store.add("capes", capes);
 		if (!store.has("selected")) {
-			store.addProperty("selected", "builtin:salami");
+			store.addProperty("selected", "builtin:" + CapeDesigns.DEFAULT);
 		}
 		save(dir, store);
 		return new OwnCape(id, string(cape, "name"), target);
@@ -173,7 +174,7 @@ public final class CapeLibrary {
 			capes.add(cape);
 			store.add("capes", capes);
 			if (!store.has("selected")) {
-				store.addProperty("selected", "builtin:salami");
+				store.addProperty("selected", "builtin:" + CapeDesigns.DEFAULT);
 			}
 			save(dir, store);
 		}
@@ -251,7 +252,7 @@ public final class CapeLibrary {
 			// kaputt oder halb geschrieben: wie leer
 		}
 		JsonObject empty = new JsonObject();
-		empty.addProperty("selected", "builtin:salami");
+		empty.addProperty("selected", "builtin:" + CapeDesigns.DEFAULT);
 		empty.add("capes", new JsonArray());
 		return empty;
 	}

@@ -503,9 +503,9 @@ test("Live: Cape- und Freunde-Verbindungen bleiben getrennt", async () => {
     // Cape-Wechsel: nur auf der Cape-Verbindung
     const { body } = await call("POST", "/v1/auth/challenge");
     joined.add(`Salamander|${body.serverId}`);
-    await call("PUT", "/v1/capes/me", { name: "Salamander", serverId: body.serverId, cape: { builtin: "salami" } });
+    await call("PUT", "/v1/capes/me", { name: "Salamander", serverId: body.serverId, cape: { builtin: "neon" } });
     for (let i = 0; i < 50 && !capeText.includes(sal.uuid); i++) await sleep(20);
-    assert.match(capeText, /data: \{"uuid":"[^"]+","cape":\{"builtin":"salami"\}\}/);
+    assert.match(capeText, /data: \{"uuid":"[^"]+","cape":\{"builtin":"neon"\}\}/);
     // Nachricht: nur auf der Freunde-Verbindung
     await sal.post("/v1/friends/messages", { to: pep.uuid, text: "nur für Freunde" });
     await friendsLive.next(ofType("message"));

@@ -9,6 +9,7 @@ import dev.salamiclient.capes.CapeShare;
 import dev.salamiclient.capes.LauncherCapes;
 import dev.salamiclient.capes.Rewards;
 import dev.salamiclient.capes.SharedCapes;
+import dev.salamiclient.capes.art.CapeDesigns;
 import dev.salamiclient.gui.CosmeticsScreen;
 import dev.salamiclient.module.Category;
 import dev.salamiclient.module.Module;
@@ -52,7 +53,7 @@ import java.util.function.Supplier;
  * Spieler ohne Salami Client sehen weiter dein Mojang-Cape.
  */
 public final class CapesModule extends Module {
-	public enum Cape { LAUNCHER, SALAMI, AURORA, MAGMA, GALAXY, NEON, PRISM, SAKURA, STORM, DRAGON, WINTER, PEPPERONI, BOARD, CUSTOM, NONE }
+	public enum Cape { LAUNCHER, NEON, PRISM, CUSTOM, NONE }
 
 	/** Auflösung der gemalten Capes: Breite der Textur in Pixeln. */
 	public enum Quality {
@@ -251,7 +252,7 @@ public final class CapesModule extends Module {
 	private ClientAsset.Texture texture(boolean seen) {
 		ownSeen = seen;
 		// Aus dem Launcher gestartet: dessen Auswahl gilt – auch wenn in der Config noch ein
-		// anderes Cape steht (sonst sieht man immer z. B. das Salami-Cape). Wählt man im
+		// anderes Cape steht (sonst sieht man immer z. B. das Neon-Cape). Wählt man im
 		// Launcher ein anderes Cape, während das Spiel läuft, gilt es sofort (LauncherCapes).
 		// Im Spiel umstellen geht weiterhin, bis man im Launcher wieder etwas wählt.
 		String launcher = launcherSelection();
@@ -289,12 +290,12 @@ public final class CapesModule extends Module {
 
 	/**
 	 * Mitgeliefertes Cape als eigenes Cape (wird so auch geteilt). Capes aus Special Quests
-	 * ({@link Rewards}) gibt es erst nach dem Abholen – bis dahin das Salami-Cape.
+	 * ({@link Rewards}) gibt es erst nach dem Abholen – bis dahin das Neon-Cape.
 	 */
 	private ClientAsset.Texture own(Cape selected) {
 		String name = name(selected);
-		if (selected != Cape.SALAMI && !Rewards.capeUnlocked(name)) {
-			return own(Cape.SALAMI);
+		if (selected != Cape.NEON && !Rewards.capeUnlocked(name)) {
+			return own(Cape.NEON);
 		}
 		if (!name.equals(share.builtin())) {
 			share = CapeShare.builtin(name);
@@ -307,17 +308,17 @@ public final class CapesModule extends Module {
 	}
 
 	/**
-	 * Mitgeliefertes Cape eines anderen Spielers ({@code "salami"} …), höchstens in 2K – die anderen sind
+	 * Mitgeliefertes Cape eines anderen Spielers ({@code "neon"} …), höchstens in 2K – die anderen sind
 	 * meist weit weg. {@code null} bei unbekannten Namen und solange es noch berechnet wird.
 	 */
 	private ClientAsset.@Nullable Texture builtInNamed(String name) {
-		return AnimatedCapes.texture(name, AnimatedCapes.othersScale(quality.get().scale), animated.isOn());
+		return AnimatedCapes.texture(CapeDesigns.current(name), AnimatedCapes.othersScale(quality.get().scale), animated.isOn());
 	}
 
-	/** {@code null}/leer = Spiel ohne Launcher gestartet → Salami-Cape. */
+	/** {@code null}/leer = Spiel ohne Launcher gestartet → Neon-Cape. */
 	private ClientAsset.Texture fromLauncher(String selection) {
 		if (selection == null || selection.isBlank()) {
-			return own(Cape.SALAMI);
+			return own(Cape.NEON);
 		}
 		if (selection.equals("none")) {
 			share = CapeShare.NONE;
@@ -326,9 +327,9 @@ public final class CapesModule extends Module {
 		if (selection.startsWith("builtin:")) {
 			try {
 				Cape named = Cape.valueOf(selection.substring("builtin:".length()).toUpperCase(Locale.ROOT));
-				return named == Cape.LAUNCHER || named == Cape.CUSTOM || named == Cape.NONE ? own(Cape.SALAMI) : own(named);
+				return named == Cape.LAUNCHER || named == Cape.CUSTOM || named == Cape.NONE ? own(Cape.NEON) : own(named);
 			} catch (IllegalArgumentException unknown) {
-				return own(Cape.SALAMI);
+				return own(Cape.NEON);
 			}
 		}
 		return customFrom(() -> launcherPath(selection));

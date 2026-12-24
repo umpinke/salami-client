@@ -328,7 +328,7 @@ test("png: lehnt Nicht-Capes und Müll ab", () => {
 });
 
 test("Anmeldung: ohne Mojang-Join und mit verbrauchter serverId abgelehnt", async () => {
-  assert.equal((await setCape("Salamander", { builtin: "salami" }, { join: false })).status, 401);
+  assert.equal((await setCape("Salamander", { builtin: "neon" }, { join: false })).status, 401);
   const { body } = await call("POST", "/v1/auth/challenge");
   // Präfix, das kein echter Minecraft-Server-Hash hat: nur so etwas unterschreiben die Clients bei Mojang
   assert.match(body.serverId, /^salami-[0-9a-f]{32}$/);
@@ -340,16 +340,23 @@ test("Anmeldung: ohne Mojang-Join und mit verbrauchter serverId abgelehnt", asyn
 });
 
 test("mitgelieferte Capes sind sofort für alle sichtbar", async () => {
-  const res = await setCape("Salamander", { builtin: "pepperoni" });
-  assert.deepEqual(res.body, { status: "approved", builtin: "pepperoni" });
+  const res = await setCape("Salamander", { builtin: "prism" });
+  assert.deepEqual(res.body, { status: "approved", builtin: "prism" });
   const lookup = await call("POST", "/v1/capes/lookup", { uuids: [uuidOf("Salamander"), uuidOf("Pepper_99"), "kaputt"] });
-  assert.deepEqual(lookup.body.capes, { [uuidOf("Salamander")]: { builtin: "pepperoni" } });
+  assert.deepEqual(lookup.body.capes, { [uuidOf("Salamander")]: { builtin: "prism" } });
   assert.equal((await setCape("Salamander", { builtin: "gibtsnicht" })).status, 400);
   // die animierten Capes sind genauso mitgeliefert
-  for (const builtin of ["aurora", "magma", "galaxy", "neon", "prism", "sakura", "storm", "dragon"]) {
+  for (const builtin of ["neon", "prism"]) {
     assert.deepEqual((await setCape("Salamander", { builtin })).body, { status: "approved", builtin });
   }
-  await setCape("Salamander", { builtin: "pepperoni" });
+  // entfernte Capes: ältere Clients schicken sie noch, getragen wird Neon
+  for (const builtin of ["salami", "aurora", "magma", "galaxy", "sakura", "storm", "dragon", "pepperoni", "board", "winter"]) {
+    assert.deepEqual((await setCape("Salamander", { builtin })).body, { status: "approved", builtin: "neon" });
+  }
+  assert.deepEqual((await call("POST", "/v1/capes/lookup", { uuids: [uuidOf("Salamander")] })).body.capes, {
+    [uuidOf("Salamander")]: { builtin: "neon" },
+  });
+  await setCape("Salamander", { builtin: "prism" });
 });
 
 test("eigenes Cape: erst nach Freigabe sichtbar", async () => {
@@ -403,7 +410,7 @@ test("ungeprüfte Capes, die keiner mehr trägt, verschwinden aus der Warteschla
   const before = (await admin("GET", "/v1/admin/capes?status=pending")).body.counts.pending;
   await setCape("Salamander", { png });
   assert.equal((await admin("GET", "/v1/admin/capes?status=pending")).body.counts.pending, before + 1);
-  await setCape("Salamander", { builtin: "board" });
+  await setCape("Salamander", { builtin: "prism" });
   assert.equal((await admin("GET", "/v1/admin/capes?status=pending")).body.counts.pending, before);
   await setCape("Salamander", null);
   assert.deepEqual((await call("POST", "/v1/capes/lookup", { uuids: [uuidOf("Salamander")] })).body.capes, {});
@@ -418,8 +425,8 @@ test("Live: Cape-Wechsel und Freigaben kommen sofort an", async () => {
     const uuid = uuidOf("Pepper_99");
     const mine = (e) => e.uuid === uuid;
 
-    await setCape("Pepper_99", { builtin: "board" });
-    assert.deepEqual(await live.next(mine), { uuid, cape: { builtin: "board" } });
+    await setCape("Pepper_99", { builtin: "prism" });
+    assert.deepEqual(await live.next(mine), { uuid, cape: { builtin: "prism" } });
 
     // eigenes Bild: bis zur Prüfung sehen andere kein Cape …
     const pixels = capePixels(64, 40);
@@ -454,7 +461,7 @@ test("kaputte Bilder und Upload-Limit", async () => {
 });
 
 test("Launcher: Einreichen ändert das getragene Cape nicht und bleibt in der Warteschlange", async () => {
-  await setCape("Pepper_99", { builtin: "board" });
+  await setCape("Pepper_99", { builtin: "prism" });
   const pixels = capePixels(64, 50);
   const png = encodeRgba(64, 32, pixels.rgba).toString("base64");
   const id = capeId(64, 32, pixels.rgba);
@@ -466,7 +473,7 @@ test("Launcher: Einreichen ändert das getragene Cape nicht und bleibt in der Wa
   assert.deepEqual((await submitCape("Pepper_99", png)).body, { status: "pending", id });
   // getragen wird weiter das Brett
   assert.deepEqual((await call("POST", "/v1/capes/lookup", { uuids: [uuidOf("Pepper_99")] })).body.capes, {
-    [uuidOf("Pepper_99")]: { builtin: "board" },
+    [uuidOf("Pepper_99")]: { builtin: "prism" },
   });
   const listed = (await admin("GET", "/v1/admin/capes?status=pending")).body.capes.find((c) => c.id === id);
   assert.equal(listed.submittedName, "Pepper_99");
@@ -475,7 +482,7 @@ test("Launcher: Einreichen ändert das getragene Cape nicht und bleibt in der Wa
 
   // Anziehen und wieder ablegen: eingereichte Capes fliegen nicht aus der Warteschlange
   await setCape("Pepper_99", { png });
-  await setCape("Pepper_99", { builtin: "salami" });
+  await setCape("Pepper_99", { builtin: "neon" });
   assert.deepEqual((await call("POST", "/v1/capes/status", { ids: [id] })).body.status, { [id]: { status: "pending" } });
 
   // nochmal einreichen: dasselbe Cape, kein zweiter Eintrag
@@ -572,7 +579,7 @@ test("Melden: eine Meldung pro Spieler, ab REPORTS_TO_HIDE sofort versteckt, Adm
   assert.equal((await call("GET", `/v1/capes/img/${id}.png`)).status, 404);
   assert.deepEqual((await call("POST", "/v1/capes/status", { ids: [id] })).body.status, { [id]: { status: "pending" } });
   // wartet auf einen Admin, auch wenn es keiner mehr trägt
-  await setCape("Brotzeit", { builtin: "salami" });
+  await setCape("Brotzeit", { builtin: "neon" });
   assert.ok((await adminEntry("pending")).hiddenByReports);
 
   // Admin behält es: Meldungen erledigt, wieder sichtbar, alter Platz in der Galerie
@@ -596,9 +603,9 @@ test("Hüte: der Hut wird mit dem Cape geteilt, auch ohne Cape", async () => {
     const lookup = async () => (await call("POST", "/v1/capes/lookup", { uuids: [uuid] })).body.capes[uuid];
 
     // Cape und Mütze zusammen
-    assert.equal((await setCape("Brotzeit", { builtin: "board" }, { hat: "test_cap" })).status, 200);
-    assert.deepEqual(await lookup(), { builtin: "board", hat: "test_cap" });
-    assert.deepEqual(await live.next(mine), { uuid, cape: { builtin: "board", hat: "test_cap" } });
+    assert.equal((await setCape("Brotzeit", { builtin: "prism" }, { hat: "test_cap" })).status, 200);
+    assert.deepEqual(await lookup(), { builtin: "prism", hat: "test_cap" });
+    assert.deepEqual(await live.next(mine), { uuid, cape: { builtin: "prism", hat: "test_cap" } });
 
     // nur die Mütze, kein Cape: der Spieler bleibt gespeichert
     await setCape("Brotzeit", null, { hat: "test_cap" });
@@ -606,14 +613,14 @@ test("Hüte: der Hut wird mit dem Cape geteilt, auch ohne Cape", async () => {
     assert.deepEqual(await live.next(mine), { uuid, cape: { hat: "test_cap" } });
 
     // ein Wechsel auf einen anderen Hut geht genauso
-    assert.equal((await setCape("Brotzeit", { builtin: "board" }, { hat: "test_ring" })).status, 200);
-    assert.deepEqual(await lookup(), { builtin: "board", hat: "test_ring" });
-    assert.deepEqual(await live.next(mine), { uuid, cape: { builtin: "board", hat: "test_ring" } });
+    assert.equal((await setCape("Brotzeit", { builtin: "prism" }, { hat: "test_ring" })).status, 200);
+    assert.deepEqual(await lookup(), { builtin: "prism", hat: "test_ring" });
+    assert.deepEqual(await live.next(mine), { uuid, cape: { builtin: "prism", hat: "test_ring" } });
 
     // unbekannter Hut (neuerer Client) wird ignoriert, nicht abgelehnt
-    assert.equal((await setCape("Brotzeit", { builtin: "board" }, { hat: "zylinder" })).status, 200);
-    assert.deepEqual(await lookup(), { builtin: "board" });
-    assert.deepEqual(await live.next(mine), { uuid, cape: { builtin: "board" } });
+    assert.equal((await setCape("Brotzeit", { builtin: "prism" }, { hat: "zylinder" })).status, 200);
+    assert.deepEqual(await lookup(), { builtin: "prism" });
+    assert.deepEqual(await live.next(mine), { uuid, cape: { builtin: "prism" } });
 
     // Mütze ab und kein Cape: der Spieler verschwindet wie bisher
     await setCape("Brotzeit", null);
@@ -661,12 +668,11 @@ test("Emotes: nur angemeldet, nur bekannte, live an alle – ohne uuid oben", as
   }
 });
 
-test("Belohnungen: Winter-Cape und Weihnachts-Emote erst nach der Special Quest", async () => {
+test("Belohnungen: Weihnachts-Emote erst nach der Special Quest", async () => {
   const uuid = uuidOf("Brotzeit");
   const session = await emoteSession("Brotzeit");
   const auth = { Authorization: `Bearer ${session.body.token}` };
-  assert.deepEqual((await call("GET", `/v1/rewards?uuid=${uuid}`)).body, { rewards: [], capes: { winter: "xmas2026" } });
-  assert.equal((await setCape("Brotzeit", { builtin: "winter" })).status, 403);
+  assert.deepEqual((await call("GET", `/v1/rewards?uuid=${uuid}`)).body, { rewards: [], capes: {} });
   assert.equal((await call("POST", "/v1/emotes", { emote: "merry_christmas" }, auth)).status, 403);
 
   // nur der App-Server darf freischalten
@@ -676,11 +682,10 @@ test("Belohnungen: Winter-Cape und Weihnachts-Emote erst nach der Special Quest"
   assert.deepEqual((await call("POST", "/v1/app/rewards", { uuid, reward: "xmas2026" }, app)).body, { rewards: ["xmas2026"] });
   assert.deepEqual((await call("POST", "/v1/app/rewards", { uuid, reward: "xmas2026" }, app)).body, { rewards: ["xmas2026"] });
 
-  assert.deepEqual((await setCape("Brotzeit", { builtin: "winter" })).body, { status: "approved", builtin: "winter" });
   assert.deepEqual((await call("POST", "/v1/emotes", { emote: "merry_christmas" }, auth)).body, { ok: true });
   // andere Spieler weiterhin nicht
-  assert.equal((await setCape("Salamander", { builtin: "winter" })).status, 403);
-  await setCape("Brotzeit", { builtin: "salami" });
+  const other = await emoteSession("Salamander");
+  assert.equal((await call("POST", "/v1/emotes", { emote: "merry_christmas" }, { Authorization: `Bearer ${other.body.token}` })).status, 403);
 });
 
 test("Emotes: höchstens 20 pro Minute und Spieler", async () => {
@@ -773,8 +778,8 @@ test("Hut-Katalog: Hüte sind Daten, neue kommen ohne Neustart und lassen sich s
   const uuid = uuidOf("Brotzeit");
   const lookup = async () => (await call("POST", "/v1/capes/lookup", { uuids: [uuid] })).body.capes[uuid];
   // den Hut gibt es noch nicht: wird ignoriert
-  await setCape("Brotzeit", { builtin: "board" }, { hat: "wizard" });
-  assert.deepEqual(await lookup(), { builtin: "board" });
+  await setCape("Brotzeit", { builtin: "prism" }, { hat: "wizard" });
+  assert.deepEqual(await lookup(), { builtin: "prism" });
 
   const live = await openEvents();
   try {
@@ -815,9 +820,9 @@ test("Hut-Katalog: Hüte sind Daten, neue kommen ohne Neustart und lassen sich s
     assert.equal(after.hats.find((h) => h.id === "test_cap").names.de_de, "Testmütze");
 
     // der neue Hut lässt sich sofort tragen und ist für alle sichtbar
-    await setCape("Brotzeit", { builtin: "board" }, { hat: "wizard" });
-    assert.deepEqual(await lookup(), { builtin: "board", hat: "wizard" });
-    assert.deepEqual(await live.next((e) => e.uuid === uuid), { uuid, cape: { builtin: "board", hat: "wizard" } });
+    await setCape("Brotzeit", { builtin: "prism" }, { hat: "wizard" });
+    assert.deepEqual(await lookup(), { builtin: "prism", hat: "wizard" });
+    assert.deepEqual(await live.next((e) => e.uuid === uuid), { uuid, cape: { builtin: "prism", hat: "wizard" } });
 
     // kaputte Datei: der bisherige Katalog bleibt
     writeFileSync(hatsFile, "[]");
@@ -973,21 +978,21 @@ test("Mini Me: Name und Platz werden mit dem Cape geteilt, Ungültiges ignoriert
 
     // mit Cape und Mütze zusammen; zusätzliche Felder fallen weg
     assert.equal(
-      (await setCape("Brotzeit", { builtin: "board" }, { hat: "test_cap", minime: { name: "Pepper_99", place: "head", x: 1 } })).status,
+      (await setCape("Brotzeit", { builtin: "prism" }, { hat: "test_cap", minime: { name: "Pepper_99", place: "head", x: 1 } })).status,
       200,
     );
-    assert.deepEqual(await lookup(), { builtin: "board", hat: "test_cap", minime: { name: "Pepper_99", place: "head" } });
+    assert.deepEqual(await lookup(), { builtin: "prism", hat: "test_cap", minime: { name: "Pepper_99", place: "head" } });
     assert.deepEqual(await live.next(mine), {
       uuid,
-      cape: { builtin: "board", hat: "test_cap", minime: { name: "Pepper_99", place: "head" } },
+      cape: { builtin: "prism", hat: "test_cap", minime: { name: "Pepper_99", place: "head" } },
     });
 
     // ungültiger Name oder Platz wird ignoriert, nicht abgelehnt
     for (const minime of [{ name: "kein name!", place: "hand" }, { name: "Salamander", place: "rucksack" }, "Salamander", [1]]) {
-      assert.equal((await setCape("Brotzeit", { builtin: "board" }, { minime })).status, 200);
-      assert.deepEqual(await lookup(), { builtin: "board" });
+      assert.equal((await setCape("Brotzeit", { builtin: "prism" }, { minime })).status, 200);
+      assert.deepEqual(await lookup(), { builtin: "prism" });
     }
-    assert.deepEqual(await live.next(mine), { uuid, cape: { builtin: "board" } });
+    assert.deepEqual(await live.next(mine), { uuid, cape: { builtin: "prism" } });
 
     // alles ab: der Spieler verschwindet
     await setCape("Brotzeit", null);
@@ -1028,13 +1033,13 @@ test("Buddys: Katalog wird ausgeliefert, Buddy und Platz werden geteilt, neue ko
     assert.deepEqual(await live.next(mine), { uuid, cape: { buddy: { id: "test_buddy", place: "follow" } } });
 
     // zusammen mit Cape, Hut und Mini Me; zusätzliche Felder fallen weg
-    await setCape("Brotzeit", { builtin: "board" }, {
+    await setCape("Brotzeit", { builtin: "prism" }, {
       hat: "test_ring",
       minime: { name: "Pepper_99", place: "head" },
       buddy: { id: "test_buddy", place: "hand", x: 1 },
     });
     assert.deepEqual(await lookup(), {
-      builtin: "board",
+      builtin: "prism",
       hat: "test_ring",
       minime: { name: "Pepper_99", place: "head" },
       buddy: { id: "test_buddy", place: "hand" },
@@ -1043,10 +1048,10 @@ test("Buddys: Katalog wird ausgeliefert, Buddy und Platz werden geteilt, neue ko
 
     // unbekannter Buddy oder Platz wird ignoriert, nicht abgelehnt
     for (const buddy of [{ id: "drache", place: "hand" }, { id: "test_buddy", place: "rucksack" }, "test_buddy", [1]]) {
-      assert.equal((await setCape("Brotzeit", { builtin: "board" }, { buddy })).status, 200);
-      assert.deepEqual(await lookup(), { builtin: "board" });
+      assert.equal((await setCape("Brotzeit", { builtin: "prism" }, { buddy })).status, 200);
+      assert.deepEqual(await lookup(), { builtin: "prism" });
     }
-    assert.deepEqual(await live.next(mine), { uuid, cape: { builtin: "board" } });
+    assert.deepEqual(await live.next(mine), { uuid, cape: { builtin: "prism" } });
 
     // neuer Buddy in die Datei: ein gültiger, einer mit Platz (den gibt es bei Buddys nicht mehr, fällt weg)
     const file = JSON.parse(readFileSync(buddiesFile, "utf8"));
@@ -1092,10 +1097,10 @@ test("Gürtel: eigener Platz neben Hut und Buddy, neue kommen ohne Neustart, alt
 
     // den Gürtel gibt es noch nicht: wird ignoriert, nicht abgelehnt
     for (const belt of ["katana", { id: "katana" }, 1, null]) {
-      assert.equal((await setCape("Brotzeit", { builtin: "board" }, { belt })).status, 200);
-      assert.deepEqual(await lookup(), { builtin: "board" });
+      assert.equal((await setCape("Brotzeit", { builtin: "prism" }, { belt })).status, 200);
+      assert.deepEqual(await lookup(), { builtin: "prism" });
     }
-    assert.deepEqual(await live.next(mine), { uuid, cape: { builtin: "board" } });
+    assert.deepEqual(await live.next(mine), { uuid, cape: { builtin: "prism" } });
 
     const lack = { palette: { a: "#7A1420", b: "#96202c" }, rows: ["aab", "aba"], texel: 0.5 };
     const parts = [
@@ -1128,14 +1133,14 @@ test("Gürtel: eigener Platz neben Hut und Buddy, neue kommen ohne Neustart, alt
 
     // zusammen mit Cape, Hut und Buddy
     const buddy = { id: "test_buddy", place: "hand" };
-    await setCape("Brotzeit", { builtin: "board" }, { hat: "test_ring", belt: "katana", buddy });
-    assert.deepEqual(await lookup(), { builtin: "board", hat: "test_ring", belt: "katana", buddy });
-    assert.deepEqual(await live.next(mine), { uuid, cape: { builtin: "board", hat: "test_ring", belt: "katana", buddy } });
+    await setCape("Brotzeit", { builtin: "prism" }, { hat: "test_ring", belt: "katana", buddy });
+    assert.deepEqual(await lookup(), { builtin: "prism", hat: "test_ring", belt: "katana", buddy });
+    assert.deepEqual(await live.next(mine), { uuid, cape: { builtin: "prism", hat: "test_ring", belt: "katana", buddy } });
 
     // älterer Client: schickt kein "belt" und bekommt genau das, was er vor den Gürteln bekam
-    assert.equal((await setCape("Brotzeit", { builtin: "board" }, { hat: "test_ring" })).status, 200);
-    assert.deepEqual(await lookup(), { builtin: "board", hat: "test_ring" });
-    assert.deepEqual(await live.next(mine), { uuid, cape: { builtin: "board", hat: "test_ring" } });
+    assert.equal((await setCape("Brotzeit", { builtin: "prism" }, { hat: "test_ring" })).status, 200);
+    assert.deepEqual(await lookup(), { builtin: "prism", hat: "test_ring" });
+    assert.deepEqual(await live.next(mine), { uuid, cape: { builtin: "prism", hat: "test_ring" } });
     await setCape("Brotzeit", null);
     assert.equal(await lookup(), undefined);
   } finally {
@@ -1157,10 +1162,10 @@ test("Flügel: eigener Platz neben Gürtel und Cape, gesperrte erst nach der Bel
 
     // die Flügel gibt es noch nicht: werden ignoriert, nicht abgelehnt
     for (const wings of ["wolke", { id: "wolke" }, 1, null]) {
-      assert.equal((await setCape("Brotzeit", { builtin: "board" }, { wings })).status, 200);
-      assert.deepEqual(await lookup(), { builtin: "board" });
+      assert.equal((await setCape("Brotzeit", { builtin: "prism" }, { wings })).status, 200);
+      assert.deepEqual(await lookup(), { builtin: "prism" });
     }
-    assert.deepEqual(await live.next(mine), { uuid, cape: { builtin: "board" } });
+    assert.deepEqual(await live.next(mine), { uuid, cape: { builtin: "prism" } });
 
     const names = { en_us: "Cloud wings", de_de: "Wolkenflügel" };
     const parts = [
@@ -1190,21 +1195,21 @@ test("Flügel: eigener Platz neben Gürtel und Cape, gesperrte erst nach der Bel
 
     // zusammen mit Cape, Hut und Gürtel
     const all = { hat: "test_ring", belt: "katana", wings: "wolke" };
-    await setCape("Brotzeit", { builtin: "board" }, all);
-    assert.deepEqual(await lookup(), { builtin: "board", ...all });
-    assert.deepEqual(await live.next(mine), { uuid, cape: { builtin: "board", ...all } });
+    await setCape("Brotzeit", { builtin: "prism" }, all);
+    assert.deepEqual(await lookup(), { builtin: "prism", ...all });
+    assert.deepEqual(await live.next(mine), { uuid, cape: { builtin: "prism", ...all } });
 
     // nicht verdient: das Cape geht durch, die Flügel fallen still weg
-    await setCape("Brotzeit", { builtin: "board" }, { wings: "papier" });
-    assert.deepEqual(await lookup(), { builtin: "board" });
+    await setCape("Brotzeit", { builtin: "prism" }, { wings: "papier" });
+    assert.deepEqual(await lookup(), { builtin: "prism" });
     const granted = await call("POST", "/v1/app/rewards", { uuid, reward: "immer_papier" }, { Authorization: `Bearer ${APP_TOKEN}` });
     assert.equal(granted.status, 200);
-    await setCape("Brotzeit", { builtin: "board" }, { wings: "papier" });
-    assert.deepEqual(await lookup(), { builtin: "board", wings: "papier" });
+    await setCape("Brotzeit", { builtin: "prism" }, { wings: "papier" });
+    assert.deepEqual(await lookup(), { builtin: "prism", wings: "papier" });
 
     // älterer Client: schickt keine "wings" und bekommt genau das, was er vorher bekam
-    await setCape("Brotzeit", { builtin: "board" }, { hat: "test_ring" });
-    assert.deepEqual(await lookup(), { builtin: "board", hat: "test_ring" });
+    await setCape("Brotzeit", { builtin: "prism" }, { hat: "test_ring" });
+    assert.deepEqual(await lookup(), { builtin: "prism", hat: "test_ring" });
 
     // das Bundle ohne Ende: mit Ende in ferner Zukunft für alle, die "always" nicht kennen
     const { bundles } = (await call("GET", "/v1/bundles/catalog")).body;
@@ -1258,20 +1263,20 @@ test("Schilde: Bild und Streifen auf dem Server genügen, exklusive trägt nur i
     }
 
     // Besitzer trägt es, andere nicht (still weggelassen), freie jeder
-    assert.equal((await setCape("Brotzeit", { builtin: "board" }, { shield: "glut" })).status, 200);
-    assert.deepEqual(await lookup(owner), { builtin: "board", shield: "glut" });
-    assert.deepEqual(await live.next((e) => e.uuid === owner), { uuid: owner, cape: { builtin: "board", shield: "glut" } });
+    assert.equal((await setCape("Brotzeit", { builtin: "prism" }, { shield: "glut" })).status, 200);
+    assert.deepEqual(await lookup(owner), { builtin: "prism", shield: "glut" });
+    assert.deepEqual(await live.next((e) => e.uuid === owner), { uuid: owner, cape: { builtin: "prism", shield: "glut" } });
     for (const shield of ["glut", "gibtsnicht", 1, { id: "frei" }]) {
-      assert.equal((await setCape("Pepper_99", { builtin: "board" }, { shield })).status, 200);
-      assert.deepEqual(await lookup(other), { builtin: "board" });
+      assert.equal((await setCape("Pepper_99", { builtin: "prism" }, { shield })).status, 200);
+      assert.deepEqual(await lookup(other), { builtin: "prism" });
     }
     await setCape("Pepper_99", null, { shield: "frei" });
     assert.deepEqual(await lookup(other), { shield: "frei" });
 
     // Besitzer wechselt: beim bisherigen Träger verschwindet es sofort
     write({ id: "glut", names, owners: [other] }, { id: "frei", names });
-    assert.deepEqual(await live.next((e) => e.uuid === owner), { uuid: owner, cape: { builtin: "board" } });
-    assert.deepEqual(await lookup(owner), { builtin: "board" });
+    assert.deepEqual(await live.next((e) => e.uuid === owner), { uuid: owner, cape: { builtin: "prism" } });
+    assert.deepEqual(await lookup(owner), { builtin: "prism" });
 
     // passt der Streifen nicht, bleibt das Schild ohne Animation; ein ungültiger Besitzer macht es nicht frei
     write({ id: "glut", names, anim: { frames: 4, ms: 100 } }, { id: "frei", names, owners: [] });
@@ -1299,7 +1304,7 @@ test("Schilde im Repo: gültig, mit Bild und Streifen", () => {
 test("Bundles: nur Verdientes lässt sich tragen, der Katalog nennt Zeiten und Belohnungen", async () => {
   const { bundles } = await (await fetch(`${base}/v1/bundles/catalog`)).json();
   const japan = bundles.find((b) => b.id === "japan");
-  assert.equal(japan.startsAt, "2026-12-24T23:00:00.000Z");
+  assert.equal(japan.startsAt, "2026-12-22T23:00:00.000Z");
   assert.equal(japan.endsAt, "2027-01-07T23:00:00.000Z");
   assert.equal(japan.claimEndsAt, "2027-01-14T23:00:00.000Z");
   // die Gürtel sind im Test leer: das Katana fehlt dann, statt ohne Belohnung dazustehen
@@ -1311,14 +1316,14 @@ test("Bundles: nur Verdientes lässt sich tragen, der Katalog nennt Zeiten und B
 
   const uuid = uuidOf("Pepper_99");
   const wear = async (extra) => {
-    assert.equal((await setCape("Pepper_99", { builtin: "salami" }, extra)).status, 200);
+    assert.equal((await setCape("Pepper_99", { builtin: "neon" }, extra)).status, 200);
     return (await call("POST", "/v1/capes/lookup", { uuids: [uuid] })).body.capes[uuid];
   };
   const dino = { id: "dino_buddy", place: "shoulder" };
   // nicht verdient: Cape geht durch, Hut und Buddy fallen still weg
-  assert.deepEqual(await wear({ hat: "kabuto", buddy: dino }), { builtin: "salami" });
+  assert.deepEqual(await wear({ hat: "kabuto", buddy: dino }), { builtin: "neon" });
   // auch nicht über den Umweg Schulter-Hut für ältere Spiele
-  assert.deepEqual(await wear({ hat: "dino_buddy" }), { builtin: "salami" });
+  assert.deepEqual(await wear({ hat: "dino_buddy" }), { builtin: "neon" });
   for (const reward of ["japan_kabuto", "dino_dino_buddy"]) {
     const granted = await fetch(`${base}/v1/app/rewards`, {
       method: "POST",
@@ -1327,8 +1332,8 @@ test("Bundles: nur Verdientes lässt sich tragen, der Katalog nennt Zeiten und B
     });
     assert.equal(granted.status, 200);
   }
-  assert.deepEqual(await wear({ hat: "kabuto", buddy: dino }), { builtin: "salami", hat: "kabuto", buddy: dino });
-  assert.deepEqual(await wear({ hat: "kitsune_mask" }), { builtin: "salami" });
+  assert.deepEqual(await wear({ hat: "kabuto", buddy: dino }), { builtin: "neon", hat: "kabuto", buddy: dino });
+  assert.deepEqual(await wear({ hat: "kitsune_mask" }), { builtin: "neon" });
 });
 
 test("Bundles im Repo: gültig, jedes Teil hat genau eine eigene Belohnung", () => {
@@ -1544,12 +1549,12 @@ test("Emotes: Requisiten, Wurf, Geräusche und Verwandlung werden geprüft und b
 });
 
 test("Daten überstehen einen Neustart", async () => {
-  await setCape("Salamander", { builtin: "salami" }, { belt: "katana" });
+  await setCape("Salamander", { builtin: "neon" }, { belt: "katana" });
   await new Promise((r) => setTimeout(r, 700)); // Speichern ist um 500 ms verzögert
   await stopServer();
   await startServer(serverPort, mojangPort);
   assert.deepEqual((await call("POST", "/v1/capes/lookup", { uuids: [uuidOf("Salamander")] })).body.capes, {
-    [uuidOf("Salamander")]: { builtin: "salami", belt: "katana" },
+    [uuidOf("Salamander")]: { builtin: "neon", belt: "katana" },
   });
 });
 

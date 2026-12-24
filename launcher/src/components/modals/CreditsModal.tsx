@@ -43,7 +43,7 @@ export function CreditsModal({ isOpen, onClose }: CreditsModalProps) {
       }
     >
       <div className="p-6">
-        {/* Salami Client selbst · Herkunft des Launcher-Codes (GPL-3.0 verlangt den Hinweis) · Oberfläche des ursprünglichen Launchers */}
+        {/* Salami Client selbst · Herkunft des Launcher-Codes (GPL-3.0 verlangt den Hinweis) samt Oberfläche des ursprünglichen Launchers */}
         <CreditRow
           media={<img src={BRAND.logoSmall} alt="" className="h-10 w-10 rounded-full" />}
           name={BRAND.name}
@@ -54,16 +54,9 @@ export function CreditsModal({ isOpen, onClose }: CreditsModalProps) {
         <CreditRow
           media={<Icon icon="lucide:code-xml" />}
           name={t("credits_modal.built_on")}
-          text={t("about.attribution")}
+          text={`${t("about.attribution")} ${t("credits_modal.original_ui")}: Deadmake aka Maggus.`}
           linkLabel="NoRisk Client Launcher"
           onOpen={() => handleOpenUrl("https://github.com/NoRiskClient/noriskclient-launcher")}
-        />
-        <CreditRow
-          media={<Icon icon="lucide:palette" />}
-          name={t("credits_modal.original_ui")}
-          text="Deadmake aka Maggus"
-          linkLabel="deadmake.dev"
-          onOpen={() => handleOpenUrl("https://deadmake.dev")}
         />
       </div>
     </Modal>

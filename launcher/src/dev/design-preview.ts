@@ -193,13 +193,13 @@ const logProcess = {
 /** Getragene Cosmetics der Vorschau (wie `cosmetics.json` des Launchers). */
 const wornStore: Record<"hat" | "belt" | "wings" | "buddy" | "place", string> = { hat: "", belt: "", wings: "", buddy: "", place: "shoulder" };
 const capeStore = {
-  selected: "builtin:salami" as string | null,
-  builtin: ["salami", "aurora", "magma", "galaxy", "neon", "prism", "sakura", "storm", "dragon", "winter", "pepperoni", "board"],
+  selected: "builtin:neon" as string | null,
+  builtin: ["neon", "prism"],
   // Beispiel: die Vorlage selbst als eigenes Cape (zeigt Cape- und Elytra-Flächen)
   capes: [
     { id: "vorlage", name: "Vorlage", created: now, image: "/src-tauri/assets/salami_cape_template.png", share_id: "a".repeat(64) },
-    { id: "freigegeben", name: "Mein Brett", created: now, image: "/capes/board.png", share_id: "b".repeat(64) },
-    { id: "abgelehnt", name: "Werbung", created: now, image: "/capes/pepperoni.png", share_id: "c".repeat(64) },
+    { id: "freigegeben", name: "Mein Brett", created: now, image: "/capes/prism.png", share_id: "b".repeat(64) },
+    { id: "abgelehnt", name: "Werbung", created: now, image: "/capes/neon.png", share_id: "c".repeat(64) },
   ] as { id: string; name: string; created: string; image: string; share_id: string }[],
 };
 /** Prüfstatus auf dem Cape-Server; neu gezeichnete Capes fehlen hier („Nur für dich“). */
@@ -219,7 +219,7 @@ const capeGallery = [
   { id: "9".repeat(64), approvedAt: now, wearers: 0 },
 ];
 const capeGalleryImages: Record<string, string> = {
-  ["e".repeat(64)]: "/capes/salami.png",
+  ["e".repeat(64)]: "/capes/prism.png",
   ["9".repeat(64)]: "/src-tauri/assets/salami_cape_template.png",
 };
 
@@ -451,7 +451,7 @@ mockIPC((cmd, args) => {
       return {
         quests: [{
           id: "x-xmas2026", goal: 600, progress: mode === "running" ? 205 : 612, done: mode !== "running", claimed: mode === "claimed",
-          reward: { points: 300, cosmetics: [{ type: "cape", id: "winter" }, { type: "emote", id: "merry_christmas" }] },
+          reward: { points: 300, cosmetics: [{ type: "emote", id: "merry_christmas" }] },
           startsAt: "2026-11-30T23:00:00Z", endsAt: "2026-12-24T23:00:00Z", claimUntil: "2027-01-06T23:00:00Z",
         }],
         paired: false, localMinutes: 205, needsUpload: mode === "done", fromServer: false,
@@ -482,7 +482,7 @@ mockIPC((cmd, args) => {
             q("a-hours10", "achievement", 10, 23, 100, true, { sticker: "pickaxe" }), q("a-hours50", "achievement", 50, 23, 250, false, { sticker: "trophy" }),
             q("a-streak7", "achievement", 7, 4, 100, false, { sticker: "rocket" }),
             ...sampleBundleQuests(bundleMinutes, previewClaimed, bundleDays),
-            q("x-xmas2026", "event", 600, 205, 300, false, { cosmetics: [{ type: "cape", id: "winter" }, { type: "emote", id: "merry_christmas" }] }),
+            q("x-xmas2026", "event", 600, 205, 300, false, { cosmetics: [{ type: "emote", id: "merry_christmas" }] }),
           ],
         },
       };
@@ -675,11 +675,11 @@ mockIPC((cmd, args) => {
         durationSeconds: 30, game, thumbnail: thumb, favourite,
       });
       return [
-        clip("Clutch im Bedwars", 12, "Minecraft", "/capes/magma.png", true),
-        clip("Elytra-Flug", 95, "Minecraft", "/capes/aurora.png"),
-        clip("Drachenkampf", 60 * 30, "Minecraft", "/capes/dragon.png"),
-        clip("Galaxie-Base", 60 * 50, "Minecraft", "/capes/galaxy.png"),
-        clip(`${Math.floor(Date.now() / 1000) - 60 * 60 * 26}_clip`, 60 * 26, "Minecraft", "/capes/board.png"),
+        clip("Clutch im Bedwars", 12, "Minecraft", "/capes/prism.png", true),
+        clip("Elytra-Flug", 95, "Minecraft", "/capes/neon.png"),
+        clip("Drachenkampf", 60 * 30, "Minecraft", "/capes/prism.png"),
+        clip("Galaxie-Base", 60 * 50, "Minecraft", "/capes/neon.png"),
+        clip(`${Math.floor(Date.now() / 1000) - 60 * 60 * 26}_clip`, 60 * 26, "Minecraft", "/capes/prism.png"),
       ];
     }
     case "clip_storage_usage":
@@ -798,7 +798,7 @@ mockIPC((cmd, args) => {
   if (cmd === "check_world_lock_status") return false;
   if (cmd === "get_profile_disk_size") return 846_000_000;
   if (cmd === "list_profile_screenshots")
-    return ["2026-11-17_18.02.11.png", "2026-11-12_21.40.03.png", "2026-11-02_15.11.54.png"].map((filename, i) => ({ filename, path: `/capes/${["salami", "board", "pepperoni"][i]}.png`, modified: new Date(Date.now() - i * 86_400_000).toISOString() }));
+    return ["2026-11-17_18.02.11.png", "2026-11-12_21.40.03.png", "2026-11-02_15.11.54.png"].map((filename, i) => ({ filename, path: `/capes/${["neon", "prism", "neon"][i]}.png`, modified: new Date(Date.now() - i * 86_400_000).toISOString() }));
   if (cmd === "get_image_preview")
     return fetch((a.payload as { path: string }).path).then((r) => r.blob()).then((blob) => new Promise((resolve) => {
       const reader = new FileReader();

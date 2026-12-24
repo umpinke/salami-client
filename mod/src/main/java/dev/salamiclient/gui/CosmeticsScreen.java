@@ -362,8 +362,8 @@ public final class CosmeticsScreen extends Screen {
 				Path dir = CapeLibrary.launcherDir();
 				if (dir == null) {
 					String fromStart = System.getProperty("salami.cape");
-					yield fromStart == null || fromStart.isBlank() ? "builtin:salami" : fromStart.equals("none") ? "none"
-						: fromStart.startsWith("builtin:") ? fromStart : "launcher";
+					yield fromStart == null || fromStart.isBlank() ? "builtin:neon" : fromStart.equals("none") ? "none"
+						: fromStart.startsWith("builtin:") ? dev.salamiclient.capes.art.CapeDesigns.currentSelection(fromStart) : "launcher";
 				}
 				String selected = CapeLibrary.selected(dir);
 				OfficialCapes.Cape official = OfficialCapes.byOwnId(selected);
@@ -543,7 +543,7 @@ public final class CosmeticsScreen extends Screen {
 		Emotes.play(emote);
 	}
 
-	/** Belohnung, die diese Kachel braucht ({@code builtin:winter}, {@code hat:kabuto}, {@code emote:merry_christmas}), sonst {@code null}. */
+	/** Belohnung, die diese Kachel braucht ({@code builtin:neon}, {@code hat:kabuto}, {@code emote:merry_christmas}), sonst {@code null}. */
 	private static @Nullable String reward(String key) {
 		String id = key.substring(key.indexOf(':') + 1);
 		if (key.startsWith("builtin:")) {
@@ -1224,7 +1224,7 @@ public final class CosmeticsScreen extends Screen {
 	}
 
 	/**
-	 * Kachel wählen, als hätte man sie angeklickt: {@code builtin:board}, {@code official:frost},
+	 * Kachel wählen, als hätte man sie angeklickt: {@code builtin:prism}, {@code official:frost},
 	 * {@code own:<id>}, {@code hat:beanie}, {@code belt:katana}, {@code wings:cloud_wings}, {@code shield:frost},
 	 * {@code buddy:drone_buddy}, {@code buddyplace:follow}, {@code emote:wave}, {@code minime:head}, {@code upload} …
 	 */

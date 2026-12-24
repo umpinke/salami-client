@@ -107,7 +107,7 @@ export function SalamiCapesTab() {
   const [overview, setOverview] = useState<SalamiCapeOverview | null>(null);
   /** Karte, deren große Ansicht offen ist: Auswahl wie bei `selected`, dazu was „Ausrüsten“ tut. */
   const [detail, setDetail] = useState<{ selection: string | null; equip: () => void; lockedHint?: string } | null>(null);
-  // Capes aus Special Quests (Winter-Cape) erst nach dem Abholen
+  // Capes aus Special Quests erst nach dem Abholen
   const [rewards, setRewards] = useState<Rewards | null>(null);
   useEffect(() => {
     const load = () => void getRewards().then(setRewards);

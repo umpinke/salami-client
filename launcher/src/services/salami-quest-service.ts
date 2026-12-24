@@ -52,13 +52,13 @@ export async function getRewards(): Promise<Rewards> {
     return await invoke<Rewards>("salami_rewards");
   } catch (error) {
     console.warn("[quests] Freischaltungen nicht geladen:", error);
-    return { rewards: [], capes: { winter: "xmas2026" } };
+    return { rewards: [], capes: {} };
   }
 }
 
 /** Braucht das mitgelieferte Cape eine Belohnung, die fehlt? */
 export const capeLocked = (rewards: Rewards | null, cape: string): boolean => {
-  const needed = (rewards?.capes ?? { winter: "xmas2026" })[cape];
+  const needed = rewards?.capes[cape];
   return needed !== undefined && !(rewards?.rewards ?? []).includes(needed);
 };
 

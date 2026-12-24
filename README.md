@@ -1,6 +1,6 @@
 # Salami Client
 
-Minecraft-Client für **1.21.9 bis 26.3 (Fabric, Quilt)** mit eigenem Launcher, Modul-System und dem Salami-Look.
+Minecraft-Client für **1.21.9 bis 26.4.1 (Fabric, Quilt)** mit eigenem Launcher, Modul-System und dem Salami-Look.
 
 | Teil | Ordner | Technik |
 |---|---|---|
@@ -34,6 +34,7 @@ Minecraft-Versionen abdeckt, steht in `mod/stonecutter.properties.toml`:
 | `salami-core-26.1.2.jar` | 26.1, 26.1.1, 26.1.2 |
 | `salami-core-26.2.jar` | 26.2 |
 | `salami-core-26.3.jar` | 26.3 |
+| `salami-core-26.4.jar` | 26.4, 26.4.1 |
 
 Der Code in `src/` steht immer für 1.21.11. Wer in der IDE auf eine andere Version umschaltet
 (`./gradlew "Set active project to 26.3"`), stellt vor dem Commit zurück: `./gradlew "Reset active project"`.
@@ -261,6 +262,7 @@ cd mod
 ./gradlew runClientGameTest             # alle Versionen nacheinander
 ./gradlew :26.3:runClientGameTest -PsalamiTests=Benchmark   # nur einzelne Tests (Teile des Klassennamens, kommagetrennt)
 ./gradlew :26.3:runClientGameTest -PpackMods                # mit allen Pack-Mods (Sodium, Lithium …) – Kompatibilitätstest
+./gradlew :26.4:runClientGameTest -PpackMods -PsalamiMinecraft=26.4.1 -PsalamiFabricApi=0.170.1+26.4.1   # dieselbe Jar auf der Folgeversion
 ```
 
 Der Benchmark schreibt die Zeit aller Module und die zehn teuersten einzeln ins Log (`[Benchmark]`).
