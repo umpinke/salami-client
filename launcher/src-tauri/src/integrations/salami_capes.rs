@@ -1190,6 +1190,7 @@ mod tests {
     #[test]
     fn retired_capes_become_the_default() {
         let dir = temp_dir("retired");
+        std::fs::create_dir_all(&dir).unwrap();
         for name in RETIRED_CAPES {
             std::fs::write(dir.join(STORE_FILE), format!(r#"{{"selected":"builtin:{name}","capes":[]}}"#)).unwrap();
             assert_eq!(launch_arg(&dir), "builtin:neon");
