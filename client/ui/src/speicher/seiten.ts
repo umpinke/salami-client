@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import type { InhaltArt } from "../bruecke/typen";
 
 export const SEITEN = ["spielen", "profile", "mods", "skins", "shop", "freunde", "quests"] as const;
 export type Seite = (typeof SEITEN)[number];
@@ -9,11 +10,15 @@ export const ALLE = import.meta.env.DEV && new URLSearchParams(location.search).
 /** Seiten ohne eigenen Reiter in der Leiste */
 export type Unterseite = "profil" | "logs";
 
+export type Profilreiter = "inhalte" | "durchsuchen" | "welten" | "screenshots" | "logs";
+/** Teil des Reiters „Inhalte“; `salami` sind die Mods des Salami-Pakets. Beim Durchsuchen die gesuchte Art. */
+export type Inhaltsteil = InhaltArt | "salami";
+
 /** Wo man gerade ist; die Angaben gelten nur für die genannte Seite. */
 export type Ort =
   | { seite: Exclude<Seite, "mods"> }
-  | { seite: "mods"; projekt?: { quelle: string; id: string }; zielprofil?: string }
-  | { seite: "profil"; profil: string; reiter?: "inhalte" | "durchsuchen" | "welten" | "screenshots" | "logs" }
+  | { seite: "mods"; projekt?: { quelle: string; id: string; art?: string; versionen?: boolean }; zielprofil?: string }
+  | { seite: "profil"; profil: string; reiter?: Profilreiter; art?: Inhaltsteil }
   | { seite: "logs"; lauf?: string };
 
 interface Verlauf {

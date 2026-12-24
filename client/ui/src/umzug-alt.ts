@@ -10,9 +10,7 @@ type Zustand = Record<string, unknown>;
 
 const SORTIERUNGEN: Record<string, Sortierung> = {
   last_played: "zuletzt",
-  lastPlayed: "zuletzt",
   name: "name",
-  created: "erstellt",
   version_newest: "neueste",
   version_oldest: "aelteste",
 };
@@ -40,21 +38,22 @@ export function altesLesen(lager: Lager, sprachen?: readonly string[]): Uebernom
   const thema = zustand(lager, "launcher-theme-storage");
   const ansicht: Partial<Ansicht> = {};
 
-  // Nur ohne gewähltes Thema galt die eigene Farbe.
+  // Nur ohne gewähltes Thema (`null`) galt die eigene Farbe; `salami_theme` ist das normale Rot.
   const farbe = text((aussehen.accentColor as Zustand | undefined)?.value);
   if (thema.selectedThemeId === null && farbe && /^#[0-9a-f]{6}$/i.test(farbe)) ansicht.farbe = farbe.toLowerCase();
 
   const sprache = text(aussehen.language)?.slice(0, 2).toLowerCase();
-  if (sprache) ansicht.sprache = sprache in SPRACHEN ? (sprache as Sprache) : "en";
+  if (sprache) ansicht.sprache = Object.hasOwn(SPRACHEN, sprache) ? (sprache as Sprache) : "en";
   else ansicht.sprache = systemsprache(sprachen);
 
-  const sortierung = SORTIERUNGEN[text(aussehen.profilesTabSortBy) ?? ""];
-  if (sortierung) ansicht.sortierung = sortierung;
+  // Eine Sortierung, die es hier nicht gibt, wird zur üblichen.
+  const sortierung = text(aussehen.profilesTabSortBy);
+  if (sortierung) ansicht.sortierung = Object.hasOwn(SORTIERUNGEN, sortierung) ? SORTIERUNGEN[sortierung] : "zuletzt";
   const versionen = texteAus(aussehen.profilesTabVersionFilters);
   if (versionen.length) ansicht.versionen = versionen;
-  // Aus drei Ansichten werden zwei: `list` war die dichte.
+  // Aus drei Ansichten (`list`, `grid`, `compact`) werden zwei.
   const form = text(aussehen.profilesTabLayoutMode);
-  if (form) ansicht.darstellung = form === "list" ? "kompakt" : "liste";
+  if (form) ansicht.darstellung = form === "compact" ? "kompakt" : "liste";
 
   const zoom = zustand(lager, "salami-ui-scale").scale;
   if (typeof zoom === "number" && zoom >= 0.7 && zoom <= 1.5) ansicht.zoom = zoom;

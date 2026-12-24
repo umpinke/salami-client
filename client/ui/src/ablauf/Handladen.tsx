@@ -19,7 +19,8 @@ export function Handladen({ frage }: { frage: Extract<Frage, { art: "handladung"
 
   const weiter = useCallback(() => {
     beantwortet();
-    void starten(frage.wunsch);
+    if (frage.danach) frage.danach();
+    else void starten(frage.wunsch);
   }, [frage]);
 
   const fertig = fehlt.size === 0;
@@ -58,7 +59,7 @@ export function Handladen({ frage }: { frage: Extract<Frage, { art: "handladung"
           </Knopf>
           <Knopf onClick={beantwortet}>{t.allgemein.abbrechen}</Knopf>
           <Knopf stufe="haupt" disabled={!fertig} onClick={weiter}>
-            {t.start.handWeiter}
+            {frage.danach ? t.start.handFertig : t.start.handWeiter}
           </Knopf>
         </>
       }

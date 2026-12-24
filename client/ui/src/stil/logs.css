@@ -1,0 +1,453 @@
+/* ───── Logs: Ansicht (auch im Profil) ───── */
+
+.logansicht {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+}
+
+.logkopf {
+  display: flex;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 20px 0;
+}
+
+.logkopf-ende {
+  display: flex;
+  margin-left: auto;
+}
+
+.logkopf .symbolknopf[aria-pressed="true"] {
+  background: var(--feld);
+  color: var(--creme);
+}
+
+.logkopf .symbolknopf[aria-pressed="true"] svg {
+  fill: none;
+}
+
+.logkopf-ende {
+  gap: 4px;
+}
+
+.logstufen {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.logstufen > button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 12px 0 9px;
+  border-radius: var(--r-feld);
+  box-shadow: inset 0 0 0 1px var(--linie-stark);
+  color: var(--leise);
+  font-size: 14px;
+  font-weight: 650;
+  transition: background-color 150ms ease;
+}
+
+.logstufen > button:hover {
+  background: var(--karte);
+}
+
+.logstufen > button[aria-pressed="true"] {
+  background: var(--feld);
+  box-shadow: none;
+  color: var(--creme);
+}
+
+.logstufen > button[aria-pressed="true"]:hover {
+  background: var(--feld-hell);
+}
+
+.logstufen i {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 5px;
+  box-shadow: inset 0 0 0 1.5px var(--matt);
+  color: var(--auf-creme);
+}
+
+.logstufen [aria-pressed="true"] i {
+  background: var(--creme);
+  box-shadow: none;
+}
+
+.logstufen i svg {
+  width: 12px;
+  height: 12px;
+  stroke-width: 3.5;
+}
+
+.logstufen span {
+  color: var(--leise);
+  font-variant-numeric: tabular-nums;
+}
+
+.logstufen [data-stufe="fehler"] span:not([data-null]) {
+  color: var(--fehler);
+}
+
+.logstufen [data-stufe="warnung"] span:not([data-null]) {
+  color: var(--warnung);
+}
+
+.logsuche {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 4px;
+  padding: 12px 20px 14px;
+}
+
+.logsuche > .suche {
+  flex: 1;
+}
+
+.logtreffer {
+  min-width: 96px;
+  padding: 0 8px 0 12px;
+  color: var(--text);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.logblatt {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  border-block: 1px solid var(--linie);
+}
+
+.logzeilen {
+  height: 100%;
+  overflow: auto;
+  overflow-anchor: none;
+  font: 12.5px / 24px "JetBrains Mono", "Cascadia Mono", Consolas, "DejaVu Sans Mono", ui-monospace, monospace;
+  user-select: text;
+}
+
+.logzeilen:focus-visible {
+  outline-offset: -3px;
+}
+
+/* Ohne Umbruch sind alle Zeilen so breit wie die längste, damit Tönung und Querrollen stimmen. */
+.logzeilen > div {
+  position: relative;
+  min-width: max(100%, calc(var(--lang) + var(--nr) + 8ch + 90px));
+  contain: strict;
+}
+
+.logzeilen[data-thread] > div {
+  min-width: max(100%, calc(var(--lang) + var(--nr) + 8ch + 260px));
+}
+
+.logzeilen[data-umbruch] > div {
+  min-width: 0;
+}
+
+.logzeile {
+  position: absolute;
+  inset: 0 0 auto;
+  display: flex;
+  min-height: 24px;
+  padding-right: 20px;
+  border-left: 3px solid transparent;
+  color: var(--text);
+}
+
+.logzeile:hover {
+  background: var(--linie);
+}
+
+.logzeile-nr {
+  flex: none;
+  width: calc(var(--nr) + 20px);
+  color: var(--matt);
+  text-align: right;
+  user-select: none;
+}
+
+.logzeile-zeit {
+  flex: none;
+  width: calc(8ch + 28px);
+  padding-left: 14px;
+  color: var(--matt);
+}
+
+.logzeile-thread {
+  flex: none;
+  width: 156px;
+  margin-right: 14px;
+  overflow: hidden;
+  color: var(--matt);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.logzeile-text {
+  flex: 1;
+  min-width: 0;
+  white-space: pre;
+}
+
+.logzeilen[data-umbruch] .logzeile-text {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.logzeile[data-folge] .logzeile-text {
+  color: var(--leise);
+}
+
+.logzeile:is([data-stufe="debug"], [data-stufe="trace"]) .logzeile-text {
+  color: var(--leise);
+}
+
+.logzeile[data-stufe="warnung"] {
+  border-left-color: var(--warnung);
+  background: color-mix(in srgb, var(--warnung) 8%, transparent);
+}
+
+.logzeile[data-stufe="fehler"] {
+  border-left-color: var(--fehler);
+  background: color-mix(in srgb, var(--fehler) 13%, transparent);
+}
+
+.logzeile:is([data-stufe="warnung"], [data-stufe="fehler"]) :is(.logzeile-nr, .logzeile-zeit, .logzeile-thread) {
+  color: var(--leise);
+}
+
+.logzeile[data-ziel] {
+  background: color-mix(in srgb, var(--akzent) 30%, transparent);
+}
+
+.logzeile mark {
+  border-radius: 3px;
+  background: var(--feld-hell);
+  box-shadow: 0 0 0 1px var(--feld-hell);
+  color: var(--creme);
+}
+
+.logzeile[data-ziel] mark {
+  background: var(--akzent);
+  box-shadow: 0 0 0 1px var(--akzent);
+  color: var(--auf-akzent);
+}
+
+.logende {
+  position: absolute;
+  right: 28px;
+  bottom: 20px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 16px 0 12px;
+  border: 1px solid var(--linie-stark);
+  border-radius: 999px;
+  background: var(--feld);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  color: var(--creme);
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.logende:hover {
+  background: var(--feld-hell);
+}
+
+.logende svg {
+  width: 16px;
+  height: 16px;
+}
+
+.logfuss {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 18px;
+  padding: 10px 20px;
+  font-size: 14px;
+}
+
+.loglebt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 650;
+}
+
+.loglebt .punkt {
+  background: var(--matt);
+}
+
+.loglebt[data-an] {
+  color: var(--online);
+}
+
+.loglebt[data-an] .punkt {
+  background: var(--online);
+}
+
+.logzahl {
+  min-width: 0;
+  overflow: hidden;
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.logzahl em {
+  color: var(--fehler);
+  font-style: normal;
+}
+
+.logfuss-ende {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+/* ───── Seite Logs ───── */
+
+.logseite {
+  display: flex;
+  flex-direction: column;
+}
+
+.logseite-inhalt {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.logliste {
+  flex: none;
+  width: 296px;
+  padding: 8px 12px 20px 28px;
+  overflow-y: auto;
+  border-right: 1px solid var(--linie);
+}
+
+.logliste h2 {
+  padding: 14px 12px 8px;
+  color: var(--leise);
+  font-size: var(--t-klein);
+  font-weight: 600;
+}
+
+.logliste li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  padding-right: 6px;
+  border-radius: var(--r-feld);
+}
+
+.logliste li:is(:hover, [data-gewaehlt]) {
+  background: var(--karte);
+}
+
+.logliste li[data-gewaehlt]::before {
+  content: "";
+  position: absolute;
+  inset: 12px auto 12px 0;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--akzent);
+}
+
+.logliste-wahl {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 10px 4px 10px 12px;
+  border-radius: var(--r-feld);
+  text-align: left;
+}
+
+.logliste-wahl:focus-visible {
+  outline-offset: -2px;
+}
+
+.logliste .minischeibe {
+  flex: none;
+  width: 30px;
+  height: 30px;
+}
+
+.logliste-wahl > span {
+  min-width: 0;
+}
+
+.logliste b,
+.logliste small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.logliste b {
+  color: var(--creme);
+  font-weight: 650;
+}
+
+.logliste small {
+  color: var(--leise);
+  font-size: var(--t-klein);
+}
+
+.logliste small[data-art="laeuft"] {
+  color: var(--online);
+}
+
+.logliste small[data-art="absturz"] {
+  color: var(--fehler);
+}
+
+.logliste .symbolknopf {
+  width: 32px;
+  height: 32px;
+}
+
+.logliste .symbolknopf svg {
+  width: 16px;
+  height: 16px;
+}
+
+.logliste .symbolknopf:hover {
+  background: var(--feld-hell);
+}
+
+@media (max-width: 1140px) {
+  .logliste {
+    width: 256px;
+    padding-left: 16px;
+  }
+
+  .logkopf,
+  .logsuche,
+  .logfuss {
+    padding-inline: 16px;
+  }
+}

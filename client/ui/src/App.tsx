@@ -7,6 +7,7 @@ import { Meldungen } from "./bausteine/Meldungen";
 import { Zustand } from "./bausteine/Zustand";
 import { befehle } from "./bruecke/befehle";
 import { hoere } from "./bruecke/ereignisse";
+import { Erstelldialoge } from "./seiten/erstellen/Erstelldialoge";
 import { Datenfehler } from "./rahmen/Datenfehler";
 import { Fehlergrenze } from "./rahmen/Fehlergrenze";
 import { Leiste } from "./rahmen/Leiste";
@@ -88,6 +89,7 @@ export function App() {
         </div>
       )}
       {!willkommen && <Fragen />}
+      {!willkommen && programm && <Erstelldialoge />}
       <Schliessfrage />
       <Meldungen />
       <Hinweisblase />

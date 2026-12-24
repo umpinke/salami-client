@@ -376,7 +376,7 @@
   z-index: 100;
   min-width: 200px;
   max-width: 340px;
-  max-height: min(420px, calc(100% - 16px));
+  max-height: min(540px, calc(100% - 16px));
   padding: 6px;
   overflow-y: auto;
   border: 1px solid var(--linie);
@@ -484,6 +484,11 @@
 
 .dialog[data-schmal] {
   width: min(460px, calc(100% - 48px));
+}
+
+.dialog[data-breit] {
+  width: min(940px, calc(100% - 48px));
+  height: min(660px, calc(100% - 48px));
 }
 
 .dialog::backdrop {

@@ -1,0 +1,653 @@
+/* Neues Profil, Import, Duplizieren, Exportieren und die Überdeckung beim Ablegen */
+
+/* ───── Wege ───── */
+.dialog:has(.wege) {
+  width: min(660px, calc(100% - 48px));
+}
+
+.wege {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 6px 0 4px;
+}
+
+.wege button {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  width: 100%;
+  text-align: left;
+}
+
+.wege button > span {
+  flex: 1;
+  min-width: 0;
+}
+
+.wege b {
+  display: block;
+  color: var(--creme);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.wege button small {
+  display: block;
+  margin-top: 1px;
+  color: var(--leise);
+  font-size: var(--t-klein);
+  line-height: 1.4;
+}
+
+.wege button > svg {
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  margin: 0 11px;
+  color: var(--creme);
+}
+
+.wege button > svg:last-child {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  color: var(--matt);
+}
+
+.weg-eigen {
+  padding: 18px 20px;
+  border-radius: var(--r-karte);
+  background: var(--karte);
+  transition: background-color 150ms ease;
+}
+
+.weg-eigen:hover {
+  background: var(--feld);
+}
+
+.weg-eigen > i {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: var(--creme);
+  color: var(--auf-creme);
+}
+
+.weg-eigen > i svg {
+  width: 22px;
+  height: 22px;
+}
+
+.weg-eigen b {
+  font-size: var(--t-name);
+}
+
+.wege li + li {
+  border-top: 1px solid var(--linie);
+}
+
+.wege li button {
+  padding: 14px 20px;
+  border-radius: var(--r-feld);
+}
+
+.wege li button:hover {
+  background: var(--karte);
+}
+
+.wege li button:focus-visible {
+  outline-offset: -2px;
+}
+
+/* ───── Eigenes Profil ───── */
+.dialog:has(.neuform) {
+  width: min(860px, calc(100% - 48px));
+}
+
+.neuform-kopf {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.neuform-kopf > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.neuform-symbol {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 84px;
+  height: 84px;
+  border-radius: var(--r-karte);
+  background: var(--karte);
+}
+
+.neuform-symbol:hover {
+  background: var(--feld);
+}
+
+.neuform-symbol > svg:not(.minischeibe) {
+  width: 28px;
+  height: 28px;
+  color: var(--creme);
+}
+
+.neuform-symbol > .minischeibe {
+  width: 58px;
+  height: 58px;
+}
+
+.neuform .neuform-bild {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  margin-top: 4px;
+}
+
+.neuform-bild span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.neuform-bild .symbolknopf {
+  width: 26px;
+  height: 26px;
+}
+
+.neuform-bild .symbolknopf svg {
+  width: 14px;
+  height: 14px;
+}
+
+.neuform-spalten {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  gap: 28px;
+}
+
+.neuform-spalten > div:not(.feld) {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.neuform-spalten .feld > .umschalter {
+  display: flex;
+  align-self: stretch;
+}
+
+.neuform-spalten .umschalter button {
+  flex: 1 1 auto;
+  padding: 0 6px;
+}
+
+.neuform-spalten .versionswahl {
+  height: 168px;
+}
+
+.neuform-unten {
+  padding-top: 18px;
+  border-top: 1px solid var(--linie);
+}
+
+.neuform .schalterzeile {
+  padding: 4px 0;
+}
+
+.neuform fieldset:disabled .schalterzeile > :first-child,
+.neuform fieldset:disabled .schalter {
+  opacity: 0.65;
+}
+
+/* ───── Aus einem anderen Launcher ───── */
+.dialog:has(.umzug) {
+  width: min(660px, calc(100% - 48px));
+}
+
+.umzug {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.umzugswahl h3 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 4px;
+  padding: 0 14px;
+  color: var(--creme);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.umzugswahl h3 small {
+  color: var(--matt);
+  font-size: var(--t-klein);
+}
+
+.umzugswahl li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 46px;
+  padding: 0 14px;
+  border-radius: var(--r-feld);
+  cursor: pointer;
+  content-visibility: auto;
+  contain-intrinsic-height: 46px;
+}
+
+.umzugswahl li:hover,
+.umzugswahl li[data-gewaehlt] {
+  background: var(--karte);
+}
+
+.umzugswahl li b,
+.umzugsreihe b {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--creme);
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.umzugswahl li small,
+.umzugsreihe small {
+  flex-shrink: 0;
+  color: var(--leise);
+  font-size: var(--t-klein);
+}
+
+.umzugswahl li em {
+  color: var(--warnung);
+  font-size: var(--t-klein);
+  font-style: normal;
+}
+
+.umzugsbereiche {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.umzugsbereiche legend {
+  padding: 0;
+}
+
+.umzugsbereiche ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px 20px;
+  margin-top: 6px;
+}
+
+.umzugsbereiche li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: 12px;
+  min-height: 48px;
+  cursor: pointer;
+}
+
+.umzugsbereiche .haken {
+  grid-row: span 2;
+}
+
+.umzugsbereiche b {
+  color: var(--creme);
+  font-weight: 650;
+  line-height: 1.25;
+}
+
+.umzugsbereiche small {
+  min-height: 1.3em;
+  color: var(--leise);
+  font-size: var(--t-klein);
+  line-height: 1.3;
+}
+
+.umzugskarten {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.umzugskarten > li {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  padding: 16px 18px;
+  border-radius: var(--r-karte);
+  background: var(--karte);
+}
+
+.umzugskarten > li > .knopf {
+  align-self: flex-start;
+}
+
+.umzugsherkunft {
+  color: var(--leise);
+  font-size: var(--t-klein);
+}
+
+.umzugsangaben {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.umzugswarnung {
+  display: flex;
+  gap: 10px;
+  font-size: 14px;
+}
+
+.umzugswarnung svg {
+  flex-shrink: 0;
+  width: 17px;
+  height: 17px;
+  margin-top: 2px;
+  color: var(--warnung);
+}
+
+.umzugskarten details {
+  color: var(--leise);
+  font-size: var(--t-klein);
+}
+
+.umzugskarten summary {
+  width: fit-content;
+  cursor: pointer;
+}
+
+.umzugskarten details ul {
+  max-height: 140px;
+  margin-top: 6px;
+  overflow-y: auto;
+}
+
+.umzugsreihe li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  min-height: 44px;
+  padding: 8px 0;
+}
+
+.umzugsreihe li + li {
+  border-top: 1px solid var(--linie);
+}
+
+.umzugsreihe li > :is(svg, i) {
+  width: 18px;
+  height: 18px;
+  color: var(--matt);
+}
+
+.umzugsreihe .gut {
+  color: var(--online);
+}
+
+.umzugsreihe p {
+  flex-basis: 100%;
+  padding-left: 30px;
+  color: var(--fehler);
+  font-size: 14px;
+}
+
+/* ───── Duplizieren und Exportieren ───── */
+.kopieteile .schalterzeile {
+  padding: 6px 0;
+}
+
+.neuhinweis {
+  padding: 12px 16px;
+  border-radius: var(--r-karte);
+  background: var(--karte);
+  font-size: 14px;
+}
+
+.dialog:has(.exportform) {
+  width: min(660px, calc(100% - 48px));
+}
+
+.exportname b {
+  display: block;
+  color: var(--creme);
+  font-size: var(--t-name);
+  font-weight: 700;
+}
+
+.exportname small {
+  color: var(--leise);
+  font-size: var(--t-klein);
+}
+
+.exportkopf {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 20px;
+}
+
+.exportkopf .umschalter button {
+  min-height: 36px;
+}
+
+.exportkopf + .feld-hilfe {
+  margin-top: -10px;
+}
+
+.exportsumme {
+  display: flex;
+  justify-content: space-between;
+}
+
+.exportsumme small {
+  font-size: var(--t-klein);
+  font-variant-numeric: tabular-nums;
+}
+
+.baum {
+  max-height: max(190px, calc(100vh - 560px));
+  padding: 6px;
+  overflow-y: auto;
+  border-radius: var(--r-feld);
+  background: var(--karte);
+}
+
+.baumzeile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 40px;
+  padding-right: 12px;
+  border-radius: 7px;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.baumzeile:hover {
+  background: var(--feld);
+}
+
+.baumzeile > svg {
+  flex-shrink: 0;
+  width: 17px;
+  height: 17px;
+  color: var(--leise);
+}
+
+.baumzeile > span {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--creme);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.baumzeile > small {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--leise);
+  font-size: var(--t-klein);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.baumzeile > em {
+  flex-shrink: 0;
+  color: var(--leise);
+  font-size: var(--t-klein);
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+}
+
+.baumpfeil {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  color: var(--leise);
+}
+
+button.baumpfeil:hover {
+  background: var(--feld-hell);
+  color: var(--creme);
+}
+
+.baumpfeil svg {
+  width: 16px;
+  height: 16px;
+  transition: transform 150ms ease;
+}
+
+.baumpfeil[aria-expanded="true"] svg {
+  transform: rotate(90deg);
+}
+
+/* ───── Dateien über dem Fenster ───── */
+.fall {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: color-mix(in srgb, var(--blatt) 90%, transparent);
+  color: var(--text);
+  text-align: center;
+  pointer-events: none;
+}
+
+.fall:popover-open {
+  display: grid;
+  place-items: center;
+}
+
+.fall::before {
+  content: "";
+  position: absolute;
+  inset: 18px;
+  border: 2px dashed var(--akzent-hell);
+  border-radius: var(--r-dialog);
+}
+
+.fall > div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 640px;
+  padding: 0 40px;
+}
+
+.fall svg {
+  width: 40px;
+  height: 40px;
+  margin-bottom: 14px;
+  color: var(--akzent-hell);
+}
+
+.fall b {
+  color: var(--creme);
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.fall small {
+  margin-top: 18px;
+  color: var(--leise);
+  font-size: var(--t-klein);
+}
+
+.fall ul {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.fall li {
+  padding: 6px 12px;
+  border-radius: var(--r-feld);
+  background: var(--feld);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.fall[data-falsch]::before {
+  border-color: var(--matt);
+}
+
+.fall[data-falsch] svg {
+  color: var(--matt);
+}
+
+.fall-lauf {
+  position: fixed;
+  z-index: 20;
+  bottom: 20px;
+  left: 50%;
+  width: min(480px, calc(100% - 48px));
+  border-radius: var(--r-karte);
+  box-shadow: 0 0 0 1px var(--linie), var(--schatten);
+  transform: translateX(-50%);
+}
+
+.fall-lauf .laufzeile {
+  margin: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .baumpfeil svg {
+    transition: none;
+  }
+}

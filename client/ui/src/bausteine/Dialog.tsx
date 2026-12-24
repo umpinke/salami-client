@@ -9,12 +9,14 @@ interface DialogProps {
   children: ReactNode;
   fuss?: ReactNode;
   schmal?: boolean;
+  /** groß und mit fester Höhe, für Dialoge mit Bereichen an der Seite */
+  breit?: boolean;
   /** `alertdialog` für Rückfragen und Fehler */
   dringend?: boolean;
 }
 
 /** Echter `<dialog>`: Tab bleibt drin, Esc schließt, der Fokus geht zurück. Startfokus: `data-fokus`. */
-export function Dialog({ titel, zu, children, fuss, schmal, dringend }: DialogProps) {
+export function Dialog({ titel, zu, children, fuss, schmal, breit, dringend }: DialogProps) {
   const t = useT();
   const id = useId();
   const kasten = useRef<HTMLDialogElement>(null);
@@ -49,6 +51,7 @@ export function Dialog({ titel, zu, children, fuss, schmal, dringend }: DialogPr
       role={dringend ? "alertdialog" : undefined}
       aria-labelledby={id}
       data-schmal={schmal || undefined}
+      data-breit={breit || undefined}
       tabIndex={-1}
       onPointerDown={(e) => {
         if (e.target !== e.currentTarget) return;

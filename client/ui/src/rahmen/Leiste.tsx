@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight, Minus, Plus, Settings } from "lucide-react";
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { befehle } from "../bruecke/befehle";
 import { useAnsicht } from "../speicher/ansicht";
 import { useDaten } from "../speicher/daten";
@@ -8,7 +8,8 @@ import { prozent, useT } from "../sprache";
 import { Konten } from "./Konten";
 import { Laeufe } from "./Laeufe";
 import { zoomen } from "./tastatur";
-import { Schnelleinstellungen } from "./Schnelleinstellungen";
+
+const Einstellungen = lazy(() => import("../seiten/einstellungen/Einstellungen"));
 
 /** Reiter, hinter denen schon eine Seite steckt; die übrigen zeigt nur die Vorschau mit `?alle=1`. */
 const FERTIG: Seite[] = ["spielen", "profile", "mods", "skins"];
@@ -48,7 +49,7 @@ export function Leiste() {
       <img className="leiste-logo" src="/logo.png" alt="Salami Client" data-hinweis={version && `Salami Client ${version}`} />
       <nav className="reiter" aria-label={t.reiter}>
         {SEITEN.filter((s) => ALLE || FERTIG.includes(s)).map((s) => (
-          <button key={s} type="button" aria-current={s === seite ? "page" : undefined} onClick={() => gehen(s)}>
+          <button key={s} type="button" aria-current={s === seite || (s === "profile" && seite === "profil") ? "page" : undefined} onClick={() => gehen(s)}>
             {t[s]}
           </button>
         ))}
@@ -80,7 +81,11 @@ export function Leiste() {
         </button>
         <Fensterknoepfe />
       </div>
-      {einstellungen && <Schnelleinstellungen zu={() => setEinstellungen(false)} />}
+      {einstellungen && (
+        <Suspense>
+          <Einstellungen zu={() => setEinstellungen(false)} />
+        </Suspense>
+      )}
     </header>
   );
 }

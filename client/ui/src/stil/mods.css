@@ -1,0 +1,1692 @@
+/* Mods: 1 Suche und Liste · 2 Filter · 3 Merkliste, Ladeleiste · 4 Dialoge · 5 Detailseite · 6 Fremdtext · 7 Großansicht */
+
+/* ───── 1 Suche und Liste ───── */
+
+.modsuche {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.modkopf {
+  gap: 10px;
+}
+
+.modkopf:not(.flachband) {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.modkopf h1 {
+  margin-right: 22px;
+}
+
+.modkopf form {
+  flex: 1;
+  min-width: 0;
+}
+
+.modkopf .auswahl {
+  flex-shrink: 0;
+}
+
+.modfilterknopf {
+  padding: 0 16px;
+}
+
+.modfilterknopf[aria-pressed="true"] {
+  background: var(--feld-hell);
+  color: var(--creme);
+}
+
+.modfilterknopf small,
+.modmerk small {
+  font-size: var(--t-klein);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.modmerk {
+  min-width: 40px;
+  padding: 0 11px;
+  gap: 6px;
+}
+
+.modarten {
+  display: flex;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 20px;
+  padding: 14px var(--rand) 10px;
+}
+
+.modsuche[data-im-profil] .modarten {
+  padding: 0 0 8px;
+}
+
+.textreiter {
+  display: flex;
+  gap: 22px;
+}
+
+.textreiter button {
+  position: relative;
+  height: 40px;
+  border-radius: 4px;
+  color: var(--leise);
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.textreiter button:hover,
+.textreiter button[aria-selected="true"] {
+  color: var(--creme);
+}
+
+.textreiter button[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 2px;
+  left: 0;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--akzent);
+}
+
+.textreiter small {
+  margin-left: 6px;
+  color: var(--matt);
+  font-size: var(--t-klein);
+}
+
+.modgewaehlt {
+  display: flex;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 0 10px;
+}
+
+.modgewaehlt-punkt {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 10px 0 12px;
+  border-radius: 999px;
+  background: var(--karte);
+  color: var(--text);
+  font-size: var(--t-klein);
+  font-weight: 600;
+}
+
+.modgewaehlt-punkt:hover {
+  background: var(--feld);
+  color: var(--creme);
+}
+
+.modgewaehlt-punkt svg {
+  width: 13px;
+  height: 13px;
+  color: var(--leise);
+}
+
+.modgewaehlt .textknopf {
+  margin-left: 8px;
+}
+
+.modspalten {
+  display: flex;
+  flex: 1;
+  gap: 28px;
+  min-height: 0;
+  padding: 0 var(--rand);
+}
+
+.modsuche[data-im-profil] .modspalten {
+  padding: 0;
+}
+
+.modspalten-haupt {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.modspalten-haupt > div:last-child {
+  flex: 1;
+  min-height: 0;
+}
+
+/* Bild und Knopf in einer Flucht mit dem Suchfeld; die Fläche unter der Maus ragt darüber hinaus */
+.modliste {
+  height: 100%;
+  margin: 0 -12px;
+  overflow-y: auto;
+}
+
+.modliste > ul,
+.zielliste > ul {
+  position: relative;
+}
+
+.modliste > ul > div,
+.zielliste > ul > div {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+}
+
+.modliste > ul > div:not([data-erste])::before,
+.zielliste > ul > div:not([data-erste])::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  right: 12px;
+  left: 12px;
+  height: 1px;
+  background: var(--linie);
+}
+
+.modliste-ende {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  padding: 18px;
+  font-size: var(--t-klein);
+}
+
+.modzeile {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  height: 94px;
+  padding: 0 12px;
+  border-radius: var(--r-karte);
+  cursor: pointer;
+}
+
+.modzeile:hover {
+  background: var(--karte);
+}
+
+.modkachel {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  overflow: hidden;
+  border-radius: var(--r-karte);
+  background: var(--feld);
+  color: var(--creme);
+  font-size: 22px;
+  font-weight: 800;
+}
+
+.modkachel[data-groesse="gross"] {
+  width: 112px;
+  height: 112px;
+  border-radius: var(--r-dialog);
+  font-size: 44px;
+}
+
+.modkachel[data-groesse="klein"] {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  font-size: 14px;
+}
+
+.modkachel img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.modzeile-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.modzeile-kopf {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.modzeile-kopf button {
+  overflow: hidden;
+  border-radius: 4px;
+  color: var(--creme);
+  font-size: var(--t-name);
+  font-weight: 700;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.modzeile-kopf button:focus-visible {
+  outline-offset: 0;
+}
+
+.modzeile-kopf span {
+  flex-shrink: 2;
+  min-width: 40px;
+  overflow: hidden;
+  color: var(--matt);
+  font-size: var(--t-klein);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.modzeile-text > p {
+  overflow: hidden;
+  font-size: 14px;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Was nicht mehr in die Zeile passt, fällt ganz weg statt mitten im Wort abzureißen. */
+.modfakten {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 14px;
+  height: 1.45em;
+  margin-top: 3px;
+  overflow: hidden;
+  color: var(--leise);
+  font-size: var(--t-klein);
+  line-height: 1.45;
+  white-space: nowrap;
+}
+
+.modfakten > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.modfakten svg {
+  width: 14px;
+  height: 14px;
+}
+
+.modfakten [data-da] {
+  color: var(--online);
+}
+
+[data-einwand] {
+  color: var(--warnung) !important;
+}
+
+.modzeile-knoepfe {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 10px;
+  cursor: default;
+}
+
+.modteiler {
+  display: flex;
+  justify-content: flex-end;
+  gap: 1px;
+  min-width: 152px;
+}
+
+.modteiler > .knopf:first-child {
+  flex: 1;
+  padding: 0 10px 0 16px;
+  border-radius: 999px 0 0 999px;
+}
+
+.modteiler > .modteiler-mehr {
+  width: 38px;
+  padding: 0 4px 0 0;
+  border-radius: 0 999px 999px 0;
+}
+
+.modteiler > .modda + .modteiler-mehr {
+  padding: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--leise);
+}
+
+.modteiler-mehr svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* Creme nur in der Zeile, die gerade dran ist */
+.modzeile:is(:hover, :has(:focus-visible)) .modteiler > .knopf:first-child,
+.modversion-zeile:is(:hover, :has(:focus-visible)) > .knopf,
+.zielzeile:is(:hover, :has(:focus-visible)) > .knopf {
+  background: var(--creme);
+  color: var(--auf-creme);
+}
+
+.modzeile:is(:hover, :has(:focus-visible)) .modteiler > .knopf + .modteiler-mehr {
+  background: var(--creme);
+  color: var(--auf-creme);
+}
+
+.modda {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 7px;
+  height: 40px;
+  padding: 0 8px;
+  color: var(--leise);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.modda svg {
+  width: 17px;
+  height: 17px;
+  color: var(--online);
+}
+
+.modda[data-gross] {
+  height: 48px;
+  font-size: var(--t-text);
+}
+
+.modladen {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 152px;
+  height: 40px;
+  padding: 0 14px 0 18px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--feld);
+  color: var(--creme);
+  font-size: 14px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.modladen[data-gross] {
+  width: 190px;
+  height: 48px;
+}
+
+.modladen:not(:disabled):hover {
+  background: var(--feld-hell);
+}
+
+.modladen svg {
+  width: 16px;
+  height: 16px;
+}
+
+.modladen i {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 4px;
+  background: var(--akzent);
+  transform-origin: left;
+  transition: transform 200ms linear;
+}
+
+.modladen i[data-unbestimmt] {
+  right: auto;
+  width: 35%;
+  animation: balken-lauf 1.3s ease-in-out infinite;
+}
+
+.modwarten-zeile {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  height: 94px;
+}
+
+.modwarten-zeile + .modwarten-zeile {
+  border-top: 1px solid var(--linie);
+}
+
+.modwarten {
+  height: 100%;
+  overflow: hidden;
+}
+
+.modwarten i {
+  display: block;
+  height: 12px;
+  border-radius: 6px;
+  background: var(--karte);
+  animation: modwarten 1.4s ease-in-out infinite alternate;
+}
+
+.modwarten-zeile > i {
+  flex-shrink: 0;
+  width: 56px;
+  height: 56px;
+  border-radius: var(--r-karte);
+}
+
+.modwarten span {
+  display: grid;
+  flex: 1;
+  gap: 9px;
+}
+
+@keyframes modwarten {
+  to {
+    opacity: 0.45;
+  }
+}
+
+/* ───── 2 Filter ───── */
+
+.modfilter {
+  flex: none;
+  width: 232px;
+  margin-right: -4px;
+  padding: 0 4px 24px;
+  overflow-y: auto;
+}
+
+.modfilter-gruppe + .modfilter-gruppe,
+.modfilter-profil + .modfilter-gruppe {
+  border-top: 1px solid var(--linie);
+}
+
+.modfilter h2 {
+  font-size: var(--t-text);
+}
+
+.modfilter h2 button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 48px;
+  border-radius: 6px;
+  color: var(--text);
+  font-weight: 650;
+}
+
+.modfilter h2 button:focus-visible,
+.modfilter-punkt:focus-visible {
+  outline-offset: -2px;
+}
+
+.modfilter h2 button:hover,
+.modfilter h2 button[aria-expanded="true"] {
+  color: var(--creme);
+}
+
+.modfilter h2 small {
+  color: var(--akzent-hell);
+  font-size: var(--t-klein);
+}
+
+.modfilter h2 svg {
+  width: 16px;
+  height: 16px;
+  margin-left: auto;
+  color: var(--leise);
+  transition: transform 150ms ease;
+}
+
+.modfilter h2 [aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+
+.modfilter-gruppe > div:not([hidden]) {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  padding-bottom: 14px;
+}
+
+.modfilter .eingabe {
+  width: 100%;
+}
+
+.modfilter-liste {
+  width: calc(100% + 8px);
+  max-height: 336px;
+  margin-left: -8px;
+  overflow-y: auto;
+}
+
+.modfilter-liste p {
+  padding: 4px 8px;
+  font-size: var(--t-klein);
+}
+
+.modfilter-punkt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 9px;
+  width: 100%;
+  min-height: 34px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  color: var(--leise);
+  font-size: 14px;
+  font-weight: 550;
+  text-align: left;
+}
+
+.modfilter-punkt:hover {
+  background: var(--karte);
+  color: var(--creme);
+}
+
+.modfilter-punkt[aria-checked="true"] {
+  color: var(--creme);
+  font-weight: 650;
+}
+
+.modfilter-punkt svg {
+  width: 16px;
+  height: 16px;
+  color: var(--akzent-hell);
+}
+
+.modfilter-profil {
+  padding: 12px 0;
+  font-size: var(--t-klein);
+}
+
+/* ───── 3 Merkliste, Ladeleiste ───── */
+
+.modmerkliste {
+  width: 340px;
+  max-width: 100%;
+  padding: 10px 8px 8px 12px;
+  color: var(--leise);
+}
+
+.modmerkliste h2 {
+  margin-bottom: 6px;
+  font-size: var(--t-name);
+}
+
+.modmerkliste > p b {
+  display: block;
+  color: var(--text);
+}
+
+.modmerkliste > p {
+  padding-bottom: 8px;
+  font-size: 14px;
+}
+
+.modmerkliste ul {
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+.modmerkliste li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 54px;
+}
+
+.modmerkliste li + li {
+  border-top: 1px solid var(--linie);
+}
+
+.modmerkliste-name {
+  flex: 1;
+  min-width: 0;
+  border-radius: 4px;
+  text-align: left;
+}
+
+.modmerkliste-name:focus-visible {
+  outline-offset: -2px;
+}
+
+.modmerkliste-name b {
+  display: block;
+  overflow: hidden;
+  color: var(--creme);
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.modmerkliste-name small {
+  font-size: var(--t-klein);
+}
+
+.modmerkliste-fuss {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 12px;
+}
+
+.modmerkliste-fuss .knopf:first-child {
+  margin-left: -12px;
+}
+
+.einbauleiste {
+  flex-shrink: 0;
+  padding: 4px var(--rand);
+  border-top: 1px solid var(--linie);
+  background: var(--karte);
+}
+
+.modsuche[data-im-profil] .einbauleiste {
+  margin-bottom: 12px;
+  padding: 4px 8px 4px 16px;
+  border: 0;
+  border-radius: var(--r-karte);
+}
+
+.einbauleiste-zeile {
+  display: grid;
+  grid-template-columns: minmax(0, auto) auto minmax(80px, 1fr) 46px 40px;
+  align-items: center;
+  gap: 14px;
+  min-height: 48px;
+  font-size: 14px;
+}
+
+.einbauleiste b {
+  overflow: hidden;
+  color: var(--creme);
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.einbauleiste small {
+  font-size: var(--t-klein);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* ───── 4 Dialoge ───── */
+
+.dialog:has(.zielliste) {
+  width: min(670px, calc(100% - 48px));
+}
+
+.zielkopf {
+  display: flex;
+  gap: 10px;
+  padding-top: 5px;
+}
+
+.zielkopf .eingabe {
+  flex: 1;
+}
+
+.zielliste {
+  flex: 0 1 auto;
+  min-height: 128px;
+  margin: 0 -12px;
+  overflow-y: auto;
+}
+
+.zielliste > p {
+  padding: 16px 12px;
+}
+
+.zielzeile {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: 64px;
+  padding: 0 12px;
+  border-radius: var(--r-karte);
+}
+
+.zielzeile:hover {
+  background: var(--karte);
+}
+
+.zielzeile > svg {
+  width: 38px;
+  height: 38px;
+}
+
+.zielzeile > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.zielzeile b {
+  display: block;
+  overflow: hidden;
+  color: var(--creme);
+  font-weight: 650;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.zielzeile small {
+  display: flex;
+  gap: 14px;
+  color: var(--leise);
+  font-size: var(--t-klein);
+  white-space: nowrap;
+}
+
+.zielzeile[data-aus] > svg {
+  opacity: 0.45;
+}
+
+.zielzeile[data-aus] b {
+  color: var(--leise);
+}
+
+.formular[data-laedt] {
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+.modhaken {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 2px var(--matt);
+}
+
+.modhaken[aria-checked="true"] {
+  background: var(--akzent);
+  box-shadow: none;
+  color: var(--auf-akzent);
+}
+
+.modhaken svg {
+  width: 15px;
+  height: 15px;
+  stroke-width: 3;
+}
+
+.planziel {
+  margin-top: -8px;
+  color: var(--leise);
+}
+
+.planteil h3 {
+  font-size: var(--t-text);
+  font-weight: 700;
+}
+
+.planteil li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 6px 0;
+}
+
+.planteil li + li {
+  border-top: 1px solid var(--linie);
+}
+
+.planteil li > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.planteil li[data-wahl] {
+  cursor: pointer;
+}
+
+.planteil b {
+  display: block;
+  overflow: hidden;
+  color: var(--creme);
+  font-weight: 600;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+}
+
+.planteil small {
+  display: flex;
+  gap: 12px;
+  color: var(--leise);
+  font-size: var(--t-klein);
+}
+
+.planteil small span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.planwarnung {
+  display: flex;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: var(--r-karte);
+  background: var(--karte);
+  font-size: 14px;
+}
+
+.planwarnung > svg {
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
+  color: var(--warnung);
+}
+
+.planwarnung > div {
+  min-width: 0;
+}
+
+.planwarnung h3 {
+  font-size: var(--t-text);
+}
+
+.planwarnung p {
+  margin-top: 4px;
+  color: var(--leise);
+}
+
+.plannicht {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--leise);
+  cursor: pointer;
+}
+
+.packkopf {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.packkopf > div {
+  min-width: 0;
+}
+
+.packkopf b {
+  color: var(--creme);
+  font-size: var(--t-name);
+}
+
+.packkopf i {
+  margin-left: 6px;
+  color: var(--matt);
+  font-size: var(--t-klein);
+  font-style: normal;
+  font-weight: 500;
+}
+
+.packkopf .modfakten {
+  height: auto;
+}
+
+.packsicher {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  color: var(--leise);
+  font-size: 14px;
+}
+
+.packsicher svg {
+  width: 19px;
+  height: 19px;
+  margin-top: 1px;
+  color: var(--online);
+}
+
+.packliste {
+  display: grid;
+  gap: 6px;
+}
+
+.dialog-inhalt summary {
+  width: fit-content;
+  border-radius: 4px;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.dialog-inhalt details ul {
+  max-height: 180px;
+  margin: 6px 0 4px;
+  padding-left: 16px;
+  overflow-y: auto;
+  color: var(--leise);
+  font-size: var(--t-klein);
+}
+
+.packstand span {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  font-size: 14px;
+}
+
+.packstand small {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ───── 5 Detailseite ───── */
+
+.moddetail {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.modband {
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+  min-height: 92px;
+  padding: 10px var(--rand) 14px;
+}
+
+.modband h1 {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 34px;
+  font-stretch: 118%;
+  font-weight: 900;
+  letter-spacing: -0.035em;
+  line-height: 1.15;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.modimprofil {
+  flex: 1;
+  min-height: 0;
+  padding: 16px var(--rand) 0;
+}
+
+.modzurueck {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  margin-left: -4px;
+  padding-right: 6px;
+  border-radius: 6px;
+  color: var(--leise);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.modzurueck:hover {
+  color: var(--creme);
+}
+
+.modzurueck svg {
+  width: 17px;
+  height: 17px;
+}
+
+.modrolle {
+  flex: 1;
+  min-height: 0;
+  padding: 24px var(--rand) 48px;
+  overflow-y: auto;
+}
+
+.modkoerper-kopf {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
+.modkoerper-kopf > div:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+}
+
+.modkoerper-kopf p:not(.leise) {
+  max-width: 640px;
+  color: var(--text);
+  font-size: 17px;
+  line-height: 1.4;
+}
+
+.modkoerper-kopf .leise,
+.modkoerper .leise {
+  color: var(--leise);
+  font-size: 14px;
+}
+
+.modkoerper-kopf .modfakten {
+  margin-top: 8px;
+}
+
+.modkoerper-knoepfe {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 10px;
+}
+
+.modkoerper-knoepfe .symbolknopf {
+  width: 48px;
+  height: 48px;
+  background: var(--karte);
+}
+
+.modkoerper {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 260px;
+  align-items: start;
+  gap: 40px;
+  margin-top: 24px;
+}
+
+.modkoerper-haupt > .textreiter {
+  margin-bottom: 18px;
+  border-bottom: 1px solid var(--linie);
+}
+
+.modkoerper-haupt > .textreiter button[aria-selected="true"]::after {
+  bottom: -1px;
+}
+
+.modgalerie {
+  margin-bottom: 28px;
+}
+
+.modgalerie h2,
+.modseite h2 {
+  font-size: var(--t-text);
+  font-weight: 700;
+}
+
+.modgalerie h2 small {
+  margin-left: 8px;
+  color: var(--matt);
+  font-size: var(--t-klein);
+  font-weight: 500;
+}
+
+.modgalerie ul {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.modgalerie li button {
+  position: relative;
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--r-karte);
+  background: var(--karte);
+}
+
+.modgalerie img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.modgalerie li span {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  padding: 6px 12px;
+  overflow: hidden;
+  background: rgba(18, 13, 12, 0.82);
+  color: var(--text);
+  font-size: var(--t-klein);
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.modgalerie li button:hover span {
+  color: var(--creme);
+}
+
+.modseite {
+  display: grid;
+  gap: 24px;
+  font-size: 14px;
+}
+
+.modseite h2 {
+  margin-bottom: 8px;
+}
+
+.modseite dl {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+}
+
+.modseite dt {
+  color: var(--matt);
+  font-size: var(--t-klein);
+}
+
+.modseite dd {
+  margin: 0 0 8px;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.modprofile li {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr);
+  align-items: center;
+  gap: 0 10px;
+  padding: 5px 0;
+}
+
+.modprofile li > svg {
+  grid-row: span 2;
+  width: 26px;
+  height: 26px;
+}
+
+.modprofile span {
+  overflow: hidden;
+  color: var(--text);
+  font-weight: 600;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.modprofile small {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--matt);
+  font-size: var(--t-klein);
+  line-height: 1.35;
+}
+
+.modprofile [data-gut] {
+  color: var(--online);
+}
+
+.modprofile small svg {
+  width: 13px;
+  height: 13px;
+}
+
+.modneben {
+  margin: 0 -8px;
+}
+
+.modneben button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 38px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  color: var(--text);
+  font-weight: 600;
+  text-align: left;
+}
+
+.modneben button:hover {
+  background: var(--karte);
+  color: var(--creme);
+}
+
+.modneben span:not(.modkachel) {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+}
+
+.modneben small,
+.modteam small {
+  display: block;
+  color: var(--matt);
+  font-size: var(--t-klein);
+  font-weight: 500;
+}
+
+.modneben button > svg {
+  width: 17px;
+  height: 17px;
+  color: var(--leise);
+}
+
+.modneben button > svg:last-child {
+  width: 14px;
+  height: 14px;
+}
+
+.modteam li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 0;
+}
+
+.modteam span:not(.modkachel) {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text);
+  line-height: 1.3;
+  text-overflow: ellipsis;
+}
+
+.modteam .modkachel {
+  border-radius: 50%;
+}
+
+.modversionen-filter {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.modversionen > .knopf {
+  margin-top: 14px;
+}
+
+.modversionen > ul {
+  margin: 0 -12px;
+}
+
+.modversion {
+  position: relative;
+}
+
+.modversion + .modversion::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 12px;
+  left: 12px;
+  height: 1px;
+  background: var(--linie);
+}
+
+.modversion-zeile {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  min-height: 64px;
+  padding: 0 12px;
+  border-radius: var(--r-karte);
+}
+
+.modversion-zeile:hover {
+  background: var(--karte);
+}
+
+.modversion-auf {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 12px;
+  align-self: stretch;
+  min-width: 0;
+  border-radius: 8px;
+  text-align: left;
+}
+
+.modversion-auf:focus-visible {
+  outline-offset: -2px;
+}
+
+.modversion-auf > svg {
+  width: 17px;
+  height: 17px;
+  color: var(--leise);
+  transform: rotate(-90deg);
+  transition: transform 150ms ease;
+}
+
+.modversion-auf[aria-expanded="true"] > svg {
+  transform: none;
+}
+
+.modversion-auf > span {
+  min-width: 0;
+}
+
+.modversion-auf b {
+  display: block;
+  overflow: hidden;
+  color: var(--creme);
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.modversion-auf i {
+  margin-left: 10px;
+  color: var(--warnung);
+  font-size: var(--t-klein);
+  font-style: normal;
+  font-weight: 600;
+}
+
+.modversion-auf .modfakten {
+  margin-top: 1px;
+}
+
+.modversion-datum {
+  color: var(--leise);
+  font-size: var(--t-klein);
+  line-height: 1.4;
+  text-align: right;
+}
+
+.modversion-datum small {
+  display: block;
+  color: var(--matt);
+  font-size: inherit;
+}
+
+.modversion-zeile > .modda {
+  justify-content: center;
+  min-width: 112px;
+}
+
+.modversion-text:not([hidden]) {
+  padding: 12px 12px 20px 41px;
+}
+
+/* ───── 6 Fremdtext: Beschreibungen von Modrinth und CurseForge ───── */
+
+.fremdtext {
+  max-width: 760px;
+  color: var(--text);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.fremdtext > :first-child {
+  margin-top: 0;
+}
+
+.fremdtext :is(p, ul, ol, blockquote, pre, details, [data-breit]) {
+  margin: 0 0 14px;
+}
+
+.fremdtext :is(h3, h4, h5, h6) {
+  margin: 24px 0 8px;
+  font-size: var(--t-text);
+  line-height: 1.3;
+}
+
+.fremdtext h3 {
+  font-size: var(--t-abschnitt);
+}
+
+.fremdtext h4 {
+  font-size: var(--t-name);
+}
+
+.fremdtext :is(ul, ol) {
+  padding-left: 22px;
+}
+
+.fremdtext ul {
+  list-style: disc;
+}
+
+.fremdtext li::marker {
+  color: var(--matt);
+}
+
+.fremdtext a {
+  border-radius: 3px;
+  text-decoration-color: var(--akzent);
+  text-underline-offset: 3px;
+}
+
+.fremdtext img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 8px;
+  vertical-align: middle;
+}
+
+.fremdtext blockquote {
+  padding-left: 14px;
+  border-left: 3px solid var(--feld-hell);
+  color: var(--leise);
+}
+
+.fremdtext :is(code, pre) {
+  border-radius: 5px;
+  background: var(--karte);
+  font: 13px/1.5 ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+
+.fremdtext code {
+  padding: 2px 5px;
+}
+
+.fremdtext pre {
+  padding: 12px 14px;
+  overflow-x: auto;
+  border-radius: var(--r-feld);
+}
+
+.fremdtext pre code {
+  padding: 0;
+}
+
+.fremdtext [data-breit] {
+  overflow-x: auto;
+}
+
+.fremdtext table {
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.fremdtext :is(th, td) {
+  padding: 7px 24px 7px 0;
+  border-bottom: 1px solid var(--linie);
+  text-align: left;
+}
+
+.fremdtext th {
+  color: var(--leise);
+  font-size: var(--t-klein);
+}
+
+.fremdtext summary {
+  color: var(--creme);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.fremdtext hr {
+  height: 1px;
+  margin: 20px 0;
+  border: 0;
+  background: var(--linie);
+}
+
+/* ───── 7 Großansicht ───── */
+
+.grossansicht {
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: rgba(12, 8, 8, 0.94);
+  color: var(--leise);
+}
+
+.grossansicht[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.grossansicht-kopf {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 16px;
+  height: 64px;
+  padding: 0 16px 0 28px;
+  pointer-events: none;
+}
+
+.grossansicht-kopf b {
+  flex: 1;
+  overflow: hidden;
+  color: var(--creme);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.grossansicht-kopf .symbolknopf {
+  pointer-events: auto;
+}
+
+.grossansicht-mitte {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  padding: 0 84px 40px;
+  pointer-events: none;
+}
+
+.grossansicht-bild {
+  margin: auto;
+  max-width: 100%;
+  max-height: 100%;
+  cursor: zoom-in;
+  pointer-events: auto;
+}
+
+.grossansicht-mitte:not([data-gross]) .grossansicht-bild {
+  display: flex;
+  height: 100%;
+  align-items: center;
+}
+
+.grossansicht-bild img {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: 8px;
+  object-fit: contain;
+}
+
+.grossansicht-mitte[data-gross] {
+  padding: 0;
+  overflow: auto;
+  pointer-events: auto;
+}
+
+.grossansicht-mitte[data-gross] .grossansicht-bild {
+  max-width: none;
+  max-height: none;
+  cursor: zoom-out;
+}
+
+.grossansicht-mitte[data-gross] img {
+  width: max(150vw, 100%);
+  max-width: none;
+  max-height: none;
+  border-radius: 0;
+}
+
+.grossansicht-pfeil {
+  position: fixed;
+  top: 50%;
+  width: 48px;
+  height: 48px;
+  margin-top: -24px;
+  background: var(--karte);
+  color: var(--creme);
+}
+
+.grossansicht-pfeil[data-seite="links"] {
+  left: 20px;
+}
+
+.grossansicht-pfeil[data-seite="rechts"] {
+  right: 20px;
+}
+
+/* ───── schmal ───── */
+
+@media (max-width: 1140px) {
+  .modkopf h1 {
+    margin-right: 10px;
+  }
+
+  .modkopf .auswahl {
+    max-width: 170px;
+  }
+
+  .modfilter {
+    width: 200px;
+  }
+
+  .modspalten {
+    gap: 20px;
+  }
+
+  .textreiter {
+    gap: 16px;
+  }
+
+  .modkoerper {
+    grid-template-columns: minmax(0, 1fr) 220px;
+    gap: 28px;
+  }
+
+  .modgalerie ul {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

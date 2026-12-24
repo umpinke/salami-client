@@ -1,0 +1,1518 @@
+/* Seite „Ein Profil“: Kopf auf dem Band, Reiter, Listen, Screenshots, Einstellungen */
+
+.profilseite {
+  display: flex;
+  flex-direction: column;
+}
+
+.profil-blatt {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.profil-blatt > * {
+  flex: 1;
+  min-height: 0;
+}
+
+/* Schnelles Laden soll nicht flackern */
+.spaeter {
+  height: 100%;
+  animation: spaeter 1ms 180ms both;
+}
+
+@keyframes spaeter {
+  from {
+    visibility: hidden;
+  }
+}
+
+/* ───── Kopf ───── */
+.pkopf {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 26px;
+  padding: 22px var(--rand) 24px;
+}
+
+.pkopf-bild {
+  position: relative;
+  flex-shrink: 0;
+  width: 124px;
+  height: 124px;
+  border-radius: 50%;
+}
+
+.pkopf-bild > :first-child {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+img.profilbild {
+  border-radius: 50%;
+  background: var(--leiste);
+  object-fit: cover;
+  overflow: clip;
+}
+
+.pkopf-bild > span {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 4px solid var(--band);
+  border-radius: 50%;
+  background: var(--leiste);
+  color: var(--auf-band);
+  transition: background-color 150ms ease;
+}
+
+.pkopf-bild:hover > span {
+  background: #2d2525;
+}
+
+.pkopf-bild > span svg {
+  width: 14px;
+  height: 14px;
+}
+
+.pkopf-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.pkopf-name {
+  --g: 40px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  height: 48px;
+}
+
+.pkopf-name[data-stufe="s"] {
+  --g: 32px;
+}
+
+.pkopf-name :is(h1, input) {
+  min-width: 0;
+  font-size: var(--g);
+  font-stretch: 118%;
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  line-height: 48px;
+}
+
+.pkopf-name h1 {
+  margin-left: -0.05em;
+  padding: 0 0.12em 0 0.05em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pkopf-name input {
+  flex: 1;
+  height: 48px;
+  margin-left: -10px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--r-feld);
+  background: var(--band-tief);
+  color: var(--creme);
+  user-select: text;
+}
+
+.pkopf-name .symbolknopf {
+  width: 34px;
+  height: 34px;
+}
+
+.pkopf-name .symbolknopf svg {
+  width: 16px;
+  height: 16px;
+}
+
+.pkopf-angaben {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  max-width: 230px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: var(--band-tief);
+  color: var(--auf-band);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background-color 150ms ease;
+}
+
+.chip:not(:disabled):hover,
+.chip[aria-expanded="true"] {
+  background: var(--band-tiefer);
+}
+
+.chip:disabled > svg:last-child {
+  display: none;
+}
+
+.chip[data-leer] {
+  color: var(--auf-band-leise);
+}
+
+.chip > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.chip > svg {
+  width: 15px;
+  height: 15px;
+  color: var(--auf-band-leise);
+}
+
+.chip > svg:last-child {
+  width: 13px;
+  height: 13px;
+}
+
+.pkopf-werte {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  margin-left: 10px;
+  color: var(--auf-band-leise);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.pkopf-werte li {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+}
+
+.pkopf-werte svg {
+  width: 15px;
+  height: 15px;
+}
+
+.pkopf-knoepfe {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.pkopf-knoepfe > .knopf {
+  height: 48px;
+}
+
+.pkopf-knoepfe > .symbolknopf {
+  width: 48px;
+  height: 48px;
+}
+
+/* Suche und Logansicht sitzen auf demselben Rand wie der Rest */
+.profil-suche {
+  display: flex;
+  flex-direction: column;
+  padding: 18px var(--rand) 0;
+}
+
+.profil-blatt .logkopf,
+.profil-blatt .logsuche,
+.profil-blatt .logfuss {
+  padding-inline: var(--rand);
+}
+
+/* ───── Reiter ───── */
+.preiter {
+  display: flex;
+  flex-shrink: 0;
+  gap: 24px;
+  padding: 0 var(--rand);
+  overflow-x: auto;
+  border-bottom: 1px solid var(--linie);
+  scrollbar-width: none;
+}
+
+.preiter button {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: baseline;
+  gap: 6px;
+  height: 48px;
+  color: var(--leise);
+  font-weight: 650;
+  line-height: 48px;
+  white-space: nowrap;
+}
+
+.preiter button:hover {
+  color: var(--creme);
+}
+
+.preiter button:focus-visible {
+  outline-offset: -4px;
+}
+
+.preiter button[aria-selected="true"] {
+  color: var(--creme);
+}
+
+.preiter button[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: var(--akzent);
+}
+
+.preiter small {
+  color: var(--matt);
+  font-size: var(--t-klein);
+  font-variant-numeric: tabular-nums;
+  font-weight: 550;
+}
+
+/* Inhalte links, der Rest des Profils dahinter */
+.preiter [data-gruppe] {
+  margin-left: 14px;
+}
+
+.preiter [data-gruppe]::before {
+  content: "";
+  position: absolute;
+  top: 16px;
+  bottom: 16px;
+  left: -20px;
+  width: 1px;
+  background: var(--linie-stark);
+}
+
+.laufhinweis {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 9px;
+  padding: 12px var(--rand) 0;
+  color: var(--text);
+  font-size: 14px;
+}
+
+.laufhinweis .punkt {
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--online);
+}
+
+/* ───── Listen ───── */
+.pliste {
+  display: flex;
+  flex-direction: column;
+}
+
+.pwerkzeug {
+  min-height: 74px;
+}
+
+.pwerkzeug > .suche {
+  flex-basis: 300px;
+}
+
+.haken {
+  position: relative;
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 2px var(--matt);
+  color: var(--auf-akzent);
+}
+
+/* leichter zu treffen, als er aussieht */
+.haken::before {
+  content: "";
+  position: absolute;
+  inset: -12px;
+}
+
+.haken:hover {
+  box-shadow: inset 0 0 0 2px var(--creme);
+}
+
+.haken:not([aria-checked="false"]) {
+  background: var(--akzent);
+  box-shadow: none;
+}
+
+.haken svg {
+  width: 14px;
+  height: 14px;
+  stroke-width: 3.5;
+}
+
+.wahlleiste {
+  gap: 14px;
+}
+
+.wahlleiste > .haken {
+  margin-left: 0;
+}
+
+.wahlleiste > b {
+  color: var(--creme);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.wahlleiste-knoepfe {
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+  margin-left: auto;
+}
+
+.wahlleiste-knoepfe .knopf {
+  padding: 0 16px;
+}
+
+.alle-neu small {
+  color: var(--akzent-hell);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.kachel {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--karte);
+  color: var(--matt);
+}
+
+.kachel img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.kachel svg {
+  width: 21px;
+  height: 21px;
+}
+
+.kachel-pixel img {
+  image-rendering: pixelated;
+}
+
+.izeile,
+.wzeile,
+.szeile {
+  position: relative;
+  display: grid;
+  align-items: center;
+  gap: 16px;
+  height: 64px;
+  padding: 0 12px;
+  border-radius: var(--r-karte);
+}
+
+.izeile {
+  grid-template-columns: 20px 44px minmax(0, 1.35fr) minmax(0, 1fr) 138px;
+}
+
+.wzeile {
+  grid-template-columns: 44px minmax(0, 1fr) 170px auto;
+}
+
+.szeile {
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+}
+
+:is(.izeile, .wzeile, .szeile):is(:hover, [data-gewaehlt], [data-offen]) {
+  background: var(--karte);
+}
+
+:is(.izeile, .wzeile, .szeile):is(:hover, [data-gewaehlt], [data-offen]) .kachel {
+  background: var(--feld);
+}
+
+.profilliste > ul > div:not([data-erste]) > .izeile::before,
+.wzeile + .wzeile::before,
+.szeile + .szeile::before {
+  content: "";
+  position: absolute;
+  inset: 0 12px auto;
+  height: 1px;
+  background: var(--linie);
+}
+
+.izeile-name,
+.izeile-version,
+.wzeile-mitte {
+  min-width: 0;
+}
+
+.izeile-name > :is(b, button) {
+  display: block;
+  max-width: 100%;
+  padding-right: 0.15em;
+  overflow: hidden;
+  border-radius: 4px;
+  color: var(--creme);
+  font-size: 16px;
+  font-weight: 650;
+  line-height: 1.4;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.izeile-name > button:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+
+:is(.izeile, .wzeile, .szeile) :is(.izeile-name, .izeile-version, .wzeile-mitte) > small {
+  display: block;
+  overflow: hidden;
+  color: var(--leise);
+  font-size: var(--t-klein);
+  line-height: 1.45;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.izeile-name > small > span:not(.motd) + span::before,
+.izeile-name > small > span:not(.motd, .warnwort)::before {
+  content: "·";
+  margin: 0 6px;
+  color: var(--matt);
+}
+
+.izeile-pause {
+  color: var(--text);
+}
+
+.izeile-pause svg,
+.warnwort svg {
+  width: 13px;
+  height: 13px;
+  margin-right: 4px;
+  vertical-align: -2px;
+}
+
+.izeile-name > small > .warnwort:not(:first-child) {
+  margin-left: 12px;
+}
+
+.izeile-name em {
+  font-style: normal;
+}
+
+.warnwort {
+  color: var(--warnung);
+}
+
+.versionsknopf {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  border-radius: 4px;
+  color: var(--text);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  line-height: 1.55;
+  white-space: nowrap;
+}
+
+.versionsknopf:not(:disabled):hover {
+  color: var(--creme);
+}
+
+.versionsknopf :is(span, em) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.versionsknopf em {
+  color: var(--akzent-hell);
+  font-style: normal;
+}
+
+.versionsknopf em::before {
+  content: "→ ";
+}
+
+.versionsknopf svg {
+  width: 13px;
+  height: 13px;
+  color: var(--matt);
+}
+
+.izeile-version > span {
+  overflow: hidden;
+  color: var(--leise);
+  font-size: 14px;
+}
+
+.izeile-knoepfe {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+:is(.izeile, .wzeile) .symbolknopf:not(:disabled):is(:hover, [aria-expanded="true"]) {
+  background: var(--feld-hell);
+}
+
+.izeile-neu {
+  color: var(--akzent-hell);
+}
+
+.izeile-arbeit {
+  width: 22px;
+  height: 22px;
+  margin: 0 10px;
+  color: var(--leise);
+}
+
+/* Ausgeschaltet: gedämpft und durchgestrichen, damit es auch ohne Farbe klar ist */
+:is(.izeile, .szeile)[data-aus] :is(.kachel, .izeile-name, .izeile-version) {
+  opacity: 0.62;
+}
+
+:is(.izeile, .szeile)[data-aus] .kachel img {
+  filter: grayscale(1);
+}
+
+:is(.izeile, .szeile)[data-aus] .izeile-name > :is(b, button) {
+  color: var(--text);
+  text-decoration: line-through;
+  text-decoration-color: var(--matt);
+}
+
+.namensliste {
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+/* ───── Salami-Mods ───── */
+.salami-zahl {
+  color: var(--leise);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.salami-haupt {
+  align-items: center;
+  color: var(--creme);
+  font-weight: 650;
+}
+
+.salami-haupt svg {
+  width: 18px;
+  height: 18px;
+  margin-right: -4px;
+  color: var(--akzent-hell);
+}
+
+.schalter:disabled {
+  opacity: 0.45;
+}
+
+/* ───── Welten und Server ───── */
+.profilliste section + section {
+  margin-top: 10px;
+}
+
+.profilliste .zustand h2 {
+  padding: 0;
+  font-size: var(--t-abschnitt);
+}
+
+.profilliste h2 small {
+  margin-left: 4px;
+  color: var(--matt);
+  font-size: 14px;
+  font-weight: 550;
+}
+
+.pwerkzeug + .profilliste section:first-child h2 {
+  padding-top: 0;
+}
+
+.abschnitt-leer {
+  padding: 10px 12px 14px;
+}
+
+.teilfehler {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 8px 12px 14px;
+}
+
+.wzeile-mitte > span {
+  color: var(--text);
+  font-size: 14px;
+}
+
+.wzeile-mitte .offen {
+  color: var(--online);
+  font-style: normal;
+  font-weight: 600;
+}
+
+.wzeile-ping {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 14px;
+}
+
+.wzeile-mitte > .ping-aus {
+  color: var(--matt);
+}
+
+.spielerzahl {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.spielerzahl svg {
+  width: 15px;
+  height: 15px;
+  color: var(--matt);
+}
+
+.spielerzahl small {
+  margin-left: -4px;
+  color: var(--matt);
+  font-size: var(--t-klein);
+}
+
+.ping {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: flex-end;
+  gap: 2px;
+  width: 22px;
+  height: 16px;
+}
+
+.ping i {
+  flex: 1;
+  height: calc(25% * var(--n));
+  border-radius: 1px;
+  background: var(--feld-hell);
+}
+
+.ping i:nth-child(1) {
+  --n: 1;
+}
+.ping i:nth-child(2) {
+  --n: 2;
+}
+.ping i:nth-child(3) {
+  --n: 3;
+}
+.ping i:nth-child(4) {
+  --n: 4;
+}
+
+.ping[data-stufe="4"] i[data-an],
+.ping[data-stufe="3"] i[data-an] {
+  background: var(--online);
+}
+
+.ping[data-stufe="2"] i[data-an] {
+  background: var(--warnung);
+}
+
+.ping[data-stufe="1"] i[data-an] {
+  background: var(--fehler);
+}
+
+.ping[data-fragt] {
+  border-radius: 4px;
+  background: var(--karte);
+  animation: ping-fragt 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes ping-fragt {
+  to {
+    background: var(--feld-hell);
+  }
+}
+
+.zeilenstart {
+  height: 36px;
+  min-width: 116px;
+  padding: 0 16px;
+  font-size: 14px;
+}
+
+.zeilenstart svg {
+  width: 14px;
+  height: 14px;
+  fill: currentColor;
+}
+
+.wzeile:hover .zeilenstart:not(:disabled) {
+  background: var(--feld-hell);
+}
+
+.wzeile .zeilenstart:not(:disabled):hover {
+  background: var(--creme);
+  color: var(--auf-creme);
+}
+
+.laufzeile {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 14px;
+  margin: 0 var(--rand) 12px;
+  padding: 6px 8px 6px 16px;
+  border-radius: var(--r-karte);
+  background: var(--karte);
+  color: var(--text);
+  font-size: 14px;
+}
+
+.laufzeile > .balken {
+  flex: 1;
+}
+
+.laufzeile small {
+  min-width: 40px;
+  color: var(--leise);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* ───── Screenshots ───── */
+.bilderzahl {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--text);
+  font-weight: 600;
+}
+
+.bilderzahl svg {
+  width: 18px;
+  height: 18px;
+  color: var(--leise);
+}
+
+.bilderzahl small {
+  color: var(--matt);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.bilderliste {
+  flex: 1;
+  min-height: 0;
+  padding: 0 calc(var(--rand) - 10px) 12px var(--rand);
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+
+.bilderliste > div {
+  position: relative;
+}
+
+.bilderliste > div > * {
+  position: absolute;
+  inset: 0 0 auto;
+}
+
+.bilderliste h2 {
+  height: 44px;
+  padding-top: 8px;
+  font-size: var(--t-text);
+  font-weight: 700;
+  line-height: 24px;
+}
+
+.bilderreihe {
+  display: grid;
+  gap: 12px;
+}
+
+.bildkachel {
+  position: relative;
+  min-width: 0;
+}
+
+.bildkachel > button:first-child {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: var(--r-feld);
+  background: var(--karte);
+  color: var(--matt);
+}
+
+.bildkachel img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.bildkachel > button:first-child::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.bildkachel > button:first-child:hover::after {
+  box-shadow: inset 0 0 0 2px var(--creme);
+}
+
+.bildkachel[data-gewaehlt] > button:first-child::after {
+  box-shadow: inset 0 0 0 3px var(--akzent);
+}
+
+.bildkachel > .haken {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  background: rgba(18, 13, 12, 0.7);
+  box-shadow: inset 0 0 0 2px var(--creme);
+  opacity: 0;
+}
+
+.bildkachel > .haken[aria-checked="true"] {
+  background: var(--akzent);
+  box-shadow: none;
+}
+
+.bildkachel:is(:hover, :focus-within, [data-gewaehlt]) > .haken,
+.bilderliste[data-waehlt] .haken {
+  opacity: 1;
+}
+
+.bildschau {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: rgba(12, 8, 8, 0.96);
+  color: var(--leise);
+}
+
+.bildschau::backdrop {
+  background: none;
+}
+
+.bildschau-kopf {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 18px;
+  padding: 14px 20px 14px 28px;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.bildschau-kopf b {
+  color: var(--creme);
+  font-size: var(--t-text);
+}
+
+.bildschau-kopf > div {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.bildschau-mitte {
+  display: grid;
+  flex: 1;
+  place-items: center;
+  min-height: 0;
+  padding: 0 88px;
+}
+
+.bildschau-mitte img {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  min-height: 0;
+  border-radius: 6px;
+  cursor: zoom-in;
+}
+
+.bildschau-mitte:not([data-nah]) {
+  grid-template-rows: minmax(0, 1fr);
+}
+
+/* 1:1, scrollbar in jede Richtung */
+.bildschau-mitte[data-nah] {
+  place-items: safe center;
+  padding: 0;
+  overflow: auto;
+}
+
+.bildschau-mitte[data-nah] img {
+  max-width: none;
+  max-height: none;
+  border-radius: 0;
+  cursor: zoom-out;
+}
+
+.symbolknopf.bildschau-pfeil {
+  position: absolute;
+  top: 50%;
+  width: 48px;
+  height: 48px;
+  margin-top: -44px;
+  background: var(--karte);
+  color: var(--creme);
+}
+
+.bildschau-pfeil[data-seite="links"] {
+  left: 20px;
+}
+
+.bildschau-pfeil[data-seite="rechts"] {
+  right: 20px;
+}
+
+.bildschau-streifen {
+  display: flex;
+  flex-shrink: 0;
+  justify-content: center;
+  gap: 8px;
+  padding: 16px 20px 0;
+}
+
+.bildschau-streifen button {
+  width: 84px;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 6px;
+  opacity: 0.55;
+}
+
+.bildschau-streifen button:is(:hover, [aria-current]) {
+  opacity: 1;
+}
+
+.bildschau-streifen [aria-current] {
+  box-shadow: 0 0 0 2px var(--creme);
+}
+
+.bildschau-streifen img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.bildschau-hinweis {
+  flex-shrink: 0;
+  padding: 12px 20px 16px;
+  color: var(--matt);
+  font-size: var(--t-klein);
+  text-align: center;
+}
+
+/* ───── Dialoge ───── */
+.versionswahl.versionsliste {
+  height: clamp(168px, calc(100vh - 360px), 336px);
+}
+
+.versionsliste [role="option"] {
+  justify-content: flex-start;
+  gap: 12px;
+  height: 56px;
+}
+
+.versionsliste [role="option"] > span {
+  flex: 1;
+  min-width: 0;
+}
+
+.versionsliste [role="option"] > span > * {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.versionsliste b {
+  color: var(--creme);
+  font-weight: 650;
+}
+
+.versionsliste em {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--feld-hell);
+  color: var(--text);
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 600;
+}
+
+.versionsliste em[data-jetzt] {
+  background: none;
+  color: var(--online);
+}
+
+.planliste {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.punkte h3 {
+  margin-bottom: 4px;
+  font-size: var(--t-text);
+  font-weight: 700;
+}
+
+.punkte h3 small {
+  margin-left: 4px;
+  color: var(--matt);
+  font-size: 14px;
+  font-weight: 550;
+}
+
+.punkte[data-warnung] h3,
+.warnzeile {
+  color: var(--warnung);
+}
+
+.punkte summary {
+  width: fit-content;
+  border-radius: 4px;
+  color: var(--leise);
+  font-size: var(--t-klein);
+  font-weight: 600;
+  line-height: 2;
+  cursor: pointer;
+}
+
+.feld-hilfe {
+  color: var(--leise);
+  font-size: var(--t-klein);
+  line-height: 1.45;
+}
+
+/* ───── Einstellungen ───── */
+.dialog[data-breit]:has(.einst) .dialog-inhalt {
+  flex: 1;
+  padding: 0;
+  overflow: hidden;
+  border-top: 1px solid var(--linie);
+}
+
+.dialog[data-breit]:has(.einst) .dialog-kopf h2 {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.einst {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 218px minmax(0, 1fr);
+  min-height: 0;
+}
+
+.seitenwahl {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 18px 12px 18px 16px;
+  border-right: 1px solid var(--linie);
+}
+
+.seitenwahl button {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  height: 42px;
+  padding: 0 12px;
+  border-radius: var(--r-feld);
+  color: var(--leise);
+  font-weight: 600;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.seitenwahl button:hover {
+  color: var(--creme);
+}
+
+.seitenwahl button[aria-selected="true"] {
+  background: var(--karte);
+  color: var(--creme);
+}
+
+.seitenwahl svg {
+  width: 18px;
+  height: 18px;
+}
+
+.seitenwahl [aria-selected="true"] svg {
+  color: var(--akzent-hell);
+}
+
+.einst-inhalt {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 20px 28px 28px;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+
+.einst-inhalt > * {
+  flex-shrink: 0;
+}
+
+.einst-inhalt .laufhinweis {
+  padding: 0;
+}
+
+.einst-inhalt section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.einst-inhalt section + section {
+  padding-top: 20px;
+  border-top: 1px solid var(--linie);
+}
+
+.einst-inhalt h3 {
+  font-size: var(--t-name);
+  font-weight: 750;
+}
+
+.einst-felder .feld {
+  margin-top: 6px;
+}
+
+.einst-inhalt .schalterzeile > div:first-child {
+  min-width: 0;
+}
+
+.einst-inhalt .schalterzeile small {
+  display: block;
+}
+
+.zeilenende {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
+  max-width: 55%;
+}
+
+.einst-kopf {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.einst-kopf > :first-child {
+  width: 72px;
+  height: 72px;
+}
+
+.einst-kopf > div {
+  display: flex;
+  gap: 6px;
+}
+
+.eingabe[data-mehrzeilig] {
+  height: auto;
+  padding: 0;
+}
+
+.eingabe textarea {
+  width: 100%;
+  min-height: 66px;
+  margin: 0;
+  padding: 10px 14px;
+  border: 0;
+  border-radius: inherit;
+  outline: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  resize: vertical;
+  user-select: text;
+}
+
+.eingabe:has(textarea:focus-visible) {
+  outline: 2px solid var(--creme);
+  outline-offset: 3px;
+}
+
+.regler {
+  padding: 14px 18px 12px;
+  border-radius: var(--r-karte);
+  background: var(--karte);
+}
+
+.regler-kopf {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.regler-kopf b {
+  color: var(--creme);
+  font-size: var(--t-abschnitt);
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+}
+
+.regler-kopf small {
+  color: var(--leise);
+  font-size: var(--t-klein);
+}
+
+.regler-kopf small[data-warnung] {
+  color: var(--warnung);
+}
+
+.regler input {
+  display: block;
+  width: 100%;
+  height: 32px;
+  margin: 0;
+  border-radius: 6px;
+  background: none;
+  appearance: none;
+  cursor: pointer;
+}
+
+.regler input::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 3px;
+  background: linear-gradient(to right, var(--akzent) var(--voll, 0%), var(--feld-hell) var(--voll, 0%));
+}
+
+.regler input::-webkit-slider-thumb {
+  width: 20px;
+  height: 20px;
+  margin-top: -7px;
+  border-radius: 50%;
+  background: var(--creme);
+  appearance: none;
+}
+
+.gutzeile {
+  color: var(--online);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.javapfad {
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.knopfzeile {
+  display: flex;
+  gap: 8px;
+}
+
+.javaliste {
+  border-radius: var(--r-karte);
+  background: var(--karte);
+}
+
+.javaliste li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 62px;
+  padding: 8px 12px 8px 16px;
+}
+
+.javaliste li + li {
+  border-top: 1px solid var(--linie);
+}
+
+.javaliste li > div {
+  min-width: 0;
+}
+
+.javaliste b {
+  color: var(--creme);
+  font-weight: 650;
+}
+
+.javaliste small {
+  color: var(--leise);
+  font-size: var(--t-klein);
+}
+
+.javaliste div > small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.javaliste .knopf {
+  height: 36px;
+}
+
+.gewaehlt-text {
+  padding-right: 8px;
+  color: var(--online);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.masse {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.masse > .feld {
+  width: 120px;
+}
+
+.masse > .feld:last-child {
+  width: auto;
+  margin-left: auto;
+}
+
+.masse .auswahl {
+  height: 44px;
+}
+
+.masse > span {
+  padding-bottom: 10px;
+}
+
+.einst .szeile {
+  padding: 0;
+}
+
+.einst .szeile:hover {
+  background: none;
+}
+
+.einst .szeile + .szeile::before {
+  inset-inline: 0;
+}
+
+@media (max-width: 1140px) {
+  .pkopf {
+    gap: 22px;
+  }
+
+  .pkopf-bild {
+    width: 112px;
+    height: 112px;
+  }
+
+  .preiter {
+    gap: 20px;
+  }
+
+  .preiter [data-gruppe]::before {
+    left: -17px;
+  }
+
+  .preiter small {
+    display: none;
+  }
+
+  .preiter button {
+    font-size: 14px;
+  }
+
+  .wahlleiste-knoepfe .knopf {
+    padding: 0 13px;
+  }
+
+  .wahlleiste-knoepfe .knopf svg {
+    display: none;
+  }
+}
+
+/* ───── Auf „Spielen“: das Menü neben dem Startknopf ───── */
+.buehne-start {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: clamp(18px, 5cqh, 34px);
+}
+
+.buehne-start > .startknopf[data-gross] {
+  margin-top: 0;
+}
+
+.buehne-start > .symbolknopf {
+  width: 48px;
+  height: 48px;
+}

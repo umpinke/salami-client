@@ -6,6 +6,8 @@ import { texte } from "../sprache";
 import { alsFehler, fehlerMelden, laeufeLaden, useDaten } from "./daten";
 import { useAnsicht } from "./ansicht";
 import { melden } from "./meldungen";
+import { gehen } from "./seiten";
+import { packOeffnen } from "../seiten/erstellen/einfuhr";
 
 export interface Wunsch {
   profil: Id;
@@ -19,7 +21,9 @@ export type Frage =
   | { art: "anmelden"; grund: "wunsch" | "noetig" | "abgelaufen"; name?: string; danach?: Wunsch }
   | { art: "kinderkonto"; danach?: Wunsch }
   | { art: "ordner"; pfad: string; wunsch: Wunsch }
-  | { art: "handladung"; hand: Handladungen; wunsch: Wunsch }
+  /** `danach` statt Spielstart, zum Beispiel nach dem Aktualisieren von Mods */
+  | { art: "handladung"; hand: Handladungen; wunsch: Wunsch; danach?: undefined }
+  | { art: "handladung"; hand: Handladungen; danach: () => void }
   | { art: "fremd"; profil: Id; direkt: Direktstart | null }
   | { art: "fehler"; fehler: Fehler; wunsch: Wunsch }
   | { art: "absturz"; lauf: Lauf };
@@ -111,6 +115,7 @@ export async function starten(wunsch: Wunsch) {
     });
     await laeufeLaden();
     for (const h of g.hinweise) melden("hinweis", h[useAnsicht.getState().sprache]);
+    if (useDaten.getState().einstellungen?.open_logs_after_starting) gehen({ seite: "logs", lauf: g.lauf.id });
   } catch (e) {
     const f = alsFehler(e);
     if (!f.abbruch) fragen(frageZum(f, wunsch));
@@ -158,8 +163,9 @@ async function vonAussen() {
     for (const a of await befehle.aussen_abholen()) {
       if (a.art === "start") fragen({ art: "fremd", profil: a.profil, direkt: a.direkt });
       else if (a.art === "fehler") fehlerMelden(a.fehler);
-      // TODO Runde 2: Vorschau und Import
-      else melden("hinweis", texte().start.paketFolgt(a.name));
+      else if (a.art === "profil") gehen({ seite: "profil", profil: a.profil });
+      else if (a.art === "projekt") gehen({ seite: "mods", projekt: { quelle: a.plattform, id: a.projekt } });
+      else void packOeffnen(a.datei, a.name);
     }
   } catch (f) {
     fehlerMelden(f);

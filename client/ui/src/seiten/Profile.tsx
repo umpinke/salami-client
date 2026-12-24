@@ -1,24 +1,24 @@
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { ArrowDownUp, Copy, Ellipsis, FolderOpen, Layers, ListFilter, Pin, PinOff, Play, Plus, Rows3, Rows4, Square, Trash2, UserRound, Wrench, X } from "lucide-react";
-import { memo, useCallback, useDeferredValue, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
+import { ArrowDownUp, Ellipsis, Layers, ListFilter, Pin, Play, Plus, Rows3, Rows4, Square, X } from "lucide-react";
+import { memo, useDeferredValue, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
 import { stelleVon, type Stelle } from "../bausteine/ebene";
 import { Suche } from "../bausteine/Feld";
 import { Knopf, Symbolknopf } from "../bausteine/Knopf";
-import { Auswahl, Menue, type Menuepunkt } from "../bausteine/Menue";
+import { Auswahl } from "../bausteine/Menue";
 import { Umschalter } from "../bausteine/Schalter";
 import { Zustand } from "../bausteine/Zustand";
-import { befehle } from "../bruecke/befehle";
 import type { Profil } from "../bruecke/typen";
-import { MiniScheibe } from "../scheibe/MiniScheibe";
 import { Scheibe } from "../scheibe/Scheibe";
 import { setzen, useAnsicht, type Darstellung, type Sortierung } from "../speicher/ansicht";
-import { fehlerMelden, profileLaden, useDaten, useGewaehltes, useLauf, waehlen } from "../speicher/daten";
+import { profileLaden, useDaten, useGewaehltes, useLauf, waehlen } from "../speicher/daten";
 import { ordnen } from "../speicher/liste";
-import { abbrechen, reparieren, starten, stoppen, useAblauf } from "../speicher/start";
+import { gehen } from "../speicher/seiten";
+import { abbrechen, starten, stoppen, useAblauf } from "../speicher/start";
 import { useT, wann } from "../sprache";
-import { Erstellen } from "./Erstellen";
+import { erstellen as neuesProfil } from "./erstellen/einfuhr";
 import { LADER, namensstufe, versionstext } from "./gemeinsam";
-import { Duplizieren, Loeschen } from "./Profildialoge";
+import { anheften, Mehrknopf, useProfilmenue } from "./profil/menue";
+import { Profilbild } from "./profil/Profilbild";
 import { Startknopf } from "./Startknopf";
 
 const SCHMAL = window.matchMedia?.("(max-width: 1140px)");
@@ -33,9 +33,12 @@ const useSchmal = () =>
 
 const HOEHE = { liste: 64, kompakt: 46, version: 48 };
 
-const anheften = (p: Profil) => void befehle.profil_aendern({ profil: p.id, aenderung: { pinned: !p.pinned } }).then(profileLaden).catch(fehlerMelden);
+function oeffnen(p: Profil) {
+  waehlen(p.id);
+  gehen({ seite: "profil", profil: p.id });
+}
 
-function Band({ profil, offen, mehr }: { profil: Profil; offen: boolean; mehr: (p: Profil, an: Stelle) => void }) {
+function Band({ profil, menue }: { profil: Profil; menue: ReturnType<typeof useProfilmenue> }) {
   const t = useT();
   const sprache = useAnsicht((s) => s.sprache);
   const mods = useDaten((s) => s.modzahlen[profil.id]);
@@ -56,9 +59,7 @@ function Band({ profil, offen, mehr }: { profil: Profil; offen: boolean; mehr: (
           <Symbolknopf name={profil.pinned ? t.profile.loesen : t.profile.anheften} gedrueckt={profil.pinned} onClick={() => anheften(profil)}>
             <Pin />
           </Symbolknopf>
-          <Symbolknopf name={t.profile.mehrName(profil.name)} aria-haspopup="menu" aria-expanded={offen} onClick={(e) => mehr(profil, stelleVon(e.currentTarget))}>
-            <Ellipsis />
-          </Symbolknopf>
+          <Mehrknopf profil={profil} menue={menue} />
         </div>
       </div>
     </section>
@@ -97,13 +98,13 @@ const Profilzeile = memo(function Profilzeile({ profil: p, nr, anzahl, gewaehlt,
       data-offen={offen || undefined}
       aria-setsize={anzahl}
       aria-posinset={nr}
-      onClick={() => waehlen(p.id)}
+      onClick={() => oeffnen(p)}
       onContextMenu={(e) => {
         e.preventDefault();
         mehr(p, { links: e.clientX, rechts: e.clientX, oben: e.clientY, unten: e.clientY });
       }}
     >
-      <MiniScheibe saat={p.id} />
+      <Profilbild profil={p} />
       <span className="profilzeile-name">
         <button type="button" data-name aria-current={gewaehlt || undefined} title={p.name}>
           {p.name}
@@ -134,18 +135,15 @@ const Profilzeile = memo(function Profilzeile({ profil: p, nr, anzahl, gewaehlt,
   );
 });
 
-type Offen = { art: "erstellen" } | { art: "loeschen" | "duplizieren"; profil: Profil } | null;
-
 export default function Profile() {
   const t = useT();
-  const { profile, profilfehler, kaputt, konten } = useDaten();
+  const { profile, profilfehler, kaputt } = useDaten();
   const { sprache, sortierung, versionen, gruppe, darstellung } = useAnsicht();
   const gewaehlt = useGewaehltes();
   const schmal = useSchmal();
   const [suche, setSuche] = useState("");
   const gesucht = useDeferredValue(suche);
-  const [menue, setMenue] = useState<{ profil: Profil; an: Stelle } | null>(null);
-  const [offen, setOffen] = useState<Offen>(null);
+  const menue = useProfilmenue();
   const roller = useRef<HTMLDivElement>(null);
 
   const ansicht = useMemo(
@@ -170,9 +168,6 @@ export default function Profile() {
     roller.current?.scrollTo({ top: 0 });
   }, [gesucht, sortierung, versionen, gruppe]);
 
-  const mehr = useCallback((profil: Profil, an: Stelle) => setMenue({ profil, an }), []);
-  const umschalten = useCallback((profil: Profil, an: Stelle) => setMenue((m) => (m?.profil.id === profil.id ? null : { profil, an })), []);
-
   /** Pfeile wandern von Name zu Name, auch über den sichtbaren Teil hinaus. */
   const taste = (e: KeyboardEvent) => {
     if (!(e.target as Element).matches("[data-name]")) return;
@@ -192,40 +187,6 @@ export default function Profile() {
       else if (versuch < 10) requestAnimationFrame(() => setzenSobaldDa(versuch + 1));
     };
     setzenSobaldDa();
-  };
-
-  const punkte = (p: Profil): Menuepunkt[] => {
-    const beschaeftigt = p.id in useAblauf.getState().vorgaenge || useDaten.getState().laeufe.some((l) => l.laeuft && l.profil === p.id);
-    const andere = (konten ?? []).filter((k) => !k.aktiv);
-    return [
-      { id: "spielen", text: t.profile.spielen, symbol: <Play />, aus: beschaeftigt, tun: () => void starten({ profil: p.id }) },
-      ...andere.map((k) => ({
-        id: k.id,
-        text: t.start.mitKonto(k.name),
-        symbol: <UserRound />,
-        aus: beschaeftigt,
-        tun: () => void starten({ profil: p.id, konto: k.id }),
-      })),
-      { id: "anheften", text: p.pinned ? t.profile.loesen : t.profile.anheften, symbol: p.pinned ? <PinOff /> : <Pin />, abgesetzt: true, tun: () => anheften(p) },
-      { id: "duplizieren", text: t.profile.duplizieren, symbol: <Copy />, tun: () => setOffen({ art: "duplizieren", profil: p }) },
-      {
-        id: "ordner",
-        text: t.profile.ordner,
-        symbol: <FolderOpen />,
-        tun: () => void befehle.profil_ordner_oeffnen({ profil: p.id, ordner: "spiel" }).catch(fehlerMelden),
-      },
-      { id: "reparieren", text: t.profile.reparieren, symbol: <Wrench />, aus: beschaeftigt, tun: () => void reparieren(p.id, p.name) },
-      {
-        id: "loeschen",
-        text: t.profile.loeschen,
-        symbol: <Trash2 />,
-        abgesetzt: true,
-        gefahr: !p.is_standard_version,
-        aus: p.is_standard_version || beschaeftigt,
-        zusatz: p.is_standard_version ? t.profile.standardBleibt : undefined,
-        tun: () => setOffen({ art: "loeschen", profil: p }),
-      },
-    ];
   };
 
   const sortiert: Record<Sortierung, string> = {
@@ -251,7 +212,7 @@ export default function Profile() {
 
   if (!profile || !profile.length) {
     const erstellen = (
-      <Knopf stufe="haupt" onClick={() => setOffen({ art: "erstellen" })}>
+      <Knopf stufe="haupt" onClick={() => neuesProfil()}>
         {t.spielen.leerKnopf}
       </Knopf>
     );
@@ -272,14 +233,13 @@ export default function Profile() {
         ) : (
           <Zustand laedt titel={t.profile.laedt} />
         )}
-        {offen?.art === "erstellen" && <Erstellen zu={() => setOffen(null)} />}
       </div>
     );
   }
 
   return (
     <div className="profile">
-      {gewaehlt && <Band profil={gewaehlt} offen={menue?.profil.id === gewaehlt.id} mehr={umschalten} />}
+      {gewaehlt && <Band profil={gewaehlt} menue={menue} />}
       <div className="werkzeug">
         <Suche name={t.profile.suchen} wert={suche} aendern={setSuche} />
         <Auswahl
@@ -332,7 +292,7 @@ export default function Profile() {
               { wert: "kompakt", text: t.profile.ansichtKompakt, symbol: <Rows4 aria-hidden />, nurSymbol: true },
             ]}
           />
-          <Knopf symbol={<Plus aria-hidden />} onClick={() => setOffen({ art: "erstellen" })}>
+          <Knopf symbol={<Plus aria-hidden />} onClick={() => neuesProfil()}>
             {t.profile.erstellen}
           </Knopf>
         </div>
@@ -356,10 +316,10 @@ export default function Profile() {
                       nr={z.nr}
                       anzahl={ansicht.treffer}
                       gewaehlt={z.profil.id === gewaehlt?.id}
-                      offen={menue?.profil.id === z.profil.id}
+                      offen={menue.offen === z.profil.id}
                       form={darstellung}
-                      mehr={mehr}
-                      umschalten={umschalten}
+                      mehr={menue.zeigen}
+                      umschalten={menue.umschalten}
                     />
                   )}
                 </div>
@@ -371,10 +331,7 @@ export default function Profile() {
         )}
         {kaputt > 0 && zeilen.length > 0 && <p className="profilliste-kaputt">{t.profile.kaputt(kaputt)}</p>}
       </div>
-      {menue && <Menue name={t.profile.mehrName(menue.profil.name)} an={menue.an} punkte={punkte(menue.profil)} zu={() => setMenue(null)} />}
-      {offen?.art === "erstellen" && <Erstellen zu={() => setOffen(null)} />}
-      {offen?.art === "loeschen" && <Loeschen profil={offen.profil} zu={() => setOffen(null)} />}
-      {offen?.art === "duplizieren" && <Duplizieren profil={offen.profil} zu={() => setOffen(null)} />}
+      {menue.knoten}
     </div>
   );
 }

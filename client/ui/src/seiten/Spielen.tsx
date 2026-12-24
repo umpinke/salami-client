@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { Knopf } from "../bausteine/Knopf";
 import { Zustand } from "../bausteine/Zustand";
 import type { Profil } from "../bruecke/typen";
@@ -9,8 +9,9 @@ import { profileLaden, useDaten, useGewaehltes, useLauf, waehlen, zuletztZuerst 
 import { gehen } from "../speicher/seiten";
 import { useAblauf } from "../speicher/start";
 import { dauer, useT, wann } from "../sprache";
-import { Erstellen } from "./Erstellen";
+import { erstellen } from "./erstellen/einfuhr";
 import { namensstufe, versionstext } from "./gemeinsam";
+import { Mehrknopf, useProfilmenue } from "./profil/menue";
 import { Startknopf } from "./Startknopf";
 
 function Buehne({ profil }: { profil: Profil }) {
@@ -20,6 +21,7 @@ function Buehne({ profil }: { profil: Profil }) {
   const lauf = useLauf(profil.id);
   const startet = useAblauf((s) => profil.id in s.vorgaenge);
   const jetzt = useJetzt(true, 20_000);
+  const menue = useProfilmenue();
   const zeit = lauf
     ? t.spielen.laeuftSeit(dauer(Math.max(0, jetzt - lauf.begonnen) / 1000, sprache))
     : profil.last_played
@@ -36,8 +38,12 @@ function Buehne({ profil }: { profil: Profil }) {
           <span>{versionstext(profil, t)}</span>
           <span>{mods ? `${t.spielen.mods(mods)}, ${zeit}` : zeit}</span>
         </p>
-        <Startknopf profil={profil} text={t.spielen.los} gross />
+        <div className="buehne-start">
+          <Startknopf profil={profil} text={t.spielen.los} gross />
+          <Mehrknopf profil={profil} menue={menue} />
+        </div>
       </div>
+      {menue.knoten}
     </section>
   );
 }
@@ -73,7 +79,6 @@ export default function Spielen() {
   const t = useT();
   const { profile, profilfehler } = useDaten();
   const gewaehlt = useGewaehltes();
-  const [neu, setNeu] = useState(false);
 
   if (gewaehlt && profile) {
     return (
@@ -107,12 +112,11 @@ export default function Spielen() {
             {t.spielen.leerTitel}
           </h1>
           <p>{t.spielen.leerText}</p>
-          <button type="button" className="startknopf" data-gross data-zustand="bereit" onClick={() => setNeu(true)}>
+          <button type="button" className="startknopf" data-gross data-zustand="bereit" onClick={() => erstellen()}>
             {t.spielen.leerKnopf}
           </button>
         </div>
       </section>
-      {neu && <Erstellen zu={() => setNeu(false)} />}
     </div>
   );
 }

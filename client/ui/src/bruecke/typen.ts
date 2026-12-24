@@ -102,6 +102,49 @@ export interface Datei {
   datei: Marke;
   name: string;
   ordner: boolean;
+  /** Nach dem Inhalt erkannt. Schwebt die Datei noch über dem Fenster, nur nach der Endung; `null`: noch unklar. */
+  art: Dateiart | null;
+}
+
+/**
+ * `skin`: PNG in Skin-Größe, `bild`: jedes andere Bild. Weltordner zählen als `welt`, alle anderen Ordner als `unbekannt`.
+ */
+export type Dateiart =
+  | InhaltArt
+  | 'modpack'
+  | 'welt'
+  | 'skin'
+  | 'bild'
+  | 'unbekannt';
+
+export interface Uebernommen {
+  datei: Marke;
+  name: string;
+  art: Dateiart;
+  /** Ordnername der neuen Welt */
+  welt: string | null;
+  /** `null`: hat geklappt */
+  fehler: Fehler | null;
+}
+
+/** `spieldaten`: der verlegte Ordner, sonst dasselbe wie `daten` */
+export type Launcherordner = 'daten' | 'spieldaten' | 'protokolle';
+
+export interface Hintergrund {
+  /** Ändert sich mit dem Bild */
+  fassung: string;
+}
+
+/**
+ * `zwischenspeicher`: Vorschaubilder der Screenshots; `entpacktes`: Bibliotheken, die der nächste Start neu entpackt;
+ * `laeufe`: Protokolle früherer Läufe außer den fünf neuesten; `reste`: abgebrochene Downloads und Installationen.
+ */
+export type Aufraeumart = 'zwischenspeicher' | 'entpacktes' | 'laeufe' | 'reste';
+
+export interface Aufraeumposten {
+  art: Aufraeumart;
+  dateien: number;
+  bytes: number;
 }
 
 // ---------------------------------------------------------------- Profile
@@ -238,7 +281,7 @@ export interface Ordnereintrag {
   bytes: number;
 }
 
-export type Profilordner = 'spiel' | 'mods' | 'resourcepacks' | 'shaderpacks' | 'saves' | 'screenshots' | 'logs';
+export type Profilordner = 'spiel' | 'mods' | 'resourcepacks' | 'shaderpacks' | 'saves' | 'screenshots' | 'logs' | 'absturzberichte';
 
 export interface Geloeschtes {
   /** Kennung für den Papierkorb */
@@ -275,6 +318,15 @@ export interface JavaAngaben {
   programm: string;
   haupt: number;
   bauart: 'x64' | 'x86' | 'arm64';
+}
+
+export interface Javafund extends JavaAngaben {
+  java: Marke;
+  /** Vollständig, z. B. „21.0.5“ */
+  version: string;
+  bit64: boolean;
+  /** `launcher`: von uns geladen; `umgebung`: aus JAVA_HOME oder PATH; `system`: an einem üblichen Ort */
+  herkunft: 'launcher' | 'umgebung' | 'system';
 }
 
 export interface Packmod {
@@ -365,6 +417,28 @@ export interface Protokollstueck {
   text: string;
   /** Hier geht es beim nächsten Aufruf weiter. */
   marke: number;
+}
+
+export interface Protokollteil extends Protokollstueck {
+  /** Hier fängt `text` an. Kleiner als die letzte `marke`: Die Datei hat neu begonnen, Bisheriges ist überholt. */
+  beginn: number;
+  /** Bis zum jetzigen Ende gelesen; ein laufendes Spiel schreibt danach weiter. */
+  fertig: boolean;
+  /** Gepackte Datei größer als 64 MiB: Dahinter kommt noch etwas, das wir nicht zeigen. */
+  abgeschnitten: boolean;
+}
+
+export interface Protokolldatei {
+  /** Kennung für `protokoll_lesen` und die anderen */
+  datei: string;
+  /** Zum Anzeigen: Dateiname; bei Läufen deren Kennung */
+  name: string;
+  /** `aktuell`: latest.log; `absturz`: Bericht von Minecraft oder Java; `lauf`: vom Launcher mitgeschriebene Ausgabe */
+  art: 'aktuell' | 'aelter' | 'absturz' | 'lauf';
+  /** Auf dem Datenträger, also gepackt */
+  bytes: number;
+  gepackt: boolean;
+  geaendert: number;
 }
 
 // ---------------------------------------------------------------- Vorgänge
@@ -874,5 +948,10 @@ export interface Aussehen {
 /** Verknüpfung, Doppelklick oder zweiter Programmaufruf. Startwünsche hat der Spieler schon nativ bestätigt. */
 export type Aussen =
   | { art: 'start'; profil: Id; direkt: Direktstart | null }
+  /** Weiter mit `modpack_oeffnen`. */
   | { art: 'paket'; datei: Marke; name: string }
+  /** `salami://profil/<id>`: nur zeigen; das Profil gibt es. */
+  | { art: 'profil'; profil: Id }
+  /** `salami://mod/<modrinth|curseforge>/<id>`: Projektseite zeigen */
+  | { art: 'projekt'; plattform: Plattform; projekt: string }
   | { art: 'fehler'; fehler: Fehler };

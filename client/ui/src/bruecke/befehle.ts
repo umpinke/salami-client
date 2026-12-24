@@ -24,8 +24,33 @@ export interface Befehle {
   text_kopieren(a: { text: string }): null;
   /** Nativer Dialog; leer: abgebrochen. Mehrere nur bei `inhalt`. */
   datei_waehlen(a: { zweck: T.Dateizweck }): T.Datei[];
+  /**
+   * Gewählte oder abgelegte Dateien in ein Profil übernehmen: Mods, Ressourcenpakete, Shader, Datenpakete, Welten.
+   * Scheitert eine, gehen die anderen trotzdem; ihr Fehler steht in der Antwort. Modpacks gehen an `modpack_oeffnen`,
+   * Skins an `skin_hinzufuegen`, andere Bilder an `profil_bild_setzen` oder `hintergrund_setzen`.
+   */
+  dateien_uebernehmen(a: { profil: Id; dateien: Marke[]; vorgang: Id }): T.Uebernommen[];
   /** Beim Start und bei jedem Ereignis `aussen` abholen. */
   aussen_abholen(): T.Aussen[];
+  launcher_ordner_oeffnen(a: { ordner: T.Launcherordner }): null;
+  /** Eigenes Hintergrundbild; `null`: keins. Anzeigen mit `bildVomHintergrund`. */
+  hintergrund_lesen(): T.Hintergrund | null;
+  /** `datei` aus `datei_waehlen({ zweck: 'bild' })` oder vom Ablegen; `null` entfernt das Bild. */
+  hintergrund_setzen(a: { datei: Marke | null }): T.Hintergrund | null;
+
+  // Hilfe und Aufräumen
+  /** Protokoll des Launchers selbst, geschwärzt; `marke` und `menge` wie bei `lauf_protokoll` */
+  launcher_protokoll(a: { marke: number; menge: number }): T.Protokollteil;
+  /** Fehler der Oberfläche ins Protokoll des Launchers schreiben; höchstens 8.000 Zeichen */
+  fehler_melden(a: { text: string }): null;
+  /** „Log für Hilfe“: gesäuberter Text mit Angaben zum Rechner, Launcher-Protokoll und (falls genannt) dem Lauf. Nativer Speicherdialog; liefert den Dateinamen, `null`: abgebrochen. */
+  hilfe_speichern(a: { lauf: string | null }): string | null;
+  /** Derselbe Text in die Zwischenablage; liefert seine Länge in Zeichen. */
+  hilfe_kopieren(a: { lauf: string | null }): number;
+  /** Was sich gefahrlos löschen lässt und wie viel es bringt. Nie Welten, Profile, Mods. */
+  aufraeumen_pruefen(): T.Aufraeumposten[];
+  /** Scheitert mit `spiel_laeuft`, solange ein Spiel oder ein Vorgang läuft. Liefert, was wirklich frei wurde. */
+  aufraeumen(a: { arten: T.Aufraeumart[] }): { dateien: number; bytes: number };
 
   // Fenster. Verschieben und Doppelklick: Attribut `data-tauri-drag-region` an der Titelleiste.
   fenster_zustand(): T.Fensterzustand;
@@ -76,6 +101,10 @@ export interface Befehle {
   java_waehlen(a: { profil: Id }): T.JavaAngaben | null;
   /** Prüft das im Profil eingetragene Java. */
   java_testen(a: { profil: Id }): T.JavaAngaben;
+  /** Sucht alle Java-Fassungen auf dem Rechner, neueste zuerst. Kann einige Sekunden dauern, höchstens etwa 20. */
+  java_liste(): T.Javafund[];
+  /** `java` aus `java_liste`; mit nativer Rückfrage wie `java_waehlen`. Zurück zu „automatisch“: `profil_aendern` mit `use_custom_java_path: false`. */
+  java_uebernehmen(a: { profil: Id; java: Marke }): T.JavaAngaben;
   salami_pack(a: { minecraft: string }): T.Packmod[];
 
   // Papierkorb und Sicherungen
@@ -115,12 +144,26 @@ export interface Befehle {
   laeufe_liste(): T.Laufansicht[];
   lauf_beenden(a: { lauf: string }): null;
   laeufe_beenden(): null;
-  /** Ab `marke` (Beginn: 0) höchstens `menge` Bytes, nur ganze Zeilen */
-  lauf_protokoll(a: { lauf: string; marke: number; menge: number }): T.Protokollstueck;
+  /**
+   * Ab `marke` (Beginn: 0) höchstens `menge` Bytes (bis 4 MiB), nur ganze Zeilen. Negative `marke`: so viele Bytes vor dem Ende
+   * anfangen. Zum Mitlaufen alle paar hundert Millisekunden mit der letzten `marke` rufen; ohne Neues ist das billig.
+   */
+  lauf_protokoll(a: { lauf: string; marke: number; menge: number }): T.Protokollteil;
   /** Text des Absturzberichts; `null`: keiner da */
   lauf_absturzbericht(a: { lauf: string }): string | null;
   /** Lädt das geschwärzte Protokoll zu mclo.gs und liefert den Link. */
   lauf_protokoll_hochladen(a: { lauf: string }): string;
+  lauf_ordner_oeffnen(a: { lauf: string }): null;
+
+  // Protokolldateien eines Profils
+  /** `latest.log`, ältere, Absturzberichte und frühere Läufe, neueste zuerst */
+  protokolle_liste(a: { profil: Id }): T.Protokolldatei[];
+  /** `datei`: Kennung aus der Liste. Gepacktes kommt entpackt; `marke` und `menge` wie bei `lauf_protokoll`. */
+  protokoll_lesen(a: { profil: Id; datei: string; marke: number; menge: number }): T.Protokollteil;
+  /** Lädt die geschwärzte Datei (höchstens die letzten 24.000 Zeilen) zu mclo.gs und liefert den öffentlichen Link. */
+  protokoll_hochladen(a: { profil: Id; datei: string }): string;
+  /** Öffnet den Ordner, in dem die Datei liegt. */
+  protokoll_ordner_oeffnen(a: { profil: Id; datei: string }): null;
 
   // Einstellungen und Versionen
   einstellungen_lesen(): T.Einstellungen;
@@ -259,3 +302,6 @@ export const bildVomScreenshotKlein = (profil: T.Id, name: string, kante: number
 /** Nur aufrufen, wenn das Profil dieses Bild hat. `fassung` (beliebig) erzwingt nach einem Wechsel neues Laden. */
 export const bildVomProfil = (profil: T.Id, stelle: 'banner' | 'background', fassung = 0): string =>
   `${verbindung.bild(`profil/${profil}/${stelle}`)}?${fassung}`;
+
+/** `fassung` aus `hintergrund_lesen` */
+export const bildVomHintergrund = (fassung: string): string => verbindung.bild(`hintergrund/${fassung}`);

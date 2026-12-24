@@ -1,0 +1,303 @@
+/* ───── Skins: links die Figur vor der Scheibe, rechts der gewählte Skin und die anderen ───── */
+
+.skinseite {
+  --figur: 40vw;
+  display: grid;
+  grid-template: auto minmax(0, 1fr) / var(--figur) minmax(0, 1fr);
+}
+
+.skinseite > .flachband {
+  grid-column: 1 / -1;
+  gap: 28px;
+}
+
+.skinseite > .flachband > .suche {
+  width: 244px;
+}
+
+.skinbuehne {
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* vom Blatt rechts angeschnitten */
+.skinbuehne > .scheibe {
+  --d: calc(var(--figur) * 1.14);
+  top: calc(50% - var(--d) / 2);
+  left: calc(var(--figur) * 0.52 - var(--d) / 2);
+  width: var(--d);
+}
+
+.skinfigur {
+  position: absolute;
+  inset: 0 0 34px;
+  touch-action: none;
+  cursor: grab;
+}
+
+.skinfigur[data-zieht] {
+  cursor: grabbing;
+}
+
+.skinfigur:focus-visible {
+  outline-offset: -6px;
+}
+
+.skinfigur > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.skinfigur[data-flach] {
+  display: grid;
+  place-items: center;
+  cursor: default;
+}
+
+.skinfigur[data-flach] > canvas {
+  visibility: hidden;
+}
+
+.skinfigur > img {
+  grid-area: 1 / 1;
+  height: 84%;
+  min-height: 0;
+  image-rendering: pixelated;
+}
+
+.skinhinweis {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  padding: 3px 12px;
+  border-radius: 999px;
+  background: var(--band-tiefer);
+  color: var(--auf-band-leise);
+  font-size: var(--t-klein);
+  translate: -50%;
+  pointer-events: none;
+}
+
+.skinseite:has(.skinfigur[data-flach]) .skinhinweis {
+  display: none;
+}
+
+.skinblatt {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-height: 0;
+  padding: 28px 0 0 40px;
+}
+
+.skinkopf {
+  flex-shrink: 0;
+  width: 100%;
+  padding: 0 var(--rand) 20px 0;
+}
+
+.skinkopf .riese {
+  --g: clamp(32px, 4.2vw, 62px);
+  color: var(--creme);
+  -webkit-line-clamp: 2;
+}
+
+.skinkopf .riese[data-stufe="xl"],
+.skinkopf .riese[data-stufe="l"] {
+  --g: clamp(44px, 5.4vw, 84px);
+}
+
+.skinkopf .riese[data-stufe="s"] {
+  --g: clamp(28px, 3.2vw, 48px);
+}
+
+.skinkopf > p {
+  margin-top: 6px;
+}
+
+.skinknoepfe {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  margin-top: 18px;
+}
+
+.skingetragen {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 48px;
+  margin-right: 10px;
+  color: var(--creme);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.skingetragen svg {
+  width: 20px;
+  height: 20px;
+  padding: 4px;
+  border-radius: 50%;
+  background: var(--creme);
+  color: var(--auf-creme);
+  stroke-width: 4;
+}
+
+.skinkopf > .fehlerkasten,
+.skinkopf > .skinnotiz {
+  max-width: 560px;
+  margin: 14px 0 0;
+}
+
+.skinkopf > .skinnotiz {
+  color: var(--warnung);
+  font-size: var(--t-klein);
+}
+
+.skinblatt > .zustand {
+  flex: 1;
+  width: 100%;
+  height: auto;
+  padding-right: var(--rand);
+}
+
+.skinraster {
+  display: grid;
+  flex: 1;
+  grid-auto-rows: max-content;
+  grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
+  align-content: start;
+  gap: 12px;
+  width: calc(100% + 6px);
+  min-height: 0;
+  margin: 12px 0 0 -6px;
+  padding: 6px calc(var(--rand) - 12px) 32px 6px;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+
+.skinkarte {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  padding: 6px 6px 12px;
+  border-radius: var(--r-karte);
+  background: var(--karte);
+  color: var(--text);
+}
+
+.skinkarte[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 2px var(--akzent);
+}
+
+.skinkarte-bild {
+  display: grid;
+  grid-template: 100% / 100%;
+  place-items: center;
+  width: 100%;
+  height: 184px;
+  overflow: hidden;
+  border-radius: 9px;
+  background: var(--feld);
+  transition: background-color 150ms ease;
+}
+
+.skinkarte:hover .skinkarte-bild {
+  background: var(--feld-hell);
+}
+
+.skinkarte-bild > img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+[data-art="capes"] .skinkarte-bild {
+  height: 172px;
+}
+
+[data-art="capes"] .skinkarte-bild > img {
+  width: auto;
+  height: 132px;
+  border-radius: 2px;
+  image-rendering: pixelated;
+}
+
+.skinkarte-bild > svg {
+  width: 40px;
+  height: 40px;
+  color: var(--leise);
+  stroke-width: 1.6;
+}
+
+.skinkarte:hover .skinkarte-bild > svg {
+  color: var(--creme);
+}
+
+/* trägst du gerade */
+.skinkarte-haken {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 24px;
+  height: 24px;
+  padding: 5px;
+  border-radius: 50%;
+  background: var(--creme);
+  box-shadow: 0 0 0 3px var(--leiste);
+  color: var(--auf-creme);
+  stroke-width: 4;
+}
+
+.skinkarte > b {
+  display: -webkit-box;
+  max-width: 100%;
+  padding: 0 4px;
+  overflow: hidden;
+  color: var(--creme);
+  font-weight: 650;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.formular .feld > .umschalter {
+  align-self: flex-start;
+}
+
+.skinquelle {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.skinquelle > .feld {
+  flex: 1;
+}
+
+.skinquelle > .knopf {
+  height: 44px;
+  margin-top: 25px;
+  border-radius: var(--r-feld);
+}
+
+@media (max-width: 1140px) {
+  .skinseite {
+    --figur: 37vw;
+  }
+
+  .skinblatt {
+    padding: 20px 0 0 28px;
+  }
+}

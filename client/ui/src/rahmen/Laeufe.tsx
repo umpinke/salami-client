@@ -1,9 +1,10 @@
-import { Gamepad2, Square, TriangleAlert } from "lucide-react";
+import { Gamepad2, ScrollText, Square, TriangleAlert } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Klappe, useKlappe } from "../bausteine/Klappe";
 import { Symbolknopf } from "../bausteine/Knopf";
 import { befehle } from "../bruecke/befehle";
 import { fehlerMelden, useDaten } from "../speicher/daten";
+import { gehen } from "../speicher/seiten";
 import { fragen, stoppen } from "../speicher/start";
 import { dauer, useT, wann } from "../sprache";
 import { useAnsicht } from "../speicher/ansicht";
@@ -39,6 +40,10 @@ export function Laeufe() {
     return jetzt - (l.begonnen + l.ende.dauer_sekunden * 1000) < STUNDE;
   });
   const name = (id: string) => profile?.find((p) => p.id === id)?.name ?? "Minecraft";
+  const zumLog = (lauf?: string) => {
+    klappe.zu();
+    gehen({ seite: "logs", lauf });
+  };
   const titel = laufend.length ? t.leiste.laeufeAnzahl(laufend.length) : t.leiste.laeufe;
 
   return (
@@ -54,13 +59,13 @@ export function Laeufe() {
           <ul>
             {laufend.map((l) => (
               <li key={l.id} className="klappzeile">
-                <div className="klappwahl">
+                <button type="button" className="klappwahl" aria-label={t.dialogSeiten.logs.ansehen(name(l.profil))} data-hinweis={t.dialogSeiten.logs.ansehen(name(l.profil))} onClick={() => zumLog(l.id)}>
                   <i className="punkt" />
                   <span>
                     <b>{name(l.profil)}</b>
                     <small>{t.leiste.laeuftSeit(dauer((jetzt - l.begonnen) / 1000, sprache))}</small>
                   </span>
-                </div>
+                </button>
                 <Symbolknopf name={t.leiste.stoppen(name(l.profil))} onClick={() => void stoppen(l.id)}>
                   <Square />
                 </Symbolknopf>
@@ -88,14 +93,16 @@ export function Laeufe() {
               </li>
             ))}
           </ul>
+          <hr />
+          <button type="button" className="menuepunkt" onClick={() => zumLog()}>
+            <ScrollText aria-hidden />
+            <span>{t.dialogSeiten.logs.oeffnen}</span>
+          </button>
           {laufend.length > 1 && (
-            <>
-              <hr />
-              <button type="button" className="menuepunkt" onClick={() => void befehle.laeufe_beenden().catch(fehlerMelden)}>
-                <Square aria-hidden />
-                <span>{t.leiste.alleStoppen}</span>
-              </button>
-            </>
+            <button type="button" className="menuepunkt" onClick={() => void befehle.laeufe_beenden().catch(fehlerMelden)}>
+              <Square aria-hidden />
+              <span>{t.leiste.alleStoppen}</span>
+            </button>
           )}
         </Klappe>
       )}

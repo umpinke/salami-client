@@ -163,6 +163,7 @@ export const en: Texte = {
     handText: "CurseForge does not allow automatic downloads for these mods. Open each link and click “Download” there. The launcher does the rest.",
     handOeffnen: "Open page",
     handWeiter: "Continue launch",
+    handFertig: "Add them",
     handOrdner: "Look elsewhere",
     handDa: "found",
     handAlle: "All there, ready to go.",
@@ -189,7 +190,6 @@ export const en: Texte = {
     javaErsetzt: "Your own Java does not fit. The game uses the one from the launcher.",
     weltstart: "This version cannot jump straight into a world.",
     modVomSpieler: (datei) => `${datei} is already in your mods folder and stays as it is.`,
-    paketFolgt: (name) => `${name}: opening packs comes in the next round.`,
     mitKonto: (name) => `Play as ${name}`,
   },
   profile: {
@@ -269,15 +269,6 @@ export const en: Texte = {
     laedt: "Loading versions",
     keine: "No matching version",
     fertig: (name) => `${name} is ready.`,
-  },
-  einstellungen: {
-    titel: "Settings",
-    sprache: "Language",
-    akzent: "Color",
-    akzentText: "Colors the band, slice and switches.",
-    farben: { rot: "Salami red", blau: "Blue", gruen: "Green", lila: "Purple" },
-    verstecken: "Hide launcher while playing",
-    versteckenText: "It comes back when you quit the game.",
   },
   fehler: {
     titel: "Something slipped",

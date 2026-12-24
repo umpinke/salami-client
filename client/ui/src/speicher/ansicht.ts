@@ -5,6 +5,7 @@ export type Sortierung = "zuletzt" | "name" | "erstellt" | "neueste" | "aelteste
 export type Darstellung = "liste" | "kompakt";
 
 export const SALAMI_ROT = "#b23a3a";
+export const FARBEN = { rot: SALAMI_ROT, blau: "#2f6fd0", gruen: "#2f9e5b", lila: "#8a4fd0" } as const;
 export const ZOOM = { min: 0.7, max: 1.5, schritt: 0.1 };
 
 /** Was das Fenster sich merkt. Alles Übrige gehört in die Einstellungen des Programms. */
@@ -24,6 +25,9 @@ export interface Ansicht {
   /** Abhängigkeiten ohne Rückfrage mitinstallieren */
   ohneNachfrage: boolean;
   erklaerungenOffen: boolean;
+  /** Logs: lange Zeilen umbrechen, Thread zeigen */
+  logUmbruch: boolean;
+  logThread: boolean;
 }
 
 const NAME = "salami-ansicht";
@@ -41,6 +45,8 @@ const VORGABE: Ansicht = {
   skin: null,
   ohneNachfrage: false,
   erklaerungenOffen: false,
+  logUmbruch: false,
+  logThread: false,
 };
 
 const ERLAUBT: { [K in keyof Ansicht]?: (w: unknown) => boolean } = {

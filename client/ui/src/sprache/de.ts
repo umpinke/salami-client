@@ -162,6 +162,7 @@ export const de = {
     handText: "Bei diesen Mods erlaubt CurseForge kein automatisches Laden. Öffne jeden Link und klick dort auf „Download“. Den Rest macht der Launcher.",
     handOeffnen: "Seite öffnen",
     handWeiter: "Weiter starten",
+    handFertig: "Einbauen",
     handOrdner: "Woanders suchen",
     handDa: "gefunden",
     handAlle: "Alles da, es kann losgehen.",
@@ -188,7 +189,6 @@ export const de = {
     javaErsetzt: "Dein eigenes Java passt nicht. Das Spiel nimmt das vom Launcher.",
     weltstart: "Diese Version kann nicht direkt in eine Welt springen.",
     modVomSpieler: (datei: string) => `${datei} liegt schon in deinem Mods-Ordner und bleibt, wie sie ist.`,
-    paketFolgt: (name: string) => `${name}: Packs öffnen kommt in der nächsten Runde.`,
     mitKonto: (name: string) => `Als ${name} spielen`,
   },
   profile: {
@@ -268,15 +268,6 @@ export const de = {
     laedt: "Versionen werden geladen",
     keine: "Keine passende Version",
     fertig: (name: string) => `${name} ist bereit.`,
-  },
-  einstellungen: {
-    titel: "Einstellungen",
-    sprache: "Sprache",
-    akzent: "Farbe",
-    akzentText: "Färbt Band, Scheibe und Schalter.",
-    farben: { rot: "Salami-Rot", blau: "Blau", gruen: "Grün", lila: "Lila" },
-    verstecken: "Launcher beim Spielen verstecken",
-    versteckenText: "Er kommt zurück, wenn du das Spiel beendest.",
   },
   fehler: {
     titel: "Da ist etwas verrutscht",

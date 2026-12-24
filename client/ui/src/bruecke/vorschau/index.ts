@@ -9,6 +9,11 @@ import { befehle, verbindungSetzen, type Befehl, type Befehle } from "../befehle
 import type { Ereignisse } from "../ereignisse";
 import type { Aussen, BesondererCode, Fehler, Handladungen, Id, Konto, Laufansicht, Profil, Schritt } from "../typen";
 import * as D from "./daten";
+import { dialog } from "./dialog";
+import { kern } from "./kern";
+import { modsEinhaengen, modsZeigen } from "./mods";
+import { neuEinhaengen, neuZeigen, vonAussen } from "./neu";
+import { bild, profil, profilEinhaengen, profilZeigen } from "./profil";
 
 const FARBEN: Record<string, string> = { rot: SALAMI_ROT, blau: "#2f6fd0", gruen: "#2f9e5b", lila: "#8a4fd0" };
 const wahl = new URLSearchParams(location.search);
@@ -28,8 +33,11 @@ if (wahl.has("lang") && profile[0]) profile[0].name = D.LANGER_NAME;
 let konten: Konto[] = zustand === "abgemeldet" ? [] : D.konten();
 let laeufe: Laufansicht[] = [];
 let einstellungen = D.einstellungen();
-let aussen: Aussen[] = zustand === "fremd" ? [{ art: "start", profil: D.uuid(3), direkt: { art: "server", adresse: "spielen.beispiel.de" } }] : [];
-const papierkorb = new Map<string, Profil>();
+let aussen: Aussen[] = zustand === "fremd" ? [{ art: "start", profil: D.uuid(3), direkt: { art: "server", adresse: "spielen.beispiel.de" } }] : vonAussen();
+const papierkorb = new Map<string, Profil>([
+  ["alt-1", { ...D.profil(81, "Skyblock mit Freunden", "1.21.4", "fabric"), id: D.uuid(981) }],
+  ["alt-2", { ...D.profil(82, "Test", "1.20.1", "forge"), id: D.uuid(982) }],
+]);
 const abbrueche = new Set<Id>();
 let ladefehler = zustand === "fehler";
 let startversuche = 0;
@@ -100,6 +108,9 @@ function startproblem(ordnerAnlegen: boolean) {
 type Nachbau = { [B in Befehl]?: (a: Parameters<Befehle[B]>[0]) => ReturnType<Befehle[B]> | Promise<ReturnType<Befehle[B]>> };
 
 const nachbau: Nachbau = {
+  ...kern,
+  ...dialog,
+  ...profil,
   programm_start() {
     if (zustand === "datenfehler") {
       throw fehler("ordner_fehlt", "Dein Spieldaten-Ordner ist nicht erreichbar.", "Schließ die Festplatte an und versuche es noch einmal.", { pfad: "E:\\Salami" });
@@ -154,10 +165,12 @@ const nachbau: Nachbau = {
   papierkorb_wiederherstellen({ name }) {
     const p = papierkorb.get(name);
     if (!p) throw fehler("fehlt", "Das liegt nicht mehr im Papierkorb.");
+    papierkorb.delete(name);
     profile = [p, ...profile];
     return p;
   },
-  sicherungen_liste: () => [],
+  papierkorb_liste: () => [...papierkorb].map(([name, profil], i) => ({ name, geloescht: Date.now() - (papierkorb.size - i) * 9e6, profil, mit_ordner: true })).reverse(),
+  papierkorb_loeschen: ({ name }) => (papierkorb.delete(name), null),
   profil_dateien: () => ["saves", "mods", "config", "resourcepacks", "options.txt"].map((pfad) => ({ pfad, ordner: !pfad.includes("."), bytes: 0 })),
   async profil_kopieren({ profil: id, name, vorgang }) {
     await warten(900);
@@ -274,6 +287,37 @@ function aufbauen() {
 }
 
 export function vorschauStarten() {
+  modsEinhaengen(nachbau, {
+    profile: () => profile,
+    neuesProfil(p) {
+      const neu = D.profil(++nummer, p.name, p.game_version, p.loader, { created: Date.now() });
+      profile = [neu, ...profile];
+      return neu;
+    },
+    sende,
+    abbrueche,
+  });
+  profilEinhaengen(nachbau, {
+    profile: () => profile,
+    aendern(id, teil) {
+      profile = profile.map((p) => (p.id === id ? { ...p, ...teil } : p));
+      return finde(id);
+    },
+    sende,
+  });
+  neuEinhaengen(nachbau, {
+    neuesProfil(p) {
+      const neu = D.profil(++nummer, p.name, p.game_version, p.loader, { created: Date.now() });
+      profile = [neu, ...profile];
+      return neu;
+    },
+    aendern(id, teil) {
+      profile = profile.map((p) => (p.id === id ? { ...p, ...teil } : p));
+      return finde(id);
+    },
+    sende,
+    abbrueche,
+  });
   verbindungSetzen({
     async rufe(befehl, argumente) {
       const f = nachbau[befehl] as ((a: unknown) => unknown) | undefined;
@@ -286,12 +330,16 @@ export function vorschauStarten() {
       lauscher.set(name, menge.add(empfangen));
       return () => void menge.delete(empfangen);
     },
-    bild: () => "",
+    bild,
   });
   if (wahl.has("sprache") || !useAnsicht.getState().umgezogen) setzen({ sprache: wahl.get("sprache") === "en" ? "en" : "de", umgezogen: true });
   setzen({ farbe: FARBEN[wahl.get("farbe") ?? "rot"] ?? SALAMI_ROT });
   const seite = wahl.get("seite") as Seite | null;
   if (seite && SEITEN.includes(seite)) gehen(seite);
+  if (wahl.get("seite") === "logs") gehen({ seite: "logs" });
+  modsZeigen();
+  profilZeigen();
+  neuZeigen();
   aufbauen();
   Object.assign(window, { befehle });
 }
