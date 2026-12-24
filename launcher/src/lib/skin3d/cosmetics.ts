@@ -899,7 +899,8 @@ function beltView(belt: CatalogBelt): CosmeticsView {
   visit(belt.parts, new Matrix4().makeScale(belt.scale, belt.scale, belt.scale));
   // was sehr weit absteht (langer Schwanz), braucht die ganze Figur im Bild
   // y läuft vom Hals (0) nach unten, die Hüfte liegt bei 12
-  const focus = reach > 15 ? "body" : lowest < 12 ? "chest" : "hip";
+  // was auf dem Rücken sitzt (Gitarre, Skateboard), hängt mit dem Ende unter die Hüfte, gehört aber zum Oberkörper
+  const focus = reach > 15 ? "body" : belt.slot === "back" || lowest < 12 ? "chest" : "hip";
   if (weight.back > Math.max(weight.left, weight.right, weight.front)) return { focus, rotation: Math.PI - 0.7 };
   if (Math.max(weight.left, weight.right) > weight.front) return { focus, rotation: weight.right > weight.left ? 0.9 : -0.9 };
   return { focus, rotation: -0.35 };
