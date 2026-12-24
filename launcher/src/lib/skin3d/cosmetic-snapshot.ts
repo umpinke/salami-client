@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { SkinViewer } from "skinview3d";
+import { Box3, InstancedMesh, Mesh } from "three";
 import type { CatalogEmote } from "../../services/salami-cosmetics-service";
 import type { Piece } from "../../services/salami-outfit";
 import {
@@ -40,6 +41,30 @@ let shared: SkinViewer | null = null;
 let sharedSkin: string | null = null;
 let disposeTimer: ReturnType<typeof setTimeout> | null = null;
 let queue: Promise<unknown> = Promise.resolve();
+
+/** So viele Pixel der Figur sind bei Vergrößerung 1 im quadratischen Bild zu sehen, mit etwas Rand. */
+const FULL_VIEW = 31;
+
+/**
+ * Rückt ein Emote in die Bildmitte und so nah heran, wie Figur und Requisiten es zulassen: Das Bild zeigt nur
+ * einen Augenblick, der Platz für den ganzen Sprung wäre leer. Teilchen zählen nicht mit.
+ */
+function fitEmote(viewer: SkinViewer): void {
+  const wrapper = viewer.playerWrapper;
+  wrapper.position.y = 0;
+  wrapper.updateMatrixWorld(true);
+  const bounds = new Box3();
+  wrapper.traverseVisible((object) => {
+    if (!(object instanceof Mesh) || object instanceof InstancedMesh) return;
+    object.geometry.computeBoundingBox();
+    if (object.geometry.boundingBox) bounds.union(object.geometry.boundingBox.clone().applyMatrix4(object.matrixWorld));
+  });
+  if (bounds.isEmpty()) return;
+  wrapper.position.y = -(bounds.min.y + bounds.max.y) / 2;
+  // seitlich bleibt die Figur in der Mitte, also zählt die weiter entfernte Seite doppelt
+  const width = 2 * Math.max(-bounds.min.x, bounds.max.x);
+  viewer.zoom = Math.min(0.8, FULL_VIEW / Math.max(bounds.max.y - bounds.min.y, width));
+}
 
 async function draw(request: CosmeticSnapshotRequest): Promise<string> {
   if (disposeTimer) clearTimeout(disposeTimer);
@@ -83,6 +108,7 @@ async function draw(request: CosmeticSnapshotRequest): Promise<string> {
       mini.syncSkin(player);
     }
     frameFigure(viewer, viewOf(request));
+    if (request.emote) fitEmote(viewer);
     viewer.render();
     return viewer.canvas.toDataURL("image/png");
   } finally {

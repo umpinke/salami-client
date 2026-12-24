@@ -780,11 +780,12 @@ export interface CosmeticsView {
   /**
    * `body`: die ganze Figur. `head`: Kopf und Schultern, für Hüte. `top`: Kopf mit Platz darüber, für
    * das, was auf ihm steht. `wide`: mit Platz neben der Figur. `tall`: mit Platz über dem Kopf, für
-   * Requisiten, die hoch über die Figur ragen (das Schild bei „Frohe Weihnachten“). `hip`: Hüfte und Beine nah,
+   * Requisiten, die hoch über die Figur ragen (das Schild bei „Frohe Weihnachten“). `leap`: dasselbe
+   * für Sprünge und Flüge bis fast eine Figur hoch. `hip`: Hüfte und Beine nah,
    * für Gürtel. `chest`: Kopf bis Hüfte, für Schal, Kette und Taschen. `back`: der Oberkörper mit Platz für Flügel. `set`: ganze Figur mit etwas Luft für hohe Hüte,
    * `winged`: dasselbe mit Platz für Flügel an den Seiten; `wings`: Flügel von hinten, im Hochformat weiter weg.
    */
-  focus: "body" | "head" | "top" | "wide" | "tall" | "hip" | "chest" | "back" | "set" | "winged" | "wings";
+  focus: "body" | "head" | "top" | "wide" | "tall" | "leap" | "hip" | "chest" | "back" | "set" | "winged" | "wings";
   /** Näher heran als üblich (Cape am Rücken). */
   close?: boolean;
   /** Drehung um die Hochachse (Radiant): positiv holt die rechte Seite der Figur nach vorn, negativ die linke. */
@@ -827,7 +828,10 @@ export function viewOf(shown: {
   if (shown.emote) {
     // eine Verwandlung ist länger als die Figur breit: etwas mehr von der Seite
     if (shown.emote.costume) return { focus: "wide", rotation: 0.6 };
-    return reachesHigh(shown.emote) ? { focus: "tall", rotation: 0.2 } : { focus: "body", rotation: 0.35 };
+    // wer hoch springt oder fliegt, braucht den Platz darüber
+    const rise = Math.max(0, ...(shown.emote.body?.keys ?? []).map((key) => -(key.pos?.[1] ?? 0)));
+    if (rise > 12) return { focus: "leap", rotation: 0.3 };
+    return reachesHigh(shown.emote) || rise > 6 ? { focus: "tall", rotation: 0.2 } : { focus: "body", rotation: 0.35 };
   }
   const pieces = shown.pieces ?? [];
   if (pieces.length === 0) return { focus: "body", rotation: 0.35 };
@@ -929,6 +933,7 @@ const FRAMES: Record<CosmeticsView["focus"], { y: number; zoom: number; /** Höc
   back: { y: -3, zoom: 0.72 },
   wide: { y: 0, zoom: 0.72 },
   tall: { y: -7, zoom: 0.6 },
+  leap: { y: -12, zoom: 0.5 },
   set: { y: -3, zoom: 0.68 },
   winged: { y: -3, zoom: 0.7, byWidth: 0.78 },
   wings: { y: -3, zoom: 0.72, byWidth: 0.68 },
