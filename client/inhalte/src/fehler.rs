@@ -1,4 +1,4 @@
-use salami_core::{Meldung, Sprache};
+use salami_core::{Grund, Meldung, Sprache};
 use std::fmt;
 
 #[derive(Clone, Debug)]
@@ -17,10 +17,10 @@ pub enum Fehler {
         minecraft: String,
     },
     KeinPack {
-        grund: String,
+        grund: Grund,
     },
     PackUnsicher {
-        grund: String,
+        grund: Grund,
     },
     /// Programme oder unbekannte Mods im Pack, und niemand hat zugestimmt.
     NichtBestaetigt,
@@ -79,10 +79,10 @@ impl Fehler {
                 "CurseForge is currently rejecting the launcher.".into(),
                 "Check for a launcher update. Modrinth still works.",
             ),
-            Self::Gebremst { dienst, sekunden } => (
+            Self::Gebremst { dienst, .. } => (
                 format!("{dienst} bremst zu viele Anfragen."),
                 "Warte einen Moment und versuche es dann noch einmal.",
-                format!("{dienst} is limiting requests (about {sekunden} s)."),
+                format!("{dienst} is slowing down because of too many requests."),
                 "Wait a moment and try again.",
             ),
             Self::KeineVersion { titel, minecraft } => (
@@ -92,15 +92,15 @@ impl Fehler {
                 "Pick another version or another profile.",
             ),
             Self::KeinPack { grund } => (
-                format!("Das ist kein lesbares Modpack ({grund})."),
+                format!("Das ist kein lesbares Modpack ({}).", grund.de),
                 "Unterstützt werden .salamipack, .mrpack und CurseForge-ZIP. Lade die Datei noch einmal.",
-                format!("This is not a readable modpack ({grund})."),
+                format!("This is not a readable modpack ({}).", grund.en),
                 "Supported are .salamipack, .mrpack and CurseForge ZIP. Try downloading the file again.",
             ),
             Self::PackUnsicher { grund } => (
-                format!("Dieses Modpack ist nicht sicher und wurde nicht geöffnet ({grund})."),
+                format!("Dieses Modpack ist nicht sicher und wurde nicht geöffnet ({}).", grund.de),
                 "Lade es noch einmal von der offiziellen Seite. Bleibt es dabei, benutze es nicht.",
-                format!("This modpack is not safe and was not opened ({grund})."),
+                format!("This modpack is not safe and was not opened ({}).", grund.en),
                 "Download it again from the official page. If this keeps happening, do not use it.",
             ),
             Self::NichtBestaetigt => (

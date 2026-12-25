@@ -34,7 +34,11 @@ impl Dienst {
                 u.scheme() == "https" || u.scheme() == "http" && u.host_str() == Some("127.0.0.1")
             })
             .ok_or_else(|| Kern::Eingabe {
-                grund: format!("„{basis}“ ist keine sichere Adresse."),
+                grund: (
+                    format!("„{basis}“ ist keine sichere Adresse."),
+                    format!("“{basis}” is not a safe address."),
+                )
+                    .into(),
             })?;
         Ok(Self {
             client,
@@ -220,6 +224,6 @@ pub(crate) fn client() -> Ergebnis<Client> {
         .read_timeout(Duration::from_secs(30))
         .build()
         .map_err(|e| Kern::Start {
-            grund: e.to_string(),
+            grund: e.to_string().into(),
         })?)
 }

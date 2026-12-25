@@ -14,7 +14,7 @@ export interface Befehle {
   programm_start(): T.Programmstart;
   programm_erneut_oeffnen(): T.Programmstart;
   /** Mit nativer Rückfrage. Danach eine Sicherung wiederherstellen. */
-  datenbank_zuruecksetzen(): T.Programmstart;
+  datenbank_zuruecksetzen(): { programm: T.Programmstart; profile: number | null };
   /** Nativer Ordnerdialog; `vorgabe`: zurück zum normalen Ort. `null`: abgebrochen. Öffnet alle Daten neu. */
   spieldaten_verlegen(a: { vorgabe: boolean }): T.Programmstart | null;
   sprache_setzen(a: { sprache: T.Sprache }): null;
@@ -55,9 +55,11 @@ export interface Befehle {
   // Fenster. Verschieben und Doppelklick: Attribut `data-tauri-drag-region` an der Titelleiste.
   fenster_zustand(): T.Fensterzustand;
   fenster_minimieren(): null;
+  fenster_ziehen(): null;
   fenster_maximieren(): null;
   /** Schließt sofort, auch wenn noch Vorgänge laufen. Spiele laufen weiter. */
-  fenster_schliessen(): null;
+  /** Ohne `sofort` fragt das Programm erst nach, wenn noch etwas läuft. */
+  fenster_schliessen(a: { sofort: boolean }): null;
   /** 0,7 bis 1,5 */
   fenster_zoom(a: { faktor: number }): null;
 
@@ -115,6 +117,8 @@ export interface Befehle {
   sicherungen_liste(): T.Sicherung[];
   sicherung_erstellen(): null;
   sicherung_wiederherstellen(a: { name: string }): T.Wiederhergestellt;
+  /** Nimmt das Wiederherstellen zurück, ohne zu fragen. */
+  sicherung_zuruecknehmen(a: { zurueck: Marke }): null;
 
   // Gemeinsame Ordner
   gemeinsame_liste(): T.Gemeinsam[];
@@ -152,6 +156,8 @@ export interface Befehle {
   lauf_protokoll(a: { lauf: string; marke: number; menge: number }): T.Protokollteil;
   /** Text des Absturzberichts; `null`: keiner da */
   lauf_absturzbericht(a: { lauf: string }): string | null;
+  /** Vermutet den Grund; nie als sicher zeigen. Kann bei vielen Mods einen Moment dauern. */
+  lauf_absturz_deuten(a: { lauf: string }): T.Absturzdeutung;
   /** Lädt das geschwärzte Protokoll zu mclo.gs und liefert den Link. */
   lauf_protokoll_hochladen(a: { lauf: string }): string;
   lauf_ordner_oeffnen(a: { lauf: string }): null;
@@ -176,7 +182,9 @@ export interface Befehle {
   // Inhalte eines Profils
   inhalte_liste(a: { profil: Id }): T.Profilinhalte;
   inhalte_schalten(a: { profil: Id; inhalte: Id[]; an: boolean }): null;
-  inhalte_loeschen(a: { profil: Id; inhalte: Id[] }): null;
+  /** `inhalte` aus der Liste, `kennungen` eigener Dateien. Liefert die Marke für `inhalte_zurueckholen`. */
+  inhalte_loeschen(a: { profil: Id; inhalte: Id[]; kennungen: string[] }): Marke;
+  inhalte_zurueckholen(a: { zurueck: Marke }): null;
   /** Aktualisieren erlauben oder pausieren */
   inhalte_aktualisieren_erlauben(a: { profil: Id; inhalte: Id[]; erlaubt: boolean }): null;
   inhalte_aktualisierungen(a: { profil: Id; vorgang: Id }): T.Aktualisierungen;
@@ -187,7 +195,10 @@ export interface Befehle {
   /** Dateien aus `datei_waehlen({ zweck: 'inhalt' })` oder vom Ablegen */
   eigene_hinzufuegen(a: { profil: Id; dateien: Marke[] }): null;
   eigene_schalten(a: { profil: Id; kennungen: string[]; an: boolean }): null;
-  eigene_loeschen(a: { profil: Id; kennungen: string[] }): null;
+  /** Namen der eingeschalteten Mods, denen ohne diese etwas fehlt */
+  mods_gebraucht(a: { profil: Id; inhalte: Id[]; kennungen: string[]; paket: string[] }): string[];
+  /** Mods des Salami-Pakets, an deren Stelle eine des Spielers läuft */
+  paket_ersetzt(a: { profil: Id }): T.Ersetzt[];
   /** Sucht im Download-Ordner; liefert, was noch fehlt. Alle paar Sekunden aufrufen, danach den Vorgang wiederholen. */
   handladung_pruefen(a: { hand: Marke }): T.Handladung[];
   /** Anderen Ordner nativ wählen und dort suchen */
@@ -227,6 +238,10 @@ export interface Befehle {
   welt_kopieren(a: { profil: Id; welt: string; nach: Id; name: string; vorgang: Id }): T.NeueWelt;
   /** Zweck `welt` (ZIP) oder `weltordner` */
   welt_importieren(a: { profil: Id; datei: Marke; vorgang: Id }): T.NeueWelt;
+  /** Als ZIP, Ziel im nativen Dialog; `null`: abgebrochen. `welt_importieren` liest es wieder ein. */
+  welt_sichern(a: { profil: Id; welt: string; vorgang: Id }): { name: string; ausgelassen: string[] } | null;
+  /** Beschädigte Welt mit `rettbar`: letzten heilen Stand nehmen, die kaputte Datei bleibt daneben liegen */
+  welt_retten(a: { profil: Id; welt: string }): null;
   /** Liefert den Namen im Papierkorb für `welt_zurueckholen`. */
   welt_loeschen(a: { profil: Id; welt: string }): string;
   /** Liefert den Ordner der Welt; war der alte Name vergeben, hat er eine Zahl dahinter. */

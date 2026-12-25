@@ -19,7 +19,7 @@ export type Ort =
   | { seite: Exclude<Seite, "mods"> }
   | { seite: "mods"; projekt?: { quelle: string; id: string; art?: string; versionen?: boolean }; zielprofil?: string }
   | { seite: "profil"; profil: string; reiter?: Profilreiter; art?: Inhaltsteil }
-  | { seite: "logs"; lauf?: string };
+  | { seite: "logs"; lauf?: string; stelle?: string };
 
 interface Verlauf {
   liste: Ort[];

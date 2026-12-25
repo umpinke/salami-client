@@ -403,11 +403,41 @@ fn sicherung_und_wiederherstellen() {
     assert_eq!(d.inhalte(a.id).unwrap().inhalte.len(), 1);
     assert_eq!(d.profil(neu.id).unwrap().path, "A");
     assert!(d.papierkorb().unwrap().is_empty());
+    // Zurück: das wiedergekehrte Profil liegt samt Dateien wieder im Papierkorb, das neue bleibt.
+    assert_eq!(r.neu, [a.id]);
+    d.sicherung_zuruecknehmen(&r).unwrap();
+    assert!(matches!(d.profil(a.id), Err(Fehler::ProfilFehlt)));
+    assert_eq!(d.profil(neu.id).unwrap().path, "A");
+    assert_eq!(d.papierkorb().unwrap().len(), 1);
     assert!(matches!(
         d.sicherung_wiederherstellen("../salami.db"),
         Err(Fehler::SicherungFehlt)
     ));
     assert!(d.sicherungen().len() >= 2);
+}
+
+#[test]
+fn neueste_sicherung_nach_dem_zuruecksetzen() {
+    let f = Feld::neu();
+    let d = f.daten();
+    assert!(d.neueste_sicherung_laden().unwrap().is_none());
+    d.anlegen(profil("A"), &[], None).unwrap();
+    d.anlegen(profil("B"), &[], None).unwrap();
+    d.sichern().unwrap();
+    let name = d.sicherungen()[0].name.clone();
+    drop(d);
+    for _ in 0..2 {
+        fs::write(f.meta("salami.db"), "Schrott").unwrap();
+        let d = Daten::zuruecksetzen(f.ordner.clone()).unwrap();
+        // Das Programm legt beim Öffnen gleich wieder sein eigenes Profil an.
+        d.anlegen(profil("Standard"), &[], None).unwrap();
+        let w = d.neueste_sicherung_laden().unwrap().unwrap();
+        assert_eq!(
+            (w.profile, d.sicherungen()[0].name.as_str()),
+            (2, name.as_str())
+        );
+        assert_eq!(d.profile().unwrap().profile.len(), 3);
+    }
 }
 
 #[test]

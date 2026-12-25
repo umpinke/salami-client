@@ -3,8 +3,11 @@ import type { Gemeinsam } from "../../bruecke/typen";
 import { andere, fest, leer, mitTeilen, teileAus } from "./ordner";
 import { passt } from "./suche";
 
-test("Suche: jedes Wort, egal wie groß geschrieben und ohne Umlaute", () => {
-  expect(passt("spei", "Arbeitsspeicher")).toBe(true);
+test("Suche: jedes Wort vom Wortanfang an, egal wie groß geschrieben und ohne Umlaute", () => {
+  expect(passt("spei", "Arbeitsspeicher")).toBe(false);
+  expect(passt("spei", "Arbeitsspeicher", "RAM Speicher")).toBe(true);
+  expect(passt("argumente", "Java-Argumente")).toBe(true);
+  expect(passt("", "Größe")).toBe(true);
   expect(passt("GROSSE", "Größe")).toBe(true);
   expect(passt("launcher verstecken", "Launcher beim Spielen verstecken")).toBe(true);
   expect(passt("launcher ram", "Launcher beim Spielen verstecken")).toBe(false);

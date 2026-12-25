@@ -13,7 +13,7 @@ use crate::lader::{Laderart, Laderversion, Modlader};
 use crate::manifest::{vergleichen, Bibliothek, Koordinate, Manifest, Paketdatei};
 use crate::pfade::relativ;
 use crate::system::Plattform;
-use crate::{Ereignis, Ergebnis, Fehler, Kern, Schritt};
+use crate::{Ereignis, Ergebnis, Fehler, Grund, Kern, Schritt};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashSet};
@@ -385,7 +385,11 @@ impl Kern {
                 .map_err(|e| match e {
                     Fehler::LaderEinrichten { lader, grund } => Fehler::LaderEinrichten {
                         lader,
-                        grund: format!("Schritt {} von {schritte}: {grund}", i + 1),
+                        grund: (
+                            format!("Schritt {} von {schritte}: {}", i + 1, grund.de),
+                            format!("step {} of {schritte}: {}", i + 1, grund.en),
+                        )
+                            .into(),
                     },
                     e => e,
                 })?;
@@ -414,7 +418,7 @@ impl Kern {
         v: &Verarbeitung,
         namen: &Namen,
     ) -> Ergebnis<()> {
-        let gescheitert = |grund: String| Fehler::LaderEinrichten {
+        let gescheitert = |grund: Grund| Fehler::LaderEinrichten {
             lader: l.clone(),
             grund,
         };
@@ -462,27 +466,32 @@ impl Kern {
                 befehl
                     .output()
                     .await
-                    .map_err(|e| gescheitert(e.to_string()))
+                    .map_err(|e| gescheitert(e.to_string().into()))
             })
             .await?;
         if !ausgabe.status.success() {
             let text = [ausgabe.stdout, ausgabe.stderr].concat();
             let protokoll = self.ordner.wurzel.join("logs").join("modlader.log");
             datei::schreiben(&protokoll, &text)?;
-            return Err(gescheitert(format!(
-                "{}, Ausgabe in „{}“",
-                ausgabe.status,
-                protokoll.display()
-            )));
+            return Err(gescheitert(
+                (
+                    format!("{}, Ausgabe in „{}“", ausgabe.status, protokoll.display()),
+                    format!("{}, output in “{}”", ausgabe.status, protokoll.display()),
+                )
+                    .into(),
+            ));
         }
         for (datei, summe) in &v.outputs {
             let pfad = PathBuf::from(namen.einsetzen(datei)?);
             let summe = Pruefsumme::Sha1(namen.einsetzen(summe)?);
             let name = pfad.file_name().unwrap_or_default().to_string_lossy();
-            let grund = format!("„{name}“ ist nicht wie erwartet");
+            let grund = (
+                format!("„{name}“ ist nicht wie erwartet"),
+                format!("“{name}” is not as expected"),
+            );
             let p = pfad.clone();
             if !im_hintergrund(move || Ok(datei::stimmt(&p, None, Some(&summe), true))).await? {
-                return Err(gescheitert(grund));
+                return Err(gescheitert(grund.into()));
             }
         }
         Ok(())
@@ -520,7 +529,10 @@ impl Plan {
             Self::neu(&mut archiv, arbeit, json_wert(profil)?)?
         };
         if ergebnis.manifest.inherits_from.as_ref() != Some(&basis.id) {
-            return Err(unbrauchbar("andere Minecraft-Version"));
+            return Err(unbrauchbar((
+                "andere Minecraft-Version",
+                "different Minecraft version",
+            )));
         }
         Ok(ergebnis)
     }
@@ -528,7 +540,10 @@ impl Plan {
     fn neu(archiv: &mut Archiv, arbeit: &Path, profil: Neu) -> Ergebnis<Self> {
         let manifest: Manifest = json_aus(archiv, profil.json.trim_start_matches('/'))?;
         if manifest.inherits_from.as_ref() != Some(&profil.minecraft) {
-            return Err(unbrauchbar("andere Minecraft-Version"));
+            return Err(unbrauchbar((
+                "andere Minecraft-Version",
+                "different Minecraft version",
+            )));
         }
         let mut werkzeuge = vec![];
         let mut beigelegt = vec![];
@@ -671,10 +686,15 @@ impl Namen {
         while let Some((vorn, hinten)) = rest.split_once('{') {
             let (name, danach) = hinten
                 .split_once('}')
-                .ok_or_else(|| unbrauchbar(&format!("Argument „{text}“")))?;
+                .ok_or_else(|| unbrauchbar(format!("Argument {text}")))?;
             let wert = self.werte.get(name);
             raus += vorn;
-            raus += wert.ok_or_else(|| unbrauchbar(&format!("unbekannter Name „{name}“")))?;
+            raus += wert.ok_or_else(|| {
+                unbrauchbar((
+                    format!("unbekannter Name „{name}“"),
+                    format!("unknown name “{name}”"),
+                ))
+            })?;
             rest = danach;
         }
         Ok(raus + rest)
@@ -697,7 +717,10 @@ fn uebernehmen(
         if let Some(d) = b.hauptdatei("https://nirgends/")? {
             let da = arbeit.join(&d.pfad);
             if d.url.is_empty() && !datei::stimmt(&da, d.groesse, d.summe.as_ref(), true) {
-                return Err(unbrauchbar(&format!("„{}“ fehlt", pfadtext(&d.pfad))));
+                return Err(unbrauchbar((
+                    format!("„{}“ fehlt", pfadtext(&d.pfad)),
+                    format!("“{}” is missing", pfadtext(&d.pfad)),
+                )));
             }
         }
     }
@@ -729,43 +752,51 @@ fn pfadtext(p: &Path) -> String {
     teile.join("/")
 }
 
-fn unbrauchbar(grund: &str) -> Fehler {
+fn unbrauchbar(grund: impl Into<Grund>) -> Fehler {
+    let g = grund.into();
     Fehler::Manifest {
-        grund: format!("Installer: {grund}"),
+        grund: (
+            format!("Installer: {}", g.de),
+            format!("Installer: {}", g.en),
+        )
+            .into(),
     }
 }
 
 fn json_wert<T: DeserializeOwned>(wert: serde_json::Value) -> Ergebnis<T> {
-    serde_json::from_value(wert).map_err(|e| unbrauchbar(&e.to_string()))
+    serde_json::from_value(wert).map_err(|e| unbrauchbar(e.to_string()))
 }
 
 fn archiv_oeffnen(jar: &Path) -> Ergebnis<Archiv> {
     let datei = File::open(jar).map_err(|e| Fehler::datei(jar, e))?;
-    Archiv::new(datei).map_err(|e| Fehler::datei(jar, e))
+    Archiv::new(datei).map_err(|e| Fehler::archiv(jar, e))
 }
 
 fn json_aus<T: DeserializeOwned>(archiv: &mut Archiv, name: &str) -> Ergebnis<T> {
     let text = text_aus(archiv, name)?;
-    serde_json::from_str(&text).map_err(|e| unbrauchbar(&format!("{name}: {e}")))
+    serde_json::from_str(&text).map_err(|e| unbrauchbar(format!("{name}: {e}")))
 }
 
 fn text_aus(archiv: &mut Archiv, name: &str) -> Ergebnis<String> {
     let mut text = String::new();
     archiv
         .by_name(name)
-        .map_err(|e| unbrauchbar(&format!("{name}: {e}")))?
+        .map_err(|e| unbrauchbar(format!("{name}: {e}")))?
         .take(16 << 20)
         .read_to_string(&mut text)
-        .map_err(|e| unbrauchbar(&format!("{name}: {e}")))?;
+        .map_err(|e| unbrauchbar(format!("{name}: {e}")))?;
     Ok(text)
 }
 
 fn auspacken(archiv: &mut Archiv, name: &str, ziel: &Path) -> Ergebnis<()> {
     let eintrag = archiv
         .by_name(name)
-        .map_err(|e| unbrauchbar(&format!("{name}: {e}")))?;
+        .map_err(|e| unbrauchbar(format!("{name}: {e}")))?;
     if eintrag.size() > EINTRAG_HOECHSTENS {
-        return Err(unbrauchbar(&format!("{name} ist zu groß")));
+        return Err(unbrauchbar((
+            format!("{name} ist zu groß"),
+            format!("{name} is too large"),
+        )));
     }
     let oben = ziel.parent().unwrap_or(Path::new("."));
     fs::create_dir_all(oben)
@@ -782,7 +813,7 @@ fn hauptklasse(jar: &Path) -> Ergebnis<String> {
     text.lines()
         .find_map(|z| z.strip_prefix("Main-Class:"))
         .map(|k| k.trim().to_owned())
-        .ok_or_else(|| unbrauchbar("Werkzeug ohne Hauptklasse"))
+        .ok_or_else(|| unbrauchbar(("Werkzeug ohne Hauptklasse", "tool without a main class")))
 }
 
 #[cfg(test)]

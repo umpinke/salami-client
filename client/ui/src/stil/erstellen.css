@@ -200,6 +200,23 @@
   border-top: 1px solid var(--linie);
 }
 
+.neuform-mehr {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 6px;
+  padding: 4px 0;
+}
+
+.neuform-mehr svg {
+  width: 16px;
+  height: 16px;
+}
+
+.neuform-mehr[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+
 .neuform .schalterzeile {
   padding: 4px 0;
 }

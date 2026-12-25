@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { create } from "zustand";
 import { befehle } from "../../bruecke/befehle";
 import { hoere } from "../../bruecke/ereignisse";
-import type { Id, Profilinhalte, Quelle } from "../../bruecke/typen";
+import type { Id, Profil, Profilinhalte, Quelle } from "../../bruecke/typen";
 import { schluessel, type Kennung } from "./gemeinsam";
 
 export interface Bestand {
@@ -54,3 +54,8 @@ export function useBestand(profil: Id | undefined): Bestand | undefined {
 }
 
 export const useInstalliert = (profil: Id | undefined, k: Kennung): string | undefined => useBestand(profil)?.projekte.get(schluessel(k));
+
+/** Steckt das Projekt schon in jedem dieser Profile? Solange einer der Bestände fehlt: nein. */
+export function useUeberall(k: Kennung | undefined, profile: Profil[]): boolean {
+  return useBestaende((s) => k !== undefined && profile.length > 0 && profile.every((p) => s.liste[p.id]?.projekte.has(schluessel(k))));
+}

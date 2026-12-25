@@ -8,14 +8,14 @@ import { Knopf, Symbolknopf } from "../../bausteine/Knopf";
 import { Auswahl } from "../../bausteine/Menue";
 import { Umschalter } from "../../bausteine/Schalter";
 import type { Fehler, Lader, Profil, Version } from "../../bruecke/typen";
-import { MiniScheibe } from "../../scheibe/MiniScheibe";
 import { useAnsicht } from "../../speicher/ansicht";
 import { alsFehler, useDaten, zuletztZuerst } from "../../speicher/daten";
 import { versionVergleichen } from "../../speicher/liste";
 import { useT, wann } from "../../sprache";
 import { REIHE, useGesperrteLader } from "../erstellen/Versionswahl";
 import { LADER } from "../gemeinsam";
-import { useInstalliert } from "./bestand";
+import { Profilbild } from "../profil/Profilbild";
+import { useInstalliert, useUeberall } from "./bestand";
 import { einbauen, einbauenInKopie, einbauenInNeues, frageSchliessen, versionenLaden, type Auftrag } from "./einbau";
 import { passendeLader, passung, useMinecraftVersionen, type Passung, type Ware } from "./gemeinsam";
 
@@ -69,10 +69,10 @@ function Zielzeile({ profil: p, auftrag, versionen, kopie }: ZeileProps) {
   const grund = eine ? genauePassung(eine, versionen, p) : passend ? "passt" : "version";
   // Eine fest gewählte Version darf man auch gegen den Rat nehmen; ohne Loader nützt eine Mod nie etwas.
   const geht = grund === "passt" || (!!auftrag.version && grund !== "ohne_lader");
-  const einwand = grund === "passt" ? "" : grund === "ohne_lader" ? t.passtNicht.ohne_lader : grund === "lader" ? t.passtNicht.lader(LADER[p.loader]) : t.passtNicht.version(p.game_version);
+  const einwand = grund === "passt" ? "" : da ? (grund === "ohne_lader" ? t.installiertRuht : "") : grund === "ohne_lader" ? t.passtNicht.ohne_lader : grund === "lader" ? t.passtNicht.lader(LADER[p.loader]) : t.passtNicht.version(p.game_version);
   return (
     <li className="zielzeile" data-aus={geht ? undefined : ""}>
-      <MiniScheibe saat={p.id} />
+      <Profilbild profil={p} />
       <div>
         <b title={p.name}>{p.name}</b>
         <small>
@@ -131,6 +131,8 @@ function Liste({ auftrag, versionen, neu, kopie }: { auftrag: Auftrag; versionen
       .sort((a, b) => Number(b.gut) - Number(a.gut) || zuletztZuerst(a.p, b.p))
       .map((x) => x.p);
   }, [profile, suche, sprache, auftrag, versionen]);
+  const eine = auftrag.waren.length === 1 ? auftrag.waren[0] : undefined;
+  const ueberall = useUeberall(eine, liste.filter((p) => eine && genauePassung(eine, versionen, p) === "passt"));
   const zeilen = useVirtualizer({ count: liste.length, getScrollElement: () => kasten.current, estimateSize: () => 64, getItemKey: (i) => liste[i]?.id ?? i, overscan: 4 });
   // Bei mehr als sechs schaut die nächste Zeile halb hervor.
   const zahl = profile?.length ?? 0;
@@ -143,6 +145,11 @@ function Liste({ auftrag, versionen, neu, kopie }: { auftrag: Auftrag; versionen
           {t.neuesProfil}
         </Knopf>
       </div>
+      {ueberall && !auftrag.version && !suche && (
+        <p className="leise" role="status">
+          {t.zielUeberall}
+        </p>
+      )}
       <div className="zielliste" ref={kasten} style={{ height: hoehe }}>
         {liste.length ? (
           <ul aria-label={t.zielListe} style={{ height: zeilen.getTotalSize() }}>

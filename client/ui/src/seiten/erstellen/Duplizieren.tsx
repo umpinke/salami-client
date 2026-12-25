@@ -19,7 +19,7 @@ import { Packstand } from "./Packstand";
 async function austragen(kopie: Id, arten: InhaltArt[]) {
   const { inhalte } = await befehle.inhalte_liste({ profil: kopie });
   const weg = inhalte.filter((i) => arten.includes(i.kind)).map((i) => i.id);
-  if (weg.length) await befehle.inhalte_loeschen({ profil: kopie, inhalte: weg });
+  if (weg.length) await befehle.inhalte_loeschen({ profil: kopie, inhalte: weg, kennungen: [] });
 }
 
 export function Duplizieren({ profil, zu }: { profil: Profil; zu: () => void }) {

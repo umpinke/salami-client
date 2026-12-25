@@ -276,7 +276,7 @@ impl<'a> Koordinate<'a> {
                 endung,
             }),
             _ => Err(Fehler::Manifest {
-                grund: format!("Bibliothek „{text}“"),
+                grund: text.to_string().into(),
             }),
         }
     }

@@ -119,7 +119,9 @@ export default function Skins() {
               <h2 className="riese" data-stufe={namensstufe(cape?.name ?? t.keinCape)}>
                 {cape?.name ?? t.keinCape}
               </h2>
-              <p>{t.capeVon}</p>
+              <p>
+                {t.capeVon}. {t.capeSpiel}
+              </p>
               {aussehen && (
                 <div className="skinknoepfe">
                   {capeId === angelegt ? (

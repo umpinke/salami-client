@@ -20,7 +20,7 @@ pub fn auspacken(jars: &[(PathBuf, Vec<String>)], ziel: &Path) -> Ergebnis<()> {
         fs::create_dir_all(&o).map_err(|e| Fehler::datei(&o, e))?;
     }
     for (jar, ohne) in jars {
-        let kaputt = |e: zip::result::ZipError| Fehler::datei(jar, e);
+        let kaputt = |e: zip::result::ZipError| Fehler::archiv(jar, e);
         let datei = File::open(jar).map_err(|e| Fehler::datei(jar, e))?;
         let mut archiv = zip::ZipArchive::new(datei).map_err(kaputt)?;
         for i in 0..archiv.len() {

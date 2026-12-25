@@ -7,7 +7,7 @@ use crate::laden::{json_lesen, Auftrag};
 use crate::manifest::JavaAngabe;
 use crate::pfade::{name_pruefen, relativ};
 use crate::system::{Bauart, Betriebssystem, Plattform};
-use crate::{datei, Ereignis, Ergebnis, Fehler, Hinweis, Kern, Schritt};
+use crate::{datei, Ereignis, Ergebnis, Fehler, Grund, Hinweis, Kern, Schritt};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::fs;
@@ -126,7 +126,10 @@ impl Kern {
                 if j.haupt < haupt {
                     return Err(ungueltig(
                         pfad,
-                        format!("Es ist Java {}, nötig ist {haupt}.", j.haupt),
+                        (
+                            format!("Es ist Java {}, nötig ist {haupt}.", j.haupt),
+                            format!("It is Java {}, but {haupt} is needed.", j.haupt),
+                        ),
                     ));
                 }
                 Ok(j)
@@ -173,6 +176,36 @@ impl Kern {
         if let Some(j) = plattformen.iter().find_map(|(n, b)| fertig(n, *b)) {
             return Ok(Some(j));
         }
+        let Some((name, bauart, link)) = self.java_quelle(teil, plattformen).await? else {
+            return Ok(None);
+        };
+        self.laufzeit_einrichten(&ziel(name), &link, angabe.major_version)
+            .await?;
+        Ok(fertig(name, bauart))
+    }
+
+    /// Bringt eine geladene Fassung von Mojang auf den neuesten Stand; `ordner` ist ihr Ordner. Die alte bleibt
+    /// benutzbar, bis die neue vollständig ist, auch wenn das Programm mittendrin endet.
+    pub async fn java_erneuern(&self, ordner: &Path, teil: &str, haupt: u32) -> Ergebnis<()> {
+        let plattformen = mojang_plattformen(&Plattform::dieser_rechner());
+        let Some((name, _, link)) = self.java_quelle(teil, plattformen).await? else {
+            return Ok(());
+        };
+        let hier = ordner
+            .file_name()
+            .is_some_and(|n| *n == *format!("mojang-{teil}-{name}"));
+        let aktuell = fs::read_to_string(ordner.join(".fertig")).is_ok_and(|s| s == link.sha1);
+        if hier && !aktuell {
+            self.laufzeit_einrichten(ordner, &link, haupt).await?;
+        }
+        Ok(())
+    }
+
+    async fn java_quelle(
+        &self,
+        teil: &str,
+        plattformen: &'static [(&'static str, Bauart)],
+    ) -> Ergebnis<Option<(&'static str, Bauart, Link)>> {
         if plattformen.is_empty() {
             return Ok(None);
         }
@@ -181,25 +214,46 @@ impl Kern {
             .lader
             .json_gemerkt(&self.adressen.java, &speicher, Duration::from_secs(3600))
             .await?;
-        let gefunden = plattformen.iter().find_map(|(name, bauart)| {
+        Ok(plattformen.iter().find_map(|(name, bauart)| {
             let link = &alle.get(*name)?.get(teil)?.first()?.manifest;
             Some((*name, *bauart, link.clone()))
-        });
-        let Some((name, bauart, link)) = gefunden else {
-            return Ok(None);
-        };
+        }))
+    }
+
+    /// Lädt nach `.neu-…` daneben und tauscht erst am Ende. Ein abgebrochener Versuch geht dort weiter.
+    async fn laufzeit_einrichten(&self, ziel: &Path, link: &Link, haupt: u32) -> Ergebnis<()> {
         let daten = self.lader.bytes(&link.url).await?;
         if datei::sha1_hex(&daten) != link.sha1 {
             return Err(Fehler::Beschaedigt {
-                datei: format!("Java {}", angabe.major_version),
+                datei: format!("Java {haupt}"),
             });
         }
         let liste: Dateiliste = json_lesen(&link.url, &daten)?;
-        self.laufzeit_laden(&ziel(name), liste).await?;
-        Ok(fertig(name, bauart))
+        let name = ziel.file_name().unwrap_or_default().to_string_lossy();
+        let (neu, alt) = (
+            ziel.with_file_name(format!(".neu-{name}")),
+            ziel.with_file_name(format!(".alt-{name}")),
+        );
+        self.laufzeit_laden(&neu, ziel, liste).await?;
+        datei::schreiben(&neu.join(".fertig"), link.sha1.as_bytes())?;
+        let ziel = ziel.to_owned();
+        im_hintergrund(move || {
+            let _ = fs::remove_dir_all(&alt);
+            if ziel.exists() {
+                fs::rename(&ziel, &alt).map_err(|e| Fehler::datei(&ziel, e))?;
+            }
+            fs::rename(&neu, &ziel).map_err(|e| {
+                let _ = fs::rename(&alt, &ziel);
+                Fehler::datei(&ziel, e)
+            })?;
+            let _ = fs::remove_dir_all(&alt);
+            Ok(())
+        })
+        .await
     }
 
-    async fn laufzeit_laden(&self, ordner: &Path, liste: Dateiliste) -> Ergebnis<()> {
+    /// Dateien aus `alt` werden kopiert statt geladen; ob sie noch stimmen, prüft danach der Lader.
+    async fn laufzeit_laden(&self, ordner: &Path, alt: &Path, liste: Dateiliste) -> Ergebnis<()> {
         let mut auftraege = vec![];
         let mut ausfuehrbar = vec![];
         let mut verweise = vec![];
@@ -227,13 +281,32 @@ impl Kern {
                 Eintrag::Link { target } => {
                     if !verweis_bleibt_drin(Path::new(&name), Path::new(&target)) {
                         return Err(Fehler::Manifest {
-                            grund: format!("Java-Verweis „{name}“"),
+                            grund: format!("Java: {name}").into(),
                         });
                     }
                     verweise.push((ziel, target));
                 }
             }
         }
+        let (ziele, von, nach, abbruch) = (
+            auftraege.iter().map(|a| a.ziel.clone()).collect::<Vec<_>>(),
+            alt.to_owned(),
+            ordner.to_owned(),
+            self.lader.abbruch.clone(),
+        );
+        im_hintergrund(move || {
+            for z in ziele {
+                let quelle = z.strip_prefix(&nach).map(|r| von.join(r));
+                if let Some(q) = quelle.ok().filter(|q| q.is_file() && !z.exists()) {
+                    let _ = datei::kopieren(&q, &z);
+                }
+                if abbruch.is_cancelled() {
+                    return Err(Fehler::Abgebrochen);
+                }
+            }
+            Ok(())
+        })
+        .await?;
         self.lader.alle(Schritt::Java, auftraege).await?;
         for p in ausfuehrbar {
             ausfuehrbar_machen(&p)?;
@@ -241,7 +314,7 @@ impl Kern {
         for (ziel, target) in verweise {
             verknuepfen(&target, &ziel)?;
         }
-        datei::schreiben(&ordner.join(".fertig"), b"")
+        Ok(())
     }
 
     async fn java_adoptium(&self, haupt: u32, p: &Plattform) -> Ergebnis<Java> {
@@ -353,7 +426,7 @@ fn verknuepfen(_: &str, _: &Path) -> Ergebnis<()> {
 
 /// Packt ein Temurin-Archiv ohne dessen obersten Ordner aus; erst fertig kommt es ans Ziel.
 fn archiv_auspacken(archiv: &Path, ziel: &Path) -> Ergebnis<()> {
-    let kaputt = |e: &dyn std::fmt::Display| Fehler::datei(archiv, e);
+    let kaputt = |e: &dyn std::fmt::Display| Fehler::archiv(archiv, e);
     let roh = ziel.with_extension("neu");
     let _ = fs::remove_dir_all(&roh);
     fs::create_dir_all(&roh).map_err(|e| Fehler::datei(&roh, e))?;
@@ -377,7 +450,7 @@ fn archiv_auspacken(archiv: &Path, ziel: &Path) -> Ergebnis<()> {
     Ok(())
 }
 
-fn ungueltig(pfad: &Path, grund: impl Into<String>) -> Fehler {
+fn ungueltig(pfad: &Path, grund: impl Into<Grund>) -> Fehler {
     Fehler::JavaUngueltig {
         pfad: pfad.to_owned(),
         grund: grund.into(),
@@ -388,7 +461,13 @@ fn ungueltig(pfad: &Path, grund: impl Into<String>) -> Fehler {
 pub async fn pruefen(pfad: &Path) -> Ergebnis<Java> {
     let text = pfad.to_string_lossy();
     if text.starts_with(r"\\") || text.starts_with("//") {
-        return Err(ungueltig(pfad, "Es liegt auf einem Netzlaufwerk."));
+        return Err(ungueltig(
+            pfad,
+            (
+                "Es liegt auf einem Netzlaufwerk.",
+                "It is on a network drive.",
+            ),
+        ));
     }
     let programm = if pfad.is_dir() {
         programm_in(pfad)
@@ -396,7 +475,10 @@ pub async fn pruefen(pfad: &Path) -> Ergebnis<Java> {
         pfad.is_file().then(|| pfad.to_owned())
     };
     let Some(programm) = programm.filter(|p| p.is_absolute()) else {
-        return Err(ungueltig(pfad, "Dort ist kein Java."));
+        return Err(ungueltig(
+            pfad,
+            ("Dort ist kein Java.", "There is no Java."),
+        ));
     };
     let a = befragen(&programm, Duration::from_secs(15)).await?;
     Ok(Java {
@@ -418,10 +500,14 @@ async fn befragen(programm: &Path, frist: Duration) -> Ergebnis<Angaben> {
     befehl.args(["-XshowSettings:properties", "-version"]);
     let ausgabe = tokio::time::timeout(frist, befehl.output())
         .await
-        .map_err(|_| ungueltig(programm, "Es antwortet nicht."))?
+        .map_err(|_| ungueltig(programm, ("Es antwortet nicht.", "It does not respond.")))?
         .map_err(|e| ungueltig(programm, e.to_string()))?;
-    angaben_lesen(&String::from_utf8_lossy(&ausgabe.stderr))
-        .ok_or_else(|| ungueltig(programm, "Es ist kein Java-Programm."))
+    angaben_lesen(&String::from_utf8_lossy(&ausgabe.stderr)).ok_or_else(|| {
+        ungueltig(
+            programm,
+            ("Es ist kein Java-Programm.", "It is not a Java program."),
+        )
+    })
 }
 
 /// Java ohne Fenster, dessen Ausgabe gelesen wird. Endet mit dem, der darauf wartet.

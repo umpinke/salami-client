@@ -263,6 +263,8 @@ img.profilbild {
   align-items: baseline;
   gap: 6px;
   height: 48px;
+  margin-inline: -10px;
+  padding-inline: 10px;
   color: var(--leise);
   font-weight: 650;
   line-height: 48px;
@@ -274,7 +276,7 @@ img.profilbild {
 }
 
 .preiter button:focus-visible {
-  outline-offset: -4px;
+  outline-offset: -6px;
 }
 
 .preiter button[aria-selected="true"] {
@@ -284,7 +286,7 @@ img.profilbild {
 .preiter button[aria-selected="true"]::after {
   content: "";
   position: absolute;
-  inset: auto 0 0;
+  inset: auto 10px 0;
   height: 3px;
   border-radius: 3px 3px 0 0;
   background: var(--akzent);
@@ -455,7 +457,10 @@ img.profilbild {
 }
 
 .wzeile {
-  grid-template-columns: 44px minmax(0, 1fr) 170px auto;
+  grid-template-columns: 44px minmax(0, 1fr) 150px 212px;
+  height: auto;
+  min-height: 64px;
+  padding-block: 8px;
 }
 
 .szeile {
@@ -607,16 +612,34 @@ img.profilbild {
   color: var(--akzent-hell);
 }
 
-.izeile-arbeit {
+.izeile-schalter {
+  display: grid;
+  place-items: center;
+}
+
+.izeile-schalter > * {
+  grid-area: 1 / 1;
+}
+
+.izeile-schalter > .dreht {
   width: 22px;
   height: 22px;
-  margin: 0 10px;
+  color: var(--creme);
+  pointer-events: none;
+}
+
+.schalter[aria-busy] {
+  opacity: 0.35;
+}
+
+.wzeile .wzeile-rat {
   color: var(--leise);
+  white-space: normal;
 }
 
 /* Ausgeschaltet: gedämpft und durchgestrichen, damit es auch ohne Farbe klar ist */
 :is(.izeile, .szeile)[data-aus] :is(.kachel, .izeile-name, .izeile-version) {
-  opacity: 0.62;
+  opacity: 0.74;
 }
 
 :is(.izeile, .szeile)[data-aus] .kachel img {

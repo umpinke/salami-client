@@ -3,7 +3,7 @@ import { Knopf } from "../bausteine/Knopf";
 import { useDaten } from "../speicher/daten";
 import { melden } from "../speicher/meldungen";
 import { useT } from "../sprache";
-import { Fensterknoepfe } from "../rahmen/Leiste";
+import { Fensterknoepfe } from "../rahmen/Fensterknoepfe";
 import { Rundblick } from "../rundblick/Rundblick";
 import { Anmeldeschritte, FAMILIE, Fehlerkasten, Kinderhilfe, linkOeffnen } from "./Anmeldestand";
 import { useAnmeldung } from "./useAnmeldung";

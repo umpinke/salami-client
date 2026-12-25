@@ -33,7 +33,12 @@ pub struct Adresse {
 impl Adresse {
     pub fn lesen(text: &str) -> Ergebnis<Self> {
         let text = text.trim();
-        let falsch = || Fehler::eingabe(format!("„{text}“ ist keine Serveradresse."));
+        let falsch = || {
+            Fehler::eingabe((
+                format!("„{text}“ ist keine Serveradresse."),
+                format!("“{text}” is not a server address."),
+            ))
+        };
         let nackt = || text.parse().ok().map(|ip| (Host::Ipv6(ip), None));
         let geteilt = || {
             let (host, port) = match text.rsplit_once(':') {

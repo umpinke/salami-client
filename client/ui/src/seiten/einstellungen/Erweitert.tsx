@@ -51,7 +51,7 @@ export function Erweitert() {
           }
         />
         {werte && (
-          <Zeile name={w.stufe} text={w.stufeText} auch="Debug Log">
+          <Zeile name={w.stufe} text={w.stufeText} auch="Debug Log Protokoll">
             <Auswahl
               name={w.stufe}
               text={w.stufen[werte.log_level]}

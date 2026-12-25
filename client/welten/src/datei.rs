@@ -19,7 +19,10 @@ pub(crate) fn einzelname(name: &str) -> Ergebnis<&str> {
     if gut {
         Ok(name)
     } else {
-        Err(Fehler::eingabe(format!("„{name}“ ist kein gültiger Name.")))
+        Err(Fehler::eingabe((
+            format!("„{name}“ ist kein gültiger Name."),
+            format!("“{name}” is not a valid name."),
+        )))
     }
 }
 
@@ -34,9 +37,12 @@ pub(crate) fn gewaehlt(pfad: &Path) -> Ergebnis<&Path> {
     if pfad.is_absolute() && !netz {
         Ok(pfad)
     } else {
-        Err(Fehler::eingabe(format!(
-            "„{}“ ist kein vollständiger Pfad auf diesem Rechner.",
-            pfad.display()
+        Err(Fehler::eingabe((
+            format!(
+                "„{}“ ist kein vollständiger Pfad auf diesem Rechner.",
+                pfad.display()
+            ),
+            format!("“{}” is not a full path on this computer.", pfad.display()),
         )))
     }
 }
@@ -173,7 +179,7 @@ pub(crate) fn strom(
         abbruch(lauf)?;
         let n = quelle
             .read(&mut puffer)
-            .map_err(|e| Fehler::datei(von, e))?;
+            .map_err(|e| Fehler::archiv(von, e))?;
         if n == 0 {
             return Ok(summe);
         }
@@ -218,7 +224,8 @@ pub(crate) fn verschieben(pfad: &Path, ziel: &Path) -> Ergebnis<()> {
         (|p| fs::remove_dir_all(p), b.ausgelassen.is_empty())
     } else {
         if art.is_file() {
-            fs::copy(pfad, &kopie).map_err(|e| Fehler::datei(pfad, e))?;
+            let quelle = File::open(pfad).map_err(|e| Fehler::datei(pfad, e))?;
+            strom(quelle, pfad, &kopie, lauf, &|_| {})?;
         }
         (|p| fs::remove_file(p), art.is_file())
     };

@@ -14,6 +14,7 @@ pub struct Datenordner {
     pub profile: PathBuf,
     /// Originale der gemeinsamen Ordner. Bei verlegten Spieldaten direkt im gewählten Ordner.
     pub(crate) gemeinsam: PathBuf,
+    verlegt: Option<PathBuf>,
 }
 
 impl Datenordner {
@@ -22,9 +23,9 @@ impl Datenordner {
         let wurzel = wurzel.into();
         for p in [Some(wurzel.as_path()), verlegt].into_iter().flatten() {
             if !p.is_absolute() {
-                return Err(Fehler::eingabe(format!(
-                    "„{}“ ist kein vollständiger Pfad.",
-                    p.display()
+                return Err(Fehler::eingabe((
+                    format!("„{}“ ist kein vollständiger Pfad.", p.display()),
+                    format!("“{}” is not a full path.", p.display()),
                 )));
             }
         }
@@ -49,7 +50,17 @@ impl Datenordner {
             gemeinsam: verlegt.unwrap_or(&wurzel.join("meta")).join("sync_packs"),
             profile,
             wurzel,
+            verlegt: verlegt.map(Path::to_owned),
         })
+    }
+
+    /// Ist der verlegte Ordner noch da? Sonst legt der nächste Schreibzugriff ihn leer an, während die Welten auf
+    /// der abgezogenen Festplatte liegen.
+    pub fn da(&self) -> Ergebnis<()> {
+        match self.verlegt.as_ref().filter(|v| !v.is_dir()) {
+            Some(v) => Err(Fehler::OrdnerFehlt { pfad: v.clone() }),
+            None => Ok(()),
+        }
     }
 
     /// Der eigene Ordner des Profils.
@@ -180,6 +191,16 @@ pub(crate) fn eintraege(pfad: &Path) -> Ergebnis<Vec<PathBuf>> {
         .map_err(|e| Fehler::datei(pfad, e))
 }
 
+/// `fs::copy` sagt nicht, welche Seite schuld war. Geht die Quelle auf, war es das Ziel.
+fn kopierfehler(von: &Path, nach: &Path, e: std::io::Error) -> Fehler {
+    let schuld = if fs::File::open(von).is_ok() {
+        nach
+    } else {
+        von
+    };
+    Fehler::datei(schuld, e)
+}
+
 /// Wie weit eine Kopie ist
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Kopierstand {
@@ -248,7 +269,7 @@ impl<'a> Kopierer<'a> {
             if let Some(o) = nach.parent() {
                 anlegen(o)?;
             }
-            let bytes = fs::copy(von, nach).map_err(|e| Fehler::datei(von, e))?;
+            let bytes = fs::copy(von, nach).map_err(|e| kopierfehler(von, nach, e))?;
             self.stand.dateien += 1;
             self.stand.bytes += bytes;
             (self.melden)(self.stand);
@@ -312,5 +333,9 @@ mod tests {
             (o.profile, o.gemeinsam, o.meta),
             (x.join("profiles"), x.join("sync_packs"), w.join("meta"))
         );
+        let o = Datenordner::neu(&w, Some(&x)).unwrap();
+        assert!(o.da().is_ok());
+        fs::rename(&x, t.path().join("abgezogen")).unwrap();
+        assert!(matches!(o.da(), Err(Fehler::OrdnerFehlt { pfad }) if pfad == x));
     }
 }

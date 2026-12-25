@@ -12,6 +12,7 @@ testkonto = ["salami-core/testkonto"]
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
 log = { version = "0.4", features = ["std"] }
 reqwest = { version = "0.12", default-features = false, features = ["rustls-tls-native-roots"] }
+regex-lite = "0.1"
 salami-auth = { path = "../auth" }
 salami-core = { path = "../core" }
 salami-daten = { path = "../daten" }

@@ -55,7 +55,11 @@ impl Dienste {
             Format::Salamipack => ("profile.json", profil(e)),
             Format::CurseForge => {
                 return Err(Kern::Eingabe {
-                    grund: "CurseForge-Packs werden nur gelesen.".into(),
+                    grund: (
+                        "CurseForge-Packs werden nur gelesen.",
+                        "CurseForge packs can only be read.",
+                    )
+                        .into(),
                 }
                 .into())
             }
@@ -128,7 +132,11 @@ impl Dienste {
         if let Some(s) = schluessel {
             noetig[s] = e.lader_version.map(Value::from).ok_or_else(|| {
                 Fehler::from(Kern::Eingabe {
-                    grund: "Die Version des Modloaders fehlt.".into(),
+                    grund: (
+                        "Die Version des Modloaders fehlt.",
+                        "The mod loader version is missing.",
+                    )
+                        .into(),
                 })
             })?;
         }

@@ -1,6 +1,8 @@
 import { X } from "lucide-react";
 import { useEffect, useId, useRef, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { useT } from "../sprache";
+import { anTitelleiste, modalOeffnen } from "./ebene";
 import { Knopf, Symbolknopf } from "./Knopf";
 
 interface DialogProps {
@@ -15,7 +17,7 @@ interface DialogProps {
   dringend?: boolean;
 }
 
-/** Echter `<dialog>`: Tab bleibt drin, Esc schließt, der Fokus geht zurück. Startfokus: `data-fokus`. */
+/** Echter `<dialog>`, am `body`, damit er keine Farben seiner Stelle erbt: Tab bleibt drin, Esc schließt, der Fokus geht zurück. Startfokus: `data-fokus`. */
 export function Dialog({ titel, zu, children, fuss, schmal, breit, dringend }: DialogProps) {
   const t = useT();
   const id = useId();
@@ -28,9 +30,7 @@ export function Dialog({ titel, zu, children, fuss, schmal, breit, dringend }: D
   useEffect(() => {
     const d = kasten.current;
     if (!d) return;
-    const vorher = document.activeElement as HTMLElement | null;
-    if (!d.open) d.showModal();
-    (d.querySelector<HTMLElement>("[data-fokus]") ?? d).focus();
+    const schliessen = modalOeffnen(d, d.querySelector<HTMLElement>("[data-fokus]") ?? d);
     const abgebrochen = (e: Event) => {
       if (e.target !== d) return;
       e.preventDefault();
@@ -39,12 +39,11 @@ export function Dialog({ titel, zu, children, fuss, schmal, breit, dringend }: D
     d.addEventListener("cancel", abgebrochen);
     return () => {
       d.removeEventListener("cancel", abgebrochen);
-      d.close();
-      if (vorher?.isConnected) vorher.focus();
+      schliessen();
     };
   }, []);
 
-  return (
+  return createPortal(
     <dialog
       ref={kasten}
       className="dialog"
@@ -57,7 +56,7 @@ export function Dialog({ titel, zu, children, fuss, schmal, breit, dringend }: D
         if (e.target !== e.currentTarget) return;
         const r = e.currentTarget.getBoundingClientRect();
         const drin = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
-        if (!drin) zu();
+        if (!drin && !anTitelleiste(e)) zu();
       }}
     >
       <div className="dialog-kopf">
@@ -68,7 +67,8 @@ export function Dialog({ titel, zu, children, fuss, schmal, breit, dringend }: D
       </div>
       <div className="dialog-inhalt">{children}</div>
       {fuss && <div className="dialog-fuss">{fuss}</div>}
-    </dialog>
+    </dialog>,
+    document.body,
   );
 }
 

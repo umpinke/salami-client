@@ -25,7 +25,8 @@ export type Frage =
   | { art: "handladung"; hand: Handladungen; wunsch: Wunsch; danach?: undefined }
   | { art: "handladung"; hand: Handladungen; danach: () => void }
   | { art: "fehler"; fehler: Fehler; wunsch: Wunsch }
-  | { art: "absturz"; lauf: Lauf };
+  | { art: "absturz"; lauf: Lauf }
+  | { art: "stoppen"; laeufe: Id[] };
 
 export interface Stand {
   schritt: Schritt;
@@ -37,9 +38,11 @@ interface Ablauf {
   /** Laufende Vorgänge je Profil: Start oder Reparatur */
   vorgaenge: Record<Id, { vorgang: Id; art: "start" | "reparatur"; stand: Stand | null; bricht?: boolean }>;
   fragen: Frage[];
+  /** Läufe, die sich gerade schließen */
+  schliessen: Id[];
 }
 
-export const useAblauf = create<Ablauf>(() => ({ vorgaenge: {}, fragen: [] }));
+export const useAblauf = create<Ablauf>(() => ({ vorgaenge: {}, fragen: [], schliessen: [] }));
 
 export const fragen = (f: Frage) => useAblauf.setState((s) => ({ fragen: [...s.fragen, f] }));
 export const beantwortet = () => useAblauf.setState((s) => ({ fragen: s.fragen.slice(1) }));
@@ -137,12 +140,14 @@ export async function reparieren(profil: Id, name: string) {
   }
 }
 
-export async function stoppen(lauf: Id) {
-  try {
-    await befehle.lauf_beenden({ lauf });
-  } catch (f) {
-    fehlerMelden(f);
-  }
+/** Fragt erst: Im Spiel ist vielleicht noch nicht gespeichert. */
+export const stoppen = (laeufe: Id[]) => fragen({ art: "stoppen", laeufe });
+
+export async function wirklichStoppen(laeufe: Id[]) {
+  useAblauf.setState((s) => ({ schliessen: [...s.schliessen, ...laeufe] }));
+  await Promise.all(laeufe.map((lauf) => befehle.lauf_beenden({ lauf }).catch(fehlerMelden)));
+  await laeufeLaden();
+  useAblauf.setState((s) => ({ schliessen: s.schliessen.filter((l) => !laeufe.includes(l)) }));
 }
 
 function hinweisen(h: Vorgangshinweis) {

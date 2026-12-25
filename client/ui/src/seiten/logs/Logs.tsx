@@ -10,6 +10,7 @@ import { useDaten } from "../../speicher/daten";
 import { gehen, useOrt } from "../../speicher/seiten";
 import { stoppen } from "../../speicher/start";
 import { dauer, useT, wann } from "../../sprache";
+import { Profilbild } from "../profil/Profilbild";
 import { Logansicht } from "./Logansicht";
 import { quelleVomLauf } from "./quellen";
 
@@ -34,7 +35,7 @@ export default function Logs() {
             <Gruppe titel={tl.laufend} laeufe={laufend} gewaehlt={lauf.id} />
             <Gruppe titel={tl.beendet} laeufe={beendet} gewaehlt={lauf.id} />
           </nav>
-          <Laufprotokoll lauf={lauf} />
+          <Laufprotokoll key={lauf.id} lauf={lauf} stelle={ort.seite === "logs" ? ort.stelle : undefined} />
         </div>
       ) : (
         <Zustand titel={tl.keinSpiel} text={tl.keinSpielText} knoepfe={<Knopf onClick={() => gehen("spielen")}>{tl.zumSpielen}</Knopf>} />
@@ -43,10 +44,10 @@ export default function Logs() {
   );
 }
 
-function Laufprotokoll({ lauf }: { lauf: Laufansicht }) {
+function Laufprotokoll({ lauf, stelle }: { lauf: Laufansicht; stelle?: string }) {
   const { id, laeuft } = lauf;
   const quelle = useMemo(() => quelleVomLauf({ id, laeuft }), [id, laeuft]);
-  return <Logansicht quelle={quelle} haupt />;
+  return <Logansicht quelle={quelle} haupt start={lauf.ende?.grund.art === "absturz" ? { text: stelle } : undefined} />;
 }
 
 function Gruppe({ titel, laeufe, gewaehlt }: { titel: string; laeufe: Laufansicht[]; gewaehlt: string }) {
@@ -67,7 +68,7 @@ function Gruppe({ titel, laeufe, gewaehlt }: { titel: string; laeufe: Laufansich
           return (
             <li key={l.id} data-gewaehlt={l.id === gewaehlt || undefined}>
               <button type="button" className="logliste-wahl" aria-current={l.id === gewaehlt || undefined} onClick={() => gehen({ seite: "logs", lauf: l.id })}>
-                <MiniScheibe saat={l.profil} />
+                {profil ? <Profilbild profil={profil} /> : <MiniScheibe saat={l.profil} />}
                 <span>
                   <b>{name}</b>
                   <small data-art={l.laeuft ? "laeuft" : absturz ? "absturz" : undefined}>
@@ -76,7 +77,7 @@ function Gruppe({ titel, laeufe, gewaehlt }: { titel: string; laeufe: Laufansich
                 </span>
               </button>
               {l.laeuft && (
-                <Symbolknopf name={t.leiste.stoppen(name)} onClick={() => void stoppen(l.id)}>
+                <Symbolknopf name={t.leiste.stoppen(name)} onClick={() => stoppen([l.id])}>
                   <Square />
                 </Symbolknopf>
               )}

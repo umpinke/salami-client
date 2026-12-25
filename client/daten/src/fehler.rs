@@ -1,5 +1,5 @@
 use crate::sicherheit::Risiko;
-use salami_core::{Meldung, Sprache};
+use salami_core::{Grund, Meldung, Sprache};
 use serde::{Deserialize, Serialize};
 use std::fmt;
 use std::path::{Path, PathBuf};
@@ -35,7 +35,7 @@ impl Fehler {
     pub(crate) fn datei(pfad: &Path, grund: impl fmt::Display) -> Self {
         Self::Kern(salami_core::Fehler::datei(pfad, grund))
     }
-    pub(crate) fn eingabe(grund: impl Into<String>) -> Self {
+    pub(crate) fn eingabe(grund: impl Into<Grund>) -> Self {
         Self::Kern(salami_core::Fehler::Eingabe {
             grund: grund.into(),
         })
@@ -62,10 +62,10 @@ impl Fehler {
     pub fn meldung(&self, sprache: Sprache) -> Meldung {
         let (de, hilfe_de, en, hilfe_en) = match self {
             Self::Kern(f) => return f.meldung(sprache),
-            Self::Datenbank { grund } => (
-                format!("Die Profildaten konnten nicht gelesen oder gespeichert werden ({grund})."),
+            Self::Datenbank { .. } => (
+                "Die Profildaten konnten nicht gelesen oder gespeichert werden.".into(),
                 "Prüfe, ob noch Platz frei und der Ordner beschreibbar ist, und versuche es noch einmal.",
-                format!("The profile data could not be read or saved ({grund})."),
+                "The profile data could not be read or saved.".into(),
                 "Make sure there is free space and the folder is writable, then try again.",
             ),
             Self::DatenbankKaputt => (
@@ -92,10 +92,10 @@ impl Fehler {
                 "This profile no longer exists.".into(),
                 "Refresh the list or check the trash.",
             ),
-            Self::EintragKaputt { grund } => (
-                format!("Dieser Eintrag ist beschädigt ({grund})."),
+            Self::EintragKaputt { .. } => (
+                "Dieser Eintrag ist beschädigt.".into(),
                 "Stelle ihn aus einer Sicherung wieder her.",
-                format!("This entry is damaged ({grund})."),
+                "This entry is damaged.".into(),
                 "Restore it from a backup.",
             ),
             Self::StandardFest => (
@@ -161,6 +161,9 @@ impl From<rusqlite::Error> for Fehler {
         match f.sqlite_error_code() {
             Some(DatabaseCorrupt | NotADatabase) => Self::DatenbankKaputt,
             Some(DatabaseBusy | DatabaseLocked) => Self::DatenbankBesetzt,
+            Some(DiskFull) => Self::Kern(salami_core::Fehler::Voll {
+                pfad: "salami.db".into(),
+            }),
             _ => Self::Datenbank {
                 grund: f.to_string(),
             },

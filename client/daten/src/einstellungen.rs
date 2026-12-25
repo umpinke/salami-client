@@ -8,7 +8,8 @@ use salami_core::argumente::zerlegen;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Map, Value};
 use std::fs::{self, File};
-use std::path::PathBuf;
+use std::io::Write;
+use std::path::{Path, PathBuf};
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
@@ -200,7 +201,6 @@ impl Einstellungsdatei {
         let mut neu = alt.clone();
         aenderung(&mut neu);
         neu.begrenzen(self.ram);
-        sicherheit::pruefen(&alt.risiken(), neu.risiken(), bestaetigung)?;
         if let Some(o) = neu
             .custom_game_directory
             .as_ref()
@@ -209,9 +209,14 @@ impl Einstellungsdatei {
             let text = o.to_string_lossy();
             let netz = text.starts_with("\\\\") || text.starts_with("//");
             if !o.is_absolute() || !o.is_dir() || netz {
-                return Err(Fehler::eingabe(format!("Ordner „{}“", o.display())));
+                return Err(Fehler::eingabe((
+                    format!("Den Ordner „{}“ gibt es hier nicht.", o.display()),
+                    format!("The folder “{}” does not exist here.", o.display()),
+                )));
             }
+            beschreibbar(o)?;
         }
+        sicherheit::pruefen(&alt.risiken(), neu.risiken(), bestaetigung)?;
         let werte = als_objekt(&neu);
         let datei = match roh {
             None => werte,
@@ -221,6 +226,13 @@ impl Einstellungsdatei {
         salami_core::datei::schreiben(&self.pfad(), &text)?;
         Ok(neu)
     }
+}
+
+/// Lieber jetzt fragen als erst beim nächsten Profil merken, dass der Ordner gesperrt oder voll ist.
+fn beschreibbar(ordner: &Path) -> Ergebnis<()> {
+    tempfile::tempfile_in(ordner)
+        .and_then(|mut f| f.write_all(&[0; 1 << 20]))
+        .map_err(|e| Fehler::datei(ordner, e))
 }
 
 fn als_objekt(e: &Einstellungen) -> Map<String, Value> {

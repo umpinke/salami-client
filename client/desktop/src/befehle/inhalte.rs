@@ -2,7 +2,7 @@ use super::programm::datei;
 use super::{blockierend, P};
 use crate::fehler::{plattformfehler, t, Fehler, Handladungen, Plattformfehler, HAND, R};
 use crate::programm::{still, Programm};
-use salami_app_kern::Eigene;
+use salami_app_kern::{Eigene, Ersetzt, Modort, Weggelegt};
 use salami_daten::modell::{Inhalt, Lader};
 use salami_daten::profile::Kaputt;
 use salami_inhalte::beschaffen::downloads_durchsuchen;
@@ -53,15 +53,35 @@ pub async fn inhalte_schalten(p: P<'_>, profil: Uuid, inhalte: Vec<Uuid>, an: bo
 }
 
 #[tauri::command]
-pub async fn inhalte_loeschen(p: P<'_>, profil: Uuid, inhalte: Vec<Uuid>) -> R<()> {
+pub async fn inhalte_loeschen(
+    p: P<'_>,
+    profil: Uuid,
+    inhalte: Vec<Uuid>,
+    kennungen: Vec<String>,
+) -> R<Uuid> {
     let app = p.app().await?;
+    let mut weg = Weggelegt::default();
     let mut ergebnis = Ok(());
     for i in inhalte {
-        ergebnis = app.inhalt_loeschen(profil, i).await;
+        ergebnis = app.inhalt_loeschen(profil, i, &mut weg).await;
         if ergebnis.is_err() {
             break;
         }
     }
+    if ergebnis.is_ok() && !kennungen.is_empty() {
+        let eigene = app.eigene_loeschen(profil, kennungen).await;
+        ergebnis = eigene.map(|l| weg.dateien.extend(l));
+    }
+    geaendert(&p, profil);
+    ergebnis?;
+    Ok(p.weggelegt.merken((profil, weg)))
+}
+
+/// Nimmt [`inhalte_loeschen`] zurück.
+#[tauri::command]
+pub async fn inhalte_zurueckholen(p: P<'_>, zurueck: Uuid) -> R<()> {
+    let (profil, weg) = p.weggelegt.holen(zurueck)?;
+    let ergebnis = p.app().await?.weggelegtes_holen(profil, weg).await;
     geaendert(&p, profil);
     Ok(ergebnis?)
 }
@@ -178,11 +198,27 @@ pub async fn eigene_schalten(p: P<'_>, profil: Uuid, kennungen: Vec<String>, an:
     Ok(ergebnis?)
 }
 
+/// Namen der eingeschalteten Mods, denen ohne diese etwas fehlt
 #[tauri::command]
-pub async fn eigene_loeschen(p: P<'_>, profil: Uuid, kennungen: Vec<String>) -> R<()> {
-    let ergebnis = p.app().await?.eigene_loeschen(profil, kennungen).await;
-    geaendert(&p, profil);
-    Ok(ergebnis?)
+pub async fn mods_gebraucht(
+    p: P<'_>,
+    profil: Uuid,
+    inhalte: Vec<Uuid>,
+    kennungen: Vec<String>,
+    paket: Vec<String>,
+) -> R<Vec<String>> {
+    let inhalte = inhalte.into_iter().map(|id| Modort::Inhalt { id });
+    let eigene = kennungen
+        .into_iter()
+        .map(|kennung| Modort::Eigene { kennung });
+    let paket = paket.into_iter().map(|id| Modort::Paket { id });
+    let weg = inhalte.chain(eigene).chain(paket).collect();
+    Ok(p.app().await?.gebraucht_von(profil, weg).await?)
+}
+
+#[tauri::command]
+pub async fn paket_ersetzt(p: P<'_>, profil: Uuid) -> R<Vec<Ersetzt>> {
+    Ok(p.app().await?.paket_ersetzt(profil).await?)
 }
 
 async fn hand_suchen(hand: Uuid, ordner: PathBuf) -> R<Vec<Handladung>> {

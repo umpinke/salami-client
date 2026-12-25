@@ -29,7 +29,7 @@ impl Objekt {
     fn ort(&self) -> Ergebnis<String> {
         if self.hash.len() != 40 || !self.hash.bytes().all(|b| b.is_ascii_hexdigit()) {
             return Err(Fehler::Manifest {
-                grund: format!("Asset „{}“", self.hash),
+                grund: format!("Asset {}", self.hash).into(),
             });
         }
         Ok(format!("{}/{}", &self.hash[..2], self.hash))
@@ -87,7 +87,7 @@ impl Kern {
             let daten = std::fs::read(&pfad).map_err(|e| Fehler::datei(&pfad, e))?;
             let liste: Assetliste =
                 serde_json::from_slice(&daten).map_err(|e| Fehler::Manifest {
-                    grund: e.to_string(),
+                    grund: e.to_string().into(),
                 })?;
             let auftraege = liste
                 .objects

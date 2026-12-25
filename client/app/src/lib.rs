@@ -4,6 +4,7 @@
 //! [`salami_core::begleiter::aufruf`] stehen, sonst startet kein Spiel.
 
 pub mod ablage;
+mod absturz;
 mod alt;
 pub mod aufraeumen;
 mod eigene;
@@ -15,6 +16,7 @@ mod inhalte;
 mod laeufe;
 pub mod logbuch;
 mod modpack;
+mod nutzung;
 mod profile;
 mod protokolle;
 mod start;
@@ -22,13 +24,15 @@ mod start;
 mod testfeld;
 
 pub use ablage::{Dateiart, Uebernommen};
+pub use absturz::{Absturzart, Deutung};
 pub use aufraeumen::{Aufraeumart, Posten};
-pub use eigene::Eigene;
+pub use eigene::{Eigene, Weggelegt};
 pub use fehler::Fehler;
 pub use hilfe::hilfetext;
 pub use inhalte::{Aktualisiert, Wechsel};
 pub use laeufe::Spielende;
 pub use modpack::{Angelegt, Modpackdatei, Packwahl};
+pub use nutzung::{Ersetzt, Modort};
 pub use protokolle::{Protokollart, Protokolldatei};
 pub use start::{Gestartet, Kontowahl, Startwunsch};
 
@@ -274,7 +278,7 @@ pub(crate) async fn im_hintergrund<T: Send + 'static>(
 ) -> Ergebnis<T> {
     let faden = tokio::task::spawn_blocking(arbeit).await;
     faden.map_err(|e| salami_core::Fehler::Start {
-        grund: e.to_string(),
+        grund: e.to_string().into(),
     })?
 }
 

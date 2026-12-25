@@ -300,6 +300,8 @@ export interface Sicherung {
 export interface Wiederhergestellt {
   profile: number;
   kaputt: number;
+  /** Für `sicherung_zuruecknehmen` */
+  zurueck: Marke;
 }
 
 /** Was ein Wechsel von Version oder Lader für die Mods heißt */
@@ -400,6 +402,25 @@ export interface Laufende {
   code: number | null;
   signal: number | null;
   grund: { art: 'normal' } | { art: 'beendet' } | { art: 'absturz'; bericht: string | null };
+}
+
+/** Wo sich eine Mod schalten lässt */
+export type Modort = { ort: 'inhalt'; id: Id } | { ort: 'eigene'; kennung: string } | { ort: 'paket'; id: string };
+
+export interface Absturzdeutung {
+  /** `speicher_spiel`: der eingestellte reichte nicht; `speicher_rechner`: der Rechner hatte nicht genug frei */
+  art: 'speicher_spiel' | 'speicher_rechner' | 'java_alt' | 'java_argument' | 'fehlt' | 'fassung' | 'grafik' | 'platte_voll' | null;
+  mods: ({ name: string } & Modort)[];
+  /** Bei `fehlt` und `fassung`: wer was verlangt */
+  verlangt: { mod_name: string; braucht: string }[];
+  /** Text der Logzeile, bei der man am besten anfängt */
+  stelle: string | null;
+}
+
+export interface Ersetzt {
+  /** ID im Salami-Paket */
+  paket: string;
+  eintrag: Modort;
 }
 
 export type Laufansicht = Lauf & {
@@ -571,7 +592,7 @@ export interface Inhalt {
 
 /** Datei, die der Spieler selbst in den Ordner gelegt hat */
 export interface EigeneDatei {
-  /** Kennung für `eigene_schalten` und `eigene_loeschen` */
+  /** Kennung für `eigene_schalten` und `inhalte_loeschen` */
   kennung: string;
   pfad: string;
   name: string;
@@ -853,6 +874,8 @@ export interface Welt {
   bild: string | null;
   offen: boolean;
   beschaedigt: boolean;
+  /** Beschädigt, aber mit heiler Kopie von `level.dat`, siehe `welt_retten` */
+  rettbar: boolean;
 }
 
 export interface NeueWelt {

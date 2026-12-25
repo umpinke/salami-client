@@ -100,7 +100,11 @@ pub fn netzpfad(pfad: &Path) -> bool {
 pub fn suchen_in(ordner: &Path, abbruch: &Abbruch) -> Ergebnis<Vec<Instanz>> {
     if !ordner.is_absolute() || netzpfad(ordner) {
         return Err(salami_core::Fehler::Eingabe {
-            grund: format!("Ordner „{}“", ordner.display()),
+            grund: (
+                format!("Der Ordner „{}“ geht hier nicht.", ordner.display()),
+                format!("The folder “{}” cannot be used here.", ordner.display()),
+            )
+                .into(),
         }
         .into());
     }

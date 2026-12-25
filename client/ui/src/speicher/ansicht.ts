@@ -28,6 +28,8 @@ export interface Ansicht {
   /** Logs: lange Zeilen umbrechen, Thread zeigen */
   logUmbruch: boolean;
   logThread: boolean;
+  /** Abstürze, deren Hinweis weggeklickt ist */
+  absturzGesehen: string[];
 }
 
 const NAME = "salami-ansicht";
@@ -47,6 +49,7 @@ const VORGABE: Ansicht = {
   erklaerungenOffen: false,
   logUmbruch: false,
   logThread: false,
+  absturzGesehen: [],
 };
 
 const ERLAUBT: { [K in keyof Ansicht]?: (w: unknown) => boolean } = {

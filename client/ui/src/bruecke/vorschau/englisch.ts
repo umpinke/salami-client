@@ -1,0 +1,98 @@
+/** Beispieldaten auf Englisch, damit englische Bilder nicht halb deutsch sind. Was hier fehlt, bleibt, wie es ist. */
+const WORTE: Record<string, string> = {
+  Freunde: "Friends", Schule: "School", Archiv: "Archive", "Bauwelt mit Papa": "Building with Dad", "Create Werkstatt": "Create Workshop", "Redstone-Labor": "Redstone Lab",
+  "Survival mit Freunden und Papa": "Survival with Friends and Dad", "Survival mit Freunden": "Survival with Friends", "Skyblock mit Freunden": "Skyblock with Friends",
+  "Unsere Insel": "Our Island", "§6Baustelle§r mit Papa": "§6Building Site§r with Dad", "Baustelle mit Papa": "Building Site with Dad", "Diesmal schaffe ich es": "This Time I'll Make It",
+  "Alte Welt": "Old World", "Neue Welt": "New World", Tropfsteinhöhle: "Dripstone Cave", "Unser Schulprojekt": "Our School Project", "Welt vom alten Computer": "World from the old computer",
+  "Freunde bei Mia": "Friends at Mia's", "Weit weg": "Far Away", "Alter Server": "Old Server", "Markt offen bis 20 Uhr": "Market open until 8 pm", "Vom anderen Ende der Welt": "From the other end of the world",
+  "Vom alten Computer": "From the old computer", "Alter Launcher": "Old launcher", "Technik ohne Ende: die lange Fassung mit allen Addons": "Endless Tech: the long edition with all addons",
+  "Redstone Testwelt": "Redstone Test World", "Magie und Drachen": "Magic and Dragons", "Cozy Garten": "Cozy Garden", "Altes Pack": "Old Pack", "Meine Tasten": "My keys", "Alter Bau-Satz": "Old building set",
+  Metzger: "Butcher", "PvP bei Nacht": "PvP at Night", Alltag: "Everyday", "Am Morgen": "In the morning", "Sonnenuntergang hinter dem Dorf": "Sunset behind the village",
+  Tannengrün: "Fir Green", Kirschblüte: "Cherry Blossom", Umzug: "Migrator", "15 Jahre": "15 Years", "Metzgermeister mit Festschürze": "Master Butcher in Festive Apron",
+  Wegweiser: "Signpost", Nachtlicht: "Night Light", "Minikarte Plus": "Minimap Plus", "Schöner Chat": "Pretty Chat", "Rezeptbuch Pro": "Recipe Book Pro", Papierkern: "Paper Core",
+  Brotzeit: "Snack Time", Zimmerei: "Carpentry", "Bessere Kisten": "Better Chests", Zahnradwelt: "Gear World", "Tiefe Höhlen": "Deep Caves", Wolfsrudel: "Wolf Pack",
+  Morgentau: "Morning Dew", "Bernstein Shader": "Amber Shaders", Kinosaal: "Cinema", Kartoffelschatten: "Potato Shadows", "Holzwerk 32×": "Woodwork 32×", "Klare Sicht": "Clear View", Pixelgarten: "Pixel Garden",
+  "Ein Bett reicht": "One Bed Is Enough", Baumfäller: "Tree Feller", "Frische Brise": "Fresh Breeze", Hüttenzauber: "Cabin Magic", "Werkhalle 9": "Workshop 9", Dunkelwald: "Dark Forest",
+  "Rucksäcke Deluxe": "Backpacks Deluxe", "Alte Karten": "Old Maps", "Mehr Biome": "More Biomes", Quarkkuchen: "Cheesecake", "Schatten Deluxe": "Shadows Deluxe",
+  "Zeichnet die Welt neu und viel schneller, ohne dass sie anders aussieht.": "Draws the world in a new, much faster way without changing its look.",
+  "Die Grundlage, auf der fast alle Fabric-Mods aufbauen.": "The base that almost every Fabric mod builds on.",
+  "Lädt Shaderpakete und bleibt dabei so schnell wie Sodium.": "Loads shader packs and stays as fast as Sodium.",
+  "Entlastet Spiellogik, Wegfindung und Server, ohne Regeln zu ändern.": "Speeds up game logic, pathfinding and servers without changing any rules.",
+  "Ein Menü im Spiel, in dem du alle Mods siehst und einstellst.": "An in-game menu to see and configure all your mods.",
+  "Überspringt Wesen und Blöcke, die du gerade gar nicht sehen kannst.": "Skips mobs and blocks you can't see right now.",
+  "Sprich mit Leuten in deiner Nähe. Je weiter weg, desto leiser.": "Talk to people near you. The farther away, the quieter.",
+  "Zeigt über der Schnellleiste, in welcher Richtung deine Lieblingsorte liegen.": "Shows above the hotbar which way your favorite places are.",
+  "28 neue Gerichte, ein Holzofen und Bretter, auf denen man wirklich schneidet.": "28 new dishes, a wood stove and boards you can really cut on.",
+  "Sessel, Lampen, Regale und über 200 weitere Möbel aus jedem Holz.": "Armchairs, lamps, shelves and over 200 more pieces of furniture in every wood.",
+  "Kisten in sechs Größen, die sich von allein sortieren.": "Chests in six sizes that sort themselves.",
+  "Fließbänder, Pressen und Aufzüge, alles angetrieben von Wasser und Wind.": "Conveyor belts, presses and elevators, all powered by water and wind.",
+  "Fackeln leuchten auch in deiner Hand, unter Wasser und an Pfeilen.": "Torches also glow in your hand, under water and on arrows.",
+  "Eine Karte oben rechts, mit Höhlenansicht und Wegpunkten für alle Welten.": "A map in the top right with a cave view and waypoints for every world.",
+  "Höhlen mit eigenen Pflanzen, Seen und Tieren. Nichts für schwache Nerven.": "Caves with their own plants, lakes and animals. Not for the faint of heart.",
+  "Wölfe bekommen Namen, Rangordnung und warten jetzt wirklich, wenn du es sagst.": "Wolves get names, a pack order and now really wait when you say so.",
+  "Köpfe neben den Nachrichten, Uhrzeit, Suche und ein Verlauf, der bleibt.": "Heads next to messages, timestamps, search and a history that stays.",
+  "Alle Rezepte aller Mods an einem Ort, mit Suche und Lesezeichen.": "All recipes from all mods in one place, with search and bookmarks.",
+  "Weiches Licht, Nebel am Morgen und Wasser, durch das man bis zum Grund sieht.": "Soft light, morning fog and water so clear you can see the bottom.",
+  "Warme Abende, lange Schatten. Läuft auch auf älteren Karten.": "Warm evenings, long shadows. Runs on older graphics cards too.",
+  "Für Bildschirmfotos: Tiefenschärfe, volle Spiegelungen, wenig Bilder pro Sekunde.": "For screenshots: depth of field, full reflections, few frames per second.",
+  "Nur Schatten und farbiges Licht, dafür überall flüssig.": "Just shadows and colored light, but smooth everywhere.",
+  "Ruhige, warme Oberflächen für alle, die gern bauen.": "Calm, warm textures for everyone who loves building.",
+  "Durchsichtiges Glas ohne Ränder, niedriges Feuer, kleinere Schilde.": "Clear glass without borders, low fire, smaller shields.",
+  "Blumen, Büsche und Bäume mit mehr Blättern und Bewegung.": "Flowers, bushes and trees with more leaves and movement.",
+  "Auf dem Server genügt es, wenn ein Einziger schläft.": "On a server, one sleeping player is enough.",
+  "Der ganze Baum fällt, wenn du den untersten Stamm abbaust.": "The whole tree falls when you break the lowest log.",
+  "Minecraft wie gewohnt, nur schneller, schöner und mit weniger Klicks.": "Minecraft as you know it, just faster, prettier and with fewer clicks.",
+  "Kochen, einrichten, Tiere pflegen. 140 Mods für lange Winterabende.": "Cook, decorate, look after animals. 140 mods for long winter evenings.",
+  "Vom ersten Zahnrad bis zur Rakete: 312 Quests und viele Maschinen.": "From the first gear to the rocket: 312 quests and lots of machines.",
+  "Schweres Abenteuer mit 40 Bossen und einer Welt, die sich wehrt.": "A tough adventure with 40 bosses and a world that fights back.",
+  "Rucksäcke mit Fächern, Tank und eingebauter Werkbank.": "Backpacks with pockets, a tank and a built-in crafting table.",
+  "Zeichne Karten von Hand und häng sie gerahmt an die Wand.": "Draw maps by hand and hang them framed on the wall.",
+  "80 neue Landschaften von der Salzwüste bis zum Kirschblütenmoor.": "80 new landscapes from salt desert to cherry blossom bog.",
+  "Kuchen in Stücken, zum Teilen, Stapeln und Werfen.": "Cake by the slice, for sharing, stacking and throwing.",
+  "Der Ordner lässt sich gerade nicht lesen.": "The folder can't be read right now.",
+  "Der Log lässt sich nicht lesen.": "The log can't be read.",
+  "Vielleicht wurde er gelöscht oder die Festplatte ist nicht angeschlossen.": "Maybe it was deleted or the drive isn't connected.",
+  "Deine Skins lassen sich nicht lesen.": "Your skins can't be read.",
+  "Vielleicht ist die Festplatte nicht angeschlossen.": "Maybe the drive isn't connected.",
+  "Der Ordner des Profils ist nicht erreichbar.": "The profile's folder can't be reached.",
+  "Schließ die Festplatte an und versuche es noch einmal.": "Connect the drive and try again.",
+  "Der Server antwortet nicht.": "The server isn't responding.",
+  "Der Ordner mit deinen Welten ist nicht da.": "The folder with your worlds is missing.",
+  "3 Dateien musst du selbst laden.": "You need to download 3 files yourself.",
+  "Deine Anmeldung ist abgelaufen.": "Your sign-in has expired.",
+  "Der Server von Minecraft antwortet nicht.": "The Minecraft server isn't responding.",
+  "Prüfe deine Internetverbindung und versuche es noch einmal.": "Check your internet connection and try again.",
+  "Keine Verbindung.": "No connection.",
+  "Dein Spieldaten-Ordner ist nicht erreichbar.": "Your game data folder can't be reached.",
+  "Die Profildatenbank ist gerade gesperrt.": "The profile database is locked right now.",
+  "Schließ andere Programme, die darauf zugreifen, und versuche es noch einmal.": "Close other programs that are using it and try again.",
+  "Dieses Pack ist beschädigt.": "This pack is damaged.",
+  "Lade es noch einmal herunter und versuche es dann erneut.": "Download it again and give it another try.",
+  "Hier liegt kein Profil.": "There is no profile here.",
+  "Der Ordner lässt sich nicht lesen.": "The folder can't be read.",
+  "Prüfe, ob du ihn öffnen darfst.": "Check that you're allowed to open it.",
+  "Dieses Profil läuft gerade im anderen Launcher. Beende dort zuerst das Spiel.": "This profile is running in the other launcher. Quit the game there first.",
+  "Die Angaben des anderen Launchers sind beschädigt.": "The other launcher's data is damaged.",
+  "Wähle die Minecraft-Version, mit der du dieses Profil gespielt hast.": "Pick the Minecraft version you played this profile with.",
+  "Auf der Festplatte ist kein Platz mehr.": "The drive is full.",
+  "Schaff etwas Platz und versuche es noch einmal.": "Free up some space and try again.",
+  "Kleine Änderung, große Wirkung.": "Small change, big effect.",
+  "Macht, was der Name sagt, und sonst nichts.": "Does what the name says and nothing else.",
+  "Passt zu jeder Welt und braucht keine Einstellung.": "Fits any world and needs no setup.",
+  "Mit eigenen Rezepten und neuen Geräuschen.": "With its own recipes and new sounds.",
+};
+const VORN: Record<string, string> = { Schnelle: "Fast", Kleine: "Small", Bunte: "Colorful", Leise: "Quiet", Große: "Big", Alte: "Old", Neue: "New", Wilde: "Wild", Klare: "Clear", Dichte: "Dense", Sanfte: "Soft", Freche: "Cheeky" };
+const HINTEN: Record<string, string> = { Tiere: "Animals", Wege: "Paths", Türen: "Doors", Felder: "Fields", Boote: "Boats", Lampen: "Lamps", Wolken: "Clouds", Gärten: "Gardens", Brücken: "Bridges", Schienen: "Rails", Fische: "Fish", Burgen: "Castles" };
+
+function wort(w: string) {
+  const [a = "", b = ""] = w.split(" ");
+  return WORTE[w] ?? (VORN[a] && HINTEN[b] ? w.replace(a, VORN[a]).replace(b, HINTEN[b]) : w);
+}
+
+/** Übersetzt jeden bekannten Text irgendwo in der Antwort; der Rest bleibt dasselbe Objekt. */
+export function englisch<T>(wert: T): T {
+  if (typeof wert === "string") return wort(wert) as T;
+  if (Array.isArray(wert)) return wert.map(englisch) as T;
+  if (wert && typeof wert === "object" && Object.getPrototypeOf(wert) === Object.prototype) return Object.fromEntries(Object.entries(wert).map(([k, v]) => [k, englisch(v)])) as T;
+  return wert;
+}

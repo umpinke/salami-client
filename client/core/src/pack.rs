@@ -66,14 +66,16 @@ impl Packdatei {
 
 impl Pack {
     pub fn lesen(json: &[u8]) -> Ergebnis<Self> {
-        let fehler = |grund: String| Fehler::Manifest { grund };
+        let fehler = |grund: String| Fehler::Manifest {
+            grund: grund.into(),
+        };
         let pack: Self = serde_json::from_slice(json).map_err(|e| fehler(format!("Pack: {e}")))?;
         if pack.format != FORMAT {
-            return Err(fehler(format!("Pack-Format {}", pack.format)));
+            return Err(fehler(format!("Pack {}", pack.format)));
         }
         for d in pack.mods.iter().flat_map(|m| &m.dateien) {
             if relativ(&d.datei)?.components().count() != 1 || !d.datei.ends_with(".jar") {
-                return Err(fehler(format!("Pack-Datei „{}“", d.datei)));
+                return Err(fehler(format!("Pack: {}", d.datei)));
             }
         }
         Ok(pack)
@@ -119,6 +121,18 @@ impl Pack {
 }
 
 impl Kern {
+    /// Wo die Datei liegt, wenn sie schon da ist. Lädt nichts.
+    pub fn pack_datei(&self, d: &Packdatei, beilagen: &Path) -> Option<PathBuf> {
+        let pfad = match &d.quelle {
+            Quelle::Url { sha512, .. } => {
+                let kurz = relativ(sha512.get(..32)?).ok()?;
+                self.ordner.mods().join(kurz).join(&d.datei)
+            }
+            Quelle::Mitgeliefert => beilagen.join(&d.datei),
+        };
+        pfad.is_file().then_some(pfad)
+    }
+
     /// Holt die Mods in den Zwischenspeicher (Ordner nach Prüfsumme) und liefert ihre Pfade.
     /// `beilagen` ist der Ordner mit den mitgelieferten Mods.
     pub async fn pack_mods(

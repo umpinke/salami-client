@@ -71,7 +71,7 @@ impl Lader {
             .read_timeout(Duration::from_secs(30))
             .build()
             .map_err(|e| Fehler::Start {
-                grund: e.to_string(),
+                grund: e.to_string().into(),
             })?;
         Ok(Self {
             client,
@@ -259,7 +259,11 @@ impl Lader {
     async fn anfragen(&self, url: &str) -> Ergebnis<reqwest::Response> {
         if !adresse_erlaubt(url) {
             return Err(Fehler::Manifest {
-                grund: format!("unerlaubte Adresse „{url}“"),
+                grund: (
+                    format!("unerlaubte Adresse „{url}“"),
+                    format!("address “{url}” is not allowed"),
+                )
+                    .into(),
             });
         }
         let antwort = self.folgen(url).await?;

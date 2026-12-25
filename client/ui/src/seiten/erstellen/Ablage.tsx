@@ -54,7 +54,7 @@ function annehmen(dateien: Datei[], ort: Ort, seite: string, profil: Profil | un
   }
   const fremd = ort === "skins" ? v.fremd : [...v.fremd, ...v.bilder];
   if (ort === "skins" && v.bilder.length) melden("hinweis", a.keinSkin, a.keinSkinText);
-  if (fremd[0]) melden("hinweis", a.unbekannt(fremd.length, fremd[0].name));
+  if (fremd[0]) melden("hinweis", a.unbekannt(fremd.length, fremd[0].name), fremd.some((d) => /\.(jar|zip|mrpack|salamipack)$/i.test(d.name)) ? a.unbekanntText : undefined);
   if (dateien.length >= HOECHSTENS) melden("hinweis", a.zuViele);
 }
 

@@ -1,17 +1,17 @@
-import { BookOpen, Bug, Check, ChevronLeft, ChevronRight, Code, Download, ExternalLink, Globe, MessageCircle } from "lucide-react";
+import { BookOpen, Bug, Check, ChevronLeft, ChevronRight, Code, Download, ExternalLink, FolderPlus, Globe, MessageCircle } from "lucide-react";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { linkOeffnen } from "../../anmeldung/Anmeldestand";
 import { Knopf } from "../../bausteine/Knopf";
 import { Zustand } from "../../bausteine/Zustand";
 import { befehle } from "../../bruecke/befehle";
 import type { Bereich, Fehler, Kurzinfo, Plattform, Profil, Projekt, Version } from "../../bruecke/typen";
-import { MiniScheibe } from "../../scheibe/MiniScheibe";
 import { useAnsicht } from "../../speicher/ansicht";
 import { alsFehler, useDaten, zuletztZuerst } from "../../speicher/daten";
 import { blaettern, gehen, useSeiten } from "../../speicher/seiten";
 import { useT, wann } from "../../sprache";
 import { LADER } from "../gemeinsam";
 import { sichererLink } from "./bereinigen";
+import { Profilbild } from "../profil/Profilbild";
 import { useInstalliert } from "./bestand";
 import { einbauen, packHolen, useEinbauVon, versionenLaden } from "./einbau";
 import { Einbaudialoge } from "./Einbaudialoge";
@@ -72,10 +72,10 @@ function Profilzeile({ profil: p, ware, versionen }: { profil: Profil; ware: War
   const t = useT().modsSeite;
   const da = useInstalliert(p.id, ware) !== undefined;
   const grund = genauePassung(ware, versionen, p);
-  const stand = da ? t.installiertNr : grund === "passt" ? t.passt : grund === "ohne_lader" ? t.passtNicht.ohne_lader : grund === "lader" ? t.passtNicht.lader(LADER[p.loader]) : t.passtNicht.version(p.game_version);
+  const stand = da && grund === "ohne_lader" ? t.installiertRuht : da ? t.installiertNr : grund === "passt" ? t.passt : grund === "ohne_lader" ? t.passtNicht.ohne_lader : grund === "lader" ? t.passtNicht.lader(LADER[p.loader]) : t.passtNicht.version(p.game_version);
   return (
     <li>
-      <MiniScheibe saat={p.id} />
+      <Profilbild profil={p} />
       <span title={p.name}>{p.name}</span>
       <small data-gut={da || grund === "passt" ? "" : undefined}>
         {da && <Check aria-hidden />}
@@ -241,10 +241,17 @@ function Hauptknopf({ info, art, profil }: { info: Kurzinfo; art: Bereich; profi
   if (lauf) return <Ladeknopf lauf={lauf} titel={info.titel} gross />;
   if (da) {
     return (
-      <span className="modda" data-gross>
-        <Check aria-hidden />
-        {t.installiert}
-      </span>
+      <>
+        <span className="modda" data-gross>
+          <Check aria-hidden />
+          {t.installiert}
+        </span>
+        {art !== "modpack" && (
+          <Knopf gross symbol={<FolderPlus aria-hidden />} onClick={() => einbauen({ waren: [alsWare(info, art)] })}>
+            {t.inWeiteres}
+          </Knopf>
+        )}
+      </>
     );
   }
   return (

@@ -168,7 +168,7 @@ impl Fehler {
                 "Der Launcher ist bei Microsoft noch nicht für Minecraft freigeschaltet. Das liegt nicht an deinem Konto; bitte versuche es später noch einmal.",
                 "Microsoft has not approved the launcher for Minecraft yet. This is not caused by your account; please try again later.",
             ),
-            Self::Abgebrochen => paar("Die Anmeldung wurde abgebrochen.", "Sign-in was cancelled."),
+            Self::Abgebrochen => paar("Die Anmeldung wurde abgebrochen.", "Sign-in was canceled."),
             Self::Abgelaufen => paar(
                 "Die Anmeldung hat zu lange gedauert. Bitte starte sie neu.",
                 "Sign-in took too long. Please start again.",

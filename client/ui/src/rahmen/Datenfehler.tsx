@@ -3,19 +3,14 @@ import { Knopf } from "../bausteine/Knopf";
 import { Zustand } from "../bausteine/Zustand";
 import { befehle } from "../bruecke/befehle";
 import type { Fehler, Programmstart } from "../bruecke/typen";
-import { fehlerMelden, oeffnen, profileLaden } from "../speicher/daten";
+import { fehlerMelden, oeffnen } from "../speicher/daten";
 import { melden } from "../speicher/meldungen";
 import { texte, useT } from "../sprache";
 
 async function zuruecksetzen(): Promise<Programmstart> {
-  const start = await befehle.datenbank_zuruecksetzen();
-  const [neueste] = await befehle.sicherungen_liste();
-  if (neueste) {
-    const w = await befehle.sicherung_wiederherstellen({ name: neueste.name });
-    melden("gut", texte().programm.wiederhergestellt(w.profile));
-    await profileLaden();
-  }
-  return start;
+  const { programm, profile } = await befehle.datenbank_zuruecksetzen();
+  if (profile) melden("gut", texte().programm.wiederhergestellt(profile));
+  return programm;
 }
 
 /** Das Programm kommt nicht an seine Daten: Datenträger weg oder Datenbank beschädigt. */
@@ -27,12 +22,20 @@ export function Datenfehler({ fehler }: { fehler: Fehler }) {
     await oeffnen(auftrag).catch(fehlerMelden);
     setLaedt(false);
   };
+  // Taugt der neue Ordner nicht, bleibt diese Seite mit ihrer Auswahl stehen.
+  const verlegen = (vorgabe: boolean) =>
+    los(() =>
+      befehle.spieldaten_verlegen({ vorgabe }).catch((f: unknown) => {
+        fehlerMelden(f);
+        return null;
+      }),
+    );
   const kaputt = fehler.code === "datenbank_kaputt";
   return (
     <Zustand
       fehler
       titel={fehler.titel}
-      text={[fehler.text, fehler.pfad].filter(Boolean).join(" ")}
+      text={fehler.code === "ordner_fehlt" ? t.programm.ordnerFehltText : [fehler.text, fehler.pfad].filter(Boolean).join(" ")}
       knoepfe={
         <>
           {kaputt ? (
@@ -42,10 +45,10 @@ export function Datenfehler({ fehler }: { fehler: Fehler }) {
           ) : (
             fehler.code === "ordner_fehlt" && (
               <>
-                <Knopf disabled={laedt} onClick={() => void los(() => befehle.spieldaten_verlegen({ vorgabe: false }))}>
+                <Knopf disabled={laedt} onClick={() => void verlegen(false)}>
                   {t.programm.ordnerWaehlen}
                 </Knopf>
-                <Knopf disabled={laedt} onClick={() => void los(() => befehle.spieldaten_verlegen({ vorgabe: true }))}>
+                <Knopf disabled={laedt} onClick={() => void verlegen(true)}>
                   {t.programm.normalerOrdner}
                 </Knopf>
               </>

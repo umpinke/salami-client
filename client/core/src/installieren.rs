@@ -42,7 +42,7 @@ impl Kern {
         let mut manifest = self.version(&w.minecraft).await?;
         let client = manifest.downloads.get("client").cloned();
         let client = client.ok_or_else(|| Fehler::Manifest {
-            grund: "keine Spieldatei".into(),
+            grund: ("keine Spieldatei", "no game file").into(),
         })?;
 
         let mut lader = None;

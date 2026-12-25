@@ -138,7 +138,10 @@ pub(crate) fn ordner_benutzt(db: &Connection, pfad: &str, ausser: Uuid) -> Ergeb
 fn pruefen(p: &mut Profil) -> Ergebnis<()> {
     p.name = p.name.trim().to_owned();
     if p.name.is_empty() || p.name.chars().count() > 100 {
-        return Err(Fehler::eingabe("Der Name braucht 1 bis 100 Zeichen."));
+        return Err(Fehler::eingabe((
+            "Der Name braucht 1 bis 100 Zeichen.",
+            "The name needs 1 to 100 characters.",
+        )));
     }
     p.group = p.group.take().filter(|g| !g.trim().is_empty());
     name_pruefen(&p.game_version)?;
@@ -154,15 +157,19 @@ fn pruefen(p: &mut Profil) -> Ergebnis<()> {
 fn ordner_pruefen(ordner: &crate::Datenordner, p: &Profil) -> Ergebnis<()> {
     match &p.game_folder {
         Spielordner::Eigener => Ok(()),
-        Spielordner::Gemeinsamer { .. } if p.modpack_info.is_some() => Err(Fehler::eingabe(
+        Spielordner::Gemeinsamer { .. } if p.modpack_info.is_some() => Err(Fehler::eingabe((
             "Modpacks haben immer einen eigenen Ordner.",
-        )),
+            "Modpacks always have their own folder.",
+        ))),
         Spielordner::Gemeinsamer { path } => {
             relativ(path)?;
             if path.starts_with("salamiclient/") || path.starts_with("groups/") {
                 Ok(())
             } else {
-                Err(Fehler::eingabe(format!("gemeinsamer Ordner „{path}“")))
+                Err(Fehler::eingabe((
+                    format!("gemeinsamer Ordner „{path}“"),
+                    format!("shared folder “{path}”"),
+                )))
             }
         }
         Spielordner::Fremder { path } => {
@@ -176,7 +183,10 @@ fn ordner_pruefen(ordner: &crate::Datenordner, p: &Profil) -> Ergebnis<()> {
                 || ordner.wurzel.starts_with(pfad)
                 || !pfad.is_dir()
             {
-                return Err(Fehler::eingabe(format!("Spielordner „{path}“")));
+                return Err(Fehler::eingabe((
+                    format!("Der Ordner „{path}“ geht nicht als Spielordner."),
+                    format!("The folder “{path}” cannot be used as a game folder."),
+                )));
             }
             Ok(())
         }
@@ -241,7 +251,10 @@ impl Daten {
         let mut neu = None;
         let ergebnis = self.schreiben(|t| {
             if profil_lesen(t, p.id).is_ok() || p.id == STANDARDPROFIL {
-                return Err(Fehler::eingabe("Dieses Profil gibt es schon."));
+                return Err(Fehler::eingabe((
+                    "Dieses Profil gibt es schon.",
+                    "This profile already exists.",
+                )));
             }
             neu = Some(self.ordner_vergeben(t, &mut p)?);
             profil_speichern(t, &p)?;
@@ -280,9 +293,10 @@ impl Daten {
                 Err(e) => return Err(Fehler::datei(&pfad, e)),
             }
         }
-        Err(Fehler::eingabe(
+        Err(Fehler::eingabe((
             "Es gibt zu viele Profile mit diesem Namen.",
-        ))
+            "There are too many profiles with this name.",
+        )))
     }
 
     /// Das mitgelieferte Standardprofil; fehlt es, wird es angelegt.
@@ -361,7 +375,10 @@ impl Daten {
             aenderung(&mut inhalte);
             let mut ids = HashSet::new();
             if !inhalte.iter().all(|i| ids.insert(i.id)) {
-                return Err(Fehler::eingabe("Ein Inhalt kommt doppelt vor."));
+                return Err(Fehler::eingabe((
+                    "Ein Inhalt kommt doppelt vor.",
+                    "An item appears twice.",
+                )));
             }
             inhalte_ersetzen(t, profil, &inhalte)?;
             Ok(inhalte)

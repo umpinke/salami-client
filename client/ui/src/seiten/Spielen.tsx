@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { Absturzhinweis } from "../ablauf/Absturzhinweis";
 import { Knopf } from "../bausteine/Knopf";
 import { Zustand } from "../bausteine/Zustand";
 import { bildVomHintergrund } from "../bruecke/befehle";
@@ -29,7 +30,7 @@ function Buehne({ profil }: { profil: Profil }) {
   const mods = useDaten((s) => s.modzahlen[profil.id]);
   const lauf = useLauf(profil.id);
   const startet = useAblauf((s) => profil.id in s.vorgaenge);
-  const jetzt = useJetzt(true, 20_000);
+  const jetzt = useJetzt(true);
   const menue = useProfilmenue();
   const zeit = lauf
     ? t.spielen.laeuftSeit(dauer(Math.max(0, jetzt - lauf.begonnen) / 1000, sprache))
@@ -51,6 +52,7 @@ function Buehne({ profil }: { profil: Profil }) {
           <Startknopf profil={profil} text={t.spielen.los} gross />
           <Mehrknopf profil={profil} menue={menue} />
         </div>
+        <Absturzhinweis profil={profil.id} />
       </div>
       {menue.knoten}
     </section>
@@ -111,7 +113,7 @@ export default function Spielen() {
       />
     );
   }
-  if (!profile) return <div className="spielen auf-band" aria-busy />;
+  if (!profile) return <Zustand laedt titel={t.profile.laedt} />;
   return (
     <div className="spielen">
       <section className="buehne auf-band">

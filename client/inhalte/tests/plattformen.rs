@@ -6,7 +6,9 @@ use hilfe::*;
 use salami_core::Fehler as Kern;
 use salami_daten::modell::{Inhalt, InhaltArt, Lader, Quelle};
 use salami_inhalte::beschaffen::{downloads_durchsuchen, uebernehmen};
-use salami_inhalte::bestand::{eigene_loeschen, eigene_schalten, hinzufuegen, ladeliste};
+use salami_inhalte::bestand::{
+    eigene_loeschen, eigene_modzahl, eigene_schalten, hinzufuegen, ladeliste,
+};
 use salami_inhalte::plattform::{Seite, Sortierung, Spur};
 use salami_inhalte::{Bereich, Fehler, Plattform, Suche, Umgebung, Wunsch};
 use serde_json::json;
@@ -593,6 +595,7 @@ async fn pakete_schalten_ausweichen_und_eigene_dateien() {
         kurz,
         [("eigen.jar", false), ("neu.jar", true), ("rp.zip", true)]
     );
+    assert_eq!(eigene_modzahl(&spiel), 2);
     assert_eq!(eigene[0].angaben[0].id, "eigen");
     assert!(eigene_schalten(&eigene[0], true)
         .unwrap()

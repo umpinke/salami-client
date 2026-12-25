@@ -13,10 +13,12 @@ use crate::nbt::{self, Nbt};
 use crate::{bild, datei, sperre, Ergebnis, Fehler, Lauf};
 use salami_daten::ordner::ordnername;
 use serde::Serialize;
-use std::fs;
-use std::io::ErrorKind;
+use std::fs::{self, File};
+use std::io::{BufWriter, ErrorKind, Read, Write};
 use std::path::{Path, PathBuf};
 use tempfile::TempDir;
+use zip::write::SimpleFileOptions;
+use zip::ZipWriter;
 
 const LEVEL_HOECHSTENS: usize = 64 << 20;
 const BILD_HOECHSTENS: u64 = 1 << 20;
@@ -49,6 +51,8 @@ pub struct Welt {
     pub offen: bool,
     /// `level.dat` ist nicht lesbar; Kopieren und Löschen gehen trotzdem.
     pub beschaedigt: bool,
+    /// Beschädigt, aber `level.dat_old` ist heil, siehe [`retten`].
+    pub rettbar: bool,
 }
 
 /// Neue Welt nach Kopieren oder Importieren.
@@ -112,7 +116,9 @@ pub fn liste(spielordner: &Path) -> Ergebnis<Vec<Welt>> {
 }
 
 fn ansehen(pfad: &Path, ordner: String) -> Welt {
-    let level = level(pfad);
+    let heil = level_lesen(&pfad.join("level.dat"));
+    let beschaedigt = heil.is_none();
+    let level = heil.or_else(|| level_lesen(&pfad.join("level.dat_old")));
     let data = level.as_ref().and_then(|l| l.1.feld("Data"));
     let feld = |n| data.and_then(|d| d.feld(n));
     let schwierigkeit = feld("difficulty_settings");
@@ -145,7 +151,8 @@ fn ansehen(pfad: &Path, ordner: String) -> Welt {
         zuletzt_gespielt: feld("LastPlayed").and_then(Nbt::ganz).filter(|z| *z > 0),
         bild,
         offen: sperre::offen(pfad),
-        beschaedigt: data.is_none(),
+        beschaedigt,
+        rettbar: beschaedigt && data.is_some(),
         ordner,
     }
 }
@@ -178,7 +185,10 @@ pub fn kopieren(
 ) -> Ergebnis<NeueWelt> {
     let name = name.trim();
     if name.is_empty() || name.chars().count() > 200 {
-        return Err(Fehler::eingabe("Die Welt braucht einen Namen."));
+        return Err(Fehler::eingabe((
+            "Die Welt braucht einen Namen.",
+            "The world needs a name.",
+        )));
     }
     let quelle = welt_pfad(spielordner, ordner)?;
     let _sperre = sperre::nehmen(&quelle)?;
@@ -314,6 +324,90 @@ fn aus_zip(quelle: &Path, spielordner: &Path, lauf: Lauf) -> Ergebnis<NeueWelt> 
     })
 }
 
+/// Setzt den letzten heilen Stand aus `level.dat_old` ein. Die kaputte Datei bleibt daneben liegen.
+pub fn retten(spielordner: &Path, ordner: &str) -> Ergebnis<()> {
+    let welt = welt_pfad(spielordner, ordner)?;
+    let _sperre = sperre::nehmen(&welt)?;
+    let (jetzt, alt) = (welt.join("level.dat"), welt.join("level.dat_old"));
+    if level_lesen(&jetzt).is_some() {
+        return Ok(());
+    }
+    if level_lesen(&alt).is_none() {
+        return Err(keine_welt(&welt));
+    }
+    if vorhanden(&jetzt) {
+        datei::sichern(&jetzt)?;
+    }
+    salami_core::datei::kopieren(&alt, &jetzt)?;
+    Ok(())
+}
+
+/// Packt eine geschlossene Welt als ZIP, das [`importieren`] wieder einliest. Liefert, was nicht hineinkonnte.
+pub fn sichern(
+    spielordner: &Path,
+    ordner: &str,
+    ziel: &Path,
+    lauf: Lauf,
+) -> Ergebnis<Vec<PathBuf>> {
+    let ziel = gewaehlt(ziel)?;
+    let welt = welt_pfad(spielordner, ordner)?;
+    let _sperre = sperre::nehmen(&welt)?;
+    let mut b = baum(&welt, lauf)?;
+    let ort = ziel.parent().unwrap_or(Path::new("."));
+    // Gepackt wird es kleiner; so reicht der Platz sicher.
+    platz_pruefen(ort, b.bytes)?;
+    let fehler = |e: std::io::Error| Fehler::datei(ziel, e);
+    // Erst fertig unter dem richtigen Namen: Eine halbe Sicherung sähe aus wie eine ganze.
+    let zwischen = tempfile::Builder::new()
+        .prefix(VORSATZ)
+        .tempfile_in(ort)
+        .map_err(|e| Fehler::datei(ort, e))?;
+    let mut zip = ZipWriter::new(BufWriter::new(zwischen.as_file()));
+    let optionen = SimpleFileOptions::default();
+    let zipfehler = |e: zip::result::ZipError| fehler(e.into());
+    let (mut puffer, mut fertig) = (vec![0; 256 * 1024], 0u64);
+    for o in &b.ordner {
+        if let Some(name) = im_zip(ordner, o) {
+            zip.add_directory(name, optionen).map_err(zipfehler)?;
+        }
+    }
+    for d in &b.dateien {
+        let Some(name) = im_zip(ordner, d) else {
+            b.ausgelassen.push(d.clone());
+            continue;
+        };
+        let von = welt.join(d);
+        let mut quelle = File::open(&von).map_err(|e| Fehler::datei(&von, e))?;
+        let gross = quelle.metadata().is_ok_and(|m| m.len() >= u32::MAX as u64);
+        // Weltdateien sind schon gepackt; noch einmal stark packen kostet nur Zeit.
+        let optionen = optionen.large_file(gross).compression_level(Some(1));
+        zip.start_file(name, optionen).map_err(zipfehler)?;
+        loop {
+            abbruch(lauf)?;
+            let n = quelle
+                .read(&mut puffer)
+                .map_err(|e| Fehler::datei(&von, e))?;
+            if n == 0 {
+                break;
+            }
+            zip.write_all(&puffer[..n]).map_err(fehler)?;
+            fertig += n as u64;
+            (lauf.melden)(fertig.min(b.bytes), b.bytes);
+        }
+    }
+    let raus = zip.finish().map_err(zipfehler)?;
+    raus.into_inner().map_err(|e| fehler(e.into_error()))?;
+    zwischen.as_file().sync_all().map_err(fehler)?;
+    zwischen.persist(ziel).map_err(|e| fehler(e.error))?;
+    Ok(b.ausgelassen)
+}
+
+/// `Welt/region/r.0.0.mca`; `None`, wenn sich der Name nicht als Text schreiben lässt.
+fn im_zip(ordner: &str, rel: &Path) -> Option<String> {
+    let teile: Option<Vec<&str>> = rel.iter().map(|t| t.to_str()).collect();
+    Some(format!("{ordner}/{}", teile?.join("/")))
+}
+
 /// Verschiebt eine geschlossene Welt in den Papierkorb und liefert den neuen Ort.
 pub fn loeschen(spielordner: &Path, ordner: &str, papierkorb: &Path) -> Ergebnis<PathBuf> {
     let pfad = welt_pfad(spielordner, ordner)?;
@@ -422,8 +516,8 @@ mod tests {
         assert_eq!(l[0].version.as_deref(), Some("26.1"));
         assert!(l[0].bild.is_some() && l[0].hardcore && !l[0].offen);
         assert!(l[1].hardcore && l[1].name == "Früher");
-        assert!(l[2].name == "Gerettet" && !l[2].beschaedigt);
-        assert!(l[3].beschaedigt && l[3].bild.is_none() && l[3].name == "kaputt");
+        assert!(l[2].name == "Gerettet" && l[2].beschaedigt && l[2].rettbar);
+        assert!(l[3].beschaedigt && !l[3].rettbar && l[3].bild.is_none() && l[3].name == "kaputt");
     }
 
     #[test]
@@ -470,6 +564,60 @@ mod tests {
             loeschen(t.path(), "W", &korb),
             Err(Fehler::Verschwunden { .. })
         ));
+    }
+
+    #[test]
+    fn retten_behaelt_die_kaputte_datei() {
+        let t = tempfile::tempdir().unwrap();
+        let w = welt(t.path(), "r", b"kaputt");
+        assert!(
+            retten(t.path(), "r").is_err(),
+            "ohne heile Datei bleibt alles"
+        );
+        assert_eq!(fs::read(w.join("level.dat")).unwrap(), b"kaputt");
+        fs::write(w.join("level.dat_old"), level_dat("Heil", true)).unwrap();
+        retten(t.path(), "r").unwrap();
+        let l = &liste(t.path()).unwrap()[0];
+        assert!(!l.beschaedigt && !l.rettbar && l.name == "Heil");
+        let beiseite: Vec<_> = fs::read_dir(&w)
+            .unwrap()
+            .map(|e| e.unwrap().path())
+            .filter(|p| p.to_string_lossy().contains("level.dat.kaputt-"))
+            .collect();
+        assert_eq!(beiseite.len(), 1);
+        assert_eq!(fs::read(&beiseite[0]).unwrap(), b"kaputt");
+    }
+
+    #[test]
+    fn sichern_und_wieder_einlesen() {
+        let t = tempfile::tempdir().unwrap();
+        let w = welt(t.path(), "Insel ä & ß", &level_dat("Insel", true));
+        fs::create_dir_all(w.join("leer")).unwrap();
+        let ziel = t.path().join("sicherung.zip");
+        fs::write(&ziel, "alt").unwrap();
+        let weg = mit_lauf(|l| sichern(t.path(), "Insel ä & ß", &ziel, l)).unwrap();
+        assert!(weg.is_empty());
+        let nach = t.path().join("anderes");
+        let neu = mit_lauf(|l| importieren(&ziel, &nach, l)).unwrap();
+        assert_eq!(neu.ordner, "Insel ä & ß");
+        let da = saves(&nach).join(&neu.ordner);
+        for d in ["level.dat", "region/r.0.0.mca"] {
+            assert_eq!(fs::read(w.join(d)).unwrap(), fs::read(da.join(d)).unwrap());
+        }
+        // Eine laufende Welt wird nicht gepackt, ein Abbruch lässt die alte Sicherung stehen.
+        let ab = Abbruch::new();
+        ab.cancel();
+        let lauf = Lauf {
+            abbruch: &ab,
+            melden: &|_, _| {},
+        };
+        let vorher = fs::read(&ziel).unwrap();
+        assert!(sichern(t.path(), "Insel ä & ß", &ziel, lauf).is_err());
+        assert_eq!(fs::read(&ziel).unwrap(), vorher);
+        let rest = fs::read_dir(t.path()).unwrap().flatten();
+        assert!(!rest
+            .into_iter()
+            .any(|e| e.file_name().to_string_lossy().starts_with(VORSATZ)));
     }
 
     #[test]

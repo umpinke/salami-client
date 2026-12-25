@@ -57,7 +57,11 @@ fn lader(nummer: Option<u32>) -> Option<Lader> {
 /// Kennungen sind bei CurseForge Zahlen.
 pub(crate) fn zahl(id: &str) -> Ergebnis<u64> {
     Ok(id.parse().map_err(|_| Kern::Eingabe {
-        grund: format!("„{id}“ ist keine CurseForge-Nummer."),
+        grund: (
+            format!("„{id}“ ist keine CurseForge-Nummer."),
+            format!("“{id}” is not a CurseForge number."),
+        )
+            .into(),
     })?)
 }
 

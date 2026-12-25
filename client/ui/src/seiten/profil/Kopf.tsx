@@ -1,5 +1,6 @@
 import { CalendarClock, ChevronDown, Clock, FolderOpen, HardDrive, ImageUp, Layers, PackageOpen, Pencil, Plus, Settings2, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { Absturzhinweis } from "../../ablauf/Absturzhinweis";
 import { Dialog } from "../../bausteine/Dialog";
 import { stelleVon, type Stelle } from "../../bausteine/ebene";
 import { Feld } from "../../bausteine/Feld";
@@ -173,7 +174,7 @@ export function Kopf({ profil, menue }: { profil: Profil; menue: ReturnType<type
   const sprache = useAnsicht((s) => s.sprache);
   const lauf = useLauf(profil.id);
   const beschaeftigt = useAblauf((s) => profil.id in s.vorgaenge) || lauf !== undefined;
-  const jetzt = useJetzt(true, 20_000);
+  const jetzt = useJetzt(true);
   const pack = useModpack(profil);
   // Nach dem Spielen kann der Ordner gewachsen sein.
   const platz = useLaden(`${profil.id}/${profil.last_played}/${lauf ? 1 : 0}`, () => befehle.profil_groesse({ profil: profil.id }));
@@ -235,6 +236,7 @@ export function Kopf({ profil, menue }: { profil: Profil; menue: ReturnType<type
             {k.ordner}
           </Knopf>
           <Mehrknopf profil={profil} menue={menue} />
+          <Absturzhinweis profil={profil.id} />
         </div>
       </div>
     </header>

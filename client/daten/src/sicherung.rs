@@ -10,6 +10,7 @@ use serde::Serialize;
 use std::collections::HashSet;
 use std::fs;
 use std::path::PathBuf;
+use uuid::Uuid;
 
 const ABSTAND: TimeDelta = TimeDelta::minutes(10);
 
@@ -26,6 +27,10 @@ pub struct Wiederhergestellt {
     pub profile: usize,
     /// Nicht lesbare Einträge der Sicherung.
     pub kaputt: usize,
+    /// Sicherung des Stands davor; fehlt, wenn es keine Profile gab.
+    pub vorher: Option<String>,
+    /// Profile, die es davor nicht gab.
+    pub neu: Vec<Uuid>,
 }
 
 fn ablage(ordner: &Datenordner) -> PathBuf {
@@ -133,6 +138,7 @@ impl Daten {
         kopie_umstellen(&mut alt)?;
 
         self.sichern()?;
+        let vorher = self.sicherungen().into_iter().next().map(|s| s.name);
         let profile = profile_lesen(&alt)?;
         let ergebnis = self.schreiben(|t| {
             let mut kaputt = profile.kaputt.len();
@@ -162,14 +168,46 @@ impl Daten {
                     )?;
                 }
             }
+            let gab_es = |id| jetzige.iter().any(|j| j.id == id);
+            let neu = profile.profile.iter().map(|p| p.id);
             Ok(Wiederhergestellt {
                 profile: profile.profile.len(),
                 kaputt,
+                vorher: vorher.filter(|_| !jetzige.is_empty()),
+                neu: neu.filter(|id| !gab_es(*id)).collect(),
             })
         })?;
         drop(alt);
         self.papierkorb_abgleichen()?;
         Ok(ergebnis)
+    }
+
+    /// Nach dem Zurücksetzen einer kaputten Datenbank: holt die neueste Sicherung zurück. Der fast leere Stand
+    /// dazwischen bleibt nicht als neueste Sicherung stehen, sonst käme beim nächsten Mal nur er wieder.
+    pub fn neueste_sicherung_laden(&self) -> Ergebnis<Option<Wiederhergestellt>> {
+        let Some(neueste) = self.sicherungen().into_iter().next() else {
+            return Ok(None);
+        };
+        let w = self.sicherung_wiederherstellen(&neueste.name)?;
+        if let Some(v) = w.vorher.as_ref().filter(|v| **v != neueste.name) {
+            let _ = fs::remove_file(ablage(&self.ordner).join(v));
+        }
+        Ok(Some(w))
+    }
+
+    /// Macht [`Daten::sicherung_wiederherstellen`] rückgängig. Profile, die dadurch dazukamen, gehen wieder in
+    /// den Papierkorb.
+    pub fn sicherung_zuruecknehmen(&self, w: &Wiederhergestellt) -> Ergebnis<()> {
+        for id in &w.neu {
+            match self.loeschen(*id) {
+                Ok(_) | Err(Fehler::ProfilFehlt | Fehler::StandardFest) => {}
+                Err(f) => return Err(f),
+            }
+        }
+        if let Some(name) = &w.vorher {
+            self.sicherung_wiederherstellen(name)?;
+        }
+        Ok(())
     }
 }
 

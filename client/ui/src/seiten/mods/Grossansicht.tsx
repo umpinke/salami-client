@@ -1,5 +1,6 @@
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { modalOeffnen } from "../../bausteine/ebene";
 import { Symbolknopf } from "../../bausteine/Knopf";
 import type { Projekt } from "../../bruecke/typen";
 import { useT } from "../../sprache";
@@ -17,16 +18,7 @@ export function Grossansicht({ bilder, anfang, zu }: { bilder: Projekt["galerie"
     setGross(false);
   };
 
-  useEffect(() => {
-    const d = kasten.current;
-    const vorher = document.activeElement as HTMLElement | null;
-    if (d && !d.open) d.showModal();
-    d?.focus();
-    return () => {
-      d?.close();
-      if (vorher?.isConnected) vorher.focus();
-    };
-  }, []);
+  useEffect(() => (kasten.current ? modalOeffnen(kasten.current) : undefined), []);
 
   if (!bild) return null;
   return (

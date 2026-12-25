@@ -3,7 +3,7 @@ import { verbindungSetzen } from "../bruecke/befehle";
 import { konten, lauf, profil } from "../bruecke/vorschau/daten";
 import { useDaten } from "./daten";
 import { useMeldungen } from "./meldungen";
-import { abbrechen, ablaufVerbinden, aussenAbholen, starten, useAblauf } from "./start";
+import { abbrechen, ablaufVerbinden, aussenAbholen, starten, stoppen, useAblauf, wirklichStoppen } from "./start";
 
 const p = profil(1, "PVP", "1.21.11", "fabric");
 const lauscher: Record<string, (d: unknown) => void> = {};
@@ -21,7 +21,7 @@ beforeEach(() => {
     bild: () => "",
   });
   useDaten.setState({ profile: [p], konten: konten(), laeufe: [] });
-  useAblauf.setState({ vorgaenge: {}, fragen: [] });
+  useAblauf.setState({ vorgaenge: {}, fragen: [], schliessen: [] });
   useMeldungen.setState(useMeldungen.getInitialState());
   ablaufVerbinden();
 });
@@ -68,7 +68,7 @@ test("Fortschritt landet beim Profil, Abbrechen fragt nicht nach", async () => {
   expect(rufe.mock.calls.filter(([b]) => b === "vorgang_abbrechen")).toHaveLength(1);
   platzt(fehler("abgebrochen", { abbruch: true }));
   await start;
-  expect(useAblauf.getState()).toMatchObject({ vorgaenge: {}, fragen: [] });
+  expect(useAblauf.getState()).toMatchObject({ vorgaenge: {}, fragen: [], schliessen: [] });
 });
 
 test("nur ein Absturz öffnet den Absturzdialog", () => {
@@ -85,4 +85,15 @@ test("ein Start von außen ist schon nativ bestätigt und fragt nicht noch einma
   await aussenAbholen();
   expect(useAblauf.getState().fragen).toEqual([]);
   expect(rufe).toHaveBeenCalledWith("spiel_starten", expect.objectContaining({ profil: p.id, direkt }));
+});
+
+test("Stoppen fragt zuerst und zeigt dann, dass sich das Spiel schließt", async () => {
+  stoppen(["l1"]);
+  expect(rufe).not.toHaveBeenCalled();
+  expect(useAblauf.getState().fragen).toEqual([{ art: "stoppen", laeufe: ["l1"] }]);
+  const fertig = wirklichStoppen(["l1"]);
+  expect(useAblauf.getState().schliessen).toEqual(["l1"]);
+  expect(rufe).toHaveBeenCalledWith("lauf_beenden", { lauf: "l1" });
+  await fertig;
+  expect(useAblauf.getState().schliessen).toEqual([]);
 });

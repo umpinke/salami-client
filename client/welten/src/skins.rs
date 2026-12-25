@@ -131,9 +131,10 @@ fn als_skin(eintrag: &Value) -> Option<Skin> {
 fn name_pruefen(name: &str) -> Ergebnis<&str> {
     let name = name.trim();
     if name.is_empty() || name.chars().count() > 100 {
-        return Err(Fehler::eingabe(
+        return Err(Fehler::eingabe((
             "Der Skin braucht einen Namen mit höchstens 100 Zeichen.",
-        ));
+            "The skin needs a name of up to 100 characters.",
+        )));
     }
     Ok(name)
 }

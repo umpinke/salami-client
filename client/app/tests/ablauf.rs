@@ -897,9 +897,21 @@ if [ -e absturz ]; then mkdir -p crash-reports; echo Bericht > crash-reports/c.t
             "alte Fassung bleibt"
         );
         assert!(java.join(".fertig").exists());
+        // Wie nach einem Schließen mittendrin: Die alte läuft weiter, die halbe daneben wird fertig geladen.
+        spielen(&a, id).await;
+        let halb = java.with_file_name(format!(
+            ".neu-{}",
+            java.file_name().unwrap().to_str().unwrap()
+        ));
+        assert!(halb.is_dir() && !halb.join(".fertig").exists());
         f.java("neu");
         a.java_aktualisieren(&v()).await.unwrap();
         assert_eq!(fs::read(java.join("fassung")).unwrap(), b"neu");
+        assert!(!halb.exists());
+        // Ist alles aktuell, bleibt der Ordner unberührt.
+        fs::write(java.join("eigenes"), "").unwrap();
+        a.java_aktualisieren(&v()).await.unwrap();
+        assert!(java.join("eigenes").exists());
         spielen(&a, id).await;
 
         fs::rename(&platte, f.o.path().join("woanders")).unwrap();
@@ -939,8 +951,17 @@ if [ -e absturz ]; then mkdir -p crash-reports; echo Bericht > crash-reports/c.t
             assert!(r.is_err(), "{boese}");
         }
         assert!(ordner.join("options.txt").exists() && aus.datei.pfad.exists());
-        a.eigene_loeschen(id, vec![aus.kennung]).await.unwrap();
+        let mut weg = Weggelegt {
+            dateien: a.eigene_loeschen(id, vec![aus.kennung]).await.unwrap(),
+            ..Default::default()
+        };
         assert!(!aus.datei.pfad.exists());
+        a.weggelegtes_holen(id, weg.clone()).await.unwrap();
+        assert!(aus.datei.pfad.exists());
+        // Zweimal geht nicht, und was schon da ist, bleibt.
+        assert!(a.weggelegtes_holen(id, weg.clone()).await.is_err());
+        weg.dateien.clear();
+        a.weggelegtes_holen(id, weg).await.unwrap();
     }
 
     pub async fn quilt_und_forge() {
@@ -1043,7 +1064,9 @@ if [ -e absturz ]; then mkdir -p crash-reports; echo Bericht > crash-reports/c.t
         assert_eq!(fs::read(ordner.join("mods/for.jar")).unwrap(), meine);
 
         // Entfernte Einträge sind auch aus dem Profil weg.
-        a.inhalt_loeschen(forge, i).await.unwrap();
+        let mut weg = Weggelegt::default();
+        a.inhalt_loeschen(forge, i, &mut weg).await.unwrap();
+        assert_eq!(weg.inhalte.len(), 1);
         assert!(a
             .lesen(move |d| d.inhalte(forge))
             .await

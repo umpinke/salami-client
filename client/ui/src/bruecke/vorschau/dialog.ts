@@ -124,7 +124,8 @@ export const dialog: Nachbau = {
     sicherungen = [{ name: `profile-${Date.now()}.db`, zeit: new Date().toISOString() }, ...sicherungen];
     return null;
   },
-  sicherung_wiederherstellen: () => ({ profile: 7, kaputt: 0 }),
+  sicherung_wiederherstellen: () => ({ profile: 7, kaputt: 0, zurueck: "vorher" }),
+  sicherung_zuruecknehmen: () => null,
   async gemeinsame_liste() {
     await datenlage();
     return structuredClone(gemeinsame);

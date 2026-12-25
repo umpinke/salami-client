@@ -23,10 +23,11 @@ const STUNDE = 3_600_000;
 const vor = (stunden: number) => Date.now() - stunden * STUNDE;
 
 /** `inhalt=fehler` scheitert, bis man es noch einmal versucht. */
-let versuche = 0;
+let geklickt = false;
+window.addEventListener("click", () => (geklickt = true), { capture: true, once: true });
 async function lage() {
   if (zustand === "laedt") await new Promise(() => {});
-  if (zustand === "fehler" && versuche++ < 3) throw fehler("datei", "Der Ordner des Profils ist nicht erreichbar.", "Schließ die Festplatte an und versuche es noch einmal.");
+  if (zustand === "fehler" && !geklickt) throw fehler("datei", "Der Ordner des Profils ist nicht erreichbar.", "Schließ die Festplatte an und versuche es noch einmal.");
 }
 
 // ---------------------------------------------------------------- Bilder: eigene Klötzchen-Landschaften
@@ -141,6 +142,7 @@ const welt = (ordner: string, name: string, stunden: number, rest: Partial<Welt>
   bild: szene(ordner.length * 3 + stunden, 64),
   offen: false,
   beschaedigt: false,
+  rettbar: false,
   ...rest,
 });
 let abgelegt: Welt | undefined;
@@ -149,6 +151,7 @@ let welten: Welt[] = [
   welt("Baustelle", "§6Baustelle§r mit Papa", 27, { modus: "kreativ" }),
   welt("hardcore-3", "Diesmal schaffe ich es", 76, { hardcore: true }),
   welt("Alte Welt", "Alte Welt", 2100, { version: "1.19.2", bild: null, beschaedigt: true, modus: null }),
+  welt("Hoehle", "Tropfsteinhöhle", 900, { bild: null, beschaedigt: true, rettbar: true }),
 ];
 const eintrag = (name: string, adresse: string, rest: Partial<Server> = {}): Server => ({ name, adresse, pakete: null, bild: null, versteckt: false, ...rest });
 let server: Server[] = [
@@ -257,6 +260,14 @@ export const profil: Nachbau = {
     return ordner;
   },
   welt_ordner_oeffnen: () => null,
+  async welt_sichern({ welt: ordner }) {
+    await warten(900);
+    return { name: `${ordner} 2026-12-25.zip`, ausgelassen: [] };
+  },
+  welt_retten({ welt: ordner }) {
+    welten = welten.map((w) => (w.ordner === ordner ? { ...w, beschaedigt: false, rettbar: false } : w));
+    return null;
+  },
   async server_liste() {
     await lage();
     return zustand === "leer" ? { stand: "0", server: [] } : serverliste();
@@ -305,6 +316,7 @@ export const profil: Nachbau = {
 export function profilEinhaengen(nachbau: Nachbau, u: Umfeld) {
   const vorher = { ...nachbau };
   const geaendert = new Map<Id, Partial<Inhalt> & { weg?: boolean }>();
+  const rueckwege = new Map<string, () => void>();
   const wechsel = new Map<string, { profil: Id; ergebnis: Wechsel }>();
   const merken = (ids: Id[], teil: Partial<Inhalt> & { weg?: boolean }) => ids.forEach((id) => geaendert.set(id, { ...geaendert.get(id), ...teil }));
   const finde = (id: Id) => u.profile().find((p) => p.id === id) as Profil;
@@ -366,14 +378,45 @@ export function profilEinhaengen(nachbau: Nachbau, u: Umfeld) {
       return plan;
     },
     inhalte_liste: ({ profil: id }) => lesen(id),
+    async profile_modzahlen() {
+      const mods = async (id: Id) => {
+        const { inhalte, eigene } = await lesen(id);
+        return inhalte.filter((i) => i.kind === "mod").length + eigene.filter((e) => e.art === "mod").length;
+      };
+      return Object.fromEntries(await Promise.all(u.profile().slice(0, 20).map(async (p) => [p.id, await mods(p.id)] as const)));
+    },
     async inhalte_schalten({ profil: id, inhalte, an }) {
       await warten(120);
       merken(inhalte, { enabled: an });
       return gemeldet(id);
     },
-    inhalte_loeschen({ profil: id, inhalte }) {
+    inhalte_loeschen({ profil: id, inhalte, kennungen }) {
+      const eigene = von(id).eigene;
       merken(inhalte, { weg: true });
-      return gemeldet(id);
+      von(id).eigene = eigene.filter((e) => !kennungen.includes(e.kennung));
+      gemeldet(id);
+      const marke = crypto.randomUUID();
+      rueckwege.set(marke, () => {
+        merken(inhalte, { weg: false });
+        von(id).eigene = eigene;
+        gemeldet(id);
+      });
+      return marke;
+    },
+    inhalte_zurueckholen({ zurueck }) {
+      rueckwege.get(zurueck)?.();
+      return null;
+    },
+    async mods_gebraucht({ profil: id, inhalte, paket }) {
+      const namen = (await lesen(id)).inhalte.filter((i) => inhalte.includes(i.id)).map((i) => i.display_name);
+      if (namen.includes("Fabric API")) return ["Entity Culling", "Mod Menu", "Simple Voice Chat"];
+      return paket.includes("fabric-api") ? ["AppleSkin", "Mod Menu", "Simple Voice Chat"] : [];
+    },
+    async paket_ersetzt({ profil: id }) {
+      const p = finde(id);
+      if (!p.client_pack || p.loader !== "fabric") return [];
+      const da = (await lesen(id)).inhalte.filter((i) => i.enabled && i.display_name === "Sodium");
+      return da.map((i) => ({ paket: "sodium", eintrag: { ort: "inhalt" as const, id: i.id } }));
     },
     inhalte_aktualisieren_erlauben({ profil: id, inhalte, erlaubt }) {
       merken(inhalte, { updates_enabled: erlaubt });
@@ -403,10 +446,6 @@ export function profilEinhaengen(nachbau: Nachbau, u: Umfeld) {
     },
     eigene_schalten({ profil: id, kennungen, an }) {
       von(id).eigene = von(id).eigene.map((e) => (kennungen.includes(e.kennung) ? { ...e, an } : e));
-      return gemeldet(id);
-    },
-    eigene_loeschen({ profil: id, kennungen }) {
-      von(id).eigene = von(id).eigene.filter((e) => !kennungen.includes(e.kennung));
       return gemeldet(id);
     },
     async dateien_uebernehmen(a) {

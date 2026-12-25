@@ -151,7 +151,7 @@
 }
 
 .startknopf[data-gross] {
-  width: min(348px, 100%);
+  width: min(264px, 100%);
   height: 76px;
   margin-top: clamp(18px, 5cqh, 34px);
   font-size: 30px;
@@ -636,7 +636,7 @@
   }
 
   .buehne .startknopf[data-gross] {
-    width: min(280px, 100%);
+    width: min(208px, 100%);
     height: 58px;
     font-size: 24px;
   }
@@ -722,6 +722,53 @@
   margin: 0;
   color: var(--creme);
   font-weight: 650;
+}
+
+.absturzgrund {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.absturzgrund b {
+  color: var(--creme);
+  font-size: var(--t-name);
+  font-weight: 700;
+}
+
+.absturzgrund ul {
+  padding-left: 20px;
+  list-style: disc;
+}
+
+.absturzwahl,
+.absturzhilfe {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 22px;
+}
+
+.absturzwahl {
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.absturzhinweis {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text);
+  font-size: 14px;
+}
+
+.absturzhinweis > svg {
+  width: 17px;
+  height: 17px;
+}
+
+.absturzhinweis .symbolknopf {
+  width: 28px;
+  height: 28px;
 }
 
 .pfad {

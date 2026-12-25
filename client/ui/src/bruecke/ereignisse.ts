@@ -14,7 +14,7 @@ export interface Ereignisse {
   einstellungen_geaendert: null;
   /** Ein Spiel ist zu Ende; Absturz siehe `lauf.ende`. */
   spielende: { lauf: T.Lauf; profil: T.Id; hinweise: T.Text[] };
-  /** Es laufen noch Vorgänge: nachfragen, dann `fenster_schliessen`. Ein zweiter Versuch des Spielers schließt sofort. */
+  /** Es laufen noch Vorgänge: nachfragen, dann `fenster_schliessen`. Ein zweiter Versuch innerhalb von 10 Sekunden schließt sofort. */
   fenster_geschlossen_verlangt: null;
   fenster_geaendert: T.Fensterzustand;
   /** Etwas wartet in `aussen_abholen`. */

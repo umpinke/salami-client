@@ -1,5 +1,6 @@
 use crate::lader::{Laderart, Modlader};
 use std::fmt;
+use std::io::{Error, ErrorKind};
 use std::path::{Path, PathBuf};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -13,6 +14,38 @@ pub enum Sprache {
 pub struct Meldung {
     pub text: String,
     pub hilfe: String,
+}
+
+/// Einzelheit in einer Meldung. Aus einem einzelnen Text wird in beiden Sprachen derselbe, das taugt nur für
+/// Namen und fremde Fehlertexte.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Grund {
+    pub de: String,
+    pub en: String,
+}
+
+impl From<String> for Grund {
+    fn from(t: String) -> Self {
+        Self {
+            de: t.clone(),
+            en: t,
+        }
+    }
+}
+
+impl From<&str> for Grund {
+    fn from(t: &str) -> Self {
+        t.to_owned().into()
+    }
+}
+
+impl<D: Into<String>, E: Into<String>> From<(D, E)> for Grund {
+    fn from((de, en): (D, E)) -> Self {
+        Self {
+            de: de.into(),
+            en: en.into(),
+        }
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -43,6 +76,15 @@ pub enum Fehler {
         pfad: PathBuf,
         grund: String,
     },
+    /// Beim Schreiben ging der Platz aus.
+    Voll {
+        pfad: PathBuf,
+    },
+    /// Keine ZIP-Datei oder eine kaputte
+    ArchivKaputt {
+        pfad: PathBuf,
+        grund: String,
+    },
     Abgebrochen,
     VersionUnbekannt {
         version: String,
@@ -51,7 +93,7 @@ pub enum Fehler {
         version: String,
     },
     Manifest {
-        grund: String,
+        grund: Grund,
     },
     LaderFehlt {
         art: Laderart,
@@ -72,7 +114,7 @@ pub enum Fehler {
     /// Ein Verarbeitungsschritt des Installers ist gescheitert.
     LaderEinrichten {
         lader: Modlader,
-        grund: String,
+        grund: Grund,
     },
     FabricZuAlt {
         mod_name: String,
@@ -83,7 +125,7 @@ pub enum Fehler {
     },
     JavaUngueltig {
         pfad: PathBuf,
-        grund: String,
+        grund: Grund,
     },
     KontoUngueltig,
     AnmeldungAbgelaufen,
@@ -95,18 +137,31 @@ pub enum Fehler {
     },
     Beenden,
     Start {
-        grund: String,
+        grund: Grund,
     },
     Eingabe {
-        grund: String,
+        grund: Grund,
     },
 }
 
 impl Fehler {
     pub fn datei(pfad: &Path, grund: impl fmt::Display) -> Self {
-        Self::Datei {
-            pfad: pfad.to_owned(),
-            grund: grund.to_string(),
+        let (pfad, grund) = (pfad.to_owned(), grund.to_string());
+        match systemfehler(&grund) {
+            Some(ErrorKind::StorageFull | ErrorKind::QuotaExceeded) => Self::Voll { pfad },
+            _ => Self::Datei { pfad, grund },
+        }
+    }
+
+    /// Fehler beim Lesen einer ZIP-Datei: Meist ist sie kaputt, manchmal liegt es am Datenträger.
+    pub fn archiv(pfad: &Path, grund: impl fmt::Display) -> Self {
+        let grund = grund.to_string();
+        match systemfehler(&grund) {
+            Some(_) => Self::datei(pfad, grund),
+            None => Self::ArchivKaputt {
+                pfad: pfad.to_owned(),
+                grund,
+            },
         }
     }
 
@@ -126,7 +181,8 @@ impl Fehler {
             Self::NichtGefunden { .. } => "nicht_gefunden",
             Self::Beschaedigt { .. } => "beschaedigt",
             Self::BeilageFehlt { .. } => "beilage_fehlt",
-            Self::Speicherplatz { .. } => "speicherplatz",
+            Self::Speicherplatz { .. } | Self::Voll { .. } => "speicherplatz",
+            Self::ArchivKaputt { .. } => "archiv_kaputt",
             Self::Datei { .. } => "datei",
             Self::Abgebrochen => "abgebrochen",
             Self::VersionUnbekannt { .. } => "version_unbekannt",
@@ -191,16 +247,42 @@ impl Fehler {
                 format!("Not enough disk space: {} MB needed, {} MB free.", mb(noetig), frei / 1_000_000),
                 "Free up some space and try again.",
             ),
-            Self::Datei { pfad, grund } => (
-                format!("Auf „{}“ kann nicht zugegriffen werden ({grund}).", pfad.display()),
-                "Prüfe, ob der Ordner beschreibbar ist und kein anderes Programm die Datei benutzt.",
-                format!("Cannot access “{}” ({grund}).", pfad.display()),
-                "Make sure the folder is writable and no other program is using the file.",
+            Self::Voll { .. } => (
+                "Der Datenträger ist voll.".into(),
+                "Mache Platz frei und versuche es noch einmal.",
+                "The drive is full.".into(),
+                "Free up some space and try again.",
             ),
+            Self::ArchivKaputt { pfad, .. } => (
+                format!("„{}“ ist beschädigt oder keine richtige ZIP-Datei.", name(pfad)),
+                "Lade oder kopiere die Datei noch einmal.",
+                format!("“{}” is damaged or not a proper ZIP file.", name(pfad)),
+                "Download or copy the file again.",
+            ),
+            Self::Datei { pfad, grund } => match systemfehler(grund) {
+                Some(ErrorKind::NotFound) => (
+                    format!("„{}“ ist nicht da.", pfad.display()),
+                    "Vielleicht wurde es verschoben oder gelöscht, oder der Datenträger fehlt.",
+                    format!("“{}” is not there.", pfad.display()),
+                    "It may have been moved or deleted, or the drive is missing.",
+                ),
+                Some(ErrorKind::PermissionDenied | ErrorKind::ReadOnlyFilesystem) => (
+                    format!("Der Launcher darf „{}“ nicht lesen oder ändern.", pfad.display()),
+                    "Prüfe die Rechte des Ordners. Manchmal sperrt ihn auch ein Virenscanner oder ein Schreibschutz.",
+                    format!("The launcher is not allowed to read or change “{}”.", pfad.display()),
+                    "Check the permissions of the folder. An antivirus program or write protection may also block it.",
+                ),
+                _ => (
+                    format!("Auf „{}“ kann nicht zugegriffen werden.", pfad.display()),
+                    "Prüfe, ob der Ordner beschreibbar ist und kein anderes Programm die Datei benutzt.",
+                    format!("Cannot access “{}”.", pfad.display()),
+                    "Make sure the folder is writable and no other program is using the file.",
+                ),
+            },
             Self::Abgebrochen => (
                 "Abgebrochen.".into(),
                 "Starte den Vorgang neu, wenn du weitermachen willst.",
-                "Cancelled.".into(),
+                "Canceled.".into(),
                 "Start again whenever you want to continue.",
             ),
             Self::VersionUnbekannt { version } => (
@@ -216,9 +298,9 @@ impl Fehler {
                 "Go online once or start a version that is already installed.",
             ),
             Self::Manifest { grund } => (
-                format!("Die Angaben zu dieser Version sind fehlerhaft ({grund})."),
+                format!("Die Angaben zu dieser Version sind fehlerhaft ({}).", grund.de),
                 "Installiere die Version neu oder wähle eine andere.",
-                format!("The data for this version is invalid ({grund})."),
+                format!("The data for this version is invalid ({}).", grund.en),
                 "Reinstall the version or pick another one.",
             ),
             Self::LaderFehlt { art, minecraft } => (
@@ -246,9 +328,9 @@ impl Fehler {
                 "Forge works from Minecraft 1.6.1 on. Pick a newer version.",
             ),
             Self::LaderEinrichten { lader, grund } => (
-                format!("{lader} ließ sich nicht einrichten ({grund})."),
+                format!("{lader} ließ sich nicht einrichten ({}).", grund.de),
                 "Versuche es noch einmal oder wähle eine andere Version des Modladers.",
-                format!("{lader} could not be set up ({grund})."),
+                format!("{lader} could not be set up ({}).", grund.en),
                 "Try again or pick another mod loader version.",
             ),
             Self::FabricZuAlt { mod_name, noetig } => (
@@ -264,9 +346,9 @@ impl Fehler {
                 "Install it yourself and select it in the profile settings.",
             ),
             Self::JavaUngueltig { pfad, grund } => (
-                format!("Das Java unter „{}“ funktioniert nicht: {grund}", pfad.display()),
+                format!("Das Java unter „{}“ funktioniert nicht: {}", pfad.display(), grund.de),
                 "Wähle ein anderes Java oder nimm das vom Launcher.",
-                format!("The Java at “{}” does not work: {grund}", pfad.display()),
+                format!("The Java at “{}” does not work: {}", pfad.display(), grund.en),
                 "Pick another Java or use the one from the launcher.",
             ),
             Self::KontoUngueltig => (
@@ -300,16 +382,16 @@ impl Fehler {
                 "Close it with your system's task manager.",
             ),
             Self::Start { grund } => (
-                format!("Das Spiel konnte nicht gestartet werden ({grund})."),
+                format!("Das Spiel konnte nicht gestartet werden ({}).", grund.de),
                 "Prüfe Java und Virenscanner und versuche es noch einmal.",
-                format!("The game could not be started ({grund})."),
+                format!("The game could not be started ({}).", grund.en),
                 "Check Java and your antivirus, then try again.",
             ),
             Self::Eingabe { grund } => (
-                format!("Eine Angabe ist ungültig: {grund}"),
-                "Korrigiere sie in den Einstellungen.",
-                format!("Invalid value: {grund}"),
-                "Correct it in the settings.",
+                format!("Eine Angabe ist ungültig: {}", grund.de),
+                "Ändere sie und versuche es noch einmal.",
+                format!("Invalid value: {}", grund.en),
+                "Change it and try again.",
             ),
         };
         let (text, hilfe) = match sprache {
@@ -321,6 +403,19 @@ impl Fehler {
             hilfe: hilfe.into(),
         }
     }
+}
+
+/// Woran es lag, aus dem Fehlertext der Standardbibliothek: „… (os error 28)“
+fn systemfehler(grund: &str) -> Option<ErrorKind> {
+    let (_, rest) = grund.rsplit_once("(os error ")?;
+    let nummer = rest.split_once(')')?.0.parse().ok()?;
+    Some(Error::from_raw_os_error(nummer).kind())
+}
+
+fn name(pfad: &Path) -> std::borrow::Cow<'_, str> {
+    pfad.file_name()
+        .unwrap_or(pfad.as_os_str())
+        .to_string_lossy()
 }
 
 fn rechner(adresse: &str) -> &str {
@@ -354,5 +449,34 @@ mod tests {
             f.meldung(Sprache::Englisch).text,
             "Could not reach meta.fabricmc.net."
         );
+    }
+    #[cfg(unix)]
+    #[test]
+    fn dateifehler_nach_ursache() {
+        let f = |nummer| Fehler::datei(Path::new("/x/a.zip"), Error::from_raw_os_error(nummer));
+        let text = |nummer| f(nummer).meldung(Sprache::Deutsch).text;
+        assert_eq!(f(28).code(), "speicherplatz");
+        assert_eq!(text(28), "Der Datenträger ist voll.");
+        assert_eq!(text(2), "„/x/a.zip“ ist nicht da.");
+        for nummer in [13, 30] {
+            assert!(text(nummer).contains("darf"), "{nummer}");
+        }
+        for nummer in [2, 5, 13, 28, 30] {
+            assert!(!text(nummer).contains("os error"), "{nummer}");
+        }
+        let zip = Fehler::archiv(Path::new("/x/a.zip"), "invalid Zip archive");
+        assert_eq!(zip.code(), "archiv_kaputt");
+        assert!(zip.meldung(Sprache::Englisch).text.starts_with("“a.zip”"));
+        let voll = Fehler::archiv(Path::new("/x"), Error::from_raw_os_error(28));
+        assert_eq!(voll.code(), "speicherplatz");
+    }
+
+    #[test]
+    fn grund_in_beiden_sprachen() {
+        let f = Fehler::Eingabe {
+            grund: ("Name fehlt", "Name missing").into(),
+        };
+        assert!(f.meldung(Sprache::Deutsch).text.ends_with("Name fehlt"));
+        assert!(f.meldung(Sprache::Englisch).text.ends_with("Name missing"));
     }
 }

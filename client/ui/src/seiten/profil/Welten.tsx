@@ -1,8 +1,9 @@
-import { ArrowDown, ArrowUp, ClipboardCopy, Copy, Earth, Ellipsis, FileArchive, FolderOpen, FolderPlus, Pencil, Play, Plus, RefreshCw, Server as ServerSymbol, Skull, Trash2, TriangleAlert, Users } from "lucide-react";
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { Archive, ArrowDown, ArrowUp, ClipboardCopy, Copy, Earth, Ellipsis, FileArchive, FolderOpen, FolderPlus, Pencil, Play, Plus, RefreshCw, Server as ServerSymbol, Skull, Trash2, TriangleAlert, Users, Wrench } from "lucide-react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { create } from "zustand";
 import { Fehlerkasten } from "../../anmeldung/Anmeldestand";
 import { Dialog, Rueckfrage } from "../../bausteine/Dialog";
+import { useFokushalt } from "../../bausteine/fokus";
 import { stelleVon, type Stelle } from "../../bausteine/ebene";
 import { Feld, Suche } from "../../bausteine/Feld";
 import { Knopf, Symbolknopf } from "../../bausteine/Knopf";
@@ -239,9 +240,12 @@ export default function Welten({ profil }: { profil: Profil }) {
   const server = useLaden(schluessel, () => befehle.server_liste({ profil: profil.id }));
   const [suche, setSuche] = useState("");
   const [neuAn, setNeuAn] = useState<Stelle | null>(null);
-  const [dialog, setDialog] = useState<{ art: "kopieren" | "loeschen"; eintrag: Eintrag } | { art: "server"; stelle: number | null } | null>(null);
+  const [dialog, setDialog] = useState<{ art: "kopieren" | "loeschen" | "retten"; eintrag: Eintrag } | { art: "server"; stelle: number | null } | null>(null);
   const menue = useZeilenmenue<Eintrag>();
   const importiert = useArbeit(`${profil.id}/weltimport`);
+  const sichert = useArbeit(`${profil.id}/weltsicherung`);
+  const roller = useRef<HTMLDivElement>(null);
+  useFokushalt(roller);
   useEreignis("laeufe_geaendert", () => {
     void welten.neu();
     void server.neu();
@@ -323,6 +327,7 @@ export default function Welten({ profil }: { profil: Profil }) {
       const { welt } = e;
       return [
         { id: "kopieren", text: w.kopieren, symbol: <Copy />, aus: welt.offen || welt.beschaedigt, zusatz: welt.offen ? w.offen : undefined, tun: () => setDialog({ art: "kopieren", eintrag: e }) },
+        { id: "sichern", text: w.sichern, symbol: <Archive />, aus: welt.offen || sichert !== undefined, zusatz: welt.offen ? w.offen : undefined, tun: () => void sichern(welt) },
         { id: "ordner", text: t.profile.ordner, symbol: <FolderOpen />, tun: () => void befehle.welt_ordner_oeffnen({ profil: profil.id, welt: welt.ordner }).catch(fehlerMelden) },
         { id: "loeschen", text: t.profile.loeschen, symbol: <Trash2 />, abgesetzt: true, gefahr: true, aus: welt.offen, tun: () => setDialog({ art: "loeschen", eintrag: e }) },
       ];
@@ -364,6 +369,21 @@ export default function Welten({ profil }: { profil: Profil }) {
     await welten.neu();
   };
 
+  const sichern = async ({ ordner: welt, name }: Welt) => {
+    let raus: Awaited<ReturnType<typeof befehle.welt_sichern>> = null;
+    await arbeiten([`${profil.id}/weltsicherung`, `${profil.id}/welt/${welt}`], async (vorgang) => (raus = await befehle.welt_sichern({ profil: profil.id, welt, vorgang })));
+    // TypeScript sieht die Zuweisung im Rückruf nicht.
+    const fertig = raus as { name: string; ausgelassen: string[] } | null;
+    if (!fertig) return;
+    const weg = fertig.ausgelassen.length;
+    melden(weg ? "hinweis" : "gut", w.gesichert(ohneFarbcodes(name), fertig.name), weg ? w.gesichertTeil(weg) : undefined);
+  };
+  const retten = async ({ ordner: welt, name }: Welt) => {
+    setDialog(null);
+    if (await arbeiten([`${profil.id}/welt/${welt}`], () => befehle.welt_retten({ profil: profil.id, welt }))) melden("gut", w.gerettet(ohneFarbcodes(name)));
+    await welten.neu();
+  };
+
   const neuKnopf = (haupt: boolean) => (
     <Knopf stufe={haupt ? "haupt" : "feld"} symbol={<Plus aria-hidden />} aria-haspopup="menu" aria-expanded={neuAn !== null} onClick={(e) => setNeuAn(neuAn ? null : stelleVon(e.currentTarget))}>
       {w.hinzufuegen}
@@ -391,12 +411,13 @@ export default function Welten({ profil }: { profil: Profil }) {
         </Werkzeug>
       )}
       {importiert && <Laufzeile text={w.wirdImportiert} arbeit={importiert} />}
+      {sichert?.anteil !== undefined && <Laufzeile text={w.wirdGesichert} arbeit={sichert} />}
       {leer ? (
         <Zustand titel={w.leerTitel} text={w.leerText} knoepfe={neuKnopf(true)} />
       ) : !zeigtWelten.length && !zeigtServer.length && wort ? (
         <Zustand titel={t.profile.keineTitel} text={w.keineText} knoepfe={<Knopf onClick={() => setSuche("")}>{w.sucheWeg}</Knopf>} />
       ) : (
-        <div className="profilliste">
+        <div className="profilliste" ref={roller}>
           {(zeigtWelten.length > 0 || !wort) && (
             <section aria-label={w.welten}>
               <h2>
@@ -411,6 +432,7 @@ export default function Welten({ profil }: { profil: Profil }) {
                     profil={profil}
                     welt={welt}
                     gesperrt={gesperrt}
+                    retten={() => setDialog({ art: "retten", eintrag: { id: `w-${welt.ordner}`, art: "welt", welt } })}
                     offen={menue.offen?.eintrag.id === `w-${welt.ordner}`}
                     maus={(m) => menue.anDerMaus({ id: `w-${welt.ordner}`, art: "welt", welt }, m)}
                     mehr={mehr({ id: `w-${welt.ordner}`, art: "welt", welt }, ohneFarbcodes(welt.name))}
@@ -439,6 +461,9 @@ export default function Welten({ profil }: { profil: Profil }) {
       {menue.offen && <Menue name={t.profile.mehrName("")} an={menue.offen.an} punkte={punkte(menue.offen.eintrag)} zu={menue.zu} />}
       {dialog?.art === "kopieren" && dialog.eintrag.art === "welt" && <WeltKopieren profil={profil} welt={dialog.eintrag.welt} zu={() => setDialog(null)} fertig={() => void welten.neu()} />}
       {dialog?.art === "server" && server.daten && <ServerDialog profil={profil} liste={server.daten} stelle={dialog.stelle} zu={() => setDialog(null)} neu={server.setzen} />}
+      {dialog?.art === "retten" && dialog.eintrag.art === "welt" && (
+        <Weltretten welt={dialog.eintrag.welt} retten={retten} zu={() => setDialog(null)} />
+      )}
       {dialog?.art === "loeschen" && (
         <Rueckfrage titel={dialog.eintrag.art === "welt" ? w.weltWeg : w.serverWeg} ja={t.profile.loeschen} gefahr bestaetigen={() => void loeschen(dialog.eintrag)} zu={() => setDialog(null)}>
           <p>{dialog.eintrag.art === "welt" ? w.weltWegText(ohneFarbcodes(dialog.eintrag.welt.name)) : w.serverWegText(ohneFarbcodes(dialog.eintrag.server.name))}</p>
@@ -466,7 +491,17 @@ interface ZeileProps {
   mehr: ReactNode;
 }
 
-function Weltzeile({ profil, welt, gesperrt, offen, maus, mehr }: ZeileProps & { welt: Welt }) {
+function Weltretten({ welt, retten, zu }: { welt: Welt; retten: (w: Welt) => Promise<void>; zu: () => void }) {
+  const w = useT().profilSeite.welten;
+  return (
+    <Rueckfrage titel={w.rettenTitel} ja={w.retten} bestaetigen={() => void retten(welt)} zu={zu}>
+      <p>{w.rettenText(ohneFarbcodes(welt.name))}</p>
+      <p className="leise">{w.rettenKopie}</p>
+    </Rueckfrage>
+  );
+}
+
+function Weltzeile({ profil, welt, gesperrt, retten, offen, maus, mehr }: ZeileProps & { welt: Welt; retten: () => void }) {
   const t = useT();
   const w = t.profilSeite.welten;
   const sprache = useAnsicht((s) => s.sprache);
@@ -495,21 +530,34 @@ function Weltzeile({ profil, welt, gesperrt, offen, maus, mehr }: ZeileProps & {
             </>
           )}
         </small>
+        {welt.beschaedigt && <small className="wzeile-rat">{welt.rettbar ? w.rettbar : w.beschaedigtTun}</small>}
       </div>
       <div className="wzeile-mitte">
-        <span>{welt.offen ? <em className="offen">{w.offen}</em> : wann(welt.zuletzt_gespielt, sprache)}</span>
+        <span>{welt.offen ? <em className="offen">{w.offen}</em> : (welt.zuletzt_gespielt || !welt.beschaedigt) && wann(welt.zuletzt_gespielt, sprache)}</span>
         {welt.version && <small>{welt.version}</small>}
       </div>
       <div className="izeile-knoepfe">
-        <Knopf
-          className="zeilenstart"
-          symbol={<Play aria-hidden />}
-          disabled={gesperrt || welt.offen || welt.beschaedigt || arbeit !== undefined}
-          aria-label={t.profile.spielenName(name)}
-          onClick={() => void starten({ profil: profil.id, direkt: { art: "welt", ordner: welt.ordner } })}
-        >
-          {t.profile.spielen}
-        </Knopf>
+        {welt.beschaedigt ? (
+          welt.rettbar ? (
+            <Knopf symbol={<Wrench aria-hidden />} disabled={welt.offen || arbeit !== undefined} aria-label={w.rettenName(name)} onClick={retten}>
+              {w.retten}
+            </Knopf>
+          ) : (
+            <Knopf symbol={<FolderOpen aria-hidden />} onClick={() => void befehle.welt_ordner_oeffnen({ profil: profil.id, welt: welt.ordner }).catch(fehlerMelden)}>
+              {t.profile.ordner}
+            </Knopf>
+          )
+        ) : (
+          <Knopf
+            className="zeilenstart"
+            symbol={<Play aria-hidden />}
+            disabled={gesperrt || welt.offen || arbeit !== undefined}
+            aria-label={t.profile.spielenName(name)}
+            onClick={() => void starten({ profil: profil.id, direkt: { art: "welt", ordner: welt.ordner } })}
+          >
+            {t.profile.spielen}
+          </Knopf>
+        )}
         {mehr}
       </div>
     </li>

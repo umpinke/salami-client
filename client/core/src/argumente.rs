@@ -39,7 +39,11 @@ impl Direktstart {
 
     pub fn server(text: &str) -> Ergebnis<Self> {
         let ungueltig = || Fehler::Eingabe {
-            grund: format!("Serveradresse „{text}“"),
+            grund: (
+                format!("„{text}“ ist keine Serveradresse."),
+                format!("“{text}” is not a server address."),
+            )
+                .into(),
         };
         let (rechner, port) = match text.rsplit_once(':') {
             Some((r, p)) if !r.contains(':') || r.ends_with(']') => {
@@ -163,7 +167,11 @@ pub fn bauen(
 ) -> Ergebnis<Startbefehl> {
     if o.speicher_max < 512 || o.speicher_min.is_some_and(|m| m > o.speicher_max) {
         return Err(Fehler::Eingabe {
-            grund: format!("Arbeitsspeicher {} MB", o.speicher_max),
+            grund: (
+                format!("{} MB Arbeitsspeicher", o.speicher_max),
+                format!("{} MB of memory", o.speicher_max),
+            )
+                .into(),
         });
     }
     let p = &i.plattform;

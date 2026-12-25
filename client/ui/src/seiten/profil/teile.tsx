@@ -62,8 +62,11 @@ export function Haken({ name, an, aendern }: HakenProps) {
   );
 }
 
-export function Kippschalter({ name, an, aus, aendern }: { name: string; an: boolean; aus?: boolean; aendern: (an: boolean) => void }) {
-  return <button type="button" role="switch" className="schalter" aria-checked={an} aria-label={name} disabled={aus} onClick={() => aendern(!an)} />;
+/** `arbeitet` sperrt ihn, ohne ihm den Fokus zu nehmen. */
+export function Kippschalter({ name, an, aus, arbeitet, aendern }: { name: string; an: boolean; aus?: boolean; arbeitet?: boolean; aendern: (an: boolean) => void }) {
+  return (
+    <button type="button" role="switch" className="schalter" aria-checked={an} aria-label={name} aria-busy={arbeitet || undefined} disabled={aus} onClick={() => !arbeitet && aendern(!an)} />
+  );
 }
 
 /** Erscheint erst nach einem Moment, damit schnelles Laden nicht flackert. */

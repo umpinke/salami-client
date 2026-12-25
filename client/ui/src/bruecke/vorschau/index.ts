@@ -1,13 +1,14 @@
 /**
  * Nachgebautes Programm für Browser und Bilder. Schalter in der Adresse:
  * `zustand` = abgemeldet | leer | laedt | viele | fehler | start | laeuft | absturz | ordner | hand | kind | abgelaufen | fremd |
- * datenfehler | startfehler, dazu `sprache=en`, `farbe=blau|gruen|lila`, `lang=1` (30 Zeichen), `seite=profile`, `alle=1`.
+ * datenfehler | startfehler, dazu `sprache=en`, `grund=mod|zwei|unklar|<Absturzart>` (zu absturz), `farbe=blau|gruen|lila`, `lang=1` (30 Zeichen), `seite=profile`, `alle=1`.
  */
 import { SALAMI_ROT, setzen, useAnsicht } from "../../speicher/ansicht";
 import { gehen, SEITEN, type Seite } from "../../speicher/seiten";
 import { befehle, verbindungSetzen, type Befehl, type Befehle } from "../befehle";
 import type { Ereignisse } from "../ereignisse";
 import type { Aussen, BesondererCode, Fehler, Handladungen, Id, Konto, Laufansicht, Profil, Schritt } from "../typen";
+import { englisch } from "./englisch";
 import * as D from "./daten";
 import { dialog } from "./dialog";
 import { kern } from "./kern";
@@ -119,7 +120,7 @@ const nachbau: Nachbau = {
   },
   programm_erneut_oeffnen: () => D.programm(),
   spieldaten_verlegen: () => D.programm(),
-  datenbank_zuruecksetzen: () => D.programm(),
+  datenbank_zuruecksetzen: () => ({ programm: D.programm(), profile: 7 }),
   sprache_setzen: () => null,
   vorgang_abbrechen: ({ vorgang }) => (abbrueche.add(vorgang), null),
   link_oeffnen: () => null,
@@ -130,6 +131,7 @@ const nachbau: Nachbau = {
     return da;
   },
   fenster_minimieren: () => null,
+  fenster_ziehen: () => null,
   fenster_maximieren: () => null,
   fenster_schliessen: () => null,
   // Im Programm vergrößert die Webansicht selbst; hier ändert sich nur die Zahl.
@@ -239,6 +241,10 @@ const nachbau: Nachbau = {
     return null;
   },
   lauf_absturzbericht: () => D.BERICHT,
+  async lauf_absturz_deuten() {
+    await warten(300);
+    return D.deutung(wahl.get("grund") ?? "mod");
+  },
   async lauf_protokoll_hochladen() {
     await warten(600);
     return "https://mclo.gs/beispiel";
@@ -323,7 +329,12 @@ export function vorschauStarten() {
       const f = nachbau[befehl] as ((a: unknown) => unknown) | undefined;
       if (!f) throw fehler("vorschau", `Die Vorschau kennt „${befehl}“ nicht.`);
       await warten(10);
-      return f(argumente);
+      if (useAnsicht.getState().sprache !== "en") return f(argumente);
+      try {
+        return englisch(await f(argumente));
+      } catch (e) {
+        throw englisch(e);
+      }
     },
     async hoere(name, empfangen) {
       const menge = lauscher.get(name) ?? new Set();

@@ -60,7 +60,7 @@ export function Allgemein() {
             ))}
           </div>
         </Zeile>
-        <Zeile name={a.groesse} text={a.groesseText} auch="Zoom">
+        <Zeile name={a.groesse} text={a.groesseText} auch="Zoom Schrift">
           <Zaehler weniger={t.leiste.kleiner} mehr={t.leiste.groesser} text={prozent(zoom, sprache)} unten={zoom <= ZOOM.min} oben={zoom >= ZOOM.max} schritt={zoomen} />
         </Zeile>
         <Hintergrundzeile />
@@ -84,7 +84,7 @@ export function Allgemein() {
             />
           </Zeile>
         )}
-        <Kippzeile name={a.mitinstallieren} text={a.mitinstallierenText} auch="Mods" an={ohneNachfrage} aendern={(an) => setzen({ ohneNachfrage: an })} />
+        <Kippzeile name={a.mitinstallieren} text={a.mitinstallierenText} auch="Mods Abhängigkeiten" an={ohneNachfrage} aendern={(an) => setzen({ ohneNachfrage: an })} />
       </Abschnitt>
     </>
   );

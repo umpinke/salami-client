@@ -1,6 +1,7 @@
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { ArrowDownUp, Ellipsis, Layers, ListFilter, Pin, Play, Plus, Rows3, Rows4, Square, X } from "lucide-react";
 import { memo, useDeferredValue, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
+import { Absturzhinweis } from "../ablauf/Absturzhinweis";
 import { stelleVon, type Stelle } from "../bausteine/ebene";
 import { Suche } from "../bausteine/Feld";
 import { Knopf, Symbolknopf } from "../bausteine/Knopf";
@@ -60,6 +61,7 @@ function Band({ profil, menue }: { profil: Profil; menue: ReturnType<typeof useP
             <Pin />
           </Symbolknopf>
           <Mehrknopf profil={profil} menue={menue} />
+          <Absturzhinweis profil={profil.id} />
         </div>
       </div>
     </section>
@@ -86,7 +88,7 @@ const Profilzeile = memo(function Profilzeile({ profil: p, nr, anzahl, gewaehlt,
   const start = vorgang
     ? { name: t.profile.abbrechenName(p.name), symbol: <X />, tun: () => void abbrechen(p.id) }
     : lauf
-      ? { name: t.profile.stoppenName(p.name), symbol: <Square />, tun: () => void stoppen(lauf.id) }
+      ? { name: t.profile.stoppenName(p.name), symbol: <Square />, tun: () => stoppen([lauf.id]) }
       : { name: t.profile.spielenName(p.name), symbol: <Play />, tun: () => void starten({ profil: p.id }) };
   const zeit = vorgang ? t.spielen.startet : lauf ? t.profile.laeuft : p.last_played ? wann(p.last_played, sprache) : t.zeit.nie;
 
@@ -166,6 +168,17 @@ export default function Profile() {
   useLayoutEffect(() => {
     roller.current?.scrollTo({ top: 0 });
   }, [gesucht, sortierung, versionen, gruppe]);
+
+  // Beim Öffnen und nach dem Anlegen ist das gewählte Profil zu sehen, auch wenn es weit unten steht.
+  const gewaehltId = gewaehlt?.id;
+  const zeigen = useRef("");
+  useLayoutEffect(() => {
+    if (!gewaehltId || zeigen.current === gewaehltId) return;
+    const stelle = zeilen.findIndex((z) => z.art === "profil" && z.profil.id === gewaehltId);
+    if (stelle < 0) return;
+    zeigen.current = gewaehltId;
+    liste.scrollToIndex(stelle, { align: "auto" });
+  }, [gewaehltId, zeilen, liste]);
 
   /** Pfeile wandern von Name zu Name, auch über den sichtbaren Teil hinaus. */
   const taste = (e: KeyboardEvent) => {

@@ -8,6 +8,8 @@ import { melden } from "./meldungen";
 
 interface Daten {
   programm: Programmstart | null;
+  /** zählt hoch, wenn das Programm seine Daten neu geöffnet hat */
+  oeffnung: number;
   /** Das Programm konnte seine Daten nicht öffnen. */
   startfehler: Fehler | null;
   /** `null`: noch nicht geladen */
@@ -24,6 +26,7 @@ interface Daten {
 
 export const useDaten = create<Daten>(() => ({
   programm: null,
+  oeffnung: 0,
   startfehler: null,
   profile: null,
   profilfehler: null,
@@ -59,9 +62,12 @@ function nurNeueste(laden: () => Promise<Partial<Daten>>) {
 export const profileLaden = nurNeueste(async () => {
   try {
     const l = await befehle.profile_liste();
-    return { profile: l.profile, kaputt: l.kaputt.length, profilfehler: null };
+    const wieder = useDaten.getState().startfehler?.code === "ordner_fehlt" ? { startfehler: null } : {};
+    return { profile: l.profile, kaputt: l.kaputt.length, profilfehler: null, ...wieder };
   } catch (f) {
-    return { profilfehler: alsFehler(f) };
+    const e = alsFehler(f);
+    // Die Festplatte mit den Spieldaten wurde abgezogen: Das betrifft alle Seiten.
+    return e.code === "ordner_fehlt" ? { startfehler: e } : { profilfehler: e };
   }
 });
 
@@ -131,7 +137,7 @@ export async function oeffnen(auftrag: () => Promise<Programmstart | null> = () 
     return;
   }
   if (!programm) return;
-  useDaten.setState({ programm, startfehler: null });
+  useDaten.setState((s) => ({ programm, startfehler: null, oeffnung: s.oeffnung + 1 }));
   await Promise.all([profileLaden(), kontenLaden(), laeufeLaden(), einstellungenLaden(), modzahlenLaden(), hintergrundLaden()]);
 
   const t = texte().programm;

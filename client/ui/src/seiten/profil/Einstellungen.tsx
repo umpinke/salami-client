@@ -23,7 +23,7 @@ import { Salami } from "./Salami";
 import { aendern, Laufhinweis, Textfeld } from "./teile";
 
 const BEREICHE = { allgemein: Settings2, installation: Wrench, java: Coffee, fenster: AppWindow, salami: Package } as const;
-type Bereich = keyof typeof BEREICHE;
+export type Bereich = keyof typeof BEREICHE;
 
 interface TeilProps {
   profil: Profil;
@@ -374,9 +374,9 @@ function Salamipaket({ profil }: TeilProps) {
 
 const INHALT: Record<Bereich, (p: TeilProps) => ReactNode> = { allgemein: Allgemein, installation: Installation, java: JavaUndSpeicher, fenster: Fenster, salami: Salamipaket };
 
-export default function Profileinstellungen({ profil, wechsel, zu }: TeilProps & { zu: () => void }) {
+export default function Profileinstellungen({ profil, wechsel, zu, start = "allgemein" }: TeilProps & { zu: () => void; start?: Bereich }) {
   const e = useT().profilSeite.einstellungen;
-  const [bereich, setBereich] = useState<Bereich>("allgemein");
+  const [bereich, setBereich] = useState<Bereich>(start);
   const leiste = useRef<HTMLDivElement>(null);
   const Inhalt = INHALT[bereich];
   const alle = Object.keys(BEREICHE) as Bereich[];

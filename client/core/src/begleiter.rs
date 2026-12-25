@@ -7,7 +7,7 @@ use crate::java::JAVA_UMGEBUNG;
 use crate::lauf::{Ende, Endegrund, Lauf, BEENDEN, PROTOKOLL};
 use crate::protokoll::{Schreiber, Schwaerzer, Zeilenleser};
 use crate::system::Prozessmarke;
-use crate::{Ergebnis, Fehler};
+use crate::{Ergebnis, Fehler, Grund};
 use serde::{Deserialize, Serialize};
 use std::fs;
 use std::io::{BufRead, BufReader, Read, Write};
@@ -44,13 +44,13 @@ pub fn aufruf() {
 
 /// Startet den Begleiter und wartet auf seine Bestätigung, dass das Spiel läuft.
 pub(crate) fn starten(programm: Option<&Path>, auftrag: &Begleitauftrag) -> Ergebnis<Lauf> {
-    let fehler = |grund: String| Fehler::Start { grund };
+    let fehler = |grund: Grund| Fehler::Start { grund };
     let programm = match programm {
         Some(p) => p.to_owned(),
         // Der eingehängte Inhalt eines AppImage verschwindet mit dem Launcher, die Datei selbst nicht.
         None => match std::env::var_os("APPIMAGE") {
             Some(p) => p.into(),
-            None => std::env::current_exe().map_err(|e| fehler(e.to_string()))?,
+            None => std::env::current_exe().map_err(|e| fehler(e.to_string().into()))?,
         },
     };
     let mut befehl = Command::new(programm);
@@ -65,18 +65,26 @@ pub(crate) fn starten(programm: Option<&Path>, auftrag: &Begleitauftrag) -> Erge
         // DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP
         befehl.creation_flags(0x0000_0008 | 0x0000_0200);
     }
-    let mut kind = befehl.spawn().map_err(|e| fehler(e.to_string()))?;
+    let mut kind = befehl.spawn().map_err(|e| fehler(e.to_string().into()))?;
     let daten = serde_json::to_vec(auftrag).expect("Auftrag ist JSON");
     let gesendet = kind.stdin.take().unwrap().write_all(&daten);
     let mut antwort = String::new();
     let gelesen = BufReader::new(kind.stdout.take().unwrap()).read_line(&mut antwort);
     // Fertige Begleiter abholen, solange der Launcher läuft (sonst bleiben Zombies).
     std::thread::spawn(move || kind.wait());
-    gesendet.and(gelesen).map_err(|e| fehler(e.to_string()))?;
+    gesendet
+        .and(gelesen)
+        .map_err(|e| fehler(e.to_string().into()))?;
     match antwort.trim_end().split_once(' ') {
-        Some(("ok", lauf)) => serde_json::from_str(lauf).map_err(|e| fehler(e.to_string())),
+        Some(("ok", lauf)) => serde_json::from_str(lauf).map_err(|e| fehler(e.to_string().into())),
         Some((_, grund)) => Err(fehler(grund.into())),
-        None => Err(fehler("der Hilfsprozess antwortet nicht".into())),
+        None => Err(fehler(
+            (
+                "der Hilfsprozess antwortet nicht",
+                "the helper process does not respond",
+            )
+                .into(),
+        )),
     }
 }
 

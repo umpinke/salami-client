@@ -11,6 +11,7 @@ use salami_daten::modell::{InhaltArt, Lader, Profil, Speicher, Spielordner};
 use salami_daten::ordner::ordnername;
 use salami_daten::papierkorb::Geloeschtes;
 use salami_daten::profile::{Auswahl, Kopie, Profilliste};
+use salami_inhalte::bestand::eigene_modzahl;
 use salami_inhalte::modpack::Format;
 use salami_inhalte::plan::Aktualisierung;
 use serde::{Deserialize, Serialize};
@@ -50,13 +51,16 @@ pub async fn profile_liste(p: P<'_>) -> R<Profilliste> {
 }
 
 #[tauri::command]
+/// So viele Mods, wie der Reiter „Mods“ zeigt; das Salami-Paket zählt nicht mit.
 pub async fn profile_modzahlen(p: P<'_>) -> R<HashMap<Uuid, usize>> {
     let zaehlen = |d: &salami_daten::Daten| {
         let mut raus = HashMap::new();
         for p in d.profile()?.profile {
             let inhalte = d.inhalte(p.id)?.inhalte;
-            let mods = |i: &&salami_daten::modell::Inhalt| i.enabled && i.kind == InhaltArt::Mod;
-            raus.insert(p.id, inhalte.iter().filter(mods).count());
+            let gewaehlt = inhalte.iter().filter(|i| i.kind == InhaltArt::Mod).count();
+            // Fehlt der Ordner, zählt nur die Liste.
+            let eigene = d.ordner.spielordner(&p).map_or(0, |o| eigene_modzahl(&o));
+            raus.insert(p.id, gewaehlt + eigene);
         }
         Ok(raus)
     };

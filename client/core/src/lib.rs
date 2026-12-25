@@ -32,7 +32,7 @@ pub mod system;
 pub mod versionen;
 
 pub use ereignis::{Ereignis, Hinweis, Melder, Schritt};
-pub use fehler::{Fehler, Meldung, Sprache};
+pub use fehler::{Fehler, Grund, Meldung, Sprache};
 pub use konto::Konto;
 pub use pfade::Ordner;
 pub use tokio_util::sync::CancellationToken as Abbruch;

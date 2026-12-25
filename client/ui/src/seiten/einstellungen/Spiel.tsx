@@ -14,8 +14,8 @@ export function Spiel({ zu }: { zu: () => void }) {
   return (
     <>
       <Abschnitt titel={s.leistung}>
-        <Zeile name={s.speicher} text={s.speicherText} auch="RAM Memory" unten={<Speicherregler wert={werte.global_memory_settings} speichern={(w) => void aendern({ global_memory_settings: w })} />} />
-        <Kippzeile name={s.grafik} text={s.grafikText} auch="GPU FPS" an={werte.prefer_high_performance_gpu} aendern={(an) => void aendern({ prefer_high_performance_gpu: an })} />
+        <Zeile name={s.speicher} text={s.speicherText} auch="RAM Memory Speicher" unten={<Speicherregler wert={werte.global_memory_settings} speichern={(w) => void aendern({ global_memory_settings: w })} />} />
+        <Kippzeile name={s.grafik} text={s.grafikText} auch="GPU FPS Karte" an={werte.prefer_high_performance_gpu} aendern={(an) => void aendern({ prefer_high_performance_gpu: an })} />
       </Abschnitt>
       <Abschnitt titel="Java">
         <Zeile

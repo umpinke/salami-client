@@ -1,4 +1,4 @@
-import type { Einstellungen, Konto, Lader, Laufansicht, Profil, Programmstart, Versionsliste } from "../typen";
+import type { Absturzdeutung, Einstellungen, Konto, Lader, Laufansicht, Profil, Programmstart, Versionsliste } from "../typen";
 
 const MINUTE = 60_000;
 const STUNDE = 60 * MINUTE;
@@ -93,6 +93,16 @@ export const lauf = (p: Profil, rest: Partial<Laufansicht> = {}): Laufansicht =>
 });
 
 export const absturz = { dauer_sekunden: 754, code: -1, signal: null, grund: { art: "absturz" as const, bericht: "crash-2026-12-24_18.02.11-client.txt" } };
+
+export function deutung(grund: string): Absturzdeutung {
+  const mod = (n: number, name: string) => ({ name, ort: "inhalt" as const, id: uuid(n) });
+  const leer: Absturzdeutung = { art: null, mods: [], verlangt: [], stelle: "java.lang.IllegalStateException: Beispiel" };
+  if (grund === "mod") return { ...leer, mods: [mod(20_011, "Rezeptbuch Pro")] };
+  if (grund === "zwei") return { ...leer, mods: [mod(20_011, "Rezeptbuch Pro"), mod(20_009, "Minikarte Plus")] };
+  if (grund === "unklar") return leer;
+  const art = grund as NonNullable<Absturzdeutung["art"]>;
+  return art === "fehlt" || art === "fassung" ? { ...leer, art, mods: [mod(20_011, "Rezeptbuch Pro")], verlangt: [{ mod_name: "Rezeptbuch Pro", braucht: "Papierkern" }] } : { ...leer, art };
+}
 
 export const BERICHT = `---- Minecraft Crash Report ----
 // Ich hab den Schinken nicht angefasst.

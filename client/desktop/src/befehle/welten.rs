@@ -1,15 +1,17 @@
 use super::programm::datei;
 use super::{blockierend, spielordner, P};
 use crate::bild::ordner_oeffnen;
-use crate::fehler::{Fehler, R};
+use crate::fehler::{t, Fehler, R};
+use crate::programm::dateiname;
+use crate::rueckfrage::{als_pfad, ergebnis};
 use salami_app_kern::App;
 use salami_welten::abfrage::Status;
 use salami_welten::screenshots::{self, Screenshot};
 use salami_welten::serverliste::{self, Angaben, Serverliste};
 use salami_welten::welten::{self, NeueWelt, Welt};
 use salami_welten::Lauf;
-use serde::Deserialize;
-use std::path::Path;
+use serde::{Deserialize, Serialize};
+use std::path::{Path, PathBuf};
 use tauri_plugin_clipboard_manager::ClipboardExt;
 use uuid::Uuid;
 
@@ -57,6 +59,56 @@ pub async fn welt_importieren(p: P<'_>, profil: Uuid, datei: Uuid, vorgang: Uuid
         Ok(welten::importieren(&quelle, &ziel, lauf)?)
     })
     .await
+}
+
+#[derive(Serialize)]
+pub struct Weltsicherung {
+    name: String,
+    ausgelassen: Vec<PathBuf>,
+}
+
+/// `None`: Der Spieler hat im Dateidialog abgebrochen.
+#[tauri::command]
+pub async fn welt_sichern(
+    p: P<'_>,
+    profil: Uuid,
+    welt: String,
+    vorgang: Uuid,
+) -> R<Option<Weltsicherung>> {
+    let o = spielordner(&p.app().await?, profil).await?;
+    let tag = chrono::Local::now().format("%Y-%m-%d");
+    let d = p
+        .dateidialog(t("Welt sichern", "Back up world"))
+        .set_file_name(format!("{welt} {tag}.zip"))
+        .add_filter("ZIP", &["zip"]);
+    let Some(ziel) = ergebnis(|s| d.save_file(s)).await.and_then(als_pfad) else {
+        return Ok(None);
+    };
+    // Nicht jeder Dialog hängt die Endung selbst an.
+    let ziel = match ziel.extension() {
+        Some(e) if e.eq_ignore_ascii_case("zip") => ziel,
+        _ => PathBuf::from(format!("{}.zip", ziel.display())),
+    };
+    let v = p.vorgang(vorgang)?;
+    let (abbruch, melden) = (v.abbruch.clone(), v.bytes());
+    blockierend(move || {
+        let lauf = Lauf {
+            abbruch: &abbruch,
+            melden: &melden,
+        };
+        Ok(Some(Weltsicherung {
+            ausgelassen: welten::sichern(&o, &welt, &ziel, lauf)?,
+            name: dateiname(&ziel),
+        }))
+    })
+    .await
+}
+
+/// Nimmt für eine beschädigte Welt den letzten heilen Stand.
+#[tauri::command]
+pub async fn welt_retten(p: P<'_>, profil: Uuid, welt: String) -> R<()> {
+    let o = spielordner(&p.app().await?, profil).await?;
+    blockierend(move || Ok(welten::retten(&o, &welt)?)).await
 }
 
 #[tauri::command]

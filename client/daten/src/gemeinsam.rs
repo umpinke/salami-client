@@ -89,7 +89,12 @@ fn lesen(db: &Connection, id: &str) -> Ergebnis<Gemeinsam> {
             z.get(0)
         })
         .optional()?;
-    aus_json(&daten.ok_or_else(|| Fehler::eingabe("Diese gemeinsamen Ordner gibt es nicht mehr."))?)
+    aus_json(&daten.ok_or_else(|| {
+        Fehler::eingabe((
+            "Diese gemeinsamen Ordner gibt es nicht mehr.",
+            "These shared folders no longer exist.",
+        ))
+    })?)
 }
 
 /// Kennungen landen in Pfaden.
@@ -102,7 +107,7 @@ pub(crate) fn kennung_pruefen(id: &str) -> Ergebnis<()> {
     if ok {
         Ok(())
     } else {
-        Err(Fehler::eingabe(format!("Kennung „{id}“")))
+        Err(Fehler::eingabe(id))
     }
 }
 
@@ -112,9 +117,9 @@ fn zielpfad(z: &Ziel) -> Ergebnis<PathBuf> {
     let erster = pfad.iter().next().unwrap_or_default().to_string_lossy();
     let verboten = ["mods", "versions", "libraries", "assets"];
     if verboten.iter().any(|v| erster.eq_ignore_ascii_case(v)) {
-        return Err(Fehler::eingabe(format!(
-            "„{}“ lässt sich nicht teilen.",
-            z.path
+        return Err(Fehler::eingabe((
+            format!("„{}“ lässt sich nicht teilen.", z.path),
+            format!("“{}” cannot be shared.", z.path),
         )));
     }
     Ok(pfad)
@@ -159,9 +164,10 @@ impl Daten {
                 |z| z.get(0),
             )?;
             if benutzt {
-                return Err(Fehler::eingabe(
+                return Err(Fehler::eingabe((
                     "Löse zuerst alle Profile von diesen gemeinsamen Ordnern.",
-                ));
+                    "Disconnect all profiles from these shared folders first.",
+                )));
             }
             t.execute("DELETE FROM gemeinsam WHERE id = ?1", [id])?;
             let ort = self.paketordner(id);
@@ -536,9 +542,12 @@ fn verknuepfen(
     // Sonst würde der Ordner in sich selbst verschoben.
     if let (Ok(h), Ok(o)) = (hier.canonicalize(), original.canonicalize()) {
         if h.starts_with(&o) || o.starts_with(&h) {
-            return Err(Fehler::eingabe(format!(
-                "„{}“ und sein gemeinsamer Ort liegen ineinander.",
-                z.path
+            return Err(Fehler::eingabe((
+                format!("„{}“ und sein gemeinsamer Ort liegen ineinander.", z.path),
+                format!(
+                    "“{}” and its shared location are inside each other.",
+                    z.path
+                ),
             )));
         }
     }

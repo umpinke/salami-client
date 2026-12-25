@@ -11,6 +11,7 @@ export function Startknopf({ profil, text, gross }: { profil: Profil; text: stri
   const sprache = useAnsicht((s) => s.sprache);
   const vorgang = useAblauf((s) => s.vorgaenge[profil.id]);
   const lauf = useLauf(profil.id);
+  const schliesst = useAblauf((s) => lauf !== undefined && s.schliessen.includes(lauf.id));
   const form = { className: "startknopf", "data-gross": gross || undefined };
 
   if (vorgang) {
@@ -39,14 +40,14 @@ export function Startknopf({ profil, text, gross }: { profil: Profil; text: stri
   }
   if (lauf) {
     return (
-      <button type="button" {...form} data-zustand="laeuft" onClick={() => void stoppen(lauf.id)}>
-        <Square aria-hidden />
-        {t.spielen.stoppen}
+      <button type="button" {...form} data-zustand="laeuft" aria-label={t.profile.stoppenName(profil.name)} disabled={schliesst} onClick={() => stoppen([lauf.id])}>
+        {!schliesst && <Square aria-hidden />}
+        {schliesst ? t.spielen.wirdBeendet : t.spielen.stoppen}
       </button>
     );
   }
   return (
-    <button type="button" {...form} data-zustand="bereit" onClick={() => void starten({ profil: profil.id })}>
+    <button type="button" {...form} data-zustand="bereit" aria-label={t.profile.spielenName(profil.name)} onClick={() => void starten({ profil: profil.id })}>
       {text}
     </button>
   );

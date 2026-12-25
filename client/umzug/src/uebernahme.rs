@@ -137,7 +137,7 @@ async fn im_hintergrund<T: Send + 'static>(
 ) -> Ergebnis<T> {
     let faden = tokio::task::spawn_blocking(arbeit);
     faden.await.map_err(|e| Kern::Start {
-        grund: e.to_string(),
+        grund: e.to_string().into(),
     })?
 }
 

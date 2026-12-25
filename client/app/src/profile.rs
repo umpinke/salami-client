@@ -3,8 +3,7 @@
 use crate::start::laderwunsch;
 use crate::{im_hintergrund, App, Ergebnis, Vorgang};
 use salami_core::installieren::Installationswunsch;
-use salami_core::manifest::JavaAngabe;
-use salami_core::{Abbruch, Fehler as Kernfehler};
+use salami_core::Abbruch;
 use salami_daten::modell::Profil;
 use salami_daten::papierkorb::Geloeschtes;
 use salami_daten::sicherung::Wiederhergestellt;
@@ -93,6 +92,16 @@ impl App {
         .await
     }
 
+    /// Nimmt das Wiederherstellen einer Sicherung zurück.
+    pub async fn sicherung_zuruecknehmen(&self, w: Wiederhergestellt) -> Ergebnis<()> {
+        let app = self.clone();
+        im_hintergrund(move || {
+            app.nichts_laeuft()?;
+            Ok(app.daten.sicherung_zuruecknehmen(&w)?)
+        })
+        .await
+    }
+
     /// Bringt die Java-Fassungen von Mojang auf den neuesten Stand. Scheitert eine, bleibt ihre alte.
     pub async fn java_aktualisieren(&self, v: &Vorgang) -> Ergebnis<()> {
         let _allein = self.java.write().await;
@@ -101,42 +110,13 @@ impl App {
         let Ok(eintraege) = fs::read_dir(&ort) else {
             return Ok(());
         };
-        // Unveränderte Dateien kopiert der Lader aus der alten Fassung statt sie neu zu laden.
-        let ablage = self.kern.ordner.meta.join(".java-alt");
-        let mut kern = self.kern(v);
-        kern.lader.vorlage = Some(ablage.clone());
+        let kern = self.kern(v);
         for e in eintraege.flatten() {
             let ordner = e.path();
-            let name = e.file_name().to_string_lossy().into_owned();
-            let Some((angabe, haupt)) = java_angabe(&name, &ordner) else {
-                continue;
-            };
-            let alt = ablage.join("java").join(&name);
-            let _ = fs::remove_dir_all(&alt);
-            let bewegen = |von: &Path, nach: &Path| {
-                let oben = nach.parent().unwrap_or(nach);
-                fs::create_dir_all(oben)
-                    .and_then(|()| fs::rename(von, nach))
-                    .map_err(|e| Kernfehler::datei(von, e))
-            };
-            bewegen(&ordner, &alt)?;
-            let geladen = kern
-                .java(
-                    Some(&JavaAngabe {
-                        component: angabe,
-                        major_version: haupt,
-                    }),
-                    None,
-                )
-                .await;
-            // Ausweichquellen landen woanders; dann bleibt die alte Fassung ebenfalls.
-            if geladen.is_err() || !ordner.join(".fertig").exists() {
-                let _ = fs::remove_dir_all(&ordner);
-                bewegen(&alt, &ordner)?;
+            if let Some((teil, haupt)) = java_angabe(&e.file_name().to_string_lossy(), &ordner) {
+                kern.java_erneuern(&ordner, &teil, haupt).await?;
             }
-            geladen?;
         }
-        let _ = fs::remove_dir_all(&ablage);
         Ok(())
     }
 }

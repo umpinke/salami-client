@@ -43,7 +43,10 @@ impl Angaben<'_> {
     fn eintragen(&self, eintrag: &mut Nbt) -> Ergebnis<()> {
         let (name, adresse) = (self.name.trim(), self.adresse.trim());
         if name.chars().count() > 200 {
-            return Err(Fehler::eingabe("Der Name ist zu lang."));
+            return Err(Fehler::eingabe((
+                "Der Name ist zu lang.",
+                "The name is too long.",
+            )));
         }
         Adresse::lesen(adresse)?;
         if text(eintrag, "ip") != adresse {
@@ -233,7 +236,10 @@ pub fn sortieren(
         let mut sortiert = reihenfolge.to_vec();
         sortiert.sort_unstable();
         if !sortiert.into_iter().eq(0..alt.len()) {
-            return Err(Fehler::eingabe("Die Reihenfolge ist unvollständig."));
+            return Err(Fehler::eingabe((
+                "Die Reihenfolge ist unvollständig.",
+                "The order is incomplete.",
+            )));
         }
         *alt = reihenfolge.iter().map(|i| alt[*i].clone()).collect();
         Ok(())

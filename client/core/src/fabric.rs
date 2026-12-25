@@ -114,7 +114,7 @@ impl Kern {
         };
         if profil.inherits_from.as_deref() != Some(minecraft) {
             return Err(Fehler::Manifest {
-                grund: format!("{}-Profil „{}“", l.art.name(), profil.id),
+                grund: format!("{} {}", l.art.name(), profil.id).into(),
             });
         }
         let ergaenzt = self

@@ -2,6 +2,7 @@ import { useAblauf } from "../speicher/start";
 import { Absturz } from "./Absturz";
 import { Anmelden } from "./Anmelden";
 import { Handladen } from "./Handladen";
+import { Stoppen } from "./Stoppen";
 import { OrdnerFehlt, Startfehler } from "./Startfragen";
 
 /** Zeigt die vorderste offene Frage zum Spielstart. */
@@ -22,5 +23,7 @@ export function Fragen() {
       return <Startfehler key={nr} frage={f} />;
     case "absturz":
       return <Absturz key={f.lauf.id} lauf={f.lauf} />;
+    case "stoppen":
+      return <Stoppen key={nr} laeufe={f.laeufe} />;
   }
 }

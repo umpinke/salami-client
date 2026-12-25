@@ -141,8 +141,22 @@ pub fn speicher_von(pid: u32) -> Option<u64> {
     einzeln(pid).process(Pid::from_u32(pid)).map(|p| p.memory())
 }
 
-/// Bittet um das Ende (oder erzwingt es). Vorher unbedingt die Marke prüfen.
+/// Bittet um das Ende (oder erzwingt es). `false`: Die Bitte kam nicht an. Vorher unbedingt die Marke prüfen.
 pub(crate) fn beenden(pid: u32, hart: bool) -> bool {
+    // Ein Signal gibt es unter Windows nicht. Ohne `/F` bittet `taskkill` die Fenster, sich zu schließen, wie das X.
+    #[cfg(windows)]
+    if !hart {
+        use std::os::windows::process::CommandExt;
+        let wurzel = std::env::var_os("SystemRoot").unwrap_or_else(|| r"C:\Windows".into());
+        let status = std::process::Command::new(Path::new(&wurzel).join(r"System32\taskkill.exe"))
+            .args(["/T", "/PID", &pid.to_string()])
+            .creation_flags(0x0800_0000) // CREATE_NO_WINDOW
+            .stdin(std::process::Stdio::null())
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .status();
+        return status.is_ok_and(|s| s.success());
+    }
     // Hinter einer Hülle führt das Spiel eine eigene Gruppe an; sonst gibt es keine mit dieser Nummer.
     #[cfg(unix)]
     if let Some(gruppe) = rustix::process::Pid::from_raw(pid as i32) {

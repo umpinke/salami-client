@@ -1,7 +1,9 @@
 import { CircleAlert, CircleCheck, TriangleAlert, X } from "lucide-react";
 import { useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import { useMeldungen, weg } from "../speicher/meldungen";
 import { useT } from "../sprache";
+import { useObersteEbene } from "./ebene";
 import { Symbolknopf } from "./Knopf";
 
 const SYMBOL = { gut: CircleCheck, hinweis: TriangleAlert, fehler: CircleAlert };
@@ -10,14 +12,17 @@ export function Meldungen() {
   const t = useT();
   const liste = useMeldungen((s) => s.liste);
   const kasten = useRef<HTMLDivElement>(null);
-  // Als Popover liegt der Kasten auch über offenen Dialogen; alte Webansichten zeigen ihn normal.
+  // Neben einem offenen Dialog ließe sich nichts anklicken, darum steckt der Kasten darin.
+  const ebene = useObersteEbene();
+  // Als Popover liegt er über allem; alte Webansichten zeigen ihn normal.
   useEffect(() => {
     const k = kasten.current;
-    if (!k?.showPopover) return;
+    // Schließt sich der Dialog gerade, kommt gleich die nächste Ebene.
+    if (!k?.isConnected || !k.showPopover) return;
     if (k.matches(":popover-open")) k.hidePopover();
     if (liste.length) k.showPopover();
-  }, [liste]);
-  return (
+  }, [liste, ebene]);
+  return createPortal(
     <div ref={kasten} className="meldungen" popover="manual" aria-live="polite">
       {liste.map((m) => {
         const Symbol = SYMBOL[m.art];
@@ -46,6 +51,7 @@ export function Meldungen() {
           </div>
         );
       })}
-    </div>
+    </div>,
+    ebene,
   );
 }

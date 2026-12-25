@@ -12,7 +12,7 @@ use crate::{Ergebnis, Fehler};
 use reqwest::Url;
 use salami_core::datei::{self, Pruefsumme};
 use salami_core::pfade::name_pruefen;
-use salami_core::Fehler as Kern;
+use salami_core::{Fehler as Kern, Grund};
 use salami_daten::modell::{Inhalt, InhaltArt, Lader, Quelle};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Map, Value};
@@ -113,13 +113,13 @@ impl Paket {
     }
 }
 
-fn kein_pack(grund: impl std::fmt::Display) -> Fehler {
+fn kein_pack(grund: impl Into<Grund>) -> Fehler {
     Fehler::KeinPack {
-        grund: grund.to_string(),
+        grund: grund.into(),
     }
 }
 
-fn unsicher(grund: impl Into<String>) -> Fehler {
+fn unsicher(grund: impl Into<Grund>) -> Fehler {
     Fehler::PackUnsicher {
         grund: grund.into(),
     }
@@ -490,7 +490,10 @@ impl Dienste {
                 }
             };
             if !i.dateiname().is_some_and(crate::archiv::name_erlaubt) {
-                return Err(unsicher(format!("Dateiname {:?}", i.dateiname())));
+                return Err(unsicher((
+                    format!("Dateiname {:?}", i.dateiname()),
+                    format!("file name {:?}", i.dateiname()),
+                )));
             }
             i.enabled = e.enabled;
             i.updates_enabled = e.updates_enabled;
@@ -603,7 +606,10 @@ fn lesen(pfad: &Path, rechner: &[String]) -> Ergebnis<Roh> {
     } else if let Some(j) = json("profile.json")? {
         salamipack(j)?
     } else {
-        return Err(kein_pack("keine Beschreibung gefunden"));
+        return Err(kein_pack((
+            "keine Beschreibung gefunden",
+            "no description found",
+        )));
     };
     name_pruefen(&vorschau.minecraft)?;
     if let Some(v) = &vorschau.lader_version {
@@ -710,16 +716,16 @@ fn mrpack(j: Value, rechner: &[String]) -> Ergebnis<Gelesen> {
     struct Umgebung {
         client: Option<String>,
     }
-    let i: Index = serde_json::from_value(j).map_err(kein_pack)?;
+    let i: Index = serde_json::from_value(j).map_err(|e| kein_pack(e.to_string()))?;
     if i.format_version != 1 || i.game != "minecraft" {
-        return Err(kein_pack("unbekannte Fassung"));
+        return Err(kein_pack(("unbekannte Fassung", "unknown format version")));
     }
     let mut v = leer(
         Format::Mrpack,
         i.dependencies
             .get("minecraft")
             .cloned()
-            .ok_or_else(|| kein_pack("keine Minecraft-Version"))?,
+            .ok_or_else(|| kein_pack(("keine Minecraft-Version", "no Minecraft version")))?,
     );
     for (name, version) in i.dependencies {
         let lader = match name.as_str() {
@@ -728,10 +734,15 @@ fn mrpack(j: Value, rechner: &[String]) -> Ergebnis<Gelesen> {
             "quilt-loader" => Lader::Quilt,
             "forge" => Lader::Forge,
             "neoforge" => Lader::NeoForge,
-            _ => return Err(kein_pack(format!("unbekannter Loader {name:?}"))),
+            _ => {
+                return Err(kein_pack((
+                    format!("unbekannter Loader {name:?}"),
+                    format!("unknown loader {name:?}"),
+                )))
+            }
         };
         if v.lader != Lader::Vanilla {
-            return Err(kein_pack("zwei Loader"));
+            return Err(kein_pack(("zwei Loader", "two loaders")));
         }
         v.lader = lader;
         v.lader_version = Some(version);
@@ -752,14 +763,22 @@ fn mrpack(j: Value, rechner: &[String]) -> Ergebnis<Gelesen> {
             continue;
         }
         if !gesehen.insert(pfad.to_lowercase()) {
-            return Err(unsicher(format!("doppelter Pfad {pfad:?}")));
+            return Err(unsicher((
+                format!("doppelter Pfad {pfad:?}"),
+                format!("duplicate path {pfad:?}"),
+            )));
         }
         let summe = |art: &str, laenge| {
             d.hashes
                 .get(art)
                 .filter(|s| s.len() == laenge && s.bytes().all(|b| b.is_ascii_hexdigit()))
                 .map(|s| s.to_lowercase())
-                .ok_or_else(|| unsicher(format!("keine Prüfsumme für {pfad:?}")))
+                .ok_or_else(|| {
+                    unsicher((
+                        format!("keine Prüfsumme für {pfad:?}"),
+                        format!("no checksum for {pfad:?}"),
+                    ))
+                })
         };
         let (sha1, sha512) = (summe("sha1", 40)?, summe("sha512", 128)?);
         let adressen: Vec<String> = d
@@ -769,7 +788,10 @@ fn mrpack(j: Value, rechner: &[String]) -> Ergebnis<Gelesen> {
             .cloned()
             .collect();
         if adressen.is_empty() {
-            return Err(unsicher(format!("fremde Download-Adresse für {pfad:?}")));
+            return Err(unsicher((
+                format!("fremde Download-Adresse für {pfad:?}"),
+                format!("unknown download address for {pfad:?}"),
+            )));
         }
         dateien.push(Indexdatei {
             pfad,
@@ -810,15 +832,18 @@ fn manifest(j: Value) -> Ergebnis<Gelesen> {
         #[serde(default)]
         primary: bool,
     }
-    let m: Manifest = serde_json::from_value(j).map_err(kein_pack)?;
+    let m: Manifest = serde_json::from_value(j).map_err(|e| kein_pack(e.to_string()))?;
     if m.manifest_type != "minecraftModpack" {
-        return Err(kein_pack("kein Minecraft-Modpack"));
+        return Err(kein_pack((
+            "kein Minecraft-Modpack",
+            "not a Minecraft modpack",
+        )));
     }
     let mut v = leer(Format::CurseForge, m.minecraft.version);
     let l = &m.minecraft.mod_loaders;
     if let Some(l) = l.iter().find(|l| l.primary).or(l.first()) {
         let (name, version) = l.id.split_once('-').unwrap_or((&l.id, ""));
-        v.lader = name.parse().map_err(kein_pack)?;
+        v.lader = name.parse().map_err(|e: String| kein_pack(e))?;
         v.lader_version = (!version.is_empty()).then(|| version.to_owned());
     }
     v.name = m.name;
@@ -845,7 +870,7 @@ fn salamipack(j: Value) -> Ergebnis<Gelesen> {
         #[serde(flatten)]
         weitere: Map<String, Value>,
     }
-    let p: Profil = serde_json::from_value(j).map_err(kein_pack)?;
+    let p: Profil = serde_json::from_value(j).map_err(|e| kein_pack(e.to_string()))?;
     let mut v = leer(Format::Salamipack, p.game_version);
     v.lader = p.loader;
     let s = &p.settings;
@@ -894,7 +919,7 @@ pub(crate) async fn im_hintergrund<T: Send + 'static>(
     tokio::task::spawn_blocking(arbeit)
         .await
         .map_err(|e| Kern::Start {
-            grund: e.to_string(),
+            grund: e.to_string().into(),
         })?
 }
 

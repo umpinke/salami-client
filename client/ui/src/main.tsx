@@ -2,6 +2,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
 import { befehle } from "./bruecke/befehle";
+import { Fehlergrenze } from "./rahmen/Fehlergrenze";
 import { setzen, useAnsicht } from "./speicher/ansicht";
 import { datenVerbinden, oeffnen, useDaten } from "./speicher/daten";
 import { ablaufVerbinden, aussenAbholen } from "./speicher/start";
@@ -43,7 +44,9 @@ async function los() {
   if (wurzel) {
     createRoot(wurzel).render(
       <StrictMode>
-        <App />
+        <Fehlergrenze ganz>
+          <App />
+        </Fehlergrenze>
       </StrictMode>,
     );
   }

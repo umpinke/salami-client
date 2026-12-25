@@ -5,10 +5,10 @@ const glatt = (text: string) =>
     .replace(/[\u0300-\u036f]/g, "")
     .replaceAll("ß", "ss");
 
-/** Jedes Wort der Suche muss irgendwo vorkommen, auch mitten im Wort. */
+/** Jedes Wort der Suche muss am Anfang eines Wortes stehen; für zusammengesetzte gibt es Stichwörter (`auch`). */
 export function passt(suche: string, ...texte: (string | undefined)[]): boolean {
-  const heu = glatt(texte.join(" "));
+  const worte = glatt(texte.join(" ")).split(/[^\p{L}\p{N}]+/u);
   return glatt(suche)
-    .split(/\s+/)
-    .every((wort) => heu.includes(wort));
+    .split(/[^\p{L}\p{N}]+/u)
+    .every((gesucht) => worte.some((w) => w.startsWith(gesucht)));
 }

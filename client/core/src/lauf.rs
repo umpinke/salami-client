@@ -115,7 +115,7 @@ impl Kern {
         }
     }
 
-    /// Bittet das Spiel um das Ende und erzwingt es nach zehn Sekunden.
+    /// Bittet das Spiel um das Ende, damit es Welten speichern kann, und erzwingt es erst nach 20 Sekunden.
     pub async fn beenden(&self, id: &str) -> Ergebnis<()> {
         let ordner = self.laufordner(id)?;
         let lauf = self.lauf(id)?;
@@ -123,12 +123,15 @@ impl Kern {
             return Err(Fehler::LaufUnbekannt { id: id.into() });
         };
         datei::schreiben(&ordner.join(BEENDEN), b"")?;
-        for (hart, sekunden) in [(false, 10), (true, 5)] {
+        for (hart, sekunden) in [(false, 20), (true, 5)] {
             // Direkt vor jedem Signal prüfen: die Nummer könnte inzwischen neu vergeben sein.
             if !marke.lebt() {
                 return Ok(());
             }
-            system::beenden(marke.pid, hart);
+            // Noch kein Fenster da: Dann gibt es auch nichts zu speichern.
+            if !system::beenden(marke.pid, hart) && !hart {
+                continue;
+            }
             for _ in 0..sekunden * 5 {
                 if !marke.lebt() {
                     return Ok(());

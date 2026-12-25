@@ -5,10 +5,11 @@ use crate::aussen::{self, Aufruf, Startangaben};
 use crate::fehler::{t, Fehler, R};
 use crate::fenster::HAUPT;
 use crate::vorgang::{Drossel, Kopierstand, Meldung, Vorgaenge, ABSTAND};
-use salami_app_kern::{logbuch, App, Aufbau, Modpackdatei, Oeffnung, Vorgang, Wechsel};
+use salami_app_kern::{logbuch, App, Aufbau, Modpackdatei, Oeffnung, Vorgang, Wechsel, Weggelegt};
 use salami_core::argumente::Direktstart;
 use salami_core::Abbruch;
 use salami_daten::modell::{Lader, Profil};
+use salami_daten::sicherung::Wiederhergestellt;
 use salami_inhalte::plattform::Plattform;
 use salami_inhalte::Plan;
 use salami_umzug::Instanz;
@@ -106,6 +107,10 @@ pub struct Programm {
     pub java_funde: Ablage<PathBuf>,
     pub plaene: Ablage<(Uuid, Plan)>,
     pub wechsel: Ablage<(Uuid, Wechsel)>,
+    /// Gelöschte Mods und Pakete, für „Rückgängig“
+    pub weggelegt: Ablage<(Uuid, Weggelegt)>,
+    /// Wiederhergestellte Sicherungen, für „Rückgängig“
+    pub vor_sicherung: Ablage<Wiederhergestellt>,
     pub pakete: Ablage<Arc<Modpackdatei>>,
     pub instanzen: Ablage<Instanz>,
     pub skins: Skins,
@@ -116,6 +121,8 @@ pub struct Programm {
     beobachtet: Mutex<HashSet<String>>,
     java: Mutex<Abbruch>,
     versteckt: AtomicBool,
+    /// Der verlegte Spieldaten-Ordner war beim letzten Zugriff weg.
+    ordner_weg: AtomicBool,
 }
 
 fn offen<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -131,12 +138,15 @@ impl Programm {
             beilagen,
             offen: Default::default(),
             fassung: Default::default(),
+            ordner_weg: Default::default(),
             vorgaenge: Default::default(),
             frage: Default::default(),
             dateien: Ablage::neu(256),
             java_funde: Ablage::neu(256),
             plaene: Ablage::neu(16),
             wechsel: Ablage::neu(8),
+            weggelegt: Ablage::neu(16),
+            vor_sicherung: Ablage::neu(4),
             pakete: Ablage::neu(4),
             instanzen: Ablage::neu(2000),
             abfrage: Default::default(),
@@ -162,7 +172,14 @@ impl Programm {
     // ---- Öffnen
 
     pub async fn app(self: &Arc<Self>) -> R<App> {
-        Ok(self.geoeffnet().await?.app)
+        let app = self.geoeffnet().await?.app;
+        let da = app.daten.ordner.da();
+        // Einmal melden, damit die Oberfläche statt der Profile den fehlenden Ordner zeigt und danach wieder sie.
+        if self.ordner_weg.swap(da.is_err(), Ordering::SeqCst) != da.is_err() {
+            self.senden("profile_geaendert", ());
+        }
+        da?;
+        Ok(app)
     }
 
     /// Der erste Aufruf öffnet, alle anderen warten darauf.

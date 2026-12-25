@@ -80,7 +80,7 @@ impl Dienste {
         let name = i.dateiname().unwrap_or_default();
         if !name_erlaubt(name) {
             return Err(Kern::Eingabe {
-                grund: format!("Dateiname {name:?}"),
+                grund: (format!("Dateiname {name:?}"), format!("file name {name:?}")).into(),
             }
             .into());
         }

@@ -162,6 +162,28 @@ impl Dienste {
     }
 }
 
+/// So viele Mods hat der Spieler selbst hineingelegt, ohne sie zu öffnen
+pub fn eigene_modzahl(spielordner: &Path) -> usize {
+    let verwaltet = verwaltete_mods(&spielordner.join("mods"), spielordner);
+    let zaehlen = |ordner: &str| {
+        let Ok(l) = fs::read_dir(spielordner.join(ordner)) else {
+            return 0;
+        };
+        l.flatten()
+            .filter(|e| {
+                let ganz = e.file_name();
+                let name = ganz.to_string_lossy();
+                let name = name.strip_suffix(AUS).unwrap_or(&name);
+                name.ends_with(".jar")
+                    && !name.starts_with('.')
+                    && !(ordner == "mods" && verwaltet.contains(name))
+                    && e.path().is_file()
+            })
+            .count()
+    };
+    zaehlen(EIGENE_MODS) + zaehlen("mods")
+}
+
 /// Der alte Launcher merkt sich so, welche Forge-Mods er selbst nach `mods/` gelegt hat.
 fn verwaltete_mods(mods: &Path, spielordner: &Path) -> HashSet<String> {
     fn sammeln(w: &Value, ziel: &mut HashSet<String>) {
@@ -204,6 +226,19 @@ pub fn eigene_loeschen(d: &EigeneDatei, papierkorb: &Path) -> Ergebnis<PathBuf> 
     wegwerfen(&d.pfad, papierkorb)
 }
 
+/// Holt zurück, was in den Papierkorb kam. Liegt am alten Platz wieder etwas, bleibt beides, wo es ist.
+pub fn zurueckholen(abgelegt: &Path, alt: &Path) -> Ergebnis<()> {
+    if alt.symlink_metadata().is_ok() {
+        return Err(Fehler::SchonDa {
+            name: alt.file_name().unwrap_or_default().to_string_lossy().into(),
+        });
+    }
+    if let Some(o) = alt.parent() {
+        fs::create_dir_all(o).map_err(|e| Fehler::datei(o, e))?;
+    }
+    verschieben(abgelegt, alt)
+}
+
 /// Überschreibt nichts, was schon im Papierkorb liegt. Von einem anderen Datenträger lassen sich nur
 /// Dateien verschieben, keine Ordner.
 fn wegwerfen(pfad: &Path, papierkorb: &Path) -> Ergebnis<PathBuf> {
@@ -216,14 +251,18 @@ fn wegwerfen(pfad: &Path, papierkorb: &Path) -> Ergebnis<PathBuf> {
         })
         .find(|z| z.symlink_metadata().is_err())
         .expect("irgendeine Nummer ist frei");
-    match fs::rename(pfad, &ziel) {
-        Err(e) if e.kind() == ErrorKind::CrossesDevices && pfad.is_file() => {
-            datei::kopieren(pfad, &ziel)?;
-            entfernen(pfad)?;
-        }
-        r => r.map_err(|e| Fehler::datei(pfad, e))?,
-    }
+    verschieben(pfad, &ziel)?;
     Ok(ziel)
+}
+
+fn verschieben(pfad: &Path, ziel: &Path) -> Ergebnis<()> {
+    match fs::rename(pfad, ziel) {
+        Err(e) if e.kind() == ErrorKind::CrossesDevices && pfad.is_file() => {
+            datei::kopieren(pfad, ziel)?;
+            entfernen(pfad)
+        }
+        r => r.map_err(|e| Fehler::datei(pfad, e)),
+    }
 }
 
 /// Kopiert eine vom Spieler gewählte Datei an die passende Stelle des Profils.

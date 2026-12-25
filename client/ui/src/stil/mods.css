@@ -770,7 +770,7 @@
   background: var(--karte);
 }
 
-.zielzeile > svg {
+.zielzeile > .minischeibe {
   width: 38px;
   height: 38px;
 }

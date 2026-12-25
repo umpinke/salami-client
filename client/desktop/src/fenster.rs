@@ -5,8 +5,8 @@ use crate::programm::{dateiname, Programm};
 use salami_app_kern::ablage::{self, Dateiart};
 use serde::Serialize;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
 use tauri::webview::NewWindowResponse;
 use tauri::window::Color;
 use tauri::{
@@ -121,8 +121,10 @@ pub fn zustand(f: &WebviewWindow) -> Zustand {
     }
 }
 
+const ZWEITER_VERSUCH: Duration = Duration::from_secs(10);
+
 pub fn ereignis(fenster: &Window, e: &WindowEvent) {
-    static GEFRAGT: AtomicBool = AtomicBool::new(false);
+    static GEFRAGT: Mutex<Option<Instant>> = Mutex::new(None);
     static ZULETZT: Mutex<Option<Zustand>> = Mutex::new(None);
     if fenster.label() != HAUPT {
         return;
@@ -132,12 +134,14 @@ pub fn ereignis(fenster: &Window, e: &WindowEvent) {
         return;
     };
     match e {
-        // Hängt die Oberfläche, schließt der zweite Versuch trotzdem.
-        WindowEvent::CloseRequested { api, .. }
-            if p.vorgaenge.laeuft_etwas() && !GEFRAGT.swap(true, Ordering::SeqCst) =>
-        {
-            api.prevent_close();
-            p.senden("fenster_geschlossen_verlangt", ());
+        WindowEvent::CloseRequested { api, .. } if p.vorgaenge.laeuft_etwas() => {
+            let mut gefragt = GEFRAGT.lock().unwrap_or_else(|e| e.into_inner());
+            // Hängt die Oberfläche, schließt ein zweiter Versuch gleich danach trotzdem.
+            if gefragt.is_none_or(|g| g.elapsed() > ZWEITER_VERSUCH) {
+                *gefragt = Some(Instant::now());
+                api.prevent_close();
+                p.senden("fenster_geschlossen_verlangt", ());
+            }
         }
         WindowEvent::Destroyed => app.exit(0),
         WindowEvent::Resized(_) | WindowEvent::Focused(_) => {

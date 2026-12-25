@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Fragen } from "./ablauf/Fragen";
 import { Willkommen } from "./anmeldung/Willkommen";
 import { Rueckfrage } from "./bausteine/Dialog";
@@ -14,7 +14,7 @@ import { Leiste } from "./rahmen/Leiste";
 import { useTastatur } from "./rahmen/tastatur";
 import { useAnsicht } from "./speicher/ansicht";
 import { useDaten } from "./speicher/daten";
-import { useSeite } from "./speicher/seiten";
+import { useOrt, useSeite } from "./speicher/seiten";
 import { useT } from "./sprache";
 
 const Spielen = lazy(() => import("./seiten/Spielen"));
@@ -37,6 +37,21 @@ function Seiteninhalt() {
   return <Zustand titel={t.leiste[seite]} text={t.programm.folgt} />;
 }
 
+/** Erscheint erst nach einem Augenblick; meist ist vorher alles da. */
+function Oeffnet() {
+  const t = useT().programm;
+  const [lange, setLange] = useState(false);
+  useEffect(() => {
+    const uhr = setTimeout(() => setLange(true), 12_000);
+    return () => clearTimeout(uhr);
+  }, []);
+  return (
+    <div className="spaeter">
+      <Zustand laedt titel={t.oeffnet} text={lange ? t.oeffnetLange : undefined} />
+    </div>
+  );
+}
+
 function Schliessfrage() {
   const t = useT().programm;
   const [offen, setOffen] = useState(false);
@@ -46,7 +61,7 @@ function Schliessfrage() {
   }, []);
   if (!offen) return null;
   return (
-    <Rueckfrage titel={t.schliessenTitel} ja={t.schliessenJa} gefahr bestaetigen={() => void befehle.fenster_schliessen()} zu={() => setOffen(false)}>
+    <Rueckfrage titel={t.schliessenTitel} ja={t.schliessenJa} gefahr bestaetigen={() => void befehle.fenster_schliessen({ sofort: true })} zu={() => setOffen(false)}>
       <p>{t.schliessenText}</p>
     </Rueckfrage>
   );
@@ -54,8 +69,8 @@ function Schliessfrage() {
 
 export function App() {
   const { sprache, farbe } = useAnsicht();
-  const { programm, startfehler, konten } = useDaten();
-  const seite = useSeite();
+  const { programm, startfehler, konten, oeffnung } = useDaten();
+  const ort = useOrt();
   const [ohneKonto, setOhneKonto] = useState(false);
   useTastatur();
 
@@ -67,6 +82,15 @@ export function App() {
     document.documentElement.style.setProperty("--wahl", farbe);
   }, [farbe]);
 
+  // Ging der angeklickte Knopf mit der alten Seite weg, geht es per Tastatur auf der neuen weiter.
+  const blatt = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const uhr = setTimeout(() => {
+      if (document.activeElement === document.body) blatt.current?.focus({ preventScroll: true });
+    }, 60);
+    return () => clearTimeout(uhr);
+  }, [ort]);
+
   const willkommen = konten?.length === 0 && !ohneKonto;
   return (
     <>
@@ -75,15 +99,17 @@ export function App() {
       ) : (
         <div className="fenster">
           <Leiste />
-          <main className="inhalt">
-            <Fehlergrenze key={seite}>
+          <main className="inhalt" ref={blatt} tabIndex={-1}>
+            <Fehlergrenze key={`${ort.seite}/${oeffnung}`} ort={ort}>
               {startfehler ? (
                 <Datenfehler fehler={startfehler} />
               ) : programm && konten ? (
-                <Suspense fallback={null}>
+                <Suspense fallback={<Oeffnet />}>
                   <Seiteninhalt />
                 </Suspense>
-              ) : null}
+              ) : (
+                <Oeffnet />
+              )}
             </Fehlergrenze>
           </main>
         </div>

@@ -75,7 +75,7 @@ impl Kern {
         }
         if !a.spielordner.is_absolute() {
             return Err(Fehler::Eingabe {
-                grund: format!("Spielordner „{}“", a.spielordner.display()),
+                grund: a.spielordner.display().to_string().into(),
             });
         }
         if matches!(a.optionen.direkt, Some(Direktstart::Welt(_))) && !welt_direkt_moeglich(i) {

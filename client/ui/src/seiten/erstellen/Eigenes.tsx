@@ -1,4 +1,4 @@
-import { ImagePlus, X } from "lucide-react";
+import { ChevronDown, ImagePlus, X } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { Fehlerkasten } from "../../anmeldung/Anmeldestand";
 import { Dialog } from "../../bausteine/Dialog";
@@ -39,6 +39,7 @@ export function Eigenes() {
   const [neueGruppe, setNeueGruppe] = useState("");
   const [gemeinsam, setGemeinsam] = useState(false);
   const [speicher, setSpeicher] = useState<Speicher | null>(null);
+  const [mehr, setMehr] = useState(false);
   const [versucht, setVersucht] = useState(false);
   const [fehler, setFehler] = useState<Fehler | null>(null);
   const [laedt, setLaedt] = useState(false);
@@ -68,6 +69,7 @@ export function Eigenes() {
   const anlegen = async (ev: FormEvent) => {
     ev.preventDefault();
     setVersucht(true);
+    if (gruppe === NEU && !gruppenname) setMehr(true);
     if (!sauber || laedt || (gruppe === NEU && !gruppenname)) return;
     setLaedt(true);
     setFehler(null);
@@ -148,58 +150,69 @@ export function Eigenes() {
             <Laedt titel={t.neu.laedt} />
           )}
           <div>
-            <div className="feld">
-              <span className="feld-name">{t.neu.loader}</span>
-              <Umschalter name={t.neu.loader} wert={wirksam} aendern={setLader} liste={REIHE.map((l) => ({ wert: l, text: LADER[l], aus: gesperrt.includes(l) }))} />
-              <small className="feld-hilfe">
-                {gesperrt.length ? t.neu.loaderFehlt(gesperrt.map((l) => LADER[l]).join(", "), version) : wirksam === "vanilla" ? e.ohneLader : t.neu.loaderText}
-              </small>
-            </div>
-            {wirksam !== "vanilla" && (
-              <div className="feld">
-                <span className="feld-name">{e.laderVersion}</span>
-                <Auswahl
-                  breit
-                  name={e.laderVersion}
-                  text={feste ?? e.automatisch}
-                  aus={!gibt.daten?.length}
-                  punkte={[
-                    { id: "auto", text: e.automatisch, gewaehlt: feste === null, tun: () => setLaderVersion(null) },
-                    ...(gibt.daten ?? []).map((l, i) => ({ id: l.version, text: l.version, zusatz: l.stabil ? undefined : e.unfertig, abgesetzt: i === 0, gewaehlt: l.version === feste, tun: () => setLaderVersion(l.version) })),
-                  ]}
-                />
-              </div>
-            )}
             <fieldset disabled={ohnePaket !== null}>
               <Schalterzeile name={e.salami} erklaerung={ohnePaket ?? e.salamiText} an={salami && !ohnePaket} aendern={setSalami} />
             </fieldset>
+            {!mehr && (
+              <small className="feld-hilfe">
+                {t.neu.loader}: {LADER[wirksam]}. {gesperrt.includes(lader) ? t.neu.loaderFehlt(LADER[lader], version) : wirksam === "vanilla" ? e.ohneLader : t.neu.loaderText}
+              </small>
+            )}
+            <button type="button" className="textknopf neuform-mehr" aria-expanded={mehr} aria-controls="neuform-mehr" onClick={() => setMehr(!mehr)}>
+              {e.mehr}
+              <ChevronDown aria-hidden />
+            </button>
           </div>
         </div>
-        <div className="neuform-spalten neuform-unten">
-          <div>
-            <div className="feld">
-              <span className="feld-name">{e.gruppe}</span>
-              <Auswahl
-                breit
-                name={e.gruppe}
-                text={gruppe === NEU ? e.gruppeNeu : (gruppe ?? e.gruppeKeine)}
-                punkte={[
-                  { id: "keine", text: e.gruppeKeine, gewaehlt: gruppe === null, tun: () => setGruppe(null) },
-                  ...gruppen.map((g, i) => ({ id: `g-${g}`, text: g, abgesetzt: i === 0, gewaehlt: gruppe === g, tun: () => setGruppe(g) })),
-                  { id: "neu", text: e.gruppeNeu, abgesetzt: true, gewaehlt: gruppe === NEU, tun: () => setGruppe(NEU) },
-                ]}
-              />
+        {mehr && (
+          <div className="neuform-spalten neuform-unten" id="neuform-mehr">
+            <div>
+              <div className="feld">
+                <span className="feld-name">{t.neu.loader}</span>
+                <Umschalter name={t.neu.loader} wert={wirksam} aendern={setLader} liste={REIHE.map((l) => ({ wert: l, text: LADER[l], aus: gesperrt.includes(l) }))} />
+                <small className="feld-hilfe">
+                  {gesperrt.length ? t.neu.loaderFehlt(gesperrt.map((l) => LADER[l]).join(", "), version) : wirksam === "vanilla" ? e.ohneLader : t.neu.loaderText}
+                </small>
+              </div>
+              {wirksam !== "vanilla" && (
+                <div className="feld">
+                  <span className="feld-name">{e.laderVersion}</span>
+                  <Auswahl
+                    breit
+                    name={e.laderVersion}
+                    text={feste ?? e.automatisch}
+                    aus={!gibt.daten?.length}
+                    punkte={[
+                      { id: "auto", text: e.automatisch, gewaehlt: feste === null, tun: () => setLaderVersion(null) },
+                      ...(gibt.daten ?? []).map((l, i) => ({ id: l.version, text: l.version, zusatz: l.stabil ? undefined : e.unfertig, abgesetzt: i === 0, gewaehlt: l.version === feste, tun: () => setLaderVersion(l.version) })),
+                    ]}
+                  />
+                </div>
+              )}
             </div>
-            {gruppe === NEU && <Feld name={e.gruppeNeu} wert={neueGruppe} aendern={setNeueGruppe} placeholder={e.gruppeBeispiel} maxLength={64} autoFocus fehler={versucht && !gruppenname ? e.gruppeFehlt : undefined} />}
-            <fieldset disabled={!gruppenname}>
-              <Schalterzeile name={e.ordner} erklaerung={gruppenname ? e.ordnerText(gruppenname) : e.ordnerOhne} an={gemeinsam && !!gruppenname} aendern={setGemeinsam} />
-            </fieldset>
+            <div>
+              <div className="feld">
+                <span className="feld-name">{e.gruppe}</span>
+                <Auswahl
+                  breit
+                  name={e.gruppe}
+                  text={gruppe === NEU ? e.gruppeNeu : (gruppe ?? e.gruppeKeine)}
+                  punkte={[
+                    { id: "keine", text: e.gruppeKeine, gewaehlt: gruppe === null, tun: () => setGruppe(null) },
+                    ...gruppen.map((g, i) => ({ id: `g-${g}`, text: g, abgesetzt: i === 0, gewaehlt: gruppe === g, tun: () => setGruppe(g) })),
+                    { id: "neu", text: e.gruppeNeu, abgesetzt: true, gewaehlt: gruppe === NEU, tun: () => setGruppe(NEU) },
+                  ]}
+                />
+              </div>
+              {gruppe === NEU && <Feld name={e.gruppeNeu} wert={neueGruppe} aendern={setNeueGruppe} placeholder={e.gruppeBeispiel} maxLength={64} autoFocus fehler={versucht && !gruppenname ? e.gruppeFehlt : undefined} />}
+              <fieldset disabled={!gruppenname}>
+                <Schalterzeile name={e.ordner} erklaerung={gruppenname ? e.ordnerText(gruppenname) : e.ordnerOhne} an={gemeinsam && !!gruppenname} aendern={setGemeinsam} />
+              </fieldset>
+              <Schalterzeile name={e.speicher} erklaerung={e.speicherText(gb)} an={speicher !== null} aendern={(an) => setSpeicher(an ? vorgabe : null)} />
+              {speicher && <Speicherregler wert={speicher} speichern={setSpeicher} />}
+            </div>
           </div>
-          <div>
-            <Schalterzeile name={e.speicher} erklaerung={e.speicherText(gb)} an={speicher !== null} aendern={(an) => setSpeicher(an ? vorgabe : null)} />
-            {speicher && <Speicherregler wert={speicher} speichern={setSpeicher} />}
-          </div>
-        </div>
+        )}
       </form>
       {fehler && <Fehlerkasten fehler={fehler} />}
     </Dialog>

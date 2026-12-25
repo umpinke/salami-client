@@ -2,14 +2,12 @@ use super::{blockierend, P};
 use crate::bild::ordner_oeffnen;
 use crate::fehler::{Fehler, R};
 use crate::programm::Direkt;
-use salami_app_kern::{Kontowahl, Startwunsch};
+use salami_app_kern::{Deutung, Kontowahl, Startwunsch};
 use salami_core::abschnitt::Abschnitt;
-use salami_core::lauf::{Endegrund, Lauf};
+use salami_core::lauf::Lauf;
 use salami_core::protokoll::Schwaerzer;
 use salami_daten::Text;
 use serde::Serialize;
-use std::fs::File;
-use std::io::Read;
 use uuid::Uuid;
 
 #[derive(Serialize)]
@@ -120,31 +118,20 @@ pub async fn lauf_ordner_oeffnen(p: P<'_>, lauf: String) -> R<()> {
 
 #[tauri::command]
 pub async fn lauf_absturzbericht(p: P<'_>, lauf: String) -> R<Option<String>> {
-    const HOECHSTENS: u64 = 4 << 20;
     let app = p.app().await?;
     blockierend(move || {
         let Some(l) = app.laeufe().into_iter().find(|l| l.id == lauf) else {
             return Err(Fehler::verfallen());
         };
-        let Some(Endegrund::Absturz { bericht: Some(b) }) = l.ende.map(|e| e.grund) else {
-            return Ok(None);
-        };
-        // Der Pfad steht in einer Datei; ausgegeben wird nur, was im Spielordner liegt.
-        let echt = b.canonicalize().ok();
-        let echt = echt.filter(|b| {
-            let ordner = l.spielordner.canonicalize();
-            ordner.is_ok_and(|o| b.starts_with(o)) && b.is_file()
-        });
-        let Some(datei) = echt.and_then(|b| File::open(b).ok()) else {
-            return Ok(None);
-        };
-        let mut bytes = vec![];
-        let gelesen = datei.take(HOECHSTENS).read_to_end(&mut bytes);
-        gelesen.map_err(Fehler::system)?;
-        let text = String::from_utf8_lossy(&bytes);
-        Ok(Some(Schwaerzer::neu(vec![]).text(&text)))
+        let text = app.absturzbericht(&l);
+        Ok(text.map(|t| Schwaerzer::neu(vec![]).text(&t)))
     })
     .await
+}
+
+#[tauri::command]
+pub async fn lauf_absturz_deuten(p: P<'_>, lauf: String) -> R<Deutung> {
+    Ok(p.app().await?.absturz_deuten(&lauf).await?)
 }
 
 #[tauri::command]

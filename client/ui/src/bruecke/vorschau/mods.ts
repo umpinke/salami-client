@@ -8,6 +8,7 @@ import type { Befehl, Befehle } from "../befehle";
 import type { Ereignisse } from "../ereignisse";
 import type { Bereich, Fehler, Id, Inhalt, InhaltArt, Kurzinfo, Lader, Paket, Plan, Plattform, Profil, Projekt, Version, Wunsch } from "../typen";
 import { programm, uuid } from "./daten";
+import { englisch } from "./englisch";
 
 type Nachbau = { [B in Befehl]?: (a: Parameters<Befehle[B]>[0]) => ReturnType<Befehle[B]> | Promise<ReturnType<Befehle[B]>> };
 interface Umfeld {
@@ -273,9 +274,41 @@ Fehler gefunden? Dann schreib mir auf der [Projektseite](https://example.com/feh
 <script>document.title = "kaputt"</script><iframe src="https://example.com"></iframe><img src="x" onerror="document.title='kaputt'">
 `;
 
+const TEXT_EN = (titel: string, kurz: string) => `# ${titel}
+
+${kurz}
+
+## What you get
+
+- Runs with **Fabric**, Quilt and NeoForge
+- No setup needed, but lots of options
+- Translated into *31 languages*
+
+> Tip: Together with [Lithium](https://example.com/lithium) it gets even smoother.
+
+![Comparison of frames per second](https://bilder.example.com/vergleich.png)
+
+## Keys
+
+| Key | What it does |
+| --- | --- |
+| \`F6\` | on and off |
+| \`Shift\` + \`F6\` | open settings |
+
+### FAQ
+
+<details><summary>Do I need this on the server too?</summary>
+
+No. It only runs on your side.
+
+</details>
+
+Found a bug? Then tell me on the [project page](https://example.com/fehler).
+`;
+
 const projekt = (w: Ware): Projekt => ({
   info: { ...w.info, autor: null },
-  text: TEXT(w.info.titel, w.info.beschreibung),
+  text: wahl.get("sprache") === "en" ? TEXT_EN(englisch(w.info.titel), englisch(w.info.beschreibung)) : TEXT(w.info.titel, w.info.beschreibung),
   text_ist_html: false,
   seiten: { client: "noetig", server: "nie" },
   lizenz: "MIT",
@@ -443,12 +476,6 @@ export function modsEinhaengen(nachbau: Nachbau, u: Umfeld) {
         : (KATEGORIEN[bereich] ?? []).flatMap(([gruppe, l]) => l.map((id) => ({ id, name: id, gruppe }))),
 
     inhalte_liste: ({ profil: id }) => inhalte(id),
-    async inhalte_loeschen(a) {
-      eingebaut.set(a.profil, (eingebaut.get(a.profil) ?? []).filter((i) => !a.inhalte.includes(i.id)));
-      await vorher.inhalte_loeschen?.(a);
-      u.sende("inhalte_geaendert", { profil: a.profil });
-      return null;
-    },
     async inhalte_planen({ profil: id, wuensche }) {
       await warten(150);
       const plan = planen(profil(id), wuensche, (await inhalte(id)).inhalte);

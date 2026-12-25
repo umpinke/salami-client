@@ -4,6 +4,7 @@ use crate::{Ergebnis, Fehler};
 use salami_daten::modell::{InhaltArt, Lader};
 use serde::Serialize;
 use serde_json::Value;
+use std::collections::BTreeSet;
 use std::fs::File;
 use std::io::{BufReader, Read, Seek};
 use std::path::Path;
@@ -148,6 +149,140 @@ fn angaben<R: Read + Seek>(zip: &mut ZipArchive<R>) -> Vec<Modangaben> {
     alle
 }
 
+/// Mit welchen Kennungen eine Mod andere versorgt und welche sie selbst verlangt.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Bezug {
+    /// Eigene, mitgebrachte und ersetzte Mods
+    pub ids: BTreeSet<String>,
+    /// Pflicht, ohne das Mitgebrachte
+    pub braucht: BTreeSet<String>,
+}
+
+/// Größer ist keine mitgebrachte Mod.
+const INNEN_HOECHSTENS: u64 = 64 << 20;
+
+/// Kaputtes und Fehlendes hat keinen Bezug.
+pub fn bezug(pfad: &Path, lader: &[Lader]) -> Bezug {
+    let mut b = Bezug::default();
+    if let Some(mut zip) = File::open(pfad)
+        .ok()
+        .and_then(|d| ZipArchive::new(BufReader::new(d)).ok())
+    {
+        bezug_sammeln(&mut zip, lader, &mut b, 0);
+    }
+    let Bezug { ids, braucht } = &mut b;
+    braucht.retain(|x| !ids.contains(x));
+    b
+}
+
+fn bezug_sammeln<R: Read + Seek>(
+    zip: &mut ZipArchive<R>,
+    lader: &[Lader],
+    b: &mut Bezug,
+    tiefe: u8,
+) {
+    let mut innen: Vec<String> = vec![];
+    // Kennungen stehen als Text oder als Objekt mit `id`.
+    let namen = |w: &Value| -> Vec<String> {
+        let id = |w: &Value| w.as_str().or(w["id"].as_str()).map(str::to_owned);
+        w.as_array().into_iter().flatten().filter_map(id).collect()
+    };
+    let wege = |w: &Value, feld: &str| -> Vec<String> {
+        let weg = |w: &Value| w.as_str().or(w[feld].as_str()).map(str::to_owned);
+        w.as_array().into_iter().flatten().filter_map(weg).collect()
+    };
+    if lader.contains(&Lader::Fabric) {
+        if let Some(j) = text(zip, "fabric.mod.json").and_then(|t| json_nachsichtig(&t)) {
+            b.ids.extend(j["id"].as_str().map(Into::into));
+            b.ids.extend(namen(&j["provides"]));
+            if let (0, Some(d)) = (tiefe, j["depends"].as_object()) {
+                b.braucht.extend(d.keys().cloned());
+            }
+            innen.extend(wege(&j["jars"], "file"));
+        }
+    }
+    if lader.contains(&Lader::Quilt) {
+        if let Some(j) = text(zip, "quilt.mod.json").and_then(|t| json_nachsichtig(&t)) {
+            let q = &j["quilt_loader"];
+            b.ids.extend(q["id"].as_str().map(Into::into));
+            b.ids.extend(namen(&q["provides"]));
+            if let (0, Some(l)) = (tiefe, q["depends"].as_array()) {
+                let pflicht = l.iter().filter(|d| d["optional"] != Value::Bool(true));
+                b.braucht.extend(namen(&pflicht.cloned().collect()));
+            }
+            innen.extend(wege(&q["jars"], "file"));
+        }
+    }
+    for (datei, art) in [
+        ("META-INF/mods.toml", Lader::Forge),
+        ("META-INF/neoforge.mods.toml", Lader::NeoForge),
+    ] {
+        if !lader.contains(&art) {
+            continue;
+        }
+        let Some(t) = text(zip, datei).and_then(|t| toml::from_str::<toml::Table>(&t).ok()) else {
+            continue;
+        };
+        let mods = t.get("mods").and_then(|m| m.as_array());
+        let ids = mods.into_iter().flatten().filter_map(|m| m.get("modId"));
+        b.ids
+            .extend(ids.filter_map(|i| i.as_str()).map(str::to_owned));
+        let je_mod = t.get("dependencies").and_then(|d| d.as_table());
+        for d in je_mod
+            .filter(|_| tiefe == 0)
+            .into_iter()
+            .flat_map(|d| d.values())
+            .filter_map(|l| l.as_array())
+            .flatten()
+        {
+            let f = |n: &str| d.get(n).and_then(|w| w.as_str());
+            let pflicht = match (d.get("mandatory").and_then(|m| m.as_bool()), f("type")) {
+                (_, Some(art)) => art.eq_ignore_ascii_case("required"),
+                (Some(m), _) => m,
+                _ => true,
+            };
+            let hier = !f("side").is_some_and(|s| s.eq_ignore_ascii_case("server"));
+            if pflicht && hier {
+                b.braucht.extend(f("modId").map(Into::into));
+            }
+        }
+        let j = text(zip, "META-INF/jarjar/metadata.json").and_then(|t| json_nachsichtig(&t));
+        innen.extend(j.iter().flat_map(|j| wege(&j["jars"], "path")));
+    }
+    if tiefe >= 3 {
+        return;
+    }
+    innen.sort();
+    innen.dedup();
+    for weg in innen {
+        let mut daten = vec![];
+        let gelesen = match zip.by_name(&weg) {
+            Ok(e) if e.size() <= INNEN_HOECHSTENS => {
+                e.take(INNEN_HOECHSTENS).read_to_end(&mut daten).is_ok()
+            }
+            _ => false,
+        };
+        if gelesen {
+            if let Ok(mut z) = ZipArchive::new(std::io::Cursor::new(daten)) {
+                bezug_sammeln(&mut z, lader, b, tiefe + 1);
+            }
+        }
+    }
+}
+
+/// Welche dieser Klassen stecken in der Datei? Mit Punkten, wie in einer Fehlerspur
+pub fn hat_klassen(pfad: &Path, klassen: &[String]) -> Vec<bool> {
+    let zip = File::open(pfad)
+        .ok()
+        .and_then(|d| ZipArchive::new(BufReader::new(d)).ok());
+    let hat = |k: &String| {
+        let name = format!("{}.class", k.replace('.', "/"));
+        zip.as_ref()
+            .is_some_and(|z| z.index_for_name(&name).is_some())
+    };
+    klassen.iter().map(hat).collect()
+}
+
 /// Was für ein Inhalt ist diese Datei (oder dieser Ordner)?
 pub fn art_erkennen(pfad: &Path) -> Ergebnis<InhaltArt> {
     let unbekannt = || Fehler::UnbekannteDatei {
@@ -271,6 +406,39 @@ mod tests {
             ("META-INF/mods.toml", b"mods=3")
         ])
         .is_empty());
+    }
+
+    #[test]
+    fn bezug_je_loader() {
+        let o = tempfile::tempdir().unwrap();
+        let p = o.path().join("a.jar");
+        let innen = zip(&[(
+            "fabric.mod.json",
+            br#"{"id":"modul","depends":{"egal":"*"}}"#,
+        )]);
+        let menge = |l: &[&str]| -> BTreeSet<String> { l.iter().map(|s| s.to_string()).collect() };
+        std::fs::write(
+            &p,
+            zip(&[
+                ("fabric.mod.json", br#"{"id":"a","provides":["alt"],"jars":[{"file":"i/m.jar"}],"depends":{"modul":"*","fabric-api":">=1","minecraft":"~1.21"},"suggests":{"x":"*"}}"#),
+                ("i/m.jar", &innen),
+                ("META-INF/mods.toml", b"[[mods]]\nmodId=\"f\"\n[[dependencies.f]]\nmodId=\"jei\"\nmandatory=true\n[[dependencies.f]]\nmodId=\"rei\"\nmandatory=false\n[[dependencies.f]]\nmodId=\"srv\"\nmandatory=true\nside=\"SERVER\""),
+                ("META-INF/neoforge.mods.toml", b"[[mods]]\nmodId=\"n\"\n[[dependencies.n]]\nmodId=\"kiwi\"\ntype=\"required\"\n[[dependencies.n]]\nmodId=\"x\"\ntype=\"optional\""),
+                ("com/a/B.class", b""),
+            ]),
+        )
+        .unwrap();
+        let b = bezug(&p, &[Lader::Fabric]);
+        assert_eq!(b.ids, menge(&["a", "alt", "modul"]));
+        assert_eq!(b.braucht, menge(&["fabric-api", "minecraft"]));
+        assert_eq!(bezug(&p, &[Lader::Forge]).braucht, menge(&["jei"]));
+        assert_eq!(bezug(&p, &[Lader::NeoForge]).braucht, menge(&["kiwi"]));
+        let klassen = ["com.a.B".to_owned(), "com.a.C".to_owned()];
+        assert_eq!(hat_klassen(&p, &klassen), [true, false]);
+        assert_eq!(
+            bezug(&o.path().join("weg.jar"), &[Lader::Fabric]),
+            Bezug::default()
+        );
     }
 
     #[test]

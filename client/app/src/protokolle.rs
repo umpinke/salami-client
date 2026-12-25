@@ -142,7 +142,7 @@ impl App {
             let l = app.protokollfunde(profil)?;
             let gefunden = l.into_iter().find(|(d, _)| d.datei == datei);
             let (d, pfad) = gefunden.ok_or(Kernfehler::Eingabe {
-                grund: format!("Protokoll „{datei}“"),
+                grund: (format!("Protokoll „{datei}“"), format!("log “{datei}”")).into(),
             })?;
             Ok((pfad, d))
         })

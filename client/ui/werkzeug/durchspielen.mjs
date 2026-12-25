@@ -29,16 +29,25 @@ async function mit(frage, tun) {
 }
 
 await mit("", async (s) => {
-  await s.getByRole("button", { name: "Anschneiden" }).click();
+  const profil = await s.locator(".buehne h1").innerText();
+  pruefe("Reiter und Startknopf heißen verschieden", (await s.getByRole("button", { name: "Spielen", exact: true }).count()) === 1 && (await s.getByRole("button", { name: `${profil} spielen`, exact: true }).count()) === 1);
+  await s.locator('.startknopf[data-zustand="bereit"]').click();
   await s.locator('.startknopf[data-zustand="startet"]').waitFor();
   await s.locator('.startknopf[data-zustand="laeuft"]').waitFor({ timeout: 20000 });
   pruefe("Start bis ins Spiel", true);
   await s.locator(".startknopf").click();
-  await s.getByRole("button", { name: "Anschneiden" }).waitFor();
+  await s.locator("dialog[open]").waitFor();
+  pruefe("Stoppen: Rückfrage steht auf Abbrechen", (await fokus(s)) === "Abbrechen", await fokus(s));
+  await s.keyboard.press("Escape");
+  await s.locator("dialog[open]").waitFor({ state: "detached" });
+  pruefe("Stoppen: Esc lässt das Spiel laufen", (await s.locator('.startknopf[data-zustand="laeuft"]').count()) === 1);
+  await s.locator(".startknopf").click();
+  await s.locator("dialog[open]").getByRole("button", { name: "Stoppen" }).click();
+  await s.locator('.startknopf[data-zustand="bereit"]').waitFor();
   pruefe("Stoppen", true);
-  await s.getByRole("button", { name: "Anschneiden" }).click();
+  await s.locator('.startknopf[data-zustand="bereit"]').click();
   await s.locator('.startknopf[data-zustand="startet"]').click();
-  await s.getByRole("button", { name: "Anschneiden" }).waitFor();
+  await s.locator('.startknopf[data-zustand="bereit"]').waitFor();
   pruefe("Start abbrechen, keine Rückfrage", (await s.locator("dialog[open]").count()) === 0);
 
   await s.locator(".kontoknopf").focus();
@@ -103,6 +112,7 @@ await mit("seite=profile", async (s) => {
   await s.getByRole("button", { name: /^Eigenes Profil/ }).click();
   await s.keyboard.type("Neue Welt");
   await s.getByRole("option", { name: "26.3", exact: true }).click();
+  await s.getByRole("button", { name: "Mehr Einstellungen" }).click();
   await s.getByRole("radio", { name: "Quilt" }).click();
   await s.getByRole("button", { name: "Profil erstellen" }).click();
   await s.locator(".profilband h1", { hasText: "Neue Welt" }).waitFor();
@@ -188,7 +198,7 @@ await mit("zustand=abgemeldet", async (s) => {
 });
 await mit("zustand=abgemeldet", async (s) => {
   await s.getByRole("button", { name: "Ohne Konto umsehen" }).click();
-  await s.getByRole("button", { name: "Anschneiden" }).click();
+  await s.locator('.startknopf[data-zustand="bereit"]').click();
   await s.locator("dialog[open]").getByRole("button", { name: "Mit Microsoft anmelden" }).click();
   await s.locator('.startknopf[data-zustand="laeuft"]').waitFor({ timeout: 25000 });
   pruefe("ohne Konto: Start fragt nach Anmeldung und macht danach weiter", true);
@@ -376,7 +386,7 @@ await mit("einstellungen=1", async (s) => {
   await zeile("Logs beim Start").getByRole("switch").click();
 
   await s.getByRole("tab", { name: "Gemeinsame Ordner" }).click();
-  await s.getByRole("button", { name: "Neuer Satz" }).click();
+  await s.getByRole("button", { name: "Ordner teilen" }).click();
   await s.keyboard.type("Shader für alle");
   await s.getByRole("checkbox", { name: "Shader" }).click();
   await s.getByRole("checkbox", { name: "Survival" }).click();
@@ -410,12 +420,16 @@ await mit("einstellungen=1", async (s) => {
   await s.getByRole("button", { name: "Jetzt sichern" }).click();
   await s.getByText("Alle 7 zeigen").waitFor();
   pruefe("Sicherung anlegen", true);
+  await s.getByRole("button", { name: /^Sicherung vom/ }).first().click();
+  await s.locator(".meldung").getByRole("button", { name: "Rückgängig" }).click();
+  await s.getByText("Es gilt wieder der Stand von vorher.").waitFor();
+  pruefe("Sicherung wiederherstellen und zurücknehmen", true);
 
   await s.getByRole("tab", { name: "Allgemein" }).focus();
   await s.keyboard.press("Escape");
   await s.locator(".einstellungen").waitFor({ state: "detached" });
   pruefe("Einstellungen: Esc, Fokus zurück", (await fokus(s)) === "Einstellungen", await fokus(s));
-  await s.getByRole("button", { name: "Anschneiden" }).click();
+  await s.locator('.startknopf[data-zustand="bereit"]').click();
   await s.locator(".logansicht").waitFor({ timeout: 20000 });
   pruefe("Logs öffnen sich beim Start", true);
 });
@@ -457,6 +471,7 @@ await mit("seite=logs&zustand=laeuft", async (s) => {
   await s.getByText("Der Link ist kopiert.").waitFor();
   pruefe("Log: Hochladen fragt, Link kopiert", (await s.locator("dialog[open]").count()) === 0);
   await s.getByRole("button", { name: "Survival stoppen" }).click();
+  await s.locator("dialog[open]").getByRole("button", { name: "Stoppen" }).click();
   await s.getByRole("heading", { name: "Zuletzt beendet" }).waitFor();
   pruefe("Log: Spiel stoppen", true);
   await s.locator(".logliste-wahl", { hasText: "Survival" }).click();
@@ -673,7 +688,19 @@ await mit("seite=profil", async (s) => {
   pruefe("Mod löschen: Fokus auf Abbrechen", (await fokus(s)) === "Abbrechen", await fokus(s));
   await s.locator("dialog [data-stufe=gefahr]").click();
   await weg('.izeile [title="Mod Menu"]');
-  pruefe("Mod löschen", true);
+  await s.locator(".meldung").getByRole("button", { name: "Rückgängig" }).click();
+  await zeile("Mod Menu").waitFor();
+  pruefe("Mod löschen und zurückholen", true);
+  const api = zeile("Fabric API").getByRole("switch");
+  await api.click();
+  await s.locator("dialog[open]").getByText("Entity Culling").waitFor();
+  await s.keyboard.press("Escape");
+  await weg("dialog[open]");
+  pruefe("Gebrauchte Mod: erst fragen, Fokus zurück am Schalter", (await api.getAttribute("aria-checked")) === "true" && (await fokus(s)).includes("Fabric API"), await fokus(s));
+  await zeile("Mod Menu").click({ button: "right" });
+  await s.getByRole("menuitem", { name: "Löschen" }).click();
+  await s.locator("dialog [data-stufe=gefahr]").click();
+  await weg('.izeile [title="Mod Menu"]');
   await s.getByRole("button", { name: "Hinzufügen" }).click();
   await s.getByRole("menuitem", { name: "Dateien vom Computer" }).click();
   await zeile("beispielmod-1.4.0.jar").waitFor();
@@ -784,10 +811,8 @@ await mit("seite=profil&reiter=screenshots", async (s) => {
 });
 
 await mit("seite=profil&inhalt=fehler", async (s) => {
-  for (let i = 0; i < 4 && !(await s.locator(".izeile").count()); i++) {
-    await s.getByRole("button", { name: "Noch einmal versuchen" }).click();
-    await s.waitForTimeout(400);
-  }
+  await s.getByRole("button", { name: "Noch einmal versuchen" }).click();
+  await s.locator(".izeile").first().waitFor();
   pruefe("Inhalte: nach Fehler neuer Versuch", (await s.locator(".izeile").count()) > 0);
 });
 
@@ -815,6 +840,23 @@ await mit("seite=profil&menge=1000", async (s) => {
   pruefe("1.000 Mods: suchen, auch nach Dateinamen", (await s.locator(".izeile").count()) === 2);
 });
 
+await mit("zustand=absturz&grund=mod", async (s) => {
+  const dialog = s.locator("dialog[open]");
+  await dialog.waitFor();
+  await dialog.getByText("Vielleicht liegt es an").waitFor();
+  pruefe("Absturz: Verdacht oben, Bericht zugeklappt", !(await dialog.locator("details").evaluate((d) => d.open)));
+  await s.keyboard.press("Escape");
+  await dialog.waitFor({ state: "detached" });
+  await s.locator(".absturzhinweis").getByRole("button", { name: "Grund ansehen" }).click();
+  await dialog.getByRole("button", { name: "Log ansehen" }).click();
+  await s.locator(".logseite, .logzeilen").first().waitFor();
+  await s.waitForTimeout(400);
+  pruefe("Absturz: Log steht auf einem Fehler", (await s.locator(".logzeilen [data-stufe=fehler]").count()) > 0);
+  await s.getByRole("button", { name: "Spielen", exact: true }).click();
+  await s.getByRole("button", { name: "Hinweis ausblenden" }).click();
+  pruefe("Absturzhinweis wegklicken", (await s.locator(".absturzhinweis").count()) === 0);
+});
+
 const umzug = (s, name) => s.locator("dialog[open]").getByRole("checkbox", { name });
 await mit("seite=profile&ablauf=neu", async (s) => {
   const dialog = s.locator("dialog[open]");
@@ -831,10 +873,11 @@ await mit("seite=profile&ablauf=neu", async (s) => {
   pruefe("Eigenes Profil: ohne Namen geht es nicht weiter", (await dialog.count()) === 1);
   await s.keyboard.type("Mit allem");
   await s.getByRole("option", { name: "26.3", exact: true }).click();
+  await dialog.getByRole("button", { name: "Mehr Einstellungen" }).click();
   await dialog.getByRole("button", { name: /^Loader-Version/ }).click();
   await s.getByRole("menu").getByText("0.18.3").click();
   await dialog.getByRole("radio", { name: "Vanilla" }).click();
-  pruefe("Salami-Paket ohne Fabric gesperrt und erklärt", (await dialog.getByRole("switch", { name: "Salami-Paket" }).isDisabled()) && (await dialog.getByText("Gibt es nur mit Fabric.").count()) === 1);
+  pruefe("Salami-Paket ohne Fabric gesperrt und erklärt", (await dialog.getByRole("switch", { name: "Salami-Paket" }).isDisabled()) && (await dialog.getByText("Gibt es nur mit dem Loader Fabric.").count()) === 1);
   await dialog.getByRole("radio", { name: "Fabric" }).click();
   pruefe("Gemeinsamer Ordner braucht eine Gruppe", await dialog.getByRole("switch", { name: "Gemeinsamer Ordner" }).isDisabled());
   await dialog.getByRole("button", { name: /^Gruppe/ }).click();
@@ -890,7 +933,7 @@ await mit("seite=profile&ablauf=umzug", async (s) => {
   await s.evaluate(() => window.ablage("abgelegt", ["zweites.mrpack"]));
   await s.getByText("Es läuft schon ein Import.").waitFor();
   pruefe("Umzug: währenddessen kein zweiter Import", true);
-  await dialog.getByText("3 von 4 Profilen sind da.").waitFor();
+  await dialog.getByText("3 von 4 Profilen übernommen.").waitFor();
   pruefe("Umzug: ein Fehler hält die anderen nicht auf", (await dialog.innerText()).includes("kein Platz"));
   await dialog.getByRole("button", { name: "Fehlende noch einmal" }).click();
   await dialog.waitFor({ state: "detached" });
@@ -904,7 +947,7 @@ await mit("seite=profile&ablauf=umzug", async (s) => {
   await dialog.getByRole("button", { name: "2 Profile übernehmen" }).click();
   await dialog.getByText("Dateien werden kopiert").waitFor();
   await dialog.getByRole("button", { name: "Abbrechen" }).click();
-  await dialog.getByText("0 von 2 Profilen sind da.").waitFor();
+  await dialog.getByText("0 von 2 Profilen übernommen.").waitFor();
   pruefe("Umzug: Abbrechen stoppt auch die übrigen", (await dialog.getByText("nicht übernommen").count()) === 2);
 });
 

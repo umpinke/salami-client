@@ -1,4 +1,4 @@
-import { Bookmark, Check, ChevronDown, ExternalLink, ListTree, X } from "lucide-react";
+import { Bookmark, Check, ChevronDown, ExternalLink, FolderPlus, ListTree, X } from "lucide-react";
 import { useState } from "react";
 import { linkOeffnen } from "../../anmeldung/Anmeldestand";
 import { stelleVon, type Stelle } from "../../bausteine/ebene";
@@ -47,6 +47,7 @@ export function Einbauknopf({ info, art, profil }: { info: Kurzinfo; art: Bereic
 
   const seite = sichererLink(info.webseite);
   const punkte: Menuepunkt[] = [
+    ...(da && art !== "modpack" ? [{ id: "weiteres", text: t.inWeiteres, symbol: <FolderPlus />, tun: () => einbauen({ waren: [alsWare(info, art)] }) }] : []),
     { id: "version", text: t.andereVersion, symbol: <ListTree />, tun: () => detailZeigen(info, art, profil, true) },
     ...(seite ? [{ id: "browser", text: t.imBrowser, symbol: <ExternalLink />, tun: () => linkOeffnen(seite) }] : []),
   ];

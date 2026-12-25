@@ -22,7 +22,7 @@ function Ordner() {
         const programm = await befehle.spieldaten_verlegen({ vorgabe });
         if (!programm) return;
         await oeffnen(() => Promise.resolve(programm));
-        melden("gut", d.ordnerFertig);
+        melden("gut", d.ordnerFertig, d.ordnerAlte);
       } catch (f) {
         // Der neue Ort gilt schon, lässt sich aber nicht öffnen: Das klärt die Fehlerseite.
         if (["ordner_fehlt", "datenbank_kaputt"].includes(alsFehler(f).code)) await oeffnen(() => Promise.reject(f as Error));
@@ -55,6 +55,7 @@ function Ordner() {
 }
 
 function Sicherungen() {
+  const { rueckgaengig } = useT().profile;
   const d = useT().dialogSeiten.einstellungen.daten;
   const sprache = useAnsicht((s) => s.sprache);
   const liste = useLaden("sicherungen", () => befehle.sicherungen_liste());
@@ -71,7 +72,14 @@ function Sicherungen() {
         const w = await befehle.sicherung_wiederherstellen({ name });
         await profileLaden();
         await liste.neu();
-        melden("gut", d.sicherungZurueck(w.profile), w.kaputt ? d.sicherungKaputt(w.kaputt) : undefined);
+        const ruecknahme = () =>
+          void arbeiten(["einstellungen/sicherung"], async () => {
+            await befehle.sicherung_zuruecknehmen({ zurueck: w.zurueck });
+            await profileLaden();
+            await liste.neu();
+            melden("gut", d.sicherungRueck);
+          });
+        melden("gut", d.sicherungZurueck(w.profile), w.kaputt ? d.sicherungKaputt(w.kaputt) : undefined, { text: rueckgaengig, tun: ruecknahme });
       } catch (f) {
         ohneNein(f);
       }
@@ -80,11 +88,12 @@ function Sicherungen() {
     <Zeile
       name={d.sicherungen}
       text={d.sicherungenText}
-      auch="Backup"
-      stand={liste.daten?.length === 0 ? d.sicherungenKeine : undefined}
+      auch="Backup Sicherung Sicherungen"
+      stand={d.sicherungenStand}
       unten={
         <>
           <Stand von={liste} />
+          {liste.daten?.length === 0 && <p className="leise">{d.sicherungenKeine}</p>}
           {liste.daten && liste.daten.length > 0 && (
             <Kurzliste
               alle={liste.daten}

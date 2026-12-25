@@ -71,22 +71,35 @@ fn einstellungsdatei(p: &Programm) -> Einstellungsdatei {
     Einstellungsdatei::neu(&p.wurzel, Some(salami_app_kern::arbeitsspeicher()))
 }
 
+#[derive(Serialize)]
+pub struct Zurueckgesetzt {
+    programm: Programmstart,
+    /// So viele Profile kamen aus der letzten Sicherung zurück; fehlt ohne Sicherung.
+    profile: Option<usize>,
+}
+
+/// Legt die kaputte Datenbank beiseite und lädt gleich die letzte Sicherung, mit einer einzigen Rückfrage.
 #[tauri::command]
-pub async fn datenbank_zuruecksetzen(p: P<'_>) -> R<Programmstart> {
+pub async fn datenbank_zuruecksetzen(p: P<'_>) -> R<Zurueckgesetzt> {
     // Eine gesunde Datenbank setzt niemand zurück.
     match p.geoeffnet().await {
-        Ok(o) => return Ok(startbericht(o)),
+        Ok(o) => {
+            return Ok(Zurueckgesetzt {
+                programm: startbericht(o),
+                profile: None,
+            })
+        }
         Err(f) if f.code == "datenbank_kaputt" => {}
         Err(f) => return Err(f),
     }
     let ja = p
         .fragen(
-            t("Datenbank zurücksetzen?", "Reset the database?"),
+            t("Letzte Sicherung laden?", "Load the latest backup?"),
             t(
-                "Die kaputte Datenbank wird beiseitegelegt und eine leere angelegt. Welten und Mods bleiben in ihren Ordnern. Danach kannst du eine Sicherung wiederherstellen.",
-                "The broken database is set aside and an empty one is created. Worlds and mods stay in their folders. Afterwards you can restore a backup.",
+                "Die beschädigte Datei wird beiseitegelegt. Deine Profile kommen aus der letzten Sicherung zurück, wenn es eine gibt. Welten und Mods bleiben in ihren Ordnern.",
+                "The damaged file is set aside. Your profiles come back from the latest backup, if there is one. Worlds and mods stay in their folders.",
             ),
-            t("Zurücksetzen", "Reset"),
+            t("Sicherung laden", "Load backup"),
         )
         .await?;
     if !ja {
@@ -99,7 +112,16 @@ pub async fn datenbank_zuruecksetzen(p: P<'_>) -> R<Programmstart> {
         Ok(())
     })
     .await?;
-    p.neu_oeffnen().await.map(startbericht)
+    let o = p.neu_oeffnen().await?;
+    let app = o.app.clone();
+    let mut programm = startbericht(o);
+    let mut profile = None;
+    // Ab hier ist der Launcher wieder offen. Scheitert es, geht es später in den Einstellungen.
+    match app.lesen(|d| d.neueste_sicherung_laden()).await {
+        Ok(w) => profile = w.map(|w| w.profile),
+        Err(f) => programm.fehler.push(f.into()),
+    }
+    Ok(Zurueckgesetzt { programm, profile })
 }
 
 #[tauri::command]
@@ -301,6 +323,12 @@ pub async fn fenster_minimieren(window: WebviewWindow) -> R<()> {
     window.minimize().map_err(Fehler::system)
 }
 
+/// Für die Titelleiste neben einem offenen Dialog, wo `data-tauri-drag-region` nicht greift.
+#[tauri::command]
+pub async fn fenster_ziehen(window: WebviewWindow) -> R<()> {
+    window.start_dragging().map_err(Fehler::system)
+}
+
 #[tauri::command]
 pub async fn fenster_maximieren(window: WebviewWindow) -> R<()> {
     match window.is_maximized() {
@@ -311,8 +339,14 @@ pub async fn fenster_maximieren(window: WebviewWindow) -> R<()> {
 }
 
 #[tauri::command]
-pub async fn fenster_schliessen(window: WebviewWindow) -> R<()> {
-    window.destroy().map_err(Fehler::system)
+pub async fn fenster_schliessen(window: WebviewWindow, sofort: bool) -> R<()> {
+    // `close` fragt erst nach, wenn noch etwas läuft.
+    if sofort {
+        window.destroy()
+    } else {
+        window.close()
+    }
+    .map_err(Fehler::system)
 }
 
 #[tauri::command]

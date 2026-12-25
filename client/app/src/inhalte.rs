@@ -1,5 +1,6 @@
 //! Mods und Pakete eines Profils ändern und gleich speichern.
 
+use crate::eigene::{Verschoben, Weggelegt};
 use crate::start::{passt, titel};
 use crate::{App, Ergebnis, Vorgang};
 use salami_daten::modell::{Inhalt, InhaltArt, Lader, Profil, Quelle};
@@ -164,12 +165,21 @@ impl App {
         self.eintragen(id, vorher, o.inhalte).await
     }
 
-    /// Entfernt einen Eintrag; Pakete kommen in den Papierkorb.
-    pub async fn inhalt_loeschen(&self, id: Uuid, inhalt: Uuid) -> Ergebnis<()> {
+    /// Entfernt einen Eintrag; Pakete kommen in den Papierkorb. Was weg ist, steht danach in `weg`.
+    pub async fn inhalt_loeschen(
+        &self,
+        id: Uuid,
+        inhalt: Uuid,
+        weg: &mut Weggelegt,
+    ) -> Ergebnis<()> {
         let o = self.profil_oeffnen(id, &still()).await?;
         if let Some(i) = o.inhalte.iter().find(|i| i.id == inhalt) {
-            o.dienste
-                .datei_loeschen(i, &o.spielordner, &self.papierkorb())?;
+            let korb = self.papierkorb();
+            let war = o.dienste.pfad(i, &o.spielordner)?;
+            let liegt = o.dienste.datei_loeschen(i, &o.spielordner, &korb)?;
+            weg.dateien
+                .extend(liegt.zip(war).map(|(liegt, war)| Verschoben { liegt, war }));
+            weg.inhalte.push(i.clone());
         }
         self.lesen(move |d| d.inhalte_aendern(id, |l| l.retain(|i| i.id != inhalt)))
             .await?;

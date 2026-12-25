@@ -68,6 +68,7 @@ const LISTE = [
     await s.getByRole("button", { name: "Bild als Symbol wählen" }).click();
     await s.getByRole("switch", { name: "Auch Vorabversionen zeigen" }).click();
     await s.getByRole("option", { name: "26.4", exact: true }).or(s.getByRole("option").first()).first().click();
+    await s.getByRole("button", { name: "Mehr Einstellungen" }).click();
     await s.getByRole("button", { name: "Gruppe: Keine Gruppe" }).click();
     await s.getByRole("menuitemradio", { name: "Neue Gruppe" }).or(s.getByRole("menuitem", { name: "Neue Gruppe" })).click();
     await s.getByRole("textbox", { name: "Neue Gruppe" }).fill("Freunde");
@@ -312,6 +313,38 @@ const LISTE = [
     await s.waitForSelector(".schritte");
   }],
   ["datenfehler", "zustand=datenfehler", [1280]],
+  // Runde 3: neue und veränderte Dialoge
+  ["r3-absturz-mod", "zustand=absturz&grund=mod", [1280]],
+  ["r3-absturz-zwei-englisch", "zustand=absturz&grund=zwei&sprache=en", [1000]],
+  ["r3-absturz-unklar", "zustand=absturz&grund=unklar", [1280]],
+  ["r3-absturz-hinweis", "zustand=absturz&grund=mod", [1280], async (s) => {
+    await s.locator("dialog[open]").waitFor();
+    await s.keyboard.press("Escape");
+  }],
+  ["r3-stoppen", "zustand=laeuft", [1280], klick(".startknopf")],
+  ["r3-startknopf", "", [1280]],
+  ["r3-spielen-laedt", "zustand=laedt", [1280]],
+  ["r3-mod-gebraucht", "seite=profil", [1280], async (s) => {
+    await s.locator(".izeile", { hasText: "Fabric API" }).getByRole("switch").click();
+    await s.locator("dialog[open]").waitFor();
+  }],
+  ["r3-mod-geloescht", "seite=profil", [1280], async (s) => {
+    await s.locator(".izeile", { hasText: "Iris" }).getByRole("button", { name: /^Mehr/ }).click();
+    await s.getByRole("menuitem", { name: "Löschen" }).click();
+    await s.locator("dialog .knopf").last().click();
+    await s.locator(".meldung").waitFor();
+  }],
+  ["r3-welt-reparieren", "seite=profil&reiter=welten", [1280], (s) => s.getByRole("button", { name: /eparier/ }).first().click()],
+  ["r3-sicherungen", "", [1280], async (s) => {
+    await klick("[aria-label=Einstellungen]", "#e-daten")(s);
+    await s.getByRole("button", { name: /^Sicherung vom/ }).first().click();
+    await s.locator(".meldung").waitFor();
+  }],
+  ["r3-eigenes-profil", "seite=profile&neu=eigen", [1280]],
+  ["r3-eigenes-profil-mehr", "seite=profile&neu=eigen", [1280], (s) => s.getByRole("button", { name: "Mehr Einstellungen" }).click()],
+  ["r3-capes", "seite=skins", [1280], klick("[role=radio] >> nth=1")],
+  ["r3-dialogfarbe", "seite=profile&farbe=lila", [1280], ausMenue("Löschen")],
+  ["r3-ziel", "seite=mods", [1280], klick("[aria-label='Sodium installieren']")],
 ];
 
 const browser = await oeffnen();

@@ -3,6 +3,7 @@ use crate::fehler::{t, Fehler, R};
 use salami_daten::modell::{Gemeinsam, Profil};
 use salami_daten::papierkorb::Geloeschtes;
 use salami_daten::sicherung::{Sicherung, Wiederhergestellt};
+use serde::Serialize;
 use uuid::Uuid;
 
 #[tauri::command]
@@ -34,15 +35,23 @@ pub async fn sicherung_erstellen(p: P<'_>) -> R<()> {
     Ok(p.app().await?.lesen(|d| d.sichern()).await?)
 }
 
+#[derive(Serialize)]
+pub struct Zurueckgeholt {
+    #[serde(flatten)]
+    ergebnis: Wiederhergestellt,
+    /// Für [`sicherung_zuruecknehmen`]
+    zurueck: Uuid,
+}
+
 #[tauri::command]
-pub async fn sicherung_wiederherstellen(p: P<'_>, name: String) -> R<Wiederhergestellt> {
+pub async fn sicherung_wiederherstellen(p: P<'_>, name: String) -> R<Zurueckgeholt> {
     let app = p.app().await?;
     let ja = p
         .fragen(
             t("Sicherung wiederherstellen?", "Restore this backup?"),
             t(
-                "Alle Profile bekommen den Stand der Sicherung. Welten und andere Dateien in den Ordnern bleiben.",
-                "All profiles go back to the state of the backup. Worlds and other files in the folders stay.",
+                "Alle Profile bekommen den Stand der Sicherung. Welten und andere Dateien in den Ordnern bleiben. Der Stand von jetzt wird vorher gesichert.",
+                "All profiles go back to the state of the backup. Worlds and other files in the folders stay. The current state is backed up first.",
             ),
             t("Wiederherstellen", "Restore"),
         )
@@ -52,7 +61,19 @@ pub async fn sicherung_wiederherstellen(p: P<'_>, name: String) -> R<Wiederherge
     }
     let ergebnis = app.sicherung_wiederherstellen(name).await?;
     p.senden("profile_geaendert", ());
-    Ok(ergebnis)
+    Ok(Zurueckgeholt {
+        zurueck: p.vor_sicherung.merken(ergebnis.clone()),
+        ergebnis,
+    })
+}
+
+/// Nimmt das letzte Wiederherstellen zurück; die Marke kommt von dort.
+#[tauri::command]
+pub async fn sicherung_zuruecknehmen(p: P<'_>, zurueck: Uuid) -> R<()> {
+    let w = p.vor_sicherung.holen(zurueck)?;
+    let ergebnis = p.app().await?.sicherung_zuruecknehmen(w).await;
+    p.senden("profile_geaendert", ());
+    Ok(ergebnis?)
 }
 
 #[tauri::command]

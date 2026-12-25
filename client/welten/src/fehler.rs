@@ -1,4 +1,4 @@
-use salami_core::{Meldung, Sprache};
+use salami_core::{Grund, Meldung, Sprache};
 use std::fmt;
 
 #[derive(Clone, Debug)]
@@ -13,7 +13,7 @@ pub enum Fehler {
     },
     MehrereWelten,
     Unsicher {
-        grund: String,
+        grund: Grund,
     },
     /// Welt, Server, Screenshot oder Skin ist inzwischen weg.
     Verschwunden {
@@ -66,7 +66,11 @@ impl Fehler {
         Self::Kern(salami_core::Fehler::datei(pfad, grund))
     }
 
-    pub(crate) fn eingabe(grund: impl Into<String>) -> Self {
+    pub(crate) fn archiv(pfad: &std::path::Path, grund: impl fmt::Display) -> Self {
+        Self::Kern(salami_core::Fehler::archiv(pfad, grund))
+    }
+
+    pub(crate) fn eingabe(grund: impl Into<Grund>) -> Self {
         Self::Kern(salami_core::Fehler::Eingabe {
             grund: grund.into(),
         })
@@ -120,9 +124,9 @@ impl Fehler {
                 "Extract them and pick the folder of a single world.",
             ),
             Self::Unsicher { grund } => (
-                format!("Diese Datei ist nicht sicher und wurde nicht importiert ({grund})."),
+                format!("Diese Datei ist nicht sicher und wurde nicht importiert ({}).", grund.de),
                 "Lade sie noch einmal aus einer Quelle, der du vertraust.",
-                format!("This file is not safe and was not imported ({grund})."),
+                format!("This file is not safe and was not imported ({}).", grund.en),
                 "Download it again from a source you trust.",
             ),
             Self::Verschwunden { name } => (
@@ -204,9 +208,9 @@ impl Fehler {
                 "Pick another player.",
             ),
             Self::Gebremst { sekunden } => (
-                format!("Mojang lässt gerade keine weitere Änderung zu. In etwa {sekunden} Sekunden geht es wieder."),
+                format!("Mojang lässt gerade keine weitere Änderung zu. In etwa {} geht es wieder.", if *sekunden == 1 { "1 Sekunde".into() } else { format!("{sekunden} Sekunden") }),
                 "Warte so lange. Häufiges Wechseln kurz hintereinander verlängert die Sperre.",
-                format!("Mojang is not accepting more changes right now. Try again in about {sekunden} seconds."),
+                format!("Mojang is not accepting more changes right now. Try again in about {}.", if *sekunden == 1 { "1 second".into() } else { format!("{sekunden} seconds") }),
                 "Wait until then. Switching many times in a row makes it take longer.",
             ),
             Self::Abgelehnt { status } => (

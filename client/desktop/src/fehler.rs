@@ -94,7 +94,7 @@ impl Fehler {
         }
     }
 
-    pub fn eingabe(grund: impl Into<String>) -> Self {
+    pub fn eingabe(grund: impl Into<salami_core::Grund>) -> Self {
         salami_core::Fehler::Eingabe {
             grund: grund.into(),
         }

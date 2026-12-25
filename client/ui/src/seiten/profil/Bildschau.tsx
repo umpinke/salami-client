@@ -1,5 +1,6 @@
 import { ChevronLeft, ChevronRight, Copy, Trash2, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { modalOeffnen } from "../../bausteine/ebene";
 import { Knopf, Symbolknopf } from "../../bausteine/Knopf";
 import { bildVomScreenshot, bildVomScreenshotKlein } from "../../bruecke/befehle";
 import type { Profil, Screenshot } from "../../bruecke/typen";
@@ -31,16 +32,7 @@ export function Bildschau({ profil, liste, name, zeigen, loeschen, zu }: Bildsch
   const bild = liste[stelle];
   const gross = nah === name;
 
-  useEffect(() => {
-    const d = kasten.current;
-    const vorher = document.activeElement as HTMLElement | null;
-    if (d && !d.open) d.showModal();
-    d?.focus();
-    return () => {
-      d?.close();
-      if (vorher?.isConnected) vorher.focus();
-    };
-  }, []);
+  useEffect(() => (kasten.current ? modalOeffnen(kasten.current) : undefined), []);
 
   if (!bild) return null;
   const blaettern = (n: number) => {

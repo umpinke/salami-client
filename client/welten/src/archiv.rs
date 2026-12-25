@@ -2,6 +2,7 @@
 
 use crate::datei::strom;
 use crate::{Ergebnis, Fehler, Lauf};
+use salami_core::Grund;
 use std::collections::HashSet;
 use std::fs::{self, File};
 use std::io::{BufReader, Read, Seek};
@@ -28,7 +29,7 @@ pub(crate) struct Eintrag {
     pub groesse: u64,
 }
 
-fn unsicher(grund: impl Into<String>) -> Fehler {
+fn unsicher(grund: impl Into<Grund>) -> Fehler {
     Fehler::Unsicher {
         grund: grund.into(),
     }
@@ -41,7 +42,7 @@ fn pfad_pruefen(roh: &str) -> Ergebnis<String> {
     if gut {
         Ok(pfad)
     } else {
-        Err(unsicher(format!("Pfad {roh:?}")))
+        Err(unsicher((format!("Pfad {roh:?}"), format!("path {roh:?}"))))
     }
 }
 
@@ -76,10 +77,10 @@ impl Archiv<BufReader<File>> {
 
 impl<R: Read + Seek> Archiv<R> {
     fn pruefen(quelle: R, laenge: u64, pfad: &Path) -> Ergebnis<Self> {
-        let kaputt = |e| Fehler::datei(pfad, e);
+        let kaputt = |e| Fehler::archiv(pfad, e);
         let mut zip = ZipArchive::new(quelle).map_err(kaputt)?;
         if zip.len() > EINTRAEGE {
-            return Err(unsicher("zu viele Dateien"));
+            return Err(unsicher(("zu viele Dateien", "too many files")));
         }
         let mut dateien = vec![];
         let mut gesehen = HashSet::new();
@@ -94,7 +95,10 @@ impl<R: Read + Seek> Archiv<R> {
                 (art, ordner),
                 (0, _) | (0o100_000, false) | (0o040_000, true)
             ) {
-                return Err(unsicher(format!("Verknüpfung oder Sonderdatei {pfad:?}")));
+                return Err(unsicher((
+                    format!("Verknüpfung oder Sonderdatei {pfad:?}"),
+                    format!("link or special file {pfad:?}"),
+                )));
             }
             if ordner {
                 continue;
@@ -102,10 +106,13 @@ impl<R: Read + Seek> Archiv<R> {
             entpackt = entpackt.saturating_add(e.size());
             gepackt = gepackt.saturating_add(e.compressed_size());
             if entpackt > GESAMT {
-                return Err(unsicher("entpackt zu groß"));
+                return Err(unsicher(("entpackt zu groß", "too large when extracted")));
             }
             if !gesehen.insert(pfad.to_lowercase()) {
-                return Err(unsicher(format!("doppelter Pfad {pfad:?}")));
+                return Err(unsicher((
+                    format!("doppelter Pfad {pfad:?}"),
+                    format!("duplicate path {pfad:?}"),
+                )));
             }
             dateien.push(Eintrag {
                 nummer,
@@ -115,7 +122,7 @@ impl<R: Read + Seek> Archiv<R> {
         }
         // Mehr gepackte Bytes als die Datei hat: Einträge überlappen sich.
         if gepackt > laenge || entpackt > VERDACHT_AB && entpackt / VERHAELTNIS > gepackt {
-            return Err(unsicher("Zip-Bombe"));
+            return Err(unsicher(("Zip-Bombe", "zip bomb")));
         }
         Ok(Self {
             zip,
@@ -137,13 +144,16 @@ impl<R: Read + Seek> Archiv<R> {
         let quelle = self
             .zip
             .by_index(e.nummer)
-            .map_err(|f| Fehler::datei(&self.quelle, f))?;
+            .map_err(|f| Fehler::archiv(&self.quelle, f))?;
         // Die Angabe im Verzeichnis kann lügen, deshalb zählt, was wirklich herauskommt.
         let n = strom(quelle.take(e.groesse + 1), &self.quelle, ziel, lauf, &|n| {
             melden(n.min(e.groesse))
         })?;
         if n != e.groesse {
-            return Err(unsicher(format!("falsche Größenangabe bei {:?}", e.pfad)));
+            return Err(unsicher((
+                format!("falsche Größenangabe bei {:?}", e.pfad),
+                format!("wrong size given for {:?}", e.pfad),
+            )));
         }
         Ok(())
     }

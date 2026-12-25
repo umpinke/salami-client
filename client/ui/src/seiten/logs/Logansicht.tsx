@@ -24,12 +24,14 @@ interface LogansichtProps {
   haupt?: boolean;
   /** Text, wenn noch keine Zeile da ist */
   leer?: { titel: string; text?: string };
+  /** Nach einem Absturz: bei dieser Zeile beginnen, sonst beim ersten Fehler */
+  start?: { text?: string };
 }
 
 const HOEHE = 24;
 
 /** Zeigt ein Protokoll und bleibt am Ende, bis man hochscrollt. Füllt die Höhe seines Platzes. */
-export function Logansicht({ quelle, kopf, haupt, leer }: LogansichtProps) {
+export function Logansicht({ quelle, kopf, haupt, leer, start }: LogansichtProps) {
   const t = useT().dialogSeiten.logs;
   const [leser] = useState(() => new Leser());
   const stand = useSyncExternalStore(leser.hoeren, leser.lesen);
@@ -65,7 +67,25 @@ export function Logansicht({ quelle, kopf, haupt, leer }: LogansichtProps) {
     if (muster && stand) zeilen.forEach((z, i) => muster.test(z.text) && liste.push(i));
     return liste;
   }, [muster, zeilen, stand]);
+  // Genau einmal, sobald alles gelesen ist. Danach entscheidet der Spieler.
+  const [beginn, setBeginn] = useState<number | null>(null);
+  const [gesprungen, setGesprungen] = useState(!start);
+  if (!gesprungen && stand.da) {
+    setGesprungen(true);
+    const text = start?.text?.replaceAll("\t", "    ");
+    const zeile = (text && stand.zeilen.find((z) => z.text.includes(text))) || stand.zeilen.find((z) => z.stufe === "fehler");
+    if (zeile) {
+      setBeginn(zeile.nr);
+      setFolgt(false);
+    }
+  }
+  const nurFehler = STUFEN.every((s) => aus.has(s) !== (s === "fehler"));
   const aktuell = treffer.length ? Math.min(stelle, treffer.length - 1) : -1;
+
+  const anfang = useMemo(() => {
+    const i = beginn === null ? -1 : zeilen.findIndex((z) => z.nr === beginn);
+    return i < 0 ? null : i;
+  }, [beginn, zeilen]);
 
   const springen = (schritt: 1 | -1) => {
     if (!treffer.length) return;
@@ -137,6 +157,11 @@ export function Logansicht({ quelle, kopf, haupt, leer }: LogansichtProps) {
               <span data-null={!stand.anzahl[s] || undefined}>{t.zahl(stand.anzahl[s])}</span>
             </button>
           ))}
+          {stand.anzahl.fehler > 0 && (
+            <button type="button" aria-pressed={nurFehler} onClick={() => setAus(nurFehler ? new Set() : new Set(STUFEN.filter((s) => s !== "fehler")))}>
+              {t.nurFehler}
+            </button>
+          )}
         </div>
         <div className="logkopf-ende">
           <Symbolknopf name={t.thread} gedrueckt={mitThread} onClick={() => setzen({ logThread: !mitThread })}>
@@ -173,7 +198,7 @@ export function Logansicht({ quelle, kopf, haupt, leer }: LogansichtProps) {
             umbruch={umbruch}
             mitThread={mitThread}
             muster={muster}
-            ziel={aktuell >= 0 ? (treffer[aktuell] ?? null) : null}
+            ziel={aktuell >= 0 ? (treffer[aktuell] ?? null) : anfang}
             folgt={folgt}
             setFolgt={setFolgt}
           />
@@ -189,7 +214,7 @@ export function Logansicht({ quelle, kopf, haupt, leer }: LogansichtProps) {
           <Zustand titel={leer?.titel ?? t.leer} text={leer?.text ?? (quelle.laeuft ? t.leerLaeuft : undefined)} />
         )}
         {!folgt && zeilen.length > 0 && (
-          <button type="button" className="logende" onClick={() => setFolgt(true)}>
+          <button type="button" className="logende" onClick={() => (setBeginn(null), setFolgt(true))}>
             <ArrowDown aria-hidden />
             {t.ansEnde}
           </button>

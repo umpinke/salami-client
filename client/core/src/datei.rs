@@ -175,7 +175,7 @@ pub(crate) async fn im_hintergrund<T: Send + 'static>(
     tokio::task::spawn_blocking(arbeit)
         .await
         .map_err(|e| Fehler::Start {
-            grund: e.to_string(),
+            grund: e.to_string().into(),
         })?
 }
 

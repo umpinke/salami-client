@@ -3,6 +3,7 @@
 use crate::inhalte::still;
 use crate::{im_hintergrund, App, Ergebnis};
 use salami_core::Fehler as Kernfehler;
+use salami_daten::modell::Inhalt;
 use salami_daten::profile::Inhaltsliste;
 use salami_inhalte::bestand::{self, EigeneDatei};
 use serde::Serialize;
@@ -15,6 +16,20 @@ pub struct Eigene {
     pub kennung: String,
     #[serde(flatten)]
     pub datei: EigeneDatei,
+}
+
+/// Eine Datei im Papierkorb und ihr alter Platz
+#[derive(Clone, Debug)]
+pub struct Verschoben {
+    pub liegt: PathBuf,
+    pub war: PathBuf,
+}
+
+/// Alles, was [`App::weggelegtes_holen`] zum Rückgängigmachen braucht
+#[derive(Clone, Debug, Default)]
+pub struct Weggelegt {
+    pub inhalte: Vec<Inhalt>,
+    pub dateien: Vec<Verschoben>,
 }
 
 impl App {
@@ -44,7 +59,7 @@ impl App {
         let (_, da) = self.inhalte(id).await?;
         let suchen = |k: String| match da.iter().find(|e| e.kennung == k) {
             Some(e) => Ok(e.datei.clone()),
-            None => Err(Kernfehler::Eingabe { grund: k }.into()),
+            None => Err(Kernfehler::Eingabe { grund: k.into() }.into()),
         };
         kennungen.into_iter().map(suchen).collect()
     }
@@ -66,13 +81,40 @@ impl App {
     }
 
     /// Verschiebt die Dateien in den Papierkorb.
-    pub async fn eigene_loeschen(&self, id: Uuid, kennungen: Vec<String>) -> Ergebnis<()> {
+    pub async fn eigene_loeschen(
+        &self,
+        id: Uuid,
+        kennungen: Vec<String>,
+    ) -> Ergebnis<Vec<Verschoben>> {
         let dateien = self.eigene_finden(id, kennungen).await?;
         let korb = self.papierkorb();
         im_hintergrund(move || {
-            for d in &dateien {
-                bestand::eigene_loeschen(d, &korb)?;
+            let mut weg = vec![];
+            for d in dateien {
+                weg.push(Verschoben {
+                    liegt: bestand::eigene_loeschen(&d, &korb)?,
+                    war: d.pfad,
+                });
             }
+            Ok(weg)
+        })
+        .await
+    }
+
+    /// Holt Gelöschtes zurück. Was inzwischen wieder da ist, wird nicht doppelt.
+    pub async fn weggelegtes_holen(&self, id: Uuid, w: Weggelegt) -> Ergebnis<()> {
+        let app = self.clone();
+        im_hintergrund(move || {
+            for v in &w.dateien {
+                bestand::zurueckholen(&v.liegt, &v.war)?;
+            }
+            app.daten.inhalte_aendern(id, |l| {
+                for i in w.inhalte {
+                    if !l.iter().any(|x| x.id == i.id) {
+                        l.push(i);
+                    }
+                }
+            })?;
             Ok(())
         })
         .await

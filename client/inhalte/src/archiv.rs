@@ -1,6 +1,7 @@
 //! Fremde ZIP-Dateien: erst alles prüfen, dann erst entpacken.
 
 use crate::{Ergebnis, Fehler};
+use salami_core::Grund;
 use std::collections::HashSet;
 use std::fs::{self, File};
 use std::io::{BufReader, Read, Seek};
@@ -37,7 +38,7 @@ pub(crate) struct Eintrag {
     pub groesse: u64,
 }
 
-fn unsicher(grund: impl Into<String>) -> Fehler {
+fn unsicher(grund: impl Into<Grund>) -> Fehler {
     Fehler::PackUnsicher {
         grund: grund.into(),
     }
@@ -45,7 +46,7 @@ fn unsicher(grund: impl Into<String>) -> Fehler {
 
 fn kaputt(e: impl std::fmt::Display) -> Fehler {
     Fehler::KeinPack {
-        grund: e.to_string(),
+        grund: e.to_string().into(),
     }
 }
 
@@ -56,7 +57,7 @@ pub(crate) fn pfad_pruefen(roh: &str) -> Ergebnis<String> {
     if gut {
         Ok(pfad)
     } else {
-        Err(unsicher(format!("Pfad {roh:?}")))
+        Err(unsicher((format!("Pfad {roh:?}"), format!("path {roh:?}"))))
     }
 }
 
@@ -93,7 +94,7 @@ impl<R: Read + Seek> Archiv<R> {
     fn pruefen(quelle: R, laenge: u64, grenzen: &Grenzen) -> Ergebnis<Self> {
         let mut zip = ZipArchive::new(quelle).map_err(kaputt)?;
         if zip.len() > grenzen.eintraege {
-            return Err(unsicher("zu viele Dateien"));
+            return Err(unsicher(("zu viele Dateien", "too many files")));
         }
         let mut dateien = vec![];
         let mut gesehen = HashSet::new();
@@ -108,10 +109,15 @@ impl<R: Read + Seek> Archiv<R> {
                 (art, ordner),
                 (0, _) | (0o100_000, false) | (0o040_000, true)
             ) {
-                return Err(unsicher(format!("Verknüpfung oder Sonderdatei {pfad:?}")));
+                return Err(unsicher((
+                    format!("Verknüpfung oder Sonderdatei {pfad:?}"),
+                    format!("link or special file {pfad:?}"),
+                )));
             }
             if e.encrypted() {
-                return Err(kaputt("verschlüsselt"));
+                return Err(Fehler::KeinPack {
+                    grund: ("mit Passwort geschützt", "protected by a password").into(),
+                });
             }
             if ordner {
                 continue;
@@ -119,10 +125,13 @@ impl<R: Read + Seek> Archiv<R> {
             entpackt = entpackt.saturating_add(e.size());
             gepackt = gepackt.saturating_add(e.compressed_size());
             if e.size() > grenzen.einzeln || entpackt > grenzen.gesamt {
-                return Err(unsicher("entpackt zu groß"));
+                return Err(unsicher(("entpackt zu groß", "too large when extracted")));
             }
             if !gesehen.insert(pfad.to_lowercase()) {
-                return Err(unsicher(format!("doppelter Pfad {pfad:?}")));
+                return Err(unsicher((
+                    format!("doppelter Pfad {pfad:?}"),
+                    format!("duplicate path {pfad:?}"),
+                )));
             }
             dateien.push(Eintrag {
                 nummer,
@@ -134,7 +143,7 @@ impl<R: Read + Seek> Archiv<R> {
         if gepackt > laenge
             || entpackt > grenzen.verdacht_ab && entpackt / grenzen.verhaeltnis > gepackt
         {
-            return Err(unsicher("Zip-Bombe"));
+            return Err(unsicher(("Zip-Bombe", "zip bomb")));
         }
         for d in &dateien {
             let klein = d.pfad.to_lowercase();
@@ -142,7 +151,10 @@ impl<R: Read + Seek> Archiv<R> {
                 .match_indices('/')
                 .any(|(i, _)| gesehen.contains(&klein[..i]))
             {
-                return Err(unsicher(format!("{:?} ist Datei und Ordner", d.pfad)));
+                return Err(unsicher((
+                    format!("{:?} ist Datei und Ordner", d.pfad),
+                    format!("{:?} is both a file and a folder", d.pfad),
+                )));
             }
         }
         Ok(Self { zip, dateien })
@@ -155,7 +167,10 @@ impl<R: Read + Seek> Archiv<R> {
     /// Ganzer Inhalt im Speicher; größer als `hoechstens` ist ein Fehler.
     pub fn lesen(&mut self, e: &Eintrag, hoechstens: u64) -> Ergebnis<Vec<u8>> {
         if e.groesse > hoechstens {
-            return Err(unsicher(format!("{:?} ist zu groß", e.pfad)));
+            return Err(unsicher((
+                format!("{:?} ist zu groß", e.pfad),
+                format!("{:?} is too large", e.pfad),
+            )));
         }
         let mut daten = Vec::with_capacity(e.groesse as usize);
         self.strom(e, &mut daten)?;
@@ -187,9 +202,17 @@ impl<R: Read + Seek> Archiv<R> {
     fn strom(&mut self, e: &Eintrag, ziel: &mut impl std::io::Write) -> Ergebnis<()> {
         let quelle = self.zip.by_index(e.nummer).map_err(kaputt)?;
         // Die Angabe im Verzeichnis kann lügen, deshalb zählt, was wirklich herauskommt.
-        let n = std::io::copy(&mut quelle.take(e.groesse + 1), ziel).map_err(kaputt)?;
+        let n = std::io::copy(&mut quelle.take(e.groesse + 1), ziel).map_err(|f| {
+            match f.raw_os_error() {
+                Some(_) => Fehler::datei(Path::new(&e.pfad), f),
+                None => kaputt(f),
+            }
+        })?;
         if n != e.groesse {
-            return Err(unsicher(format!("falsche Größenangabe bei {:?}", e.pfad)));
+            return Err(unsicher((
+                format!("falsche Größenangabe bei {:?}", e.pfad),
+                format!("wrong size given for {:?}", e.pfad),
+            )));
         }
         Ok(())
     }

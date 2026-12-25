@@ -10,6 +10,7 @@ import { gehen } from "../../speicher/seiten";
 import { reparieren, starten, useAblauf } from "../../speicher/start";
 import { useT } from "../../sprache";
 import { Duplizieren } from "../erstellen/Duplizieren";
+import type { Bereich } from "./Einstellungen";
 import { Loeschen } from "../Profildialoge";
 
 const Profileinstellungen = lazy(() => import("./Einstellungen"));
@@ -21,12 +22,12 @@ export type Profildialog = "bearbeiten" | "wechseln" | "modpack" | "exportieren"
 
 export const anheften = (p: Profil) => void befehle.profil_aendern({ profil: p.id, aenderung: { pinned: !p.pinned } }).then(profileLaden).catch(fehlerMelden);
 
-function Dialoge({ art, id, wechsel, zu }: { art: Profildialog; id: Id; wechsel: (d: Profildialog) => void; zu: () => void }) {
+function Dialoge({ art, id, bereich, wechsel, zu }: { art: Profildialog; id: Id; bereich?: Bereich; wechsel: (d: Profildialog) => void; zu: () => void }) {
   const profil = useDaten((s) => s.profile?.find((p) => p.id === id));
   if (!profil) return null;
   switch (art) {
     case "bearbeiten":
-      return <Profileinstellungen profil={profil} wechsel={wechsel} zu={zu} />;
+      return <Profileinstellungen profil={profil} wechsel={wechsel} zu={zu} start={bereich} />;
     case "wechseln":
       return <Wechseln profil={profil} zu={zu} />;
     case "modpack":
@@ -45,16 +46,16 @@ export function useProfilmenue(): {
   offen: Id | null;
   zeigen: (p: Profil, an: Stelle) => void;
   umschalten: (p: Profil, an: Stelle) => void;
-  dialog: (p: Profil, art: Profildialog) => void;
+  dialog: (p: Profil, art: Profildialog, bereich?: Bereich) => void;
   knoten: ReactNode;
 } {
   const t = useT();
   const konten = useDaten((s) => s.konten);
   const [menue, setMenue] = useState<{ profil: Profil; an: Stelle } | null>(null);
-  const [offen, setOffen] = useState<{ art: Profildialog; id: Id } | null>(null);
+  const [offen, setOffen] = useState<{ art: Profildialog; id: Id; bereich?: Bereich } | null>(null);
   const zeigen = useCallback((profil: Profil, an: Stelle) => setMenue({ profil, an }), []);
   const umschalten = useCallback((profil: Profil, an: Stelle) => setMenue((m) => (m?.profil.id === profil.id ? null : { profil, an })), []);
-  const dialog = useCallback((p: Profil, art: Profildialog) => setOffen({ art, id: p.id }), []);
+  const dialog = useCallback((p: Profil, art: Profildialog, bereich?: Bereich) => setOffen({ art, id: p.id, bereich }), []);
 
   const punkte = (p: Profil): Menuepunkt[] => {
     const beschaeftigt = p.id in useAblauf.getState().vorgaenge || useDaten.getState().laeufe.some((l) => l.laeuft && l.profil === p.id);
@@ -96,7 +97,7 @@ export function useProfilmenue(): {
       {menue && <Menue name={t.profile.mehrName(menue.profil.name)} an={menue.an} punkte={punkte(menue.profil)} zu={() => setMenue(null)} />}
       {offen && (
         <Suspense fallback={null}>
-          <Dialoge key={`${offen.art}-${offen.id}`} art={offen.art} id={offen.id} wechsel={(art) => setOffen({ art, id: offen.id })} zu={() => setOffen(null)} />
+          <Dialoge key={`${offen.art}-${offen.id}`} art={offen.art} id={offen.id} bereich={offen.bereich} wechsel={(art) => setOffen({ art, id: offen.id })} zu={() => setOffen(null)} />
         </Suspense>
       )}
     </>

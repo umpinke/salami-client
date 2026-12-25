@@ -6,6 +6,7 @@ import { Suche } from "../../bausteine/Feld";
 import { Knopf, Symbolknopf } from "../../bausteine/Knopf";
 import { Auswahl, Menue, type Menuepunkt } from "../../bausteine/Menue";
 import { Zustand } from "../../bausteine/Zustand";
+import { useFokushalt } from "../../bausteine/fokus";
 import { stelleVon, type Stelle } from "../../bausteine/ebene";
 import { befehle } from "../../bruecke/befehle";
 import type { InhaltArt, Profil, Profilordner } from "../../bruecke/typen";
@@ -14,7 +15,7 @@ import { fehlerMelden } from "../../speicher/daten";
 import { melden } from "../../speicher/meldungen";
 import { gehen } from "../../speicher/seiten";
 import { useT } from "../../sprache";
-import { arbeiten, useArbeit, useArbeiten } from "./arbeit";
+import { arbeiten, useArbeit, useArbeiten, useEreignis, useLaden } from "./arbeit";
 import { aktualisieren, eintragschluessel, updatesSuchen, type Profilbestand } from "./bestand";
 import { auswaehlen, bereich, type Eintrag, type Filter, type Reihe } from "./liste";
 import { Haken, Kaputt, Kippschalter, Laedt, useZeilenmenue, Werkzeug } from "./teile";
@@ -26,7 +27,7 @@ const SYMBOL: Record<InhaltArt, typeof Box> = { mod: Box, ressourcenpaket: Image
 const ORDNER: Record<InhaltArt, Profilordner> = { mod: "mods", ressourcenpaket: "resourcepacks", shader: "shaderpacks", datenpaket: "spiel" };
 const PLATTFORM = { modrinth: "Modrinth", curse_forge: "CurseForge" };
 
-/** Schaltet oder löscht, getrennt nach verwalteten Inhalten und selbst hineingelegten Dateien */
+/** Schaltet, getrennt nach verwalteten Inhalten und selbst hineingelegten Dateien */
 async function mitBeiden(p: Profil, liste: Eintrag[], inhalte: (ids: string[]) => Promise<unknown>, eigene: (kennungen: string[]) => Promise<unknown>) {
   return arbeiten(
     liste.map((e) => eintragschluessel(p.id, e.id)),
@@ -40,8 +41,13 @@ async function mitBeiden(p: Profil, liste: Eintrag[], inhalte: (ids: string[]) =
 }
 const schalten = (p: Profil, liste: Eintrag[], an: boolean) =>
   mitBeiden(p, liste, (inhalte) => befehle.inhalte_schalten({ profil: p.id, inhalte, an }), (kennungen) => befehle.eigene_schalten({ profil: p.id, kennungen, an }));
-const loeschen = (p: Profil, liste: Eintrag[]) =>
-  mitBeiden(p, liste, (inhalte) => befehle.inhalte_loeschen({ profil: p.id, inhalte }), (kennungen) => befehle.eigene_loeschen({ profil: p.id, kennungen }));
+const getrennt = (liste: Eintrag[]) => ({ inhalte: liste.filter((e) => !e.eigen).map((e) => e.id), kennungen: liste.filter((e) => e.eigen).map((e) => e.id) });
+
+/** Eingeschaltete Mods, denen ohne diese etwas fehlt. Lässt es sich nicht feststellen, wird nicht gefragt. */
+const gebrauchtVon = async (p: Profil, liste: Eintrag[]): Promise<string[]> => {
+  const mods = liste.filter((e) => e.an && e.art === "mod");
+  return mods.length ? befehle.mods_gebraucht({ profil: p.id, ...getrennt(mods), paket: [] }).catch(() => []) : [];
+};
 
 interface ZeileProps {
   profil: Profil;
@@ -55,6 +61,9 @@ interface ZeileProps {
   menue: (e: Eintrag, maus: MouseEvent, anDerMaus: boolean) => void;
   versionen: (e: Eintrag) => void;
   aktualisieren: (e: Eintrag) => void;
+  schalten: (e: Eintrag, an: boolean) => void;
+  /** läuft anstelle derselben Mod aus dem Salami-Paket */
+  stattPaket: boolean;
 }
 
 function Bild({ eintrag: e }: { eintrag: Eintrag }) {
@@ -63,7 +72,7 @@ function Bild({ eintrag: e }: { eintrag: Eintrag }) {
   return <span className="kachel">{e.bild && !kaputt ? <img src={e.bild} alt="" loading="lazy" draggable={false} onError={() => setKaputt(true)} /> : <Symbol aria-hidden />}</span>;
 }
 
-const Zeile = memo(function Zeile({ profil, eintrag: e, neu, gewaehlt, offen, nr, anzahl, waehlen, menue, versionen, aktualisieren }: ZeileProps) {
+const Zeile = memo(function Zeile({ profil, eintrag: e, neu, gewaehlt, offen, nr, anzahl, waehlen, menue, versionen, aktualisieren, schalten, stattPaket }: ZeileProps) {
   const t = useT().profilSeite.inhalte;
   const arbeit = useArbeit(eintragschluessel(profil.id, e.id));
   const { plattform } = e;
@@ -91,6 +100,7 @@ const Zeile = memo(function Zeile({ profil, eintrag: e, neu, gewaehlt, offen, nr
         <small>
           {plattform ? PLATTFORM[plattform] : e.eigen ? t.eigeneDatei : t.andereQuelle}
           {e.ausPack && <span>{t.ausPack}</span>}
+          {stattPaket && <span>{t.stattPaket}</span>}
           {e.pausiert && (
             <span className="izeile-pause">
               <CirclePause aria-hidden />
@@ -117,7 +127,10 @@ const Zeile = memo(function Zeile({ profil, eintrag: e, neu, gewaehlt, offen, nr
             <ArrowUp />
           </Symbolknopf>
         )}
-        {arbeit ? <LoaderCircle className="dreht izeile-arbeit" aria-label={t.arbeitet} /> : <Kippschalter name={t.schaltenName(e.name)} an={e.an} aendern={(an) => void schalten(profil, [e], an)} />}
+        <span className="izeile-schalter">
+          <Kippschalter name={t.schaltenName(e.name)} an={e.an} arbeitet={arbeit !== undefined} aendern={(an) => schalten(e, an)} />
+          {arbeit && <LoaderCircle className="dreht" aria-hidden />}
+        </span>
         <Symbolknopf name={t.mehrName(e.name)} aria-haspopup="menu" aria-expanded={offen} disabled={arbeit !== undefined} onClick={(m) => menue(e, m, false)}>
           <Ellipsis />
         </Symbolknopf>
@@ -175,6 +188,13 @@ export function Inhalte({ profil, art, bestand }: { profil: Profil; art: InhaltA
   const letzter = useRef<string | null>(null);
   const roller = useRef<HTMLDivElement>(null);
   const menue = useZeilenmenue<Eintrag>();
+  const [frage, setFrage] = useState<{ liste: Eintrag[]; namen: string[] } | null>(null);
+  const ersetzt = useLaden(`${profil.id}/${art}/${profil.client_pack}/${profil.disabled_pack_mods.length}`, async () => (art === "mod" ? befehle.paket_ersetzt({ profil: profil.id }) : []));
+  useEreignis("inhalte_geaendert", (e) => {
+    if (e.profil === profil.id) void ersetzt.neu();
+  });
+  const stattPaket = useMemo(() => new Set(ersetzt.daten?.map(({ eintrag: m }) => (m.ort === "eigene" ? m.kennung : m.id))), [ersetzt.daten]);
+  useFokushalt(roller);
   const alleLaeuft = useArbeiten((s) => Object.keys(s).some((k) => k.startsWith(`${profil.id}/inhalt/`)));
 
   const hier = useMemo(() => alle?.filter((e) => e.art === art), [alle, art]);
@@ -224,6 +244,16 @@ export function Inhalte({ profil, art, bestand }: { profil: Profil; art: InhaltA
   });
   const zeigen = useCallback((e: Eintrag, maus: MouseEvent, anDerMaus: boolean) => (anDerMaus ? menueRef.current.anDerMaus(e, maus) : menueRef.current.amKnopf(e, maus)), []);
   const einesAktualisieren = useCallback((e: Eintrag) => void aktualisieren(profil, [e.id], () => melden("gut", i.aktualisiertEins(e.name))), [profil, i]);
+
+  const ausschalten = useCallback(
+    async (liste: Eintrag[]) => {
+      const namen = await gebrauchtVon(profil, liste);
+      if (namen.length) setFrage({ liste, namen });
+      else void schalten(profil, liste, false);
+    },
+    [profil],
+  );
+  const einesSchalten = useCallback((e: Eintrag, an: boolean) => void (an ? schalten(profil, [e], true) : ausschalten([e])), [profil, ausschalten]);
 
   const taste = (e: KeyboardEvent) => {
     if (e.key === "Escape" && auswahl.length) {
@@ -284,7 +314,7 @@ export function Inhalte({ profil, art, bestand }: { profil: Profil; art: InhaltA
             <Knopf symbol={<Power aria-hidden />} disabled={alleLaeuft || auswahl.every((e) => e.an)} onClick={() => void schalten(profil, auswahl.filter((e) => !e.an), true)}>
               {i.einschalten}
             </Knopf>
-            <Knopf symbol={<PowerOff aria-hidden />} disabled={alleLaeuft || auswahl.every((e) => !e.an)} onClick={() => void schalten(profil, auswahl.filter((e) => e.an), false)}>
+            <Knopf symbol={<PowerOff aria-hidden />} disabled={alleLaeuft || auswahl.every((e) => !e.an)} onClick={() => void ausschalten(auswahl.filter((e) => e.an))}>
               {i.ausschalten}
             </Knopf>
             <Knopf
@@ -372,6 +402,8 @@ export function Inhalte({ profil, art, bestand }: { profil: Profil; art: InhaltA
                       menue={zeigen}
                       versionen={setVersion}
                       aktualisieren={einesAktualisieren}
+                      schalten={einesSchalten}
+                      stattPaket={stattPaket.has(e.id)}
                     />
                   </div>
                 )
@@ -398,37 +430,80 @@ export function Inhalte({ profil, art, bestand }: { profil: Profil; art: InhaltA
       </div>
       {menue.offen && <Menue name={i.mehrName(menue.offen.eintrag.name)} an={menue.offen.an} punkte={punkte(menue.offen.eintrag)} zu={menue.zu} />}
       {version && <Versionswahl key={version.id} profil={profil} eintrag={version} zu={() => setVersion(null)} />}
+      {frage && (
+        <Rueckfrage
+          titel={i.brauchtTitel}
+          ja={i.trotzdemAus}
+          bestaetigen={() => {
+            setFrage(null);
+            void schalten(profil, frage.liste, false);
+          }}
+          zu={() => setFrage(null)}
+        >
+          <p>{i.brauchtText(frage.liste.length, frage.liste[0]?.name ?? "")}</p>
+          <Namen liste={frage.namen} />
+        </Rueckfrage>
+      )}
       {weg && <Entfernen profil={profil} liste={weg} zu={() => setWeg(null)} />}
     </div>
+  );
+}
+
+function Namen({ liste }: { liste: string[] }) {
+  const i = useT().profilSeite.inhalte;
+  const kurz = liste.slice(0, 5);
+  return (
+    <ul className="namensliste">
+      {kurz.map((n, stelle) => (
+        <li key={stelle}>{n}</li>
+      ))}
+      {liste.length > kurz.length && <li>{i.undMehr(liste.length - kurz.length)}</li>}
+    </ul>
   );
 }
 
 function Entfernen({ profil, liste, zu }: { profil: Profil; liste: Eintrag[]; zu: () => void }) {
   const t = useT();
   const i = t.profilSeite.inhalte;
-  const namen = liste.slice(0, 5).map((e) => e.name);
   const [eins] = liste;
+  const name = eins?.name ?? "";
   // Heruntergeladene Mods liegen im gemeinsamen Zwischenspeicher, alles andere kommt in den Papierkorb.
   const korb = liste.every((e) => e.eigen || e.art !== "mod");
+  const [gebraucht, setGebraucht] = useState<string[]>([]);
+  useEffect(() => {
+    let da = true;
+    void gebrauchtVon(profil, liste).then((n) => da && setGebraucht(n));
+    return () => {
+      da = false;
+    };
+  }, [profil, liste]);
+
+  const loeschen = async () => {
+    zu();
+    const schluessel = liste.map((e) => eintragschluessel(profil.id, e.id));
+    let zurueck = "";
+    const gut = await arbeiten(schluessel, async () => (zurueck = await befehle.inhalte_loeschen({ profil: profil.id, ...getrennt(liste) })));
+    if (!gut) return;
+    const holen = async () => {
+      if (await arbeiten(schluessel, () => befehle.inhalte_zurueckholen({ zurueck }))) melden("gut", i.wiederDa(liste.length, name));
+    };
+    melden("gut", i.geloescht(liste.length, name), undefined, { text: t.profile.rueckgaengig, tun: () => void holen() });
+  };
   return (
     <Rueckfrage
-      titel={i.loeschenTitel(liste.length)}
-      ja={t.profile.loeschen}
+      titel={liste.length === 1 ? i.loeschenTitel[eins?.art ?? "mod"] : i.loeschenTitelViele(liste.length, t.profilSeite.teile[eins?.art ?? "mod"])}
+      ja={gebraucht.length ? i.trotzdemWeg : t.profile.loeschen}
       gefahr
-      bestaetigen={() => {
-        zu();
-        void loeschen(profil, liste).then((gut) => gut && melden("gut", i.geloescht(liste.length, eins?.name ?? "")));
-      }}
+      bestaetigen={() => void loeschen()}
       zu={zu}
     >
-      <p>{liste.length === 1 ? (korb ? i.loeschenKorb(eins?.name ?? "") : i.loeschenEins(eins?.name ?? "")) : korb ? i.loeschenVieleKorb : i.loeschenViele}</p>
-      {liste.length > 1 && (
-        <ul className="namensliste">
-          {namen.map((n, stelle) => (
-            <li key={stelle}>{n}</li>
-          ))}
-          {liste.length > namen.length && <li>{i.undMehr(liste.length - namen.length)}</li>}
-        </ul>
+      <p>{liste.length === 1 ? (korb ? i.loeschenKorb(name) : i.loeschenEins(name)) : korb ? i.loeschenVieleKorb : i.loeschenViele}</p>
+      {liste.length > 1 && <Namen liste={liste.map((e) => e.name)} />}
+      {gebraucht.length > 0 && (
+        <>
+          <p>{i.brauchtText(liste.length, name)}</p>
+          <Namen liste={gebraucht} />
+        </>
       )}
     </Rueckfrage>
   );

@@ -198,7 +198,7 @@ fn bauen(b: ClientBuilder) -> Ergebnis<Client> {
         .build()
         .map_err(|e| {
             Kern::Start {
-                grund: e.to_string(),
+                grund: e.to_string().into(),
             }
             .into()
         })
@@ -266,7 +266,10 @@ impl Netz {
                 u.scheme() == "https" || u.scheme() == "http" && u.host_str() == Some("127.0.0.1")
             });
             if !sicher {
-                return Err(Fehler::eingabe(format!("„{a}“ ist keine sichere Adresse.")));
+                return Err(Fehler::eingabe((
+                    format!("„{a}“ ist keine sichere Adresse."),
+                    format!("“{a}” is not a safe address."),
+                )));
             }
         }
         Ok(Self {

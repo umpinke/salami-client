@@ -14,7 +14,11 @@ impl Ordner {
         let wurzel = wurzel.into();
         if !wurzel.is_absolute() {
             return Err(Fehler::Eingabe {
-                grund: format!("„{}“ ist kein vollständiger Pfad.", wurzel.display()),
+                grund: (
+                    format!("„{}“ ist kein vollständiger Pfad.", wurzel.display()),
+                    format!("“{}” is not a full path.", wurzel.display()),
+                )
+                    .into(),
             });
         }
         Ok(Self {
@@ -66,7 +70,11 @@ pub fn relativ(pfad: &str) -> Ergebnis<PathBuf> {
         Ok(p.to_owned())
     } else {
         Err(Fehler::Manifest {
-            grund: format!("unerlaubter Pfad „{pfad}“"),
+            grund: (
+                format!("unerlaubter Pfad „{pfad}“"),
+                format!("path “{pfad}” is not allowed"),
+            )
+                .into(),
         })
     }
 }
@@ -84,7 +92,11 @@ pub fn name_pruefen(name: &str) -> Ergebnis<&str> {
         Ok(name)
     } else {
         Err(Fehler::Eingabe {
-            grund: format!("„{name}“ ist kein gültiger Versionsname."),
+            grund: (
+                format!("„{name}“ ist kein gültiger Versionsname."),
+                format!("“{name}” is not a valid version name."),
+            )
+                .into(),
         })
     }
 }
