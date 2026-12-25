@@ -77,7 +77,7 @@ export function verteilen(dateien: Datei[]): Verteilung {
     if (d.art === "modpack") v.packs.push(d);
     else if (d.art === "skin") v.skins.push(d);
     else if (d.art === "bild") v.bilder.push(d);
-    else if (d.art === null || d.art === "unbekannt") v.fremd.push(d);
+    else if (d.art === null || d.art === "clip" || d.art === "unbekannt") v.fremd.push(d);
     else v.inhalte.push(d);
   }
   return v;
@@ -90,7 +90,7 @@ export function passtHier(dateien: Datei[], ort: Ort, dialogOffen: boolean): boo
   return dateien.some((d) => {
     if (d.art === null || d.art === "modpack") return true;
     if (dialogOffen) return false;
-    if (ort === "profil") return !["skin", "bild", "unbekannt"].includes(d.art);
+    if (ort === "profil") return !["skin", "bild", "clip", "unbekannt"].includes(d.art);
     return ort === "skins" && d.art === "skin";
   });
 }

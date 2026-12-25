@@ -35,8 +35,8 @@ test("Export: ein Ordner gilt für alles darunter und nimmt Einzelnes zurück", 
 
 const datei = (art: Dateiart | null): Datei => ({ datei: "x", name: "x", ordner: false, art });
 test("Ablegen: jede Datei landet an genau einer Stelle", () => {
-  const v = verteilen(["modpack", "mod", "welt", "skin", "bild", "unbekannt", null].map((a) => datei(a as Dateiart)));
-  expect([v.packs, v.inhalte, v.skins, v.bilder, v.fremd].map((l) => l.length)).toEqual([1, 2, 1, 1, 2]);
+  const v = verteilen(["modpack", "mod", "welt", "skin", "bild", "clip", "unbekannt", null].map((a) => datei(a as Dateiart)));
+  expect([v.packs, v.inhalte, v.skins, v.bilder, v.fremd].map((l) => l.length)).toEqual([1, 2, 1, 1, 3]);
 });
 
 test("Ablegen: Packs gehen überall, anderes nur auf seiner Seite", () => {

@@ -6,15 +6,22 @@
 import { SALAMI_ROT, setzen, useAnsicht } from "../../speicher/ansicht";
 import { gehen, SEITEN, type Seite } from "../../speicher/seiten";
 import { befehle, verbindungSetzen, type Befehl, type Befehle } from "../befehle";
+import type { Dienstbefehle } from "../dienste";
 import type { Ereignisse } from "../ereignisse";
+import type { Neuesbefehle } from "../neues";
 import type { Aussen, BesondererCode, Fehler, Handladungen, Id, Konto, Laufansicht, Profil, Schritt } from "../typen";
 import { englisch } from "./englisch";
 import * as D from "./daten";
 import { dialog } from "./dialog";
+import { chatbild, freunde } from "./dienste-freunde";
+import { quests } from "./dienste-quests";
+import { shop, shopbild } from "./dienste-shop";
 import { kern } from "./kern";
 import { modsEinhaengen, modsZeigen } from "./mods";
 import { neuEinhaengen, neuZeigen, vonAussen } from "./neu";
+import { neues } from "./neues";
 import { bild, profil, profilEinhaengen, profilZeigen } from "./profil";
+import type { Nachbau as Vollstaendig, Umfeld } from "./umfeld";
 
 const FARBEN: Record<string, string> = { rot: SALAMI_ROT, blau: "#2f6fd0", gruen: "#2f9e5b", lila: "#8a4fd0" };
 const wahl = new URLSearchParams(location.search);
@@ -292,7 +299,13 @@ function aufbauen() {
   }
 }
 
+function dienste(): Vollstaendig<keyof Dienstbefehle | keyof Neuesbefehle> {
+  const u: Umfeld = { konto: () => konten.find((k) => k.aktiv) ?? null, profile: () => profile, laeufe: () => laeufe, sende, abbrueche };
+  return { ...shop(u), ...freunde(u), ...quests(u), ...neues(u) };
+}
+
 export function vorschauStarten() {
+  Object.assign(nachbau, dienste());
   modsEinhaengen(nachbau, {
     profile: () => profile,
     neuesProfil(p) {
@@ -341,7 +354,7 @@ export function vorschauStarten() {
       lauscher.set(name, menge.add(empfangen));
       return () => void menge.delete(empfangen);
     },
-    bild,
+    bild: (pfad) => shopbild(pfad) ?? chatbild(pfad) ?? bild(pfad),
   });
   if (wahl.has("sprache") || !useAnsicht.getState().umgezogen) setzen({ sprache: wahl.get("sprache") === "en" ? "en" : "de", umgezogen: true });
   setzen({ farbe: FARBEN[wahl.get("farbe") ?? "rot"] ?? SALAMI_ROT });

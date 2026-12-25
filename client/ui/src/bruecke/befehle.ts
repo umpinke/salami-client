@@ -3,12 +3,14 @@
 // `vorgang` ist eine von der Oberfläche vergebene UUID (`neuerVorgang()`); dazu gehört das Ereignis `vorgang`.
 import { convertFileSrc, invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
+import type { Dienstbefehle } from './dienste';
+import type { Neuesbefehle } from './neues';
 import type * as T from './typen';
 
 type Id = T.Id;
 type Marke = T.Marke;
 
-export interface Befehle {
+export interface Befehle extends Dienstbefehle, Neuesbefehle {
   // Programm. Alles andere wartet, bis `programm_start` fertig ist.
   /** Scheitert mit `ordner_fehlt` (Datenträger weg) oder `datenbank_kaputt`. */
   programm_start(): T.Programmstart;

@@ -3,7 +3,8 @@ import { defineConfig } from "vitest/config";
 
 export default defineConfig({
   plugins: [react()],
-  server: { host: "127.0.0.1", port: 1440, strictPort: true },
+  // Die Vorschau liest die Kataloge des Servers; ins fertige Programm kommen sie so nicht.
+  server: { host: "127.0.0.1", port: 1440, strictPort: true, fs: { allow: [".", "../../server/capes"] } },
   preview: { host: "127.0.0.1", port: 1440, strictPort: true },
   // WebKitGTK, WKWebView und WebView2
   build: { target: ["chrome110", "safari16.4"], assetsInlineLimit: 0 },

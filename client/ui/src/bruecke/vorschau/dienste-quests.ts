@@ -1,0 +1,144 @@
+/** Nachgebaute Quests, Handy-App und Online-Zahl. */
+import type { Geraet, Kopplung, Quest, Quests, Queststand } from "../dienste";
+import type { Id } from "../typen";
+import { katalog } from "./dienste-shop";
+import { angemeldet, fehler, warten, type Nachbau, type Umfeld } from "./umfeld";
+
+const STUNDE = 3_600_000;
+const quest = (id: string, art: Quest["art"], ziel: number, fortschritt: number, punkte: number, rest: Partial<Quest> = {}): Quest => ({
+  id,
+  art,
+  ziel,
+  fortschritt: Math.min(ziel, fortschritt),
+  geschafft: fortschritt >= ziel,
+  abgeholt: false,
+  belohnung: { punkte, sticker: null, titel: null, teile: [] },
+  wechsel: art === "taeglich" ? Date.now() + 5 * STUNDE : art === "woechentlich" ? Date.now() + 77 * STUNDE : null,
+  beginn: null,
+  ende: null,
+  abholbar_bis: null,
+  bundle: null,
+  names: null,
+  ...rest,
+});
+
+async function anfang(): Promise<Quest[]> {
+  const jetzt = Date.now();
+  const bundles = (await katalog()).bundles.filter((b) => b.beginn <= jetzt && (b.abholbar_bis ?? Infinity) > jetzt);
+  const gespielt = 135;
+  return [
+    quest("x-xmas2026", "sonder", 600, 205, 300, {
+      belohnung: { punkte: 300, sticker: null, titel: null, teile: [{ type: "emote", id: "merry_christmas" }] },
+      beginn: jetzt - 300 * STUNDE,
+      ende: jetzt + 200 * STUNDE,
+      abholbar_bis: jetzt + 500 * STUNDE,
+    }),
+    ...bundles.flatMap((b) =>
+      b.items.map((i) =>
+        quest(i.quest, "bundle", i.minutes, gespielt, i.points, {
+          belohnung: { punkte: i.points, sticker: null, titel: null, teile: [{ type: i.type, id: i.id }] },
+          beginn: b.beginn,
+          ende: b.ende,
+          abholbar_bis: b.abholbar_bis,
+          bundle: { id: b.id, names: b.names, colors: b.colors },
+          names: i.names,
+        }),
+      ),
+    ),
+    quest("d-play5", "taeglich", 5, 42, 10),
+    quest("d-play30", "taeglich", 30, 42, 30),
+    quest("d-shot", "taeglich", 1, 0, 20),
+    quest("w-play5h", "woechentlich", 300, 135, 100),
+    quest("w-days3", "woechentlich", 3, 2, 80),
+    quest("a-shot25", "erfolg", 25, 11, 75, { belohnung: { punkte: 75, sticker: "rainbow", titel: null, teile: [] } }),
+    quest("a-hours10", "erfolg", 10, 10, 100, { abgeholt: true, belohnung: { punkte: 100, sticker: "pickaxe", titel: null, teile: [] } }),
+  ];
+}
+
+type Questbefehl = Extract<keyof import("../dienste").Dienstbefehle, `quest${string}` | `app_${string}` | "online_zahl">;
+
+export function quests(u: Umfeld): Nachbau<Questbefehl> {
+  let an = true;
+  let punkte = 385;
+  let liste: Promise<Quest[]> | undefined;
+  let geraete: Geraet[] = [];
+  let wartet: Id | null = null;
+
+  const stufe = (): Omit<Quests, "liste" | "abholbar"> => {
+    const ab = (n: number) => (100 * (n - 1) * n) / 2;
+    let n = 1;
+    while (punkte >= ab(n + 1)) n++;
+    return { punkte, stufe: n, stufe_ab: ab(n), naechste_ab: ab(n + 1), titel: n >= 5 ? "feinschmecker" : n >= 3 ? "stammgast" : "neuling" };
+  };
+  const stand = async (): Promise<Queststand> => {
+    const k = u.konto();
+    if (!k) return { lage: "abgemeldet" };
+    if (k.neuanmeldung_noetig) return { lage: "abgelaufen" };
+    if (!an) return { lage: "aus" };
+    const l = await (liste ??= anfang());
+    return { lage: "an", geholt: Date.now(), fehler: null, quests: { ...stufe(), abholbar: l.filter((q) => q.geschafft && !q.abgeholt).length, liste: structuredClone(l) } };
+  };
+
+  return {
+    quests_lesen: stand,
+    quests_schalten({ an: neu }) {
+      angemeldet(u);
+      an = neu;
+      u.sende("quests_geaendert", null);
+      u.sende("app_geaendert", null);
+      return null;
+    },
+    async quest_abholen({ quest: id }) {
+      angemeldet(u);
+      if (!an) throw fehler("dienst_aus", "Quests sind ausgeschaltet.");
+      await warten(300);
+      const q = (await (liste ??= anfang())).find((x) => x.id === id);
+      if (!q) throw fehler("gibt_es_nicht", "Diese Quest ist vorbei.");
+      if (q.abgeholt) throw fehler("schon_erledigt", "Das hast du schon abgeholt.");
+      if (!q.geschafft) throw fehler("nicht_erlaubt", "Diese Quest ist noch nicht geschafft.");
+      q.abgeholt = true;
+      punkte += q.belohnung.punkte;
+      u.sende("quests_geaendert", null);
+      u.sende("belohnungen_geaendert", null);
+      return stand();
+    },
+
+    app_stand() {
+      const k = u.konto();
+      const lage = !k ? "abgemeldet" : k.neuanmeldung_noetig ? "abgelaufen" : geraete.length ? "gekoppelt" : an ? "nur_quests" : "aus";
+      return { lage, abgleich: { laeuft: false, sitzungen_offen: 0, dateien: 0, dateien_gesamt: 0, zuletzt: lage === "aus" ? null : Date.now() - 240_000, halt: null } };
+    },
+    app_koppeln(): Kopplung {
+      angemeldet(u);
+      const meins = (wartet = crypto.randomUUID());
+      setTimeout(() => {
+        if (wartet !== meins) return;
+        const neu = { id: meins, name: "Pixel 9", gekoppelt: Date.now(), zuletzt: Date.now() };
+        geraete = [neu, ...geraete];
+        u.sende("app_gekoppelt", neu);
+        u.sende("app_geaendert", null);
+      }, 8000);
+      return { code: "482913", adresse: "salami://pair?code=482913", ablauf: Date.now() + 600_000 };
+    },
+    app_koppeln_beenden: () => ((wartet = null), null),
+    app_geraete: () => (angemeldet(u), structuredClone(geraete)),
+    app_geraet_trennen({ geraet }) {
+      geraete = geraete.filter((g) => g.id !== geraet);
+      u.sende("app_geaendert", null);
+      return null;
+    },
+    async app_alles_loeschen() {
+      angemeldet(u);
+      await warten(400);
+      geraete = [];
+      an = false;
+      punkte = 0;
+      liste = undefined;
+      u.sende("app_geaendert", null);
+      u.sende("quests_geaendert", null);
+      return null;
+    },
+
+    online_zahl: () => 42,
+  };
+}

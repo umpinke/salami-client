@@ -1,6 +1,8 @@
 // Datentypen der Brücke, genau so, wie das Programm sie als JSON schickt. Feldnamen nicht umbenennen.
 // Zeiten sind Unix-Millisekunden, wenn nichts anderes dabeisteht.
 
+import type { Dienstcode } from './dienste';
+
 export type Id = string;
 /** Kennung, unter der das Programm sich etwas merkt (gewählte Datei, Plan, Paket …). Gilt, bis es verfällt. */
 export type Marke = string;
@@ -16,6 +18,7 @@ export interface Text {
 
 /** Codes, auf die die Oberfläche besonders reagiert. Alle übrigen zeigt sie mit `titel` und `text`. */
 export type BesondererCode =
+  | Dienstcode
   | 'abgebrochen'
   | 'ordner_fehlt'
   | 'bestaetigung_noetig'
@@ -41,6 +44,8 @@ export interface Fehler {
   technisch?: string;
   /** Der Spieler hat selbst abgebrochen: keine Fehlermeldung zeigen. */
   abbruch: boolean;
+  /** bei `zu_viele_anfragen`: Sekunden bis zum nächsten Versuch, falls bekannt */
+  warten?: number;
   /** bei `ordner_fehlt` */
   pfad?: string;
   /** bei `bestaetigung_noetig`: Der Spieler hat im nativen Fenster abgelehnt. */
@@ -95,7 +100,7 @@ export interface Fensterzustand {
   fokus: boolean;
 }
 
-export type Dateizweck = 'modpack' | 'inhalt' | 'welt' | 'weltordner' | 'skin' | 'bild' | 'launcherordner';
+export type Dateizweck = 'modpack' | 'inhalt' | 'welt' | 'weltordner' | 'skin' | 'bild' | 'launcherordner' | 'cape' | 'chat';
 
 /** Vom Spieler im nativen Dialog gewählt oder auf das Fenster gezogen */
 export interface Datei {
@@ -107,7 +112,7 @@ export interface Datei {
 }
 
 /**
- * `skin`: PNG in Skin-Größe, `bild`: jedes andere Bild. Weltordner zählen als `welt`, alle anderen Ordner als `unbekannt`.
+ * `skin`: PNG in Skin-Größe, `bild`: jedes andere Bild, auch Capes; `clip`: MP4 oder WebM. Weltordner zählen als `welt`, alle anderen Ordner als `unbekannt`.
  */
 export type Dateiart =
   | InhaltArt
@@ -115,6 +120,7 @@ export type Dateiart =
   | 'welt'
   | 'skin'
   | 'bild'
+  | 'clip'
   | 'unbekannt';
 
 export interface Uebernommen {
@@ -756,7 +762,8 @@ export interface Handladung {
 // ---------------------------------------------------------------- Modpacks und Umzug
 
 export interface Paketvorschau {
-  format: 'mrpack' | 'curse_forge' | 'salamipack';
+  /** `geteilt`: aus `teilen_einloesen` */
+  format: 'mrpack' | 'curse_forge' | 'salamipack' | 'geteilt';
   name: string;
   version: string;
   beschreibung: string;
