@@ -1,11 +1,16 @@
 //! Die Befehle der Brücke, dünn: Angaben prüfen, Kern rufen, Änderung melden.
 //! Alle sind `async`, damit keiner das Fenster anhält; was blockiert, läuft in [`blockierend`].
 
+pub mod dienste_freunde;
+pub mod dienste_quests;
+pub mod dienste_shop;
+pub mod dienste_teilen;
 pub mod einstellungen;
 pub mod hilfe;
 pub mod inhalte;
 pub mod konten;
 pub mod modpacks;
+pub mod neues;
 pub mod profile;
 pub mod programm;
 pub mod sicherung;
@@ -41,6 +46,14 @@ pub async fn profil(app: &App, id: Uuid) -> R<Profil> {
 pub async fn spielordner(app: &App, id: Uuid) -> R<PathBuf> {
     let p = profil(app, id).await?;
     Ok(app.daten.ordner.spielordner(&p)?)
+}
+
+/// Nicht jeder Speicherdialog hängt die Endung selbst an.
+pub fn mit_endung(ziel: PathBuf, endung: &str) -> PathBuf {
+    match ziel.extension() {
+        Some(e) if e.eq_ignore_ascii_case(endung) => ziel,
+        _ => PathBuf::from(format!("{}.{endung}", ziel.display())),
+    }
 }
 
 /// Übernimmt aus `aenderung` nur erlaubte Felder; `unter` nennt Objekte, die ebenso feldweise gelten.

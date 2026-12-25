@@ -37,7 +37,8 @@ pub async fn einstellungen_lesen(p: P<'_>) -> R<Einstellungen> {
 
 #[tauri::command]
 pub async fn einstellungen_aendern(p: P<'_>, aenderung: Map<String, Value>) -> R<Einstellungen> {
-    let datei = p.app().await?.einstellungen;
+    let app = p.app().await?;
+    let datei = app.einstellungen.clone();
     let neu = move |e: &Einstellungen| mischen(e, &aenderung, FELDER, BEFEHLE);
     neu(&datei.laden()?.werte)?;
     let werte = p
@@ -54,6 +55,7 @@ pub async fn einstellungen_aendern(p: P<'_>, aenderung: Map<String, Value>) -> R
         })
         .await?;
     salami_app_kern::logbuch::stufe_setzen(&werte.log_level);
+    app.salami.anstossen();
     p.senden("einstellungen_geaendert", ());
     Ok(werte)
 }

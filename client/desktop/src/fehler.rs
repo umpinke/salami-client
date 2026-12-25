@@ -66,6 +66,9 @@ pub struct Fehler {
     pub risiken: Option<Vec<Risiko>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub hand: Option<Handladungen>,
+    /// Sekunden bis zum nächsten Versuch
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub warten: Option<u64>,
 }
 
 impl Fehler {
@@ -79,6 +82,7 @@ impl Fehler {
             pfad: None,
             risiken: None,
             hand: None,
+            warten: None,
         }
     }
 
@@ -162,6 +166,10 @@ impl From<salami_app_kern::Fehler> for Fehler {
             F::Daten(salami_daten::Fehler::BestaetigungNoetig { risiken }) => {
                 raus.risiken = Some(risiken);
             }
+            F::Dienste(salami_dienste::Fehler::Dienst(d)) => {
+                raus.warten = d.warten;
+                raus.technisch = d.technisch;
+            }
             F::VonHand(l) => {
                 raus.technisch = None;
                 raus.hand = Handladungen::neu(l);
@@ -185,10 +193,17 @@ ueber_die_app!(
     salami_core,
     salami_auth,
     salami_daten,
+    salami_dienste,
     salami_inhalte,
     salami_umzug,
     salami_welten
 );
+
+impl From<salami_neues::Fehler> for Fehler {
+    fn from(f: salami_neues::Fehler) -> Self {
+        Self::aus(f.code(), f.meldung(sprache()), &f)
+    }
+}
 
 #[derive(Debug, Serialize)]
 pub struct Plattformfehler {

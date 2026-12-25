@@ -1,0 +1,613 @@
+//! Cosmetics, Emotes und Bundles für den Shop, dazu die Belohnungen des Spielers. Immer lesbar: frisch vom
+//! Server, sonst der letzte Stand von der Platte, sonst die mitgelieferte Kopie.
+
+use crate::fehler::Ergebnis;
+use crate::modell::{farbe, kennung, namen, Emote, Modellart, Namen, Pruefung, Teilmodell};
+use crate::netz::{self, Dienst};
+use crate::{datei, sperren, Ereignis, Innen, Salami, Wer};
+use reqwest::Method;
+use serde::de::DeserializeOwned;
+use serde::{Deserialize, Serialize};
+use serde_json::{Map, Value};
+use std::collections::{BTreeMap, HashSet};
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+use tokio::time::Instant;
+use uuid::Uuid;
+
+const HALTBAR: Duration = Duration::from_secs(600);
+/// Öfter fragt auch der Knopf „Neu laden“ nicht nach.
+const FRUEHESTENS: Duration = Duration::from_secs(5);
+const LISTEN: [&str; 6] = ["hats", "buddies", "belts", "wings", "emotes", "bundles"];
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Listenstand {
+    Frisch,
+    Gespeichert,
+    Mitgeliefert,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Bundleteil {
+    #[serde(rename = "type")]
+    pub art: String,
+    pub id: String,
+    pub minutes: u32,
+    pub points: u32,
+    pub quest: String,
+    pub reward: String,
+    pub names: Namen,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub struct Bundle {
+    pub id: String,
+    pub names: Namen,
+    pub texts: Namen,
+    pub colors: [String; 2],
+    pub beginn: i64,
+    pub ende: Option<i64>,
+    pub abholbar_bis: Option<i64>,
+    pub items: Vec<Bundleteil>,
+}
+
+/// So schickt es der Server.
+#[derive(Deserialize)]
+struct Rohbundle {
+    id: String,
+    names: Namen,
+    texts: Namen,
+    colors: [String; 2],
+    #[serde(default)]
+    always: bool,
+    #[serde(rename = "startsAt")]
+    beginn: String,
+    #[serde(rename = "endsAt")]
+    ende: String,
+    #[serde(rename = "claimEndsAt")]
+    abholbar_bis: String,
+    items: Vec<Bundleteil>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub struct Katalog {
+    pub stand: Listenstand,
+    pub hats: Vec<Teilmodell>,
+    pub buddies: Vec<Teilmodell>,
+    pub belts: Vec<Teilmodell>,
+    pub wings: Vec<Teilmodell>,
+    pub emotes: Vec<Emote>,
+    pub bundles: Vec<Bundle>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Belohnungsstand {
+    Frisch,
+    Gespeichert,
+    Unbekannt,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub struct Belohnungen {
+    pub stand: Belohnungsstand,
+    pub rewards: Vec<String>,
+    pub capes: BTreeMap<String, String>,
+}
+
+impl Belohnungen {
+    fn unbekannt() -> Self {
+        Self {
+            stand: Belohnungsstand::Unbekannt,
+            rewards: vec![],
+            capes: Default::default(),
+        }
+    }
+
+    /// Unbekanntes zählt als nicht verdient.
+    pub(crate) fn hat(&self, reward: &str) -> bool {
+        self.rewards.iter().any(|r| r == reward)
+    }
+}
+
+#[derive(Clone, Default, PartialEq, Serialize, Deserialize)]
+struct Rohbelohnungen {
+    #[serde(default)]
+    rewards: Vec<String>,
+    #[serde(default)]
+    capes: BTreeMap<String, String>,
+}
+
+pub(crate) struct Lager {
+    katalogdatei: PathBuf,
+    belohnungsdatei: PathBuf,
+    katalog: Mutex<Arc<Katalog>>,
+    /// Antworten der Server, damit ein einzelner fehlender Katalog die anderen nicht mitnimmt
+    roh: Mutex<BTreeMap<String, Value>>,
+    belohnungen: Mutex<BTreeMap<Uuid, Rohbelohnungen>>,
+    /// In diesem Lauf bestätigt
+    belohnt: Mutex<BTreeMap<Uuid, Instant>>,
+    gefragt: Mutex<Option<Instant>>,
+    laeuft: tokio::sync::Mutex<()>,
+    belohnung_laeuft: tokio::sync::Mutex<()>,
+}
+
+impl Lager {
+    pub fn oeffnen(ordner: &Path) -> Self {
+        let katalogdatei = ordner.join("katalog.json");
+        let belohnungsdatei = ordner.join("belohnungen.json");
+        let gespeichert = datei::json_lesen::<BTreeMap<String, Value>>(&katalogdatei)
+            .ok()
+            .flatten()
+            .filter(|r| LISTEN.iter().all(|n| r.contains_key(*n)));
+        let (roh, stand) = match gespeichert {
+            Some(r) => (r, Listenstand::Gespeichert),
+            None => (mitgeliefert(), Listenstand::Mitgeliefert),
+        };
+        let katalog = zusammensetzen(&roh, stand);
+        Self {
+            katalog: Mutex::new(Arc::new(katalog)),
+            roh: Mutex::new(roh),
+            belohnungen: Mutex::new(
+                datei::json_lesen(&belohnungsdatei)
+                    .ok()
+                    .flatten()
+                    .unwrap_or_default(),
+            ),
+            belohnt: Default::default(),
+            gefragt: Default::default(),
+            laeuft: Default::default(),
+            belohnung_laeuft: Default::default(),
+            katalogdatei,
+            belohnungsdatei,
+        }
+    }
+
+    pub fn katalog(&self) -> Arc<Katalog> {
+        sperren(&self.katalog).clone()
+    }
+
+    pub fn belohnungen(&self, spieler: Option<Uuid>) -> Belohnungen {
+        let Some(id) = spieler else {
+            return Belohnungen::unbekannt();
+        };
+        let Some(r) = sperren(&self.belohnungen).get(&id).cloned() else {
+            return Belohnungen::unbekannt();
+        };
+        Belohnungen {
+            stand: match sperren(&self.belohnt).contains_key(&id) {
+                true => Belohnungsstand::Frisch,
+                false => Belohnungsstand::Gespeichert,
+            },
+            rewards: r.rewards,
+            capes: r.capes,
+        }
+    }
+}
+
+/// Liest eine Liste; fehlerhafte und doppelte Einträge fallen weg.
+fn liste<T: DeserializeOwned>(
+    roh: &Value,
+    name: &str,
+    hoechstens: usize,
+    id: impl Fn(&T) -> String,
+    pruefen: impl Fn(&mut T) -> Pruefung,
+) -> Vec<T> {
+    let mut da = HashSet::new();
+    let eintraege = roh.get(name).and_then(Value::as_array);
+    let mut raus = vec![];
+    for e in eintraege.into_iter().flatten() {
+        if raus.len() == hoechstens {
+            break;
+        }
+        match serde_json::from_value::<T>(e.clone()) {
+            Ok(mut t) => match pruefen(&mut t) {
+                Ok(()) if da.insert(id(&t)) => raus.push(t),
+                Ok(()) => log::warn!("Katalog {name}: Eintrag doppelt"),
+                Err(grund) => log::warn!("Katalog {name}: Eintrag übersprungen ({grund})"),
+            },
+            Err(_) => log::warn!("Katalog {name}: Eintrag nicht lesbar"),
+        }
+    }
+    raus
+}
+
+fn bundle(b: Rohbundle) -> Pruefung<Bundle> {
+    namen(&b.names, 24)?;
+    namen(&b.texts, 160)?;
+    if !kennung(&b.id) || !b.colors.iter().all(|f| farbe(f)) || !(1..=8).contains(&b.items.len()) {
+        return Err("Bundle");
+    }
+    let mut davor = 0;
+    for t in &b.items {
+        let quest = t.quest.len() <= 40
+            && !t.quest.is_empty()
+            && t.quest
+                .bytes()
+                .all(|b| matches!(b, b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_'));
+        let art = ["hat", "belt", "wings", "buddy", "emote"].contains(&t.art.as_str());
+        if !quest
+            || !art
+            || !kennung(&t.id)
+            || !kennung(&t.reward)
+            || t.minutes < davor
+            || t.minutes > 6000
+        {
+            return Err("Teil des Bundles");
+        }
+        davor = t.minutes;
+        namen(&t.names, 24)?;
+    }
+    let zeit = |t: &str| crate::zeit(t).ok_or("Zeit");
+    let (beginn, ende, bis) = (zeit(&b.beginn)?, zeit(&b.ende)?, zeit(&b.abholbar_bis)?);
+    if !(beginn < ende && ende <= bis) {
+        return Err("Zeiten");
+    }
+    Ok(Bundle {
+        id: b.id,
+        names: b.names,
+        texts: b.texts,
+        colors: b.colors,
+        beginn,
+        ende: (!b.always).then_some(ende),
+        abholbar_bis: (!b.always).then_some(bis),
+        items: b.items,
+    })
+}
+
+fn zusammensetzen(roh: &BTreeMap<String, Value>, stand: Listenstand) -> Katalog {
+    let leer = Value::Null;
+    let r = |n: &str| roh.get(n).unwrap_or(&leer);
+    let teile = |n: &str, art| {
+        liste(
+            r(n),
+            n,
+            64,
+            |t: &Teilmodell| t.id.clone(),
+            move |t| t.pruefen(art),
+        )
+    };
+    let buddies = teile("buddies", Modellart::Buddy);
+    let mut hats = teile("hats", Modellart::Hut);
+    // Alte Spiele kennen Buddys nur als Hut über der Schulter.
+    hats.retain(|h| {
+        h.anchor.as_deref() != Some("shoulder") || buddies.iter().all(|b| b.id != h.id)
+    });
+    let bundles = liste(
+        r("bundles"),
+        "bundles",
+        32,
+        |b: &Rohbundle| b.id.clone(),
+        |_| Ok(()),
+    );
+    Katalog {
+        stand,
+        hats,
+        buddies,
+        belts: teile("belts", Modellart::Guertel),
+        wings: teile("wings", Modellart::Fluegel),
+        emotes: liste(
+            r("emotes"),
+            "emotes",
+            64,
+            |e: &Emote| e.id.clone(),
+            Emote::pruefen,
+        ),
+        bundles: bundles
+            .into_iter()
+            .filter_map(|b| {
+                bundle(b)
+                    .inspect_err(|g| log::warn!("Katalog bundles: Eintrag übersprungen ({g})"))
+                    .ok()
+            })
+            .collect(),
+    }
+}
+
+/// Die Dateien, aus denen auch der Server seine Kataloge macht
+fn mitgeliefert() -> BTreeMap<String, Value> {
+    const DATEIEN: [(&str, &str); 6] = [
+        ("hats", include_str!("../../../server/capes/hats.json")),
+        (
+            "buddies",
+            include_str!("../../../server/capes/buddies.json"),
+        ),
+        ("belts", include_str!("../../../server/capes/belts.json")),
+        ("wings", include_str!("../../../server/capes/wings.json")),
+        ("emotes", include_str!("../../../server/capes/emotes.json")),
+        (
+            "bundles",
+            include_str!("../../../server/capes/bundles.json"),
+        ),
+    ];
+    let mut raus: BTreeMap<String, Value> = DATEIEN
+        .into_iter()
+        .map(|(n, t)| (n.into(), serde_json::from_str(t).unwrap_or_default()))
+        .collect();
+    let bundles = veroeffentlichen(&raus);
+    raus.insert("bundles".into(), bundles);
+    raus
+}
+
+/// Ergänzt Bundles so, wie es der Server vor dem Ausliefern tut (`publishBundles`).
+fn veroeffentlichen(roh: &BTreeMap<String, Value>) -> Value {
+    let finden = |art: &str, id: &str| {
+        let name = match art {
+            "hat" => "hats",
+            "buddy" => "buddies",
+            "belt" => "belts",
+            "wings" => "wings",
+            _ => "emotes",
+        };
+        let l = roh.get(name)?.get(name)?.as_array()?;
+        l.iter().find(|e| e["id"] == id).cloned()
+    };
+    let mut raus = vec![];
+    let quelle = roh.get("bundles").and_then(|b| b.get("bundles"));
+    for b in quelle.and_then(Value::as_array).into_iter().flatten() {
+        let mut b = b.clone();
+        let immer = b["always"] == true;
+        let tag = |n: &str, plus| {
+            let t = b[n].as_str().filter(|_| !immer || n == "from");
+            t.unwrap_or("2099-12-31")
+                .parse()
+                .ok()
+                .map(|t| crate::als_zeit(mitternacht(t, plus)))
+        };
+        let zeiten = [
+            ("startsAt", tag("from", 0)),
+            ("endsAt", tag("to", 1)),
+            ("claimEndsAt", tag("claimUntil", 1)),
+        ];
+        let bundle_id = b["id"].as_str().unwrap_or("").to_owned();
+        let items = b["items"].as_array().cloned().unwrap_or_default();
+        let items: Vec<Value> = items
+            .into_iter()
+            .filter_map(|mut t| {
+                let id = t["id"].as_str()?.to_owned();
+                let e = finden(t["type"].as_str()?, &id)?;
+                t["reward"] = e.get("reward")?.clone();
+                t["names"] = e.get("names")?.clone();
+                t["quest"] = format!("b-{bundle_id}-{id}").replace('_', "-").into();
+                if t.get("points").is_none() {
+                    t["points"] = 0.into();
+                }
+                Some(t)
+            })
+            .collect();
+        for (n, z) in zeiten {
+            b[n] = z.into();
+        }
+        if !items.is_empty() {
+            b["items"] = items.into();
+            raus.push(b);
+        }
+    }
+    Value::Object(Map::from_iter([("bundles".into(), raus.into())]))
+}
+
+/// Mitternacht in Berlin zu Beginn des Tages, `plus` Tage später
+fn mitternacht(tag: chrono::NaiveDate, plus: u64) -> i64 {
+    use chrono::{Datelike, Days, NaiveDate, Weekday};
+    let tag = tag + Days::new(plus);
+    let letzter_sonntag = |monat| {
+        let letzter = NaiveDate::from_ymd_opt(tag.year(), monat, 31).unwrap_or(tag);
+        letzter - Days::new(letzter.weekday().days_since(Weekday::Sun).into())
+    };
+    // Umgestellt wird nachts um zwei oder drei: Am Tag selbst gilt um Mitternacht noch die alte Zeit.
+    let sommer = tag > letzter_sonntag(3) && tag <= letzter_sonntag(10);
+    let utc = tag.and_hms_opt(0, 0, 0).unwrap_or_default().and_utc();
+    utc.timestamp_millis() - if sommer { 7_200_000 } else { 3_600_000 }
+}
+
+impl Salami {
+    pub fn katalog_lesen(&self, neu: bool) -> Arc<Katalog> {
+        let l = &self.0.katalog;
+        let frist = if neu { FRUEHESTENS } else { HALTBAR };
+        let faellig = sperren(&l.gefragt).is_none_or(|t| t.elapsed() >= frist);
+        if faellig {
+            let i = self.0.clone();
+            tokio::spawn(async move { i.katalog_holen(frist).await });
+        }
+        l.katalog()
+    }
+
+    pub fn belohnungen_lesen(&self, neu: bool) -> Belohnungen {
+        let i = &self.0;
+        if let Ok(wer) = i.wer() {
+            let frist = if neu { FRUEHESTENS } else { HALTBAR };
+            if !i.belohnung_frisch(wer.uuid, frist) {
+                let i = i.clone();
+                tokio::spawn(async move { i.belohnungen_holen(&wer, frist).await });
+            }
+        }
+        i.katalog.belohnungen(i.aktiv().map(|a| a.uuid))
+    }
+}
+
+/// Fragt alle zehn Minuten nach, solange der Launcher offen ist.
+pub(crate) async fn dauernd(i: Arc<Innen>) {
+    let mut versuch = 0;
+    loop {
+        let gut = i.katalog_holen(HALTBAR).await;
+        if let Ok(wer) = i.wer() {
+            let _ = i.belohnungen_holen(&wer, HALTBAR).await;
+        }
+        let zufall = Duration::from_millis(u64::from(crate::zufall() % 30_000));
+        versuch = if gut { 0 } else { versuch + 1 };
+        tokio::time::sleep(match gut {
+            true => HALTBAR + zufall,
+            false => crate::pause(versuch + 3, HALTBAR),
+        })
+        .await;
+    }
+}
+
+impl Innen {
+    /// `true`, wenn jetzt alles vom Server bestätigt ist
+    async fn katalog_holen(&self, frist: Duration) -> bool {
+        let l = &self.katalog;
+        let _eine = l.laeuft.lock().await;
+        let frisch = l.katalog().stand == Listenstand::Frisch;
+        if sperren(&l.gefragt).is_some_and(|t| t.elapsed() < frist) && (frisch || frist < HALTBAR) {
+            return frisch;
+        }
+        let mut alle = true;
+        let mut roh = sperren(&l.roh).clone();
+        for n in LISTEN {
+            let r = self
+                .netz
+                .an(Method::GET, Dienst::Capes, &format!("/v1/{n}/catalog"));
+            match netz::holen::<Value>(r).await {
+                Ok(v) if v.get(n).is_some_and(Value::is_array) => {
+                    roh.insert(n.into(), v);
+                }
+                Ok(_) => alle = false,
+                Err(f) => {
+                    alle = false;
+                    // Ist der Server weg, müssen die übrigen fünf nicht auch noch warten.
+                    if f.ist(crate::Code::DienstWeg) {
+                        break;
+                    }
+                }
+            }
+        }
+        *sperren(&l.gefragt) = Some(Instant::now());
+        let vorher = l.katalog();
+        let geaendert = roh != *sperren(&l.roh);
+        let stand = match (alle, vorher.stand) {
+            (true, _) => Listenstand::Frisch,
+            // Zum Teil neu: nicht mehr nur die Kopie aus dem Programm
+            (false, Listenstand::Mitgeliefert) if geaendert => Listenstand::Gespeichert,
+            (false, s) => s,
+        };
+        if !geaendert && stand == vorher.stand {
+            return alle;
+        }
+        let neu = zusammensetzen(&roh, stand);
+        if geaendert || vorher.stand == Listenstand::Mitgeliefert {
+            if let Err(f) = datei::json_schreiben(&l.katalogdatei, &roh) {
+                log::warn!("Katalog nicht gespeichert: {}", f.code());
+            }
+        }
+        *sperren(&l.roh) = roh;
+        let anders = neu != *vorher;
+        *sperren(&l.katalog) = Arc::new(neu);
+        if anders {
+            self.senden(Ereignis::KatalogGeaendert);
+        }
+        alle
+    }
+
+    fn belohnung_frisch(&self, id: Uuid, frist: Duration) -> bool {
+        sperren(&self.katalog.belohnt)
+            .get(&id)
+            .is_some_and(|t| t.elapsed() < frist)
+    }
+
+    pub(crate) async fn belohnungen_holen(&self, wer: &Wer, frist: Duration) -> Ergebnis<()> {
+        let l = &self.katalog;
+        let _eine = l.belohnung_laeuft.lock().await;
+        if self.belohnung_frisch(wer.uuid, frist) {
+            return Ok(());
+        }
+        let weg = format!("/v1/rewards?uuid={}", wer.uuid);
+        let r = netz::holen::<Rohbelohnungen>(self.netz.an(Method::GET, Dienst::Capes, &weg));
+        let mut neu = self.fuer(wer, r).await?;
+        neu.rewards.retain(|r| kennung(r));
+        neu.rewards.truncate(500);
+        neu.capes.retain(|c, r| kennung(c) && kennung(r));
+        let vorher = l.belohnungen(Some(wer.uuid));
+        sperren(&l.belohnt).insert(wer.uuid, Instant::now());
+        let alle = {
+            let mut b = sperren(&l.belohnungen);
+            let anders = b.get(&wer.uuid) != Some(&neu);
+            b.insert(wer.uuid, neu);
+            anders.then(|| b.clone())
+        };
+        if let Some(alle) = alle {
+            if let Err(f) = datei::json_schreiben(&l.belohnungsdatei, &alle) {
+                log::warn!("Belohnungen nicht gespeichert: {}", f.code());
+            }
+        }
+        if l.belohnungen(Some(wer.uuid)) != vorher {
+            self.senden(Ereignis::BelohnungenGeaendert);
+        }
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn mitgelieferte_kopie_ist_vollstaendig() {
+        let roh = mitgeliefert();
+        let k = zusammensetzen(&roh, Listenstand::Mitgeliefert);
+        let zahl = |n: &str| roh[n][n].as_array().unwrap().len();
+        let schulter = roh["hats"]["hats"].as_array().unwrap().iter();
+        let schulter = schulter.filter(|h| h["anchor"] == "shoulder");
+        assert_eq!(k.hats.len() + schulter.count(), zahl("hats"));
+        assert_eq!(k.buddies.len(), zahl("buddies"));
+        assert_eq!(k.belts.len(), zahl("belts"));
+        assert_eq!(k.wings.len(), zahl("wings"));
+        assert_eq!(k.emotes.len(), zahl("emotes"));
+        assert_eq!(k.bundles.len(), zahl("bundles"));
+        assert!(k.hats.len() > 10 && !k.bundles.is_empty());
+    }
+
+    #[test]
+    fn kaputte_eintraege_nehmen_die_anderen_nicht_mit() {
+        let hut = |id: &str| {
+            json!({ "id": id, "names": { "en_us": "Hat" }, "neu": 1,
+                "parts": [{ "color": "#112233", "boxes": [[0, 0, 0, 1, 1, 1]] }] })
+        };
+        let mut viele = hut("viele");
+        viele["parts"][0]["boxes"] = json!(vec![[0, 0, 0, 1, 1, 1]; 65]);
+        let mut riesig = hut("riesig");
+        riesig["parts"][0]["boxes"] = json!([[0, 0, 0, 1e9, 1, 1]]);
+        let mut fremd = hut("fremd");
+        fremd["parts"][0]["color"] = json!("url(javascript:1)");
+        let mut tief = hut("tief");
+        for _ in 0..4 {
+            let teile = tief["parts"].take();
+            tief["parts"] = json!([{ "parts": teile }]);
+        }
+        let mut textur = hut("textur");
+        textur["textures"] = json!({ "a": { "palette": { "x": "#000000" }, "rows": ["x"] } });
+        textur["parts"][0]["texture"] = json!("b");
+        let huete = json!([
+            hut("gut"),
+            viele,
+            riesig,
+            fremd,
+            tief,
+            textur,
+            hut("../x"),
+            hut("gut"),
+            7,
+            hut("auch")
+        ]);
+        let roh = BTreeMap::from([("hats".to_owned(), json!({ "hats": huete }))]);
+        let k = zusammensetzen(&roh, Listenstand::Frisch);
+        let ids: Vec<_> = k.hats.iter().map(|h| h.id.as_str()).collect();
+        assert_eq!(ids, ["gut", "auch"]);
+        assert!(!json!(k).to_string().contains("neu"));
+    }
+
+    #[test]
+    fn mitternacht_in_berlin() {
+        let m = |t: &str, plus| crate::als_zeit(mitternacht(t.parse().unwrap(), plus));
+        assert_eq!(m("2026-12-23", 0), "2026-12-22T23:00:00.000Z");
+        assert_eq!(m("2026-07-01", 1), "2026-07-01T22:00:00.000Z");
+        // Tage der Umstellung 2026: 29. März und 25. Oktober
+        assert_eq!(m("2026-03-29", 0), "2026-03-28T23:00:00.000Z");
+        assert_eq!(m("2026-03-30", 0), "2026-03-29T22:00:00.000Z");
+        assert_eq!(m("2026-10-25", 0), "2026-10-24T22:00:00.000Z");
+        assert_eq!(m("2026-10-26", 0), "2026-10-25T23:00:00.000Z");
+    }
+}

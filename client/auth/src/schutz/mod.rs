@@ -37,3 +37,14 @@ pub trait Schutz: Send + Sync {
     fn verschliessen(&self, klartext: &[u8]) -> Ergebnis<Huelle>;
     fn oeffnen(&self, huelle: &Huelle) -> Ergebnis<Zeroizing<Vec<u8>>>;
 }
+
+/// Konten und die Sitzungen der Salami-Dienste teilen sich einen Schutz.
+impl Schutz for std::sync::Arc<dyn Schutz> {
+    fn verschliessen(&self, klartext: &[u8]) -> Ergebnis<Huelle> {
+        self.as_ref().verschliessen(klartext)
+    }
+
+    fn oeffnen(&self, huelle: &Huelle) -> Ergebnis<Zeroizing<Vec<u8>>> {
+        self.as_ref().oeffnen(huelle)
+    }
+}

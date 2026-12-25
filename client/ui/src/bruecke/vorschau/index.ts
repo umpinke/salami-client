@@ -41,6 +41,8 @@ if (wahl.has("lang") && profile[0]) profile[0].name = D.LANGER_NAME;
 let konten: Konto[] = zustand === "abgemeldet" ? [] : D.konten();
 let laeufe: Laufansicht[] = [];
 let einstellungen = D.einstellungen();
+// `app=laeuft` und die anderen Zustände der Handy-App: Der Abgleich ist an.
+if (wahl.get("app") && wahl.get("app") !== "aus") einstellungen.salami_app_sync = true;
 let aussen: Aussen[] = zustand === "fremd" ? [{ art: "start", profil: D.uuid(3), direkt: { art: "server", adresse: "spielen.beispiel.de" } }] : vonAussen();
 const papierkorb = new Map<string, Profil>([
   ["alt-1", { ...D.profil(81, "Skyblock mit Freunden", "1.21.4", "fabric"), id: D.uuid(981) }],
@@ -301,7 +303,8 @@ function aufbauen() {
 
 function dienste(): Vollstaendig<keyof Dienstbefehle | keyof Neuesbefehle> {
   const u: Umfeld = { konto: () => konten.find((k) => k.aktiv) ?? null, profile: () => profile, laeufe: () => laeufe, sende, abbrueche };
-  return { ...shop(u), ...freunde(u), ...quests(u), ...neues(u) };
+  const q = quests(u);
+  return { ...shop(u, q), ...freunde(u), ...q, ...neues(u) };
 }
 
 export function vorschauStarten() {

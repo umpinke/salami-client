@@ -16,66 +16,8 @@ fn vergleichen(wo: &str, gefunden: Vec<String>) {
 }
 
 /// Im Vertrag, aber noch nicht im Programm. Wer einen Befehl umsetzt, streicht ihn hier; am Ende sind beide Listen leer.
-const FEHLT_DIENSTE: &[&str] = &[
-    "katalog_lesen",
-    "belohnungen_lesen",
-    "angelegtes_lesen",
-    "angelegtes_aendern",
-    "salamicapes_liste",
-    "salamicape_hinzufuegen",
-    "salamicape_umbenennen",
-    "salamicape_loeschen",
-    "salamicape_waehlen",
-    "salamicape_einreichen",
-    "salamicape_vorlage_speichern",
-    "galerie_lesen",
-    "galerie_uebernehmen",
-    "galerie_melden",
-    "freunde_stand",
-    "freunde_schalten",
-    "freunde_anrufe_schalten",
-    "freunde_verbinden",
-    "freund_anfragen",
-    "freund_annehmen",
-    "freund_ablehnen",
-    "freund_entfernen",
-    "freund_skin",
-    "chat_lesen",
-    "chat_gelesen",
-    "chat_senden",
-    "chat_anhang_senden",
-    "chat_anhang_laden",
-    "chat_anhang_speichern",
-    "anruf_ticket",
-    "anruf_ablehnen",
-    "anruf_mikrofon",
-    "teilen_vorschau",
-    "teilen_erstellen",
-    "teilen_liste",
-    "teilen_aendern",
-    "teilen_loeschen",
-    "teilen_einloesen",
-    "app_stand",
-    "app_koppeln",
-    "app_koppeln_beenden",
-    "app_geraete",
-    "app_geraet_trennen",
-    "app_alles_loeschen",
-    "quests_lesen",
-    "quests_schalten",
-    "quest_abholen",
-    "online_zahl",
-];
-const FEHLT_NEUES: &[&str] = &[
-    "update_stand",
-    "update_suchen",
-    "update_installieren",
-    "update_neuigkeiten",
-    "kanal_stand",
-    "modstand_lesen",
-    "modstand_suchen",
-    "discord_stand",
-];
+const FEHLT_DIENSTE: &[&str] = &[];
+const FEHLT_NEUES: &[&str] = &[];
 
 /// Namen der Methoden einer Schnittstelle in TypeScript
 fn methoden(ts: &str, schnittstelle: &str) -> Vec<String> {

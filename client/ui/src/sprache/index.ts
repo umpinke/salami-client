@@ -39,10 +39,18 @@ export function wann(zeit: number | null | undefined, sprache: Sprache, jetzt = 
   return f.format(-Math.floor(tage / 365), "year");
 }
 
+/** Einen `NumberFormat` anzulegen ist teuer, und Listen mit Zeiten brauchen bei jedem Bild viele. */
+const EINHEITEN = new Map<string, Intl.NumberFormat>();
+function einheit(sprache: Sprache, unit: string): Intl.NumberFormat {
+  const schluessel = `${sprache}/${unit}`;
+  let f = EINHEITEN.get(schluessel);
+  if (!f) EINHEITEN.set(schluessel, (f = new Intl.NumberFormat(sprache, { style: "unit", unit, unitDisplay: "short" })));
+  return f;
+}
+
 /** „3 Std. 25 Min.“, unter einer Minute in Sekunden */
 export function dauer(sekunden: number, sprache: Sprache): string {
-  const teil = (wert: number, unit: string) =>
-    new Intl.NumberFormat(sprache, { style: "unit", unit, unitDisplay: "short" }).format(wert);
+  const teil = (wert: number, unit: string) => einheit(sprache, unit).format(wert);
   if (sekunden < 60) return teil(Math.floor(sekunden), "second");
   const minuten = Math.floor(sekunden / 60);
   const stunden = Math.floor(minuten / 60);

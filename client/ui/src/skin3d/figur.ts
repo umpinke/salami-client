@@ -7,7 +7,7 @@ import type { Leinwand } from "./textur";
 const LICHT = [0.8, 0.87, 1, 0.7, 0.99, 0.94];
 
 /** Quader mit Minecraft-Aufteilung; `breite`×`hoehe` ist das Raster der Datei. */
-function quader(masse: readonly [number, number, number], s: Seiten, breite: number, hoehe: number, abstand = 0): BoxGeometry {
+export function quader(masse: readonly [number, number, number], s: Seiten, breite: number, hoehe: number, abstand = 0): BoxGeometry {
   const g = new BoxGeometry(...(masse.map((m) => m + 2 * abstand) as [number, number, number]));
   const uv = g.getAttribute("uv");
   // Reihenfolge von three: +x, −x, +y, −y, +z, −z. Die Figur schaut nach +z, ihre linke Seite ist +x.
@@ -28,7 +28,7 @@ function quader(masse: readonly [number, number, number], s: Seiten, breite: num
   return g;
 }
 
-function textur(l: Leinwand): CanvasTexture {
+export function textur(l: Leinwand): CanvasTexture {
   const t = new CanvasTexture(l);
   t.magFilter = NearestFilter;
   t.minFilter = NearestFilter;
@@ -40,7 +40,7 @@ function textur(l: Leinwand): CanvasTexture {
  * Kleinste Farbberechnung, die reicht: Bildpunkt mal Helligkeit der Seite. Die üblichen Materialien von three übersetzt
  * ein Rechner ohne Grafikkarte sekundenlang und hält dabei die Oberfläche an.
  */
-function stoff(bild: Texture, durchsichtig = false) {
+export function stoff(bild: Texture, durchsichtig = false) {
   return new RawShaderMaterial({
     uniforms: { bild: { value: bild } },
     vertexShader: `precision highp float;

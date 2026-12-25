@@ -1,0 +1,97 @@
+/* Fensterinhalt fest 325 × 400 */
+.updatefenster {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  background: var(--band);
+}
+
+.updatefenster header {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 18px 24px;
+  color: var(--auf-band);
+}
+
+.updatefenster header img {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+}
+
+.updatefenster header strong {
+  font-weight: 700;
+}
+
+.updatefenster > .scheibe {
+  position: absolute;
+  top: 73px;
+  left: 25px;
+  width: 275px;
+  height: 275px;
+}
+
+.updatefenster section {
+  position: absolute;
+  inset: 254px 0 0;
+  padding: 17px 24px;
+  background: var(--blatt);
+}
+
+.updatefenster h1 {
+  font-size: 28px;
+  font-weight: 800;
+  font-stretch: 125%;
+  line-height: 1.25;
+}
+
+.updatefenster p {
+  margin-top: 4px;
+  line-height: 1.35;
+}
+
+.updatefenster p[data-fehler] {
+  color: var(--fehler);
+}
+
+.updatefenster small {
+  display: block;
+  margin-top: 8px;
+  color: var(--matt);
+  font-size: var(--t-klein);
+  line-height: 1.35;
+}
+
+.updatefenster .balken {
+  height: 6px;
+  margin-top: 16px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--feld);
+}
+
+.updatefenster .balken span {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--akzent);
+  transform-origin: left;
+}
+
+.updatefenster .balken[data-offen] span {
+  width: 35%;
+  animation: update-wandern 1.4s ease-in-out infinite alternate;
+}
+
+@keyframes update-wandern {
+  to {
+    transform: translateX(186%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .updatefenster .balken[data-offen] span {
+    animation: none;
+  }
+}

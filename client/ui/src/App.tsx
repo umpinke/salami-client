@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Fragen } from "./ablauf/Fragen";
+import { Anruffenster } from "./anruf/Anruffenster";
 import { Willkommen } from "./anmeldung/Willkommen";
 import { Rueckfrage } from "./bausteine/Dialog";
 import { Hinweisblase } from "./bausteine/Hinweis";
@@ -12,8 +13,10 @@ import { Datenfehler } from "./rahmen/Datenfehler";
 import { Fehlergrenze } from "./rahmen/Fehlergrenze";
 import { Leiste } from "./rahmen/Leiste";
 import { useTastatur } from "./rahmen/tastatur";
+import { Updates } from "./rahmen/Update";
 import { useAnsicht } from "./speicher/ansicht";
 import { useDaten } from "./speicher/daten";
+import { oeffnen, useFenster } from "./speicher/fenster";
 import { useOrt, useSeite } from "./speicher/seiten";
 import { useT } from "./sprache";
 
@@ -22,6 +25,10 @@ const Profile = lazy(() => import("./seiten/Profile"));
 const Profil = lazy(() => import("./seiten/profil/Profil"));
 const Mods = lazy(() => import("./seiten/mods/Mods"));
 const Skins = lazy(() => import("./seiten/skins/Skins"));
+const Shop = lazy(() => import("./seiten/shop/Shop"));
+const Freunde = lazy(() => import("./seiten/freunde/Freunde"));
+const Quests = lazy(() => import("./seiten/quests/Quests"));
+const Koppeln = lazy(() => import("./handy/Koppeln"));
 const Logs = lazy(() => import("./seiten/logs/Logs"));
 
 function Seiteninhalt() {
@@ -32,6 +39,9 @@ function Seiteninhalt() {
   if (seite === "profil") return <Profil />;
   if (seite === "mods") return <Mods />;
   if (seite === "skins") return <Skins />;
+  if (seite === "shop") return <Shop />;
+  if (seite === "freunde") return <Freunde />;
+  if (seite === "quests") return <Quests />;
   if (seite === "logs") return <Logs />;
   // nur in der Vorschau erreichbar
   return <Zustand titel={t.leiste[seite]} text={t.programm.folgt} />;
@@ -71,6 +81,7 @@ export function App() {
   const { sprache, farbe } = useAnsicht();
   const { programm, startfehler, konten, oeffnung } = useDaten();
   const ort = useOrt();
+  const koppeln = useFenster((s) => s.koppeln);
   const [ohneKonto, setOhneKonto] = useState(false);
   useTastatur();
 
@@ -116,7 +127,14 @@ export function App() {
       )}
       {!willkommen && <Fragen />}
       {!willkommen && programm && <Erstelldialoge />}
+      {!willkommen && <Updates />}
+      {koppeln && (
+        <Suspense fallback={null}>
+          <Koppeln zu={() => oeffnen({ koppeln: false })} />
+        </Suspense>
+      )}
       <Schliessfrage />
+      <Anruffenster />
       <Meldungen />
       <Hinweisblase />
     </>

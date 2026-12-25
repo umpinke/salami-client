@@ -28,9 +28,11 @@ fn main() {
         wechsel_der_version,
         aktualisieren_laesst_ausgeschaltetes_aus,
         konten,
+        teilen_und_einloesen,
         java_und_reparieren,
         quilt_und_forge,
-        eigene_dateien
+        eigene_dateien,
+        nachgeladene_mod
     );
 }
 
@@ -158,6 +160,10 @@ if [ -e absturz ]; then mkdir -p crash-reports; echo Bericht > crash-reports/c.t
             a.schutz = Box::new(Systemschutz::mit_speicher(self.wurzel(), None));
             a.anmeldung = salami_auth::Einstellungen::neu(None);
             a.anmeldung.adressen.proben.clear();
+            a.salami = salami_dienste::Adressen {
+                dienste: format!("{b}/salami"),
+                mojang: format!("{b}/salami"),
+            };
             a.adressen.versionsliste = format!("{b}/liste");
             a.adressen.assets = format!("{b}/assets");
             a.adressen.fabric = format!("{b}/fabric");
@@ -314,7 +320,7 @@ if [ -e absturz ]; then mkdir -p crash-reports; echo Bericht > crash-reports/c.t
         for t in [
             "-Xmx900M",
             "-Dsalami.cape=builtin:neon",
-            "-Dsalami.capes.url=https://",
+            "-Dsalami.capes.url=http://127.0.0.1:",
             "salami_profiles",
             "-Dfabric.addMods=@",
         ] {
@@ -860,6 +866,82 @@ if [ -e absturz ]; then mkdir -p crash-reports; echo Bericht > crash-reports/c.t
         assert!(matches!(r, Fehler::Konto(salami_auth::Fehler::KeinKonto)));
     }
 
+    pub async fn teilen_und_einloesen() {
+        let f = Feld::neu().await;
+        let token = format!("eyJhbGciOi.{}.unterschrift", "a".repeat(80));
+        let id = Uuid::from_u128(9);
+        fs::write(
+            f.wurzel().join("accounts.json"),
+            json!({"accounts": [{"id": id, "username": "Alex", "active": true, "access_token": token,
+            "mc_access_token_expires": salami_app_zeit() / 1000 + 86_400}]})
+            .to_string(),
+        )
+        .unwrap();
+        let eins = mod_jar("eins", "1");
+        let e1 =
+            f.s.mr_version("E", "e1", "release", "eins.jar", &eins, json!([]));
+        f.s.json("POST /mr/version_files", json!({sha1_hex(&eins): e1}));
+        f.s.json("/mr/versions", json!([e1]));
+        f.s.json("/mr/projects", json!([mr_projekt("E", "Eins", "mod")]));
+        let datei = mrpack(f.o.path(), &f, MC, &[("eins.jar", &eins)], b"alt");
+        let a = f.app().await;
+        let m = a.modpack_oeffnen(&datei, &v()).await.unwrap();
+        let n = a.modpack_anlegen(&m, &Packwahl::default(), &v()).await;
+        let p = n.unwrap().profil.id;
+        // Eine eigene Datei bleibt hier.
+        let eigene = f.o.path().join("Privat.jar");
+        fs::write(&eigene, mod_jar("privat", "1")).unwrap();
+        a.eigene_hinzufuegen(p, vec![eigene]).await.unwrap();
+        let t = a.teilen_vorschau(p).await.unwrap();
+        assert_eq!((t.mods.len(), t.ausgelassen.len()), (1, 1));
+
+        let kennung = format!("salami-{}", "ab".repeat(16));
+        f.s.json(
+            "POST /salami/capes/v1/auth/challenge",
+            json!({"serverId": kennung}),
+        );
+        f.s.json("POST /salami/session/minecraft/join", json!({}));
+        f.s.json(
+            "POST /salami/capes/v1/friends/session",
+            json!({"token": "sitzung-1", "uuid": id}),
+        );
+        let code = json!({"code": "ABCDEFGH", "kind": "profile", "name": "Für dich", "access": "everyone",
+            "at": "2026-12-01T00:00:00Z", "expires": "2026-12-31T00:00:00Z"});
+        f.s.json("POST /salami/capes/v1/shares", code);
+        a.teilen_erstellen(p, "Für dich".into(), salami_dienste::teilen::Freigabe::Alle)
+            .await
+            .unwrap();
+        let g = f.s.gefragt("/v1/shares");
+        assert!(!g[0].inhalt.contains("rivat") && !g[0].inhalt.contains("options"));
+        let geschickt: Value = serde_json::from_str(&g[0].inhalt).unwrap();
+        f.s.json(
+            "POST /salami/capes/v1/shares/open",
+            json!({"kind": "profile", "name": "Für dich", "from": {"uuid": id, "name": "Alex"},
+            "data": geschickt["data"]}),
+        );
+        let (von, m) = a.teilen_einloesen("abcd-efgh".into(), &v()).await.unwrap();
+        assert_eq!(von.name, "Alex");
+        assert_eq!(m.paket.vorschau().format, Format::Geteilt);
+        let n = a.modpack_anlegen(&m, &Packwahl::default(), &v()).await;
+        let neu = n.unwrap().profil;
+        assert_eq!(
+            (neu.name.as_str(), neu.game_version.as_str()),
+            ("Für dich", MC)
+        );
+        let (g, _) = spielen(&a, neu.id).await;
+        assert_eq!(geladen(&a, &g.lauf), ["eins.jar"]);
+        // Das Minecraft-Token geht nur zu Mojang.
+        for g in f.s.gefragt("/salami/") {
+            let drin = g.kopf.contains(&token) || g.inhalt.contains(&token);
+            assert_eq!(
+                drin,
+                g.weg.ends_with("/session/minecraft/join"),
+                "{}",
+                g.weg
+            );
+        }
+    }
+
     pub async fn java_und_reparieren() {
         let f = Feld::neu().await;
         // Verlegte Spieldaten: Neu Ladbares liegt direkt dort, Java bleibt am normalen Ort.
@@ -1073,5 +1155,74 @@ if [ -e absturz ]; then mkdir -p crash-reports; echo Bericht > crash-reports/c.t
             .unwrap()
             .inhalte
             .is_empty());
+    }
+
+    /// Eine neuere, unterschriebene Mod ersetzt nur die mitgelieferte. Klappt das Nachladen nicht, startet das
+    /// Spiel trotzdem.
+    pub async fn nachgeladene_mod() {
+        use ring::signature::{Ed25519KeyPair, KeyPair};
+        let base64 =
+            |d: &[u8]| base64::Engine::encode(&base64::engine::general_purpose::STANDARD, d);
+        let f = Feld::neu().await;
+        let zufall = ring::rand::SystemRandom::new();
+        let schluessel = Ed25519KeyPair::generate_pkcs8(&zufall).unwrap();
+        let schluessel = Ed25519KeyPair::from_pkcs8(schluessel.as_ref()).unwrap();
+        let beilagen = f.o.path().join("beilagen");
+        fs::write(beilagen.join("salami.jar"), mod_jar("salami", "3.0.0+x")).unwrap();
+        let nachladen = |wurzel: &str| {
+            Arc::new(salami_neues::Nachladen::neu(
+                salami_neues::Netz::neu(Duration::from_millis(500)),
+                Some(salami_neues::Adressen {
+                    github: f.s.basis.clone(),
+                    capes: String::new(),
+                    update_schluessel: String::new(),
+                    mod_schluessel: base64(schluessel.public_key().as_ref()),
+                }),
+                "3.0.0".parse().unwrap(),
+                f.o.path().join(wurzel),
+                beilagen.clone(),
+                vec!["salami.jar".into()],
+            ))
+        };
+        let neu = mod_jar("salami", "3.0.1+x");
+        let summe: String = <sha2::Sha256 as sha2::Digest>::digest(&neu)
+            .iter()
+            .map(|b| format!("{b:02x}"))
+            .collect();
+        f.s.datei("/neu.jar", &neu);
+        let inhalt = json!({"format": 1, "channel": "stable", "sequence": 1, "mod_version": "3.0.1", "jars": {
+            MC: {"file": "salami.jar", "url": format!("{}/neu.jar", f.s.basis), "sha256": summe,
+                 "size": neu.len(), "minecraft": [MC]}}})
+        .to_string();
+        let unterschrift = schluessel.sign(format!("salami-mod-manifest-v1\n{inhalt}").as_bytes());
+        let liste = "/releases/download/mod-latest/mod-manifest.json";
+
+        let mut erwartet = fs::read(beilagen.join("salami.jar")).unwrap();
+        // Erst ohne Liste, dann mit.
+        for wurzel in ["ohne", "mit"] {
+            let mut a = f.aufbau();
+            a.wurzel = f.o.path().join(format!("daten-{wurzel}"));
+            fs::create_dir_all(&a.wurzel).unwrap();
+            a.schutz = Box::new(Systemschutz::mit_speicher(a.wurzel.clone(), None));
+            a.nachladen = Some(nachladen(wurzel));
+            let (a, _) = App::oeffnen(a).await.unwrap();
+            let (id, _) = anlegen(&a, "Neu", Lader::Fabric).await;
+            a.profil_aendern(id, None, |p| p.client_pack = true)
+                .await
+                .unwrap();
+            let (g, _) = spielen(&a, id).await;
+            let mut da = geladen(&a, &g.lauf);
+            da.sort();
+            assert_eq!(da, ["licht.jar", "salami.jar"], "{wurzel}");
+            let ordner = a.daten.ordner.wurzel.join("logs/game").join(&g.lauf.id);
+            let text = fs::read_to_string(ordner.join("mods.txt")).unwrap();
+            let pfad = text.lines().find(|z| z.ends_with("salami.jar")).unwrap();
+            assert_eq!(fs::read(pfad).unwrap(), erwartet, "{wurzel}");
+            f.s.json(
+                liste,
+                json!({"payload": inhalt, "signature": base64(unterschrift.as_ref())}),
+            );
+            erwartet = neu.clone();
+        }
     }
 }

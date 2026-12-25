@@ -25,6 +25,7 @@ use url::{Host, Url};
 
 const JSON_HOECHSTENS: usize = 1 << 20;
 const UMLEITUNGEN: usize = 5;
+const FREMDE_GELTEN: Duration = Duration::from_secs(900);
 /// Ohne Angabe von Mojang
 const WARTEN: u64 = 30;
 
@@ -489,6 +490,36 @@ impl Skins {
             .als_spieler(Method::POST, "/skins", token, |a| a.multipart(form))
             .await?;
         self.uebernehmen(profil, Some(png)).await
+    }
+
+    /// Skin eines anderen Spielers als `data:`-Adresse, eine Viertelstunde lang gemerkt. `None`: Standard-Skin
+    pub async fn fremder(&self, uuid: uuid::Uuid) -> Ergebnis<(Option<String>, Arme)> {
+        // Eins nach dem anderen: Eine Freundesliste fragt sonst nach allen gleichzeitig.
+        let mut gemerkt = self.fremde.lock().await;
+        if let Some((_, s)) = gemerkt
+            .get(&uuid)
+            .filter(|(t, _)| t.elapsed() < FREMDE_GELTEN)
+        {
+            return Ok(s.clone());
+        }
+        let neu = match self.netz.von_spieler(&uuid.to_string()).await {
+            Ok((_, png, arme)) => {
+                skin_pruefen(&png)?;
+                (Some(als_adresse(&png)), arme)
+            }
+            Err(Fehler::SpielerOhneSkin { .. }) => (None, Arme::Classic),
+            // Lieber der alte Skin als keiner
+            Err(f) if nur_gestoert(&f) => match gemerkt.get(&uuid) {
+                Some((_, s)) => return Ok(s.clone()),
+                None => return Err(f),
+            },
+            Err(f) => return Err(f),
+        };
+        if gemerkt.len() >= 300 {
+            gemerkt.clear();
+        }
+        gemerkt.insert(uuid, (Instant::now(), neu.clone()));
+        Ok(neu)
     }
 
     /// Wechselt das Mojang-Cape; `None` nimmt es ab.

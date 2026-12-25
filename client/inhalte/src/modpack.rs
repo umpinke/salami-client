@@ -36,6 +36,8 @@ pub enum Format {
     Mrpack,
     CurseForge,
     Salamipack,
+    /// `.salamipack` aus einem Teilcode
+    Geteilt,
 }
 
 /// Was der Spieler vor dem Import sieht.
@@ -105,6 +107,11 @@ pub struct Zustimmung(pub(crate) String);
 impl Paket {
     pub fn vorschau(&self) -> &Vorschau {
         &self.vorschau
+    }
+
+    /// Kam aus einem Teilcode; sonst gilt dasselbe wie für jedes Pack.
+    pub fn als_geteilt(&mut self) {
+        self.vorschau.format = Format::Geteilt;
     }
 
     /// `rueckfrage` muss ein natives Fenster zeigen, nie eines der Weboberfläche.

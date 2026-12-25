@@ -21,7 +21,7 @@ pub struct Paket {
     herkunft: Option<Herkunft>,
 }
 
-fn ansicht(p: &Programm, m: Modpackdatei) -> Paket {
+pub fn ansicht(p: &Programm, m: Modpackdatei) -> Paket {
     let vorschau = m.paket.vorschau().clone();
     Paket {
         braucht_zustimmung: vorschau.braucht_zustimmung(),

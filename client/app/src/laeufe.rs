@@ -45,7 +45,12 @@ impl App {
     pub async fn spielende(&self, lauf: &str) -> Ergebnis<Spielende> {
         let lauf = self.kern.warten(lauf).await?;
         let app = self.clone();
-        let hinweise = im_hintergrund(move || app.abrechnen()).await?;
+        let hinweise = im_hintergrund(move || {
+            let h = app.abrechnen();
+            app.spielzeit_melden();
+            h
+        })
+        .await?;
         Ok(Spielende { lauf, hinweise })
     }
 
@@ -64,10 +69,7 @@ impl App {
             let Ok(profil) = l.profil.parse::<Uuid>() else {
                 continue;
             };
-            let sekunden = l
-                .ende
-                .as_ref()
-                .map_or_else(|| geschaetzt(l, &ordner), |e| e.dauer_sekunden);
+            let sekunden = dauer(l, &ordner);
             match self.daten.gespielt(profil, l.begonnen, sekunden) {
                 Ok(_) => {}
                 // Inzwischen gelöscht
@@ -134,6 +136,12 @@ impl App {
         let alte = alt::laufende(&self.daten.ordner.wurzel);
         alte.iter().any(|a| a.profil.is_none_or(|p| p == profil))
     }
+}
+
+/// Sekunden
+pub(crate) fn dauer(l: &Lauf, ordner: &Path) -> u64 {
+    let e = l.ende.as_ref();
+    e.map_or_else(|| geschaetzt(l, ordner), |e| e.dauer_sekunden)
 }
 
 /// Ohne Ende (Strom weg, Begleiter beendet) zählt die letzte Zeile des Protokolls.

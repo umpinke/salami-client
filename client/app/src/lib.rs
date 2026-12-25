@@ -19,6 +19,7 @@ mod modpack;
 mod nutzung;
 mod profile;
 mod protokolle;
+mod salami;
 mod start;
 #[cfg(test)]
 mod testfeld;
@@ -34,6 +35,7 @@ pub use laeufe::Spielende;
 pub use modpack::{Angelegt, Modpackdatei, Packwahl};
 pub use nutzung::{Ersetzt, Modort};
 pub use protokolle::{Protokollart, Protokolldatei};
+pub use salami::{Ausgelassen, Auslassgrund, Teilmod, Teilumfang};
 pub use start::{Gestartet, Kontowahl, Startwunsch};
 
 use salami_auth::{AlteQuelle, Kontenverwaltung, Schutz, Systemschutz};
@@ -42,7 +44,9 @@ use salami_core::{Abbruch, Kern, Melder, Ordner};
 use salami_daten::einstellungen::{Einstellungen, Einstellungsdatei};
 use salami_daten::uebernahme::Bericht;
 use salami_daten::{Daten, Datenordner, Text};
+use salami_dienste::{AlteHuellen, Salami};
 use salami_inhalte::Dienste;
+use salami_neues::Nachladen;
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -71,8 +75,13 @@ pub struct Aufbau {
     /// Dienst für hochgeladene Protokolle
     pub mclogs: String,
     pub pack: Pack,
+    /// Capes, Freunde, Quests …
+    pub salami: salami_dienste::Adressen,
+    pub ereignisse: salami_dienste::Sender,
     /// Programm mit dem Begleiter; sonst das laufende selbst
     pub begleiter: Option<PathBuf>,
+    /// Neuere Salami-Mods als die mitgelieferten
+    pub nachladen: Option<Arc<Nachladen>>,
 }
 
 impl Aufbau {
@@ -89,7 +98,10 @@ impl Aufbau {
             plattformen: Default::default(),
             mclogs: "https://api.mclo.gs".into(),
             pack: Pack::eingebaut(),
+            salami: Default::default(),
+            ereignisse: Arc::new(|_| {}),
             begleiter: None,
+            nachladen: None,
         }
     }
 }
@@ -135,12 +147,17 @@ pub struct App {
     pub daten: Arc<Daten>,
     pub konten: Arc<Kontenverwaltung>,
     pub einstellungen: Einstellungsdatei,
+    /// Schickt von selbst nichts, bis [`Salami::starten`] gerufen ist.
+    pub salami: Salami,
+    dienstadressen: Arc<salami_dienste::Adressen>,
+    startet: salami::Startende,
     kern: Kern,
     plattformen: Arc<salami_inhalte::Adressen>,
     mclogs: Arc<str>,
     pack: Arc<Pack>,
     beilagen: PathBuf,
     begleiter: Option<PathBuf>,
+    nachladen: Option<Arc<Nachladen>>,
     /// Starts lesen, die Java-Aktualisierung schreibt.
     java: Arc<tokio::sync::RwLock<()>>,
 }
@@ -171,20 +188,43 @@ impl App {
                 Err(f) => o.fehler.push(f.into()),
             }
             daten.standardprofil()?;
-            let konten = Kontenverwaltung::neu(&a.wurzel, a.schutz, a.anmeldung);
+            let schutz: Arc<dyn Schutz> = a.schutz.into();
+            let konten = Kontenverwaltung::neu(&a.wurzel, Box::new(schutz.clone()), a.anmeldung);
             match konten.alte_uebernehmen(&AlteQuelle {
                 pfad: a.wurzel.join("accounts.json"),
-                dpapi_zusatz: a.dpapi_zusatz,
-                stick_passwort: a.stick_passwort,
+                dpapi_zusatz: a.dpapi_zusatz.clone(),
+                stick_passwort: a.stick_passwort.clone(),
             }) {
                 Ok(n) => o.konten = n,
                 Err(f) => o.fehler.push(f.into()),
             }
             let mut kern = Kern::neu(ordner, Arc::new(|_| {}), Abbruch::new())?;
             kern.adressen = a.adressen;
+            let (daten, konten) = (Arc::new(daten), Arc::new(konten));
+            let startet = salami::Startende::default();
+            let salami = Salami::oeffnen(salami_dienste::Aufbau {
+                wurzel: a.wurzel,
+                adressen: a.salami.clone(),
+                schutz,
+                ausweis: Arc::new(salami::Kontenausweis(konten.clone())),
+                umfeld: Arc::new(salami::Nahes {
+                    kern: kern.clone(),
+                    daten: daten.clone(),
+                    einstellungen: einstellungen.clone(),
+                    startet: startet.clone(),
+                }),
+                sender: a.ereignisse,
+                alt: AlteHuellen {
+                    dpapi_zusatz: a.dpapi_zusatz,
+                    stick_passwort: a.stick_passwort,
+                },
+            });
             let app = Self {
-                daten: Arc::new(daten),
-                konten: Arc::new(konten),
+                daten,
+                konten,
+                salami,
+                dienstadressen: Arc::new(a.salami),
+                startet,
                 einstellungen,
                 kern,
                 plattformen: Arc::new(a.plattformen),
@@ -192,11 +232,13 @@ impl App {
                 pack: Arc::new(a.pack),
                 beilagen: a.beilagen,
                 begleiter: a.begleiter,
+                nachladen: a.nachladen,
                 java: Default::default(),
             };
             if let Err(f) = app.abrechnen() {
                 o.fehler.push(f);
             }
+            app.spielzeit_melden();
             Ok((app, o))
         })
         .await

@@ -19,6 +19,7 @@ const TEILE = [
   ["Lucide", "ISC"],
   ["marked", "MIT"],
   ["DOMPurify", "Apache-2.0 / MPL-2.0"],
+  ["Opus (@evan/opus)", "MIT / BSD-3-Clause"],
   ["Archivo", "SIL OFL 1.1"],
 ] as const;
 const SYSTEM = { linux: "Linux", windows: "Windows", macos: "macOS" } as const;

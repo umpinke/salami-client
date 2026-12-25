@@ -26,6 +26,32 @@ const M = { 1000: 700, 1280: 760, 1600: 900 };
 /** Name, Adresse, Breiten, Handlungen vor dem Bild */
 const LISTE = [
   ["spielen", "", [1000, 1280, 1600]],
+  // Freunde, Quests, Teilen, Handy, Update
+  ["g-freunde-aus", "seite=freunde&freunde=aus", [1000, 1280, 1600]],
+  ["g-freunde-chat", "seite=freunde", [1000, 1280, 1600], klick(".freund-wahl")],
+  ["g-freunde-getrennt", "seite=freunde&freunde=getrennt", [1280], klick(".freund-wahl")],
+  ["g-freunde-leer", "seite=freunde&freunde=leer", [1280]],
+  ["g-freunde-englisch", "seite=freunde&sprache=en", [1000], klick(".freund-wahl")],
+  ["g-klingelt", "freunde=klingelt", [1280], (s) => s.locator(".anruf-klingelt").waitFor()],
+  ["g-quests", "seite=quests", [1000, 1280, 1600]],
+  ["g-quests-aus", "seite=quests&quests=aus", [1280]],
+  ["g-quests-englisch", "seite=quests&sprache=en", [1000]],
+  ["g-teilen", "seite=profile", [1000, 1280, 1600], ausMenue("Per Code teilen")],
+  ["g-mit-code", "seite=profile&neu=wege", [1280], async (s) => {
+    await s.getByRole("button", { name: /^Mit Code/ }).click();
+    await s.getByRole("textbox", { name: "Code" }).fill("salami42");
+  }],
+  ["g-koppeln", "seite=quests", [1000, 1280, 1600], async (s) => {
+    await s.getByRole("button", { name: "Handy koppeln" }).click();
+    await s.locator(".qr").waitFor();
+  }],
+  ["g-start", "", [1000, 1280, 1600], (s) => s.locator(".startquest").waitFor()],
+  ["g-start-quest", "", [1280], klick(".startquest")],
+  ["g-leiste-update", "update=bereit", [1000, 1280, 1600], (s) => s.locator(".updateknopf").waitFor()],
+  ["g-update", "update=bereit", [1280], klick(".updateknopf")],
+  ["g-update-spiel", "update=spiel", [1280], klick(".updateknopf")],
+  ["g-einstellungen-updates", "update=bereit&beta=1", [1000, 1280, 1600], klick("button[aria-label=Einstellungen]", "#e-updates")],
+  ["g-einstellungen-handy", "app=laeuft&discord=verbunden", [1280], klick("button[aria-label=Einstellungen]", "#e-dienste")],
   ["spielen-blau", "farbe=blau", [1280]],
   ["spielen-gruen", "farbe=gruen", [1280]],
   ["spielen-englisch", "sprache=en", [1000, 1280]],
@@ -356,7 +382,7 @@ for (const [name, frage, breiten, vorher] of LISTE) {
     seite.on("pageerror", (e) => console.log(`${name}-${b}: ${e.message}`));
     seite.on("console", (m) => ["error", "warning"].includes(m.type()) && console.log(`${name}-${b}: ${m.text().slice(0, 300)}`));
     await seite.goto(`http://127.0.0.1:${PORT}/?${frage}`);
-    await seite.waitForSelector(".startknopf, .zustand, .willkommen, .logansicht, .skinseite, .modsuche, .moddetail", { timeout: 90000 });
+    await seite.waitForSelector(".startknopf, .zustand, .willkommen, .logansicht, .skinseite, .modsuche, .moddetail, .einschalten, .freunde, .quests", { timeout: 90000 });
     await seite.evaluate(() => document.fonts.ready);
     if (vorher) await vorher(seite);
     await seite.waitForTimeout(frage.includes("zustand") ? 1700 : 500);

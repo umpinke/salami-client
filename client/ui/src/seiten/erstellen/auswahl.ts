@@ -83,7 +83,7 @@ export function verteilen(dateien: Datei[]): Verteilung {
   return v;
 }
 
-export type Ort = "profil" | "skins" | "sonst";
+export type Ort = "profil" | "skins" | "shop" | "sonst";
 
 /** Solange die Datei schwebt, ist manches noch unklar; im Zweifel gilt es als passend. */
 export function passtHier(dateien: Datei[], ort: Ort, dialogOffen: boolean): boolean {
@@ -91,6 +91,8 @@ export function passtHier(dateien: Datei[], ort: Ort, dialogOffen: boolean): boo
     if (d.art === null || d.art === "modpack") return true;
     if (dialogOffen) return false;
     if (ort === "profil") return !["skin", "bild", "clip", "unbekannt"].includes(d.art);
+    // Ein Cape mit 64 × 32 Bildpunkten sieht aus wie ein alter Skin.
+    if (ort === "shop") return d.art === "bild" || d.art === "skin";
     return ort === "skins" && d.art === "skin";
   });
 }

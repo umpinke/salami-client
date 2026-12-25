@@ -29,20 +29,36 @@ salami-app-kern = { path = "../app" }
 salami-auth = { path = "../auth" }
 salami-core = { path = "../core" }
 salami-daten = { path = "../daten" }
+salami-dienste = { path = "../dienste" }
 salami-inhalte = { path = "../inhalte" }
+salami-neues = { path = "../neues" }
 salami-umzug = { path = "../umzug" }
 salami-welten = { path = "../welten" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+semver = "1"
 sys-locale = "0.3"
 tauri = { version = "2", features = ["image-png"] }
 tauri-plugin-clipboard-manager = "2"
 # Ältere benutzten unter Linux den Fragetext als Formatvorlage (rfd vor 0.18).
 tauri-plugin-dialog = "2.9"
 tauri-plugin-single-instance = "2"
-tokio = { version = "1", features = ["rt", "sync", "time"] }
+# Nur zum Einbauen, laden tut `neues`; ohne `rustls-tls` baut das Plugin nicht. Ab 2.14 verlangt es die
+# unterschriebene Version.
+tauri-plugin-updater = { version = "2.14.1", default-features = false, features = ["rustls-tls", "zip"] }
+tokio = { version = "1", features = ["macros", "rt", "sync", "time"] }
 url = "2"
 uuid = { version = "1", features = ["serde", "v4"] }
 
+# Nur für das Mikrofon; dieselben Fassungen wie in Tauri
+[target.'cfg(target_os = "linux")'.dependencies]
+webkit2gtk = { version = "3", features = ["v2_40"] }
+
+[target.'cfg(windows)'.dependencies]
+webview2-com = "0.39"
+windows = "0.62"
+
 [dev-dependencies]
+minisign = "0.11"
+tauri = { version = "2", features = ["test"] }
 tempfile = "3"

@@ -6,7 +6,7 @@ import { melden } from "../../speicher/meldungen";
 import { texte } from "../../sprache";
 import type { useEinbau } from "../mods/einbau";
 
-export type Weg = "wege" | "eigen" | "launcher";
+export type Weg = "wege" | "eigen" | "launcher" | "code";
 
 export type Packstand =
   | { art: "liest"; vorgang: Id; name: string }
@@ -64,5 +64,5 @@ export function packSchliessen(angelegt = false) {
   if (pack?.art === "liest") void befehle.vorgang_abbrechen({ vorgang: pack.vorgang }).catch(() => {});
   if (pack?.art === "vorschau" && !angelegt) void befehle.modpack_verwerfen({ paket: pack.paket.paket }).catch(() => {});
   // Nach dem Anlegen ist auch „Neues Profil“ dahinter erledigt; Angefangenes bleibt offen.
-  useEinfuhr.setState({ pack: null, weg: angelegt && weg === "wege" ? null : weg });
+  useEinfuhr.setState({ pack: null, weg: angelegt && (weg === "wege" || weg === "code") ? null : weg });
 }

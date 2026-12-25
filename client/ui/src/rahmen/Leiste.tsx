@@ -1,26 +1,31 @@
 import { ChevronLeft, ChevronRight, Minus, Plus, Settings } from "lucide-react";
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense } from "react";
+import { neues, useFreunde } from "../seiten/freunde/speicher";
+import { abholbar, useQuests } from "../seiten/quests/speicher";
 import { useAnsicht } from "../speicher/ansicht";
 import { useDaten } from "../speicher/daten";
+import { oeffnen, useFenster } from "../speicher/fenster";
 import { ALLE, blaettern, gehen, SEITEN, useSeite, useSeiten, type Seite } from "../speicher/seiten";
 import { prozent, useT } from "../sprache";
 import { Fensterknoepfe } from "./Fensterknoepfe";
 import { Konten } from "./Konten";
 import { Laeufe } from "./Laeufe";
 import { zoomen } from "./tastatur";
+import { Updateknopf } from "./Update";
 
 const Einstellungen = lazy(() => import("../seiten/einstellungen/Einstellungen"));
 
 /** Reiter, hinter denen schon eine Seite steckt; die übrigen zeigt nur die Vorschau mit `?alle=1`. */
-const FERTIG: Seite[] = ["spielen", "profile", "mods", "skins"];
+const FERTIG: Seite[] = ["spielen", "profile", "mods", "skins", "shop", "freunde", "quests"];
 
 export function Leiste() {
-  const t = useT().leiste;
+  const { leiste: t, gemein } = useT();
   const seite = useSeite();
   const { liste, stelle } = useSeiten();
   const { zoom, sprache } = useAnsicht();
   const version = useDaten((s) => s.programm?.version);
-  const [einstellungen, setEinstellungen] = useState(false);
+  const einstellungen = useFenster((s) => s.einstellungen);
+  const zahlen: Partial<Record<Seite, number>> = { freunde: useFreunde((s) => neues(s.stand)), quests: useQuests((s) => abholbar(s.stand)) };
 
   return (
     <header className="leiste" data-tauri-drag-region>
@@ -29,6 +34,11 @@ export function Leiste() {
         {SEITEN.filter((s) => ALLE || FERTIG.includes(s)).map((s) => (
           <button key={s} type="button" aria-current={s === seite || (s === "profile" && seite === "profil") ? "page" : undefined} onClick={() => gehen(s)}>
             {t[s]}
+            {!!zahlen[s] && (
+              <span className="zahl" aria-label={(s === "quests" ? gemein.leiste.abholbar : gemein.leiste.neues)(zahlen[s])}>
+                {zahlen[s] > 99 ? "99+" : zahlen[s]}
+              </span>
+            )}
           </button>
         ))}
       </nav>
@@ -41,6 +51,7 @@ export function Leiste() {
         </button>
       </div>
       <div className="leiste-ende">
+        <Updateknopf />
         <div className="zoom">
           <button type="button" className="leistenknopf" aria-label={t.kleiner} data-hinweis={t.kleiner} onClick={() => zoomen(-1)}>
             <Minus aria-hidden />
@@ -54,14 +65,14 @@ export function Leiste() {
         </div>
         <Laeufe />
         <Konten />
-        <button type="button" className="leistenknopf" aria-label={t.einstellungen} data-hinweis={t.einstellungen} onClick={() => setEinstellungen(true)}>
+        <button type="button" className="leistenknopf" aria-label={t.einstellungen} data-hinweis={t.einstellungen} onClick={() => oeffnen({ einstellungen: "allgemein" })}>
           <Settings aria-hidden />
         </button>
         <Fensterknoepfe />
       </div>
       {einstellungen && (
         <Suspense>
-          <Einstellungen zu={() => setEinstellungen(false)} />
+          <Einstellungen zu={() => oeffnen({ einstellungen: null })} />
         </Suspense>
       )}
     </header>

@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["core", "auth", "cli", "daten", "inhalte", "welten", "umzug", "app", "desktop"]
+members = ["core", "auth", "cli", "daten", "inhalte", "welten", "umzug", "dienste", "app", "neues", "desktop"]
 
 [workspace.package]
 version = "0.1.0"
@@ -8,6 +8,10 @@ edition = "2021"
 publish = false
 
 # Das Ableiten aus dem Stick-Passwort dauert ohne Optimierung fast eine halbe Minute je Test.
+[profile.dev]
+# Zeilennummern reichen für Fehlermeldungen; volle Angaben machen das Binden sehr langsam
+debug = "line-tables-only"
+
 [profile.dev.package]
 sha2 = { opt-level = 3 }
 hmac = { opt-level = 3 }

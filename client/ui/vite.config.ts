@@ -7,6 +7,11 @@ export default defineConfig({
   server: { host: "127.0.0.1", port: 1440, strictPort: true, fs: { allow: [".", "../../server/capes"] } },
   preview: { host: "127.0.0.1", port: 1440, strictPort: true },
   // WebKitGTK, WKWebView und WebView2
-  build: { target: ["chrome110", "safari16.4"], assetsInlineLimit: 0 },
+  build: {
+    target: ["chrome110", "safari16.4"],
+    assetsInlineLimit: 0,
+    // Das Update-Fenster ist eine eigene kleine Seite.
+    rolldownOptions: { input: ["index.html", "update.html"] },
+  },
   test: { environment: "jsdom", include: ["src/**/*.test.{ts,tsx}"] },
 });

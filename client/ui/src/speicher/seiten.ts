@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import type { InhaltArt } from "../bruecke/typen";
+import type { Bereich } from "../seiten/shop/modell";
 
 export const SEITEN = ["spielen", "profile", "mods", "skins", "shop", "freunde", "quests"] as const;
 export type Seite = (typeof SEITEN)[number];
@@ -16,7 +17,8 @@ export type Inhaltsteil = InhaltArt | "salami";
 
 /** Wo man gerade ist; die Angaben gelten nur für die genannte Seite. */
 export type Ort =
-  | { seite: Exclude<Seite, "mods"> }
+  | { seite: Exclude<Seite, "mods" | "shop"> }
+  | { seite: "shop"; bereich?: Bereich; bundle?: string }
   | { seite: "mods"; projekt?: { quelle: string; id: string; art?: string; versionen?: boolean }; zielprofil?: string }
   | { seite: "profil"; profil: string; reiter?: Profilreiter; art?: Inhaltsteil }
   | { seite: "logs"; lauf?: string; stelle?: string };

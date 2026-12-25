@@ -191,6 +191,9 @@ pub enum Zweck {
     Skin,
     Bild,
     Launcherordner,
+    Cape,
+    /// Bild oder Clip für einen Freund
+    Chat,
 }
 
 #[tauri::command]
@@ -212,6 +215,12 @@ pub async fn datei_waehlen(p: P<'_>, zweck: Zweck) -> R<Vec<Datei>> {
             t("Bild auswählen", "Choose picture"),
             "PNG, JPG, GIF, WebP",
             &["png", "jpg", "jpeg", "gif", "webp"],
+        ),
+        Zweck::Cape => (t("Cape auswählen", "Choose cape"), "PNG", &["png"]),
+        Zweck::Chat => (
+            t("Bild oder Clip senden", "Send picture or clip"),
+            "PNG, JPG, WebP, MP4, WebM",
+            &["png", "jpg", "jpeg", "webp", "mp4", "webm"],
         ),
         Zweck::Weltordner => (t("Weltordner auswählen", "Choose world folder"), "", &[]),
         Zweck::Launcherordner => (

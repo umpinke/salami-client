@@ -1,0 +1,235 @@
+import { Cat, Clock, CloudOff, Crown, Feather, Gift, Hand, Shirt, UsersRound, type LucideIcon } from "lucide-react";
+import { lazy, Suspense, useLayoutEffect, useMemo, useState } from "react";
+import { Knopf } from "../../bausteine/Knopf";
+import { Umschalter } from "../../bausteine/Schalter";
+import { Zustand } from "../../bausteine/Zustand";
+import type { Buddyplatz, Emote } from "../../bruecke/dienste";
+import { useJetzt } from "../../rahmen/Laeufe";
+import { Scheibe } from "../../scheibe/Scheibe";
+import { METZGER, skinMalen } from "../../skin3d/beispiel";
+import { useAnsicht } from "../../speicher/ansicht";
+import { melden } from "../../speicher/meldungen";
+import { useOrt } from "../../speicher/seiten";
+import { texte, useT } from "../../sprache";
+import { useEreignis } from "../profil/arbeit";
+import { buddyplatz, Emoteschild, Minischild, Outfitschild, Schild, Setschild, Teilschild } from "./Anprobe";
+import { Bundles, gezeigtesBundle, useBundlezeit } from "./Bundles";
+import { Capedialoge, type Capedialog } from "./Capedialoge";
+import { eigeneCapes, galerieCapes, getragenesCape, salamiCapes } from "./capeliste";
+import { Capes, Capeschild } from "./Capes";
+import { Buehne, type Aufstellung } from "./drei/Buehne";
+import type { Aussehen3d } from "./drei/bilder";
+import { anprobieren, BEREICHE, nameVon, outfit, PLAETZE, setAnprobe, stueckVon, teilVon, type Bereich } from "./modell";
+import { Mini, Teile } from "./Teile";
+import { capeAusDatei, hin, neuLaden, tun, useAngemeldet, useLange, useShop, useShopladen, type Capereiter } from "./useShop";
+import "../../stil/shop.css";
+
+const Editor = lazy(() => import("./editor/Editor"));
+
+/** Kleiderbügel; den gibt es bei den Symbolen sonst nicht. */
+function Buegel() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M10 6a2 2 0 1 1 3 1.7c-.6.4-1 .9-1 1.6v.4" />
+      <path d="m12 9.7 8.2 5.6c1.3.9.7 2.7-.9 2.7H4.7c-1.6 0-2.2-1.8-.9-2.7z" />
+      <path d="M8 18v2.5h8V18" />
+    </svg>
+  );
+}
+/** Sprungziele wirken einmal; wer später zurückblättert, findet den Shop, wie er ihn verließ. */
+const angesprungen = new WeakSet<object>();
+
+const SYMBOLE: Record<Bereich, LucideIcon | typeof Buegel> = { bundles: Gift, capes: Buegel, hat: Crown, belt: Shirt, wings: Feather, buddy: Cat, emote: Hand, mini: UsersRound };
+
+export default function Shop() {
+  const alles = useT();
+  const t = alles.shopSeite;
+  useShopladen();
+  const s = useShop();
+  const ort = useOrt();
+  // Von den Quests aus geht es gleich zum passenden Bundle.
+  useLayoutEffect(() => {
+    if (ort.seite !== "shop" || angesprungen.has(ort)) return;
+    angesprungen.add(ort);
+    const ziel = ort.bereich ?? (ort.bundle ? "bundles" : null);
+    if (ziel) hin({ bereich: ziel, bundle: ort.bundle ?? null });
+  }, [ort]);
+  // Was hier sonst abgelegt wird, erklärt `Ablage`.
+  useEreignis("ablage", ({ art, dateien }) => {
+    const bild = dateien.find((d) => d.art === "bild" || d.art === "skin");
+    if (art !== "abgelegt" || !bild || document.querySelector("dialog[open]")) return;
+    if (useShop.getState().arbeitet) return melden("hinweis", texte().erstellenSeite.ablage.laeuftNoch, texte().erstellenSeite.ablage.laeuftNochText);
+    void tun("cape-neu", () => capeAusDatei(bild.datei));
+  });
+  const { katalog, angelegtes, belohnungen, sammlung, galerie, aussehen } = s.werte;
+  const sprache = useAnsicht((a) => a.sprache);
+  const jetzt = useJetzt(true);
+  const zeit = useBundlezeit();
+  const angemeldet = useAngemeldet();
+  const [offen, setOffen] = useState<Capedialog | null>(null);
+  const [standard] = useState(() => skinMalen(METZGER));
+
+  // Der eigene Skin kommt manchmal spät; nach kurzem Warten reicht der Beispielskin.
+  const wartet = angemeldet && !aussehen && !s.fehler.aussehen;
+  const zuLange = useLange(wartet, 1500);
+  const [bild, arme] = [aussehen?.skin ?? standard, aussehen?.skin ? aussehen.arme : ("classic" as const)];
+  const aussehen3d = useMemo<Aussehen3d | null>(() => (wartet && !zuLange ? null : { bild, arme }), [wartet, zuLange, bild, arme]);
+
+  const veraltet = useLange(!!katalog && katalog.stand !== "frisch", 4000);
+  const { bereich, wahl } = s;
+  const bundle = gezeigtesBundle(katalog, s.bundle, jetzt);
+
+  const capes = useMemo(
+    () =>
+      s.capes === "salami" ? salamiCapes(t.capes, sprache, sammlung, galerie, belohnungen) : s.capes === "eigene" ? eigeneCapes(sammlung) : galerieCapes(t.capes, sammlung, galerie),
+    [s.capes, t, sprache, sammlung, galerie, belohnungen],
+  );
+  const cape = bereich === "capes" ? (capes.find((c) => c.id === wahl) ?? capes.find((c) => c.an) ?? capes[0] ?? null) : null;
+  const getragen = getragenesCape(sammlung);
+  const mojang = aussehen?.capes.find((c) => c.aktiv);
+  const minecraft = mojang?.bild ? { kennung: `mojang:${mojang.id}`, bild: mojang.bild } : null;
+
+  // ------------------------------------------------------------ Was die Figur zeigt
+  const traegt = outfit(katalog ?? null, angelegtes ?? null);
+  const basis: Aufstellung = { stuecke: traegt, umhang: getragen ?? minecraft, ruecken: "umhang", emote: null, mini: null, blick: { art: "ganz" } };
+  let aufstellung = basis;
+  let schild = <Schild titel={t.laedt} />;
+  const [artImBundle, idImBundle = ""] = bereich === "bundles" && wahl ? wahl.split("/") : [];
+  const art = bereich === "bundles" ? (bundle?.items.find((i) => i.type === artImBundle && i.id === idImBundle)?.type ?? null) : bereich === "capes" || bereich === "mini" ? null : bereich;
+  const id = bereich === "bundles" ? idImBundle : (wahl ?? "");
+  const teil = katalog && art && id ? teilVon(katalog, art, id) : undefined;
+
+  if (katalog) {
+    if (bereich === "capes") {
+      if (cape) {
+        // Flügel und Rucksäcke verdecken sonst das Cape.
+        const frei = traegt.filter((x) => x.art !== "wings" && !(x.art === "belt" && x.teil.slot === "back"));
+        aufstellung = { ...basis, stuecke: frei, umhang: cape.umhang ?? minecraft, ruecken: s.ruecken, blick: { art: "cape" } };
+        schild = <Capeschild cape={cape} oeffnen={setOffen} />;
+      } else {
+        schild = <Outfitschild katalog={katalog} cape={null} />;
+      }
+    } else if (bereich === "mini") {
+      const platz = PLAETZE.find((p) => p === wahl) ?? "shoulder";
+      aufstellung = { ...basis, stuecke: traegt.filter((x) => x.art !== "buddy" || x.platz !== platz), mini: platz, blick: { art: "mini" } };
+      schild = <Minischild platz={platz} />;
+    } else if (teil && art === "emote") {
+      aufstellung = { ...basis, emote: teil as Emote, blick: { art: "emote", emote: teil as Emote } };
+      schild = <Emoteschild katalog={katalog} emote={teil as Emote} jetzt={jetzt} />;
+    } else if (teil && art && art !== "emote") {
+      const stueck = stueckVon(katalog, art, teil.id, art === "buddy" ? (s.platz ?? buddyplatz(angelegtes, teil.id)) : undefined);
+      if (stueck) {
+        const verdeckt = art === "belt" || art === "wings";
+        aufstellung = { ...basis, stuecke: anprobieren(traegt, stueck), umhang: verdeckt ? null : basis.umhang, blick: { art: "stueck", stueck } };
+        schild = <Teilschild katalog={katalog} art={art} teil={teil} stueck={stueck} jetzt={jetzt} />;
+      }
+    } else if (bereich === "bundles" && bundle) {
+      aufstellung = { ...basis, stuecke: setAnprobe(katalog, bundle), umhang: null };
+      schild = <Setschild katalog={katalog} bundle={bundle} />;
+    } else {
+      schild = <Outfitschild katalog={katalog} cape={sammlung?.selected ? (capename(sammlung.selected, sammlung.capes) ?? t.capes[sammlung.selected === "builtin:neon" ? "neon" : "prisma"]) : null} />;
+    }
+  }
+
+  const titel = bereich === "bundles" && bundle ? nameVon(bundle.names, sprache) : t.bereich[bereich];
+  const gezeigt = bereich === "capes" ? cape?.name : teil ? nameVon(teil.names, sprache) : bereich === "bundles" && bundle ? titel : t.duTraegst;
+
+  return (
+    <div className="shopseite">
+      <header className="shopband auf-band">
+        <h1 tabIndex={-1} data-lang={titel.length > 14 || undefined}>
+          {titel}
+        </h1>
+        {katalog && bereich === "bundles" && bundle && (
+          <p className="shopzeit">
+            <Clock aria-hidden />
+            {zeit(bundle, jetzt)}
+          </p>
+        )}
+        {katalog && bereich === "capes" && (
+          <Umschalter<Capereiter>
+            name={t.capes.reiter}
+            wert={s.capes}
+            liste={[
+              { wert: "salami", text: t.capes.salami },
+              { wert: "eigene", text: t.capes.eigene },
+              { wert: "galerie", text: t.capes.galerie },
+            ]}
+            aendern={(r) => hin({ capes: r })}
+          />
+        )}
+        {katalog && !["bundles", "capes", "mini"].includes(bereich) && (
+          <Umschalter
+            name={t.zeigen}
+            wert={s.nurMeine ? "meine" : "alle"}
+            liste={[
+              { wert: "alle", text: t.alle },
+              { wert: "meine", text: t.meine },
+            ]}
+            aendern={(w) => useShop.setState({ nurMeine: w === "meine" })}
+          />
+        )}
+      </header>
+
+      <nav className="shopnav" aria-label={t.auswahl}>
+        {BEREICHE.map((b) => {
+          const Symbol = SYMBOLE[b];
+          return (
+            <button key={b} type="button" aria-current={b === bereich ? "true" : undefined} onClick={() => hin({ bereich: b, bundle: null })}>
+              <Symbol aria-hidden />
+              {t.bereich[b]}
+            </button>
+          );
+        })}
+      </nav>
+
+      {/* Neuer Bereich, neue Liste: Sie beginnt oben. */}
+      <main className="shopliste" key={`${bereich}/${s.capes}`}>
+        {veraltet && (
+          <p className="shopstand" role="status">
+            <CloudOff aria-hidden />
+            <span>
+              {t.gespeichert}{" "}
+              <button type="button" className="textknopf" onClick={() => void neuLaden("katalog")}>
+                {t.nochmal}
+              </button>
+            </span>
+          </p>
+        )}
+        {!katalog ? (
+          s.fehler.katalog ? (
+            <Zustand fehler titel={s.fehler.katalog.titel} text={s.fehler.katalog.text} knoepfe={<Knopf onClick={() => void neuLaden("katalog")}>{t.nochmal}</Knopf>} />
+          ) : (
+            <Zustand laedt titel={t.laedt} />
+          )
+        ) : bereich === "bundles" ? (
+          <Bundles katalog={katalog} bundle={bundle} aussehen={aussehen3d} jetzt={jetzt} />
+        ) : bereich === "capes" ? (
+          <Capes capes={capes} gewaehlt={cape?.id ?? null} oeffnen={setOffen} />
+        ) : bereich === "mini" ? (
+          <Mini platz={(wahl as Buddyplatz | null) ?? "shoulder"} aussehen={aussehen3d} />
+        ) : (
+          <Teile katalog={katalog} art={bereich} aussehen={aussehen3d} jetzt={jetzt} />
+        )}
+      </main>
+
+      <aside className="anprobe">
+        <div className="anprobe-buehne auf-band">
+          <Scheibe />
+          {aussehen3d && <Buehne name={t.figur(gezeigt ?? t.duTraegst)} aussehen={aussehen3d} aufstellung={aufstellung} />}
+        </div>
+        {katalog && schild}
+      </aside>
+
+      {offen?.art === "editor" ? (
+        <Suspense fallback={null}>
+          <Editor cape={offen.cape} aussehen={aussehen3d ?? { bild, arme }} zu={() => setOffen(null)} />
+        </Suspense>
+      ) : (
+        offen && <Capedialoge offen={offen} zu={() => setOffen(null)} />
+      )}
+    </div>
+  );
+}
+
+const capename = (id: string, capes: { id: string; name: string }[]) => capes.find((c) => c.id === id)?.name;

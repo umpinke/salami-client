@@ -47,12 +47,12 @@ impl Dienste {
         melden: Packmelder,
     ) -> Ergebnis<Vec<String>> {
         let mut ausgelassen = vec![];
-        let (name, beschreibung) = match e.format {
+        let (name, inhalt) = match e.format {
             Format::Mrpack => (
                 "modrinth.index.json",
                 self.index(e, &mut ausgelassen).await?,
             ),
-            Format::Salamipack => ("profile.json", profil(e)),
+            Format::Salamipack | Format::Geteilt => ("profile.json", beschreibung(e)),
             Format::CurseForge => {
                 return Err(Kern::Eingabe {
                     grund: (
@@ -109,7 +109,7 @@ impl Dienste {
             packen(
                 &zwischen.pfad,
                 name,
-                &beschreibung,
+                &inhalt,
                 &dateien,
                 abgebrochen,
                 &*melden,
@@ -222,7 +222,7 @@ impl Dienste {
 }
 
 /// Nur was zum Nachbauen nötig ist: keine Kennungen, Konten, Pfade oder Einstellungen.
-fn profil(e: &Export) -> Value {
+pub fn beschreibung(e: &Export) -> Value {
     let eintraege = |mods: bool| -> Vec<Value> {
         e.inhalte
             .iter()
@@ -251,6 +251,13 @@ fn profil(e: &Export) -> Value {
         "mods": eintraege(true),
         "contents": eintraege(false),
     })
+}
+
+/// Ein fremdes geteiltes Profil als Pack, damit es dieselben Prüfungen durchläuft
+pub fn geteilt_packen(ziel: &Path, name: &str, mut profil: Map<String, Value>) -> Ergebnis<()> {
+    profil.insert("name".into(), name.into());
+    let inhalt = Value::Object(profil);
+    packen(ziel, "profile.json", &inhalt, &[], || false, &|_| {})
 }
 
 fn packen(

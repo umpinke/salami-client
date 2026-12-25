@@ -1,6 +1,13 @@
-/** Nachgebauter Shop: Kataloge aus `server/capes`, Angelegtes, eigene Capes und Galerie. */
+/**
+ * Nachgebauter Shop: Kataloge aus `server/capes`, Angelegtes, eigene Capes und Galerie. Schalter in der Adresse:
+ * `bereich` = bundles | capes | hat | belt | wings | buddy | emote | mini, `teil` = Kennung des gewählten Teils
+ * (Bundles: `hat/kabuto`, Capes: `eigen:c1`), `bundle` = Kennung, `capes` = salami | eigene | galerie;
+ * `shop` = laedt | fehler | leer | gespeichert | unbekannt | alles | outfit | voll | weg (jede Änderung scheitert) |
+ * abgelehnt | keinebundles | vorbei; `galerie` = leer | weg | laedt | gespeichert | 300; `eigene` = leer | kaputt | laedt;
+ * `konto=abgelaufen`.
+ */
 import type { Angelegtes, Belohnungen, Bewegung, Bundle, Capesammlung, EigenesCape, Galeriecape, Hut, Katalog, Namen, Teilart } from "../dienste";
-import { angemeldet, fehler, warten, type Nachbau, type Umfeld } from "./umfeld";
+import { ablaufend, angemeldet, fehler, wahl, warten, type Nachbau, type Umfeld } from "./umfeld";
 
 // Lädt nur die Vorschau; in das fertige Programm kommt nichts davon (die Notfallkopie steckt im Rust-Teil).
 const DATEIEN = import.meta.glob<string>(
@@ -59,6 +66,28 @@ async function bauen(): Promise<Katalog> {
 let geladen: Promise<Katalog> | undefined;
 export const katalog = () => (geladen ??= bauen());
 
+const WEG = fehler("dienst_weg", "Der Salami-Server antwortet nicht.", "Prüfe dein Internet oder versuch es gleich noch einmal.");
+const nie = () => new Promise<never>(() => {});
+
+/** Katalog, wie ihn die Seite bekommt; Angelegtes prüft weiter gegen den ganzen. */
+async function gezeigt(zustand: string): Promise<Katalog> {
+  if (zustand === "laedt") return nie();
+  const k = await katalog();
+  if (zustand === "leer") return { ...k, hats: [], buddies: [], belts: [], wings: [], emotes: [], bundles: [] };
+  if (zustand === "gespeichert") return { ...k, stand: "gespeichert" };
+  if (zustand === "keinebundles") return { ...k, bundles: [] };
+  if (zustand === "vorbei") {
+    const jetzt = Date.now();
+    const zeiten = [
+      { beginn: jetzt - 30 * TAG, ende: jetzt - TAG, abholbar_bis: jetzt + 3 * TAG },
+      { beginn: jetzt + 4 * TAG, ende: jetzt + 30 * TAG, abholbar_bis: jetzt + 37 * TAG },
+      { beginn: jetzt - 60 * TAG, ende: jetzt - 30 * TAG, abholbar_bis: jetzt - 20 * TAG },
+    ];
+    return { ...k, bundles: k.bundles.slice(0, 3).map((b, i) => ({ ...b, ...zeiten[i] })) };
+  }
+  return k;
+}
+
 const platz = (h: Hut) => h.slot ?? "head";
 const hueteStreiten = (a: Hut, b: Hut) => platz(a) === platz(b) || !!a.covers?.includes(platz(b)) || !!b.covers?.includes(platz(a));
 
@@ -72,6 +101,7 @@ const gemalt = (grund: string, muster: string) =>
   `data:image/svg+xml,${encodeURIComponent(
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 32" width="512" height="256" shape-rendering="crispEdges"><path fill="${grund}" d="M0 0h22v17H0zM22 0h24v22H22z"/><path fill="${muster}" d="M3 4h6v2H3zM3 8h6v2H3zM3 12h6v2H3zM38 5h6v3h-6zM38 11h6v3h-6z"/></svg>`,
   )}`;
+const GALERIEFARBEN: [[string, string], ...[string, string][]] = [["#7a3b1d", "#ffd98a"], ["#1f3d5c", "#9fe3ff"], ["#3d2a63", "#ffb3d1"], ["#24513a", "#fff6ea"], ["#8a1f2b", "#ffe08a"]];
 const eigeneBilder = new Map([
   ["c1", gemalt("#24513a", "#e9d9a7")],
   ["c2", gemalt("#33415c", "#ff8f6b")],
@@ -92,7 +122,7 @@ const cape = (id: string, name: string, stand: EigenesCape["pruefung"]["stand"],
 export function shopbild(pfad: string): string | null {
   const [art, id = ""] = pfad.split("/");
   if (art === "cape") return eigeneBilder.get(id) ?? "";
-  if (art === "galerie") return adresse(id) || gemalt("#7a3b1d", "#ffd98a");
+  if (art === "galerie") return adresse(id) || gemalt(...(GALERIEFARBEN[Number(id.replace(/\D/g, "")) % GALERIEFARBEN.length] ?? GALERIEFARBEN[0]));
   if (art === "capestreifen") return adresse(`${id}.anim`);
   return null;
 }
@@ -107,13 +137,34 @@ type Shopbefehl =
   | "galerie_uebernehmen"
   | "galerie_melden";
 
-export function shop(u: Umfeld): Nachbau<Shopbefehl> {
-  const belohnungen: Belohnungen = { stand: "frisch", rewards: [], capes: {} };
-  let traegt: Angelegtes = { hats: ["beanie"], belts: [], wings: "", buddies: [], place: "shoulder" };
+/** `quests`: Abgeholtes gehört dem Spieler dann auch hier. */
+export function shop(umfeld: Umfeld, quests?: Pick<Nachbau<"quests_lesen">, "quests_lesen">): Nachbau<Shopbefehl> {
+  const u = ablaufend(umfeld);
+  const zustand = wahl("shop");
+  const eigene = wahl("eigene");
+  let belohnungen: Belohnungen = { stand: "frisch", rewards: [], capes: {} };
+  let traegt: Angelegtes =
+    zustand === "unbekannt"
+      ? { hats: null, belts: null, wings: null, buddies: null, place: "shoulder" }
+      : zustand === "leer"
+        ? { hats: [], belts: [], wings: "", buddies: [], place: "shoulder" }
+        : zustand === "outfit" || zustand === "voll"
+          ? {
+              hats: ["beanie", "shades", "neon_ears"],
+              belts: ["scarf", "guitar"],
+              wings: "",
+              buddies: [{ id: "drone_buddy", place: "shoulder" }, ...(zustand === "voll" ? ([{ id: "jelly_buddy", place: "head" }, { id: "dino_buddy", place: "follow" }] as const) : [])],
+              place: "shoulder",
+            }
+          : { hats: ["beanie"], belts: [], wings: "", buddies: [], place: "shoulder" };
   let sammlung: Capesammlung = {
     selected: "builtin:neon",
     capes: [cape("c1", "Waldläufer", "angenommen"), cape("c2", "Sonnenaufgang", "wird_geprueft"), cape("c3", "Nachtschicht", "abgelehnt", "Das Logo gehört einer Firma.")],
   };
+  if (eigene === "leer") sammlung = { selected: null, capes: [] };
+  if (eigene === "kaputt") sammlung.capes = sammlung.capes.map((c, i) => (i === 1 ? { ...c, bild: null } : c));
+  let katalogDa = zustand !== "fehler";
+  let galerieDa = wahl("galerie") !== "weg";
   let nummer = 10;
 
   const finde = (id: string) => {
@@ -138,16 +189,32 @@ export function shop(u: Umfeld): Nachbau<Shopbefehl> {
     const eigenes = (bild: string) => sammlung.capes.find((c) => c.bild === bild)?.id ?? null;
     return [
       ...vomServer.map((c) => ({ bild: c.id, offiziell: true, names: c.names, seit: Date.now() - 20 * TAG, traeger: 14, bewegung: bewegung(c), eigenes: eigenes(c.id) })),
-      ...[1, 2, 3].map((n) => ({ bild: `spieler${n}`, offiziell: false, names: null, seit: Date.now() - n * TAG, traeger: 4 - n, bewegung: null, eigenes: eigenes(`spieler${n}`) })),
+      ...Array.from({ length: wahl("galerie") === "leer" ? 0 : Number(wahl("galerie")) || 3 }, (_, i) => i + 1).map((n) => ({ bild: `spieler${n}`, offiziell: false, names: null, seit: Date.now() - n * TAG, traeger: Math.max(1, 4 - n), bewegung: null, eigenes: eigenes(`spieler${n}`) })),
     ];
   };
 
   return {
-    katalog_lesen: () => katalog(),
-    belohnungen_lesen: () => (u.konto() ? belohnungen : { ...belohnungen, stand: "unbekannt" }),
+    // Erst „Noch einmal versuchen“ hilft; die Seite lädt im Entwicklungsmodus von selbst doppelt.
+    katalog_lesen({ neu }) {
+      katalogDa ||= neu;
+      if (katalogDa) return gezeigt(zustand);
+      throw fehler("dienst_weg", "Der Shop lässt sich nicht laden.", "Prüfe dein Internet oder versuch es gleich noch einmal.");
+    },
+    async belohnungen_lesen() {
+      if (!u.konto()) return { ...belohnungen, stand: "unbekannt" };
+      const k = await katalog();
+      const q = await quests?.quests_lesen({ neu: false });
+      const abgeholt = new Set(q?.lage === "an" ? q.quests.liste.flatMap((x) => (x.abgeholt ? x.belohnung.teile.map((t) => t.id) : [])) : []);
+      const alle = [...k.hats, ...k.belts, ...k.wings, ...k.buddies, ...k.emotes];
+      const da = zustand === "alles" ? alle.flatMap((x) => x.reward ?? []) : alle.flatMap((x) => (x.reward && abgeholt.has(x.id) ? [x.reward] : []));
+      belohnungen = { ...belohnungen, rewards: [...new Set([...belohnungen.rewards, ...da])], capes: zustand === "leer" ? { prism: "test_prism" } : {} };
+      return belohnungen;
+    },
     angelegtes_lesen: () => traegt,
     async angelegtes_aendern({ schritte }) {
       angemeldet(u);
+      await warten(200);
+      if (zustand === "weg") throw fehler("voll", "Das ließ sich nicht speichern.", "Die Festplatte ist voll. Räum etwas auf und versuch es noch einmal.");
       const k = await katalog();
       const listen = { hat: k.hats, belt: k.belts, wings: k.wings, buddy: k.buddies };
       const neu = { ...traegt, hats: traegt.hats ?? [], belts: traegt.belts ?? [], buddies: traegt.buddies ?? [] };
@@ -180,8 +247,10 @@ export function shop(u: Umfeld): Nachbau<Shopbefehl> {
       return traegt;
     },
 
-    salamicapes_liste: () => structuredClone(sammlung),
-    salamicape_hinzufuegen({ quelle, name, ersetzt }) {
+    salamicapes_liste: () => (eigene === "laedt" ? nie() : structuredClone(sammlung)),
+    async salamicape_hinzufuegen({ quelle, name, ersetzt }) {
+      await warten(250);
+      if (zustand === "abgelehnt") throw fehler("passt_nicht", "Das ist kein Cape-Bild.", "Es muss ein PNG sein, doppelt so breit wie hoch.");
       const alt = ersetzt ? finde(ersetzt) : null;
       const neu = cape(`c${++nummer}`, name ?? alt?.name ?? "Mein Cape", "nicht_eingereicht");
       const war = alt !== null && sammlung.selected === alt.id;
@@ -204,8 +273,14 @@ export function shop(u: Umfeld): Nachbau<Shopbefehl> {
       return pruefung;
     },
     salamicape_vorlage_speichern: () => "salami-cape-vorlage.png",
-    galerie_lesen: async () => ({ stand: "frisch", capes: await galerie() }),
+    async galerie_lesen({ neu }) {
+      if (wahl("galerie") === "laedt") return nie();
+      galerieDa ||= neu;
+      if (!galerieDa) throw WEG;
+      return { stand: wahl("galerie") === "gespeichert" ? "gespeichert" : "frisch", capes: await galerie() };
+    },
     async galerie_uebernehmen({ bild, waehlen }) {
+      await warten(200);
       const g = (await galerie()).find((c) => c.bild === bild);
       if (!g) throw fehler("gibt_es_nicht", "Dieses Cape gibt es nicht mehr.");
       if (g.eigenes) {

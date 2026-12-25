@@ -1,13 +1,14 @@
 //! Hauptfenster und Anmeldefenster.
 
 use crate::fehler::t;
+use crate::mikrofon;
 use crate::programm::{dateiname, Programm};
 use salami_app_kern::ablage::{self, Dateiart};
 use serde::Serialize;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
-use tauri::webview::NewWindowResponse;
+use tauri::webview::{NewWindowResponse, PageLoadEvent};
 use tauri::window::Color;
 use tauri::{
     AppHandle, DragDropEvent, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder, Window,
@@ -37,7 +38,7 @@ pub struct Datei {
 }
 
 /// Im Hauptfenster läuft nur die eigene Oberfläche.
-fn eigene_seite(u: &Url) -> bool {
+pub fn eigene_seite(u: &Url) -> bool {
     match u.scheme() {
         "tauri" => u.host_str() == Some("localhost"),
         // So heißt dieselbe Adresse unter Windows.
@@ -65,11 +66,18 @@ pub fn haupt_bauen(app: &AppHandle, daten: Option<PathBuf>) -> tauri::Result<()>
         .resizable(true)
         .background_color(Color(0x15, 0x10, 0x0f, 0xff))
         .on_navigation(eigene_seite)
+        .on_permission_request(mikrofon::antwort)
+        .on_page_load(|f, l| {
+            // Nach einem Neuladen weiß die Oberfläche nichts mehr von einem Anruf.
+            if let (PageLoadEvent::Started, Some(p)) = (l.event(), f.try_state::<Arc<Programm>>()) {
+                p.mikrofon.sperren();
+            }
+        })
         .on_new_window(|_, _| NewWindowResponse::Deny);
     if let Some(o) = daten {
         b = b.data_directory(o);
     }
-    b.build().map(|_| ())
+    mikrofon::einrichten(&b.build()?)
 }
 
 /// Öffnet die Microsoft-Seite. Schließt der Spieler das Fenster, ist die Anmeldung abgebrochen.

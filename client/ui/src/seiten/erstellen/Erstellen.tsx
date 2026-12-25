@@ -1,9 +1,10 @@
-import { ChevronRight, FileArchive, MonitorDown, Package, Plus } from "lucide-react";
+import { ChevronRight, FileArchive, KeyRound, MonitorDown, Package, Plus } from "lucide-react";
 import type { ReactNode } from "react";
 import { Dialog } from "../../bausteine/Dialog";
 import { gehen } from "../../speicher/seiten";
 import { useT } from "../../sprache";
 import { sucherFuer } from "../mods/suchstand";
+import Einloesen from "../../teilen/Einloesen";
 import { Eigenes } from "./Eigenes";
 import { erstellen, packWaehlen, type Weg } from "./einfuhr";
 import { Launcher } from "./Launcher";
@@ -12,6 +13,7 @@ import { Launcher } from "./Launcher";
 export default function Erstellen({ weg }: { weg: Weg }) {
   if (weg === "eigen") return <Eigenes />;
   if (weg === "launcher") return <Launcher />;
+  if (weg === "code") return <Einloesen />;
   return <Wege />;
 }
 
@@ -52,6 +54,7 @@ function Wege() {
         <ul>
           {zeile(<Package aria-hidden />, w.modpack, w.modpackText, zumModpack)}
           {zeile(<FileArchive aria-hidden />, w.datei, w.dateiText, () => void packWaehlen())}
+          {zeile(<KeyRound aria-hidden />, t.gemein.teilen.weg, t.gemein.teilen.wegText, () => erstellen("code"))}
           {zeile(<MonitorDown aria-hidden />, w.launcher, w.launcherText, () => erstellen("launcher"))}
         </ul>
       </div>

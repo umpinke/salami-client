@@ -4,6 +4,8 @@ use crate::ablage::Ablage;
 use crate::aussen::{self, Aufruf, Startangaben};
 use crate::fehler::{t, Fehler, R};
 use crate::fenster::HAUPT;
+use crate::mikrofon::Mikrofon;
+use crate::update::Neues;
 use crate::vorgang::{Drossel, Kopierstand, Meldung, Vorgaenge, ABSTAND};
 use salami_app_kern::{logbuch, App, Aufbau, Modpackdatei, Oeffnung, Vorgang, Wechsel, Weggelegt};
 use salami_core::argumente::Direktstart;
@@ -93,6 +95,9 @@ impl From<Direktstart> for Direkt {
     }
 }
 
+/// Befehlszeilen mit dem Ordner, aus dem sie kamen
+type Aufrufe = Vec<(Vec<String>, PathBuf)>;
+
 pub struct Programm {
     pub griff: AppHandle,
     pub wurzel: PathBuf,
@@ -115,6 +120,9 @@ pub struct Programm {
     pub instanzen: Ablage<Instanz>,
     pub skins: Skins,
     pub abfrage: Abfrage,
+    pub mikrofon: Mikrofon,
+    /// Wem es gehört, wenn es erlaubt ist
+    zuletzt_aktiv: Mutex<Option<Uuid>>,
     von_aussen: Mutex<Vec<Aussen>>,
     /// Gerade steht eine Rückfrage zu einem Start von außen offen.
     aussen_fragt: AtomicBool,
@@ -123,16 +131,22 @@ pub struct Programm {
     versteckt: AtomicBool,
     /// Der verlegte Spieldaten-Ordner war beim letzten Zugriff weg.
     ordner_weg: AtomicBool,
+    /// Updates, nachgeladene Mod, Discord
+    pub neues: Arc<Neues>,
+    /// Aufrufe, solange nur das Update-Fenster da ist; `None`: das Hauptfenster gibt es schon.
+    wartend: Mutex<Option<Aufrufe>>,
 }
 
-fn offen<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
+pub(crate) fn offen<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
     m.lock().unwrap_or_else(|e| e.into_inner())
 }
 
 impl Programm {
     pub fn neu(griff: AppHandle, wurzel: PathBuf, beilagen: PathBuf) -> R<Self> {
         Ok(Self {
-            skins: Skins::neu(&wurzel, Default::default())?,
+            skins: Skins::neu(&wurzel, mojang())?,
+            neues: Arc::new(Neues::neu(&griff, &wurzel, &beilagen)),
+            wartend: Mutex::new(Some(vec![])),
             griff,
             wurzel,
             beilagen,
@@ -150,6 +164,8 @@ impl Programm {
             pakete: Ablage::neu(4),
             instanzen: Ablage::neu(2000),
             abfrage: Default::default(),
+            mikrofon: Default::default(),
+            zuletzt_aktiv: Default::default(),
             von_aussen: Default::default(),
             aussen_fragt: Default::default(),
             beobachtet: Default::default(),
@@ -164,6 +180,7 @@ impl Programm {
 
     /// Geht nur an das Hauptfenster, nie an die Anmeldeseite.
     pub fn senden(&self, ereignis: &str, daten: impl Serialize + Clone) {
+        self.neues.mithoeren(ereignis);
         let _ = self
             .griff
             .emit_to(EventTarget::webview_window(HAUPT), ereignis, daten);
@@ -195,6 +212,7 @@ impl Programm {
                 if let Ok(e) = offen.app.einstellungen.laden() {
                     logbuch::stufe_setzen(&e.werte.log_level);
                 }
+                offen.app.salami.starten();
                 self.im_hintergrund(&offen.app);
             }
             *o = Some(ergebnis);
@@ -202,8 +220,15 @@ impl Programm {
         Ok(o.clone().expect("gerade gesetzt")?)
     }
 
+    /// Was schon offen ist, ohne selbst zu öffnen. Nur in einem Hintergrundfaden: Wartet, während geöffnet wird.
+    pub fn jetzt_offen(&self) -> Option<Offen> {
+        self.offen.blocking_lock().as_ref()?.as_ref().ok().cloned()
+    }
+
     pub async fn neu_oeffnen(self: &Arc<Self>) -> R<Offen> {
-        *self.offen.lock().await = None;
+        if let Some(Ok(alt)) = self.offen.lock().await.take() {
+            alt.app.salami.beenden().await;
+        }
         self.geoeffnet().await
     }
 
@@ -221,12 +246,42 @@ impl Programm {
 
     fn aufbau(&self) -> Aufbau {
         let mut a = Aufbau::neu(&self.wurzel, &self.beilagen);
+        a.nachladen = Some(self.neues.nachladen.clone());
         a.dpapi_zusatz = option_env!("SALAMI_DPAPI_ZUSATZ").map(|z| z.as_bytes().to_vec());
+        let griff = self.griff.clone();
+        a.ereignisse = Arc::new(move |e| {
+            if let Some(p) = griff.try_state::<Arc<Programm>>() {
+                p.senden(e.name(), e.daten());
+            }
+        });
         if cfg!(debug_assertions) {
             // Beim Entwickeln nie an den echten Schlüsselbund.
             a.schutz = Box::new(salami_auth::Systemschutz::mit_speicher(&self.wurzel, None));
         }
         a
+    }
+
+    /// Nach jeder Änderung an den Konten: erst die Dienste, dann die Oberfläche.
+    pub async fn konten_geaendert(&self, app: &App) {
+        app.salami.konto_geaendert().await;
+        let aktiv = |k: &salami_auth::Kontenverwaltung, _: &salami_auth::Abbruch| {
+            Ok(k.konten()?.into_iter().find(|k| k.aktiv).map(|k| k.id))
+        };
+        let aktiv = app.konto(&Abbruch::new(), aktiv).await.ok().flatten();
+        // Das stündliche Erneuern soll keinen Anruf stören.
+        if std::mem::replace(&mut *offen(&self.zuletzt_aktiv), aktiv) != aktiv {
+            self.mikrofon.sperren();
+        }
+        self.senden("konten_geaendert", ());
+    }
+
+    /// Meldet den Launcher bei den Diensten ab, ganz am Ende.
+    pub async fn abmelden(&self) {
+        let app = match &*self.offen.lock().await {
+            Some(Ok(o)) => o.app.clone(),
+            _ => return,
+        };
+        app.salami.beenden().await;
     }
 
     fn im_hintergrund(self: &Arc<Self>, app: &App) {
@@ -245,7 +300,7 @@ impl Programm {
                 let ohne = Abbruch::new();
                 let erneuert = app.konto(&ohne, |k, a| k.vorsorglich_erneuern(a)).await;
                 if erneuert.is_ok() {
-                    p.senden("konten_geaendert", ());
+                    p.konten_geaendert(&app).await;
                 }
                 tokio::time::sleep(KONTEN_ERNEUERN).await;
             }
@@ -350,8 +405,29 @@ impl Programm {
         std::mem::take(&mut offen(&self.von_aussen))
     }
 
+    /// Fehlt das Hauptfenster noch? Dann darf sich das Programm nicht von selbst beenden.
+    pub fn ohne_hauptfenster(&self) -> bool {
+        offen(&self.wartend).is_some()
+    }
+
+    /// Das Hauptfenster steht; jetzt kommt dran, was so lange liegen blieb.
+    pub fn hauptfenster_da(self: &Arc<Self>) {
+        let liegen = offen(&self.wartend).take();
+        for (args, ordner) in liegen.unwrap_or_default() {
+            self.aufgerufen(&args, &ordner);
+        }
+    }
+
     /// `args` ohne den Programmnamen
     pub fn aufgerufen(self: &Arc<Self>, args: &[String], ordner: &Path) {
+        // Rückfragen brauchen das Hauptfenster.
+        if let Some(l) = &mut *offen(&self.wartend) {
+            const HOECHSTENS: usize = 20;
+            if l.len() < HOECHSTENS {
+                l.push((args.to_vec(), ordner.to_owned()));
+            }
+            return;
+        }
         match aussen::lesen(args, ordner) {
             Ok(Aufruf::Fenster | Aufruf::Version | Aufruf::Hilfe) => {}
             Ok(Aufruf::Paket(pfad)) => self.paket_melden(pfad),
@@ -503,6 +579,14 @@ fn profil_waehlen<'a>(profile: &'a [Profil], s: &Startangaben) -> R<Option<&'a P
                 "Use the ID instead of the name.",
             ),
         )),
+    }
+}
+
+/// Mit einem Prüfstand fragt auch die Skin-Seite nicht das echte Mojang nach erfundenen Spielern.
+fn mojang() -> salami_welten::Adressen {
+    salami_welten::Adressen {
+        sitzung: salami_dienste::Adressen::default().mojang,
+        ..Default::default()
     }
 }
 

@@ -1,0 +1,22 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`QR-Code > bleibt, wie er gelesen wurde 1`] = `
+[
+  [
+    21,
+    3939024365,
+  ],
+  [
+    33,
+    1977124927,
+  ],
+  [
+    49,
+    2656477336,
+  ],
+  [
+    57,
+    1819586386,
+  ],
+]
+`;

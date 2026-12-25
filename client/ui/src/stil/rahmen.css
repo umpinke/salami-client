@@ -674,6 +674,11 @@
     padding: 0 9px;
   }
 
+  /* Mit sieben Reitern wird es eng; die Größe geht auch mit Strg und in den Einstellungen. */
+  .zoom {
+    display: none;
+  }
+
   .leistenknopf {
     min-width: 30px;
     padding: 0 5px;

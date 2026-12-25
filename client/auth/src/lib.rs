@@ -27,7 +27,7 @@ pub use netz::{Abbruch, Zeiten};
 pub use schutz::{
     Huelle, Passwortschutz, Schluesselspeicher, Schutz, SpeicherFehler, Systemschutz,
 };
-pub use uebernahme::AlteQuelle;
+pub use uebernahme::{alte_datei_lesen, AlteQuelle};
 
 use std::sync::{Mutex, MutexGuard};
 use std::time::{SystemTime, UNIX_EPOCH};

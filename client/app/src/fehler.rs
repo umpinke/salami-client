@@ -11,6 +11,7 @@ pub enum Fehler {
     Inhalte(salami_inhalte::Fehler),
     Umzug(salami_umzug::Fehler),
     Welten(salami_welten::Fehler),
+    Dienste(salami_dienste::Fehler),
     /// Der Ordner eines gespielten Profils ist weg. Fragen, dann einen anderen wählen oder mit
     /// [`crate::Startwunsch::ordner_anlegen`] neu anfangen.
     OrdnerFehlt {
@@ -36,6 +37,9 @@ pub enum Fehler {
 impl Fehler {
     pub fn ist_abbruch(&self) -> bool {
         use salami_core::Fehler::Abgebrochen;
+        if let Self::Dienste(f) = self {
+            return f.ist_abbruch();
+        }
         matches!(
             self,
             Self::Kern(Abgebrochen)
@@ -56,6 +60,7 @@ impl Fehler {
             Self::Inhalte(f) => f.code(),
             Self::Umzug(f) => f.code(),
             Self::Welten(f) => f.code(),
+            Self::Dienste(f) => f.code(),
             Self::GehoertNichtInsProfil { .. } => "falsches_ziel",
             Self::OrdnerFehlt { .. } => "ordner_fehlt",
             Self::SpielLaeuft => "spiel_laeuft",
@@ -72,6 +77,7 @@ impl Fehler {
             Self::Inhalte(f) => return f.meldung(sprache),
             Self::Umzug(f) => return f.meldung(sprache),
             Self::Welten(f) => return f.meldung(sprache),
+            Self::Dienste(f) => return f.meldung(sprache),
             Self::Konto(f) => {
                 return Meldung {
                     text: f.text(match sprache {
@@ -168,6 +174,12 @@ impl From<salami_inhalte::Fehler> for Fehler {
 impl From<salami_umzug::Fehler> for Fehler {
     fn from(f: salami_umzug::Fehler) -> Self {
         Self::Umzug(f)
+    }
+}
+
+impl From<salami_dienste::Fehler> for Fehler {
+    fn from(f: salami_dienste::Fehler) -> Self {
+        Self::Dienste(f)
     }
 }
 

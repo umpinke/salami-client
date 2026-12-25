@@ -6,6 +6,10 @@ import { Fehlergrenze } from "./rahmen/Fehlergrenze";
 import { setzen, useAnsicht } from "./speicher/ansicht";
 import { datenVerbinden, oeffnen, useDaten } from "./speicher/daten";
 import { ablaufVerbinden, aussenAbholen } from "./speicher/start";
+import { anrufVerbinden } from "./anruf/speicher";
+import { freundeHolen, freundeVerbinden } from "./seiten/freunde/speicher";
+import { questsHolen, questsVerbinden } from "./seiten/quests/speicher";
+import { neuesHolen, neuesVerbinden } from "./speicher/neues";
 import { altesLesen } from "./umzug-alt";
 import "./stil/farben.css";
 import "./stil/grund.css";
@@ -18,6 +22,8 @@ import "./stil/skins.css";
 import "./stil/einstellungen.css";
 import "./stil/logs.css";
 import "./stil/erstellen.css";
+import "./stil/gemeinschaft.css";
+import "./stil/anruf.css";
 
 async function anheften(ids: string[]) {
   const da = useDaten.getState().profile?.filter((p) => ids.includes(p.id) && !p.pinned) ?? [];
@@ -40,6 +46,10 @@ async function los() {
   await befehle.sprache_setzen({ sprache: useAnsicht.getState().sprache }).catch(() => {});
   datenVerbinden();
   ablaufVerbinden();
+  anrufVerbinden();
+  freundeVerbinden();
+  questsVerbinden();
+  neuesVerbinden();
   const wurzel = document.getElementById("wurzel");
   if (wurzel) {
     createRoot(wurzel).render(
@@ -51,6 +61,9 @@ async function los() {
     );
   }
   await oeffnen();
+  void freundeHolen();
+  void questsHolen();
+  void neuesHolen(ersterStart);
   if (ersterStart && useDaten.getState().profile) {
     await anheften(angeheftet);
     setzen({ umgezogen: true });

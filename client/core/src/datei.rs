@@ -142,13 +142,23 @@ impl Drop for Zwischendatei {
 }
 
 pub fn schreiben(ziel: &Path, daten: &[u8]) -> Ergebnis<()> {
+    schreiben_wenn(ziel, daten, || true).map(|_| ())
+}
+
+/// Für Dateien, die auch andere Programme schreiben: `noch` wird erst gefragt, wenn nur noch das Umbenennen fehlt.
+/// Sagt es nein, bleibt `ziel`, wie es ist.
+pub fn schreiben_wenn(ziel: &Path, daten: &[u8], noch: impl FnOnce() -> bool) -> Ergebnis<bool> {
     let zwischen = Zwischendatei::fuer(ziel)?;
     let ergebnis = File::create(&zwischen.pfad).and_then(|mut d| {
         d.write_all(daten)?;
         d.sync_data()
     });
     ergebnis.map_err(|e| Fehler::datei(ziel, e))?;
-    zwischen.fertig()
+    if !noch() {
+        return Ok(false);
+    }
+    zwischen.fertig()?;
+    Ok(true)
 }
 
 /// Kopiert über eine Zwischendatei.
@@ -189,6 +199,8 @@ mod tests {
         let ziel = o.path().join("neu/ä.json");
         schreiben(&ziel, b"alt").unwrap();
         schreiben(&ziel, b"abc").unwrap();
+        assert_eq!(fs::read(&ziel).unwrap(), b"abc");
+        assert!(!schreiben_wenn(&ziel, b"x", || false).unwrap());
         assert_eq!(fs::read(&ziel).unwrap(), b"abc");
         assert_eq!(fs::read_dir(ziel.parent().unwrap()).unwrap().count(), 1);
         let gut = Pruefsumme::Sha1("a9993e364706816aba3e25717850c26c9cd0d89d".into());

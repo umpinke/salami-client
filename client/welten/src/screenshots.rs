@@ -75,11 +75,41 @@ fn vorschau_pfad(s: &Screenshot, speicher: &Path, kante: u32) -> PathBuf {
 /// Verkleinertes JPEG, höchstens `kante` breit und hoch (64 bis 1024). `speicher` gehört nur den Vorschauen und
 /// darf jederzeit geleert werden.
 pub fn vorschau(spielordner: &Path, name: &str, speicher: &Path, kante: u32) -> Ergebnis<PathBuf> {
+    let s = finden(spielordner, name)?;
+    klein(&s, ImageFormat::Png, speicher, kante)
+}
+
+/// Wie [`vorschau`] für ein geprüftes Bild außerhalb eines Spielordners, auch JPEG und WebP
+pub fn verkleinert(pfad: &Path, speicher: &Path, kante: u32) -> Ergebnis<PathBuf> {
+    let name = || {
+        pfad.file_name()
+            .unwrap_or_default()
+            .to_string_lossy()
+            .into_owned()
+    };
+    let unlesbar = |_| Fehler::BildUnlesbar { name: name() };
+    let datei = |e| Fehler::datei(pfad, e);
+    let m = fs::metadata(pfad).map_err(datei)?;
+    let leser = ImageReader::open(pfad).and_then(|l| l.with_guessed_format());
+    let leser = leser.map_err(datei)?;
+    let art = leser
+        .format()
+        .ok_or_else(|| Fehler::BildUnlesbar { name: name() })?;
+    let s = Screenshot {
+        name: name(),
+        pfad: pfad.into(),
+        bytes: m.len(),
+        geaendert: 0,
+        masse: Some(leser.into_dimensions().map_err(unlesbar)?),
+    };
+    klein(&s, art, speicher, kante)
+}
+
+fn klein(s: &Screenshot, art: ImageFormat, speicher: &Path, kante: u32) -> Ergebnis<PathBuf> {
     /// Große Bilder brauchen beim Entpacken viel Speicher, deshalb eins nach dem anderen.
     static EINS: Mutex<()> = Mutex::new(());
-    let kante = kante.clamp(64, 1024);
-    let s = finden(spielordner, name)?;
-    let ziel = vorschau_pfad(&s, speicher, kante);
+    let (kante, name) = (kante.clamp(64, 1024), &s.name);
+    let ziel = vorschau_pfad(s, speicher, kante);
     let _eins = EINS.lock().unwrap_or_else(|e| e.into_inner());
     if ziel.is_file() {
         return Ok(ziel);
@@ -90,19 +120,18 @@ pub fn vorschau(spielordner: &Path, name: &str, speicher: &Path, kante: u32) -> 
         return Err(Fehler::BildZuGross { name: name.into() });
     }
     let datei = File::open(&s.pfad).map_err(|e| Fehler::datei(&s.pfad, e))?;
-    let mut leser = ImageReader::with_format(BufReader::new(datei), ImageFormat::Png);
+    let mut leser = ImageReader::with_format(BufReader::new(datei), art);
     let mut grenzen = Limits::default();
     grenzen.max_alloc = Some(BILDPUNKTE * 8);
     leser.limits(grenzen);
     let voll = leser.decode().map_err(|_| unlesbar())?;
-    let klein = if breite.max(hoehe) > kante {
+    let bild = if breite.max(hoehe) > kante {
         voll.thumbnail(kante, kante)
     } else {
         voll
     };
     let mut jpeg = vec![];
-    klein
-        .to_rgb8()
+    bild.to_rgb8()
         .write_with_encoder(JpegEncoder::new_with_quality(&mut jpeg, 82))
         .map_err(|_| unlesbar())?;
     salami_core::datei::schreiben(&ziel, &jpeg)?;

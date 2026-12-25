@@ -18,6 +18,23 @@ export interface Umfeld {
 export const warten = (ms: number) => new Promise<void>((weiter) => setTimeout(weiter, ms));
 export const fehler = (code: string, titel: string, text = "", rest: Partial<Fehler> = {}): Fehler => ({ code, titel, text, abbruch: false, ...rest });
 
+/** Schalter aus der Adresse; leer, wenn er fehlt */
+export const wahl = (name: string): string => new URLSearchParams(location.search).get(name) ?? "";
+
+/** Mit `konto=abgelaufen` gilt das erste Konto als abgelaufen, bis man sich neu anmeldet. */
+export function ablaufend(u: Umfeld): Umfeld {
+  if (wahl("konto") !== "abgelaufen") return u;
+  let altes: number | undefined;
+  return {
+    ...u,
+    konto() {
+      const k = u.konto();
+      altes ??= k?.ablauf;
+      return k && k.ablauf === altes ? { ...k, neuanmeldung_noetig: true } : k;
+    },
+  };
+}
+
 export function angemeldet(u: Umfeld): Konto {
   const k = u.konto();
   if (!k) throw fehler("kein_konto", "Du bist nicht angemeldet.", "Melde dich an, dann geht es weiter.");

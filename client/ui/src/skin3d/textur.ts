@@ -15,6 +15,8 @@ export function leinwand(breite: number, hoehe: number): [Leinwand, CanvasRender
 
 export async function bildLaden(adresse: string): Promise<HTMLImageElement> {
   const b = new Image();
+  // Bilder vom Programm kommen von einer anderen Adresse; ohne das ließe sich die Zeichenfläche nicht mehr auslesen.
+  if (!/^(data|blob):/.test(adresse)) b.crossOrigin = "anonymous";
   b.src = adresse;
   await b.decode();
   return b;

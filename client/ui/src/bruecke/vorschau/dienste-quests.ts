@@ -1,8 +1,12 @@
-/** Nachgebaute Quests, Handy-App und Online-Zahl. */
+/**
+ * Nachgebaute Quests, Handy-App und Online-Zahl. Schalter in der Adresse:
+ * `quests` = aus | leer | weg | alt | fertig | hoch | ohnesonder | vorbei | abholfehler, `konto=abgelaufen`,
+ * `app` = aus | gekoppelt | laeuft | voll | weg | langsam, `online` = weg | eins.
+ */
 import type { Geraet, Kopplung, Quest, Quests, Queststand } from "../dienste";
 import type { Id } from "../typen";
 import { katalog } from "./dienste-shop";
-import { angemeldet, fehler, warten, type Nachbau, type Umfeld } from "./umfeld";
+import { ablaufend, angemeldet, fehler, wahl, warten, type Nachbau, type Umfeld } from "./umfeld";
 
 const STUNDE = 3_600_000;
 const quest = (id: string, art: Quest["art"], ziel: number, fortschritt: number, punkte: number, rest: Partial<Quest> = {}): Quest => ({
@@ -57,11 +61,22 @@ async function anfang(): Promise<Quest[]> {
 
 type Questbefehl = Extract<keyof import("../dienste").Dienstbefehle, `quest${string}` | `app_${string}` | "online_zahl">;
 
-export function quests(u: Umfeld): Nachbau<Questbefehl> {
-  let an = true;
-  let punkte = 385;
+const WEG = fehler("dienst_weg", "Der Salami-Server antwortet nicht.", "Prüfe dein Internet oder versuch es gleich noch einmal.");
+
+export function quests(umfeld: Umfeld): Nachbau<Questbefehl> {
+  const u = ablaufend(umfeld);
+  const art = wahl("quests");
+  const app = wahl("app");
+  let an = art !== "aus";
+  let punkte = art === "hoch" ? 19_240 : 385;
   let liste: Promise<Quest[]> | undefined;
-  let geraete: Geraet[] = [];
+  let weg = art === "weg";
+  let geraete: Geraet[] = ["gekoppelt", "laeuft", "voll", "weg"].includes(app)
+    ? [
+        { id: "g1", name: "Pixel 9", gekoppelt: Date.now() - 40 * 24 * STUNDE, zuletzt: Date.now() - STUNDE / 6 },
+        { id: "g2", name: "Altes Tablet aus dem Wohnzimmer", gekoppelt: Date.now() - 200 * 24 * STUNDE, zuletzt: Date.now() - 60 * 24 * STUNDE },
+      ]
+    : [];
   let wartet: Id | null = null;
 
   const stufe = (): Omit<Quests, "liste" | "abholbar"> => {
@@ -70,13 +85,25 @@ export function quests(u: Umfeld): Nachbau<Questbefehl> {
     while (punkte >= ab(n + 1)) n++;
     return { punkte, stufe: n, stufe_ab: ab(n), naechste_ab: ab(n + 1), titel: n >= 5 ? "feinschmecker" : n >= 3 ? "stammgast" : "neuling" };
   };
+  const zurecht = (l: Quest[]) => {
+    if (art === "leer") return [];
+    if (art === "ohnesonder") return l.filter((q) => q.art !== "sonder");
+    if (art === "fertig") return l.map((q) => ({ ...q, fortschritt: q.ziel, geschafft: true, abgeholt: true }));
+    if (art === "vorbei") return l.map((q) => (q.art === "sonder" ? { ...q, fortschritt: q.ziel, geschafft: true, ende: Date.now() - STUNDE } : q));
+    return l;
+  };
   const stand = async (): Promise<Queststand> => {
     const k = u.konto();
     if (!k) return { lage: "abgemeldet" };
     if (k.neuanmeldung_noetig) return { lage: "abgelaufen" };
     if (!an) return { lage: "aus" };
-    const l = await (liste ??= anfang());
-    return { lage: "an", geholt: Date.now(), fehler: null, quests: { ...stufe(), abholbar: l.filter((q) => q.geschafft && !q.abgeholt).length, liste: structuredClone(l) } };
+    if (weg) {
+      weg = false;
+      throw WEG;
+    }
+    const l = await (liste ??= anfang().then(zurecht));
+    const alt = art === "alt";
+    return { lage: "an", geholt: Date.now() - (alt ? 3 * STUNDE : 0), fehler: alt ? WEG : null, quests: { ...stufe(), abholbar: l.filter((q) => q.geschafft && !q.abgeholt).length, liste: structuredClone(l) } };
   };
 
   return {
@@ -92,7 +119,8 @@ export function quests(u: Umfeld): Nachbau<Questbefehl> {
       angemeldet(u);
       if (!an) throw fehler("dienst_aus", "Quests sind ausgeschaltet.");
       await warten(300);
-      const q = (await (liste ??= anfang())).find((x) => x.id === id);
+      if (art === "abholfehler") throw WEG;
+      const q = (await (liste ??= anfang().then(zurecht))).find((x) => x.id === id);
       if (!q) throw fehler("gibt_es_nicht", "Diese Quest ist vorbei.");
       if (q.abgeholt) throw fehler("schon_erledigt", "Das hast du schon abgeholt.");
       if (!q.geschafft) throw fehler("nicht_erlaubt", "Diese Quest ist noch nicht geschafft.");
@@ -106,19 +134,32 @@ export function quests(u: Umfeld): Nachbau<Questbefehl> {
     app_stand() {
       const k = u.konto();
       const lage = !k ? "abgemeldet" : k.neuanmeldung_noetig ? "abgelaufen" : geraete.length ? "gekoppelt" : an ? "nur_quests" : "aus";
-      return { lage, abgleich: { laeuft: false, sitzungen_offen: 0, dateien: 0, dateien_gesamt: 0, zuletzt: lage === "aus" ? null : Date.now() - 240_000, halt: null } };
+      const laeuft = app === "laeuft";
+      return {
+        lage,
+        abgleich: {
+          laeuft,
+          sitzungen_offen: laeuft ? 2 : 0,
+          dateien: laeuft ? 14 : 0,
+          dateien_gesamt: laeuft ? 40 : 0,
+          zuletzt: lage === "aus" ? null : Date.now() - 240_000,
+          halt: app === "voll" ? "voll" : app === "weg" ? "dienst_weg" : null,
+        },
+      };
     },
     app_koppeln(): Kopplung {
       angemeldet(u);
+      if (app === "aus") throw WEG;
       const meins = (wartet = crypto.randomUUID());
+      const dauer = Number(wahl("koppeln")) || 8000;
       setTimeout(() => {
         if (wartet !== meins) return;
         const neu = { id: meins, name: "Pixel 9", gekoppelt: Date.now(), zuletzt: Date.now() };
         geraete = [neu, ...geraete];
         u.sende("app_gekoppelt", neu);
         u.sende("app_geaendert", null);
-      }, 8000);
-      return { code: "482913", adresse: "salami://pair?code=482913", ablauf: Date.now() + 600_000 };
+      }, dauer);
+      return { code: "482913", adresse: "https://salami.invalid/app/#koppeln=482913", ablauf: Date.now() + (app === "langsam" ? 3000 : 600_000) };
     },
     app_koppeln_beenden: () => ((wartet = null), null),
     app_geraete: () => (angemeldet(u), structuredClone(geraete)),
@@ -139,6 +180,6 @@ export function quests(u: Umfeld): Nachbau<Questbefehl> {
       return null;
     },
 
-    online_zahl: () => 42,
+    online_zahl: () => (wahl("online") === "weg" ? null : wahl("online") === "eins" ? 1 : 42),
   };
 }

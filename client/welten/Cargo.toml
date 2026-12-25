@@ -10,7 +10,7 @@ chrono = { version = "0.4", default-features = false, features = ["clock"] }
 flate2 = "1"
 futures-util = { version = "0.3", default-features = false, features = ["std"] }
 hickory-resolver = { version = "0.26", default-features = false, features = ["system-config", "tokio"] }
-image = { version = "0.25", default-features = false, features = ["jpeg", "png"] }
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp"] }
 reqwest = { version = "0.12", default-features = false, features = ["rustls-tls-native-roots", "http2", "multipart"] }
 salami-core = { path = "../core" }
 salami-daten = { path = "../daten" }

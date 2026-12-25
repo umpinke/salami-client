@@ -11,12 +11,12 @@
       "capabilities": ["haupt"],
       "csp": {
         "default-src": "'none'",
-        "script-src": "'self'",
+        "script-src": "'self' 'wasm-unsafe-eval'",
         "style-src": "'self'",
         "font-src": "'self'",
-        "media-src": "'self'",
+        "media-src": "'self' blob: salami-bild: http://salami-bild.localhost",
         "img-src": "'self' data: blob: salami-bild: http://salami-bild.localhost https://cdn.modrinth.com https://media.forgecdn.net",
-        "connect-src": "'self' ipc: http://ipc.localhost",
+        "connect-src": "'self' ipc: http://ipc.localhost wss://salami-client-zaehler.umpinke.de",
         "object-src": "'none'",
         "base-uri": "'none'",
         "form-action": "'none'",
@@ -26,6 +26,7 @@
   },
   "bundle": {
     "active": true,
+    "createUpdaterArtifacts": true,
     "targets": ["nsis", "dmg", "app", "deb", "appimage"],
     "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"],
     "macOS": { "minimumSystemVersion": "11.0" },
@@ -33,5 +34,12 @@
       { "ext": ["salamipack"], "name": "Salami Pack", "mimeType": "application/x-salamipack", "role": "Viewer" }
     ]
   },
-  "plugins": { "deep-link": { "desktop": { "schemes": ["salami"] } } }
+  "plugins": {
+    "deep-link": { "desktop": { "schemes": ["salami"] } },
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEVFNjEyRDc2M0QxNjI5NzAKUldSd0tSWTlkaTFoN3NBanZQNmZyVmpYTWZ2cnVHTWJFd3hXU05PcWhwUjhIV3pRZjFaeGVjVmcK",
+      "endpoints": ["https://github.com/umpinke/salami-client/releases/latest/download/latest.json"],
+      "windows": { "installMode": "passive" }
+    }
+  }
 }

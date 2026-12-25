@@ -128,6 +128,8 @@ export const dialogTexte: typeof Vorlage = {
       allgemein: "General",
       spiel: "Game and Java",
       gemeinsam: "Shared folders",
+      updates: "Updates",
+      dienste: "Phone and Discord",
       konten: "Accounts",
       daten: "Data",
       erweitert: "Advanced",

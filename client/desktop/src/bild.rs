@@ -135,7 +135,7 @@ fn datei_in(ordner: &Path, pfad: &str) -> Option<Vec<u8>> {
     drin.then(|| datei_lesen(&echt))?
 }
 
-fn datei_lesen(pfad: &Path) -> Option<Vec<u8>> {
+pub fn datei_lesen(pfad: &Path) -> Option<Vec<u8>> {
     let d = File::open(pfad).ok()?;
     let mut bytes = vec![];
     // Erst nach dem Öffnen prüfen, dann kann niemand die Datei dazwischen austauschen.

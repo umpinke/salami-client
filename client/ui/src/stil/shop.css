@@ -1,0 +1,704 @@
+/* ───── Shop: links die Bereiche, in der Mitte Karten, rechts die Figur vor der Scheibe ───── */
+
+.shopseite {
+  --figur: clamp(280px, 27vw, 420px);
+  --bandhoehe: 124px;
+  display: grid;
+  grid-template: var(--bandhoehe) minmax(0, 1fr) / 232px minmax(0, 1fr) var(--figur);
+}
+
+.shopband {
+  display: flex;
+  grid-row: 1;
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: 6px 24px;
+  padding: 0 calc(var(--figur) + 36px) 0 var(--rand);
+}
+
+.shopband h1 {
+  flex: 1;
+  min-width: 0;
+  margin-left: -0.04em;
+  color: var(--auf-band);
+  font-size: clamp(36px, 4.6vw * var(--schrift-vw, 1), 68px);
+  font-stretch: 118%;
+  font-weight: 900;
+  letter-spacing: -0.035em;
+  line-height: 1;
+  overflow-wrap: anywhere;
+}
+
+.shopband h1[data-lang] {
+  font-size: clamp(30px, 3.9vw * var(--schrift-vw, 1), 60px);
+}
+
+.shopband h1:focus {
+  outline: none;
+}
+
+.shopzeit {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  color: var(--auf-band);
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.shopzeit svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* ───── Bereiche ───── */
+
+.shopnav {
+  display: flex;
+  grid-row: 2;
+  grid-column: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 0;
+  padding: 20px 0 24px calc(var(--rand) - 14px);
+  overflow-y: auto;
+}
+
+.shopnav button {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 12px;
+  height: 44px;
+  padding: 0 14px;
+  border-radius: var(--r-feld);
+  color: var(--leise);
+  font-size: var(--t-text);
+  font-weight: 650;
+  text-align: left;
+  transition: color 120ms ease;
+}
+
+.shopnav svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+
+.shopnav button:hover {
+  color: var(--creme);
+}
+
+.shopnav button[aria-current] {
+  background: var(--feld);
+  color: var(--creme);
+}
+
+.shopnav button[aria-current] svg {
+  color: var(--akzent-hell);
+}
+
+.shopnav button:focus-visible {
+  outline-offset: -3px;
+}
+
+/* ───── Liste ───── */
+
+.shopliste {
+  display: flex;
+  grid-row: 2;
+  grid-column: 2;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  padding: 20px 30px 32px 34px;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+
+.shopliste > .zustand {
+  flex: 1;
+}
+
+.shopsatz {
+  flex: none;
+  max-width: 640px;
+  margin-bottom: 14px;
+  color: var(--leise);
+  font-size: var(--t-text);
+  line-height: 1.45;
+}
+
+.shopsatz + .shopsatz {
+  margin-top: -10px;
+}
+
+.shopsatz[data-wichtig] {
+  color: var(--creme);
+  font-weight: 650;
+}
+
+.shoptitel {
+  flex: none;
+  margin: 28px 0 12px;
+  color: var(--creme);
+  font-size: var(--t-abschnitt);
+  font-weight: 750;
+}
+
+.shopstand {
+  display: flex;
+  flex: none;
+  gap: 10px;
+  margin-bottom: 16px;
+  color: var(--leise);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.shopstand svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--warnung);
+}
+
+.shopkasten {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 24px;
+  margin-bottom: 18px;
+  padding: 16px 18px;
+  border-radius: var(--r-karte);
+  background: var(--karte);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.shopkasten[data-unten] {
+  margin: 18px 0 0;
+}
+
+.shopkasten > div {
+  flex: 1;
+}
+
+.shopkasten h2 {
+  margin-bottom: 2px;
+  color: var(--creme);
+  font-size: var(--t-name);
+  font-weight: 750;
+}
+
+/* ───── Karten ───── */
+
+.waren {
+  display: grid;
+  flex: none;
+  /* so breit, dass „Weihnachtsmütze“ in eine Zeile passt */
+  grid-template-columns: repeat(auto-fill, minmax(142px, 1fr));
+  gap: 12px;
+}
+
+.waren[data-art="etappen"] {
+  grid-template-columns: repeat(auto-fill, minmax(162px, 1fr));
+}
+
+.ware {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 6px 6px 12px;
+  border-radius: var(--r-karte);
+  background: var(--karte);
+  text-align: center;
+  /* bei hunderten Karten rechnet der Browser nur die sichtbaren */
+  content-visibility: auto;
+  contain-intrinsic-size: auto 190px;
+}
+
+.waren[data-art="capes"] .ware {
+  contain-intrinsic-size: auto 254px;
+}
+
+.ware[data-an]:not([data-gewaehlt]) {
+  box-shadow: inset 0 0 0 2px var(--fleisch);
+}
+
+.ware[data-gewaehlt] {
+  box-shadow: inset 0 0 0 2px var(--akzent-hell);
+}
+
+.ware-knopf {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  border-radius: 9px;
+}
+
+/* der ganze Knopf ist die Karte, auch zwischen Bild und Rand */
+.ware-knopf::after {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--r-karte);
+  content: "";
+}
+
+.ware-knopf:focus-visible {
+  outline: none;
+}
+
+.ware-knopf:focus-visible::after {
+  outline: 2px solid var(--creme);
+  outline-offset: -2px;
+  box-shadow: inset 0 0 0 5px var(--karte);
+}
+
+.ware-bild {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 122px;
+  overflow: hidden;
+  border-radius: 9px;
+  background: color-mix(in oklab, var(--bundle-akzent, var(--feld)) 38%, var(--bundle, var(--feld)));
+  color: var(--leise);
+  transition: background-color 120ms ease;
+}
+
+.ware:hover .ware-bild {
+  background: color-mix(in oklab, var(--bundle-akzent, var(--feld-hell)) 50%, var(--bundle, var(--feld-hell)));
+}
+
+.waren[data-art="capes"] .ware-bild {
+  height: 190px;
+}
+
+.motiv,
+.capebild {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  place-items: center;
+}
+
+.motiv > img {
+  position: absolute;
+  left: 50%;
+  width: auto;
+  max-width: none;
+  height: 100%;
+  translate: -50%;
+}
+
+.motiv > svg,
+.capebild > svg {
+  width: 30px;
+  height: 30px;
+}
+
+.capebild > img,
+.capebild > canvas {
+  grid-area: 1 / 1;
+  width: 104px;
+  height: 166px;
+}
+
+.capebild > img[data-grob] {
+  image-rendering: pixelated;
+}
+
+.ware[data-gesperrt] .ware-bild > * {
+  opacity: 0.62;
+}
+
+.ware-name {
+  display: -webkit-box;
+  max-width: 100%;
+  margin-top: 9px;
+  overflow: hidden;
+  color: var(--creme);
+  font-size: var(--t-text);
+  font-weight: 650;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.ware-notiz {
+  max-width: 100%;
+  color: var(--leise);
+  font-size: var(--t-klein);
+  line-height: 1.35;
+}
+
+.ware-marke {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: grid;
+  width: 24px;
+  height: 24px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--leiste);
+  color: var(--leise);
+  pointer-events: none;
+}
+
+.ware-marke svg {
+  width: 14px;
+  height: 14px;
+}
+
+.ware-marke[data-art="an"] {
+  background: var(--creme);
+  color: var(--auf-creme);
+}
+
+.ware-marke[data-art="an"] svg {
+  stroke-width: 3.5;
+}
+
+.ware-etikett {
+  position: absolute;
+  /* unten im Bild, dort verdeckt es kein Teil */
+  top: 102px;
+  left: 12px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--leiste) 78%, transparent);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 18px;
+  pointer-events: none;
+}
+
+.waren[data-art="capes"] .ware-etikett {
+  top: 170px;
+}
+
+.ware-extra {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  margin-top: auto;
+  padding: 6px 8px 0;
+}
+
+.ware-extra .balken {
+  width: 100%;
+}
+
+.ware-extra small {
+  color: var(--leise);
+  font-size: var(--t-klein);
+  font-variant-numeric: tabular-nums;
+}
+
+/* liegt über dem Knopf der Karte */
+.ware .etappe-abholen {
+  position: relative;
+  z-index: 1;
+  height: 36px;
+}
+
+.capeleiste {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.capemasse {
+  margin: 18px 0 0;
+  font-size: var(--t-klein);
+}
+
+/* ───── Figur und ihr Schild ───── */
+
+.anprobe {
+  display: flex;
+  z-index: 1;
+  grid-row: 1 / -1;
+  grid-column: 3;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.anprobe-buehne {
+  position: relative;
+  flex: 1;
+  min-height: 180px;
+  overflow: hidden;
+}
+
+.anprobe-buehne > .scheibe {
+  --d: calc(var(--figur) * 1.34);
+  top: calc(52% - var(--d) / 2);
+  left: calc(50% - var(--d) / 2);
+  width: var(--d);
+}
+
+.shopfigur.skinfigur {
+  inset: 0;
+}
+
+.schild {
+  flex: 0 1 auto;
+  min-height: 148px;
+  max-height: 62%;
+  padding: 18px 24px 22px;
+  background: var(--leiste);
+  color: var(--leise);
+  font-size: 14px;
+  line-height: 1.45;
+  overflow-y: auto;
+}
+
+.schild-kopf {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.schild h2 {
+  display: -webkit-box;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--creme);
+  font-size: var(--t-abschnitt);
+  font-weight: 800;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.schild-kopf .textknopf {
+  flex: none;
+}
+
+.schild p {
+  margin-top: 5px;
+}
+
+.schild > .umschalter {
+  margin-top: 12px;
+}
+
+/* vier Plätze passen nur, wenn sie sich die Breite teilen */
+.schild > .umschalter:has(:nth-child(4)) {
+  display: flex;
+}
+
+.schild > .umschalter:has(:nth-child(4)) button {
+  flex: 1 1 auto;
+  padding: 0 4px;
+  font-size: var(--t-klein);
+}
+
+.schild-knopf {
+  width: 100%;
+  margin-top: 14px;
+}
+
+.schild-knoepfe {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.schild-knoepfe .knopf {
+  flex: 1 1 auto;
+  width: auto;
+  margin-top: 0;
+}
+
+.schild-knoepfe .knopf[data-stufe="haupt"] {
+  flex-basis: 100%;
+}
+
+.schild-befehl {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 10px;
+  padding: 2px 2px 2px 12px;
+  border-radius: var(--r-feld);
+  background: var(--feld);
+}
+
+.schild-befehl code {
+  flex: 1;
+  min-width: 0;
+  color: var(--creme);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.outfit {
+  display: flex;
+  flex-direction: column;
+  margin: 6px -8px 0 0;
+}
+
+.outfit li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+}
+
+.outfit-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: 4px;
+  color: var(--creme);
+  font-size: var(--t-text);
+  font-weight: 650;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+button.outfit-name:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.outfit small {
+  font-size: var(--t-klein);
+}
+
+.outfit li:not(:has(.symbolknopf)) {
+  padding-right: 50px;
+}
+
+.outfit [data-unbekannt] .outfit-name {
+  color: var(--leise);
+  font-weight: 500;
+}
+
+.pruefstand {
+  margin-top: 12px;
+}
+
+.pruefstand > b {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--feld);
+  color: var(--creme);
+  font-size: var(--t-klein);
+  font-weight: 700;
+}
+
+.pruefstand[data-stand="abgelehnt"] > b {
+  color: var(--fehler);
+}
+
+.pruefstand[data-stand="wird_geprueft"] > b {
+  color: var(--warnung);
+}
+
+.pruefstand[data-stand="angenommen"] > b {
+  color: var(--online);
+}
+
+/* ───── Dialoge ───── */
+
+.caperegeln,
+.capemelden {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  line-height: 1.5;
+}
+
+.caperegeln ul {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-left: 20px;
+  color: var(--creme);
+  list-style: disc;
+}
+
+.capemelden fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  border: 0;
+}
+
+.capemelden fieldset label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 36px;
+  color: var(--creme);
+  cursor: pointer;
+}
+
+.capemelden input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--akzent-hell);
+}
+
+.capemelden textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: var(--r-feld);
+  background: var(--feld);
+  color: var(--creme);
+  font: inherit;
+  resize: none;
+  user-select: text;
+}
+
+.capemelden small {
+  color: var(--leise);
+  font-size: var(--t-klein);
+}
+
+/* ───── Schmale und hohe Fenster ───── */
+
+@media (max-width: 1140px) {
+  .shopseite {
+    grid-template-columns: 184px minmax(0, 1fr) var(--figur);
+  }
+
+  .shopliste {
+    padding-right: 18px;
+    padding-left: 22px;
+  }
+
+  .shopband {
+    padding-right: calc(var(--figur) + 24px);
+  }
+
+  .waren[data-art="etappen"] {
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  }
+
+  .schild {
+    padding-inline: 18px;
+  }
+}

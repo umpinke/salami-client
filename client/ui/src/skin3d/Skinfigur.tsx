@@ -19,7 +19,7 @@ const HINTEN = Math.PI - 0.5;
 const ruhig = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /** Drehung der Figur; zeichnet nur, solange sich etwas ändert. */
-class Dreher {
+export class Dreher {
   quer = VORN;
   hoch = 0.06;
   private schwung = 0;
@@ -28,7 +28,7 @@ class Dreher {
   private bild = 0;
   private zuletzt = 0;
 
-  constructor(private figur: Figur) {}
+  constructor(private figur: Pick<Figur, "drehen" | "zeichnen">) {}
 
   anstossen = () => {
     if (!this.bild) this.bild = requestAnimationFrame(this.schritt);

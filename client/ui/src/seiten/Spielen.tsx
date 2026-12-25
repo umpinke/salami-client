@@ -14,6 +14,7 @@ import { dauer, useT, wann } from "../sprache";
 import { erstellen } from "./erstellen/einfuhr";
 import { namensstufe, versionstext } from "./gemeinsam";
 import { Mehrknopf, useProfilmenue } from "./profil/menue";
+import { Startecke } from "./quests/Sonderquest";
 import { Startknopf } from "./Startknopf";
 
 /** Das eigene Bild oder die Scheibe. Lässt sich das Bild nicht zeigen, kommt die Scheibe zurück. */
@@ -63,9 +64,16 @@ function AndereProfile({ profile, gewaehlt }: { profile: Profil[]; gewaehlt: Pro
   const t = useT();
   const sprache = useAnsicht((s) => s.sprache);
   const andere = useMemo(() => profile.filter((p) => p.id !== gewaehlt.id).sort(zuletztZuerst).slice(0, 3), [profile, gewaehlt.id]);
-  if (!andere.length) return null;
+  if (!andere.length) {
+    return (
+      <footer className="fuss" data-allein>
+        <Startecke />
+      </footer>
+    );
+  }
   return (
     <footer className="fuss">
+      <div>
       <div className="fuss-kopf">
         <h2>{t.spielen.andere}</h2>
         <button type="button" className="textknopf" onClick={() => gehen("profile")}>
@@ -82,6 +90,8 @@ function AndereProfile({ profile, gewaehlt }: { profile: Profil[]; gewaehlt: Pro
           </button>
         ))}
       </div>
+      </div>
+      <Startecke />
     </footer>
   );
 }

@@ -1,0 +1,81 @@
+/** Alles, was man als Cape wählen kann, in einer Form */
+import {
+  bildVomCapestreifen,
+  bildVomEigenenCape,
+  bildVomGaleriecape,
+  type Belohnungen,
+  type Capesammlung,
+  type EigenesCape,
+  type Galerie,
+  type Galeriecape,
+} from "../../bruecke/dienste";
+import type { Sprache } from "../../sprache";
+import type { Texte } from "../../sprache/de";
+import { MITGELIEFERT, streifen, type Mitgeliefert, type Umhang } from "./drei/umhaenge";
+import { nameVon } from "./modell";
+
+export interface Capewahl {
+  /** „“: kein Cape */
+  id: string;
+  name: string;
+  umhang: Umhang | null;
+  bewegt: boolean;
+  /** getragen; `null`: unbekannt */
+  an: boolean | null;
+  /** fehlende Belohnung eines mitgelieferten Capes */
+  gesperrt: string | null;
+  mitgeliefert?: Mitgeliefert;
+  eigen?: EigenesCape;
+  galerie?: Galeriecape;
+}
+
+const eigenerUmhang = (c: EigenesCape): Umhang | null =>
+  c.bild === null ? null : { kennung: `eigen:${c.id}`, bild: bildVomEigenenCape(c.id), bogen: c.bewegung ? streifen(bildVomCapestreifen(c.bild, c.bewegung), c.bewegung) : undefined };
+
+export function salamiCapes(t: Texte["shopSeite"]["capes"], sprache: Sprache, s: Capesammlung | undefined, g: Galerie | undefined, b: Belohnungen | undefined): Capewahl[] {
+  const an = (id: string | null) => (s ? s.selected === id : null);
+  return [
+    { id: "", name: t.keins, umhang: null, bewegt: false, an: an(null), gesperrt: null },
+    ...MITGELIEFERT.map((m): Capewahl => {
+      const reward = b?.capes[m.id];
+      return {
+        id: `builtin:${m.id}`,
+        name: m.id === "neon" ? t.neon : t.prisma,
+        umhang: m.umhang,
+        bewegt: true,
+        an: an(`builtin:${m.id}`),
+        gesperrt: reward && !b?.rewards.includes(reward) ? reward : null,
+        mitgeliefert: m,
+      };
+    }),
+    ...(g?.capes ?? []).filter((c) => c.offiziell).map((c, i) => ausGalerie(c, c.names ? nameVon(c.names, sprache) : t.galerieName(i + 1), s)),
+  ];
+}
+
+const ausGalerie = (c: Galeriecape, name: string, s: Capesammlung | undefined): Capewahl => ({
+  id: `galerie:${c.bild}`,
+  name,
+  umhang: { kennung: `galerie:${c.bild}`, bild: bildVomGaleriecape(c.bild), bogen: c.bewegung ? streifen(bildVomCapestreifen(c.bild, c.bewegung), c.bewegung) : undefined },
+  bewegt: !!c.bewegung,
+  an: s ? !!c.eigenes && s.selected === c.eigenes : null,
+  gesperrt: null,
+  galerie: c,
+});
+
+/** Namen gibt es dort nicht; das älteste ist die Nummer 1, damit neue die Nummern nicht verschieben. */
+export function galerieCapes(t: Texte["shopSeite"]["capes"], s: Capesammlung | undefined, g: Galerie | undefined): Capewahl[] {
+  const l = (g?.capes ?? []).filter((c) => !c.offiziell);
+  return l.map((c, i) => ausGalerie(c, t.galerieName(l.length - i), s));
+}
+
+export const eigeneCapes = (s: Capesammlung | undefined): Capewahl[] =>
+  (s?.capes ?? []).map((c) => ({ id: `eigen:${c.id}`, name: c.name, umhang: eigenerUmhang(c), bewegt: !!c.bewegung, an: s?.selected === c.id, gesperrt: null, eigen: c }));
+
+/** Was die Figur gerade am Rücken hat, soweit es vom Salami Client kommt */
+export function getragenesCape(s: Capesammlung | undefined): Umhang | null {
+  if (!s?.selected) return null;
+  const mit = MITGELIEFERT.find((m) => s.selected === `builtin:${m.id}`);
+  if (mit) return mit.umhang;
+  const eigen = s.capes.find((c) => c.id === s.selected);
+  return eigen ? eigenerUmhang(eigen) : null;
+}

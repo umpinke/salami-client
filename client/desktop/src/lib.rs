@@ -10,18 +10,24 @@ mod aussen;
 mod befehle;
 pub mod befehlsliste;
 mod bild;
+mod dienstbild;
 mod fehler;
 mod fenster;
+mod mikrofon;
 mod ordner;
 mod programm;
 mod rueckfrage;
+mod update;
+mod update_fenster;
 mod vorgang;
 
 use aussen::Aufruf;
+use dienstbild::Bereich;
 use programm::Programm;
 use std::path::Path;
 use std::sync::Arc;
-use tauri::http::{header, Response, StatusCode};
+use tauri::http::{header, HeaderMap, HeaderValue, Response, StatusCode, Uri};
+use tauri::utils::config::Csp;
 use tauri::{AppHandle, Manager, RunEvent};
 
 /// Kehrt erst am Ende des Programms zurück. Vorher muss `begleiter::aufruf` gelaufen sein.
@@ -50,6 +56,12 @@ pub fn starten() {
     if cfg!(debug_assertions) {
         // Sonst teilt sich der Testlauf Fensterspeicher und Einzelinstanz mit dem echten Launcher.
         kontext.config_mut().identifier += ".entwicklung";
+        if let Some(Csp::DirectiveMap(csp)) = &mut kontext.config_mut().app.security.csp {
+            // Anrufe am Prüfstand
+            if let Some(q) = csp.get_mut("connect-src") {
+                q.push("ws://127.0.0.1:*");
+            }
+        }
     }
     let ergebnis = tauri::Builder::default()
         // Muss das erste Plugin sein: Ein zweites Programm soll nichts anderes mehr tun.
@@ -61,15 +73,17 @@ pub fn starten() {
         }))
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_clipboard_manager::init())
+        // Nur der Einbau; suchen und laden macht `neues`. Die Befehle des Plugins sind für kein Fenster frei.
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .register_asynchronous_uri_scheme_protocol("salami-bild", |k, anfrage, antworten| {
             let app = k.app_handle().clone();
             let erlaubt = k.webview_label() == fenster::HAUPT;
             tauri::async_runtime::spawn(async move {
                 let bild = match erlaubt {
-                    true => bild_holen(&app, anfrage.uri().path()).await,
+                    true => bild_holen(&app, anfrage.uri()).await,
                     false => None,
                 };
-                antworten.respond(bildantwort(bild));
+                antworten.respond(bildantwort(bild, anfrage.headers()));
             });
         })
         .invoke_handler(befehlsliste::empfaenger())
@@ -88,8 +102,8 @@ pub fn starten() {
             let programm = Arc::new(programm.map_err(|f| f.titel)?);
             app.manage(programm.clone());
             let fensterdaten = cfg!(debug_assertions).then(|| wurzel.join("fensterspeicher"));
-            fenster::haupt_bauen(&griff, fensterdaten)?;
             programm.aufgerufen(&args, &std::env::current_dir().unwrap_or_default());
+            update_fenster::starten(&programm, fensterdaten)?;
             Ok(())
         })
         .build(kontext);
@@ -103,8 +117,26 @@ pub fn starten() {
 }
 
 /// macOS reicht geöffnete Dateien und Links nicht über die Befehlszeile, sondern hier herein.
-#[cfg_attr(not(target_os = "macos"), allow(unused_variables))]
 fn ablauf(app: &AppHandle, e: RunEvent) {
+    // Verschwindet das Update-Fenster, ist kurz gar keins da. Das ist noch kein Ende.
+    if let RunEvent::ExitRequested {
+        code: None, api, ..
+    } = &e
+    {
+        if let Some(p) = app.try_state::<Arc<Programm>>() {
+            if p.ohne_hauptfenster() {
+                api.prevent_exit();
+            }
+        }
+    }
+    if let RunEvent::Exit = &e {
+        if let Some(p) = app.try_state::<Arc<Programm>>() {
+            let ende = p.abmelden();
+            let frist = std::time::Duration::from_secs(3);
+            let _ =
+                tauri::async_runtime::block_on(async { tokio::time::timeout(frist, ende).await });
+        }
+    }
     #[cfg(target_os = "macos")]
     if let RunEvent::Opened { urls } = e {
         let Some(p) = app.try_state::<Arc<Programm>>() else {
@@ -121,24 +153,60 @@ fn ablauf(app: &AppHandle, e: RunEvent) {
     }
 }
 
-async fn bild_holen(app: &AppHandle, pfad: &str) -> Option<(&'static str, Vec<u8>)> {
+async fn bild_holen(app: &AppHandle, adresse: &Uri) -> Option<(&'static str, Vec<u8>)> {
     let programm = app.try_state::<Arc<Programm>>()?.inner().clone();
-    let daten = programm.app().await.ok()?.daten;
-    let pfad = pfad.to_owned();
+    let app = programm.app().await.ok()?;
+    if let Some(d) = dienstbild::lesen(adresse.path(), adresse.query()) {
+        let g = dienstbild::holen(&app, d).await?;
+        return Some((g.art, g.bytes));
+    }
+    let (daten, pfad) = (app.daten, adresse.path().to_owned());
     let lesen = tauri::async_runtime::spawn_blocking(move || bild::ausliefern(&daten, &pfad));
     lesen.await.ok()?
 }
 
-fn bildantwort(bild: Option<(&'static str, Vec<u8>)>) -> Response<Vec<u8>> {
+fn bildantwort(bild: Option<(&'static str, Vec<u8>)>, anfrage: &HeaderMap) -> Response<Vec<u8>> {
     let mut r = Response::new(vec![]);
-    let kopf = |w: &'static str| header::HeaderValue::from_static(w);
+    let kopf = |w: &'static str| HeaderValue::from_static(w);
     r.headers_mut()
         .insert(header::X_CONTENT_TYPE_OPTIONS, kopf("nosniff"));
     r.headers_mut()
         .insert(header::CACHE_CONTROL, kopf("no-cache"));
+    // Ohne das bleiben Leinwand und 3D-Figur leer. Eine fremde Seite bekommt es nie.
+    let herkunft = anfrage.get(header::ORIGIN);
+    let eigene = |h: &&HeaderValue| {
+        let u = h.to_str().ok().and_then(|h| url::Url::parse(h).ok());
+        u.is_some_and(|u| fenster::eigene_seite(&u))
+    };
+    if let Some(h) = herkunft.filter(eigene) {
+        r.headers_mut()
+            .insert(header::ACCESS_CONTROL_ALLOW_ORIGIN, h.clone());
+        r.headers_mut().insert(header::VARY, kopf("Origin"));
+    }
     match bild {
-        Some((art, bytes)) => {
+        Some((art, mut bytes)) => {
             r.headers_mut().insert(header::CONTENT_TYPE, kopf(art));
+            // Clips spielt die Oberfläche in Stücken ab.
+            r.headers_mut().insert(header::ACCEPT_RANGES, kopf("bytes"));
+            let gewuenscht = anfrage.get(header::RANGE).and_then(|b| b.to_str().ok());
+            let laenge = bytes.len();
+            let welcher = match dienstbild::bereich(gewuenscht, laenge) {
+                Bereich::Alles => None,
+                Bereich::Teil(ab, bis) => {
+                    bytes.truncate(bis + 1);
+                    bytes.drain(..ab);
+                    *r.status_mut() = StatusCode::PARTIAL_CONTENT;
+                    Some(format!("bytes {ab}-{bis}/{laenge}"))
+                }
+                Bereich::Ungueltig => {
+                    bytes.clear();
+                    *r.status_mut() = StatusCode::RANGE_NOT_SATISFIABLE;
+                    Some(format!("bytes */{laenge}"))
+                }
+            };
+            if let Some(w) = welcher.and_then(|w| HeaderValue::from_str(&w).ok()) {
+                r.headers_mut().insert(header::CONTENT_RANGE, w);
+            }
             *r.body_mut() = bytes;
         }
         None => *r.status_mut() = StatusCode::NOT_FOUND,

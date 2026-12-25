@@ -19,6 +19,8 @@ pub enum Dateiart {
     /// PNG in Skin-Größe
     Skin,
     Bild,
+    /// MP4 oder WebM
+    Clip,
     Unbekannt,
     #[serde(untagged)]
     Inhalt(InhaltArt),
@@ -54,6 +56,9 @@ pub fn erkennen(pfad: &Path) -> Dateiart {
     {
         return Dateiart::Bild;
     }
+    if kopf.get(4..8) == Some(b"ftyp") || kopf.starts_with(b"\x1a\x45\xdf\xa3") {
+        return Dateiart::Clip;
+    }
     match zipart(pfad) {
         Some(Zipart::Modpack) => Dateiart::Modpack,
         Some(Zipart::Welt) => Dateiart::Welt,
@@ -79,6 +84,7 @@ pub fn vermuten(name: &str, ordner: bool) -> Option<Dateiart> {
         Some("jar") => Some(Dateiart::Inhalt(InhaltArt::Mod)),
         Some("salamipack" | "noriskpack" | "mrpack") => Some(Dateiart::Modpack),
         Some("jpg" | "jpeg" | "gif" | "webp") => Some(Dateiart::Bild),
+        Some("mp4" | "webm") => Some(Dateiart::Clip),
         Some("zip" | "png") => None,
         _ => Some(Dateiart::Unbekannt),
     }
@@ -140,13 +146,15 @@ fn einsortieren(
             };
             Ok(Some(welten::importieren(quelle, ordner, lauf)?.ordner))
         }
-        Dateiart::Modpack | Dateiart::Skin | Dateiart::Bild => Err(Fehler::GehoertNichtInsProfil {
-            name: quelle
-                .file_name()
-                .unwrap_or_default()
-                .to_string_lossy()
-                .into(),
-        }),
+        Dateiart::Modpack | Dateiart::Skin | Dateiart::Bild | Dateiart::Clip => {
+            Err(Fehler::GehoertNichtInsProfil {
+                name: quelle
+                    .file_name()
+                    .unwrap_or_default()
+                    .to_string_lossy()
+                    .into(),
+            })
+        }
         // Bei Unbekanntem liefert das den passenden Fehler.
         Dateiart::Inhalt(_) | Dateiart::Unbekannt => {
             bestand::hinzufuegen(quelle, ordner)?;

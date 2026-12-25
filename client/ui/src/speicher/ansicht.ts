@@ -30,6 +30,12 @@ export interface Ansicht {
   logThread: boolean;
   /** Abstürze, deren Hinweis weggeklickt ist */
   absturzGesehen: string[];
+  /** Anrufe: gewählte Geräte (`null`: das übliche) und Lautstärke des anderen, 0 bis 1,5 */
+  mikrofon: string | null;
+  lautsprecher: string | null;
+  anruflautstaerke: number;
+  /** Version, deren Neuigkeiten schon gezeigt wurden */
+  neuigkeitenGesehen: string | null;
 }
 
 const NAME = "salami-ansicht";
@@ -50,6 +56,10 @@ const VORGABE: Ansicht = {
   logUmbruch: false,
   logThread: false,
   absturzGesehen: [],
+  mikrofon: null,
+  lautsprecher: null,
+  anruflautstaerke: 1,
+  neuigkeitenGesehen: null,
 };
 
 const ERLAUBT: { [K in keyof Ansicht]?: (w: unknown) => boolean } = {
@@ -58,6 +68,7 @@ const ERLAUBT: { [K in keyof Ansicht]?: (w: unknown) => boolean } = {
   zoom: (w) => Number(w) >= ZOOM.min && Number(w) <= ZOOM.max,
   sortierung: (w) => ["zuletzt", "name", "erstellt", "neueste", "aelteste"].includes(String(w)),
   darstellung: (w) => w === "liste" || w === "kompakt",
+  anruflautstaerke: (w) => Number(w) >= 0 && Number(w) <= 1.5,
 };
 
 /** Übernimmt nur Werte, deren Art zur Vorgabe passt; ein kaputter Eintrag kostet nur sich selbst. */

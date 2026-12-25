@@ -46,4 +46,7 @@ test("Ablegen: Packs gehen überall, anderes nur auf seiner Seite", () => {
   expect(passtHier([datei("mod")], "profil", true)).toBe(false);
   expect(passtHier([datei("skin")], "skins", false)).toBe(true);
   expect(passtHier([datei("skin")], "profil", false)).toBe(false);
+  // Alte Skins und Capes sind gleich groß.
+  expect(["bild", "skin", "mod", "clip"].map((a) => passtHier([datei(a as Dateiart)], "shop", false))).toEqual([true, true, false, false]);
+  expect(passtHier([datei("bild")], "shop", true)).toBe(false);
 });

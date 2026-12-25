@@ -68,10 +68,7 @@ pub(crate) fn lesen(quelle: &AlteQuelle) -> Ergebnis<Option<Vec<AltesKonto>>> {
     let Some(bytes) = ablage::lesen(&quelle.pfad)? else {
         return Ok(None);
     };
-    let klartext = match serde_json::from_slice::<AlteHuelle>(&bytes) {
-        Ok(h) => oeffnen(&h, quelle)?,
-        Err(_) => bytes,
-    };
+    let klartext = klartext(bytes, quelle)?;
     let datei: Datei = serde_json::from_slice(&klartext).map_err(|_| Fehler::KontodateiKaputt)?;
     Ok(Some(
         datei
@@ -95,6 +92,22 @@ pub(crate) fn lesen(quelle: &AlteQuelle) -> Ergebnis<Option<Vec<AltesKonto>>> {
             })
             .collect(),
     ))
+}
+
+/// Inhalt einer anderen Datei des alten Launchers mit derselben Hülle, z. B. die Kopplung der Handy-App.
+/// `None`, wenn es sie nicht gibt. Wie bei den Konten wird sie nie verändert.
+pub fn alte_datei_lesen(quelle: &AlteQuelle) -> Ergebnis<Option<Zeroizing<Vec<u8>>>> {
+    ablage::lesen(&quelle.pfad)?
+        .map(|bytes| klartext(bytes, quelle))
+        .transpose()
+}
+
+/// Ohne Hülle ist es schon Klartext.
+fn klartext(bytes: Zeroizing<Vec<u8>>, quelle: &AlteQuelle) -> Ergebnis<Zeroizing<Vec<u8>>> {
+    match serde_json::from_slice::<AlteHuelle>(&bytes) {
+        Ok(h) => oeffnen(&h, quelle),
+        Err(_) => Ok(bytes),
+    }
 }
 
 fn oeffnen(huelle: &AlteHuelle, quelle: &AlteQuelle) -> Ergebnis<Zeroizing<Vec<u8>>> {

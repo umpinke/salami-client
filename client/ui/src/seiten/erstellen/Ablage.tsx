@@ -47,12 +47,15 @@ function annehmen(dateien: Datei[], ort: Ort, seite: string, profil: Profil | un
     if (imProfil) void einbauen(profil, v.inhalte);
     else melden("hinweis", a.inProfil(v.inhalte.length), a.inProfilText, seite === "profile" ? undefined : { text: a.zuProfilen, tun: () => gehen("profile") });
   }
-  if (v.skins.length) {
+  if (ort === "shop") {
+    // Das erste nimmt die Shop-Seite selbst.
+    if (v.skins.length + v.bilder.length > 1) melden("hinweis", a.einCape);
+  } else if (v.skins.length) {
     // Den ersten nimmt die Skin-Seite selbst.
     if (ort !== "skins") melden("hinweis", a.zuSkins, a.zuSkinsText, { text: a.zuSkinsKnopf, tun: () => gehen("skins") });
     else if (v.skins.length > 1) melden("hinweis", a.einSkin);
   }
-  const fremd = ort === "skins" ? v.fremd : [...v.fremd, ...v.bilder];
+  const fremd = ort === "skins" || ort === "shop" ? v.fremd : [...v.fremd, ...v.bilder];
   if (ort === "skins" && v.bilder.length) melden("hinweis", a.keinSkin, a.keinSkinText);
   if (fremd[0]) melden("hinweis", a.unbekannt(fremd.length, fremd[0].name), fremd.some((d) => /\.(jar|zip|mrpack|salamipack)$/i.test(d.name)) ? a.unbekanntText : undefined);
   if (dateien.length >= HOECHSTENS) melden("hinweis", a.zuViele);
@@ -63,7 +66,7 @@ export function Ablage() {
   const a = useT().erstellenSeite.ablage;
   const stelle = useOrt();
   const profil = useDaten((s) => (stelle.seite === "profil" ? s.profile?.find((p) => p.id === stelle.profil) : undefined));
-  const ort: Ort = stelle.seite === "skins" ? "skins" : profil ? "profil" : "sonst";
+  const ort: Ort = stelle.seite === "skins" || stelle.seite === "shop" ? stelle.seite : profil ? "profil" : "sonst";
   const [da, setDa] = useState<{ passt: boolean; dialog: boolean; packs: boolean } | null>(null);
   const feld = useRef<HTMLDivElement>(null);
 
@@ -89,8 +92,8 @@ export function Ablage() {
       </div>
     ) : null;
   }
-  const nimmt = [a.arten.paket, ...(da.dialog ? [] : ort === "profil" ? [a.arten.mods, a.arten.pakete, a.arten.welten] : ort === "skins" ? [a.arten.skin] : [])];
-  const titel = !da.passt ? a.falsch : da.packs || da.dialog || ort === "sonst" ? a.paket : ort === "profil" && profil ? a.profil(profil.name) : a.skin;
+  const nimmt = [a.arten.paket, ...(da.dialog ? [] : ort === "profil" ? [a.arten.mods, a.arten.pakete, a.arten.welten] : ort === "skins" ? [a.arten.skin] : ort === "shop" ? [a.arten.cape] : [])];
+  const titel = !da.passt ? a.falsch : da.packs || da.dialog || ort === "sonst" ? a.paket : ort === "profil" && profil ? a.profil(profil.name) : ort === "shop" ? a.cape : a.skin;
   return (
     <div ref={feld} className="fall" popover="manual" data-falsch={!da.passt || undefined} role="status">
       <div>

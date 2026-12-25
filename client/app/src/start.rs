@@ -2,10 +2,11 @@
 
 use crate::{grafik, im_hintergrund, text, App, Ergebnis, Fehler, Vorgang};
 use salami_core::argumente::{zerlegen, Direktstart, Fenster, ModEigenschaften, Spieloptionen};
+use salami_core::datei::{self, Pruefsumme};
 use salami_core::installieren::Installationswunsch;
 use salami_core::lader::{Laderart, Laderwahl, Laderwunsch, Modlader};
 use salami_core::lauf::Lauf;
-use salami_core::pack::{Pack, Packdatei};
+use salami_core::pack::{Pack, Packdatei, Quelle as Packquelle};
 use salami_core::start::Startauftrag;
 use salami_core::{Ereignis, Hinweis, Kern, Konto, Schritt};
 use salami_daten::einstellungen::Einstellungen;
@@ -14,13 +15,11 @@ use salami_daten::Text;
 use salami_inhalte::bestand::ladeliste;
 use salami_inhalte::plattform::{passende_lader, Plattform};
 use salami_inhalte::{Dienste, Umgebung, Wunsch};
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
 use std::sync::{Arc, Mutex};
 use uuid::Uuid;
-
-const CAPE_SERVER: &str = "https://salami-client-zaehler.umpinke.de/capes";
 
 #[derive(Clone, Debug, Default)]
 pub enum Kontowahl {
@@ -85,6 +84,7 @@ impl App {
         });
         let sperre = kern.sperren(&id.to_string())?;
         let _java = self.java.read().await;
+        let _startet = self.startet.beginnt();
         let app = self.clone();
         let anlegen = w.ordner_anlegen;
         let (p, e, mut hinweise) = im_hintergrund(move || {
@@ -93,6 +93,7 @@ impl App {
             }
             // Vor `Kern::starten`, denn das räumt alte Läufe weg.
             let mut hinweise = app.abrechnen()?;
+            app.spielzeit_melden();
             let p = app.daten.profil(id)?;
             if let Some(pfad) = app.daten.ordner.vermisst(&p) {
                 if !anlegen {
@@ -106,7 +107,7 @@ impl App {
         })
         .await?;
 
-        let konto = self.konto_holen(&w.konto, &p, v, &mut hinweise).await?;
+        let (konto, spieler) = self.konto_holen(&w.konto, &p, v, &mut hinweise).await?;
         let kern = Kern {
             lader: kern.lader.parallel(e.concurrent_downloads as usize),
             ..kern
@@ -114,6 +115,8 @@ impl App {
         let spielordner = self.daten.ordner.spielordner(&p)?;
 
         let (lader, packdateien) = lader_waehlen(&kern, &p, &self.pack).await?;
+        // Fragt schon während der Installation nach neuen Salami-Mods, damit das Warten kaum auffällt.
+        let nachgeladen = self.nachgeladene(&packdateien, &p.game_version);
         let eigenes_java = p.settings.java_path.as_ref();
         let installation = kern
             .installieren(&Installationswunsch {
@@ -135,7 +138,11 @@ impl App {
             let (eigene, profil) = self
                 .inhalte_holen(&p, &spielordner, v, &mut hinweise)
                 .await?;
-            let packmods = kern.pack_mods(&packdateien, &self.beilagen).await?;
+            let nachgeladen = tokio::select! {
+                n = nachgeladen => n.unwrap_or_default(),
+                _ = v.abbruch.cancelled() => return Err(salami_core::Fehler::Abgebrochen.into()),
+            };
+            let packmods = self.packmods(&kern, &packdateien, nachgeladen).await?;
             let mods_ordner = spielordner.join("mods");
             im_hintergrund(move || {
                 let mut l = ladeliste(&eigene, &profil, &packmods);
@@ -172,6 +179,10 @@ impl App {
             begleiter: self.begleiter.clone(),
         };
         let lauf = kern.starten(&installation, auftrag, sperre).await?;
+        if let Some(s) = spieler {
+            let ordner = self.kern.ordner.laeufe().join(&lauf.id);
+            crate::salami::spieler_merken(&ordner, s, &p.name);
+        }
         for d in verdraengt.lock().unwrap().drain(..) {
             hinweise.push(text(
                 format!("„{d}“ liegt schon von dir im Mods-Ordner und wurde nicht ersetzt."),
@@ -194,10 +205,10 @@ impl App {
         p: &Profil,
         v: &Vorgang,
         hinweise: &mut Vec<Text>,
-    ) -> Ergebnis<Konto> {
+    ) -> Ergebnis<(Konto, Option<Uuid>)> {
         let wunsch = match wahl {
             #[cfg(feature = "testkonto")]
-            Kontowahl::Test => return Ok(Konto::test()),
+            Kontowahl::Test => return Ok((Konto::test(), None)),
             Kontowahl::Fest(id) => Some(*id),
             Kontowahl::Profil => p.preferred_account_id.as_ref().and_then(|k| k.parse().ok()),
         };
@@ -214,12 +225,8 @@ impl App {
                 f.text(salami_auth::Sprache::Englisch),
             ));
         }
-        Ok(bauen(
-            &s.name,
-            &s.id.to_string(),
-            s.token.offenlegen(),
-            s.ablauf,
-        )?)
+        let konto = bauen(&s.name, &s.id.to_string(), s.token.offenlegen(), s.ablauf)?;
+        Ok((konto, Some(s.id)))
     }
 
     fn optionen(
@@ -273,7 +280,7 @@ impl App {
                 look: e.salami_look.clone(),
                 cape: Some(cape(&capes)),
                 capes_ordner: Some(capes),
-                capes_adresse: Some(CAPE_SERVER.into()),
+                capes_adresse: Some(self.dienstadressen().capes()),
                 profile_ordner: Some(wurzel.join("salami_profiles")),
             },
             huelle: befehl(&e.hooks.wrapper).unwrap_or_default(),
@@ -415,6 +422,64 @@ impl App {
             ));
         }
         Ok((eigene, raus))
+    }
+
+    /// Neuere Salami-Mods, je Dateiname die geprüfte Datei. Läuft gleich los und scheitert nie.
+    fn nachgeladene(
+        &self,
+        dateien: &[&Packdatei],
+        minecraft: &str,
+    ) -> tokio::task::JoinHandle<HashMap<String, PathBuf>> {
+        let mitgeliefert = dateien
+            .iter()
+            .filter(|d| matches!(d.quelle, Packquelle::Mitgeliefert));
+        let namen: Vec<String> = mitgeliefert.map(|d| d.datei.clone()).collect();
+        let (nachladen, minecraft) = (self.nachladen.clone(), minecraft.to_owned());
+        tokio::spawn(async move {
+            let mut da = HashMap::new();
+            for name in namen {
+                let Some(n) = &nachladen else { break };
+                if let Some(pfad) = n.fuer_start(&name, &minecraft).await {
+                    da.insert(name, pfad);
+                }
+            }
+            da
+        })
+    }
+
+    async fn packmods(
+        &self,
+        kern: &Kern,
+        dateien: &[&Packdatei],
+        nachgeladen: HashMap<String, PathBuf>,
+    ) -> Ergebnis<Vec<PathBuf>> {
+        let (mut neue, mut kopiert) = (vec![], HashSet::new());
+        for (name, quelle) in nachgeladen {
+            // Kopieren wie bei den mitgelieferten: Das nächste Nachladen nimmt dem Spiel sonst die Datei weg.
+            let summe = quelle.file_stem().unwrap_or_default().to_string_lossy();
+            let pruefsumme = Pruefsumme::Sha256(summe.to_string());
+            let ziel = self.kern.ordner.mods().join(&*summe).join(&name);
+            let nach = ziel.clone();
+            let kopie = im_hintergrund(move || {
+                // Schon da, vielleicht gerade von einem Spiel geöffnet
+                if datei::stimmt(&nach, None, Some(&pruefsumme), true) {
+                    return Ok(());
+                }
+                Ok(datei::kopieren(&quelle, &nach)?)
+            })
+            .await;
+            match kopie {
+                Ok(()) => {
+                    kopiert.insert(name);
+                    neue.push(ziel);
+                }
+                Err(f) => log::warn!("Nachgeladene Mod {name}: {f:?}"),
+            }
+        }
+        let rest = dateien.iter().copied();
+        let rest: Vec<&Packdatei> = rest.filter(|d| !kopiert.contains(&d.datei)).collect();
+        neue.extend(kern.pack_mods(&rest, &self.beilagen).await?);
+        Ok(neue)
     }
 }
 

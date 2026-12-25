@@ -212,11 +212,13 @@ const SALAMI = [
 // ---------------------------------------------------------------- Befehle
 
 const DATEIEN: Record<string, [string, string][]> = {
+  chat: [["sonnenuntergang.png", "bild"]],
   skin: [["mein-skin.png", "skin"]],
   inhalt: [["beispielmod-1.4.0.jar", "mod"]],
   welt: [["welt-vom-server.zip", "welt"]],
   weltordner: [["Welt vom alten Computer", "welt"]],
   bild: [["bild.png", "bild"]],
+  cape: [["mein-cape.png", "bild"]],
 };
 
 /** Grundlage, auf die „mods“ das Einbauen setzt */

@@ -1,29 +1,32 @@
-import { Coffee, Database, FolderSync, Info, SlidersHorizontal, Users, Wrench } from "lucide-react";
+import { Coffee, Database, FolderSync, Info, RefreshCw, SlidersHorizontal, Smartphone, Users, Wrench } from "lucide-react";
 import { useDeferredValue, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { Dialog } from "../../bausteine/Dialog";
 import { Suche } from "../../bausteine/Feld";
 import { Knopf } from "../../bausteine/Knopf";
 import { Zustand } from "../../bausteine/Zustand";
+import { useFenster } from "../../speicher/fenster";
 import { useT } from "../../sprache";
 import { Allgemein } from "./Allgemein";
 import { Daten } from "./Daten";
+import { Dienste } from "./Dienste";
 import { Erweitert } from "./Erweitert";
 import { Gemeinsam } from "./Gemeinsam";
 import { Kontenliste } from "./Kontenliste";
 import { Spiel } from "./Spiel";
 import { Erklaerschalter, Suchrahmen } from "./teile";
 import { Ueber } from "./Ueber";
+import { Updates } from "./Updates";
 
-const SYMBOLE = { allgemein: SlidersHorizontal, spiel: Coffee, gemeinsam: FolderSync, konten: Users, daten: Database, erweitert: Wrench, ueber: Info } as const;
+const SYMBOLE = { allgemein: SlidersHorizontal, spiel: Coffee, gemeinsam: FolderSync, updates: RefreshCw, dienste: Smartphone, konten: Users, daten: Database, erweitert: Wrench, ueber: Info } as const;
 type Bereich = keyof typeof SYMBOLE;
 const ALLE = Object.keys(SYMBOLE) as Bereich[];
-const INHALT: Record<Bereich, (p: { zu: () => void }) => ReactNode> = { allgemein: Allgemein, spiel: Spiel, gemeinsam: Gemeinsam, konten: Kontenliste, daten: Daten, erweitert: Erweitert, ueber: Ueber };
+const INHALT: Record<Bereich, (p: { zu: () => void }) => ReactNode> = { allgemein: Allgemein, spiel: Spiel, gemeinsam: Gemeinsam, updates: Updates, dienste: Dienste, konten: Kontenliste, daten: Daten, erweitert: Erweitert, ueber: Ueber };
 
 /** Alle Einstellungen des Launchers. Jede Änderung gilt sofort. */
 export default function Einstellungen({ zu }: { zu: () => void }) {
   const t = useT();
   const e = t.dialogSeiten.einstellungen;
-  const [bereich, setBereich] = useState<Bereich>("allgemein");
+  const [bereich, setBereich] = useState<Bereich>(() => useFenster.getState().einstellungen ?? "allgemein");
   const [text, setText] = useState("");
   const suche = useDeferredValue(text.trim());
   const reiter = useRef<HTMLDivElement>(null);

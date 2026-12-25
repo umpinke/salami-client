@@ -1,4 +1,4 @@
-import { Copy, Ellipsis, FileOutput, FolderOpen, Package, PackageOpen, Pencil, Pin, PinOff, Play, Trash2, UserRound, Wrench } from "lucide-react";
+import { Copy, Ellipsis, FileOutput, FolderOpen, Package, PackageOpen, Pencil, Pin, PinOff, Play, Share2, Trash2, UserRound, Wrench } from "lucide-react";
 import { lazy, Suspense, useCallback, useState, type ReactNode } from "react";
 import { stelleVon, type Stelle } from "../../bausteine/ebene";
 import { Symbolknopf } from "../../bausteine/Knopf";
@@ -18,7 +18,9 @@ const Wechseln = lazy(() => import("./Wechseln"));
 const Modpackversion = lazy(() => import("./Modpackversion"));
 const Exportieren = lazy(() => import("../erstellen/Exportieren"));
 
-export type Profildialog = "bearbeiten" | "wechseln" | "modpack" | "exportieren" | "duplizieren" | "loeschen";
+const Teilen = lazy(() => import("../../teilen/Teilen"));
+
+export type Profildialog = "bearbeiten" | "teilen" | "wechseln" | "modpack" | "exportieren" | "duplizieren" | "loeschen";
 
 export const anheften = (p: Profil) => void befehle.profil_aendern({ profil: p.id, aenderung: { pinned: !p.pinned } }).then(profileLaden).catch(fehlerMelden);
 
@@ -34,6 +36,8 @@ function Dialoge({ art, id, bereich, wechsel, zu }: { art: Profildialog; id: Id;
       return <Modpackversion profil={profil} zu={zu} />;
     case "exportieren":
       return <Exportieren profil={profil} zu={zu} />;
+    case "teilen":
+      return <Teilen profil={profil} zu={zu} />;
     case "duplizieren":
       return <Duplizieren profil={profil} zu={zu} />;
     case "loeschen":
@@ -77,6 +81,7 @@ export function useProfilmenue(): {
       { id: "ordner", text: t.profile.ordner, symbol: <FolderOpen />, tun: () => void befehle.profil_ordner_oeffnen({ profil: p.id, ordner: "spiel" }).catch(fehlerMelden) },
       { id: "anheften", text: p.pinned ? t.profile.loesen : t.profile.anheften, symbol: p.pinned ? <PinOff /> : <Pin />, tun: () => anheften(p) },
       { id: "duplizieren", text: t.profile.duplizieren, symbol: <Copy />, abgesetzt: true, tun: oeffnen("duplizieren") },
+      { id: "teilen", text: t.gemein.teilen.menue, symbol: <Share2 />, tun: oeffnen("teilen") },
       { id: "exportieren", text: m.exportieren, symbol: <FileOutput />, tun: oeffnen("exportieren") },
       { id: "reparieren", text: t.profile.reparieren, symbol: <Wrench />, aus: beschaeftigt, tun: () => void reparieren(p.id, p.name) },
       {

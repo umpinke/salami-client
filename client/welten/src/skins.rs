@@ -7,9 +7,12 @@ use crate::{datei, Ergebnis, Fehler};
 use base64::{engine::general_purpose::STANDARD, Engine};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Map, Value};
+use std::collections::HashMap;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
+use std::time::Instant;
+use uuid::Uuid;
 
 const SAMMLUNG: &str = "minecraft_skins.json";
 const AKTIVE: &str = "active_skins.json";
@@ -62,7 +65,11 @@ pub struct Skins {
     ordner: PathBuf,
     dateien: Arc<Mutex<()>>,
     pub(crate) netz: Netz,
+    pub(crate) fremde: Fremde,
 }
+
+/// Skins anderer Spieler und wann sie geladen wurden
+pub(crate) type Fremde = Arc<tokio::sync::Mutex<HashMap<Uuid, (Instant, (Option<String>, Arme))>>>;
 
 /// Echter Skin? Das Bild wird dafür ganz gelesen, die Maße stehen schon vorher fest.
 pub(crate) fn skin_pruefen(png: &[u8]) -> Ergebnis<()> {
@@ -164,6 +171,7 @@ impl Skins {
             ordner: ordner.into(),
             dateien: Default::default(),
             netz: Netz::neu(adressen)?,
+            fremde: Default::default(),
         })
     }
 

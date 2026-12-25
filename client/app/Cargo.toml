@@ -16,7 +16,9 @@ regex-lite = "0.1"
 salami-auth = { path = "../auth" }
 salami-core = { path = "../core" }
 salami-daten = { path = "../daten" }
+salami-dienste = { path = "../dienste" }
 salami-inhalte = { path = "../inhalte" }
+salami-neues = { path = "../neues" }
 salami-umzug = { path = "../umzug" }
 salami-welten = { path = "../welten" }
 serde = { version = "1", features = ["derive"] }
@@ -33,6 +35,9 @@ windows-registry = "0.101"
 flate2 = "1"
 salami-core = { path = "../core", features = ["testkonto"] }
 tokio = { version = "1", features = ["io-util", "net", "rt-multi-thread"] }
+base64 = "0.22"
+ring = "0.17"
+sha2 = "0.10"
 zip = { version = "4", default-features = false, features = ["deflate"] }
 
 [[example]]

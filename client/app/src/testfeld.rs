@@ -24,6 +24,10 @@ impl Feld {
         a.anmeldung = salami_auth::Einstellungen::neu(None);
         // Kein Test darf je etwas ins Netz schicken.
         a.mclogs = "http://127.0.0.1:9".into();
+        a.salami = salami_dienste::Adressen {
+            dienste: "http://127.0.0.1:9".into(),
+            mojang: "http://127.0.0.1:9".into(),
+        };
         let app = App::oeffnen(a).await.unwrap().0;
         Self { o, app }
     }

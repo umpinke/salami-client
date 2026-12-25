@@ -112,7 +112,7 @@ pub async fn konto_anmelden(p: P<'_>, vorgang: Uuid) -> R<Konto> {
     fertig.store(true, Ordering::SeqCst);
     fenster::anmeldung_schliessen(&p.griff);
     let ansicht = ergebnis?;
-    p.senden("konten_geaendert", ());
+    p.konten_geaendert(&app).await;
     Ok(Konto {
         ansicht,
         neuanmeldung_noetig: false,
@@ -124,7 +124,7 @@ pub async fn konto_aktiv_setzen(p: P<'_>, konto: Uuid) -> R<()> {
     let app = p.app().await?;
     app.konto(&Abbruch::new(), move |k, _| k.aktiv_setzen(konto))
         .await?;
-    p.senden("konten_geaendert", ());
+    p.konten_geaendert(&app).await;
     Ok(())
 }
 
@@ -133,6 +133,6 @@ pub async fn konto_entfernen(p: P<'_>, konto: Uuid) -> R<()> {
     let app = p.app().await?;
     app.konto(&Abbruch::new(), move |k, _| k.entfernen(konto))
         .await?;
-    p.senden("konten_geaendert", ());
+    p.konten_geaendert(&app).await;
     Ok(())
 }
