@@ -3,7 +3,9 @@
 use crate::fehler::t;
 use salami_core::argumente::Direktstart;
 use salami_daten::modell::Lader;
+use salami_inhalte::plattform::Plattform;
 use std::path::{Path, PathBuf};
+use uuid::Uuid;
 
 pub const HILFE: &str = "\
 salami-client [Datei.salamipack]
@@ -24,12 +26,19 @@ pub struct Startangaben {
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Aufruf {
-    /// Nur nach vorn holen. Auch `salami:`-Links, denn für sie gibt es noch keine Ziele.
+    /// Nur nach vorn holen
     Fenster,
     Version,
     Hilfe,
     Paket(PathBuf),
     Start(Startangaben),
+    /// `salami://profil/<ID>`
+    Profil(Uuid),
+    /// `salami://mod/<Plattform>/<ID>`
+    Projekt {
+        plattform: Plattform,
+        projekt: String,
+    },
 }
 
 /// Liest die Argumente ohne den Programmnamen. `ordner` ist der Arbeitsordner des Aufrufers.
@@ -43,7 +52,6 @@ pub fn lesen(args: &[String], ordner: &Path) -> Result<Aufruf, String> {
         "--help" | "-h" => return Ok(Aufruf::Hilfe),
         // Zusatz des Finders bei älterem macOS
         a if a.starts_with("-psn_") => return Ok(Aufruf::Fenster),
-        a if schema(a) => return Ok(Aufruf::Fenster),
         _ => {}
     }
     let unbekannt = || {
@@ -55,6 +63,9 @@ pub fn lesen(args: &[String], ordner: &Path) -> Result<Aufruf, String> {
     if args.len() > 1 || erstes.starts_with('-') {
         return Err(unbekannt());
     }
+    if schema(erstes) {
+        return link(&erstes[7..]).ok_or_else(unbekannt);
+    }
     paket(&ordner.join(erstes))
         .map(Aufruf::Paket)
         .ok_or_else(unbekannt)
@@ -63,6 +74,42 @@ pub fn lesen(args: &[String], ordner: &Path) -> Result<Aufruf, String> {
 fn schema(a: &str) -> bool {
     a.get(..7)
         .is_some_and(|s| s.eq_ignore_ascii_case("salami:"))
+}
+
+/// Den Link schreibt womöglich eine Webseite. Es gibt genau diese Ziele, ohne Zusätze und Verschlüsselung;
+/// `spielen` fragt danach noch nativ.
+fn link(rest: &str) -> Option<Aufruf> {
+    let teile: Vec<&str> = match rest {
+        "" | "//" => return Some(Aufruf::Fenster),
+        r => r.strip_prefix("//")?.split('/').collect(),
+    };
+    let id = |t: &str| t.parse::<Uuid>().ok().filter(|u| u.to_string() == t);
+    match teile[..] {
+        ["profil", p] => Some(Aufruf::Profil(id(p)?)),
+        ["spielen", p] => Some(Aufruf::Start(Startangaben {
+            profil: Some(id(p)?.to_string()),
+            ..Default::default()
+        })),
+        ["mod", plattform, projekt] => {
+            let gut = |c: char| c.is_ascii_alphanumeric() || c == '-' || c == '_';
+            let (plattform, passt) = match plattform {
+                "modrinth" => (Plattform::Modrinth, projekt.chars().all(gut)),
+                "curseforge" => (
+                    Plattform::CurseForge,
+                    projekt
+                        .parse::<u32>()
+                        .is_ok_and(|n| n.to_string() == projekt),
+                ),
+                _ => return None,
+            };
+            let passt = passt && (1..=64).contains(&projekt.len());
+            passt.then(|| Aufruf::Projekt {
+                plattform,
+                projekt: projekt.into(),
+            })
+        }
+        _ => None,
+    }
 }
 
 fn kurz(a: &str) -> String {
@@ -217,8 +264,83 @@ mod tests {
     }
 
     #[test]
+    fn links() {
+        let id = "0b7c1d3e-5f60-4a71-8c92-a3b4c5d6e7f8";
+        let u: Uuid = id.parse().unwrap();
+        assert_eq!(
+            l(&[&format!("salami://profil/{id}")]),
+            Ok(Aufruf::Profil(u))
+        );
+        let Ok(Aufruf::Start(s)) = l(&[&format!("Salami://spielen/{id}")]) else {
+            panic!()
+        };
+        assert_eq!(s.profil.as_deref(), Some(id));
+        assert_eq!((s.minecraft, s.direkt), (None, None));
+        for (link, plattform, projekt) in [
+            (
+                "salami://mod/modrinth/fabric-api",
+                Plattform::Modrinth,
+                "fabric-api",
+            ),
+            (
+                "salami://mod/modrinth/P7dR8mSH",
+                Plattform::Modrinth,
+                "P7dR8mSH",
+            ),
+            (
+                "salami://mod/curseforge/306612",
+                Plattform::CurseForge,
+                "306612",
+            ),
+        ] {
+            let soll = Aufruf::Projekt {
+                plattform,
+                projekt: projekt.into(),
+            };
+            assert_eq!(l(&[link]), Ok(soll));
+        }
+        let lang = format!("salami://mod/modrinth/{}", "x".repeat(65));
+        for boese in [
+            "salami:profil/x",
+            "salami:///profil/x",
+            "salami://launch/x",
+            "salami://profil",
+            "salami://profil/",
+            "salami://profil/Mein Profil",
+            "salami://profil/../x",
+            &format!("salami://profil/{id}/"),
+            &format!("salami://profil/{id}?x=1"),
+            &format!("salami://profil/{id}#x"),
+            &format!("salami://profil/{{{id}}}"),
+            &format!("salami://profil/{}", id.replace('-', "")),
+            &format!("salami://nutzer@profil/{id}"),
+            &format!("salami://profil:80/{id}"),
+            &format!("salami://spielen/{id}/--world/x"),
+            &format!("salami://spielen/{id}%20--world"),
+            "salami://spielen/--mc",
+            "salami://mod/modrinth/",
+            "salami://mod/modrinth/a/b",
+            "salami://mod/modrinth/a%2fb",
+            "salami://mod/modrinth/ä",
+            "salami://mod/modrinth/a?b",
+            "salami://mod/curseforge/-1",
+            "salami://mod/curseforge/+1",
+            "salami://mod/curseforge/99999999999",
+            "salami://mod/curseforge/sodium",
+            "salami://mod/github/x",
+            "salami://datei//etc/passwd",
+            "salami:\\\\rechner\\x",
+            &lang,
+        ] {
+            assert!(l(&[boese]).is_err(), "{boese}");
+        }
+        assert!(l(&[&format!("salami://profil/{id}"), "--x"]).is_err());
+        assert!(l(&["--x", &format!("salami://profil/{id}")]).is_err());
+    }
+
+    #[test]
     fn links_und_dateien() {
-        for a in [&["salami:"][..], &["SALAMI://launch/x"], &["-psn_0_1"], &[]] {
+        for a in [&["salami:"][..], &["SALAMI://"], &["-psn_0_1"], &[]] {
             assert_eq!(l(a), Ok(Aufruf::Fenster));
         }
         let o = tempfile::tempdir().unwrap();

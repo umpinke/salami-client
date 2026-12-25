@@ -5,10 +5,11 @@ use crate::aussen::{self, Aufruf, Startangaben};
 use crate::fehler::{t, Fehler, R};
 use crate::fenster::HAUPT;
 use crate::vorgang::{Drossel, Kopierstand, Meldung, Vorgaenge, ABSTAND};
-use salami_app_kern::{App, Aufbau, Modpackdatei, Oeffnung, Vorgang, Wechsel};
+use salami_app_kern::{logbuch, App, Aufbau, Modpackdatei, Oeffnung, Vorgang, Wechsel};
 use salami_core::argumente::Direktstart;
 use salami_core::Abbruch;
 use salami_daten::modell::{Lader, Profil};
+use salami_inhalte::plattform::Plattform;
 use salami_inhalte::Plan;
 use salami_umzug::Instanz;
 use salami_welten::abfrage::Abfrage;
@@ -41,6 +42,15 @@ pub enum Aussen {
     Paket {
         datei: Uuid,
         name: String,
+    },
+    /// Nur zeigen
+    Profil {
+        profil: Uuid,
+    },
+    /// Projektseite zeigen
+    Projekt {
+        plattform: Plattform,
+        projekt: String,
     },
     Fehler {
         fehler: Fehler,
@@ -93,6 +103,7 @@ pub struct Programm {
     pub(crate) frage: tokio::sync::Mutex<()>,
     /// Nativ gewählte oder abgelegte Dateien
     pub dateien: Ablage<PathBuf>,
+    pub java_funde: Ablage<PathBuf>,
     pub plaene: Ablage<(Uuid, Plan)>,
     pub wechsel: Ablage<(Uuid, Wechsel)>,
     pub pakete: Ablage<Arc<Modpackdatei>>,
@@ -100,6 +111,8 @@ pub struct Programm {
     pub skins: Skins,
     pub abfrage: Abfrage,
     von_aussen: Mutex<Vec<Aussen>>,
+    /// Gerade steht eine Rückfrage zu einem Start von außen offen.
+    aussen_fragt: AtomicBool,
     beobachtet: Mutex<HashSet<String>>,
     java: Mutex<Abbruch>,
     versteckt: AtomicBool,
@@ -121,12 +134,14 @@ impl Programm {
             vorgaenge: Default::default(),
             frage: Default::default(),
             dateien: Ablage::neu(256),
+            java_funde: Ablage::neu(256),
             plaene: Ablage::neu(16),
             wechsel: Ablage::neu(8),
             pakete: Ablage::neu(4),
             instanzen: Ablage::neu(2000),
             abfrage: Default::default(),
             von_aussen: Default::default(),
+            aussen_fragt: Default::default(),
             beobachtet: Default::default(),
             java: Default::default(),
             versteckt: Default::default(),
@@ -160,6 +175,9 @@ impl Programm {
                 oeffnung: Arc::new(oeffnung),
             });
             if let Ok(offen) = &ergebnis {
+                if let Ok(e) = offen.app.einstellungen.laden() {
+                    logbuch::stufe_setzen(&e.werte.log_level);
+                }
                 self.im_hintergrund(&offen.app);
             }
             *o = Some(ergebnis);
@@ -275,6 +293,7 @@ impl Programm {
             let ende = app.spielende(&lauf).await;
             offen(&p.beobachtet).remove(&lauf);
             if let Ok(e) = ende {
+                log::info!("Spiel {lauf} beendet: {:?}", e.lauf.ende);
                 p.senden(
                     "spielende",
                     serde_json::json!({
@@ -319,10 +338,32 @@ impl Programm {
         match aussen::lesen(args, ordner) {
             Ok(Aufruf::Fenster | Aufruf::Version | Aufruf::Hilfe) => {}
             Ok(Aufruf::Paket(pfad)) => self.paket_melden(pfad),
-            Ok(Aufruf::Start(s)) => {
+            Ok(Aufruf::Projekt { plattform, projekt }) => {
+                self.aussen_melden(Aussen::Projekt { plattform, projekt });
+            }
+            Ok(Aufruf::Profil(profil)) => {
                 let p = self.clone();
                 tauri::async_runtime::spawn(async move {
-                    match p.start_erfragen(s).await {
+                    let da = match p.app().await {
+                        Ok(app) => app.lesen(move |d| d.profil(profil)).await,
+                        Err(fehler) => return p.aussen_melden(Aussen::Fehler { fehler }),
+                    };
+                    p.aussen_melden(match da {
+                        Ok(_) => Aussen::Profil { profil },
+                        Err(f) => Aussen::Fehler { fehler: f.into() },
+                    });
+                });
+            }
+            Ok(Aufruf::Start(s)) => {
+                // Eine Webseite soll den Spieler nicht mit Fragen überschütten können.
+                if self.aussen_fragt.swap(true, Ordering::SeqCst) {
+                    return;
+                }
+                let p = self.clone();
+                tauri::async_runtime::spawn(async move {
+                    let antwort = p.start_erfragen(s).await;
+                    p.aussen_fragt.store(false, Ordering::SeqCst);
+                    match antwort {
                         Ok(Some(a)) => p.aussen_melden(a),
                         Ok(None) => {}
                         Err(fehler) => p.aussen_melden(Aussen::Fehler { fehler }),
@@ -363,8 +404,8 @@ impl Programm {
         let was = crate::rueckfrage::zeigbar(&was);
         let mut text = match gefunden {
             Some(_) => t(
-                format!("Eine Verknüpfung oder ein anderes Programm möchte „{was}“ starten."),
-                format!("A shortcut or another program wants to start “{was}”."),
+                format!("Ein Link, eine Verknüpfung oder ein anderes Programm möchte „{was}“ starten."),
+                format!("A link, a shortcut or another program wants to start “{was}”."),
             ),
             None => t(
                 format!("Eine Verknüpfung oder ein anderes Programm möchte das neue Profil „{was}“ anlegen und starten."),

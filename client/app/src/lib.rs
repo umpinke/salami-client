@@ -3,22 +3,33 @@
 //! Einstieg ist [`App::oeffnen`]. Ganz am Anfang von `main` muss
 //! [`salami_core::begleiter::aufruf`] stehen, sonst startet kein Spiel.
 
+pub mod ablage;
 mod alt;
+pub mod aufraeumen;
 mod eigene;
 mod fehler;
 mod grafik;
+mod hilfe;
 mod hochladen;
 mod inhalte;
 mod laeufe;
+pub mod logbuch;
 mod modpack;
 mod profile;
+mod protokolle;
 mod start;
+#[cfg(test)]
+mod testfeld;
 
+pub use ablage::{Dateiart, Uebernommen};
+pub use aufraeumen::{Aufraeumart, Posten};
 pub use eigene::Eigene;
 pub use fehler::Fehler;
+pub use hilfe::hilfetext;
 pub use inhalte::{Aktualisiert, Wechsel};
 pub use laeufe::Spielende;
 pub use modpack::{Angelegt, Modpackdatei, Packwahl};
+pub use protokolle::{Protokollart, Protokolldatei};
 pub use start::{Gestartet, Kontowahl, Startwunsch};
 
 use salami_auth::{AlteQuelle, Kontenverwaltung, Schutz, Systemschutz};
@@ -225,6 +236,16 @@ impl App {
     /// Papierkorb für Mods, Pakete und Welten
     pub fn papierkorb(&self) -> PathBuf {
         self.kern.ordner.meta.join("trash")
+    }
+
+    /// Vom Launcher geladene und vorhandene Java-Fassungen, höchstens etwa 20 Sekunden lang
+    pub async fn java_suchen(&self) -> Vec<salami_core::java::suche::Fund> {
+        self.kern.java_suchen().await
+    }
+
+    /// Hier liegen Protokolle früherer Läufe, je Lauf ein Ordner.
+    pub fn laufordner(&self, lauf: &str) -> Ergebnis<PathBuf> {
+        Ok(self.kern.laufordner(lauf)?)
     }
 
     /// Arbeit mit Konten in einem Hintergrundfaden. Der Abbruch erreicht auch wartende Anfragen.

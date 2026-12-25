@@ -1,5 +1,7 @@
 //! Java: eigene Wahl des Spielers, sonst die Mojang-Laufzeit, sonst Adoptium.
 
+pub mod suche;
+
 use crate::datei::{im_hintergrund, Pruefsumme};
 use crate::laden::{json_lesen, Auftrag};
 use crate::manifest::JavaAngabe;
@@ -396,19 +398,30 @@ pub async fn pruefen(pfad: &Path) -> Ergebnis<Java> {
     let Some(programm) = programm.filter(|p| p.is_absolute()) else {
         return Err(ungueltig(pfad, "Dort ist kein Java."));
     };
-    let mut befehl = konsolenbefehl(&programm);
-    befehl.args(["-XshowSettings:properties", "-version"]);
-    let ausgabe = tokio::time::timeout(Duration::from_secs(15), befehl.output())
-        .await
-        .map_err(|_| ungueltig(pfad, "Es antwortet nicht."))?
-        .map_err(|e| ungueltig(pfad, e.to_string()))?;
-    let (haupt, bauart) = angaben_lesen(&String::from_utf8_lossy(&ausgabe.stderr))
-        .ok_or_else(|| ungueltig(pfad, "Es ist kein Java-Programm."))?;
+    let a = befragen(&programm, Duration::from_secs(15)).await?;
     Ok(Java {
         programm,
-        haupt,
-        bauart,
+        haupt: a.haupt,
+        bauart: a.bauart,
     })
+}
+
+struct Angaben {
+    version: String,
+    haupt: u32,
+    bauart: Bauart,
+}
+
+/// Lässt das Programm selbst sagen, was es ist.
+async fn befragen(programm: &Path, frist: Duration) -> Ergebnis<Angaben> {
+    let mut befehl = konsolenbefehl(programm);
+    befehl.args(["-XshowSettings:properties", "-version"]);
+    let ausgabe = tokio::time::timeout(frist, befehl.output())
+        .await
+        .map_err(|_| ungueltig(programm, "Es antwortet nicht."))?
+        .map_err(|e| ungueltig(programm, e.to_string()))?;
+    angaben_lesen(&String::from_utf8_lossy(&ausgabe.stderr))
+        .ok_or_else(|| ungueltig(programm, "Es ist kein Java-Programm."))
 }
 
 /// Java ohne Fenster, dessen Ausgabe gelesen wird. Endet mit dem, der darauf wartet.
@@ -438,14 +451,15 @@ pub(crate) const JAVA_UMGEBUNG: [&str; 4] = [
     "CLASSPATH",
 ];
 
-fn angaben_lesen(text: &str) -> Option<(u32, Bauart)> {
+fn angaben_lesen(text: &str) -> Option<Angaben> {
     let wert = |name: &str| {
         text.lines().find_map(|z| {
             let (n, w) = z.split_once('=')?;
             (n.trim() == name).then(|| w.trim())
         })
     };
-    let mut version = wert("java.version")?.split(|c: char| !c.is_ascii_digit());
+    let ganz = wert("java.version")?;
+    let mut version = ganz.split(|c: char| !c.is_ascii_digit());
     let haupt = match version.next()? {
         "1" => version.next()?,
         h => h,
@@ -456,7 +470,11 @@ fn angaben_lesen(text: &str) -> Option<(u32, Bauart)> {
         "x86" | "i386" | "i586" | "i686" => Bauart::X86,
         _ => return None,
     };
-    Some((haupt.parse().ok()?, bauart))
+    Some(Angaben {
+        version: ganz.chars().take(40).collect(),
+        haupt: haupt.parse().ok()?,
+        bauart,
+    })
 }
 
 #[cfg(test)]
@@ -467,6 +485,7 @@ mod tests {
     fn versionsangaben() {
         let text =
             |v, a| format!("Property settings:\n    java.version = {v}\n    os.arch = {a}\n");
+        let angaben_lesen = |t: &str| angaben_lesen(t).map(|a| (a.haupt, a.bauart));
         assert_eq!(
             angaben_lesen(&text("1.8.0_202", "i386")),
             Some((8, Bauart::X86))

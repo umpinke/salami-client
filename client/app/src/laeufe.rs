@@ -1,6 +1,7 @@
 //! Laufende und beendete Spiele: wiedererkennen, Spielzeit gutschreiben, Schutz vor Eingriffen.
 
 use crate::{alt, im_hintergrund, App, Ergebnis, Fehler};
+use salami_core::abschnitt::Abschnitt;
 use salami_core::lauf::Lauf;
 use salami_core::start::Startsperre;
 use salami_daten::modell::Profil;
@@ -11,7 +12,7 @@ use std::path::Path;
 use uuid::Uuid;
 
 /// Liegt im Laufordner, sobald die Spielzeit im Profil steht.
-const VERBUCHT: &str = "verbucht";
+pub(crate) const VERBUCHT: &str = "verbucht";
 
 #[derive(Debug)]
 pub struct Spielende {
@@ -36,7 +37,7 @@ impl App {
     }
 
     /// Protokoll ab einer Marke, siehe [`salami_core::Kern::protokoll`].
-    pub fn protokoll(&self, lauf: &str, marke: u64, menge: usize) -> Ergebnis<(String, u64)> {
+    pub fn protokoll(&self, lauf: &str, marke: i64, menge: usize) -> Ergebnis<Abschnitt> {
         Ok(self.kern.protokoll(lauf, marke, menge)?)
     }
 

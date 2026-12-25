@@ -10,12 +10,14 @@ testkonto = ["salami-core/testkonto"]
 
 [dependencies]
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
+log = { version = "0.4", features = ["std"] }
 reqwest = { version = "0.12", default-features = false, features = ["rustls-tls-native-roots"] }
 salami-auth = { path = "../auth" }
 salami-core = { path = "../core" }
 salami-daten = { path = "../daten" }
 salami-inhalte = { path = "../inhalte" }
 salami-umzug = { path = "../umzug" }
+salami-welten = { path = "../welten" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sysinfo = { version = "0.37", default-features = false, features = ["system"] }
@@ -27,6 +29,7 @@ uuid = { version = "1", features = ["serde"] }
 windows-registry = "0.101"
 
 [dev-dependencies]
+flate2 = "1"
 salami-core = { path = "../core", features = ["testkonto"] }
 tokio = { version = "1", features = ["io-util", "net", "rt-multi-thread"] }
 zip = { version = "4", default-features = false, features = ["deflate"] }

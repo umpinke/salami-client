@@ -2,7 +2,9 @@
 
 use crate::fehler::t;
 use crate::programm::{dateiname, Programm};
+use salami_app_kern::ablage::{self, Dateiart};
 use serde::Serialize;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use tauri::webview::NewWindowResponse;
@@ -17,6 +19,7 @@ use uuid::Uuid;
 /// Steht auch in `capabilities/haupt.json`.
 pub const HAUPT: &str = "haupt";
 const ANMELDUNG: &str = "anmeldung";
+pub const ABGELEGT_HOECHSTENS: usize = 100;
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize)]
 pub struct Zustand {
@@ -29,6 +32,8 @@ pub struct Datei {
     pub datei: String,
     pub name: String,
     pub ordner: bool,
+    /// `None`: noch unklar
+    pub art: Option<Dateiart>,
 }
 
 /// Im Hauptfenster läuft nur die eigene Oberfläche.
@@ -50,7 +55,7 @@ fn anmeldeseite(u: &Url) -> bool {
     }
 }
 
-pub fn haupt_bauen(app: &AppHandle, daten: Option<std::path::PathBuf>) -> tauri::Result<()> {
+pub fn haupt_bauen(app: &AppHandle, daten: Option<PathBuf>) -> tauri::Result<()> {
     let mut b = WebviewWindowBuilder::new(app, HAUPT, WebviewUrl::App("index.html".into()))
         .title("Salami Client")
         .inner_size(1280.0, 800.0)
@@ -143,37 +148,58 @@ pub fn ereignis(fenster: &Window, e: &WindowEvent) {
                 p.senden("fenster_geaendert", jetzt);
             }
         }
-        WindowEvent::DragDrop(d) => ablage(&p, d),
+        WindowEvent::DragDrop(d) => abgelegt(&p, d),
         _ => {}
     }
 }
 
-fn ablage(p: &Programm, d: &DragDropEvent) {
+fn abgelegt(p: &Arc<Programm>, d: &DragDropEvent) {
     let (art, pfade) = match d {
         DragDropEvent::Enter { paths, .. } => ("darueber", &paths[..]),
         DragDropEvent::Drop { paths, .. } => ("abgelegt", &paths[..]),
         DragDropEvent::Leave => ("weg", &[][..]),
         _ => return,
     };
-    let datei = |pfad: &std::path::PathBuf| Datei {
-        name: dateiname(pfad),
-        ordner: pfad.is_dir(),
-        // Eine Kennung bekommt nur, was der Spieler wirklich fallen lässt.
-        datei: match art {
-            "abgelegt" => p.dateien.merken(pfad.clone()).to_string(),
-            _ => String::new(),
-        },
-    };
-    let dateien: Vec<Datei> = pfade
+    let pfade: Vec<PathBuf> = pfade
         .iter()
         .filter(|p| !crate::aussen::netzpfad(p))
-        .take(100)
-        .map(datei)
+        .take(ABGELEGT_HOECHSTENS)
+        .cloned()
         .collect();
-    p.senden(
-        "ablage",
-        serde_json::json!({"art": art, "dateien": dateien}),
-    );
+    let senden = move |p: &Programm, dateien: Vec<Datei>| {
+        let daten = serde_json::json!({"art": art, "dateien": dateien});
+        p.senden("ablage", daten);
+    };
+    // Eine Kennung bekommt nur, was der Spieler wirklich fallen lässt.
+    if art != "abgelegt" {
+        return senden(p, pfade.iter().map(|p| schwebend(p)).collect());
+    }
+    // In Archive zu schauen dauert; das Fenster soll dabei nicht stehen bleiben.
+    let p = p.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let dateien = pfade.into_iter().map(|d| merken(&p, d)).collect();
+        senden(&p, dateien);
+    });
+}
+
+fn schwebend(pfad: &Path) -> Datei {
+    let (name, ordner) = (dateiname(pfad), pfad.is_dir());
+    Datei {
+        datei: String::new(),
+        art: ablage::vermuten(&name, ordner),
+        name,
+        ordner,
+    }
+}
+
+/// Merkt sich die Datei und schaut nach, was sie ist. Blockiert kurz.
+pub fn merken(p: &Programm, pfad: PathBuf) -> Datei {
+    Datei {
+        name: dateiname(&pfad),
+        ordner: pfad.is_dir(),
+        art: Some(ablage::erkennen(&pfad)),
+        datei: p.dateien.merken(pfad).to_string(),
+    }
 }
 
 #[cfg(test)]

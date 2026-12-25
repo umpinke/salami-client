@@ -1,15 +1,17 @@
 //! Protokoll zu mclo.gs hochladen, nach der öffentlichen Doku unter https://api.mclo.gs.
 
 use crate::{im_hintergrund, App, Ergebnis};
+use salami_core::abschnitt;
 use salami_core::protokoll::fuer_hochladen;
 use salami_core::Fehler as Kernfehler;
 use serde::Deserialize;
+use std::path::{Path, PathBuf};
 use std::time::Duration;
+use uuid::Uuid;
 
 /// Grenzen des Dienstes: 10 MiB und 25 000 Zeilen. Der Schluss zählt, dort steht der Absturz.
 const BYTES: usize = 9 << 20;
 const ZEILEN: usize = 24_000;
-const STUECK: usize = 16 << 20;
 
 #[derive(Deserialize)]
 struct Antwort {
@@ -23,25 +25,35 @@ struct Antwort {
 impl App {
     /// Lädt das Protokoll ohne Zugangsdaten, Kontonamen und E-Mail-Adressen hoch und liefert den Link.
     pub async fn protokoll_hochladen(&self, lauf: &str) -> Ergebnis<String> {
-        let (app, lauf) = (self.clone(), lauf.to_owned());
-        let text = im_hintergrund(move || {
-            let mut ende = String::new();
-            let mut marke = 0;
-            loop {
-                let (stueck, neu) = app.protokoll(&lauf, marke, STUECK)?;
-                if neu == marke {
-                    break;
-                }
-                marke = neu;
-                ende.push_str(&stueck);
-                ende = schluss(&ende, BYTES, ZEILEN).to_owned();
-            }
-            let konten = app.konten.konten()?;
-            let namen: Vec<&str> = konten.iter().map(|k| k.name.as_str()).collect();
-            Ok(fuer_hochladen(&ende, &namen))
-        })
-        .await?;
+        let pfad = self.kern.protokolldatei(lauf)?;
+        self.hochladen(pfad).await
+    }
+
+    /// Dasselbe für eine Datei aus [`App::protokolle`].
+    pub async fn datei_hochladen(&self, profil: Uuid, datei: String) -> Ergebnis<String> {
+        let pfad = self.protokollpfad(profil, datei).await?.0;
+        self.hochladen(pfad).await
+    }
+
+    async fn hochladen(&self, pfad: PathBuf) -> Ergebnis<String> {
+        let app = self.clone();
+        let text = im_hintergrund(move || app.gesaeubert(&pfad, BYTES, ZEILEN)).await?;
         Ok(senden(&self.mclogs, &text).await?)
+    }
+
+    /// Der Schluss einer Protokolldatei, so dass man ihn weitergeben kann
+    pub(crate) fn gesaeubert(&self, pfad: &Path, bytes: usize, zeilen: usize) -> Ergebnis<String> {
+        let ende = abschnitt::lesen(pfad, -(bytes as i64), bytes, false)
+            .map_err(|e| Kernfehler::datei(pfad, e))?;
+        Ok(fuer_hochladen(
+            schluss(&ende.text, bytes, zeilen),
+            &self.kontonamen()?,
+        ))
+    }
+
+    pub(crate) fn kontonamen(&self) -> Ergebnis<Vec<String>> {
+        let konten = self.konten.konten()?;
+        Ok(konten.into_iter().map(|k| k.name).collect())
     }
 }
 
@@ -73,7 +85,7 @@ async fn senden(adresse: &str, text: &str) -> salami_core::Ergebnis<String> {
 }
 
 /// Die letzten ganzen Zeilen innerhalb der Grenzen
-fn schluss(text: &str, bytes: usize, zeilen: usize) -> &str {
+pub(crate) fn schluss(text: &str, bytes: usize, zeilen: usize) -> &str {
     let mut ab = text.len().saturating_sub(bytes);
     if ab > 0 {
         let zeile = text.as_bytes()[ab - 1..].iter().position(|b| *b == b'\n');

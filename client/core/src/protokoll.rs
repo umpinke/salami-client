@@ -1,6 +1,7 @@
 //! Spielausgabe lesbar machen, schwärzen und schreiben.
 
 use regex_lite::Regex;
+use std::borrow::Cow;
 use std::fs::{self, File};
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
@@ -12,6 +13,7 @@ const EREIGNIS_HOECHSTENS: usize = 1 << 20;
 pub struct Schwaerzer {
     geheim: Vec<String>,
     jwt: Regex,
+    zugang: Vec<Regex>,
     heim: Option<String>,
 }
 
@@ -21,6 +23,14 @@ impl Schwaerzer {
         Self {
             geheim: geheim.into_iter().filter(|g| g.len() >= 8).collect(),
             jwt: Regex::new(r"eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]*").unwrap(),
+            // Nur lange Werte: „token: ungültig“ soll lesbar bleiben.
+            zugang: [
+                r#"(?i)(token["']?(?:\s+is\s+|\s*[:=]\s*|\s+)["']?)[A-Za-z0-9._~+/=!*$-]{16,}"#,
+                r"(?i)(\bbearer\s+)[A-Za-z0-9._~+/=-]{8,}",
+                r#"(?i)([?&](?:code|state)=)[^&\s"']+"#,
+            ]
+            .map(|m| Regex::new(m).unwrap())
+            .into(),
             heim: heim.ok().filter(|h| h.len() > 3),
         }
     }
@@ -30,13 +40,33 @@ impl Schwaerzer {
         for g in &self.geheim {
             t = t.replace(g, "<geheim>");
         }
-        if t.contains("eyJ") {
-            t = self.jwt.replace_all(&t, "<geheim>").into_owned();
+        // Nur verdächtige Zeilen genauer ansehen, sonst dauert es bei großen Protokollen zu lange.
+        let verdaechtig = |z: &str| {
+            ["eyJ", "oken", "OKEN", "earer", "EARER", "code=", "state="]
+                .iter()
+                .any(|w| z.contains(w))
+        };
+        if verdaechtig(&t) {
+            t = t
+                .split_inclusive('\n')
+                .map(|z| match verdaechtig(z) {
+                    true => Cow::Owned(self.zugangsdaten(z)),
+                    false => Cow::Borrowed(z),
+                })
+                .collect();
         }
         if let Some(h) = &self.heim {
             t = t.replace(h, "~");
         }
         t
+    }
+
+    fn zugangsdaten(&self, zeile: &str) -> String {
+        let mut z = self.jwt.replace_all(zeile, "<geheim>").into_owned();
+        for m in &self.zugang {
+            z = m.replace_all(&z, "$1<geheim>").into_owned();
+        }
+        z
     }
 
     /// Schwärzt eine fertige Datei des Spiels, falls ein Geheimnis darin steht.
@@ -51,9 +81,13 @@ impl Schwaerzer {
 }
 
 /// Zusätzlich zum Schreiben: vor dem Hochladen auch Kontoname und E-Mail-Adressen entfernen.
-pub fn fuer_hochladen(text: &str, kontonamen: &[&str]) -> String {
+pub fn fuer_hochladen(text: &str, kontonamen: &[impl AsRef<str>]) -> String {
     let mut t = Schwaerzer::neu(vec![]).text(text);
-    for n in kontonamen.iter().filter(|n| !n.is_empty()) {
+    for n in kontonamen
+        .iter()
+        .map(AsRef::as_ref)
+        .filter(|n: &&str| !n.is_empty())
+    {
         t = t.replace(n, "<Spieler>");
     }
     let mail = Regex::new(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+").unwrap();
@@ -177,6 +211,21 @@ mod tests {
             s.text("x eyJhbGciOiJI.eyJ4dWlkIjoi.c2ln_-x y"),
             "x <geheim> y"
         );
+        assert_eq!(
+            s.text("--accessToken 0123456789abcdef0123 --version 1"),
+            "--accessToken <geheim> --version 1"
+        );
+        assert_eq!(
+            s.text(r#"{"refresh_token":"M.C5_BAY.0.U.-abcdefgh","x":1} Authorization: Bearer abcdefghij"#),
+            r#"{"refresh_token":"<geheim>","x":1} Authorization: Bearer <geheim>"#
+        );
+        assert_eq!(
+            s.text("http://localhost:1/?code=M.C1_x&state=abc fertig"),
+            "http://localhost:1/?code=<geheim>&state=<geheim> fertig"
+        );
+        for harmlos in ["Unexpected token: }", "a=1 b=2", "Tokenizer started"] {
+            assert_eq!(s.text(harmlos), harmlos);
+        }
         assert_eq!(
             s.text(&format!("{}/x", std::env::var("HOME").unwrap())),
             "~/x"

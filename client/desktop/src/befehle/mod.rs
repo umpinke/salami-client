@@ -2,6 +2,7 @@
 //! Alle sind `async`, damit keiner das Fenster anhält; was blockiert, läuft in [`blockierend`].
 
 pub mod einstellungen;
+pub mod hilfe;
 pub mod inhalte;
 pub mod konten;
 pub mod modpacks;

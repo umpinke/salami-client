@@ -86,7 +86,7 @@ async fn token_bleibt_geheim_und_absturz_wird_erkannt() {
             bericht: Some(bericht)
         }
     );
-    let (text, _) = k.protokoll(&l.id, 0, 1 << 20).unwrap();
+    let text = k.protokoll(&l.id, 0, 1 << 20).unwrap().text;
     assert!(text.starts_with("600\n"), "{text}");
     assert!(
         text.contains("\"--accessToken\"\n\"<geheim>\"")

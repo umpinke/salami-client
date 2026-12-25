@@ -10,6 +10,7 @@ pub enum Fehler {
     Daten(salami_daten::Fehler),
     Inhalte(salami_inhalte::Fehler),
     Umzug(salami_umzug::Fehler),
+    Welten(salami_welten::Fehler),
     /// Der Ordner eines gespielten Profils ist weg. Fragen, dann einen anderen wählen oder mit
     /// [`crate::Startwunsch::ordner_anlegen`] neu anfangen.
     OrdnerFehlt {
@@ -23,6 +24,10 @@ pub enum Fehler {
     Befehl {
         befehl: String,
         grund: String,
+    },
+    /// Modpack, Skin oder Bild: hat einen eigenen Weg.
+    GehoertNichtInsProfil {
+        name: String,
     },
     /// Diese Dateien muss der Spieler im Browser laden; danach noch einmal starten.
     VonHand(Vec<Handladung>),
@@ -38,6 +43,7 @@ impl Fehler {
                 | Self::Daten(salami_daten::Fehler::Kern(Abgebrochen))
                 | Self::Inhalte(salami_inhalte::Fehler::Kern(Abgebrochen))
                 | Self::Umzug(salami_umzug::Fehler::Kern(Abgebrochen))
+                | Self::Welten(salami_welten::Fehler::Kern(Abgebrochen))
         )
     }
 
@@ -49,6 +55,8 @@ impl Fehler {
             Self::Daten(f) => f.code(),
             Self::Inhalte(f) => f.code(),
             Self::Umzug(f) => f.code(),
+            Self::Welten(f) => f.code(),
+            Self::GehoertNichtInsProfil { .. } => "falsches_ziel",
             Self::OrdnerFehlt { .. } => "ordner_fehlt",
             Self::SpielLaeuft => "spiel_laeuft",
             Self::AltesSpielLaeuft => "altes_spiel_laeuft",
@@ -63,6 +71,7 @@ impl Fehler {
             Self::Daten(f) => return f.meldung(sprache),
             Self::Inhalte(f) => return f.meldung(sprache),
             Self::Umzug(f) => return f.meldung(sprache),
+            Self::Welten(f) => return f.meldung(sprache),
             Self::Konto(f) => {
                 return Meldung {
                     text: f.text(match sprache {
@@ -95,6 +104,12 @@ impl Fehler {
                 "Korrigiere oder entferne ihn in den Einstellungen unter „Eigene Startbefehle“.",
                 format!("Your command before launch failed: “{befehl}” ({grund})."),
                 "Fix or remove it in the settings under “Custom launch commands”.",
+            ),
+            Self::GehoertNichtInsProfil { name } => (
+                format!("„{name}“ gehört nicht in ein Profil."),
+                "Modpacks öffnest du beim Erstellen eines Profils, Skins auf der Seite „Skins“.",
+                format!("“{name}” does not belong into a profile."),
+                "Open modpacks when creating a profile and skins on the “Skins” page.",
             ),
             Self::VonHand(l) => (
                 format!("{} Dateien musst du selbst von CurseForge laden.", l.len()),
@@ -153,5 +168,14 @@ impl From<salami_inhalte::Fehler> for Fehler {
 impl From<salami_umzug::Fehler> for Fehler {
     fn from(f: salami_umzug::Fehler) -> Self {
         Self::Umzug(f)
+    }
+}
+
+impl From<salami_welten::Fehler> for Fehler {
+    fn from(f: salami_welten::Fehler) -> Self {
+        match f {
+            salami_welten::Fehler::Kern(f) => Self::Kern(f),
+            f => Self::Welten(f),
+        }
     }
 }

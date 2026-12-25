@@ -53,6 +53,7 @@ pub async fn einstellungen_aendern(p: P<'_>, aenderung: Map<String, Value>) -> R
             }
         })
         .await?;
+    salami_app_kern::logbuch::stufe_setzen(&werte.log_level);
     p.senden("einstellungen_geaendert", ());
     Ok(werte)
 }

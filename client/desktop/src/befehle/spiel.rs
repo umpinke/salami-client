@@ -1,7 +1,9 @@
 use super::{blockierend, P};
+use crate::bild::ordner_oeffnen;
 use crate::fehler::{Fehler, R};
 use crate::programm::Direkt;
 use salami_app_kern::{Kontowahl, Startwunsch};
+use salami_core::abschnitt::Abschnitt;
 use salami_core::lauf::{Endegrund, Lauf};
 use salami_core::protokoll::Schwaerzer;
 use salami_daten::Text;
@@ -101,26 +103,19 @@ pub async fn laeufe_beenden(p: P<'_>) -> R<()> {
     Ok(ergebnis?)
 }
 
-#[derive(Serialize)]
-pub struct Protokollstueck {
-    text: String,
-    marke: u64,
+/// Mehr auf einmal hielte die Oberfläche an.
+pub const STUECK: usize = 4 << 20;
+
+#[tauri::command]
+pub async fn lauf_protokoll(p: P<'_>, lauf: String, marke: i64, menge: usize) -> R<Abschnitt> {
+    let app = p.app().await?;
+    blockierend(move || Ok(app.protokoll(&lauf, marke, menge.min(STUECK))?)).await
 }
 
 #[tauri::command]
-pub async fn lauf_protokoll(
-    p: P<'_>,
-    lauf: String,
-    marke: u64,
-    menge: usize,
-) -> R<Protokollstueck> {
-    const HOECHSTENS: usize = 4 << 20;
-    let app = p.app().await?;
-    blockierend(move || {
-        let (text, marke) = app.protokoll(&lauf, marke, menge.min(HOECHSTENS))?;
-        Ok(Protokollstueck { text, marke })
-    })
-    .await
+pub async fn lauf_ordner_oeffnen(p: P<'_>, lauf: String) -> R<()> {
+    let ordner = p.app().await?.laufordner(&lauf)?;
+    blockierend(move || ordner_oeffnen(ordner)).await
 }
 
 #[tauri::command]

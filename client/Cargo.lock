@@ -4100,12 +4100,15 @@ name = "salami-app-kern"
 version = "0.1.0"
 dependencies = [
  "chrono",
+ "flate2",
+ "log",
  "reqwest 0.12.28",
  "salami-auth",
  "salami-core",
  "salami-daten",
  "salami-inhalte",
  "salami-umzug",
+ "salami-welten",
  "serde",
  "serde_json",
  "sysinfo",
@@ -4196,6 +4199,7 @@ version = "0.1.0"
 dependencies = [
  "base64 0.22.1",
  "dirs 6.0.0",
+ "log",
  "open",
  "percent-encoding",
  "salami-app-kern",

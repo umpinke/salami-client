@@ -75,6 +75,13 @@ pub fn starten() {
         .invoke_handler(befehlsliste::empfaenger())
         .on_window_event(fenster::ereignis)
         .setup(move |app| {
+            salami_app_kern::logbuch::einrichten(&wurzel);
+            log::info!(
+                "Salami Client {} auf {} {}",
+                env!("CARGO_PKG_VERSION"),
+                std::env::consts::OS,
+                std::env::consts::ARCH
+            );
             let griff = app.handle().clone();
             let beilagen = ordner::beilagen(&griff)?;
             let programm = Programm::neu(griff.clone(), wurzel.clone(), beilagen);
@@ -107,6 +114,8 @@ fn ablauf(app: &AppHandle, e: RunEvent) {
         for u in urls {
             if let Some(d) = u.to_file_path().ok().and_then(|d| aussen::paket(&d)) {
                 p.paket_melden(d);
+            } else if u.scheme() == "salami" {
+                p.aufgerufen(&[u.to_string()], Path::new(""));
             }
         }
     }

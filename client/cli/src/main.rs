@@ -361,7 +361,8 @@ async fn ausfuehren(e: Eingabe) -> Ergebnis<()> {
         Befehl::Protokoll { id } => {
             let mut marke = 0;
             loop {
-                let (text, neu) = k.protokoll(&id, marke, 1 << 20)?;
+                let a = k.protokoll(&id, marke, 1 << 20)?;
+                let (text, neu) = (a.text, a.marke as i64);
                 if neu == marke {
                     break;
                 }

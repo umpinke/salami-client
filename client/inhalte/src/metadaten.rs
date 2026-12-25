@@ -194,6 +194,36 @@ pub fn art_erkennen(pfad: &Path) -> Ergebnis<InhaltArt> {
     }
 }
 
+/// Was in einer ZIP-Datei steckt, ohne sie zu entpacken
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Zipart {
+    Modpack,
+    Welt,
+    Inhalt(InhaltArt),
+}
+
+/// `None`: kein ZIP oder nichts, was der Launcher kennt.
+pub fn zipart(pfad: &Path) -> Option<Zipart> {
+    let zip = ZipArchive::new(BufReader::new(File::open(pfad).ok()?)).ok()?;
+    let hat = |n: &str| zip.file_names().any(|x| x == n);
+    // Alle drei liegen immer ganz oben. `manifest.json` allein benutzen auch andere Programme.
+    let pack = hat("modrinth.index.json")
+        || hat("profile.json")
+        || hat("manifest.json") && !pfad.extension().is_some_and(|e| e == "jar");
+    if pack && !hat("fabric.mod.json") {
+        return Some(Zipart::Modpack);
+    }
+    if let Ok(art) = art_erkennen(pfad) {
+        return Some(Zipart::Inhalt(art));
+    }
+    // So tief sucht auch der Import.
+    let welt = zip.file_names().any(|n| {
+        let n = n.replace('\\', "/");
+        n.rsplit('/').next() == Some("level.dat") && n.matches('/').count() <= 3
+    });
+    welt.then_some(Zipart::Welt)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -241,5 +271,50 @@ mod tests {
             ("META-INF/mods.toml", b"mods=3")
         ])
         .is_empty());
+    }
+
+    #[test]
+    fn zip_erkennen() {
+        let o = tempfile::tempdir().unwrap();
+        let art = |name: &str, dateien: &[(&str, &str)]| {
+            let p = o.path().join(name);
+            let dateien: Vec<_> = dateien.iter().map(|(n, d)| (*n, d.as_bytes())).collect();
+            std::fs::write(&p, zip(&dateien)).unwrap();
+            zipart(&p)
+        };
+        use Zipart::*;
+        assert_eq!(
+            art(
+                "a.zip",
+                &[("manifest.json", "{}"), ("overrides/saves/w/level.dat", "")]
+            ),
+            Some(Modpack)
+        );
+        assert_eq!(
+            art("a.salamipack", &[("profile.json", "{}")]),
+            Some(Modpack)
+        );
+        assert_eq!(
+            art(
+                "w.zip",
+                &[("Neue Welt/level.dat", ""), ("Neue Welt/datapacks/x", "")]
+            ),
+            Some(Welt)
+        );
+        assert_eq!(art("t.zip", &[("a/b/c/d/level.dat", "")]), None);
+        assert_eq!(
+            art("s.zip", &[("shaders/x.fsh", "")]),
+            Some(Inhalt(InhaltArt::Shader))
+        );
+        assert_eq!(
+            art(
+                "m.jar",
+                &[("fabric.mod.json", "{}"), ("profile.json", "{}")]
+            ),
+            Some(Inhalt(InhaltArt::Mod))
+        );
+        assert_eq!(art("x.zip", &[("bilder/a.png", "")]), None);
+        std::fs::write(o.path().join("k.zip"), "kein ZIP").unwrap();
+        assert_eq!(zipart(&o.path().join("k.zip")), None);
     }
 }

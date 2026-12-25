@@ -6,6 +6,7 @@
 #[cfg(all(feature = "testkonto", not(debug_assertions)))]
 compile_error!("testkonto darf nicht in ein Release");
 
+pub mod abschnitt;
 pub mod argumente;
 pub mod assets;
 pub mod begleiter;

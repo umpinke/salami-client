@@ -85,6 +85,9 @@ impl Fehler {
     fn aus(code: &'static str, m: Meldung, technisch: &dyn std::fmt::Debug) -> Self {
         // Kein Fehler des Kerns enthält Token; der Benutzername in Pfaden muss trotzdem niemand abfotografieren.
         let technisch = Schwaerzer::neu(vec![]).text(&format!("{technisch:?}"));
+        if code != "abgebrochen" && code != "bestaetigung_noetig" {
+            log::warn!("{code}: {technisch}");
+        }
         Self {
             technisch: Some(technisch),
             ..Self::neu(code, m.text, m.hilfe)
@@ -126,6 +129,7 @@ impl Fehler {
     }
 
     pub fn system(grund: impl std::fmt::Display) -> Self {
+        log::error!("{grund}");
         Self {
             technisch: Some(grund.to_string()),
             ..Self::neu(
@@ -182,17 +186,9 @@ ueber_die_app!(
     salami_auth,
     salami_daten,
     salami_inhalte,
-    salami_umzug
+    salami_umzug,
+    salami_welten
 );
-
-impl From<salami_welten::Fehler> for Fehler {
-    fn from(f: salami_welten::Fehler) -> Self {
-        match f {
-            salami_welten::Fehler::Kern(f) => f.into(),
-            f => Self::aus(f.code(), f.meldung(sprache()), &f),
-        }
-    }
-}
 
 #[derive(Debug, Serialize)]
 pub struct Plattformfehler {

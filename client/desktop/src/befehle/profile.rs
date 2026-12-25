@@ -2,8 +2,9 @@ use super::programm::datei;
 use super::{blockierend, mischen, spielordner, P};
 use crate::bild::{self, ordner_oeffnen, Stelle};
 use crate::fehler::{plattformfehler, t, Fehler, Handladungen, Plattformfehler, R};
-use crate::programm::dateiname;
+use crate::programm::{dateiname, Programm};
 use crate::rueckfrage::{als_pfad, ergebnis};
+use salami_core::java::suche::Fund;
 use salami_core::java::{pruefen, Java};
 use salami_core::pfade::relativ;
 use salami_daten::modell::{InhaltArt, Lader, Profil, Speicher, Spielordner};
@@ -17,6 +18,7 @@ use serde_json::{Map, Value};
 use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 use uuid::Uuid;
 
 pub const FELDER: &[&str] = &[
@@ -294,6 +296,7 @@ pub enum Profilordner {
     Saves,
     Screenshots,
     Logs,
+    Absturzberichte,
 }
 
 #[tauri::command]
@@ -312,6 +315,7 @@ pub async fn profil_ordner_oeffnen(p: P<'_>, profil: Uuid, ordner: Profilordner)
         Profilordner::Saves => wurzel.join("saves"),
         Profilordner::Screenshots => wurzel.join("screenshots"),
         Profilordner::Logs => wurzel.join("logs"),
+        Profilordner::Absturzberichte => wurzel.join("crash-reports"),
     };
     blockierend(move || {
         // Vor dem ersten Spielstart fehlen sie noch.
@@ -424,7 +428,6 @@ pub async fn profil_exportieren(
 
 #[tauri::command]
 pub async fn java_waehlen(p: P<'_>, profil: Uuid) -> R<Option<Java>> {
-    let app = p.app().await?;
     let mut d = p.dateidialog(t("Java auswählen", "Choose Java"));
     if cfg!(windows) {
         d = d.add_filter("Java", &["exe"]);
@@ -432,7 +435,12 @@ pub async fn java_waehlen(p: P<'_>, profil: Uuid) -> R<Option<Java>> {
     let Some(pfad) = ergebnis(|s| d.pick_file(s)).await.and_then(als_pfad) else {
         return Ok(None);
     };
-    let java = pruefen(&pfad).await?;
+    java_eintragen(&p, profil, &pfad).await.map(Some)
+}
+
+async fn java_eintragen(p: &Arc<Programm>, profil: Uuid, pfad: &Path) -> R<Java> {
+    let app = p.app().await?;
+    let java = pruefen(pfad).await?;
     let programm = java.programm.to_string_lossy().into_owned();
     p.bestaetigt(|b| {
         let (app, programm) = (app.clone(), programm.clone());
@@ -446,7 +454,31 @@ pub async fn java_waehlen(p: P<'_>, profil: Uuid) -> R<Option<Java>> {
     })
     .await?;
     p.senden("profile_geaendert", ());
-    Ok(Some(java))
+    Ok(java)
+}
+
+#[derive(Serialize)]
+pub struct Javafund {
+    /// Für [`java_uebernehmen`]
+    java: Uuid,
+    #[serde(flatten)]
+    fund: Fund,
+}
+
+#[tauri::command]
+pub async fn java_liste(p: P<'_>) -> R<Vec<Javafund>> {
+    let funde = p.app().await?.java_suchen().await;
+    let merken = |fund: Fund| Javafund {
+        java: p.java_funde.merken(fund.programm.clone()),
+        fund,
+    };
+    Ok(funde.into_iter().map(merken).collect())
+}
+
+#[tauri::command]
+pub async fn java_uebernehmen(p: P<'_>, profil: Uuid, java: Uuid) -> R<Java> {
+    let pfad = p.java_funde.holen(java)?;
+    java_eintragen(&p, profil, &pfad).await
 }
 
 #[tauri::command]

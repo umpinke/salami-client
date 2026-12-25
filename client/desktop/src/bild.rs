@@ -17,6 +17,8 @@ use uuid::Uuid;
 const HOECHSTENS: u64 = 64 << 20;
 /// Eigene Bilder des Profils
 const ORDNER: &str = "salami-bilder";
+/// Hintergrundbild des Launchers, unter seinem Datenordner
+const HINTERGRUND: &str = "salami_hintergrund";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -56,6 +58,7 @@ enum Wunsch {
         profil: Uuid,
         stelle: Stelle,
     },
+    Hintergrund(String),
 }
 
 /// `pfad` kommt so aus der Adresse, also noch verschlüsselt und mit führendem `/`.
@@ -82,6 +85,7 @@ fn lesen(pfad: &str) -> Option<Wunsch> {
                 _ => return None,
             },
         },
+        ["hintergrund", fassung] => Wunsch::Hintergrund(fassung.into()),
         _ => return None,
     })
 }
@@ -114,6 +118,11 @@ pub fn ausliefern(daten: &Daten, pfad: &str) -> Option<(&'static str, Vec<u8>)> 
                 // Fremde Ordner und fremde Rechner liefert dieses Protokoll nicht aus.
                 _ => return None,
             }
+        }
+        // Ausgeliefert wird nur, was im Ordner gefunden wurde; der Name aus der Adresse wird nie zum Pfad.
+        Wunsch::Hintergrund(fassung) => {
+            let (da, pfad) = hintergrund(&daten.ordner.wurzel)?;
+            (da == fassung).then(|| datei_lesen(&pfad))??
         }
     };
     Some((bildart(&bytes)?.0, bytes))
@@ -151,8 +160,8 @@ fn bildart(b: &[u8]) -> Option<(&'static str, &'static str)> {
     }
 }
 
-/// Kopiert ein gewähltes Bild ins Profil.
-pub fn uebernehmen(eigener: &Path, stelle: Stelle, quelle: &Path) -> R<Bild> {
+/// Inhalt, Endung und Kurzsumme eines gewählten Bilds
+fn bild_lesen(quelle: &Path) -> R<(Vec<u8>, &'static str, String)> {
     let kein_bild = || salami_welten::Fehler::BildUnlesbar {
         name: quelle
             .file_name()
@@ -162,8 +171,61 @@ pub fn uebernehmen(eigener: &Path, stelle: Stelle, quelle: &Path) -> R<Bild> {
     };
     let bytes = datei_lesen(quelle).ok_or_else(kein_bild)?;
     let (_, endung) = bildart(&bytes).ok_or_else(kein_bild)?;
+    let summe = salami_core::datei::sha1_hex(&bytes)[..8].to_owned();
+    Ok((bytes, endung, summe))
+}
+
+fn hintergruende(wurzel: &Path) -> Vec<(String, PathBuf)> {
+    let ordner = wurzel.join(HINTERGRUND);
+    // Folgt keiner Verknüpfung.
+    let echt =
+        |p: &Path, f: fn(&fs::Metadata) -> bool| fs::symlink_metadata(p).is_ok_and(|m| f(&m));
+    if !echt(&ordner, fs::Metadata::is_dir) {
+        return vec![];
+    }
+    let l = fs::read_dir(ordner).into_iter().flatten().flatten();
+    l.filter_map(|e| {
+        let name = e.file_name().into_string().ok()?;
+        let (summe, endung) = name.split_once('.')?;
+        let unseres = summe.len() == 8
+            && summe.bytes().all(|b| b.is_ascii_hexdigit())
+            && ["png", "jpg", "gif", "webp"].contains(&endung);
+        let pfad = e.path();
+        (unseres && echt(&pfad, fs::Metadata::is_file)).then(|| (summe.to_owned(), pfad))
+    })
+    .collect()
+}
+
+/// Fassung und Datei des Hintergrundbilds
+pub fn hintergrund(wurzel: &Path) -> Option<(String, PathBuf)> {
+    // Ließ sich ein altes nicht löschen, gilt das zuletzt gesetzte.
+    let zeit = |(_, p): &(String, PathBuf)| fs::metadata(p).and_then(|m| m.modified()).ok();
+    hintergruende(wurzel).into_iter().max_by_key(zeit)
+}
+
+/// `None` entfernt das Bild.
+pub fn hintergrund_setzen(wurzel: &Path, quelle: Option<&Path>) -> R<Option<String>> {
+    let neu = match quelle {
+        Some(q) => {
+            let (bytes, endung, summe) = bild_lesen(q)?;
+            let ziel = wurzel.join(HINTERGRUND).join(format!("{summe}.{endung}"));
+            salami_core::datei::schreiben(&ziel, &bytes)?;
+            Some((summe, ziel))
+        }
+        None => None,
+    };
+    for (_, pfad) in hintergruende(wurzel) {
+        if neu.as_ref().is_none_or(|(_, n)| *n != pfad) {
+            fs::remove_file(pfad).map_err(Fehler::system)?;
+        }
+    }
+    Ok(neu.map(|(summe, _)| summe))
+}
+
+/// Kopiert ein gewähltes Bild ins Profil.
+pub fn uebernehmen(eigener: &Path, stelle: Stelle, quelle: &Path) -> R<Bild> {
     // Neuer Name bei neuem Inhalt, sonst zeigt die Oberfläche das alte Bild weiter.
-    let summe = &salami_core::datei::sha1_hex(&bytes)[..8];
+    let (bytes, endung, summe) = bild_lesen(quelle)?;
     let pfad = format!("{ORDNER}/{}-{summe}.{endung}", stelle.name());
     salami_core::datei::schreiben(&eigener.join(&pfad), &bytes)?;
     Ok(Bild {
@@ -286,6 +348,41 @@ mod tests {
         ] {
             assert!(!mit(quelle(art, pfad)), "{art} {pfad}");
         }
+    }
+
+    #[test]
+    fn hintergrundbild() {
+        let t = tempfile::tempdir().unwrap();
+        let w = t.path().join("daten");
+        fs::create_dir_all(&w).unwrap();
+        let d = Daten::oeffnen(Datenordner::neu(&w, None).unwrap()).unwrap();
+        assert!(hintergrund(&w).is_none());
+        let q = t.path().join("q");
+        fs::write(&q, PNG).unwrap();
+        let eins = hintergrund_setzen(&w, Some(&q)).unwrap().unwrap();
+        assert!(ausliefern(&d, &format!("/hintergrund%2F{eins}")).is_some());
+        fs::write(&q, [PNG, b"2"].concat()).unwrap();
+        let zwei = hintergrund_setzen(&w, Some(&q)).unwrap().unwrap();
+        assert_eq!(hintergruende(&w).len(), 1);
+        for weg in [
+            eins.as_str(),
+            "",
+            "..",
+            "../launcher_config.json",
+            &format!("{zwei}.png"),
+        ] {
+            assert_eq!(
+                ausliefern(&d, &format!("/hintergrund/{weg}")),
+                None,
+                "{weg}"
+            );
+        }
+        fs::write(&q, "<svg onload=x>").unwrap();
+        assert!(hintergrund_setzen(&w, Some(&q)).is_err());
+        assert_eq!(hintergrund(&w).unwrap().0, zwei, "das alte bleibt");
+        fs::write(w.join(HINTERGRUND).join("eigenes.png"), PNG).unwrap();
+        assert_eq!(hintergrund_setzen(&w, None).unwrap(), None);
+        assert!(hintergrund(&w).is_none() && w.join(HINTERGRUND).join("eigenes.png").exists());
     }
 
     #[test]

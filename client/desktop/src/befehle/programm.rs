@@ -1,9 +1,11 @@
 use super::{blockierend, P};
 use crate::aussen::netzpfad;
+use crate::bild;
 use crate::fehler::{sprache, sprache_setzen as sprache_merken, t, Fehler, R};
 use crate::fenster::{self, Datei, Zustand};
 use crate::programm::{dateiname, Aussen, Offen, Programm};
 use crate::rueckfrage::{als_pfad, ergebnis};
+use salami_app_kern::Dateiart;
 use salami_core::Sprache;
 use salami_daten::einstellungen::Einstellungsdatei;
 use salami_daten::uebernahme::Bericht;
@@ -210,16 +212,78 @@ pub async fn datei_waehlen(p: P<'_>, zweck: Zweck) -> R<Vec<Datei>> {
             _ => ergebnis(|s| d.pick_file(s)).await.map(|f| vec![f]),
         }
     };
-    let pfade = gewaehlt
-        .unwrap_or_default()
-        .into_iter()
-        .filter_map(als_pfad);
-    let eintrag = |pfad: PathBuf| Datei {
-        name: dateiname(&pfad),
-        ordner,
-        datei: p.dateien.merken(pfad).to_string(),
+    let gewaehlt = gewaehlt.unwrap_or_default().into_iter();
+    let pfade = gewaehlt.filter_map(als_pfad).filter(|p| !netzpfad(p));
+    let (programm, pfade) = (p.inner().clone(), pfade.collect::<Vec<_>>());
+    blockierend(move || {
+        let eintrag = |pfad| fenster::merken(&programm, pfad);
+        Ok(pfade.into_iter().map(eintrag).collect())
+    })
+    .await
+}
+
+#[derive(Serialize)]
+pub struct Uebernommen {
+    datei: Uuid,
+    name: String,
+    art: Dateiart,
+    welt: Option<String>,
+    fehler: Option<Fehler>,
+}
+
+#[tauri::command]
+pub async fn dateien_uebernehmen(
+    p: P<'_>,
+    profil: Uuid,
+    dateien: Vec<Uuid>,
+    vorgang: Uuid,
+) -> R<Vec<Uebernommen>> {
+    if dateien.len() > fenster::ABGELEGT_HOECHSTENS {
+        return Err(Fehler::eingabe(t("Zu viele Dateien", "Too many files")));
+    }
+    let pfade = dateien
+        .iter()
+        .map(|d| datei(&p, *d))
+        .collect::<R<Vec<_>>>()?;
+    let namen: Vec<String> = pfade.iter().map(|p| dateiname(p)).collect();
+    let v = p.vorgang(vorgang)?;
+    let app = p.app().await?;
+    let l = app
+        .dateien_uebernehmen(profil, pfade, &v, v.bytes())
+        .await?;
+    p.senden("inhalte_geaendert", serde_json::json!({ "profil": profil }));
+    let zeile = |((datei, name), u): ((Uuid, String), salami_app_kern::Uebernommen)| Uebernommen {
+        datei,
+        name,
+        art: u.art,
+        welt: u.welt,
+        fehler: u.fehler.map(Into::into),
     };
-    Ok(pfade.filter(|p| !netzpfad(p)).map(eintrag).collect())
+    Ok(dateien.into_iter().zip(namen).zip(l).map(zeile).collect())
+}
+
+/// Eigenes Hintergrundbild des Launchers
+#[derive(Serialize)]
+pub struct Hintergrund {
+    fassung: String,
+}
+
+#[tauri::command]
+pub async fn hintergrund_lesen(p: P<'_>) -> R<Option<Hintergrund>> {
+    let wurzel = p.wurzel.clone();
+    blockierend(move || Ok(bild::hintergrund(&wurzel).map(|(fassung, _)| Hintergrund { fassung })))
+        .await
+}
+
+#[tauri::command]
+pub async fn hintergrund_setzen(p: P<'_>, datei: Option<Uuid>) -> R<Option<Hintergrund>> {
+    let quelle = datei.map(|d| self::datei(&p, d)).transpose()?;
+    let wurzel = p.wurzel.clone();
+    blockierend(move || {
+        let fassung = bild::hintergrund_setzen(&wurzel, quelle.as_deref())?;
+        Ok(fassung.map(|fassung| Hintergrund { fassung }))
+    })
+    .await
 }
 
 #[tauri::command]

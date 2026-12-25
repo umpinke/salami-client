@@ -1,12 +1,12 @@
 //! Ein Lauf ist ein gestartetes Spiel. Sein Ordner `logs/game/<id>` hält `lauf.json` und das
 //! Protokoll; der Begleiter schreibt beides, der Launcher liest nur.
 
+use crate::abschnitt::{self, Abschnitt};
 use crate::lader::Modlader;
 use crate::system::{self, Prozessmarke};
 use crate::{datei, Ergebnis, Fehler, Kern};
 use serde::{Deserialize, Serialize};
 use std::fs::{self, File};
-use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
@@ -73,7 +73,7 @@ impl Lauf {
 }
 
 impl Kern {
-    fn laufordner(&self, id: &str) -> Ergebnis<PathBuf> {
+    pub fn laufordner(&self, id: &str) -> Ergebnis<PathBuf> {
         let ok = !id.is_empty() && id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-');
         let ordner = self.ordner.laeufe().join(id);
         if ok && ordner.is_dir() {
@@ -139,33 +139,32 @@ impl Kern {
         Err(Fehler::Beenden)
     }
 
-    /// Liest das Protokoll ab einer Marke, höchstens `menge` Bytes und nur ganze Zeilen.
-    /// Liefert Text und nächste Marke; so bleibt auch ein riesiges Protokoll flüssig.
-    pub fn protokoll(&self, id: &str, marke: u64, menge: usize) -> Ergebnis<(String, u64)> {
+    /// Mitgeschriebene Ausgabe eines Laufs, nach dem Ende gepackt.
+    pub fn protokolldatei(&self, id: &str) -> Ergebnis<PathBuf> {
         let ordner = self.laufordner(id)?;
         let pfad = ordner.join(PROTOKOLL);
         let gepackt = ordner.join(format!("{PROTOKOLL}.gz"));
-        let lesen = || -> std::io::Result<Vec<u8>> {
-            let mut daten = vec![];
-            if let Ok(mut d) = File::open(&pfad) {
-                d.seek(SeekFrom::Start(marke))?;
-                d.take(menge as u64).read_to_end(&mut daten)?;
-            } else {
-                let mut d = flate2::read::GzDecoder::new(File::open(&gepackt)?);
-                std::io::copy(&mut (&mut d).take(marke), &mut std::io::sink())?;
-                d.take(menge as u64).read_to_end(&mut daten)?;
-            }
-            Ok(daten)
-        };
-        let mut daten = lesen().map_err(|e| Fehler::datei(&pfad, e))?;
-        let voll = daten.len() == menge;
-        match daten.iter().rposition(|b| *b == b'\n') {
-            Some(i) => daten.truncate(i + 1),
-            None if voll => {}
-            None => daten.clear(),
-        }
-        let neu = marke + daten.len() as u64;
-        Ok((String::from_utf8_lossy(&daten).into_owned(), neu))
+        Ok(if pfad.is_file() || !gepackt.is_file() {
+            pfad
+        } else {
+            gepackt
+        })
+    }
+
+    /// Liest das Protokoll stückweise, siehe [`abschnitt::lesen`].
+    pub fn protokoll(&self, id: &str, marke: i64, menge: usize) -> Ergebnis<Abschnitt> {
+        let pfad = self.protokolldatei(id)?;
+        // Zwischen Nachsehen und Öffnen kann es gerade gepackt worden sein.
+        abschnitt::lesen(&pfad, marke, menge, true)
+            .or_else(|_| {
+                abschnitt::lesen(
+                    &self.protokolldatei(id).unwrap_or(pfad.clone()),
+                    marke,
+                    menge,
+                    true,
+                )
+            })
+            .map_err(|e| Fehler::datei(&pfad, e))
     }
 
     /// Packt Protokolle beendeter Läufe und löscht die ältesten.
@@ -248,12 +247,17 @@ mod tests {
         let k = kern(o.path());
         lauf(&k, "a", 2, None);
         lauf(&k, "b", 1, None);
-        assert_eq!(k.protokoll("a", 0, 7).unwrap(), ("eins\n".into(), 5));
-        assert_eq!(k.protokoll("a", 5, 100).unwrap(), ("zwei\n".into(), 10));
-        assert_eq!(k.protokoll("a", 10, 100).unwrap(), (String::new(), 10));
+        let p = |marke, menge| {
+            let a = k.protokoll("a", marke, menge).unwrap();
+            (a.text, a.marke)
+        };
+        assert_eq!(p(0, 7), ("eins\n".into(), 5));
+        assert_eq!(p(5, 100), ("zwei\n".into(), 10));
+        assert_eq!(p(10, 100), (String::new(), 10));
         k.laeufe_aufraeumen(1);
         assert!(k.lauf("b").is_err(), "ältester Lauf gelöscht");
         assert!(!k.ordner.laeufe().join("a").join(PROTOKOLL).exists());
-        assert_eq!(k.protokoll("a", 5, 100).unwrap(), ("zwei\n".into(), 10));
+        assert_eq!(p(5, 100), ("zwei\n".into(), 10));
+        assert!(k.protokoll("../a", 0, 100).is_err());
     }
 }
