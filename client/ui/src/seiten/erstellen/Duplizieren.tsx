@@ -4,16 +4,16 @@ import { Dialog } from "../../bausteine/Dialog";
 import { Feld } from "../../bausteine/Feld";
 import { Knopf } from "../../bausteine/Knopf";
 import { Schalterzeile } from "../../bausteine/Schalter";
-import { Balken } from "../../bausteine/Zustand";
 import { befehle, neuerVorgang } from "../../bruecke/befehle";
 import type { Fehler, Id, InhaltArt, Profil } from "../../bruecke/typen";
 import { useAnsicht } from "../../speicher/ansicht";
-import { alsFehler, profileLaden, useLauf, waehlen } from "../../speicher/daten";
+import { alsFehler, profileLaden, useDaten, useLauf, waehlen } from "../../speicher/daten";
 import { melden } from "../../speicher/meldungen";
 import { useT } from "../../sprache";
 import { groesse } from "../profil/teile";
 import { ALLE_TEILE, kopierauswahl, TEILE, type Teil } from "./auswahl";
 import { useDateien } from "./dateien";
+import { Packstand } from "./Packstand";
 
 /** Die Kopie übernimmt die ganze Inhaltsliste. Was keine Dateien mitbekam, muss auch dort heraus, sonst lädt der Start es wieder. */
 async function austragen(kopie: Id, arten: InhaltArt[]) {
@@ -63,7 +63,10 @@ export function Duplizieren({ profil, zu }: { profil: Profil; zu: () => void }) 
     }
   };
 
+  // Geladene Mods liegen nicht im Spielordner, sondern stehen nur in der Liste des Profils.
+  const mods = useDaten((s) => s.modzahlen[profil.id]) ?? 0;
   const mass = (teil: Teil): string | undefined => {
+    if (teil === "mods" && mods) return t.spielen.mods(mods);
     if (!dateien.wurzel) return undefined;
     const hier = dateien.wurzel.filter((e) => TEILE[teil].includes(e.pfad));
     if (!hier.length) return k.keine;
@@ -103,12 +106,7 @@ export function Duplizieren({ profil, zu }: { profil: Profil; zu: () => void }) 
         </fieldset>
         {!vorgang && <small className="feld-hilfe">{k.rest}</small>}
       </form>
-      {vorgang && (
-        <div className="packstand" role="status">
-          <span>{k.laeuft}</span>
-          <Balken name={k.laeuft} />
-        </div>
-      )}
+      {vorgang && <Packstand titel={k.laeuft} vorgang={vorgang} />}
       {fehler && <Fehlerkasten fehler={fehler} />}
     </Dialog>
   );

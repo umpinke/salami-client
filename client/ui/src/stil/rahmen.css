@@ -496,7 +496,7 @@
 
 .willkommen-buehne > h1 {
   color: var(--auf-band);
-  font-size: min(11.4cqw, 19cqh);
+  font-size: calc(min(11.4cqw, 19cqh) * var(--schrift-vw, 1));
   font-stretch: 118%;
   font-weight: 900;
   letter-spacing: -0.05em;

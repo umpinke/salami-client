@@ -157,6 +157,12 @@ function Seitenspalte({ projekt, art, versionen, profil }: { projekt: Projekt; a
               <dd>{lader.map((l) => LADER[l]).join(", ")}</dd>
             </>
           )}
+          {(art === "mod" || art === "modpack") && projekt.seiten && (
+            <>
+              <dt>{m.umgebung}</dt>
+              <dd>{m.seiten(projekt.seiten.client, projekt.seiten.server)}</dd>
+            </>
+          )}
         </dl>
       </Abschnitt>
       {ware && eigene.length > 0 && (

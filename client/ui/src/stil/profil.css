@@ -1516,3 +1516,23 @@ img.profilbild {
   width: 48px;
   height: 48px;
 }
+
+/* wenig Höhe: Der Kopf macht Platz für die Liste. */
+@media (max-height: 560px) {
+  .pkopf {
+    padding-block: 12px 14px;
+  }
+
+  .pkopf-bild {
+    width: 84px;
+    height: 84px;
+  }
+
+  .pkopf-werte {
+    display: none;
+  }
+
+  .pwerkzeug {
+    padding-block: 12px 8px;
+  }
+}

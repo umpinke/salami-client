@@ -112,6 +112,7 @@ commands.allow = [
     "welt_kopieren",
     "welt_importieren",
     "welt_loeschen",
+    "welt_zurueckholen",
     "welt_ordner_oeffnen",
     "server_liste",
     "server_speichern",

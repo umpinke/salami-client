@@ -152,6 +152,11 @@ impl Kern {
                 // Kopieren, damit ein Launcher-Update keinem laufenden Spiel die Datei wegnimmt.
                 Quelle::Mitgeliefert => {
                     let quelle = beilagen.join(&d.datei);
+                    if !quelle.is_file() {
+                        return Err(Fehler::BeilageFehlt {
+                            datei: d.datei.clone(),
+                        });
+                    }
                     let von = quelle.clone();
                     let summe = im_hintergrund(move || datei::sha512_datei(&von)).await?;
                     let ziel = ziel(&summe)?;
@@ -217,5 +222,20 @@ mod tests {
         let json = br#"{"format":1,"id":"x","name":"x","mods":[{"id":"a","name":"a","dateien":[
             {"minecraft":["1"],"datei":"../a.jar","quelle":{"art":"mitgeliefert"}}]}]}"#;
         assert!(Pack::lesen(json).is_err());
+    }
+
+    #[tokio::test]
+    async fn fehlende_beilage_wird_benannt() {
+        let t = tempfile::tempdir().unwrap();
+        let ordner = crate::Ordner::neu(t.path()).unwrap();
+        let kern = Kern::neu(ordner, std::sync::Arc::new(|_| {}), crate::Abbruch::new()).unwrap();
+        let d = Packdatei {
+            minecraft: vec!["1.21.11".into()],
+            fabric_ab: None,
+            datei: "salami.jar".into(),
+            quelle: Quelle::Mitgeliefert,
+        };
+        let f = kern.pack_mods(&[&d], &t.path().join("weg")).await;
+        assert!(matches!(f, Err(Fehler::BeilageFehlt { datei }) if datei == "salami.jar"));
     }
 }

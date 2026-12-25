@@ -2,8 +2,25 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { create } from "zustand";
 import { befehle, neuerVorgang } from "../../bruecke/befehle";
 import { hoere } from "../../bruecke/ereignisse";
-import type { Fehler, Id } from "../../bruecke/typen";
+import type { Fehler, Id, Vorgangsereignis } from "../../bruecke/typen";
 import { alsFehler, fehlerMelden } from "../../speicher/daten";
+
+type Fortschritt = Extract<Vorgangsereignis, { art: "fortschritt" }>;
+
+/** 0 bis 1; `undefined`, solange der Umfang unbekannt ist */
+export function anteilVon(e: Fortschritt): number | undefined {
+  const anteil = e.bytes_gesamt > 0 ? e.bytes / e.bytes_gesamt : e.dateien_gesamt > 0 ? e.dateien / e.dateien_gesamt : undefined;
+  return anteil === undefined ? undefined : Math.min(1, Math.max(0, anteil));
+}
+
+/** Der letzte Stand eines Vorgangs, für Dialoge, die ihn selbst führen */
+export function useFortschritt(vorgang: Id | null): Fortschritt | null {
+  const [stand, setStand] = useState<{ vorgang: Id; ereignis: Fortschritt } | null>(null);
+  useEreignis("vorgang", ({ vorgang: v, ereignis: e }) => {
+    if (v === vorgang && e.art === "fortschritt") setStand({ vorgang: v, ereignis: e });
+  });
+  return stand && stand.vorgang === vorgang ? stand.ereignis : null;
+}
 
 export interface Arbeit {
   vorgang: Id;
@@ -32,8 +49,7 @@ export async function arbeiten(schluessel: string[], tun: (vorgang: Id) => Promi
   setzen(schluessel, { vorgang });
   const abmelden = hoere("vorgang", ({ vorgang: v, ereignis: e }) => {
     if (v !== vorgang || e.art !== "fortschritt") return;
-    const anteil = e.bytes_gesamt > 0 ? e.bytes / e.bytes_gesamt : e.dateien_gesamt > 0 ? e.dateien / e.dateien_gesamt : undefined;
-    setzen(schluessel, { vorgang, anteil: anteil === undefined ? undefined : Math.min(1, Math.max(0, anteil)) });
+    setzen(schluessel, { vorgang, anteil: anteilVon(e) });
   });
   try {
     await tun(vorgang);

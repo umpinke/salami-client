@@ -7,7 +7,7 @@
 use crate::archiv::Archiv;
 use crate::datei::{
     abbruch, baum, baum_kopieren, dateiname, einzelname, freier_name, gewaehlt, platz_pruefen,
-    vorhanden, wegwerfen,
+    verschieben, vorhanden, wegwerfen,
 };
 use crate::nbt::{self, Nbt};
 use crate::{bild, datei, sperre, Ergebnis, Fehler, Lauf};
@@ -324,6 +324,27 @@ pub fn loeschen(spielordner: &Path, ordner: &str, papierkorb: &Path) -> Ergebnis
     Ok(ziel)
 }
 
+/// Holt zurück, was [`loeschen`] abgelegt hat. `abgelegt` ist der Name im Papierkorb, `ordner` der alte;
+/// ist der inzwischen vergeben, kommt eine Zahl dahinter.
+pub fn zurueckholen(
+    spielordner: &Path,
+    ordner: &str,
+    papierkorb: &Path,
+    abgelegt: &str,
+) -> Ergebnis<String> {
+    let pfad = papierkorb.join(einzelname(abgelegt)?);
+    if !vorhanden(&pfad) {
+        return Err(Fehler::Verschwunden {
+            name: ordner.into(),
+        });
+    }
+    let saves = saves(spielordner);
+    fs::create_dir_all(&saves).map_err(|e| Fehler::datei(&saves, e))?;
+    let ziel = freier_name(&saves, einzelname(ordner)?);
+    verschieben(&pfad, &ziel)?;
+    Ok(dateiname(&ziel))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -447,6 +468,26 @@ mod tests {
         assert!(namen(t.path()).is_empty());
         assert!(matches!(
             loeschen(t.path(), "W", &korb),
+            Err(Fehler::Verschwunden { .. })
+        ));
+    }
+
+    #[test]
+    fn zurueck_aus_dem_papierkorb() {
+        let t = tempfile::tempdir().unwrap();
+        let korb = t.path().join("korb");
+        welt(t.path(), "W", &level_dat("W", true));
+        let name = dateiname(&loeschen(t.path(), "W", &korb).unwrap());
+        for boese in ["..", "", "../saves", "/etc"] {
+            assert!(zurueckholen(t.path(), "W", &korb, boese).is_err());
+            assert!(zurueckholen(t.path(), boese, &korb, &name).is_err());
+        }
+        // Der alte Name ist inzwischen vergeben.
+        welt(t.path(), "W", &level_dat("Neu", true));
+        assert_eq!(zurueckholen(t.path(), "W", &korb, &name).unwrap(), "W (1)");
+        assert_eq!(liste(t.path()).unwrap().len(), 2);
+        assert!(matches!(
+            zurueckholen(t.path(), "W", &korb, &name),
             Err(Fehler::Verschwunden { .. })
         ));
     }

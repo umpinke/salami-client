@@ -1,3 +1,5 @@
+import type { Bedarf } from "../bruecke/typen";
+
 export const modsTexte = {
   titel: "Mods",
   arten: { modpack: "Modpacks", mod: "Mods", ressourcenpaket: "Ressourcenpakete", shader: "Shader", datenpaket: "Datenpakete" },
@@ -42,6 +44,18 @@ export const modsTexte = {
   gruppen: { categories: "Thema", features: "Merkmale", resolutions: "Auflösung", "performance impact": "Leistung" } as Record<string, string>,
   loader: "Loader",
   umgebung: "Läuft auf",
+  seiten: (client: Bedarf, server: Bedarf): string =>
+    server === "nie"
+      ? "Nur im Spiel, Server brauchen es nicht"
+      : client === "nie"
+        ? "Nur auf dem Server"
+        : client === "noetig" && server === "noetig"
+          ? "Im Spiel und auf dem Server nötig"
+          : client === "noetig"
+            ? "Im Spiel, auf dem Server wahlweise"
+            : server === "noetig"
+              ? "Auf dem Server, im Spiel wahlweise"
+              : "Im Spiel oder auf dem Server",
   client: "Client",
   server: "Server",
   profilfilter: (version: string, loader: string) => `Es wird nur gezeigt, was zu ${version} mit ${loader} passt.`,

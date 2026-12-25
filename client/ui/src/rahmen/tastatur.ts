@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { befehle } from "../bruecke/befehle";
 import { setzen, useAnsicht, ZOOM } from "../speicher/ansicht";
 import { blaettern } from "../speicher/seiten";
+import { schriftzoomAusgleichen } from "./schriftzoom";
 
 /** 1 größer, -1 kleiner, 0 zurück auf 100 % */
 export function zoomen(richtung: 1 | -1 | 0) {
@@ -52,6 +53,13 @@ export function useTastatur() {
       window.removeEventListener("focus", fokus);
       window.removeEventListener("blur", fokus);
     };
+  }, []);
+
+  // Neuer Zoom ändert die Innenmaße, also kommt danach immer ein `resize`.
+  useEffect(() => {
+    schriftzoomAusgleichen();
+    window.addEventListener("resize", schriftzoomAusgleichen);
+    return () => window.removeEventListener("resize", schriftzoomAusgleichen);
   }, []);
 
   const zoom = useAnsicht((s) => s.zoom);

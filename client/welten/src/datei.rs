@@ -184,21 +184,27 @@ pub(crate) fn strom(
     }
 }
 
-/// Verschiebt Datei oder Ordner in den Papierkorb und liefert den neuen Ort. Liegt der auf einem anderen
-/// Datenträger, wird kopiert und erst danach gelöscht.
+/// Verschiebt Datei oder Ordner in den Papierkorb und liefert den neuen Ort.
 pub(crate) fn wegwerfen(pfad: &Path, papierkorb: &Path) -> Ergebnis<PathBuf> {
     fs::create_dir_all(papierkorb).map_err(|e| Fehler::datei(papierkorb, e))?;
     let name = format!("{}-{}", zeitstempel(), dateiname(pfad));
     let ziel = freier_name(papierkorb, &name);
-    match fs::rename(pfad, &ziel) {
-        Ok(()) => return Ok(ziel),
+    verschieben(pfad, &ziel)?;
+    Ok(ziel)
+}
+
+/// `ziel` ist frei, sein Ordner vorhanden. Bei einem anderen Datenträger wird kopiert und erst danach gelöscht.
+pub(crate) fn verschieben(pfad: &Path, ziel: &Path) -> Ergebnis<()> {
+    match fs::rename(pfad, ziel) {
+        Ok(()) => return Ok(()),
         Err(e) if e.kind() == ErrorKind::CrossesDevices => {}
         Err(e) => return Err(Fehler::datei(pfad, e)),
     }
+    let ort = ziel.parent().unwrap_or(Path::new("."));
     let zwischen = tempfile::Builder::new()
         .prefix(".salami-")
-        .tempdir_in(papierkorb)
-        .map_err(|e| Fehler::datei(papierkorb, e))?;
+        .tempdir_in(ort)
+        .map_err(|e| Fehler::datei(ort, e))?;
     let kopie = zwischen.path().join("inhalt");
     let nie = salami_core::Abbruch::new();
     let lauf = Lauf {
@@ -222,9 +228,8 @@ pub(crate) fn wegwerfen(pfad: &Path, papierkorb: &Path) -> Ergebnis<PathBuf> {
             "enthält Verknüpfungen, die nicht auf den anderen Datenträger passen",
         ));
     }
-    fs::rename(&kopie, &ziel).map_err(|e| Fehler::datei(&ziel, e))?;
-    weg(pfad).map_err(|e| Fehler::datei(pfad, e))?;
-    Ok(ziel)
+    fs::rename(&kopie, ziel).map_err(|e| Fehler::datei(ziel, e))?;
+    weg(pfad).map_err(|e| Fehler::datei(pfad, e))
 }
 
 #[cfg(test)]

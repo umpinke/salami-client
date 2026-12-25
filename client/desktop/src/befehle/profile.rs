@@ -31,6 +31,8 @@ pub const FELDER: &[&str] = &[
     "disabled_pack_mods",
     "loader_version",
 ];
+/// Soviel erlaubt auch ein Profilname.
+const NAME_HOECHSTENS: usize = 100;
 /// Ohne `java_path`: Den Pfad wählt der Spieler nur nativ.
 pub const UNTERFELDER: &[&str] = &[
     "memory",
@@ -198,7 +200,9 @@ pub async fn profil_kopieren(
     let v = p.vorgang(vorgang)?;
     let abbruch = v.abbruch.clone();
     let auswahl = teile.map_or(Auswahl::Alles, Auswahl::Teile);
-    let kopieren = move |d: &salami_daten::Daten| d.kopieren(profil, &name, &auswahl, &abbruch);
+    let melden = v.kopie();
+    let kopieren =
+        move |d: &salami_daten::Daten| d.kopieren(profil, &name, &auswahl, &abbruch, &melden);
     let kopie = p.app().await?.lesen(kopieren).await?;
     p.senden("profile_geaendert", ());
     Ok(kopie)
@@ -393,12 +397,19 @@ pub async fn profil_exportieren(
     p: P<'_>,
     profil: Uuid,
     format: Exportformat,
+    name: String,
     version: String,
     auswahl: Vec<String>,
     vorgang: Uuid,
 ) -> R<Option<Exportiert>> {
     let app = p.app().await?;
-    let name = super::profil(&app, profil).await?.name;
+    let name = match name.trim() {
+        "" => super::profil(&app, profil).await?.name,
+        n if n.chars().count() > NAME_HOECHSTENS || n.contains(char::is_control) => {
+            return Err(Fehler::eingabe(t("Name des Packs", "Name of the pack")))
+        }
+        n => n.to_owned(),
+    };
     let (format, endung) = match format {
         Exportformat::Salamipack => (Format::Salamipack, "salamipack"),
         Exportformat::Mrpack => (Format::Mrpack, "mrpack"),
@@ -418,7 +429,16 @@ pub async fn profil_exportieren(
     };
     let v = p.vorgang(vorgang)?;
     let ausgelassen = app
-        .exportieren(profil, format, &version, &auswahl, &ziel, &v)
+        .exportieren(
+            profil,
+            format,
+            &name,
+            &version,
+            &auswahl,
+            &ziel,
+            Arc::new(v.kopie()),
+            &v,
+        )
         .await?;
     Ok(Some(Exportiert {
         name: dateiname(&ziel),

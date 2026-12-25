@@ -77,6 +77,7 @@
   background: var(--band-tiefer);
   color: var(--auf-band-leise);
   font-size: var(--t-klein);
+  white-space: nowrap;
   translate: -50%;
   pointer-events: none;
 }
@@ -100,18 +101,18 @@
 }
 
 .skinkopf .riese {
-  --g: clamp(32px, 4.2vw, 62px);
+  --g: clamp(32px, 4.2vw * var(--schrift-vw, 1), 62px);
   color: var(--creme);
   -webkit-line-clamp: 2;
 }
 
 .skinkopf .riese[data-stufe="xl"],
 .skinkopf .riese[data-stufe="l"] {
-  --g: clamp(44px, 5.4vw, 84px);
+  --g: clamp(44px, 5.4vw * var(--schrift-vw, 1), 84px);
 }
 
 .skinkopf .riese[data-stufe="s"] {
-  --g: clamp(28px, 3.2vw, 48px);
+  --g: clamp(28px, 3.2vw * var(--schrift-vw, 1), 48px);
 }
 
 .skinkopf > p {

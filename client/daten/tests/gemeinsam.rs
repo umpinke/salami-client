@@ -57,7 +57,7 @@ fn welten_teilen_ohne_verlust() {
 
     // Kopie: Verknüpfung nicht mitkopiert, aber weiter geteilt.
     let k = d
-        .kopieren(ids[0], "K", &Auswahl::Alles, &Abbruch::new())
+        .kopieren(ids[0], "K", &Auswahl::Alles, &Abbruch::new(), &|_| {})
         .unwrap()
         .profil;
     assert!(!f.profile("K/saves").exists());

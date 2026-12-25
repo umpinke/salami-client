@@ -1,6 +1,5 @@
 import { Dialog } from "../bausteine/Dialog";
 import { Knopf } from "../bausteine/Knopf";
-import { useDaten } from "../speicher/daten";
 import { beantwortet, starten, type Frage } from "../speicher/start";
 import { useT } from "../sprache";
 
@@ -31,39 +30,6 @@ export function OrdnerFehlt({ frage }: Von<"ordner">) {
       <p>{t.start.ordnerText}</p>
       <code className="pfad">{frage.pfad}</code>
       <p className="leise">{t.start.ordnerNeuText}</p>
-    </Dialog>
-  );
-}
-
-export function Fremdstart({ frage }: Von<"fremd">) {
-  const t = useT();
-  const name = useDaten((s) => s.profile?.find((p) => p.id === frage.profil)?.name) ?? "Minecraft";
-  const { direkt } = frage;
-  return (
-    <Dialog
-      titel={t.start.fremdTitel}
-      zu={beantwortet}
-      schmal
-      dringend
-      fuss={
-        <>
-          <Knopf onClick={beantwortet} data-fokus>
-            {t.allgemein.abbrechen}
-          </Knopf>
-          <Knopf
-            stufe="haupt"
-            onClick={() => {
-              beantwortet();
-              void starten({ profil: frage.profil, direkt: direkt ?? undefined });
-            }}
-          >
-            {t.start.fremdJa}
-          </Knopf>
-        </>
-      }
-    >
-      <p>{t.start.fremdText(name)}</p>
-      {direkt && <p>{direkt.art === "welt" ? t.start.fremdWelt(direkt.ordner) : t.start.fremdServer(direkt.adresse)}</p>}
     </Dialog>
   );
 }

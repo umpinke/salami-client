@@ -164,19 +164,13 @@ export function neuEinhaengen(nachbau: Nachbau, u: Umfeld) {
       return { profil: neu, zugeordnet: 23, lokal: 2, unerreichbar: [], ausgelassen: [] };
     },
 
-    async profil_exportieren({ format, auswahl, vorgang }) {
-      for (let i = 0; i < 9 || steht; i++) {
-        await warten(100);
-        pruefen(vorgang);
-      }
-      Object.assign(window, { exportiert: auswahl });
-      return { name: `Survival.${format}`, ausgelassen: format === "mrpack" ? ["Zahnradwelt"] : [] };
+    async profil_exportieren({ name, format, auswahl, vorgang }) {
+      await laufen(vorgang, "kopieren", 900);
+      Object.assign(window, { exportiert: auswahl, exportname: name });
+      return { name: `${name}.${format}`, ausgelassen: format === "mrpack" ? ["Zahnradwelt"] : [] };
     },
     async profil_kopieren(a) {
-      while (steht) {
-        await warten(100);
-        pruefen(a.vorgang);
-      }
+      await laufen(a.vorgang, "kopieren", 600);
       const k = await vorher.profil_kopieren?.(a);
       if (!k) throw fehler("vorschau", "");
       return k;

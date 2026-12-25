@@ -356,8 +356,11 @@ export default function Welten({ profil }: { profil: Profil }) {
   const loeschen = async (e: Eintrag) => {
     setDialog(null);
     if (e.art === "server") return serverTun((stand) => befehle.server_loeschen({ profil: profil.id, stand, stelle: e.stelle }));
-    const gut = await arbeiten([`${profil.id}/welt/${e.welt.ordner}`], () => befehle.welt_loeschen({ profil: profil.id, welt: e.welt.ordner }));
-    if (gut) melden("gut", t.profile.geloescht(ohneFarbcodes(e.welt.name)));
+    const { ordner: welt, name } = e.welt;
+    let abgelegt = "";
+    const gut = await arbeiten([`${profil.id}/welt/${welt}`], async () => (abgelegt = await befehle.welt_loeschen({ profil: profil.id, welt })));
+    const zurueck = () => void arbeiten([`${profil.id}/welt/${welt}`], () => befehle.welt_zurueckholen({ profil: profil.id, welt, abgelegt })).then(() => welten.neu());
+    if (gut) melden("gut", t.profile.geloescht(ohneFarbcodes(name)), undefined, { text: t.profile.rueckgaengig, tun: zurueck });
     await welten.neu();
   };
 

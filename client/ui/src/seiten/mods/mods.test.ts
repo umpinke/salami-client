@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Kurzinfo, Plan, Version } from "../../bruecke/typen";
-import { brauchtRueckfrage, hatShadermod } from "./einbau";
+import { brauchtRueckfrage, hatShadermod, packversion } from "./einbau";
 import { bildErlaubt, passung, versionsbereiche, type Ware } from "./gemeinsam";
 import { merken, merklisteLesen, useMerkliste, vergessen } from "./merkliste";
 import { genauePassung } from "./Zielwahl";
@@ -41,6 +41,16 @@ describe("Passt es ins Profil?", () => {
     expect(genauePassung(beide, liste, { game_version: "1.20.1", loader: "forge" })).toBe("passt");
     expect(genauePassung(beide, liste, { game_version: "26.3", loader: "neoforge" })).toBe("lader");
   });
+});
+
+it("nimmt beim Modpack die Version, die zu den Filtern passt", () => {
+  const v = (id: string, minecraft: string, lader: Version["lader"], reife = "fertig") => ({ id, minecraft: [minecraft], lader, reife }) as unknown as Version;
+  const alle = [v("a", "26.4", ["fabric"], "beta"), v("b", "26.3", ["neoforge"]), v("c", "26.3", ["fabric"]), v("d", "1.21.11", ["fabric"], "beta")];
+  const id = (minecraft: string[], lader: Version["lader"]) => packversion(alle, { minecraft, lader })?.id;
+  expect(id([], [])).toBe("b");
+  expect(id([], ["fabric"])).toBe("c");
+  expect(id(["1.21.11"], ["fabric"])).toBe("d");
+  expect(id(["1.8.9"], [])).toBe("b");
 });
 
 it("fasst aufeinanderfolgende Minecraft-Versionen zusammen", () => {

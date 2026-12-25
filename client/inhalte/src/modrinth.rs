@@ -172,6 +172,8 @@ pub async fn projekt(d: &Dienst, id: &str) -> Ergebnis<Projekt> {
         issues_url: Option<String>,
         wiki_url: Option<String>,
         discord_url: Option<String>,
+        client_side: Option<String>,
+        server_side: Option<String>,
     }
     #[derive(Deserialize)]
     struct Lizenz {
@@ -205,6 +207,7 @@ pub async fn projekt(d: &Dienst, id: &str) -> Ergebnis<Projekt> {
         info: p.info.into(),
         text: p.body,
         text_ist_html: false,
+        seiten: Seiten::neu(p.client_side.as_deref(), p.server_side.as_deref()),
         lizenz: p
             .license
             .map(|l| if l.name.is_empty() { l.id } else { l.name }),

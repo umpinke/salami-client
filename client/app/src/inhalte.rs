@@ -144,7 +144,9 @@ impl App {
         v.weiter()?;
         a.neu.retain(|x| nur.is_none_or(|n| n.contains(&x.inhalt)));
         let wuensche: Vec<Wunsch> = a.neu.iter().map(Aktualisierung::wunsch).collect();
-        let plan = self.planen(id, &wuensche, v).await?;
+        let mut plan = self.planen(id, &wuensche, v).await?;
+        // Hier fragt niemand nach: Was der Spieler ausgeschaltet hat, bleibt aus.
+        plan.einschalten.clear();
         let hand = self.installieren(id, &plan, v).await?;
         Ok(Aktualisiert {
             neu: plan.posten.iter().map(|x| x.titel.clone()).collect(),

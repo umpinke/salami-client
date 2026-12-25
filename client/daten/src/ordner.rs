@@ -180,37 +180,83 @@ pub(crate) fn eintraege(pfad: &Path) -> Ergebnis<Vec<PathBuf>> {
         .map_err(|e| Fehler::datei(pfad, e))
 }
 
+/// Wie weit eine Kopie ist
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Kopierstand {
+    pub dateien: usize,
+    pub dateien_gesamt: usize,
+    pub bytes: u64,
+    pub bytes_gesamt: u64,
+}
+
 /// Kopiert Dateien und Ordner. Verknüpfungen und Sonderdateien bleiben aus und landen in `ausgelassen`.
-pub(crate) fn baum_kopieren(
-    von: &Path,
-    nach: &Path,
-    abbruch: &Abbruch,
-    ausgelassen: &mut Vec<PathBuf>,
-) -> Ergebnis<()> {
-    if abbruch.is_cancelled() {
-        return Err(salami_core::Fehler::Abgebrochen.into());
+pub(crate) struct Kopierer<'a> {
+    pub abbruch: &'a Abbruch,
+    pub melden: &'a dyn Fn(Kopierstand),
+    pub stand: Kopierstand,
+    pub ausgelassen: Vec<PathBuf>,
+}
+
+impl<'a> Kopierer<'a> {
+    pub fn neu(abbruch: &'a Abbruch, melden: &'a dyn Fn(Kopierstand)) -> Self {
+        Self {
+            abbruch,
+            melden,
+            stand: Default::default(),
+            ausgelassen: vec![],
+        }
     }
-    let art = fs::symlink_metadata(von)
-        .map_err(|e| Fehler::datei(von, e))?
-        .file_type();
-    if art.is_dir() {
-        anlegen(nach)?;
-        for e in eintraege(von)? {
-            let name = e.file_name().unwrap_or_default();
-            // Unter Windows hält das Spiel diese Datei fest; sie gehört nicht zur Welt.
-            if name != "session.lock" {
-                baum_kopieren(&e, &nach.join(name), abbruch, ausgelassen)?;
+
+    /// Einträge eines Ordners, die zu einer Kopie gehören
+    fn drin(&self, ordner: &Path) -> Ergebnis<Vec<PathBuf>> {
+        if self.abbruch.is_cancelled() {
+            return Err(salami_core::Fehler::Abgebrochen.into());
+        }
+        let mut l = eintraege(ordner)?;
+        // Unter Windows hält das Spiel diese Datei fest; sie gehört nicht zur Welt.
+        l.retain(|e| e.file_name().is_none_or(|n| n != "session.lock"));
+        Ok(l)
+    }
+
+    /// Rechnet einen Baum zum Umfang dazu. Vor dem Kopieren für alles rufen, sonst fehlt nur die Anzeige.
+    pub fn zaehlen(&mut self, von: &Path) -> Ergebnis<()> {
+        let m = fs::symlink_metadata(von).map_err(|e| Fehler::datei(von, e))?;
+        if m.is_dir() {
+            for e in self.drin(von)? {
+                self.zaehlen(&e)?;
             }
+        } else if m.is_file() {
+            self.stand.dateien_gesamt += 1;
+            self.stand.bytes_gesamt += m.len();
         }
-    } else if art.is_file() {
-        if let Some(o) = nach.parent() {
-            anlegen(o)?;
-        }
-        fs::copy(von, nach).map_err(|e| Fehler::datei(von, e))?;
-    } else {
-        ausgelassen.push(von.to_owned());
+        Ok(())
     }
-    Ok(())
+
+    pub fn kopieren(&mut self, von: &Path, nach: &Path) -> Ergebnis<()> {
+        let art = fs::symlink_metadata(von)
+            .map_err(|e| Fehler::datei(von, e))?
+            .file_type();
+        if art.is_dir() {
+            anlegen(nach)?;
+            for e in self.drin(von)? {
+                self.kopieren(&e, &nach.join(e.file_name().unwrap_or_default()))?;
+            }
+        } else if art.is_file() {
+            if self.abbruch.is_cancelled() {
+                return Err(salami_core::Fehler::Abgebrochen.into());
+            }
+            if let Some(o) = nach.parent() {
+                anlegen(o)?;
+            }
+            let bytes = fs::copy(von, nach).map_err(|e| Fehler::datei(von, e))?;
+            self.stand.dateien += 1;
+            self.stand.bytes += bytes;
+            (self.melden)(self.stand);
+        } else {
+            self.ausgelassen.push(von.to_owned());
+        }
+        Ok(())
+    }
 }
 
 #[cfg(test)]

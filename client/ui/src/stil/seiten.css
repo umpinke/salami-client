@@ -43,6 +43,34 @@
   transition: rotate 600ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
+/* eigenes Bild: Links bleibt so viel Band stehen, dass die Schrift auch auf Weiß lesbar ist. */
+.buehne-bild {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.buehne:has(> .buehne-bild)::after {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--band-tief) 94%, transparent),
+    color-mix(in srgb, var(--band-tief) 89%, transparent) 38%,
+    color-mix(in srgb, var(--band-tief) 77%, transparent) 52%,
+    color-mix(in srgb, var(--band-tief) 45%, transparent) 69%,
+    color-mix(in srgb, var(--band-tief) 14%, transparent) 85%,
+    transparent
+  );
+  content: "";
+}
+
+.buehne:has(> .buehne-bild) > .buehne-text {
+  z-index: 1;
+}
+
 /* beim Start dreht sich die Scheibe ein Stück an */
 .buehne[data-startet] > .scheibe {
   rotate: 14deg;
@@ -56,12 +84,12 @@
 }
 
 .buehne .riese {
-  --g: min(5.8cqw, 24cqh);
+  --g: calc(min(5.8cqw, 24cqh) * var(--schrift-vw, 1));
 }
 
 /* ganz kurze Namen dürfen über die Spalte hinaus: Oben links weicht die Scheibe zurück. */
 .buehne .riese[data-stufe="xl"] {
-  --g: min(18.4cqw, 42cqh);
+  --g: calc(min(18.4cqw, 42cqh) * var(--schrift-vw, 1));
   display: block;
   width: max-content;
   max-width: none;
@@ -71,16 +99,16 @@
 }
 
 .buehne .riese[data-stufe="l"] {
-  --g: min(7.6cqw, 24cqh);
+  --g: calc(min(7.6cqw, 24cqh) * var(--schrift-vw, 1));
 }
 
 .buehne .riese[data-stufe="s"] {
-  --g: min(4.7cqw, 20cqh);
+  --g: calc(min(4.7cqw, 20cqh) * var(--schrift-vw, 1));
 }
 
 .buehne-text > p {
   margin-top: clamp(12px, 3.6cqh, 24px);
-  font-size: clamp(16px, 1.56cqw, 22px);
+  font-size: clamp(16px, 1.56cqw * var(--schrift-vw, 1), 22px);
 }
 
 .buehne-text > p > span {
@@ -319,8 +347,8 @@
   display: flex;
   flex-shrink: 0;
   align-items: center;
-  height: clamp(210px, 36vh, 300px);
-  padding: 0 var(--rand);
+  min-height: clamp(210px, 36vh, 300px);
+  padding: 14px var(--rand);
   overflow: hidden;
 }
 
@@ -336,22 +364,22 @@
 }
 
 .profilband .riese {
-  --g: min(3.5vw, 6.4vh);
+  --g: calc(min(3.5vw, 6.4vh) * var(--schrift-vw, 1));
   -webkit-line-clamp: 2;
   line-height: 0.95;
 }
 
 .profilband .riese[data-stufe="xl"] {
-  --g: min(10vw, 17vh);
+  --g: calc(min(10vw, 17vh) * var(--schrift-vw, 1));
   line-height: 0.86;
 }
 
 .profilband .riese[data-stufe="l"] {
-  --g: min(6vw, 10vh);
+  --g: calc(min(6vw, 10vh) * var(--schrift-vw, 1));
 }
 
 .profilband .riese[data-stufe="s"] {
-  --g: min(3vw, 5.4vh);
+  --g: calc(min(3vw, 5.4vh) * var(--schrift-vw, 1));
 }
 
 .profilband p {
@@ -587,6 +615,30 @@
 
   .profilzeile-mods {
     display: none;
+  }
+}
+
+/* kleines Fenster oder große Schrift */
+@media (max-width: 900px) {
+  .werkzeug {
+    flex-wrap: wrap;
+  }
+
+  .werkzeug > .suche {
+    flex-grow: 1;
+  }
+}
+
+/* kein @container: Den misst WebKit bei geänderter Größe falsch. */
+@media (max-height: 560px) {
+  .buehne .riese {
+    -webkit-line-clamp: 2;
+  }
+
+  .buehne .startknopf[data-gross] {
+    width: min(280px, 100%);
+    height: 58px;
+    font-size: 24px;
   }
 }
 

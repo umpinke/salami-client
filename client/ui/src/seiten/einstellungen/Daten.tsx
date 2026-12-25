@@ -181,7 +181,11 @@ function Papierkorb() {
           )}
         </>
       }
-    />
+    >
+      <Knopf stufe="still" symbol={<FolderOpen aria-hidden />} onClick={() => void befehle.launcher_ordner_oeffnen({ ordner: "papierkorb" }).catch(fehlerMelden)}>
+        {d.papierkorbOrdner}
+      </Knopf>
+    </Zeile>
   );
 }
 

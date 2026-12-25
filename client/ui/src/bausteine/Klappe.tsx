@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { anlegen, obersteEbene, stelleVon, type Stelle } from "./ebene";
+import { useSeiten } from "../speicher/seiten";
 
 interface KlappeProps {
   name: string;
@@ -34,10 +35,13 @@ export function Klappe({ name, an, zu, children }: KlappeProps) {
       if (!k?.contains(ziel) && !gehoertDazu(ziel)) zuletzt.current();
     };
     const weg = () => zuletzt.current();
+    // Ein Link von außen kann die Seite wechseln, ohne dass jemand daneben klickt.
+    const abmelden = useSeiten.subscribe(weg);
     window.addEventListener("pointerdown", draussen, true);
     window.addEventListener("resize", weg);
     return () => {
       endet.current = true;
+      abmelden();
       window.removeEventListener("pointerdown", draussen, true);
       window.removeEventListener("resize", weg);
       if (!document.activeElement || document.activeElement === document.body || k?.contains(document.activeElement)) vorher?.focus();

@@ -6,6 +6,7 @@ use hilfe::*;
 use salami_core::datei::sha1_hex;
 use salami_core::{Abbruch, Ereignis, Fehler as Kern, Schritt};
 use salami_daten::modell::{InhaltArt, Lader, Quelle};
+use salami_daten::Kopierstand;
 use salami_inhalte::beschaffen::uebernehmen;
 use salami_inhalte::einbau::Wahl;
 use salami_inhalte::modpack::{Format, Paket};
@@ -14,6 +15,7 @@ use salami_inhalte::{Dienste, Fehler};
 use serde_json::{json, Value};
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex};
 
 fn index(dateien: Value) -> Value {
     json!({"formatVersion": 1, "game": "minecraft", "versionId": "1.0", "name": "Testpack",
@@ -447,7 +449,13 @@ async fn salamipack_schreiben_und_lesen() {
         auswahl: &auswahl,
     };
     let datei = o.path().join("mein.salamipack");
-    assert!(d.exportieren(&e, &datei).await.unwrap().is_empty());
+    let staende: Arc<Mutex<Vec<Kopierstand>>> = Default::default();
+    let ziel = staende.clone();
+    let melden = Arc::new(move |s| ziel.lock().unwrap().push(s));
+    assert!(d.exportieren(&e, &datei, melden).await.unwrap().is_empty());
+    let letzter = *staende.lock().unwrap().last().unwrap();
+    assert_eq!((letzter.dateien, letzter.dateien_gesamt), (2, 2));
+    assert!(letzter.bytes > 0 && letzter.bytes == letzter.bytes_gesamt);
     // Mods von CurseForge bekommen ihre Nummern als Text, sonst öffnet der alte Launcher das Pack nicht.
     let cf = |art| {
         let quelle = json!({"type": "curse_forge", "project_id": 238222, "file_id": 77, "file_name": "jei.jar"});
@@ -462,7 +470,9 @@ async fn salamipack_schreiben_und_lesen() {
         lader_version: None,
         ..e
     };
-    d.exportieren(&export, &datei_cf).await.unwrap();
+    d.exportieren(&export, &datei_cf, Arc::new(|_| {}))
+        .await
+        .unwrap();
     let mut z = zip::ZipArchive::new(fs::File::open(&datei_cf).unwrap()).unwrap();
     let j: Value = serde_json::from_reader(z.by_name("profile.json").unwrap()).unwrap();
     let nummern = |liste: &str| {
@@ -529,7 +539,7 @@ async fn salamipack_schreiben_und_lesen() {
     // Als .mrpack: Loader-Version ist Pflicht, der Rest kommt gleich wieder heraus.
     e.format = Format::Mrpack;
     let datei = o.path().join("mein.mrpack");
-    assert!(d.exportieren(&e, &datei).await.is_err());
+    assert!(d.exportieren(&e, &datei, Arc::new(|_| {})).await.is_err());
     assert!(!datei.exists());
     e.lader_version = Some("0.17.2");
     let mut mehr = inhalte.clone();
@@ -541,7 +551,10 @@ async fn salamipack_schreiben_und_lesen() {
         },
     ));
     e.inhalte = &mehr;
-    assert_eq!(d.exportieren(&e, &datei).await.unwrap(), ["lokal.jar"]);
+    assert_eq!(
+        d.exportieren(&e, &datei, Arc::new(|_| {})).await.unwrap(),
+        ["lokal.jar"]
+    );
     let p = d.paket_oeffnen(&datei).await.unwrap();
     let v = p.vorschau();
     assert_eq!(v.lader_version.as_deref(), Some("0.17.2"));

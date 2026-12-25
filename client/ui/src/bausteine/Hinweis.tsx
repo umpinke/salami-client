@@ -4,7 +4,7 @@ import { anlegen, obersteEbene, stelleVon, type Stelle } from "./ebene";
 
 /** Eine einzige Hinweisblase für alles mit `data-hinweis`, nach kurzer Ruhe oder sofort beim Tastaturfokus. */
 export function Hinweisblase() {
-  const [zeigt, setZeigt] = useState<{ text: string; an: Stelle; ebene: HTMLElement } | null>(null);
+  const [zeigt, setZeigt] = useState<{ text: string; von: Element; an: Stelle; ebene: HTMLElement } | null>(null);
   const blase = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -17,7 +17,7 @@ export function Hinweisblase() {
     };
     const zeigen = (e: Element) => {
       const text = e.getAttribute("data-hinweis");
-      if (text && e.isConnected && e.getAttribute("aria-expanded") !== "true") setZeigt({ text, an: stelleVon(e), ebene: obersteEbene() });
+      if (text && e.isConnected && e.getAttribute("aria-expanded") !== "true") setZeigt({ text, von: e, an: stelleVon(e), ebene: obersteEbene() });
     };
     const drueber = (e: PointerEvent) => {
       const neu = (e.target as Element).closest?.("[data-hinweis]") ?? null;
@@ -49,6 +49,16 @@ export function Hinweisblase() {
 
   useLayoutEffect(() => {
     if (zeigt && blase.current) anlegen(blase.current, zeigt.an, "mitte", 8);
+  }, [zeigt]);
+
+  // Verschwindet der Knopf, etwa samt seiner Zeile, meldet das kein Ereignis.
+  useEffect(() => {
+    if (!zeigt) return;
+    const waechter = new MutationObserver(() => {
+      if (!zeigt.von.isConnected) setZeigt(null);
+    });
+    waechter.observe(document.body, { childList: true, subtree: true });
+    return () => waechter.disconnect();
   }, [zeigt]);
 
   if (!zeigt) return null;

@@ -54,7 +54,6 @@ function Liste({ stand, sucher, profil }: { stand: Suchstand; sucher: Sucher; pr
   const m = t.modsSeite;
   const roller = useRef<HTMLDivElement>(null);
   const treffer = stand.treffer ?? [];
-  // eslint-disable-next-line react-hooks/incompatible-library -- der Rechner lebt nur in diesem Bauteil
   const liste = useVirtualizer({
     count: treffer.length,
     getScrollElement: () => roller.current,

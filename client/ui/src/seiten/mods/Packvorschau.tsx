@@ -38,14 +38,15 @@ function Aufzaehlung({ titel, liste }: { titel: string; liste: string[] }) {
 
 /**
  * Vorschau eines geöffneten Modpacks mit Sicherheitsangaben, danach das Anlegen als Profil. Auch für Packs aus Dateien.
+ * `titel` ist der Name auf der Plattform; im Pack selbst steht oft nur eine Versionsnummer.
  * `zu` läuft beim Abbrechen und nach dem Anlegen; ohne Anlegen verwirft der Aufrufer das Paket.
  */
-export function Packvorschau({ paket, bild = null, zu }: { paket: Paket; bild?: string | null; zu: (angelegt: boolean) => void }) {
+export function Packvorschau({ paket, titel, bild = null, zu }: { paket: Paket; titel?: string; bild?: string | null; zu: (angelegt: boolean) => void }) {
   const t = useT();
   const m = t.modsSeite;
   const sprache = useAnsicht((s) => s.sprache);
   const v = paket.vorschau;
-  const [name, setName] = useState(v.name.slice(0, 64));
+  const [name, setName] = useState((titel ?? v.name).slice(0, 64));
   const [ohne, setOhne] = useState<string[]>([]);
   const [vorgang, setVorgang] = useState<string | null>(null);
   const [stand, setStand] = useState<{ text: string; anteil?: number } | null>(null);
@@ -102,10 +103,10 @@ export function Packvorschau({ paket, bild = null, zu }: { paket: Paket; bild?: 
       }
     >
       <div className="packkopf">
-        <Kachel titel={v.name} bild={bild} />
+        <Kachel titel={titel ?? v.name} bild={bild} />
         <div>
           <b>
-            {v.name} <i>{v.version}</i>
+            {titel ?? v.name} <i>{v.version}</i>
           </b>
           <small className="modfakten">
             <span>

@@ -3,7 +3,7 @@ import { befehle, neuerVorgang } from "../bruecke/befehle";
 import { hoere } from "../bruecke/ereignisse";
 import type { Direktstart, Fehler, Handladungen, Id, Lauf, Schritt, Vorgangshinweis } from "../bruecke/typen";
 import { texte } from "../sprache";
-import { alsFehler, fehlerMelden, laeufeLaden, useDaten } from "./daten";
+import { alsFehler, fehlerMelden, laeufeLaden, useDaten, waehlen } from "./daten";
 import { useAnsicht } from "./ansicht";
 import { melden } from "./meldungen";
 import { gehen } from "./seiten";
@@ -24,7 +24,6 @@ export type Frage =
   /** `danach` statt Spielstart, zum Beispiel nach dem Aktualisieren von Mods */
   | { art: "handladung"; hand: Handladungen; wunsch: Wunsch; danach?: undefined }
   | { art: "handladung"; hand: Handladungen; danach: () => void }
-  | { art: "fremd"; profil: Id; direkt: Direktstart | null }
   | { art: "fehler"; fehler: Fehler; wunsch: Wunsch }
   | { art: "absturz"; lauf: Lauf };
 
@@ -161,7 +160,12 @@ function hinweisen(h: Vorgangshinweis) {
 async function vonAussen() {
   try {
     for (const a of await befehle.aussen_abholen()) {
-      if (a.art === "start") fragen({ art: "fremd", profil: a.profil, direkt: a.direkt });
+      // Gefragt hat schon das Programm selbst, und zwar nativ.
+      if (a.art === "start") {
+        waehlen(a.profil);
+        gehen("spielen");
+        void starten({ profil: a.profil, direkt: a.direkt ?? undefined });
+      }
       else if (a.art === "fehler") fehlerMelden(a.fehler);
       else if (a.art === "profil") gehen({ seite: "profil", profil: a.profil });
       else if (a.art === "projekt") gehen({ seite: "mods", projekt: { quelle: a.plattform, id: a.projekt } });

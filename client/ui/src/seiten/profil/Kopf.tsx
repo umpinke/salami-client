@@ -14,7 +14,7 @@ import { useAblauf } from "../../speicher/start";
 import { dauer, useT, wann } from "../../sprache";
 import { LADER, namensstufe } from "../gemeinsam";
 import { Startknopf } from "../Startknopf";
-import { useLaden } from "./arbeit";
+import { useArbeiten, useLaden } from "./arbeit";
 import { Mehrknopf, type useProfilmenue } from "./menue";
 import { useModpack } from "./Modpackversion";
 import { Profilbild } from "./Profilbild";
@@ -177,6 +177,13 @@ export function Kopf({ profil, menue }: { profil: Profil; menue: ReturnType<type
   const pack = useModpack(profil);
   // Nach dem Spielen kann der Ordner gewachsen sein.
   const platz = useLaden(`${profil.id}/${profil.last_played}/${lauf ? 1 : 0}`, () => befehle.profil_groesse({ profil: profil.id }));
+  // Ebenso nach dem Kopieren, Importieren oder Löschen darin.
+  const arbeitet = useArbeiten((s) => Object.keys(s).some((k) => k.startsWith(profil.id)));
+  const { neu: platzNeu } = platz;
+  useEffect(() => {
+    if (!arbeitet) return;
+    return () => void platzNeu();
+  }, [arbeitet, platzNeu]);
   const zeit = lauf ? t.spielen.laeuftSeit(dauer(Math.max(0, jetzt - lauf.begonnen) / 1000, sprache)) : profil.last_played ? wann(profil.last_played, sprache, jetzt) : t.spielen.nieGespielt;
 
   return (

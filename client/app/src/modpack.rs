@@ -10,7 +10,7 @@ use salami_daten::Daten;
 use salami_inhalte::einbau::Wahl;
 use salami_inhalte::modpack::{Format, Paket, Zustimmung};
 use salami_inhalte::plattform::{Plattform, Version};
-use salami_inhalte::schreiben::Export;
+use salami_inhalte::schreiben::{Export, Packmelder};
 use salami_inhalte::Handladung;
 use salami_umzug::{Auswahl, Import, Instanz};
 use std::fs;
@@ -196,14 +196,17 @@ impl App {
     }
 
     /// Schreibt das Profil als `.salamipack` oder `.mrpack`. `auswahl` nennt Dateien und Ordner relativ
-    /// zum Spielordner. Liefert, was nicht hineinkonnte.
+    /// zum Spielordner. `name` steht im Pack; leer heißt es wie das Profil. Liefert, was nicht hineinkonnte.
+    #[allow(clippy::too_many_arguments)]
     pub async fn exportieren(
         &self,
         id: Uuid,
         format: Format,
+        name: &str,
         version: &str,
         auswahl: &[String],
         ziel: &Path,
+        melden: Packmelder,
         v: &Vorgang,
     ) -> Ergebnis<Vec<String>> {
         let o = self.profil_oeffnen(id, v).await?;
@@ -215,7 +218,9 @@ impl App {
         }
         let e = Export {
             format,
-            name: &p.name,
+            name: Some(name.trim())
+                .filter(|n| !n.is_empty())
+                .unwrap_or(&p.name),
             version,
             beschreibung: p.description.as_deref(),
             minecraft: &p.game_version,
@@ -225,7 +230,7 @@ impl App {
             spielordner: &o.spielordner,
             auswahl,
         };
-        Ok(o.dienste.exportieren(&e, ziel).await?)
+        Ok(o.dienste.exportieren(&e, ziel, melden).await?)
     }
 
     /// Übernimmt eine Instanz aus einem anderen Launcher, gefunden mit [`salami_umzug::suchen`].

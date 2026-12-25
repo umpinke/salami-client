@@ -31,6 +31,10 @@ pub enum Fehler {
     Beschaedigt {
         datei: String,
     },
+    /// Eine mit dem Launcher gelieferte Datei ist weg.
+    BeilageFehlt {
+        datei: String,
+    },
     Speicherplatz {
         noetig: u64,
         frei: u64,
@@ -121,6 +125,7 @@ impl Fehler {
             Self::Antwort { .. } => "antwort",
             Self::NichtGefunden { .. } => "nicht_gefunden",
             Self::Beschaedigt { .. } => "beschaedigt",
+            Self::BeilageFehlt { .. } => "beilage_fehlt",
             Self::Speicherplatz { .. } => "speicherplatz",
             Self::Datei { .. } => "datei",
             Self::Abgebrochen => "abgebrochen",
@@ -173,6 +178,12 @@ impl Fehler {
                 "Versuche es noch einmal. Bleibt es dabei, prüfe Virenscanner und Netzwerk.",
                 format!("“{datei}” arrived damaged."),
                 "Try again. If it keeps happening, check your antivirus and network.",
+            ),
+            Self::BeilageFehlt { datei } => (
+                format!("Vom Launcher fehlt die Datei „{datei}“."),
+                "Installiere den Launcher noch einmal. Deine Profile bleiben erhalten. Kommt es wieder, hat vielleicht ein Virenscanner sie entfernt.",
+                format!("The launcher file “{datei}” is missing."),
+                "Install the launcher again. Your profiles are kept. If it happens again, an antivirus program may have removed it.",
             ),
             Self::Speicherplatz { noetig, frei } => (
                 format!("Der Datenträger ist zu voll: {} MB nötig, {} MB frei.", mb(noetig), frei / 1_000_000),

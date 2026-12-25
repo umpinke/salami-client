@@ -277,6 +277,7 @@ const projekt = (w: Ware): Projekt => ({
   info: { ...w.info, autor: null },
   text: TEXT(w.info.titel, w.info.beschreibung),
   text_ist_html: false,
+  seiten: { client: "noetig", server: "nie" },
   lizenz: "MIT",
   galerie: w.info.projekt.startsWith("viele")
     ? []

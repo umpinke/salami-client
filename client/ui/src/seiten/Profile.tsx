@@ -151,7 +151,6 @@ export default function Profile() {
     [profile, gesucht, sortierung, versionen, gruppe, sprache],
   );
   const { zeilen } = ansicht;
-  // eslint-disable-next-line react-hooks/incompatible-library -- der Rechner lebt nur in diesem Bauteil
   const liste = useVirtualizer({
     count: zeilen.length,
     getScrollElement: () => roller.current,

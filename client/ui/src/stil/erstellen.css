@@ -428,18 +428,6 @@
   width: min(660px, calc(100% - 48px));
 }
 
-.exportname b {
-  display: block;
-  color: var(--creme);
-  font-size: var(--t-name);
-  font-weight: 700;
-}
-
-.exportname small {
-  color: var(--leise);
-  font-size: var(--t-klein);
-}
-
 .exportkopf {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);

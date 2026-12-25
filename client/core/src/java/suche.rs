@@ -14,8 +14,9 @@ use std::time::Duration;
 use tokio::time::{timeout, timeout_at, Instant};
 
 const ORTE_FRIST: Duration = Duration::from_secs(5);
-const EINZELN: Duration = Duration::from_secs(5);
-const GESAMT: Duration = Duration::from_secs(20);
+/// Beim ersten Mal muss die Platte Java erst lesen, das dauert auf Festplatten über 5 s.
+const EINZELN: Duration = Duration::from_secs(20);
+const GESAMT: Duration = Duration::from_secs(40);
 const GLEICHZEITIG: usize = 4;
 const HOECHSTENS: usize = 100;
 
@@ -53,7 +54,7 @@ impl Kern {
     pub async fn java_suchen(&self) -> Vec<Fund> {
         let umgebung = |n: &str| std::env::var_os(n);
         let system = Plattform::dieser_rechner().system;
-        suchen(orte(self.ordner.java(), system, umgebung)).await
+        suchen(orte(self.ordner.java(), system, umgebung), EINZELN).await
     }
 }
 
@@ -211,7 +212,7 @@ fn aufgeloest(p: PathBuf) -> PathBuf {
     }
 }
 
-async fn suchen(o: Orte) -> Vec<Fund> {
+async fn suchen(o: Orte, einzeln: Duration) -> Vec<Fund> {
     let ende = Instant::now() + GESAMT;
     let sammeln = im_hintergrund(move || Ok(kandidaten(&o)));
     let Ok(Ok(kandidaten)) = timeout(ORTE_FRIST, sammeln).await else {
@@ -224,7 +225,7 @@ async fn suchen(o: Orte) -> Vec<Fund> {
                 version,
                 haupt,
                 bauart,
-            } = befragen(&programm, EINZELN).await.ok()?;
+            } = befragen(&programm, einzeln).await.ok()?;
             Some(Fund {
                 programm,
                 version,
@@ -317,13 +318,13 @@ mod tests {
         fs::create_dir_all(o.join("pfad")).unwrap();
         std::os::unix::fs::symlink(o.join("jvm/alt/bin/java"), o.join("pfad/java")).unwrap();
         let beginn = std::time::Instant::now();
-        let funde = suchen(Orte {
+        let orte = Orte {
             launcher: o.join("l"),
             java_home: Some(mojang),
             pfad: vec![o.join("pfad"), o.join("fehlt")],
             system: vec![o.join("jvm"), o.join("fehlt")],
-        })
-        .await;
+        };
+        let funde = suchen(orte, Duration::from_secs(5)).await;
         assert!(beginn.elapsed() < Duration::from_secs(15));
         let kurz: Vec<_> = funde
             .iter()
@@ -338,5 +339,20 @@ mod tests {
             ]
         );
         assert!(funde[2].programm.ends_with("jvm/alt/bin/java"), "aufgelöst");
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn langsames_java_fehlt_nicht() {
+        let t = tempfile::tempdir().unwrap();
+        java(
+            &t.path().join("jvm/kalt/bin/java"),
+            "sleep 6; echo '  java.version = 21.0.7' >&2; echo '  os.arch = amd64' >&2",
+        );
+        let orte = Orte {
+            system: vec![t.path().join("jvm")],
+            ..Default::default()
+        };
+        assert_eq!(suchen(orte, EINZELN).await.len(), 1);
     }
 }

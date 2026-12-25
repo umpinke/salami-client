@@ -89,10 +89,11 @@ export interface Befehle {
     vorgang: Id;
   }): T.Wechsel;
   profil_wechseln(a: { wechsel: Marke; vorgang: Id }): T.Handladungen | null;
-  /** Nativer Speicherdialog; `null`: abgebrochen */
+  /** Nativer Speicherdialog; `null`: abgebrochen. `name` steht im Pack (höchstens 100 Zeichen), leer: Name des Profils. */
   profil_exportieren(a: {
     profil: Id;
     format: 'salamipack' | 'mrpack';
+    name: string;
     version: string;
     auswahl: string[];
     vorgang: Id;
@@ -226,7 +227,10 @@ export interface Befehle {
   welt_kopieren(a: { profil: Id; welt: string; nach: Id; name: string; vorgang: Id }): T.NeueWelt;
   /** Zweck `welt` (ZIP) oder `weltordner` */
   welt_importieren(a: { profil: Id; datei: Marke; vorgang: Id }): T.NeueWelt;
-  welt_loeschen(a: { profil: Id; welt: string }): null;
+  /** Liefert den Namen im Papierkorb für `welt_zurueckholen`. */
+  welt_loeschen(a: { profil: Id; welt: string }): string;
+  /** Liefert den Ordner der Welt; war der alte Name vergeben, hat er eine Zahl dahinter. */
+  welt_zurueckholen(a: { profil: Id; welt: string; abgelegt: string }): string;
   welt_ordner_oeffnen(a: { profil: Id; welt: string }): null;
   server_liste(a: { profil: Id }): T.Serverliste;
   /** `stelle: null` hängt an, sonst wird dieser Eintrag geändert. Bei `liste_veraendert` neu laden. */

@@ -85,7 +85,6 @@ export default function Screenshots({ profil }: { profil: Profil }) {
     return () => window.removeEventListener("focus", frisch);
   }, [neu]);
 
-  // eslint-disable-next-line react-hooks/incompatible-library -- der Rechner lebt nur in diesem Bauteil
   const rechner = useVirtualizer({
     count: breite ? zeilen.length : 0,
     getScrollElement: () => roller.current,

@@ -2,7 +2,7 @@ import { useAblauf } from "../speicher/start";
 import { Absturz } from "./Absturz";
 import { Anmelden } from "./Anmelden";
 import { Handladen } from "./Handladen";
-import { Fremdstart, OrdnerFehlt, Startfehler } from "./Startfragen";
+import { OrdnerFehlt, Startfehler } from "./Startfragen";
 
 /** Zeigt die vorderste offene Frage zum Spielstart. */
 export function Fragen() {
@@ -18,8 +18,6 @@ export function Fragen() {
       return <OrdnerFehlt key={nr} frage={f} />;
     case "handladung":
       return <Handladen key={nr} frage={f} />;
-    case "fremd":
-      return <Fremdstart key={nr} frage={f} />;
     case "fehler":
       return <Startfehler key={nr} frage={f} />;
     case "absturz":

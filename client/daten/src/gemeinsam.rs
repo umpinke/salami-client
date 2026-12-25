@@ -8,8 +8,8 @@ use crate::datenbank::{als_json, aus_json, Daten};
 use crate::fehler::text;
 use crate::modell::{Gemeinsam, Inhalt, Mischformat, Profil, Quelle, Versionswahl, Ziel, ZielArt};
 use crate::ordner::{
-    anlegen, baum_kopieren, eintraege, ist_link, ist_ordner, link_loesen, link_setzen, umbenennen,
-    vorhanden,
+    anlegen, eintraege, ist_link, ist_ordner, link_loesen, link_setzen, umbenennen, vorhanden,
+    Kopierer,
 };
 use crate::profile::{profil_lesen, ueber_link};
 use crate::sicherheit::{self, risiko, RisikoArt};
@@ -229,9 +229,9 @@ impl Daten {
                     .map_err(|e| Fehler::datei(ort, e))?;
                 let kopie = zwischen.path().join("kopie");
                 anlegen(&kopie)?;
+                let mut k = Kopierer::neu(abbruch, &|_| {});
                 for e in eintraege(&original)? {
-                    let ziel = kopie.join(e.file_name().unwrap_or_default());
-                    baum_kopieren(&e, &ziel, abbruch, &mut vec![])?;
+                    k.kopieren(&e, &kopie.join(e.file_name().unwrap_or_default()))?;
                 }
                 link_loesen(&hier)?;
                 umbenennen(&kopie, &hier)?;

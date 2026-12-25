@@ -18,7 +18,6 @@ export function Versionswahl({ liste, wert, aendern }: { liste: Versionsliste; w
     () => liste.versions.filter((v) => (vorab || v.type === "release") && v.id.toLowerCase().includes(suche.trim().toLowerCase())),
     [liste, suche, vorab],
   );
-  // eslint-disable-next-line react-hooks/incompatible-library -- der Rechner lebt nur in diesem Bauteil
   const zeilen = useVirtualizer({ count: treffer.length, getScrollElement: () => kasten.current, estimateSize: () => 36, overscan: 6, initialOffset: () => Math.max(0, (treffer.findIndex((v) => v.id === wert) - 2) * 36) });
   const wandern = (e: React.KeyboardEvent) => {
     const schritt = { ArrowDown: 1, ArrowUp: -1 }[e.key];

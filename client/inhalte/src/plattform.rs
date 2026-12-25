@@ -105,10 +105,45 @@ pub struct Projekt {
     /// Fremder Text, vor dem Anzeigen bereinigen. Modrinth schickt Markdown, CurseForge HTML.
     pub text: String,
     pub text_ist_html: bool,
+    /// Fehlt, wenn die Plattform dazu nichts sagt.
+    pub seiten: Option<Seiten>,
     pub lizenz: Option<String>,
     pub galerie: Vec<Galeriebild>,
     pub links: Vec<Link>,
     pub mitwirkende: Vec<Mitwirkender>,
+}
+
+/// Ob ein Projekt im Spiel des Spielers und auf dem Server gebraucht wird
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+pub struct Seiten {
+    pub client: Bedarf,
+    pub server: Bedarf,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Bedarf {
+    Noetig,
+    Moeglich,
+    Nie,
+}
+
+impl Seiten {
+    /// Mit den Angaben von Modrinth; nur, wenn beide bekannt sind.
+    pub(crate) fn neu(client: Option<&str>, server: Option<&str>) -> Option<Self> {
+        let bedarf = |t: Option<&str>| match t? {
+            "required" => Some(Bedarf::Noetig),
+            "optional" => Some(Bedarf::Moeglich),
+            "unsupported" => Some(Bedarf::Nie),
+            _ => None,
+        };
+        let s = Self {
+            client: bedarf(client)?,
+            server: bedarf(server)?,
+        };
+        // „Nirgends“ ist keine Auskunft.
+        (s.client != Bedarf::Nie || s.server != Bedarf::Nie).then_some(s)
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -466,6 +501,29 @@ impl Dienste {
             Ok(&self.curseforge)
         } else {
             Err(Fehler::KeinSchluessel)
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn seiten_nur_mit_beiden_angaben() {
+        assert_eq!(
+            Seiten::neu(Some("required"), Some("unsupported")),
+            Some(Seiten {
+                client: Bedarf::Noetig,
+                server: Bedarf::Nie
+            })
+        );
+        for (c, s) in [
+            (Some("required"), Some("unknown")),
+            (None, Some("optional")),
+            (Some("unsupported"), Some("unsupported")),
+        ] {
+            assert_eq!(Seiten::neu(c, s), None);
         }
     }
 }

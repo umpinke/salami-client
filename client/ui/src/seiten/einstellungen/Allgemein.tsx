@@ -1,10 +1,43 @@
-import { Check } from "lucide-react";
+import { Check, ImageUp, Trash2 } from "lucide-react";
+import { Knopf } from "../../bausteine/Knopf";
 import { Umschalter } from "../../bausteine/Schalter";
+import { befehle, bildVomHintergrund } from "../../bruecke/befehle";
 import { zoomen } from "../../rahmen/tastatur";
 import { FARBEN, setzen, useAnsicht, ZOOM } from "../../speicher/ansicht";
-import { useDaten } from "../../speicher/daten";
+import { fehlerMelden, hintergrundSetzen, useDaten } from "../../speicher/daten";
 import { prozent, SPRACHEN, useT, type Sprache } from "../../sprache";
 import { Abschnitt, aendern, Kippzeile, Zaehler, Zeile } from "./teile";
+
+async function bildWaehlen() {
+  try {
+    const [d] = await befehle.datei_waehlen({ zweck: "bild" });
+    if (d) await hintergrundSetzen(d.datei);
+  } catch (f) {
+    fehlerMelden(f);
+  }
+}
+
+function Hintergrundzeile() {
+  const a = useT().dialogSeiten.einstellungen.allgemein;
+  const fassung = useDaten((s) => s.hintergrund);
+  return (
+    <Zeile
+      name={a.hintergrund}
+      text={a.hintergrundText}
+      auch={a.hintergrundAuch}
+      unten={fassung && <img className="ehintergrund" src={bildVomHintergrund(fassung)} alt={a.hintergrundBild} />}
+    >
+      {fassung && (
+        <Knopf stufe="still" symbol={<Trash2 aria-hidden />} onClick={() => void hintergrundSetzen(null)}>
+          {a.hintergrundWeg}
+        </Knopf>
+      )}
+      <Knopf symbol={<ImageUp aria-hidden />} onClick={() => void bildWaehlen()}>
+        {fassung ? a.hintergrundAnders : a.hintergrundWahl}
+      </Knopf>
+    </Zeile>
+  );
+}
 
 export function Allgemein() {
   const t = useT();
@@ -30,6 +63,7 @@ export function Allgemein() {
         <Zeile name={a.groesse} text={a.groesseText} auch="Zoom">
           <Zaehler weniger={t.leiste.kleiner} mehr={t.leiste.groesser} text={prozent(zoom, sprache)} unten={zoom <= ZOOM.min} oben={zoom >= ZOOM.max} schritt={zoomen} />
         </Zeile>
+        <Hintergrundzeile />
       </Abschnitt>
       {werte && (
         <Abschnitt titel={a.spielen}>

@@ -131,7 +131,6 @@ function Liste({ auftrag, versionen, neu, kopie }: { auftrag: Auftrag; versionen
       .sort((a, b) => Number(b.gut) - Number(a.gut) || zuletztZuerst(a.p, b.p))
       .map((x) => x.p);
   }, [profile, suche, sprache, auftrag, versionen]);
-  // eslint-disable-next-line react-hooks/incompatible-library -- der Rechner lebt nur in diesem Bauteil
   const zeilen = useVirtualizer({ count: liste.length, getScrollElement: () => kasten.current, estimateSize: () => 64, getItemKey: (i) => liste[i]?.id ?? i, overscan: 4 });
   // Bei mehr als sechs schaut die nächste Zeile halb hervor.
   const zahl = profile?.length ?? 0;

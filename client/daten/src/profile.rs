@@ -1,8 +1,8 @@
 use crate::datenbank::{als_json, aus_json, Daten};
 use crate::modell::{Inhalt, Lader, Profil, Spielordner, STANDARDPROFIL};
 use crate::ordner::{
-    self, anlegen, baum_kopieren, baum_loeschen, eintraege, ist_ordner, ordnername, ueberlappt,
-    umbenennen, vorhanden,
+    self, anlegen, baum_loeschen, eintraege, ist_ordner, ordnername, ueberlappt, umbenennen,
+    vorhanden, Kopierer, Kopierstand,
 };
 use crate::sicherheit::{self, profil_risiken};
 use crate::{gemeinsam, Bestaetigung, Ergebnis, Fehler};
@@ -376,6 +376,7 @@ impl Daten {
         name: &str,
         auswahl: &Auswahl,
         abbruch: &Abbruch,
+        melden: &dyn Fn(Kopierstand),
     ) -> Ergebnis<Kopie> {
         let vorlage = self.profil(id)?;
         if let Some(pfad) = self.ordner.vermisst(&vorlage) {
@@ -402,13 +403,14 @@ impl Daten {
             .map_err(|e| Fehler::datei(&self.ordner.profile, e))?;
         let bau = zwischen.path().join("profil");
         anlegen(&bau)?;
-        let mut ausgelassen = vec![];
+        let mut k = Kopierer::neu(abbruch, melden);
+        let mut wege = vec![];
         match auswahl {
             Auswahl::Alles if vorhanden(&von) => {
                 // Der Spielordner selbst darf eine Verknüpfung sein, alles darin nicht.
                 for e in eintraege(&von)? {
                     let ziel = bau.join(e.file_name().unwrap_or_default());
-                    baum_kopieren(&e, &ziel, abbruch, &mut ausgelassen)?;
+                    wege.push((e, ziel));
                 }
             }
             Auswahl::Alles => {}
@@ -416,18 +418,20 @@ impl Daten {
                 for teil in teile {
                     let teil = relativ(teil)?;
                     if ueber_link(&von, &teil) {
-                        ausgelassen.push(von.join(teil));
+                        k.ausgelassen.push(von.join(teil));
                     } else if vorhanden(&von.join(&teil)) {
-                        baum_kopieren(
-                            &von.join(&teil),
-                            &bau.join(&teil),
-                            abbruch,
-                            &mut ausgelassen,
-                        )?;
+                        wege.push((von.join(&teil), bau.join(&teil)));
                     }
                 }
             }
         }
+        for (e, _) in &wege {
+            k.zaehlen(e)?;
+        }
+        for (e, ziel) in &wege {
+            k.kopieren(e, ziel)?;
+        }
+        let ausgelassen = k.ausgelassen;
         let mut fertig = None;
         let ergebnis = self.schreiben(|t| {
             let ziel = self.ordner_vergeben(t, &mut p)?;

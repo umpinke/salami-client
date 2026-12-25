@@ -44,6 +44,18 @@ export const modsTexte: typeof Vorlage = {
   gruppen: { categories: "Topic", features: "Features", resolutions: "Resolution", "performance impact": "Performance" },
   loader: "Loader",
   umgebung: "Runs on",
+  seiten: (client, server) =>
+    server === "nie"
+      ? "Only in the game, servers do not need it"
+      : client === "nie"
+        ? "Only on the server"
+        : client === "noetig" && server === "noetig"
+          ? "Needed in the game and on the server"
+          : client === "noetig"
+            ? "In the game, optional on the server"
+            : server === "noetig"
+              ? "On the server, optional in the game"
+              : "In the game or on the server",
   client: "Client",
   server: "Server",
   profilfilter: (version, loader) => `Only shows what fits ${version} with ${loader}.`,

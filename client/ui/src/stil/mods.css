@@ -988,7 +988,7 @@
   font-size: var(--t-klein);
 }
 
-.packstand span {
+.packstand > span {
   display: flex;
   justify-content: space-between;
   margin-bottom: 8px;

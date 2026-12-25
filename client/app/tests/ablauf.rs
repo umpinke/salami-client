@@ -26,6 +26,7 @@ fn main() {
         fabric_version_fuer_das_pack,
         modpack_ganz_oder_gar_nicht,
         wechsel_der_version,
+        aktualisieren_laesst_ausgeschaltetes_aus,
         konten,
         java_und_reparieren,
         quilt_und_forge,
@@ -651,15 +652,18 @@ if [ -e absturz ]; then mkdir -p crash-reports; echo Bericht > crash-reports/c.t
         a.exportieren(
             id,
             Format::Salamipack,
+            "Weitergabe",
             "1",
             &["options.txt".into()],
             &raus,
+            Arc::new(|_| {}),
             &v(),
         )
         .await
         .unwrap();
         let zurueck = a.modpack_oeffnen(&raus, &v()).await.unwrap();
         assert_eq!(zurueck.paket.vorschau().inhalte.len(), 1);
+        assert_eq!(zurueck.paket.vorschau().name, "Weitergabe");
 
         // Umstellen: Welt und eigene Mod bleiben, die Pack-Mod wechselt.
         fs::create_dir_all(ziel.join("saves/Welt")).unwrap();
@@ -769,6 +773,61 @@ if [ -e absturz ]; then mkdir -p crash-reports; echo Bericht > crash-reports/c.t
             .wechsel_pruefen(id, "9.9", Lader::Fabric, None, &v())
             .await
             .is_err());
+    }
+
+    pub async fn aktualisieren_laesst_ausgeschaltetes_aus() {
+        let f = Feld::neu().await;
+        let a = f.app().await;
+        let (id, _) = anlegen(&a, "x", Lader::Fabric).await;
+        let braucht_b = json!([{"project_id": "B", "dependency_type": "required"}]);
+        let version = |projekt, id, nummer: &str, braucht| {
+            let datei = format!("{projekt}-{nummer}.jar");
+            f.s.mr_version(
+                projekt,
+                id,
+                "release",
+                &datei,
+                &mod_jar(projekt, nummer),
+                braucht,
+            )
+        };
+        let l1 = version("L", "l1", "1", braucht_b.clone());
+        let l2 = version("L", "l2", "2", braucht_b);
+        let b1 = version("B", "b1", "1", json!([]));
+        f.s.json("/mr/project/L/version", json!([l1]));
+        f.s.json("/mr/project/B/version", json!([b1]));
+        f.s.json(
+            "/mr/projects",
+            json!([mr_projekt("L", "L", "mod"), mr_projekt("B", "B", "mod")]),
+        );
+        let plan = a.planen(id, &[wunsch("L")], &v()).await.unwrap();
+        a.installieren(id, &plan, &v()).await.unwrap();
+        let stand = || async {
+            let mut l: Vec<_> = a
+                .lesen(move |d| d.inhalte(id))
+                .await
+                .unwrap()
+                .inhalte
+                .into_iter()
+                .map(|i| (i.dateiname().unwrap().to_owned(), i.enabled, i.id))
+                .collect();
+            l.sort();
+            l
+        };
+        let b = stand().await[0].2;
+        a.schalten(id, b, false).await.unwrap();
+
+        f.s.json("/mr/versions", json!([l1, b1]));
+        f.s.json(
+            "POST /mr/version_files/update",
+            json!({sha1_hex(&mod_jar("L", "1")): l2, sha1_hex(&mod_jar("B", "1")): b1}),
+        );
+        a.aktualisieren(id, None, &v()).await.unwrap();
+        let danach: Vec<_> = stand().await.into_iter().map(|x| (x.0, x.1)).collect();
+        assert_eq!(
+            danach,
+            [("B-1.jar".into(), false), ("L-2.jar".into(), true)]
+        );
     }
 
     pub async fn konten() {

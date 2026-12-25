@@ -9,7 +9,7 @@ export function Einbaudialoge() {
   if (frage?.art === "ziel") return <Zielwahl auftrag={frage.auftrag} />;
   if (frage?.art === "plan") return <Plan frage={frage.plan} />;
   if (frage?.art === "paket") {
-    return <Packvorschau key={frage.paket.paket} paket={frage.paket} bild={frage.bild} zu={(angelegt) => (angelegt ? useEinbau.setState({ frage: null }) : frageSchliessen())} />;
+    return <Packvorschau key={frage.paket.paket} paket={frage.paket} titel={frage.titel} bild={frage.bild} zu={(angelegt) => (angelegt ? useEinbau.setState({ frage: null }) : frageSchliessen())} />;
   }
   return null;
 }

@@ -1,6 +1,7 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Knopf } from "../bausteine/Knopf";
 import { Zustand } from "../bausteine/Zustand";
+import { bildVomHintergrund } from "../bruecke/befehle";
 import type { Profil } from "../bruecke/typen";
 import { useJetzt } from "../rahmen/Laeufe";
 import { Scheibe } from "../scheibe/Scheibe";
@@ -13,6 +14,14 @@ import { erstellen } from "./erstellen/einfuhr";
 import { namensstufe, versionstext } from "./gemeinsam";
 import { Mehrknopf, useProfilmenue } from "./profil/menue";
 import { Startknopf } from "./Startknopf";
+
+/** Das eigene Bild oder die Scheibe. Lässt sich das Bild nicht zeigen, kommt die Scheibe zurück. */
+function Kulisse() {
+  const fassung = useDaten((s) => s.hintergrund);
+  const [kaputt, setKaputt] = useState<string | null>(null);
+  if (!fassung || fassung === kaputt) return <Scheibe />;
+  return <img className="buehne-bild" src={bildVomHintergrund(fassung)} alt="" draggable={false} onError={() => setKaputt(fassung)} />;
+}
 
 function Buehne({ profil }: { profil: Profil }) {
   const t = useT();
@@ -29,7 +38,7 @@ function Buehne({ profil }: { profil: Profil }) {
       : t.spielen.nieGespielt;
   return (
     <section className="buehne auf-band" data-startet={startet || undefined}>
-      <Scheibe />
+      <Kulisse />
       <div className="buehne-text">
         <h1 className="riese" data-stufe={namensstufe(profil.name)} title={profil.name}>
           {profil.name}
@@ -106,7 +115,7 @@ export default function Spielen() {
   return (
     <div className="spielen">
       <section className="buehne auf-band">
-        <Scheibe />
+        <Kulisse />
         <div className="buehne-text">
           <h1 className="riese" data-stufe="l">
             {t.spielen.leerTitel}

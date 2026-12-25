@@ -77,7 +77,8 @@ fn stoerung_behaelt_konto_und_startet_mit_gespeichertem() {
             Antwort::Json(418, json!({})),
         ] {
             let (o, n) = (Ordner::neu(), Nachbau::neu());
-            let v = mit_konto(&o, &n, dauer);
+            mit_konto(&o, &n, dauer);
+            let v = verwaltung_knapp(&o, &n);
             n.setze("/token", antwort);
             let s = v.spielstart(None, &ab()).unwrap();
             assert_eq!(s.token.offenlegen(), "MCTOKEN-geheim-1");
@@ -92,7 +93,7 @@ fn stoerung_behaelt_konto_und_startet_mit_gespeichertem() {
 fn wirklich_offline() {
     let (o, n) = (Ordner::neu(), Nachbau::neu());
     mit_konto(&o, &n, 0);
-    let mut e = n.einstellungen();
+    let mut e = n.knapp();
     let tot = toter_port();
     e.adressen = Adressen {
         anmeldeseite: tot.clone(),
@@ -142,7 +143,8 @@ fn nur_echte_ablehnung_verlangt_neuanmeldung() {
 #[test]
 fn neues_erneuerungstoken_ueberlebt_spaetere_fehler() {
     let (o, n) = (Ordner::neu(), Nachbau::neu());
-    let v = mit_konto(&o, &n, 0);
+    mit_konto(&o, &n, 0);
+    let v = verwaltung_knapp(&o, &n);
     n.setze("/xsts", Antwort::Json(503, json!({})));
     assert!(v.spielstart(None, &ab()).unwrap().hinweis.is_some());
     assert!(inhalt(&o).contains("ERNEUERUNG-geheim-2"));

@@ -5,7 +5,6 @@ import { Dialog } from "../../bausteine/Dialog";
 import { Feld } from "../../bausteine/Feld";
 import { Knopf } from "../../bausteine/Knopf";
 import { Umschalter } from "../../bausteine/Schalter";
-import { Balken } from "../../bausteine/Zustand";
 import { befehle, neuerVorgang } from "../../bruecke/befehle";
 import type { Fehler, Ordnereintrag, Profil } from "../../bruecke/typen";
 import { useAnsicht } from "../../speicher/ansicht";
@@ -16,6 +15,7 @@ import { useLaden } from "../profil/arbeit";
 import { groesse, Haken, Laedt } from "../profil/teile";
 import { gewaehlte, privates, stand, umstellen, type Wahl } from "./auswahl";
 import { useDateien } from "./dateien";
+import { Packstand } from "./Packstand";
 
 /** So viele Zeilen zeigt ein aufgeklappter Ordner; mehr wählt niemand einzeln. */
 const HOECHSTENS = 200;
@@ -29,6 +29,7 @@ export default function Exportieren({ profil, zu }: { profil: Profil; zu: () => 
   const dateien = useDateien(profil.id);
   const inhalte = useLaden(profil.id, () => befehle.inhalte_liste({ profil: profil.id }));
   const [format, setFormat] = useState<"salamipack" | "mrpack">("salamipack");
+  const [name, setName] = useState(profil.name);
   const [version, setVersion] = useState("1.0");
   const [wahl, setWahl] = useState<Wahl>({});
   const [offen, setOffen] = useState<ReadonlySet<string>>(new Set());
@@ -53,7 +54,7 @@ export default function Exportieren({ profil, zu }: { profil: Profil; zu: () => 
     setVorgang(neu);
     setPanne(null);
     try {
-      const raus = await befehle.profil_exportieren({ profil: profil.id, format, version: version.trim() || "1.0", auswahl, vorgang: neu });
+      const raus = await befehle.profil_exportieren({ profil: profil.id, format, name: name.trim(), version: version.trim() || "1.0", auswahl, vorgang: neu });
       if (raus) {
         const { ausgelassen: aus } = raus;
         melden(aus.length ? "hinweis" : "gut", x.fertig(raus.name), aus.length ? x.ausgelassen(aus.slice(0, 3).join(", "), Math.max(0, aus.length - 3)) : undefined);
@@ -111,17 +112,14 @@ export default function Exportieren({ profil, zu }: { profil: Profil; zu: () => 
       fuss={
         <>
           <Knopf onClick={schliessen}>{t.allgemein.abbrechen}</Knopf>
-          <Knopf stufe="haupt" laedt={vorgang !== null} disabled={!bereit} onClick={() => void los()}>
+          <Knopf stufe="haupt" laedt={vorgang !== null} disabled={!bereit || !name.trim()} onClick={() => void los()}>
             {x.speichern}
           </Knopf>
         </>
       }
     >
       <div className="formular exportform">
-        <p className="exportname">
-          <b>{profil.name}</b>
-          <small>{x.nameText}</small>
-        </p>
+        <Feld name={x.name} wert={name} aendern={setName} maxLength={100} disabled={vorgang !== null} fehler={name.trim() ? undefined : t.profile.nameFehlt} data-fokus onFocus={(e) => e.target.select()} />
         <div className="exportkopf">
           <div className="feld">
             <span className="feld-name">{x.format}</span>
@@ -169,12 +167,7 @@ export default function Exportieren({ profil, zu }: { profil: Profil; zu: () => 
           </section>
         )}
       </div>
-      {vorgang && (
-        <div className="packstand" role="status">
-          <span>{x.laeuft}</span>
-          <Balken name={x.laeuft} />
-        </div>
-      )}
+      {vorgang && <Packstand titel={x.laeuft} vorgang={vorgang} />}
       {panne && <Fehlerkasten fehler={panne} />}
     </Dialog>
   );

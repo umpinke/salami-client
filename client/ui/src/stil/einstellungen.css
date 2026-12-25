@@ -4,7 +4,16 @@
   --seite: 237px;
   width: min(1150px, calc(100% - 48px));
   height: min(720px, calc(100% - 96px));
-  background: linear-gradient(to right, var(--karte) var(--seite), var(--blatt) var(--seite));
+}
+
+/* eigene Fläche statt Verlauf: Bei geänderter Größe setzt WebKit die Kante im Verlauf an die falsche Stelle. */
+.dialog:has(> .dialog-inhalt > .einstellungen)::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0 auto 0 0;
+  width: var(--seite);
+  background: var(--karte);
+  content: "";
 }
 
 .dialog:has(> .dialog-inhalt > .einstellungen) > .dialog-kopf {
@@ -175,6 +184,14 @@
 
 .ezeile + .ezeile {
   border-top: 1px solid var(--linie);
+}
+
+.ehintergrund {
+  width: min(320px, 100%);
+  margin-top: 8px;
+  border-radius: var(--r-feld);
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
 }
 
 .ezeile-kopf {
@@ -463,5 +480,20 @@
 
   .eblatt {
     padding: 0 20px 28px 28px;
+  }
+}
+
+@media (max-width: 800px) {
+  .dialog:has(> .dialog-inhalt > .einstellungen) {
+    --seite: 204px;
+  }
+
+  .ezeile-kopf {
+    flex-wrap: wrap;
+    gap: 8px 16px;
+  }
+
+  .ezeile-ende {
+    margin-left: auto;
   }
 }

@@ -11,6 +11,7 @@ import { texte } from "../../sprache";
 import { bestandLaden, type Bestand } from "./bestand";
 import { alsWare, passung, schluessel, type Kennung, type Ware } from "./gemeinsam";
 import { vergessen } from "./merkliste";
+import { sucherFuer, type Wahl } from "./suchstand";
 
 /** Was der Spieler einbauen will: ein Projekt, eine bestimmte Version davon oder die ganze Merkliste */
 export interface Auftrag {
@@ -48,7 +49,7 @@ export interface Einbau {
 export type Einbaufrage =
   | { art: "ziel"; auftrag: Auftrag }
   | { art: "plan"; plan: Planfrage }
-  | { art: "paket"; paket: Paket; bild: string | null };
+  | { art: "paket"; paket: Paket; titel: string; bild: string | null };
 
 export const useEinbau = create<{ frage: Einbaufrage | null; laeufe: Einbau[] }>(() => ({ frage: null, laeufe: [] }));
 
@@ -304,6 +305,13 @@ export async function versionenLaden(k: Kennung): Promise<Version[]> {
 }
 
 /** Holt das Pack (ohne `version` die neueste fertige) und zeigt die Vorschau; angelegt wird erst danach. */
+/** Die neueste fertige Version, die zu den gewählten Filtern der Suche passt; sonst die neueste überhaupt. */
+export function packversion(alle: Version[], filter: Pick<Wahl, "minecraft" | "lader">): Version | undefined {
+  const passend = alle.filter((v) => (!filter.minecraft.length || v.minecraft.some((m) => filter.minecraft.includes(m))) && (!filter.lader.length || v.lader.some((l) => filter.lader.includes(l))));
+  const wahl = passend.length ? passend : alle;
+  return wahl.find((v) => v.reife === "fertig") ?? wahl[0];
+}
+
 export async function packHolen(info: Kurzinfo, version?: Version) {
   const ware: Ware = alsWare(info, "mod");
   if (useEinbau.getState().laeufe.some((l) => l.waren.some((w) => schluessel(w) === schluessel(ware)))) return;
@@ -311,12 +319,12 @@ export async function packHolen(info: Kurzinfo, version?: Version) {
     const paket = await alsLauf({ waren: [ware], profil: null, phase: "laedt" }, async (vorgang) => {
       const t = texte().modsSeite;
       const alle = version ? [version] : await versionenLaden(info);
-      const v = version ?? alle.find((x) => x.reife === "fertig") ?? alle[0];
+      const v = version ?? packversion(alle, sucherFuer().stand.getState());
       if (!v) throw { code: "keine_version", titel: t.keineVersion(info.titel), text: "", abbruch: false };
       if (!v.datei.url) throw { code: "nur_webseite", titel: t.packGesperrt(info.titel), text: t.packGesperrtText, abbruch: false };
       return befehle.modpack_laden({ plattform: v.plattform, version: v.id, vorgang });
     });
-    setzeFrage({ art: "paket", paket, bild: info.bild });
+    setzeFrage({ art: "paket", paket, titel: info.titel, bild: info.bild });
   } catch (f) {
     fehlerMelden(f);
   }

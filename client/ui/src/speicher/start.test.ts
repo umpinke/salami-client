@@ -3,7 +3,7 @@ import { verbindungSetzen } from "../bruecke/befehle";
 import { konten, lauf, profil } from "../bruecke/vorschau/daten";
 import { useDaten } from "./daten";
 import { useMeldungen } from "./meldungen";
-import { abbrechen, ablaufVerbinden, starten, useAblauf } from "./start";
+import { abbrechen, ablaufVerbinden, aussenAbholen, starten, useAblauf } from "./start";
 
 const p = profil(1, "PVP", "1.21.11", "fabric");
 const lauscher: Record<string, (d: unknown) => void> = {};
@@ -77,4 +77,12 @@ test("nur ein Absturz öffnet den Absturzdialog", () => {
   expect(useAblauf.getState().fragen).toHaveLength(0);
   lauscher.spielende?.(ende("absturz"));
   expect(useAblauf.getState().fragen).toHaveLength(1);
+});
+
+test("ein Start von außen ist schon nativ bestätigt und fragt nicht noch einmal", async () => {
+  const direkt = { art: "server", adresse: "spielen.beispiel.de" };
+  rufe.mockImplementation((befehl) => (befehl === "aussen_abholen" ? Promise.resolve([{ art: "start", profil: p.id, direkt }]) : new Promise(() => {})));
+  await aussenAbholen();
+  expect(useAblauf.getState().fragen).toEqual([]);
+  expect(rufe).toHaveBeenCalledWith("spiel_starten", expect.objectContaining({ profil: p.id, direkt }));
 });

@@ -71,6 +71,7 @@ export function bild(pfad: string): string {
   if (pfad.startsWith("screenshot/")) return szene(saat);
   // Dahinter hängt noch die Fassung; als Sprungmarke stört sie nicht.
   if (pfad.startsWith("profil/")) return `${szene(5, 512)}#`;
+  if (pfad.startsWith("hintergrund/")) return szene(3);
   return "";
 }
 
@@ -142,6 +143,7 @@ const welt = (ordner: string, name: string, stunden: number, rest: Partial<Welt>
   beschaedigt: false,
   ...rest,
 });
+let abgelegt: Welt | undefined;
 let welten: Welt[] = [
   welt("Neue Welt", "Unsere Insel", 2),
   welt("Baustelle", "§6Baustelle§r mit Papa", 27, { modus: "kreativ" }),
@@ -246,8 +248,13 @@ export const profil: Nachbau = {
     return { ordner, ausgelassen: [] };
   },
   welt_loeschen({ welt: ordner }) {
+    abgelegt = welten.find((w) => w.ordner === ordner);
     welten = welten.filter((w) => w.ordner !== ordner);
-    return null;
+    return ordner;
+  },
+  welt_zurueckholen({ welt: ordner }) {
+    if (abgelegt) welten = [abgelegt, ...welten];
+    return ordner;
   },
   welt_ordner_oeffnen: () => null,
   async server_liste() {

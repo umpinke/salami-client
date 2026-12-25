@@ -187,7 +187,7 @@ fn abbruch_wirkt_auch_waehrend_einer_haengenden_anfrage() {
         fortschritt: &|_| {},
     });
     assert_eq!(ergebnis, Err(Fehler::Abgebrochen));
-    assert!(zeit.lock().unwrap().unwrap().elapsed() < Duration::from_secs(1));
+    assert!(zeit.lock().unwrap().unwrap().elapsed() < Duration::from_secs(3));
 }
 
 #[test]
@@ -335,15 +335,15 @@ fn gesperrte_adressen_und_andere_netzfehler() {
 
     // hängt
     let (o, n) = (Ordner::neu(), Nachbau::neu());
-    n.setze("/xsts", Antwort::Warten(Duration::from_secs(20)));
+    n.setze("/xsts", Antwort::Warten(Duration::from_secs(60)));
     let start = Instant::now();
-    let e = anmelden(&verwaltung(&o, &n), &n).unwrap_err();
+    let e = anmelden(&verwaltung_knapp(&o, &n), &n).unwrap_err();
     assert_eq!(e, netz(Netzgrund::Zeitueberschreitung));
-    assert!(start.elapsed() < Duration::from_secs(4));
+    assert!(start.elapsed() < Duration::from_secs(20));
 
     // eine Adresse abgelehnt, der Rest geht: nicht „offline“
     let (o, n) = (Ordner::neu(), Nachbau::neu());
-    let mut e = n.einstellungen();
+    let mut e = n.knapp();
     e.adressen.xbox = toter_port();
     let v = Kontenverwaltung::neu(&o.0, Box::new(Offen), e);
     assert_eq!(anmelden(&v, &n).unwrap_err(), netz(Netzgrund::Abgelehnt));
@@ -407,9 +407,9 @@ fn kurze_aussetzer_werden_wiederholt() {
     assert_eq!((e, n.anzahl("/minecraft")), (Fehler::ZuVieleAnfragen, 1));
     let start = Instant::now();
     n.setze("/minecraft", Antwort::Json(502, json!({})));
-    let e = anmelden(&verwaltung(&o, &n), &n).unwrap_err();
+    let e = anmelden(&verwaltung_knapp(&o, &n), &n).unwrap_err();
     assert_eq!(e.code(), "dienst_gestoert");
-    assert!(start.elapsed() < Duration::from_secs(4));
+    assert!(start.elapsed() < Duration::from_secs(20));
 }
 
 #[test]

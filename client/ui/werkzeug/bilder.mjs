@@ -41,7 +41,7 @@ const LISTE = [
   ["start-kinderkonto", "zustand=kind", [1280]],
   ["start-abgelaufen", "zustand=abgelaufen", [1280]],
   ["start-fehler", "zustand=startfehler", [1280]],
-  ["start-von-aussen", "zustand=fremd", [1280]],
+  ["spielen-hintergrund", "hintergrund=1", [1000, 1280, 1600]],
   ["profile", "seite=profile", [1000, 1280, 1600]],
   ["profile-blau", "seite=profile&farbe=blau", [1280]],
   ["profile-englisch", "seite=profile&sprache=en", [1000]],

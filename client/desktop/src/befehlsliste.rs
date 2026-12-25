@@ -112,6 +112,7 @@ macro_rules! alle_befehle {
             welten::welt_kopieren,
             welten::welt_importieren,
             welten::welt_loeschen,
+            welten::welt_zurueckholen,
             welten::welt_ordner_oeffnen,
             welten::server_liste,
             welten::server_speichern,

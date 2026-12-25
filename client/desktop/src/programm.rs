@@ -525,6 +525,21 @@ impl Laufender {
         }
     }
 
+    /// Für Kopien, die auch Dateien zählen
+    pub fn kopie(&self) -> impl Fn(salami_daten::Kopierstand) + Send + Sync + 'static {
+        let d = self.drossel.clone();
+        move |s| {
+            d.melden(Meldung::Kopie(Kopierstand {
+                art: "fortschritt",
+                schritt: "kopieren",
+                dateien: s.dateien,
+                dateien_gesamt: s.dateien_gesamt,
+                bytes: s.bytes,
+                bytes_gesamt: s.bytes_gesamt,
+            }))
+        }
+    }
+
     pub fn umzug(&self) -> salami_umzug::Melder {
         let d = self.drossel.clone();
         Arc::new(move |f| {

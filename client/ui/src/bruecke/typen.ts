@@ -128,7 +128,7 @@ export interface Uebernommen {
 }
 
 /** `spieldaten`: der verlegte Ordner, sonst dasselbe wie `daten` */
-export type Launcherordner = 'daten' | 'spieldaten' | 'protokolle';
+export type Launcherordner = 'daten' | 'spieldaten' | 'protokolle' | 'papierkorb';
 
 export interface Hintergrund {
   /** Ändert sich mit dem Bild */
@@ -620,11 +620,15 @@ export interface Kurzinfo {
   webseite: string | null;
 }
 
+export type Bedarf = 'noetig' | 'moeglich' | 'nie';
+
 export interface Projekt {
   info: Kurzinfo;
   /** Fremder Text: vor dem Anzeigen bereinigen. Modrinth schickt Markdown, CurseForge HTML. */
   text: string;
   text_ist_html: boolean;
+  /** Wo ein Projekt gebraucht wird; `null`: Die Plattform sagt nichts dazu (CurseForge nie). */
+  seiten: { client: Bedarf; server: Bedarf } | null;
   lizenz: string | null;
   galerie: { url: string; titel: string | null }[];
   links: { art: 'quelltext' | 'fehler' | 'wiki' | 'discord'; url: string }[];

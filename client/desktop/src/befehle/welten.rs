@@ -60,10 +60,28 @@ pub async fn welt_importieren(p: P<'_>, profil: Uuid, datei: Uuid, vorgang: Uuid
 }
 
 #[tauri::command]
-pub async fn welt_loeschen(p: P<'_>, profil: Uuid, welt: String) -> R<()> {
+pub async fn welt_loeschen(p: P<'_>, profil: Uuid, welt: String) -> R<String> {
     let app = p.app().await?;
     let (o, korb) = (spielordner(&app, profil).await?, app.papierkorb());
-    blockierend(move || Ok(welten::loeschen(&o, &welt, &korb).map(|_| ())?)).await
+    blockierend(move || {
+        let ziel = welten::loeschen(&o, &welt, &korb)?;
+        let name = ziel.file_name().unwrap_or_default();
+        Ok(name.to_string_lossy().into_owned())
+    })
+    .await
+}
+
+/// `abgelegt` kommt von [`welt_loeschen`].
+#[tauri::command]
+pub async fn welt_zurueckholen(
+    p: P<'_>,
+    profil: Uuid,
+    welt: String,
+    abgelegt: String,
+) -> R<String> {
+    let app = p.app().await?;
+    let (o, korb) = (spielordner(&app, profil).await?, app.papierkorb());
+    blockierend(move || Ok(welten::zurueckholen(&o, &welt, &korb, &abgelegt)?)).await
 }
 
 #[tauri::command]

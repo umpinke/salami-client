@@ -5,7 +5,7 @@ use hilfe::*;
 use salami_core::Abbruch;
 use salami_daten::modell::*;
 use salami_daten::profile::Auswahl;
-use salami_daten::{Bestaetigung, Daten, Fehler};
+use salami_daten::{Bestaetigung, Daten, Fehler, Kopierstand};
 use serde_json::json;
 use std::fs;
 use std::sync::Barrier;
@@ -182,7 +182,7 @@ fn profilordner_als_verknuepfung() {
     fs::remove_dir(f.profile("L")).unwrap();
     link(&echt, &f.profile("L"));
     let k = d
-        .kopieren(p.id, "K", &Auswahl::Alles, &Abbruch::new())
+        .kopieren(p.id, "K", &Auswahl::Alles, &Abbruch::new(), &|_| {})
         .unwrap();
     assert_eq!(lesen(f.profile("K/options.txt")), "x");
     assert!(k.ausgelassen.is_empty());
@@ -237,9 +237,18 @@ fn kopieren_auswahl_abbruch_und_verknuepfungen() {
     datei(&f.profile("O/options.txt"), "o");
     link(&fremd, &f.profile("O/config"));
 
+    let staende = std::cell::RefCell::new(vec![]);
+    let melden = |s| staende.borrow_mut().push(s);
     let alles = d
-        .kopieren(p.id, "O", &Auswahl::Alles, &Abbruch::new())
+        .kopieren(p.id, "O", &Auswahl::Alles, &Abbruch::new(), &melden)
         .unwrap();
+    let stand = |dateien, bytes| Kopierstand {
+        dateien,
+        dateien_gesamt: 2,
+        bytes,
+        bytes_gesamt: 2,
+    };
+    assert_eq!(*staende.borrow(), [stand(1, 1), stand(2, 2)]);
     assert_eq!(alles.profil.path, "O (2)");
     assert_eq!(alles.profil.playtime_seconds, 0);
     assert_eq!(alles.ausgelassen, [f.profile("O/config")]);
@@ -252,15 +261,21 @@ fn kopieren_auswahl_abbruch_und_verknuepfungen() {
         "config/geheim".into(),
         "fehlt".into(),
     ]);
-    let k = d.kopieren(p.id, "T", &teile, &Abbruch::new()).unwrap();
+    let k = d
+        .kopieren(p.id, "T", &teile, &Abbruch::new(), &|_| {})
+        .unwrap();
     assert_eq!(namen(f.profile("T")), ["saves"]);
     assert_eq!(k.ausgelassen.len(), 1);
 
     let boese = Auswahl::Teile(vec!["../O".into()]);
-    assert!(d.kopieren(p.id, "B", &boese, &Abbruch::new()).is_err());
+    assert!(d
+        .kopieren(p.id, "B", &boese, &Abbruch::new(), &|_| {})
+        .is_err());
     let ab = Abbruch::new();
     ab.cancel();
-    assert!(d.kopieren(p.id, "A", &Auswahl::Alles, &ab).is_err());
+    assert!(d
+        .kopieren(p.id, "A", &Auswahl::Alles, &ab, &|_| {})
+        .is_err());
     assert_eq!(namen(&f.ordner.profile), ["O", "O (2)", "T"]);
     assert_eq!(d.profile().unwrap().profile.len(), 3);
 }
@@ -276,7 +291,7 @@ fn verschwundener_ordner_wird_nicht_still_ersetzt() {
     d.gespielt(id, 1, 1).unwrap();
     for r in [
         d.vor_dem_spiel(id).map(drop),
-        d.kopieren(id, "K", &Auswahl::Alles, &Abbruch::new())
+        d.kopieren(id, "K", &Auswahl::Alles, &Abbruch::new(), &|_| {})
             .map(drop),
     ] {
         assert!(matches!(r, Err(Fehler::OrdnerFehlt { pfad }) if pfad == f.profile("V")));

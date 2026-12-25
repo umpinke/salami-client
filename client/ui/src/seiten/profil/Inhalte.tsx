@@ -190,7 +190,6 @@ export function Inhalte({ profil, art, bestand }: { profil: Profil; art: InhaltA
     if (hatWas && !gesucht) void updatesSuchen(profil, true);
   }, [hatWas, gesucht, profil]);
 
-  // eslint-disable-next-line react-hooks/incompatible-library -- der Rechner lebt nur in diesem Bauteil
   const rechner = useVirtualizer({
     count: zeilen.length,
     getScrollElement: () => roller.current,

@@ -137,6 +137,8 @@ pub enum Launcherordner {
     Daten,
     Spieldaten,
     Protokolle,
+    /// Gelöschte Welten, Screenshots und Pakete; Profile haben ihren eigenen Papierkorb.
+    Papierkorb,
 }
 
 #[tauri::command]
@@ -144,6 +146,7 @@ pub async fn launcher_ordner_oeffnen(p: P<'_>, ordner: Launcherordner) -> R<()> 
     let ziel = match ordner {
         Launcherordner::Daten => p.wurzel.clone(),
         Launcherordner::Protokolle => p.wurzel.join("logs"),
+        Launcherordner::Papierkorb => p.app().await?.papierkorb(),
         Launcherordner::Spieldaten => {
             let app = p.app().await?;
             let verlegt = app.einstellungen.laden()?.werte.custom_game_directory;
@@ -152,7 +155,7 @@ pub async fn launcher_ordner_oeffnen(p: P<'_>, ordner: Launcherordner) -> R<()> 
     };
     blockierend(move || {
         // Nie den verlegten Ordner anlegen: Fehlt er, ist vielleicht nur der Datenträger nicht da.
-        if let Launcherordner::Protokolle = ordner {
+        if let Launcherordner::Protokolle | Launcherordner::Papierkorb = ordner {
             let _ = fs::create_dir_all(&ziel);
         }
         ordner_oeffnen(ziel)

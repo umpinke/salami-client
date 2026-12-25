@@ -37,7 +37,6 @@ export function Versionsliste({ name, versionen, jetzt, wahl, waehlen }: ListePr
     const wort = suche.trim().toLowerCase();
     return versionen.filter((v) => `${v.nummer} ${v.name} ${v.minecraft.join(" ")}`.toLowerCase().includes(wort));
   }, [versionen, suche]);
-  // eslint-disable-next-line react-hooks/incompatible-library -- der Rechner lebt nur in diesem Bauteil
   const zeilen = useVirtualizer({ count: treffer.length, getScrollElement: () => kasten.current, estimateSize: () => HOEHE, overscan: 6 });
   const wandern = (e: React.KeyboardEvent) => {
     const schritt = { ArrowDown: 1, ArrowUp: -1 }[e.key];

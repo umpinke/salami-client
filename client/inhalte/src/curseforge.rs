@@ -254,6 +254,7 @@ pub async fn projekt(d: &Dienst, id: &str) -> Ergebnis<Projekt> {
     Ok(Projekt {
         text: text?.data,
         text_ist_html: true,
+        seiten: None,
         lizenz: None,
         galerie: std::mem::take(&mut m.screenshots)
             .into_iter()

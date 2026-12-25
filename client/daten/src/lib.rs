@@ -17,7 +17,7 @@ pub mod uebernahme;
 
 pub use datenbank::Daten;
 pub use fehler::{Fehler, Text};
-pub use ordner::Datenordner;
+pub use ordner::{Datenordner, Kopierstand};
 pub use sicherheit::{Bestaetigung, Risiko, RisikoArt};
 
 pub type Ergebnis<T> = Result<T, Fehler>;

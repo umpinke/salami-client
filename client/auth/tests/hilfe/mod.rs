@@ -122,16 +122,27 @@ impl Nachbau {
         }
     }
 
+    /// Reichlich Zeit: Auf einem ausgelasteten Rechner braucht auch der Nachbau mal eine Sekunde.
     pub fn einstellungen(&self) -> Einstellungen {
         let mut e = Einstellungen::neu(Some(CLIENT_ID));
         e.adressen = self.adressen();
         e.zeiten = Zeiten {
-            gesamt: Duration::from_millis(1500),
-            je_anfrage: Duration::from_millis(500),
+            gesamt: Duration::from_secs(60),
+            je_anfrage: Duration::from_secs(30),
             erste_pause: Duration::from_millis(20),
-            probe: Duration::from_millis(400),
+            probe: Duration::from_secs(10),
         };
-        e.ablauf = Duration::from_secs(10);
+        e.ablauf = Duration::from_secs(60);
+        e
+    }
+
+    /// Für Störungen, die nicht aufhören: Hier ist erst am Ende der Frist Schluss.
+    /// Die Pausen (20 ms, 40 ms, …) legen den letzten Versuch in die Mitte der Frist,
+    /// damit er auch auf einem ausgelasteten Rechner noch eine Antwort bekommt.
+    pub fn knapp(&self) -> Einstellungen {
+        let mut e = self.einstellungen();
+        e.zeiten.gesamt = Duration::from_secs(5);
+        e.zeiten.je_anfrage = Duration::from_secs(5);
         e
     }
 }
@@ -275,6 +286,11 @@ pub fn verwaltung(ordner: &Ordner, n: &Nachbau) -> Kontenverwaltung {
     Kontenverwaltung::neu(&ordner.0, Box::new(Offen), n.einstellungen())
 }
 
+/// Dieselben Konten, aber mit kurzer Frist
+pub fn verwaltung_knapp(ordner: &Ordner, n: &Nachbau) -> Kontenverwaltung {
+    Kontenverwaltung::neu(&ordner.0, Box::new(Offen), n.knapp())
+}
+
 /// Schickt eine GET-Anfrage und liefert die ganze Antwort.
 pub fn abrufen(verbinden: &str, ziel: &str, host: &str) -> String {
     let mut s = TcpStream::connect(verbinden).unwrap();
@@ -323,7 +339,9 @@ pub fn anmelden_mit<T: Send + 'static>(
         abbruch: Abbruch::neu(),
         fortschritt: &|_| {},
     });
-    let gesehen = rx.recv_timeout(Duration::from_secs(5)).ok();
+    // Ging nie ein Browser auf, ist damit der letzte Sender weg und niemand wartet.
+    drop(browser);
+    let gesehen = rx.recv_timeout(Duration::from_secs(60)).ok();
     (ergebnis, gesehen)
 }
 

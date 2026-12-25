@@ -2,6 +2,7 @@ import { Check, ChevronDown } from "lucide-react";
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { anlegen, obersteEbene, stelleVon, type Stelle } from "./ebene";
+import { useSeiten } from "../speicher/seiten";
 
 export interface Menuepunkt {
   id: string;
@@ -52,11 +53,14 @@ export function Menue({ name, an, seite = "links", kopf, punkte, zu }: MenueProp
       if (!eigenes?.contains(ziel)) zuletzt.current();
     };
     const weg = () => zuletzt.current();
+    // Ein Link von außen kann die Seite wechseln, ohne dass jemand daneben klickt.
+    const abmelden = useSeiten.subscribe(weg);
     window.addEventListener("pointerdown", draussen, true);
     window.addEventListener("wheel", draussen, true);
     window.addEventListener("resize", weg);
     window.addEventListener("blur", weg);
     return () => {
+      abmelden();
       window.removeEventListener("pointerdown", draussen, true);
       window.removeEventListener("wheel", draussen, true);
       window.removeEventListener("resize", weg);

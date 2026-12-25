@@ -193,14 +193,17 @@ await mit("zustand=abgemeldet", async (s) => {
   await s.locator('.startknopf[data-zustand="laeuft"]').waitFor({ timeout: 25000 });
   pruefe("ohne Konto: Start fragt nach Anmeldung und macht danach weiter", true);
 });
-for (const [z, knopf] of [["ordner", "Mit leerem Ordner starten"], ["startfehler", "Noch einmal versuchen"], ["fremd", "Ja, starten"], ["absturz", "Noch einmal starten"], ["abgelaufen", "Mit Microsoft anmelden"]]) {
+for (const [z, knopf] of [["ordner", "Mit leerem Ordner starten"], ["startfehler", "Noch einmal versuchen"], ["absturz", "Noch einmal starten"], ["abgelaufen", "Mit Microsoft anmelden"]]) {
   await mit(`zustand=${z}`, async (s) => {
     await s.locator("dialog[open]").getByRole("button", { name: knopf }).click();
-    if (z === "fremd") await s.locator("[data-laeuft]").first().waitFor({ timeout: 25000 });
-    else await s.locator('.startknopf[data-zustand="laeuft"]').waitFor({ timeout: 25000 });
+    await s.locator('.startknopf[data-zustand="laeuft"]').waitFor({ timeout: 25000 });
     pruefe(`${z}: „${knopf}“ führt ins Spiel`, true);
   });
 }
+await mit("zustand=fremd", async (s) => {
+  await s.locator("[data-laeuft]").first().waitFor({ timeout: 25000 });
+  pruefe("Start von außen fragt nicht noch einmal", (await s.locator("dialog[open]").count()) === 0);
+});
 await mit("zustand=hand", async (s) => {
   const weiter = s.getByRole("button", { name: "Weiter starten" });
   await weiter.waitFor();
@@ -916,8 +919,9 @@ await mit("seite=profile&ablauf=export", async (s) => {
   await dialog.getByRole("checkbox", { name: "hardcore-3" }).focus();
   await s.keyboard.press("Space");
   pruefe("Export: Ordner halb gewählt, Warnung da", (await dialog.getByRole("checkbox", { name: "saves" }).getAttribute("aria-checked")) === "mixed" && (await dialog.getByText("Persönliches geht mit").count()) === 1);
+  await dialog.getByRole("textbox", { name: "Name des Packs" }).fill("Umbenannt");
   await dialog.getByRole("button", { name: "Speichern unter" }).click();
-  await s.getByText("Exportiert als Survival.salamipack").waitFor();
+  await s.getByText("Exportiert als Umbenannt.salamipack").waitFor();
   const raus = await s.evaluate(() => window.exportiert);
   pruefe("Export: genau die Auswahl", raus.includes("saves/hardcore-3") && !raus.includes("saves") && raus.includes("config") && !raus.includes("logs"), raus.join(" "));
 });

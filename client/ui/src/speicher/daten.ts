@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { befehle, istFehler } from "../bruecke/befehle";
 import { hoere } from "../bruecke/ereignisse";
-import type { Einstellungen, Einstellungsaenderung, Fehler, Id, Konto, Laufansicht, Profil, Programmstart } from "../bruecke/typen";
+import type { Einstellungen, Einstellungsaenderung, Fehler, Id, Konto, Laufansicht, Marke, Profil, Programmstart } from "../bruecke/typen";
 import { texte } from "../sprache";
 import { setzen, useAnsicht } from "./ansicht";
 import { melden } from "./meldungen";
@@ -18,6 +18,8 @@ interface Daten {
   konten: Konto[] | null;
   laeufe: Laufansicht[];
   einstellungen: Einstellungen | null;
+  /** Fassung des eigenen Hintergrundbilds */
+  hintergrund: string | null;
 }
 
 export const useDaten = create<Daten>(() => ({
@@ -30,6 +32,7 @@ export const useDaten = create<Daten>(() => ({
   konten: null,
   laeufe: [],
   einstellungen: null,
+  hintergrund: null,
 }));
 
 /** Alles Geworfene in der vereinbarten Form */
@@ -97,6 +100,18 @@ const einstellungenLaden = nurNeueste(async () => {
   }
 });
 
+/** Ohne Antwort bleibt das Band; das Bild ist nur Schmuck. */
+const hintergrundLaden = async () => useDaten.setState({ hintergrund: (await befehle.hintergrund_lesen().catch(() => null))?.fassung ?? null });
+
+/** `null` entfernt das Bild. */
+export async function hintergrundSetzen(datei: Marke | null) {
+  try {
+    useDaten.setState({ hintergrund: (await befehle.hintergrund_setzen({ datei }))?.fassung ?? null });
+  } catch (f) {
+    fehlerMelden(f);
+  }
+}
+
 export async function einstellen(aenderung: Einstellungsaenderung) {
   try {
     useDaten.setState({ einstellungen: await befehle.einstellungen_aendern({ aenderung }) });
@@ -117,7 +132,7 @@ export async function oeffnen(auftrag: () => Promise<Programmstart | null> = () 
   }
   if (!programm) return;
   useDaten.setState({ programm, startfehler: null });
-  await Promise.all([profileLaden(), kontenLaden(), laeufeLaden(), einstellungenLaden(), modzahlenLaden()]);
+  await Promise.all([profileLaden(), kontenLaden(), laeufeLaden(), einstellungenLaden(), modzahlenLaden(), hintergrundLaden()]);
 
   const t = texte().programm;
   for (const f of programm.fehler) melden("fehler", f.titel, f.text);

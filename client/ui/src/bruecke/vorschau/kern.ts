@@ -62,7 +62,7 @@ function stueck(alles: string, marke: number, menge: number): Protokollteil {
 const beginn = Date.now();
 const mitlaufend = () => zeilen(0, 400 + Math.floor((Date.now() - beginn) / 400));
 
-let hintergrund: Hintergrund | null = null;
+let hintergrund: Hintergrund | null = new URLSearchParams(location.search).has("hintergrund") ? { fassung: "0f1e2d3c" } : null;
 let posten: Aufraeumposten[] = [
   { art: "zwischenspeicher", dateien: 214, bytes: 38 * MIB },
   { art: "entpacktes", dateien: 96, bytes: 71 * MIB },
@@ -115,7 +115,7 @@ export const kern: Nachbau = {
   launcher_ordner_oeffnen: () => null,
   hintergrund_lesen: () => hintergrund,
   hintergrund_setzen({ datei }) {
-    hintergrund = datei === null ? null : { fassung: "0f1e2d3c.png" };
+    hintergrund = datei === null ? null : { fassung: "0f1e2d3c" };
     return hintergrund;
   },
   async dateien_uebernehmen({ dateien }) {

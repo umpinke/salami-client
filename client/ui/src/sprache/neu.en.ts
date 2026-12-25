@@ -94,6 +94,7 @@ export const neuTexte: typeof Vorlage = {
     nochmal: "Retry the missing ones",
     gut: (n, name) => (n === 1 ? `${name} has been imported.` : `${zahl(n)} profiles have been imported.`),
   },
+  umfang: (da, alle, g, gesamt) => `${zahl(da)} of ${mal(alle, "file", "files")}, ${g} of ${gesamt}`,
   kopie: {
     laeuftSpiel: "This profile is running. Close the game first, otherwise the copied world may be incomplete.",
     screenshots: "Screenshots",
@@ -105,7 +106,7 @@ export const neuTexte: typeof Vorlage = {
   },
   export: {
     titel: "Export profile",
-    nameText: "The pack is named like your profile. You pick the file name when saving.",
+    name: "Name of the pack",
     format: "Format",
     salami: "For the Salami launcher, with everything.",
     modrinth: "Also works in other launchers. Mods that only exist on CurseForge are left out.",

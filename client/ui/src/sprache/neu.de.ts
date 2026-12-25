@@ -92,6 +92,7 @@ export const neuTexte = {
     nochmal: "Fehlende noch einmal",
     gut: (n: number, name: string) => (n === 1 ? `${name} ist übernommen.` : `${zahl(n)} Profile sind übernommen.`),
   },
+  umfang: (da: number, alle: number, g: string, gesamt: string) => `${zahl(da)} von ${mal(alle, "Datei", "Dateien")}, ${g} von ${gesamt}`,
   kopie: {
     laeuftSpiel: "Dieses Profil läuft gerade. Beende das Spiel vorher, sonst kann die kopierte Welt unvollständig sein.",
     screenshots: "Screenshots",
@@ -103,7 +104,7 @@ export const neuTexte = {
   },
   export: {
     titel: "Profil exportieren",
-    nameText: "Das Pack heißt wie dein Profil. Den Dateinamen wählst du beim Speichern.",
+    name: "Name des Packs",
     format: "Format",
     salami: "Für den Salami-Launcher, mit allem.",
     modrinth: "Läuft auch in anderen Launchern. Mods, die es nur bei CurseForge gibt, fehlen darin.",
