@@ -3,6 +3,7 @@ import type { Quest } from "../../bruecke/dienste";
 import { de } from "../../sprache/de";
 import { en } from "../../sprache/en";
 import { anteil, bekannt, belohnungen, fortschritt, frist, sonderquest, sortiert } from "./gemeinsam";
+import { tageBis } from "../shop/modell";
 
 const q = (rest: Partial<Quest>): Quest => ({
   id: "d-play30",
@@ -45,6 +46,8 @@ describe("Quests", () => {
     expect(frist(x, de, "de", 0)).toContain("3 Tage");
     expect(frist(x, de, "de", 4 * TAG)).toContain("24 Stunden");
     expect(frist(x, de, "de", 6 * TAG)).toBeNull();
+    // Dieselbe Zahl wie im Shop
+    expect(frist(q({ ende: 12.2 * TAG }), de, "de", 0)).toContain(`${tageBis(12.2 * TAG, 0)} Tage`);
   });
   it("Startseite zeigt nur, was läuft oder abzuholen ist", () => {
     const x = q({ id: "x-xmas2026", art: "sonder", beginn: 0, ende: 2 * TAG, abholbar_bis: 3 * TAG });

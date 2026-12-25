@@ -3,6 +3,6 @@
 <plist version="1.0">
 <dict>
   <key>NSMicrophoneUsageDescription</key>
-  <string>Für Anrufe mit deinen Freunden / For calls with your friends</string>
+  <string>Für Anrufe mit deinen Freunden und, wenn du es einschaltest, für Clips / For calls with your friends and, if you turn it on, for clips</string>
 </dict>
 </plist>

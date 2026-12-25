@@ -9,6 +9,7 @@ use reqwest::Method;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
+use std::collections::HashSet;
 use std::path::PathBuf;
 use std::sync::Mutex;
 use uuid::Uuid;
@@ -79,6 +80,8 @@ pub(crate) struct Puffer {
     pfad: PathBuf,
     /// `None`: Datei gerade nicht lesbar; dann wird sie auch nicht überschrieben.
     liste: Mutex<Option<Vec<Sitzung>>>,
+    /// Vom Server einzeln abgewiesen. Bleibt auf der Platte und wird erst nach einem Neustart wieder versucht.
+    abgewiesen: Mutex<HashSet<Uuid>>,
 }
 
 impl Puffer {
@@ -89,6 +92,7 @@ impl Puffer {
         Self {
             pfad,
             liste: Mutex::new(liste),
+            abgewiesen: Default::default(),
         }
     }
 
@@ -129,6 +133,14 @@ impl Puffer {
         l.filter(|s| s.spieler == spieler).cloned().collect()
     }
 
+    /// Was der Server annehmen kann. Eine Sitzung aus der Zukunft (verstellte Uhr) wartet, bis sie es nicht mehr ist.
+    pub fn zu_melden(&self, spieler: Uuid) -> Vec<Sitzung> {
+        let abgewiesen = sperren(&self.abgewiesen).clone();
+        let mut l = self.von(spieler);
+        l.retain(|s| vergangen(s) && !abgewiesen.contains(&s.id));
+        l
+    }
+
     fn weg(&self, ids: &[Uuid]) -> Ergebnis<()> {
         self.aendern(|l| l.retain(|s| !ids.contains(&s.id)))
     }
@@ -136,6 +148,10 @@ impl Puffer {
     pub fn vergessen(&self, spieler: Uuid) -> Ergebnis<()> {
         self.aendern(|l| l.retain(|s| s.spieler != spieler))
     }
+}
+
+fn vergangen(s: &Sitzung) -> bool {
+    s.start < crate::jetzt() + 60_000
 }
 
 fn lesen(pfad: &std::path::Path) -> Ergebnis<Vec<Sitzung>> {
@@ -172,39 +188,39 @@ impl Innen {
         let Some(seit) = self.spielerschalter(wer.uuid).spielzeit_seit(an) else {
             return Ok(());
         };
-        let fertige = self.spielzeit.von(wer.uuid);
-        // Eine Sitzung aus der Zukunft (verstellte Uhr) lehnt der Server samt allen anderen ab.
-        let bald = crate::jetzt() + 60_000;
-        let fertige: Vec<_> = fertige.into_iter().filter(|s| s.start < bald).collect();
-        for teil in fertige.chunks(JE_ANFRAGE) {
+        let fertige = self.spielzeit.zu_melden(wer.uuid);
+        let mut stapel: Vec<&[Sitzung]> = fertige.chunks(JE_ANFRAGE).rev().collect();
+        while let Some(teil) = stapel.pop() {
             match self.sitzungen_schicken(wer, teil, false).await {
                 Ok(()) => {}
-                // Eine einzige unpassende soll die übrigen nicht aufhalten. Sie selbst bleibt liegen.
-                Err(f) if f.ist(Code::PasstNicht) && teil.len() > 1 => {
-                    for s in teil {
-                        match self
-                            .sitzungen_schicken(wer, std::slice::from_ref(s), false)
-                            .await
-                        {
-                            Err(f) if !f.ist(Code::PasstNicht) => return Err(f),
-                            _ => {}
-                        }
+                // Eine unpassende hält sonst alle anderen auf: halbieren, bis sie allein ist.
+                Err(f) if f.ist(Code::PasstNicht) => match teil {
+                    [s] => {
+                        log::info!("Spielsitzung abgewiesen");
+                        sperren(&self.spielzeit.abgewiesen).insert(s.id);
                     }
-                }
-                Err(f) if f.ist(Code::PasstNicht) => {}
+                    _ => {
+                        let (vorn, hinten) = teil.split_at(teil.len() / 2);
+                        stapel.extend([hinten, vorn]);
+                    }
+                },
                 Err(f) => return Err(f),
             }
         }
         let offene: Vec<_> = laufende
             .into_iter()
-            .filter(|s| s.spieler == wer.uuid && s.ende > seit)
+            .filter(|s| s.spieler == wer.uuid && s.ende > seit && vergangen(s))
             .map(|s| Sitzung {
                 start: s.start.max(seit),
                 ..s
             })
             .collect();
         if !offene.is_empty() {
-            self.sitzungen_schicken(wer, &offene, true).await?;
+            match self.sitzungen_schicken(wer, &offene, true).await {
+                // Nur ein Zwischenstand; das fertige Spiel kommt später noch einmal.
+                Err(f) if f.ist(Code::PasstNicht) => {}
+                r => r?,
+            }
         }
         Ok(())
     }

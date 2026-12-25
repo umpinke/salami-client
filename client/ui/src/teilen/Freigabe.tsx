@@ -1,5 +1,5 @@
 import { X } from "lucide-react";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { Knopf, Symbolknopf } from "../bausteine/Knopf";
 import type { Freigabe as Wahl } from "../bruecke/dienste";
 import { useFreunde } from "../seiten/freunde/speicher";
@@ -18,6 +18,8 @@ export const vollstaendig = (a: Auswahl) => a.art !== "leute" || a.namen.length 
 export function Freigabe({ wert, aendern }: { wert: Auswahl; aendern: (wert: Auswahl) => void }) {
   const { gemein } = useT();
   const t = gemein.teilen;
+  // „Teilen“ und „Ändern“ liegen übereinander; eine gemeinsame Gruppe nähme dem unteren seine Wahl weg.
+  const gruppe = useId();
   const [name, setName] = useState("");
   const [fehler, setFehler] = useState("");
   const freunde = useFreunde((s) => s.stand?.liste?.freunde) ?? [];
@@ -37,7 +39,7 @@ export function Freigabe({ wert, aendern }: { wert: Auswahl; aendern: (wert: Aus
       <legend>{t.wer}</legend>
       {(["alle", "freunde", "leute"] as const).map((art) => (
         <label key={art}>
-          <input type="radio" name="freigabe" checked={wert.art === art} onChange={() => aendern({ ...wert, art })} />
+          <input type="radio" name={gruppe} checked={wert.art === art} onChange={() => aendern({ ...wert, art })} />
           <span>
             <b>{t[art]}</b>
             <small>{t[`${art}Text`]}</small>

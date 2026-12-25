@@ -1,5 +1,7 @@
 import { ChevronLeft, ChevronRight, Minus, Plus, Settings } from "lucide-react";
 import { lazy, Suspense } from "react";
+import { Aufnahmeanzeige } from "../seiten/clips/Aufnahmeanzeige";
+import { useClips } from "../seiten/clips/speicher";
 import { neues, useFreunde } from "../seiten/freunde/speicher";
 import { abholbar, useQuests } from "../seiten/quests/speicher";
 import { useAnsicht } from "../speicher/ansicht";
@@ -16,7 +18,7 @@ import { Updateknopf } from "./Update";
 const Einstellungen = lazy(() => import("../seiten/einstellungen/Einstellungen"));
 
 /** Reiter, hinter denen schon eine Seite steckt; die übrigen zeigt nur die Vorschau mit `?alle=1`. */
-const FERTIG: Seite[] = ["spielen", "profile", "mods", "skins", "shop", "freunde", "quests"];
+const FERTIG: Seite[] = ["spielen", "profile", "mods", "skins", "shop", "freunde", "quests", "clips"];
 
 export function Leiste() {
   const { leiste: t, gemein } = useT();
@@ -25,15 +27,18 @@ export function Leiste() {
   const { zoom, sprache } = useAnsicht();
   const version = useDaten((s) => s.programm?.version);
   const einstellungen = useFenster((s) => s.einstellungen);
+  // Nur mit eingeschalteter Aufnahme; steht man gerade dort, verschwindet der Reiter nicht unter den Füßen.
+  const clips = useClips((s) => !!s.stand?.verfuegbar && !!s.einstellungen?.enabled) || seite === "clips";
   const zahlen: Partial<Record<Seite, number>> = { freunde: useFreunde((s) => neues(s.stand)), quests: useQuests((s) => abholbar(s.stand)) };
 
   return (
     <header className="leiste" data-tauri-drag-region>
       <img className="leiste-logo" src="/logo.png" alt="Salami Client" data-hinweis={version && `Salami Client ${version}`} />
       <nav className="reiter" aria-label={t.reiter}>
-        {SEITEN.filter((s) => ALLE || FERTIG.includes(s)).map((s) => (
+        {SEITEN.filter((s) => ALLE || (FERTIG.includes(s) && (s !== "clips" || clips))).map((s) => (
           <button key={s} type="button" aria-current={s === seite || (s === "profile" && seite === "profil") ? "page" : undefined} onClick={() => gehen(s)}>
             {t[s]}
+            {s === "clips" && <Aufnahmeanzeige />}
             {!!zahlen[s] && (
               <span className="zahl" aria-label={(s === "quests" ? gemein.leiste.abholbar : gemein.leiste.neues)(zahlen[s])}>
                 {zahlen[s] > 99 ? "99+" : zahlen[s]}

@@ -1,6 +1,7 @@
 //! Die Befehle der Brücke, dünn: Angaben prüfen, Kern rufen, Änderung melden.
 //! Alle sind `async`, damit keiner das Fenster anhält; was blockiert, läuft in [`blockierend`].
 
+pub mod clips;
 pub mod dienste_freunde;
 pub mod dienste_quests;
 pub mod dienste_shop;
@@ -16,6 +17,7 @@ pub mod programm;
 pub mod sicherung;
 pub mod skins;
 pub mod spiel;
+pub mod stick;
 pub mod welten;
 
 use crate::fehler::{Fehler, R};

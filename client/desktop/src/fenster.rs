@@ -56,6 +56,14 @@ fn anmeldeseite(u: &Url) -> bool {
     }
 }
 
+/// Fensterspeicher für ein weiteres Fenster; muss derselbe sein wie beim Hauptfenster.
+pub fn daten(p: &Programm) -> Option<PathBuf> {
+    match &p.stick {
+        Some(s) => Some(s.umgebung.ablage.join("fenster")),
+        None => cfg!(debug_assertions).then(|| p.wurzel.join("fensterspeicher")),
+    }
+}
+
 pub fn haupt_bauen(app: &AppHandle, daten: Option<PathBuf>) -> tauri::Result<()> {
     let mut b = WebviewWindowBuilder::new(app, HAUPT, WebviewUrl::App("index.html".into()))
         .title("Salami Client")
@@ -75,7 +83,7 @@ pub fn haupt_bauen(app: &AppHandle, daten: Option<PathBuf>) -> tauri::Result<()>
         })
         .on_new_window(|_, _| NewWindowResponse::Deny);
     if let Some(o) = daten {
-        b = b.data_directory(o);
+        b = b.data_directory(o).incognito(crate::vomstick::fluechtig());
     }
     mikrofon::einrichten(&b.build()?)
 }

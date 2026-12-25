@@ -50,6 +50,7 @@ fn aufbau(o: &Path, skript: &str) -> (Kern, Installation, Startauftrag) {
         mods: vec![],
         papierkorb: o.join("korb"),
         umgebung: vec![],
+        geheimordner: None,
         begleiter: Some(env!("CARGO_BIN_EXE_salami-cli").into()),
     };
     (k, i, a)
@@ -100,6 +101,38 @@ async fn token_bleibt_geheim_und_absturz_wird_erkannt() {
         .join(&l.id)
         .join("argumente.txt")
         .exists());
+}
+
+/// Vom Stick aus: Während das Spiel läuft, steht das Token in keiner Datei auf dem Stick.
+#[tokio::test(flavor = "multi_thread")]
+async fn token_kommt_nie_auf_den_stick() {
+    let o = tempfile::tempdir().unwrap();
+    let rechner = tempfile::tempdir().unwrap();
+    let skript = r#"datei="${1#@}"; ort="$(dirname "$datei")"; stat -c 'Rechte %a' "$ort"
+        echo "java_command $TOKEN" > "$ort/hs_err_$$.log"
+        grep -rlF -- "$TOKEN" "$STICK" && echo GEFUNDEN; echo gesucht; exit 134"#;
+    let (k, i, mut a) = aufbau(o.path(), skript);
+    a.geheimordner = Some(rechner.path().into());
+    a.umgebung = vec![
+        ("TOKEN".into(), token()),
+        ("STICK".into(), o.path().display().to_string()),
+    ];
+    let sperre = k.sperren("p").unwrap();
+    let l = k.starten(&i, a, sperre).await.unwrap();
+    let l = k.warten(&l.id).await.unwrap();
+    let text = k.protokoll(&l.id, 0, 1 << 20).unwrap().text;
+    assert!(
+        text.contains("Rechte 700") && text.contains("gesucht"),
+        "{text}"
+    );
+    assert!(!text.contains("GEFUNDEN"), "{text}");
+    let Endegrund::Absturz { bericht: Some(b) } = l.ende.unwrap().grund else {
+        panic!("ohne Bericht")
+    };
+    assert!(b.starts_with(o.path()));
+    assert_eq!(fs::read_to_string(b).unwrap(), "java_command <geheim>\n");
+    alles_ohne_token(&o.path().join("logs"));
+    assert_eq!(fs::read_dir(rechner.path()).unwrap().count(), 0);
 }
 
 #[tokio::test(flavor = "multi_thread")]

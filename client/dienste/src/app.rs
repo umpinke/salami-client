@@ -116,6 +116,7 @@ pub(crate) struct Lager {
     voll: Mutex<HashSet<Uuid>>,
     bremse: Bremse,
     gemeldet: Arc<AtomicBool>,
+    pub clips: crate::clips::Lager,
 }
 
 impl Lager {
@@ -134,11 +135,13 @@ impl Lager {
             // Der Server erlaubt 120 Bilder je Minute und Spieler.
             bremse: Bremse::neu(60),
             gemeldet: Default::default(),
+            clips: crate::clips::Lager::oeffnen(ordner),
         }
     }
 
     pub fn anstossen(&self) {
         self.wecken.notify_one();
+        self.clips.anstossen();
     }
 
     pub fn konto_gewechselt(&self) {
@@ -344,6 +347,16 @@ impl Innen {
             meine.into_iter().partition(|(_, h)| fehlen.contains(h));
         self.liegt_bei(wer.uuid, da.iter().map(|(_, h)| h.as_str()));
         self.abgleich_aendern(|a| (a.dateien, a.dateien_gesamt) = (0, laden.len()));
+        if laden.is_empty() {
+            return Ok(());
+        }
+        let r = self.bilder_hochladen(wer, laden).await;
+        // Auch Screenshots zählen für Quests.
+        self.quests.anstossen();
+        r
+    }
+
+    async fn bilder_hochladen(&self, wer: &Wer, laden: Vec<(Screenshot, String)>) -> Ergebnis<()> {
         for (n, (b, hash)) in laden.iter().enumerate() {
             self.freie_bahn().await?;
             // Schalter und Kopplung können sich seit dem Beginn geändert haben.
@@ -461,7 +474,7 @@ impl Innen {
     }
 
     /// Fragt die gekoppelten Geräte ab und merkt sich, ob es welche gibt.
-    async fn geraete(self: &Arc<Self>, wer: &Wer) -> Ergebnis<Vec<Geraet>> {
+    pub(crate) async fn geraete(self: &Arc<Self>, wer: &Wer) -> Ergebnis<Vec<Geraet>> {
         #[derive(Deserialize)]
         struct Antwort {
             devices: Vec<Value>,
@@ -557,7 +570,7 @@ fn pruefsumme(pfad: &Path) -> Option<String> {
 }
 
 /// Kopfzeilen vertragen nur ASCII; der Server erwartet Prozentzeichen.
-fn prozent(t: &str) -> String {
+pub(crate) fn prozent(t: &str) -> String {
     t.bytes()
         .map(|b| match b {
             b if b.is_ascii_alphanumeric() || b"-_.~".contains(&b) => char::from(b).to_string(),
@@ -582,7 +595,7 @@ impl Salami {
             }
         };
         let mut abgleich = sperren(&i.app.abgleich).clone();
-        abgleich.sitzungen_offen = i.aktiv().map_or(0, |a| i.spielzeit.von(a.uuid).len());
+        abgleich.sitzungen_offen = i.aktiv().map_or(0, |a| i.spielzeit.zu_melden(a.uuid).len());
         if !matches!(lage, Lage::Gekoppelt | Lage::NurQuests) {
             (abgleich.laeuft, abgleich.halt) = (false, None);
         }
@@ -633,10 +646,11 @@ impl Salami {
                 _ = i.auf_geraet_warten(&wer, vorher, bis) => {}
             }
         });
+        // Die Oberfläche zählt mit der Uhr dieses Rechners herunter.
         Ok(Kopplung {
             code: a.code,
             adresse: a.url,
-            ablauf,
+            ablauf: bis,
         })
     }
 
@@ -679,6 +693,7 @@ impl Salami {
         let wer = i.wer()?;
         self.app_koppeln_beenden();
         sperren(&i.app.durchgang).cancel();
+        i.app.clips.abbrechen();
         let _allein = i.app.konto.write().await;
         // Zuerst hier alles aus: Bliebe es nach dem Löschen an, legte die nächste Anfrage das Konto wieder an.
         let id = wer.uuid;
@@ -706,6 +721,7 @@ impl Salami {
         }
         i.app.speichern();
         sperren(&i.app.voll).remove(&id);
+        i.app.clips.vergessen(id);
         i.quests.vergessen();
         i.senden(Ereignis::AppGeaendert);
         i.senden(Ereignis::QuestsGeaendert);

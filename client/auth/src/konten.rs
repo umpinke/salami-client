@@ -15,7 +15,7 @@ use std::sync::Mutex;
 use uuid::Uuid;
 use zeroize::Zeroizing;
 
-const FORMAT: &str = "salami-konten-v2";
+pub(crate) const FORMAT: &str = "salami-konten-v2";
 
 /// Was die Oberfläche von einem Konto sieht.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -194,6 +194,33 @@ impl Kontenverwaltung {
             b.aktivieren(id);
             (Ok(()), true)
         })?
+    }
+
+    /// Schreibt die Datei auch ohne Änderung. Auf einem Stick gilt das Passwort damit ab jetzt.
+    pub fn festschreiben(&self) -> Ergebnis<()> {
+        self.mit_bestand(|_| ((), true))
+    }
+
+    /// Gibt Konten samt Token an eine andere Verwaltung weiter, etwa auf einem Stick. Sie gehen nur durch den
+    /// Speicher und stehen dort nie unverschlüsselt.
+    pub fn mitgeben(&self, ids: &[Uuid], an: &Self) -> Ergebnis<usize> {
+        let alle = self.mit_bestand(|b| (b.konten.clone(), false))?;
+        let gewaehlt: Vec<Konto> = alle.into_iter().filter(|k| ids.contains(&k.id)).collect();
+        let anzahl = gewaehlt.len();
+        an.mit_bestand(|b| {
+            let leer = b.konten.is_empty();
+            for mut k in gewaehlt {
+                k.aktiv &= leer;
+                match b.finde(k.id) {
+                    Some(alt) => {
+                        k.aktiv = alt.aktiv;
+                        *alt = k;
+                    }
+                    None => b.konten.push(k),
+                }
+            }
+            (anzahl, true)
+        })
     }
 
     pub fn entfernen(&self, id: Uuid) -> Ergebnis<()> {

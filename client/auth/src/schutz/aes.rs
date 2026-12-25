@@ -10,7 +10,7 @@ use zeroize::Zeroizing;
 pub(super) type Schluessel = Zeroizing<[u8; 32]>;
 
 /// AES-256-GCM mit frischer Nonce; `art` ist mit gesichert, damit niemand die Hülle umetikettiert.
-pub(super) fn verschliessen(schluessel: &Schluessel, art: &str, klartext: &[u8]) -> Huelle {
+pub(crate) fn verschliessen(schluessel: &Schluessel, art: &str, klartext: &[u8]) -> Huelle {
     let nonce = zufall::<12>();
     let daten = Aes256Gcm::new(Key::<Aes256Gcm>::from_slice(&schluessel[..]))
         .encrypt(

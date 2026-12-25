@@ -2,10 +2,13 @@
 
 use crate::ablage::Ablage;
 use crate::aussen::{self, Aufruf, Startangaben};
+use crate::clips::Clips;
 use crate::fehler::{t, Fehler, R};
 use crate::fenster::HAUPT;
+use crate::klopfen::{self, Klopfen};
 use crate::mikrofon::Mikrofon;
 use crate::update::Neues;
+use crate::vomstick::Vomstick;
 use crate::vorgang::{Drossel, Kopierstand, Meldung, Vorgaenge, ABSTAND};
 use salami_app_kern::{logbuch, App, Aufbau, Modpackdatei, Oeffnung, Vorgang, Wechsel, Weggelegt};
 use salami_core::argumente::Direktstart;
@@ -101,7 +104,9 @@ type Aufrufe = Vec<(Vec<String>, PathBuf)>;
 pub struct Programm {
     pub griff: AppHandle,
     pub wurzel: PathBuf,
-    beilagen: PathBuf,
+    pub(crate) beilagen: PathBuf,
+    /// Der Launcher läuft von einem Stick.
+    pub stick: Option<Vomstick>,
     offen: tokio::sync::Mutex<Option<Result<Offen, salami_app_kern::Fehler>>>,
     /// Zählt, wie oft geöffnet wurde. Hintergrundarbeit eines früheren Öffnens hört auf.
     fassung: AtomicU64,
@@ -120,7 +125,9 @@ pub struct Programm {
     pub instanzen: Ablage<Instanz>,
     pub skins: Skins,
     pub abfrage: Abfrage,
+    pub clips: Clips,
     pub mikrofon: Mikrofon,
+    pub klopfen: Klopfen,
     /// Wem es gehört, wenn es erlaubt ist
     zuletzt_aktiv: Mutex<Option<Uuid>>,
     von_aussen: Mutex<Vec<Aussen>>,
@@ -142,14 +149,21 @@ pub(crate) fn offen<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
 }
 
 impl Programm {
-    pub fn neu(griff: AppHandle, wurzel: PathBuf, beilagen: PathBuf) -> R<Self> {
+    pub fn neu(
+        griff: AppHandle,
+        wurzel: PathBuf,
+        beilagen: PathBuf,
+        stick: Option<Vomstick>,
+    ) -> R<Self> {
         Ok(Self {
             skins: Skins::neu(&wurzel, mojang())?,
             neues: Arc::new(Neues::neu(&griff, &wurzel, &beilagen)),
             wartend: Mutex::new(Some(vec![])),
+            clips: Clips::neu(&griff),
             griff,
             wurzel,
             beilagen,
+            stick,
             offen: Default::default(),
             fassung: Default::default(),
             ordner_weg: Default::default(),
@@ -165,6 +179,7 @@ impl Programm {
             instanzen: Ablage::neu(2000),
             abfrage: Default::default(),
             mikrofon: Default::default(),
+            klopfen: Default::default(),
             zuletzt_aktiv: Default::default(),
             von_aussen: Default::default(),
             aussen_fragt: Default::default(),
@@ -189,6 +204,14 @@ impl Programm {
     // ---- Öffnen
 
     pub async fn app(self: &Arc<Self>) -> R<App> {
+        if let Some(Err(weg)) = self.stick.as_ref().map(Vomstick::da) {
+            // Kommt er wieder, muss alles neu geöffnet werden.
+            if !self.ordner_weg.swap(true, Ordering::SeqCst) {
+                self.offen.lock().await.take();
+                self.senden("profile_geaendert", ());
+            }
+            return Err(weg);
+        }
         let app = self.geoeffnet().await?.app;
         let da = app.daten.ordner.da();
         // Einmal melden, damit die Oberfläche statt der Profile den fehlenden Ordner zeigt und danach wieder sie.
@@ -203,6 +226,11 @@ impl Programm {
     pub async fn geoeffnet(self: &Arc<Self>) -> R<Offen> {
         let mut o = self.offen.lock().await;
         if o.is_none() {
+            // Nichts davon merken: Der Spieler kann es beheben.
+            if let Some(s) = &self.stick {
+                s.bereit()?;
+                s.entsperrt()?;
+            }
             let ergebnis = App::oeffnen(self.aufbau()).await;
             let ergebnis = ergebnis.map(|(app, oeffnung)| Offen {
                 app,
@@ -226,10 +254,17 @@ impl Programm {
     }
 
     pub async fn neu_oeffnen(self: &Arc<Self>) -> R<Offen> {
+        self.schliessen().await;
+        self.geoeffnet().await
+    }
+
+    pub async fn schliessen(&self) {
         if let Some(Ok(alt)) = self.offen.lock().await.take() {
             alt.app.salami.beenden().await;
+            if self.stick.is_some() {
+                let _ = alt.app.lesen(|d| d.abschliessen()).await;
+            }
         }
-        self.geoeffnet().await
     }
 
     /// Für Eingriffe, bei denen niemand mit den Daten arbeiten darf.
@@ -252,11 +287,17 @@ impl Programm {
         a.ereignisse = Arc::new(move |e| {
             if let Some(p) = griff.try_state::<Arc<Programm>>() {
                 p.senden(e.name(), e.daten());
+                if let salami_dienste::Ereignis::Anruf(a) = &e {
+                    klopfen::anruf(p.inner(), a);
+                }
             }
         });
         if cfg!(debug_assertions) {
             // Beim Entwickeln nie an den echten Schlüsselbund.
             a.schutz = Box::new(salami_auth::Systemschutz::mit_speicher(&self.wurzel, None));
+        }
+        if let Some(s) = &self.stick {
+            s.einrichten(&mut a);
         }
         a
     }
@@ -282,6 +323,9 @@ impl Programm {
             _ => return,
         };
         app.salami.beenden().await;
+        if self.stick.is_some() {
+            let _ = app.lesen(|d| d.abschliessen()).await;
+        }
     }
 
     fn im_hintergrund(self: &Arc<Self>, app: &App) {
@@ -360,6 +404,7 @@ impl Programm {
         if !offen(&self.beobachtet).insert(lauf.clone()) {
             return;
         }
+        crate::clips::verfolgen(self, app, lauf.clone());
         let (p, app) = (self.clone(), app.clone());
         tauri::async_runtime::spawn(async move {
             let ende = app.spielende(&lauf).await;
@@ -377,6 +422,7 @@ impl Programm {
             }
             p.senden("laeufe_geaendert", ());
             p.senden("profile_geaendert", ());
+            p.clips.abgleichen(&app, false).await;
             if app.laufende().is_empty() && p.versteckt.swap(false, Ordering::SeqCst) {
                 p.nach_vorn();
             }
@@ -633,6 +679,20 @@ impl Laufender {
             d.melden(Meldung::Kopie(Kopierstand {
                 art: "fortschritt",
                 schritt: "kopieren",
+                dateien: s.dateien,
+                dateien_gesamt: s.dateien_gesamt,
+                bytes: s.bytes,
+                bytes_gesamt: s.bytes_gesamt,
+            }))
+        }
+    }
+
+    pub fn stick(&self) -> impl Fn(salami_stick::Stand) + Send + Sync + 'static {
+        let d = self.drossel.clone();
+        move |s| {
+            d.melden(Meldung::Kopie(Kopierstand {
+                art: "fortschritt",
+                schritt: if s.pruefen { "pruefen" } else { "kopieren" },
                 dateien: s.dateien,
                 dateien_gesamt: s.dateien_gesamt,
                 bytes: s.bytes,

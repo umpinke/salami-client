@@ -66,6 +66,9 @@ impl App {
                 Err(e) if e.kind() == ErrorKind::AlreadyExists => continue,
                 Err(e) => return Err(salami_core::Fehler::datei(&marke, e).into()),
             }
+            if let Some(name) = crate::salami::spielername(&ordner) {
+                self.mini_me_abholen(&l.spielordner, &name);
+            }
             let Ok(profil) = l.profil.parse::<Uuid>() else {
                 continue;
             };

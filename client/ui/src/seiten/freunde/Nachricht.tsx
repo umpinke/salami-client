@@ -1,8 +1,9 @@
 import { CircleAlert, Clapperboard, Download, ImageOff, RotateCw, X } from "lucide-react";
-import { memo, useEffect, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useRef, useState } from "react";
 import { linkOeffnen } from "../../anmeldung/Anmeldestand";
 import { Rueckfrage } from "../../bausteine/Dialog";
 import { Symbolknopf } from "../../bausteine/Knopf";
+import { Video } from "../../bausteine/Video";
 import { Balken } from "../../bausteine/Zustand";
 import { befehle, neuerVorgang } from "../../bruecke/befehle";
 import { bildVomAnhang, clipVomAnhang, type Anhang, type Nachricht as Daten } from "../../bruecke/dienste";
@@ -78,6 +79,7 @@ function Datei({ anhang, spieler }: { anhang: Anhang; spieler: Id }) {
   const kasten = useRef<HTMLDivElement>(null);
   const [gross, setGross] = useState(false);
   const [kaputt, setKaputt] = useState(false);
+  const nichtAbspielbar = useCallback(() => setKaputt(true), []);
   const { id, art, name, da, abgelaufen } = anhang;
   const fehlt = !da && abgelaufen;
   const versucht = laedt !== undefined;
@@ -129,7 +131,7 @@ function Datei({ anhang, spieler }: { anhang: Anhang; spieler: Id }) {
           {c.abspielenFehlt}
         </p>
       ) : art === "clip" ? (
-        <video src={clipVomAnhang(id)} controls preload="metadata" aria-label={name} onError={() => setKaputt(true)} />
+        <Video url={clipVomAnhang(id)} name={name} kaputt={nichtAbspielbar} />
       ) : (
         <button type="button" className="datei-bild" aria-label={c.ansehen(name)} onClick={() => setGross(true)}>
           <img src={bildVomAnhang(id, 1024)} alt="" draggable={false} onError={() => setKaputt(true)} />

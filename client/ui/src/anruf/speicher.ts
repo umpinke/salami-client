@@ -178,6 +178,7 @@ async function tonAn() {
         if (r && buchse?.readyState === WebSocket.OPEN) buchse.send(r as Uint8Array<ArrayBuffer>);
       },
       onLevel: (p) => (live.ich.level = p),
+      onMicLost: () => gilt() && useAnruf.setState({ mikrofon: "fehlt" }),
       onPeerLevel: (p) => Object.assign(live, { duPegel: p, duZeit: performance.now() }),
     });
   } catch {

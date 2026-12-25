@@ -76,6 +76,8 @@ pub enum Fehler {
     SchluesselbundGesperrt,
     PasswortNoetig,
     PasswortFalsch,
+    /// Ein neues Stick-Passwort hat zu wenig Zeichen.
+    PasswortKurz,
     /// Die alte Datei ist mit Windows geschützt, und es fehlt der Zusatzwert oder das System.
     AlteDateiGeschuetzt,
     Datei {
@@ -148,6 +150,7 @@ impl Fehler {
             Self::SchluesselbundGesperrt => "schluesselbund_gesperrt",
             Self::PasswortNoetig => "passwort_noetig",
             Self::PasswortFalsch => "passwort_falsch",
+            Self::PasswortKurz => "passwort_kurz",
             Self::AlteDateiGeschuetzt => "alte_datei_geschuetzt",
             Self::Datei { .. } => "datei",
         }
@@ -290,6 +293,10 @@ impl Fehler {
             Self::PasswortNoetig => paar(
                 "Bitte gib das Passwort des Sticks ein.",
                 "Please enter the stick password.",
+            ),
+            Self::PasswortKurz => paar(
+                "Das Passwort braucht mindestens 8 Zeichen.",
+                "The password needs at least 8 characters.",
             ),
             Self::PasswortFalsch => paar(
                 "Das Passwort stimmt nicht, oder die Kontodatei des Sticks ist beschädigt.",

@@ -87,4 +87,6 @@ export interface Neuesereignisse {
   /** Kontowechsel, Beta-Schalter oder neue Freigabe */
   kanal_geaendert: null;
   modstand_geaendert: null;
+  /** Discord ging auf oder zu, oder die Anzeige wurde umgeschaltet: `discord_stand` neu lesen */
+  discord_geaendert: null;
 }

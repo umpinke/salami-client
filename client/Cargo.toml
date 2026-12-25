@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["core", "auth", "cli", "daten", "inhalte", "welten", "umzug", "dienste", "app", "neues", "desktop"]
+members = ["core", "auth", "cli", "daten", "inhalte", "welten", "umzug", "dienste", "app", "neues", "clips", "stick", "desktop"]
 
 [workspace.package]
 version = "0.1.0"

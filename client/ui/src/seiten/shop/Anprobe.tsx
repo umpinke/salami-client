@@ -176,9 +176,22 @@ export function Emoteschild({ katalog, emote, jetzt }: { katalog: Katalog; emote
 
 export function Minischild({ platz }: { platz: Buddyplatz }) {
   const t = useT().shopSeite;
+  const sitzt = useShop((s) => s.werte.mini);
+  const arbeitet = useShop((s) => s.arbeitet);
+  const laeuft = useDaten((s) => s.laeufe.length > 0);
+  const an = sitzt === platz;
+  const setzeMini = (neu: Buddyplatz | null) =>
+    void tun("mini", async () => {
+      await befehle.mini_me_setzen({ platz: neu });
+      setzen("mini", neu);
+      melden("gut", neu ? t.mini.an : t.mini.aus, laeuft ? t.mini.erstDann : undefined);
+    });
   return (
     <Schild titel={t.buddy.plaetzeLang[platz]}>
-      <p>{t.mini.anlegen}</p>
+      <p>{laeuft ? t.mini.erstDann : t.mini.gilt}</p>
+      <Knopf stufe={an ? undefined : "haupt"} className="schild-knopf" disabled={sitzt === undefined} laedt={arbeitet === "mini"} onClick={() => setzeMini(an ? null : platz)}>
+        {an ? t.mini.ausschalten : sitzt ? t.buddy.hierhin : t.mini.einschalten}
+      </Knopf>
     </Schild>
   );
 }

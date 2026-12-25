@@ -151,7 +151,12 @@ await mit("bereich=emote", async (s) => {
 });
 
 await mit("bereich=mini", async (s) => {
-  await da("Mini Me erklärt, wo es angeht", schild(s).getByText("Einschalten geht nur im Spiel", { exact: false }));
+  await da("Mini Me sagt, ab wann es gilt", schild(s).getByText("beim nächsten Spielstart", { exact: false }));
+  await knopf(schild(s), "Einschalten").click();
+  await meldung(s, "Mini Me ist an");
+  await knopf(schild(s), "Ausschalten").click();
+  await meldung(s, "Mini Me ist aus");
+  pruefe("Mini Me an und aus", true);
 });
 
 await mit("bereich=capes", async (s) => {

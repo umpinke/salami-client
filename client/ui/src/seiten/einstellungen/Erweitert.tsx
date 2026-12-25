@@ -6,6 +6,7 @@ import type { Einstellungen } from "../../bruecke/typen";
 import { fehlerMelden, useDaten } from "../../speicher/daten";
 import { melden } from "../../speicher/meldungen";
 import { useT } from "../../sprache";
+import { Stickbereich } from "../../stick/Stickbereich";
 import { arbeiten, useArbeit } from "../profil/arbeit";
 import { Textfeld } from "../profil/teile";
 import { Abschnitt, aendern, Kippzeile, Zeile } from "./teile";
@@ -60,6 +61,7 @@ export function Erweitert() {
           </Zeile>
         )}
       </Abschnitt>
+      <Stickbereich />
       {werte && (
         <>
           <Abschnitt titel={w.anmeldung}>

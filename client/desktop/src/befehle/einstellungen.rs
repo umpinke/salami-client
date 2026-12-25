@@ -55,6 +55,9 @@ pub async fn einstellungen_aendern(p: P<'_>, aenderung: Map<String, Value>) -> R
         })
         .await?;
     salami_app_kern::logbuch::stufe_setzen(&werte.log_level);
+    if !werte.salami_app_sync || !werte.salami_app_clips {
+        app.salami.clips_abbrechen();
+    }
     app.salami.anstossen();
     p.senden("einstellungen_geaendert", ());
     Ok(werte)

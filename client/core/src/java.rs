@@ -95,17 +95,43 @@ fn mojang_plattformen(p: &Plattform) -> &'static [(&'static str, Bauart)] {
     }
 }
 
-/// Programm innerhalb eines Java-Ordners. Unter Windows das ohne Konsolenfenster.
+/// Programm innerhalb eines Java-Ordners, unter Windows das ohne Konsolenfenster. Auf einem Stick liegen auch die der anderen Systeme.
 fn programm_in(ordner: &Path) -> Option<PathBuf> {
-    [
-        "bin/javaw.exe",
-        "bin/java",
-        "Contents/Home/bin/java",
-        "jre.bundle/Contents/Home/bin/java",
-    ]
-    .iter()
-    .map(|p| ordner.join(p))
-    .find(|p| p.is_file())
+    let orte: &[&str] = if cfg!(windows) {
+        &["bin/javaw.exe"]
+    } else if cfg!(target_os = "macos") {
+        &[
+            "jre.bundle/Contents/Home/bin/java",
+            "Contents/Home/bin/java",
+            "bin/java",
+        ]
+    } else {
+        &["bin/java"]
+    };
+    let mut da = orte.iter().map(|p| ordner.join(p));
+    da.find(|p| p.is_file()).map(startbar)
+}
+
+/// Linux erlaubt auf FAT32-Sticks nur Programme mit der Endung `.exe`. Java ist der Name egal.
+#[cfg(target_os = "linux")]
+fn startbar(p: PathBuf) -> PathBuf {
+    use std::os::unix::fs::PermissionsExt;
+    let laeuft = |p: &Path| fs::metadata(p).is_ok_and(|m| m.permissions().mode() & 0o111 != 0);
+    let kopie = p.with_extension("exe");
+    if laeuft(&p) || !laeuft(&kopie) && datei::kopieren(&p, &kopie).is_err() {
+        return p;
+    }
+    // Geht es auch so nicht, soll der Fehler das eigentliche Programm nennen.
+    if laeuft(&kopie) {
+        return kopie;
+    }
+    let _ = fs::remove_file(&kopie);
+    p
+}
+
+#[cfg(not(target_os = "linux"))]
+fn startbar(p: PathBuf) -> PathBuf {
+    p
 }
 
 impl Kern {
@@ -333,8 +359,10 @@ impl Kern {
             {
                 continue;
             }
-            let ordner = ordner.join(p_kurz(bauart));
-            if let Some(j) = java(&ordner, bauart) {
+            let frueher = ordner.join(p_kurz(bauart));
+            // Je System ein eigener Ordner, damit sich ein Stick an verschiedenen Rechnern verträgt.
+            let ordner = ordner.join(format!("{}-{}", std::env::consts::OS, p_kurz(bauart)));
+            if let Some(j) = java(&ordner, bauart).or_else(|| java(&frueher, bauart)) {
                 return Ok(j);
             }
             let system = match p.system {
@@ -415,7 +443,10 @@ fn verknuepfen(ziel: &str, pfad: &Path) -> Ergebnis<()> {
         fs::create_dir_all(o).map_err(|e| Fehler::datei(o, e))?;
     }
     let _ = fs::remove_file(pfad);
-    std::os::unix::fs::symlink(ziel, pfad).map_err(|e| Fehler::datei(pfad, e))
+    // FAT und exFAT kennen keine Verweise; dort liegt die Datei doppelt.
+    std::os::unix::fs::symlink(ziel, pfad)
+        .or_else(|_| fs::copy(pfad.with_file_name(ziel), pfad).map(|_| ()))
+        .map_err(|e| Fehler::datei(pfad, e))
 }
 
 /// Die Windows-Laufzeiten enthalten keine Verweise.
@@ -437,7 +468,8 @@ fn archiv_auspacken(archiv: &Path, ziel: &Path) -> Ergebnis<()> {
         z.extract(&roh).map_err(|e| kaputt(&e))?;
     } else {
         let mut t = tar::Archive::new(flate2::read::GzDecoder::new(datei));
-        t.unpack(&roh).map_err(|e| kaputt(&e))?;
+        t.set_preserve_mtime(false);
+        tar_auspacken(&mut t, &roh).map_err(|e| kaputt(&e))?;
     }
     let oben = fs::read_dir(&roh)
         .map_err(|e| Fehler::datei(&roh, e))?
@@ -447,6 +479,29 @@ fn archiv_auspacken(archiv: &Path, ziel: &Path) -> Ergebnis<()> {
     let _ = fs::remove_dir_all(ziel);
     fs::rename(oben.path(), ziel).map_err(|e| Fehler::datei(ziel, e))?;
     let _ = fs::remove_dir_all(&roh);
+    Ok(())
+}
+
+/// Wie `unpack`, nur kommen Verweise zuletzt und werden zur Kopie, wo das Dateisystem keine kennt.
+fn tar_auspacken<R: std::io::Read>(t: &mut tar::Archive<R>, ziel: &Path) -> std::io::Result<()> {
+    let mut verweise = vec![];
+    for e in t.entries()? {
+        let mut e = e?;
+        if e.header().entry_type().is_symlink() {
+            let (name, nach) = (e.path()?.into_owned(), e.link_name()?);
+            let nach = nach.unwrap_or_default().into_owned();
+            if !verweis_bleibt_drin(&name, &nach) {
+                return Err(std::io::Error::other(format!("Verweis {}", name.display())));
+            }
+            verweise.push((ziel.join(name), nach));
+        } else {
+            e.unpack_in(ziel)?;
+        }
+    }
+    for (pfad, nach) in verweise {
+        verknuepfen(&nach.to_string_lossy(), &pfad)
+            .map_err(|e| std::io::Error::other(e.to_string()))?;
+    }
     Ok(())
 }
 

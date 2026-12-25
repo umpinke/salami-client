@@ -9,6 +9,8 @@ import { befehle, verbindungSetzen, type Befehl, type Befehle } from "../befehle
 import type { Dienstbefehle } from "../dienste";
 import type { Ereignisse } from "../ereignisse";
 import type { Neuesbefehle } from "../neues";
+import type { Clipbefehle } from "../clips";
+import type { Stickbefehle } from "../stick";
 import type { Aussen, BesondererCode, Fehler, Handladungen, Id, Konto, Laufansicht, Profil, Schritt } from "../typen";
 import { englisch } from "./englisch";
 import * as D from "./daten";
@@ -20,6 +22,8 @@ import { kern } from "./kern";
 import { modsEinhaengen, modsZeigen } from "./mods";
 import { neuEinhaengen, neuZeigen, vonAussen } from "./neu";
 import { neues } from "./neues";
+import { clipbild, clips } from "./clips";
+import { stick, stickEinhaengen } from "./stick";
 import { bild, profil, profilEinhaengen, profilZeigen } from "./profil";
 import type { Nachbau as Vollstaendig, Umfeld } from "./umfeld";
 
@@ -301,14 +305,15 @@ function aufbauen() {
   }
 }
 
-function dienste(): Vollstaendig<keyof Dienstbefehle | keyof Neuesbefehle> {
+function dienste(): Vollstaendig<keyof Dienstbefehle | keyof Neuesbefehle | keyof Stickbefehle | keyof Clipbefehle> {
   const u: Umfeld = { konto: () => konten.find((k) => k.aktiv) ?? null, profile: () => profile, laeufe: () => laeufe, sende, abbrueche };
   const q = quests(u);
-  return { ...shop(u, q), ...freunde(u), ...q, ...neues(u) };
+  return { ...shop(u, q), ...freunde(u), ...q, ...neues(u), ...stick(u), ...clips(u) };
 }
 
 export function vorschauStarten() {
   Object.assign(nachbau, dienste());
+  stickEinhaengen(nachbau);
   modsEinhaengen(nachbau, {
     profile: () => profile,
     neuesProfil(p) {
@@ -357,7 +362,7 @@ export function vorschauStarten() {
       lauscher.set(name, menge.add(empfangen));
       return () => void menge.delete(empfangen);
     },
-    bild: (pfad) => shopbild(pfad) ?? chatbild(pfad) ?? bild(pfad),
+    bild: (pfad) => shopbild(pfad) ?? chatbild(pfad) ?? clipbild(pfad) ?? bild(pfad),
   });
   if (wahl.has("sprache") || !useAnsicht.getState().umgezogen) setzen({ sprache: wahl.get("sprache") === "en" ? "en" : "de", umgezogen: true });
   setzen({ farbe: FARBEN[wahl.get("farbe") ?? "rot"] ?? SALAMI_ROT });

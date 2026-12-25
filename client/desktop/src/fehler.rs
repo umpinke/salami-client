@@ -205,6 +205,29 @@ impl From<salami_neues::Fehler> for Fehler {
     }
 }
 
+impl From<salami_clips::Fehler> for Fehler {
+    fn from(f: salami_clips::Fehler) -> Self {
+        let (text, hilfe) = f.meldung(sprache() == Sprache::Deutsch);
+        let m = Meldung {
+            text: text.into(),
+            hilfe: hilfe.into(),
+        };
+        Self::aus(f.code(), m, &f)
+    }
+}
+
+impl From<salami_stick::Fehler> for Fehler {
+    fn from(f: salami_stick::Fehler) -> Self {
+        use salami_stick::Fehler as F;
+        match f {
+            F::Kern(f) => f.into(),
+            F::Konto(f) => f.into(),
+            F::Daten(f) => f.into(),
+            f => Self::aus(f.code(), f.meldung(sprache()), &f),
+        }
+    }
+}
+
 #[derive(Debug, Serialize)]
 pub struct Plattformfehler {
     pub plattform: Plattform,

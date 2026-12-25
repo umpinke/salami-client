@@ -173,7 +173,7 @@ fn sicherer_link(url: &str) -> R<url::Url> {
 #[tauri::command]
 pub async fn link_oeffnen(url: String) -> R<()> {
     let url = sicherer_link(&url)?;
-    blockierend(move || salami_auth::standardbrowser(url.as_str()).map_err(Fehler::system)).await
+    blockierend(move || crate::vomstick::browser(url.as_str()).map_err(Fehler::system)).await
 }
 
 #[tauri::command]

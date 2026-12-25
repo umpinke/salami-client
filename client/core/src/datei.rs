@@ -1,7 +1,7 @@
 use crate::{Ergebnis, Fehler};
 use sha1::Digest;
 use std::fs::{self, File};
-use std::io::{Read, Write};
+use std::io::{ErrorKind, Read, Write};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
@@ -161,6 +161,52 @@ pub fn schreiben_wenn(ziel: &Path, daten: &[u8], noch: impl FnOnce() -> bool) ->
     Ok(true)
 }
 
+/// Wie [`schreiben_wenn`], nur ohne Lücke zwischen Nachsehen und Umbenennen, wo System und Datenträger das Tauschen
+/// zweier Dateien kennen. Sonst bleibt ein winziger Augenblick, in dem ein anderes Programm schreiben könnte.
+pub fn ersetzen_wenn(ziel: &Path, daten: &[u8], erwartet: Option<&[u8]>) -> Ergebnis<bool> {
+    let zwischen = Zwischendatei::fuer(ziel)?;
+    let ergebnis = File::create(&zwischen.pfad).and_then(|mut d| {
+        d.write_all(daten)?;
+        d.sync_data()
+    });
+    ergebnis.map_err(|e| Fehler::datei(ziel, e))?;
+    let da = match fs::read(ziel) {
+        Ok(b) => Some(b),
+        Err(e) if e.kind() == ErrorKind::NotFound => None,
+        Err(_) => return Ok(false),
+    };
+    if da.as_deref() != erwartet {
+        return Ok(false);
+    }
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
+    if let Some(ging) = erwartet.and_then(|e| tauschen(&zwischen.pfad, ziel, daten, e)) {
+        return Ok(ging);
+    }
+    zwischen.fertig()?;
+    Ok(true)
+}
+
+/// Danach liegt in `zwischen`, was verdrängt wurde. War es nicht `erwartet`, kommt es zurück. `None`: geht hier nicht.
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+fn tauschen(zwischen: &Path, ziel: &Path, daten: &[u8], erwartet: &[u8]) -> Option<bool> {
+    use rustix::fs::{renameat_with, RenameFlags, CWD};
+    let tausch = || renameat_with(CWD, zwischen, CWD, ziel, RenameFlags::EXCHANGE).is_ok();
+    let verdraengt = |was: &[u8]| fs::read(zwischen).is_ok_and(|b| b == was);
+    if !tausch() {
+        return None;
+    }
+    if verdraengt(erwartet) {
+        return Some(true);
+    }
+    // Schreibt das andere Programm auch beim Zurücktauschen, zählt sein neuester Stand: tauschen, bis unserer herauskommt.
+    for _ in 0..100 {
+        if !tausch() || verdraengt(daten) {
+            break;
+        }
+    }
+    Some(false)
+}
+
 /// Kopiert über eine Zwischendatei.
 pub fn kopieren(quelle: &Path, ziel: &Path) -> Ergebnis<()> {
     let zwischen = Zwischendatei::fuer(ziel)?;
@@ -192,6 +238,27 @@ pub(crate) async fn im_hintergrund<T: Send + 'static>(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
+    #[test]
+    fn im_letzten_augenblick_geschrieben() {
+        let o = tempfile::tempdir().unwrap();
+        let (ziel, neu) = (o.path().join("a.json"), o.path().join("neu"));
+        fs::write(&ziel, "alt").unwrap();
+        assert!(!ersetzen_wenn(&ziel, b"x", Some(b"anders")).unwrap());
+        assert!(!ersetzen_wenn(&ziel, b"x", None).unwrap());
+        assert!(ersetzen_wenn(&ziel, b"unseres", Some(b"alt")).unwrap());
+        assert_eq!(fs::read(&ziel).unwrap(), b"unseres");
+        assert_eq!(fs::read_dir(o.path()).unwrap().count(), 1);
+        // Nach dem Nachsehen kam das andere Programm: Sein Stand bleibt.
+        fs::write(&ziel, "vom Spiel").unwrap();
+        fs::write(&neu, "x").unwrap();
+        assert_eq!(tauschen(&neu, &ziel, b"x", b"unseres"), Some(false));
+        assert_eq!(fs::read(&ziel).unwrap(), b"vom Spiel");
+        fs::remove_file(&ziel).unwrap();
+        assert!(ersetzen_wenn(&ziel, b"erstes", None).unwrap());
+        assert_eq!(fs::read(&ziel).unwrap(), b"erstes");
+    }
 
     #[test]
     fn schreiben_ersetzt_und_raeumt_auf() {

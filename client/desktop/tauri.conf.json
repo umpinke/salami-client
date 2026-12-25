@@ -16,7 +16,7 @@
         "font-src": "'self'",
         "media-src": "'self' blob: salami-bild: http://salami-bild.localhost",
         "img-src": "'self' data: blob: salami-bild: http://salami-bild.localhost https://cdn.modrinth.com https://media.forgecdn.net",
-        "connect-src": "'self' ipc: http://ipc.localhost wss://salami-client-zaehler.umpinke.de",
+        "connect-src": "'self' ipc: http://ipc.localhost salami-bild: http://salami-bild.localhost wss://salami-client-zaehler.umpinke.de",
         "object-src": "'none'",
         "base-uri": "'none'",
         "form-action": "'none'",

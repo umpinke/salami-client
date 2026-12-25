@@ -1,0 +1,51 @@
+/* Fensterinhalt fest 320 × 72 */
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+html,
+body,
+#hinweis {
+  height: 100%;
+  overflow: hidden;
+  background: var(--leiste);
+}
+
+#hinweis {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0 18px;
+  border-left: 5px solid var(--akzent);
+  color: var(--leise);
+  font: 13px/1.35 "Archivo", system-ui, sans-serif;
+}
+
+#hinweis[data-gut="false"] {
+  border-color: var(--warnung);
+}
+
+#hinweis img {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+}
+
+#hinweis div {
+  flex: 1;
+  min-width: 0;
+}
+
+#hinweis b,
+#hinweis span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#hinweis b {
+  color: var(--creme);
+  font-size: 15px;
+}

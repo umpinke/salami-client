@@ -507,6 +507,20 @@ fn zeigt_auf(hier: &Path, original: &Path, id: &str, teil: &Path) -> bool {
     fs::read_link(hier).is_ok_and(|z| z == original || z.ends_with(ende))
 }
 
+/// Auf einem Stick gibt es keine Verknüpfungen. Das muss feststehen, bevor etwas verschoben wird.
+fn link_moeglich(hier: &Path, original: &Path) -> Ergebnis<bool> {
+    let probe = hier.with_file_name(".salami-link-probe");
+    if let Some(o) = probe.parent() {
+        anlegen(o)?;
+    }
+    if ist_link(&probe) {
+        link_loesen(&probe)?;
+    }
+    Ok(link_setzen(original, &probe)
+        .and_then(|()| link_loesen(&probe))
+        .is_ok())
+}
+
 fn verknuepfen(
     hier: &Path,
     original: &Path,
@@ -550,6 +564,18 @@ fn verknuepfen(
                 ),
             )));
         }
+    }
+    if (!vorhanden(hier) || ist_ordner(hier)) && !link_moeglich(hier, original)? {
+        return Ok(Some(text(
+            format!(
+                "„{}“ lässt sich auf diesem Datenträger nicht teilen und bleibt im Profil.",
+                z.path
+            ),
+            format!(
+                "“{}” cannot be shared on this drive and stays in the profile.",
+                z.path
+            ),
+        )));
     }
     let mut hinweis = None;
     if ist_ordner(hier) {

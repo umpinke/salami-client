@@ -1,0 +1,189 @@
+/* USB-Stick: Dialog zum Einrichten, Entsperren */
+
+.stickform {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.stickteil {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.stickteil-kopf {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.stickteil-kopf h3 {
+  color: var(--creme);
+  font-size: var(--t-name);
+  font-weight: 700;
+}
+
+.stickteil .zustand {
+  padding: 12px 0;
+}
+
+.stickwahl {
+  display: grid;
+  gap: 8px;
+}
+
+.stickwahl button {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 12px 16px;
+  border-radius: var(--r-karte);
+  background: var(--karte);
+  text-align: left;
+}
+
+.stickwahl button:hover:not(:disabled) {
+  background: var(--feld);
+}
+
+.stickwahl button[aria-checked="true"] {
+  box-shadow: inset 0 0 0 2px var(--akzent);
+}
+
+.stickwahl button:disabled {
+  opacity: 0.55;
+}
+
+.stickwahl svg {
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  color: var(--creme);
+}
+
+.stickwahl span {
+  flex: 1;
+  min-width: 0;
+}
+
+.stickwahl b,
+.stickwahl small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stickwahl b {
+  color: var(--creme);
+  font-weight: 700;
+}
+
+.stickwahl small,
+.stickwahl em {
+  color: var(--leise);
+  font-size: var(--t-klein);
+  font-style: normal;
+}
+
+.stickliste {
+  max-height: 222px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.stickliste li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 42px;
+  padding: 4px 10px 4px 4px;
+  cursor: pointer;
+}
+
+.stickliste li + li {
+  border-top: 1px solid var(--linie);
+}
+
+.stickliste li[data-aus] {
+  cursor: default;
+}
+
+.stickliste .haken-platz {
+  flex-shrink: 0;
+  width: 22px;
+}
+
+.stickliste b {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stickliste li[data-aus] b {
+  color: var(--leise);
+}
+
+.stickliste small {
+  color: var(--leise);
+  font-size: var(--t-klein);
+  font-variant-numeric: tabular-nums;
+}
+
+.stickpasswort {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.sticksumme {
+  flex: 1;
+  min-width: 0;
+  align-self: center;
+  color: var(--leise);
+  font-size: var(--t-klein);
+}
+
+.sticksumme[data-voll] {
+  color: var(--fehler);
+}
+
+.sticklauf {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 12px 0 20px;
+}
+
+.stickfertig {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.stickfertig ol {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding-left: 22px;
+}
+
+.stickschloss {
+  display: grid;
+  gap: 14px;
+  margin-top: 14px;
+}
+
+.willkommen-blatt > .textknopf {
+  align-self: flex-start;
+  margin-top: 6px;
+}

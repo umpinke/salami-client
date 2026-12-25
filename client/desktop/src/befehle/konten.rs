@@ -55,6 +55,7 @@ fn im_browser(app: &salami_app_kern::App) -> R<bool> {
 
 #[tauri::command]
 pub async fn konto_anmelden(p: P<'_>, vorgang: Uuid) -> R<Konto> {
+    p.stick_fuer_konten()?;
     let v = p.vorgang(vorgang)?;
     let app = p.app().await?;
     let browser = im_browser(&app)?;
@@ -67,7 +68,7 @@ pub async fn konto_anmelden(p: P<'_>, vorgang: Uuid) -> R<Konto> {
         .konto(&v.abbruch, move |k, a| {
             let oeffnen = |adresse: &str| {
                 if browser {
-                    return salami_auth::standardbrowser(adresse);
+                    return crate::vomstick::browser(adresse);
                 }
                 let (abbruch, beantwortet) = (abbruch.clone(), beantwortet.clone());
                 fenster::anmeldung_oeffnen(&programm, adresse, move || {

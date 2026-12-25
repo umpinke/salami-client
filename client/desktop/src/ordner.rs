@@ -43,7 +43,11 @@ pub fn beilagen(app: &AppHandle) -> tauri::Result<PathBuf> {
     let eigene = std::env::var_os("SALAMI_BEILAGEN").filter(|_| cfg!(debug_assertions));
     match eigene {
         Some(o) => Ok(o.into()),
-        None => Ok(app.path().resource_dir()?.join("beilagen")),
+        // Auf dem Stick liegen sie neben dem Programm, unter Linux sucht Tauri dort nicht.
+        None => match crate::vomstick::beilagen() {
+            Some(o) => Ok(o),
+            None => Ok(app.path().resource_dir()?.join("beilagen")),
+        },
     }
 }
 

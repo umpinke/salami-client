@@ -1392,6 +1392,10 @@ p.questapp {
   background: var(--feld);
 }
 
+.koppelapp > span {
+  flex: 1;
+}
+
 .koppelapp b {
   display: block;
   color: var(--creme);

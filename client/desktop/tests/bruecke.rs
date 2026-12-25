@@ -38,7 +38,9 @@ fn methoden(ts: &str, schnittstelle: &str) -> Vec<String> {
 #[test]
 fn oberflaeche_kennt_genau_diese_befehle() {
     let befehle = include_str!("../../ui/src/bruecke/befehle.ts");
-    assert!(befehle.contains("export interface Befehle extends Dienstbefehle, Neuesbefehle {"));
+    assert!(befehle.contains(
+        "export interface Befehle extends Dienstbefehle, Neuesbefehle, Stickbefehle, Clipbefehle {"
+    ));
     let mut da = methoden(befehle, "Befehle");
     for (ts, schnittstelle, fehlt) in [
         (
@@ -50,6 +52,16 @@ fn oberflaeche_kennt_genau_diese_befehle() {
             include_str!("../../ui/src/bruecke/neues.ts"),
             "Neuesbefehle",
             FEHLT_NEUES,
+        ),
+        (
+            include_str!("../../ui/src/bruecke/stick.ts"),
+            "Stickbefehle",
+            &[],
+        ),
+        (
+            include_str!("../../ui/src/bruecke/clips.ts"),
+            "Clipbefehle",
+            &[],
         ),
     ] {
         let alle = methoden(ts, schnittstelle);

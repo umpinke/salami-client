@@ -16,6 +16,7 @@ mod konten;
 mod netz;
 mod rueckruf;
 mod schutz;
+pub mod stick;
 mod uebernahme;
 
 pub use anmeldung::{standardbrowser, Anmeldeauftrag, BrowserOeffner, Schritt};

@@ -114,8 +114,12 @@ export const shopTexte: typeof Vorlage = {
   },
   mini: {
     text: "Your Mini Me is a small copy of you. It always wears your skin.",
-    anlegen: "You can only turn it on in the game: open Cosmetics there, then Mini Me.",
-    vorschau: "Just for looking",
+    gilt: "It will be there the next time you start the game. In the game, find it under Cosmetics, then Mini Me.",
+    erstDann: "A game is running. The change applies once you restart it.",
+    einschalten: "Turn on",
+    ausschalten: "Turn off",
+    an: "Mini Me is on",
+    aus: "Mini Me is off",
   },
 
   capes: {

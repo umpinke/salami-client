@@ -9,6 +9,7 @@ pub mod app;
 mod bremse;
 pub mod capebild;
 pub mod capes;
+pub mod clips;
 mod datei;
 mod ereignis;
 mod fehler;
@@ -25,7 +26,7 @@ pub mod spielzeit;
 mod stand;
 pub mod teilen;
 
-pub use ereignis::{Ereignis, Sender};
+pub use ereignis::{Anruf, Ereignis, Klingelende, Sender};
 pub use fehler::{Code, Dienstfehler, Ergebnis, Fehler};
 pub use netz::Adressen;
 pub use sitzung::{Aktiv, Ausweis};
@@ -49,6 +50,10 @@ pub trait Umfeld: Send + Sync {
     fn startet(&self) -> bool;
     /// Screenshots aller Profile
     fn screenshots(&self) -> Vec<app::Screenshot>;
+    /// `None`: Clips sollen nicht zur Handy-App (`salami_app_clips`).
+    fn clips(&self) -> Option<Vec<clips::Clip>> {
+        None
+    }
 }
 
 pub struct Aufbau {
@@ -220,6 +225,7 @@ impl Salami {
         self.dauerhaft(katalog::dauernd);
         self.dauerhaft(freunde::dauernd);
         self.dauerhaft(app::dauernd);
+        self.dauerhaft(clips::dauernd);
         self.dauerhaft(quests::dauernd);
         self.dauerhaft(angelegtes::beobachten);
     }
@@ -271,6 +277,8 @@ impl Salami {
         i.quests.anstossen();
         if wechsel {
             i.app.konto_gewechselt();
+            // Sie nennt auch, was nur dem alten Konto gehört.
+            i.galerie.veraltet();
             for e in [
                 Ereignis::KatalogGeaendert,
                 Ereignis::BelohnungenGeaendert,

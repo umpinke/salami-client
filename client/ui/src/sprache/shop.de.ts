@@ -112,8 +112,12 @@ export const shopTexte = {
   },
   mini: {
     text: "Dein Mini Me ist eine kleine Kopie von dir. Es trägt immer deinen Skin.",
-    anlegen: "Einschalten geht nur im Spiel: Öffne dort Cosmetics und dann Mini Me.",
-    vorschau: "Nur zum Anschauen",
+    gilt: "Es ist beim nächsten Spielstart da. Im Spiel findest du es unter Cosmetics, dann Mini Me.",
+    erstDann: "Gerade läuft ein Spiel. Die Änderung gilt erst, wenn du es neu startest.",
+    einschalten: "Einschalten",
+    ausschalten: "Ausschalten",
+    an: "Mini Me ist an",
+    aus: "Mini Me ist aus",
   },
 
   capes: {

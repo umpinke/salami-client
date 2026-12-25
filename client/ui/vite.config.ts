@@ -10,8 +10,8 @@ export default defineConfig({
   build: {
     target: ["chrome110", "safari16.4"],
     assetsInlineLimit: 0,
-    // Das Update-Fenster ist eine eigene kleine Seite.
-    rolldownOptions: { input: ["index.html", "update.html"] },
+    // Das Update-Fenster und der Hinweis über dem Spiel sind eigene kleine Seiten.
+    rolldownOptions: { input: ["index.html", "update.html", "hinweis.html"] },
   },
   test: { environment: "jsdom", include: ["src/**/*.test.{ts,tsx}"] },
 });

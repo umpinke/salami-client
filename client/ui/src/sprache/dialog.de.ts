@@ -127,6 +127,7 @@ export const dialogTexte = {
       spiel: "Spiel und Java",
       gemeinsam: "Gemeinsame Ordner",
       updates: "Updates",
+      clips: "Clips",
       dienste: "Handy und Discord",
       konten: "Konten",
       daten: "Daten",

@@ -1,6 +1,6 @@
 //! Vom Klick bis zum laufenden Spiel.
 
-use crate::{grafik, im_hintergrund, text, App, Ergebnis, Fehler, Vorgang};
+use crate::{grafik, im_hintergrund, text, App, Ergebnis, Fehler, VomStick, Vorgang};
 use salami_core::argumente::{zerlegen, Direktstart, Fenster, ModEigenschaften, Spieloptionen};
 use salami_core::datei::{self, Pruefsumme};
 use salami_core::installieren::Installationswunsch;
@@ -153,7 +153,12 @@ impl App {
             .await?
         };
 
-        let optionen = self.optionen(&p, &e, w.direkt)?;
+        let mut optionen = self.optionen(&p, &e, w.direkt)?;
+        if let Some(s) = &self.stick {
+            optionen
+                .eigene_jvm
+                .splice(0..0, s.java(&installation.java.programm)?);
+        }
         if let Some(befehl) = befehl(&e.hooks.pre_launch) {
             (v.melder)(Ereignis::Schritt {
                 schritt: Schritt::Befehl,
@@ -162,12 +167,24 @@ impl App {
                 .map_err(|e| salami_core::Fehler::datei(&spielordner, e))?;
             vorher(befehl, &spielordner, v).await?;
         }
-        grafik::einstellen(
-            &installation.java.programm,
-            e.prefer_high_performance_gpu,
-            &self.kern.ordner.meta,
-        );
+        // Vom Stick aus bleibt die Einstellung des fremden Rechners, wie sie ist.
+        if self.stick.is_none() {
+            grafik::einstellen(
+                &installation.java.programm,
+                e.prefer_high_performance_gpu,
+                &self.kern.ordner.meta,
+            );
+        }
         v.weiter()?;
+        let spielername = konto.name().to_owned();
+        if !packdateien.is_empty() {
+            let (app, ordner, name) = (self.clone(), spielordner.clone(), spielername.clone());
+            im_hintergrund(move || {
+                app.mini_me_eintragen(&ordner, &name);
+                Ok(())
+            })
+            .await?;
+        }
         let auftrag = Startauftrag {
             profil: id.to_string(),
             spielordner,
@@ -175,13 +192,18 @@ impl App {
             konto,
             mods,
             papierkorb: self.papierkorb(),
-            umgebung: vec![],
+            umgebung: self
+                .stick
+                .as_ref()
+                .map(VomStick::umgebung)
+                .unwrap_or_default(),
+            geheimordner: self.stick.as_ref().map(|s| s.geheimordner.clone()),
             begleiter: self.begleiter.clone(),
         };
         let lauf = kern.starten(&installation, auftrag, sperre).await?;
         if let Some(s) = spieler {
             let ordner = self.kern.ordner.laeufe().join(&lauf.id);
-            crate::salami::spieler_merken(&ordner, s, &p.name);
+            crate::salami::spieler_merken(&ordner, s, &spielername, &p.name);
         }
         for d in verdraengt.lock().unwrap().drain(..) {
             hinweise.push(text(
@@ -208,7 +230,11 @@ impl App {
     ) -> Ergebnis<(Konto, Option<Uuid>)> {
         let wunsch = match wahl {
             #[cfg(feature = "testkonto")]
-            Kontowahl::Test => return Ok((Konto::test(), None)),
+            Kontowahl::Test => {
+                let k = Konto::test();
+                let id = k.uuid().parse().ok();
+                return Ok((k, id));
+            }
             Kontowahl::Fest(id) => Some(*id),
             Kontowahl::Profil => p.preferred_account_id.as_ref().and_then(|k| k.parse().ok()),
         };
@@ -277,7 +303,6 @@ impl App {
                 theme: e
                     .salami_theme
                     .map(|an| if an { "salami" } else { "default" }.into()),
-                look: e.salami_look.clone(),
                 cape: Some(cape(&capes)),
                 capes_ordner: Some(capes),
                 capes_adresse: Some(self.dienstadressen().capes()),

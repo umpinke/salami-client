@@ -465,6 +465,10 @@ export interface Dienstbefehle {
    * unbekannt), `voll` (vierter Buddy) oder `gibt_es_nicht`. Ein laufendes Spiel übernimmt es nach etwa einer Sekunde.
    */
   angelegtes_aendern(a: { schritte: Anlegeschritt[] }): Angelegtes;
+  /** Wo das Mini Me sitzt; `null`: aus. Braucht weder Konto noch Netz. Nach `spielende` neu lesen: Im Spiel lässt es sich auch ändern. */
+  mini_me_lesen(): Buddyplatz | null;
+  /** Gilt ab dem nächsten Spielstart. */
+  mini_me_setzen(a: { platz: Buddyplatz | null }): null;
 
   // Eigene Capes und Galerie
   /** Antwortet sofort; den Prüfstand fragt das Programm höchstens einmal je Minute nach, dann `salamicapes_geaendert`. */

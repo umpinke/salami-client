@@ -1,4 +1,4 @@
-import { ArrowDown, Ban, Download, FileImage, ImagePlus, Images, Phone, SendHorizontal, UserMinus } from "lucide-react";
+import { ArrowDown, Ban, Clapperboard, Download, FileImage, ImagePlus, Images, Phone, SendHorizontal, UserMinus } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { anrufen, imAnruf, tonMoeglich, useAnruf } from "../../anruf/speicher";
 import { Rueckfrage } from "../../bausteine/Dialog";
@@ -17,6 +17,8 @@ import { useEreignis } from "../profil/arbeit";
 import { Kopf } from "./Kopf";
 import { Status } from "./Liste";
 import { Nachricht, Wartende } from "./Nachricht";
+import { Clipwahl } from "../clips/Clipwahl";
+import { useClipsDa } from "../clips/speicher";
 import { Screenshotwahl } from "./Screenshotwahl";
 import { anhaengen, entwurfSetzen, lesen, senden, useFreunde } from "./speicher";
 import { zeilen } from "./verlauf";
@@ -72,6 +74,9 @@ function Eingabe({ freund, verbunden }: { freund: Freund; verbunden: boolean }) 
   const text = useFreunde((s) => s.entwuerfe[freund.uuid] ?? "");
   const [menue, setMenue] = useState<Stelle | null>(null);
   const [bilder, setBilder] = useState(false);
+  const [clips, setClips] = useState(false);
+  const clipsDa = useClipsDa();
+  const clip = useT().clips.chat.quelle;
   const rest = LAENGE - text.length;
   const datei = async () => {
     try {
@@ -112,7 +117,17 @@ function Eingabe({ freund, verbunden }: { freund: Freund; verbunden: boolean }) 
           punkte={[
             { id: "datei", text: c.datei, symbol: <FileImage />, tun: () => void datei() },
             { id: "screenshot", text: c.screenshot, symbol: <Images />, tun: () => setBilder(true) },
+            ...(clipsDa ? [{ id: "clip", text: clip, symbol: <Clapperboard />, tun: () => setClips(true) }] : []),
           ]}
+        />
+      )}
+      {clips && (
+        <Clipwahl
+          zu={() => setClips(false)}
+          waehlen={(datei, name) => {
+            setClips(false);
+            anhaengen(freund.uuid, { art: "datei", datei }, name);
+          }}
         />
       )}
       {bilder && (

@@ -7,6 +7,7 @@ pub mod ablage;
 mod absturz;
 mod alt;
 pub mod aufraeumen;
+pub mod clips;
 mod eigene;
 mod fehler;
 mod grafik;
@@ -15,12 +16,14 @@ mod hochladen;
 mod inhalte;
 mod laeufe;
 pub mod logbuch;
+mod minime;
 mod modpack;
 mod nutzung;
 mod profile;
 mod protokolle;
 mod salami;
 mod start;
+mod stick;
 #[cfg(test)]
 mod testfeld;
 
@@ -37,6 +40,7 @@ pub use nutzung::{Ersetzt, Modort};
 pub use protokolle::{Protokollart, Protokolldatei};
 pub use salami::{Ausgelassen, Auslassgrund, Teilmod, Teilumfang};
 pub use start::{Gestartet, Kontowahl, Startwunsch};
+pub use stick::VomStick;
 
 use salami_auth::{AlteQuelle, Kontenverwaltung, Schutz, Systemschutz};
 use salami_core::pack::Pack;
@@ -82,6 +86,8 @@ pub struct Aufbau {
     pub begleiter: Option<PathBuf>,
     /// Neuere Salami-Mods als die mitgelieferten
     pub nachladen: Option<Arc<Nachladen>>,
+    /// Der Launcher läuft von einem Stick.
+    pub stick: Option<VomStick>,
 }
 
 impl Aufbau {
@@ -102,6 +108,7 @@ impl Aufbau {
             ereignisse: Arc::new(|_| {}),
             begleiter: None,
             nachladen: None,
+            stick: None,
         }
     }
 }
@@ -158,6 +165,7 @@ pub struct App {
     beilagen: PathBuf,
     begleiter: Option<PathBuf>,
     nachladen: Option<Arc<Nachladen>>,
+    stick: Option<VomStick>,
     /// Starts lesen, die Java-Aktualisierung schreibt.
     java: Arc<tokio::sync::RwLock<()>>,
 }
@@ -233,6 +241,7 @@ impl App {
                 beilagen: a.beilagen,
                 begleiter: a.begleiter,
                 nachladen: a.nachladen,
+                stick: a.stick,
                 java: Default::default(),
             };
             if let Err(f) = app.abrechnen() {
@@ -242,6 +251,11 @@ impl App {
             Ok((app, o))
         })
         .await
+    }
+
+    /// Wo Spieldateien, Java und Mods liegen, z. B. zum Kopieren auf einen Stick
+    pub fn kernordner(&self) -> Ordner {
+        self.kern.ordner.clone()
     }
 
     /// Kern mit Fortschritt und Abbruch dieses Vorgangs.

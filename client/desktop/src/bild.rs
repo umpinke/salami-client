@@ -264,7 +264,7 @@ pub fn ordner_oeffnen(pfad: PathBuf) -> R<()> {
         Some(oben) if cfg!(target_os = "macos") && buendel => oben,
         _ => &pfad,
     };
-    open::that_detached(ziel).map_err(Fehler::system)
+    crate::vomstick::ordner_zeigen(ziel).map_err(Fehler::system)
 }
 
 #[cfg(test)]

@@ -1,6 +1,6 @@
-import { Smartphone } from "lucide-react";
+import { ExternalLink, Smartphone } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Fehlerkasten } from "../anmeldung/Anmeldestand";
+import { Fehlerkasten, linkOeffnen } from "../anmeldung/Anmeldestand";
 import { Kontohinweis } from "../anmeldung/Kontohinweis";
 import { Dialog } from "../bausteine/Dialog";
 import { Knopf } from "../bausteine/Knopf";
@@ -15,6 +15,8 @@ import { appLaden } from "../seiten/quests/speicher";
 import { alsFehler } from "../speicher/daten";
 import { useT } from "../sprache";
 import { qrcode, qrpfad } from "./qr";
+
+const WEBSEITE = "https://salami-client.umpinke.de";
 
 function Qr({ adresse, name }: { adresse: string; name: string }) {
   const bild = useMemo(() => {
@@ -94,6 +96,9 @@ export default function Koppeln({ zu }: { zu: () => void }) {
             <b>{h.app}</b>
             {h.appText}
           </span>
+          <Knopf symbol={<ExternalLink aria-hidden />} onClick={() => linkOeffnen(WEBSEITE)}>
+            {h.zurWebsite}
+          </Knopf>
         </div>
       </>
     );

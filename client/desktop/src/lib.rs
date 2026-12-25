@@ -10,15 +10,18 @@ mod aussen;
 mod befehle;
 pub mod befehlsliste;
 mod bild;
+mod clips;
 mod dienstbild;
 mod fehler;
 mod fenster;
+mod klopfen;
 mod mikrofon;
 mod ordner;
 mod programm;
 mod rueckfrage;
 mod update;
 mod update_fenster;
+mod vomstick;
 mod vorgang;
 
 use aussen::Aufruf;
@@ -45,7 +48,12 @@ pub fn starten() {
         Ok(Aufruf::Hilfe) => return println!("{}", aussen::HILFE),
         _ => {}
     }
-    let wurzel = match ordner::daten() {
+    // Vor allem, was etwas auf dem Rechner ablegen könnte.
+    let stick = vomstick::Vomstick::hier();
+    let wurzel = match stick
+        .as_ref()
+        .map_or_else(ordner::daten, |s| Ok(s.ort.daten.clone()))
+    {
         Ok(w) => w,
         Err(grund) => {
             eprintln!("{grund}");
@@ -63,6 +71,10 @@ pub fn starten() {
             }
         }
     }
+    if let Some(s) = &stick {
+        // Neben dem installierten Launcher ein eigenes Programm
+        kontext.config_mut().identifier += &s.kennung();
+    }
     let ergebnis = tauri::Builder::default()
         // Muss das erste Plugin sein: Ein zweites Programm soll nichts anderes mehr tun.
         .plugin(tauri_plugin_single_instance::init(|app, args, ordner| {
@@ -79,6 +91,9 @@ pub fn starten() {
             let app = k.app_handle().clone();
             let erlaubt = k.webview_label() == fenster::HAUPT;
             tauri::async_runtime::spawn(async move {
+                if erlaubt && clips::gemeint(anfrage.uri()) {
+                    return antworten.respond(clips::antwort(&app, &anfrage).await);
+                }
                 let bild = match erlaubt {
                     true => bild_holen(&app, anfrage.uri()).await,
                     false => None,
@@ -98,10 +113,13 @@ pub fn starten() {
             );
             let griff = app.handle().clone();
             let beilagen = ordner::beilagen(&griff)?;
-            let programm = Programm::neu(griff.clone(), wurzel.clone(), beilagen);
+            let fensterdaten = match &stick {
+                Some(s) => Some(s.umgebung.ablage.join("fenster")),
+                None => cfg!(debug_assertions).then(|| wurzel.join("fensterspeicher")),
+            };
+            let programm = Programm::neu(griff.clone(), wurzel.clone(), beilagen, stick);
             let programm = Arc::new(programm.map_err(|f| f.titel)?);
             app.manage(programm.clone());
-            let fensterdaten = cfg!(debug_assertions).then(|| wurzel.join("fensterspeicher"));
             programm.aufgerufen(&args, &std::env::current_dir().unwrap_or_default());
             update_fenster::starten(&programm, fensterdaten)?;
             Ok(())
@@ -131,10 +149,14 @@ fn ablauf(app: &AppHandle, e: RunEvent) {
     }
     if let RunEvent::Exit = &e {
         if let Some(p) = app.try_state::<Arc<Programm>>() {
+            p.clips.beenden();
             let ende = p.abmelden();
             let frist = std::time::Duration::from_secs(3);
             let _ =
                 tauri::async_runtime::block_on(async { tokio::time::timeout(frist, ende).await });
+            if let Some(s) = &p.stick {
+                s.ende();
+            }
         }
     }
     #[cfg(target_os = "macos")]
@@ -165,7 +187,8 @@ async fn bild_holen(app: &AppHandle, adresse: &Uri) -> Option<(&'static str, Vec
     lesen.await.ok()?
 }
 
-fn bildantwort(bild: Option<(&'static str, Vec<u8>)>, anfrage: &HeaderMap) -> Response<Vec<u8>> {
+/// Leere Antwort mit den Kopfzeilen, die für alles hier gelten
+fn grundantwort(anfrage: &HeaderMap) -> Response<Vec<u8>> {
     let mut r = Response::new(vec![]);
     let kopf = |w: &'static str| HeaderValue::from_static(w);
     r.headers_mut()
@@ -183,6 +206,12 @@ fn bildantwort(bild: Option<(&'static str, Vec<u8>)>, anfrage: &HeaderMap) -> Re
             .insert(header::ACCESS_CONTROL_ALLOW_ORIGIN, h.clone());
         r.headers_mut().insert(header::VARY, kopf("Origin"));
     }
+    r
+}
+
+fn bildantwort(bild: Option<(&'static str, Vec<u8>)>, anfrage: &HeaderMap) -> Response<Vec<u8>> {
+    let mut r = grundantwort(anfrage);
+    let kopf = |w: &'static str| HeaderValue::from_static(w);
     match bild {
         Some((art, mut bytes)) => {
             r.headers_mut().insert(header::CONTENT_TYPE, kopf(art));

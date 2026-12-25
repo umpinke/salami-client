@@ -23,6 +23,9 @@ const ZEILE_HOECHSTENS: u64 = 1 << 20;
 #[derive(Serialize, Deserialize)]
 pub(crate) struct Begleitauftrag {
     pub laufordner: PathBuf,
+    /// Nur für dieses eine Spiel und nur für den Spieler lesbar; verschwindet danach.
+    #[serde(default)]
+    pub geheimordner: Option<PathBuf>,
     pub programm: PathBuf,
     pub huelle: Vec<String>,
     pub danach: Vec<String>,
@@ -118,7 +121,9 @@ fn begleiten() -> bool {
 fn spielen(a: Begleitauftrag, gestartet: impl FnOnce(&Lauf)) -> std::io::Result<()> {
     let geheim = Arc::new(Schwaerzer::neu(a.geheim));
     let schreiber = Arc::new(Mutex::new(Schreiber::neu(a.laufordner.join(PROTOKOLL))?));
-    let argdatei = Arc::new(Argumentdatei(a.laufordner.join("argumente.txt")));
+    let geheimordner = a.geheimordner.map(Geheimordner::neu).transpose()?;
+    let geheimort = geheimordner.as_ref().map_or(&a.laufordner, |g| &g.0);
+    let argdatei = Arc::new(Argumentdatei(geheimort.join("argumente.txt")));
     let mut lauf = a.lauf;
 
     let mut befehl = match a.huelle.split_first() {
@@ -188,15 +193,23 @@ fn spielen(a: Begleitauftrag, gestartet: impl FnOnce(&Lauf)) -> std::io::Result<
         let _ = warten.recv_timeout(Duration::from_secs(2));
     }
     argdatei.weg();
-    geheim.datei(&lauf.spielordner.join("logs/latest.log"));
+    for log in ["logs/latest.log", "logs/debug.log"] {
+        geheim.datei(&lauf.spielordner.join(log));
+    }
     let java_absturz = lauf
         .spiel
         .as_ref()
-        .map(|s| a.laufordner.join(format!("hs_err_{}.log", s.pid)))
+        .map(|s| geheimort.join(format!("hs_err_{}.log", s.pid)))
         .filter(|p| p.is_file());
     if let Some(p) = &java_absturz {
         geheim.datei(p);
     }
+    // Geschwärzt darf der Bericht zu den anderen.
+    let java_absturz = java_absturz.and_then(|p| {
+        let ziel = a.laufordner.join(p.file_name()?);
+        (p == ziel || fs::copy(&p, &ziel).is_ok()).then_some(ziel)
+    });
+    drop(geheimordner);
     let bericht = java_absturz.or_else(|| neuer_bericht(&lauf.spielordner, beginn.1));
     lauf.ende = Some(auswerten(
         status,
@@ -291,6 +304,24 @@ fn mitschreiben(
         schreiben(leser.zeile(text.trim_end_matches(['\r', '\n'])));
     }
     schreiben(leser.rest());
+}
+
+struct Geheimordner(PathBuf);
+
+impl Geheimordner {
+    fn neu(pfad: PathBuf) -> std::io::Result<Self> {
+        let mut o = fs::DirBuilder::new();
+        #[cfg(unix)]
+        std::os::unix::fs::DirBuilderExt::mode(&mut o, 0o700);
+        o.create(&pfad)?;
+        Ok(Self(pfad))
+    }
+}
+
+impl Drop for Geheimordner {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.0);
+    }
 }
 
 /// Java liest die Datei beim Start; danach muss sie sofort weg, denn der Token steht darin.

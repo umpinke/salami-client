@@ -27,11 +27,13 @@ open = "5"
 percent-encoding = "2"
 salami-app-kern = { path = "../app" }
 salami-auth = { path = "../auth" }
+salami-clips = { path = "../clips" }
 salami-core = { path = "../core" }
 salami-daten = { path = "../daten" }
 salami-dienste = { path = "../dienste" }
 salami-inhalte = { path = "../inhalte" }
 salami-neues = { path = "../neues" }
+salami-stick = { path = "../stick" }
 salami-umzug = { path = "../umzug" }
 salami-welten = { path = "../welten" }
 serde = { version = "1", features = ["derive"] }
@@ -50,11 +52,18 @@ tokio = { version = "1", features = ["macros", "rt", "sync", "time"] }
 url = "2"
 uuid = { version = "1", features = ["serde", "v4"] }
 
-# Nur für das Mikrofon; dieselben Fassungen wie in Tauri
 [target.'cfg(target_os = "linux")'.dependencies]
+# Nur für das Mikrofon; dieselbe Fassung wie in Tauri
 webkit2gtk = { version = "3", features = ["v2_40"] }
+# Systemmeldung bei einem Anruf, dieselbe Fassung wie in den Plugins
+zbus = "5"
+
+# Dasselbe für die anderen Systeme
+[target.'cfg(any(windows, target_os = "macos"))'.dependencies]
+notify-rust = "4"
 
 [target.'cfg(windows)'.dependencies]
+# Auch für das Mikrofon
 webview2-com = "0.39"
 windows = "0.62"
 

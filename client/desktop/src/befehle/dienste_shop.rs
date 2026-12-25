@@ -6,7 +6,7 @@ use crate::fehler::{t, R};
 use crate::programm::dateiname;
 use crate::rueckfrage::{als_pfad, ergebnis};
 use base64::{engine::general_purpose::STANDARD, Engine};
-use salami_dienste::angelegtes::{Angelegtes, Schritt};
+use salami_dienste::angelegtes::{Angelegtes, Platz, Schritt};
 use salami_dienste::capebild::vorlage;
 use salami_dienste::capes::{Capesammlung, EigenesCape, Pruefstand, Quelle};
 use salami_dienste::galerie::{Galerie, Gemeldet, Meldegrund};
@@ -38,6 +38,16 @@ pub async fn angelegtes_lesen(p: P<'_>) -> R<Angelegtes> {
 #[tauri::command]
 pub async fn angelegtes_aendern(p: P<'_>, schritte: Vec<Schritt>) -> R<Angelegtes> {
     Ok(p.app().await?.salami.angelegtes_aendern(schritte).await?)
+}
+
+#[tauri::command]
+pub async fn mini_me_lesen(p: P<'_>) -> R<Option<Platz>> {
+    Ok(p.app().await?.mini_me().await?)
+}
+
+#[tauri::command]
+pub async fn mini_me_setzen(p: P<'_>, platz: Option<Platz>) -> R<()> {
+    Ok(p.app().await?.mini_me_setzen(platz).await?)
 }
 
 #[tauri::command]

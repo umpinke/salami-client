@@ -663,6 +663,12 @@
   color: inherit;
 }
 
+/* Im Shop und im Gespräch liegen die Knöpfe unten rechts. */
+body:has(.shopseite, .chateingabe) > .meldungen {
+  inset: auto auto 24px 24px;
+  align-items: flex-start;
+}
+
 .meldung {
   display: flex;
   align-items: flex-start;

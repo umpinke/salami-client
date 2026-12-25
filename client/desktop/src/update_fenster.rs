@@ -43,7 +43,7 @@ fn bauen(p: &Arc<Programm>, daten: Option<PathBuf>, zu: Arc<Notify>) -> tauri::R
             }
         });
     if let Some(o) = daten {
-        b = b.data_directory(o);
+        b = b.data_directory(o).incognito(crate::vomstick::fluechtig());
     }
     let f = b.build()?;
     let r = p.clone();

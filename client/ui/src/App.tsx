@@ -19,6 +19,8 @@ import { useDaten } from "./speicher/daten";
 import { oeffnen, useFenster } from "./speicher/fenster";
 import { useOrt, useSeite } from "./speicher/seiten";
 import { useT } from "./sprache";
+import { Entsperren } from "./stick/Entsperren";
+import { Stickdialoge } from "./stick/Stickdialoge";
 
 const Spielen = lazy(() => import("./seiten/Spielen"));
 const Profile = lazy(() => import("./seiten/Profile"));
@@ -28,6 +30,7 @@ const Skins = lazy(() => import("./seiten/skins/Skins"));
 const Shop = lazy(() => import("./seiten/shop/Shop"));
 const Freunde = lazy(() => import("./seiten/freunde/Freunde"));
 const Quests = lazy(() => import("./seiten/quests/Quests"));
+const Clips = lazy(() => import("./seiten/clips/Clips"));
 const Koppeln = lazy(() => import("./handy/Koppeln"));
 const Logs = lazy(() => import("./seiten/logs/Logs"));
 
@@ -42,6 +45,7 @@ function Seiteninhalt() {
   if (seite === "shop") return <Shop />;
   if (seite === "freunde") return <Freunde />;
   if (seite === "quests") return <Quests />;
+  if (seite === "clips") return <Clips />;
   if (seite === "logs") return <Logs />;
   // nur in der Vorschau erreichbar
   return <Zustand titel={t.leiste[seite]} text={t.programm.folgt} />;
@@ -102,10 +106,13 @@ export function App() {
     return () => clearTimeout(uhr);
   }, [ort]);
 
-  const willkommen = konten?.length === 0 && !ohneKonto;
+  const gesperrt = startfehler?.code === "stick_gesperrt";
+  const willkommen = !gesperrt && konten?.length === 0 && !ohneKonto;
   return (
     <>
-      {willkommen ? (
+      {gesperrt ? (
+        <Entsperren />
+      ) : willkommen ? (
         <Willkommen ohneKonto={() => setOhneKonto(true)} />
       ) : (
         <div className="fenster">
@@ -125,14 +132,15 @@ export function App() {
           </main>
         </div>
       )}
-      {!willkommen && <Fragen />}
+      {!willkommen && !gesperrt && <Fragen />}
       {!willkommen && programm && <Erstelldialoge />}
-      {!willkommen && <Updates />}
+      {!willkommen && !gesperrt && <Updates />}
       {koppeln && (
         <Suspense fallback={null}>
           <Koppeln zu={() => oeffnen({ koppeln: false })} />
         </Suspense>
       )}
+      <Stickdialoge />
       <Schliessfrage />
       <Anruffenster />
       <Meldungen />

@@ -56,9 +56,9 @@ export function Teile({ katalog, art, aussehen, jetzt }: { katalog: Katalog; art
   );
 }
 
-/** Nur zum Ansehen: Eingeschaltet wird das Mini Me im Spiel. */
 export function Mini({ platz, aussehen }: { platz: Buddyplatz; aussehen: Aussehen3d | null }) {
   const t = useT().shopSeite;
+  const sitzt = useShop((s) => s.werte.mini);
   return (
     <>
       <p className="shopsatz">{t.mini.text}</p>
@@ -66,7 +66,7 @@ export function Mini({ platz, aussehen }: { platz: Buddyplatz; aussehen: Aussehe
         name={t.bereich.mini}
         gewaehlt={platz}
         waehlen={(id) => hin({ wahl: id })}
-        karten={PLAETZE.map((p) => ({ id: p, name: t.buddy.plaetzeLang[p], bild: <Motivbild motiv={{ kennung: `mini/${p}`, mini: p }} aussehen={aussehen} /> }))}
+        karten={PLAETZE.map((p) => ({ id: p, name: t.buddy.plaetzeLang[p], an: sitzt === p, bild: <Motivbild motiv={{ kennung: `mini/${p}`, mini: p }} aussehen={aussehen} /> }))}
       />
     </>
   );

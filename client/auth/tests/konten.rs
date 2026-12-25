@@ -472,3 +472,110 @@ fn echter_schluesselbund() {
     assert!(inhalt(&o).contains("\"schluesselbund\""));
     assert_eq!(neu().konten().unwrap().len(), 1);
 }
+
+// ---- Stick ----
+
+#[test]
+fn stick_bekommt_konten_nur_verschlossen() {
+    let (hier, n) = (Ordner::neu(), Nachbau::neu());
+    let dort = hier.0.join("stick");
+    let v = verwaltung(&hier, &n);
+    anmelden(&v, &n).unwrap();
+    n.setze("/profil", profil_antwort(ZWEI, "Zweiter"));
+    anmelden(&v, &n).unwrap();
+    let auf_stick = |p: &str| {
+        let s = Passwortschutz::neu(Geheim::neu(p)).unwrap();
+        Kontenverwaltung::neu(&dort, Box::new(s), n.einstellungen())
+    };
+    assert_eq!(v.mitgeben(&[id(ID)], &auf_stick("stickwort")), Ok(1));
+    ohne_geheimnisse(&fs::read_to_string(dort.join("konten.json")).unwrap());
+    let k = auf_stick("stickwort").konten().unwrap();
+    assert_eq!((k.len(), k[0].aktiv), (1, true));
+    // Ein zweites dazu, mit falschem Passwort nicht
+    let falsch = v.mitgeben(&[id(ZWEI)], &auf_stick("falsches"));
+    assert_eq!(falsch, Err(Fehler::PasswortFalsch));
+    assert_eq!(v.mitgeben(&[id(ZWEI)], &auf_stick("stickwort")), Ok(1));
+    let k = auf_stick("stickwort").konten().unwrap();
+    assert_eq!((k.len(), k.iter().filter(|k| k.aktiv).count()), (2, 1));
+    let s = auf_stick("stickwort").spielstart(Some(id(ZWEI)), &ab());
+    assert_eq!(s.unwrap().name, "Zweiter");
+}
+
+#[test]
+fn passwortwechsel_ganz_oder_gar_nicht() {
+    let (o, n) = (Ordner::neu(), Nachbau::neu());
+    let g = |t: &str| Geheim::neu(t);
+    let mit = |p: &str| {
+        let s = Passwortschutz::neu(g(p)).unwrap();
+        Kontenverwaltung::neu(&o.0, Box::new(s), n.einstellungen())
+    };
+    assert_eq!(stick::gesperrt(&o.0), Ok(false));
+    let ohne = Kontenverwaltung::neu(&o.0, Box::new(stick::OhnePasswort), n.einstellungen());
+    assert_eq!(ohne.konten(), Ok(vec![]));
+    assert_eq!(ohne.festschreiben(), Err(Fehler::PasswortNoetig));
+    assert!(!o.datei().exists());
+
+    mit("altes-wort").festschreiben().unwrap();
+    assert_eq!(stick::gesperrt(&o.0), Ok(true));
+    anmelden(&mit("altes-wort"), &n).unwrap();
+    // Datei des alten Launchers in dessen Hülle, unabhängig gebaut
+    use aes_gcm::{aead::Aead, Aes256Gcm, KeyInit};
+    let mut schluessel = [0u8; 32];
+    pbkdf2::pbkdf2_hmac::<sha2::Sha256>(b"altes-wort", b"salz", 1000, &mut schluessel);
+    let daten = Aes256Gcm::new(&schluessel.into())
+        .encrypt(&[7u8; 12].into(), &br#"{"accounts":[]}"#[..])
+        .unwrap();
+    let huelle = json!({"format": "salami-stick-v1", "rounds": 1000, "salt": STANDARD.encode("salz"),
+        "nonce": STANDARD.encode([7u8; 12]), "data": STANDARD.encode(daten)});
+    let q = quelle(&o, &huelle.to_string());
+
+    let vorher = inhalt(&o);
+    assert_eq!(
+        stick::wechseln(&o.0, &g("falsches-wort"), &g("neues-wort")),
+        Err(Fehler::PasswortFalsch)
+    );
+    assert_eq!(
+        stick::wechseln(&o.0, &g("altes-wort"), &g("kurz")),
+        Err(Fehler::PasswortKurz)
+    );
+    assert_eq!(inhalt(&o), vorher);
+    stick::wechseln(&o.0, &g("altes-wort"), &g("neues-wort")).unwrap();
+    assert_eq!(
+        stick::pruefen(&o.0, &g("altes-wort")),
+        Err(Fehler::PasswortFalsch)
+    );
+    assert_eq!(stick::pruefen(&o.0, &g("neues-wort")), Ok(()));
+    assert_eq!(mit("neues-wort").konten().unwrap().len(), 1);
+    let alt = |p: &str| {
+        alte_datei_lesen(&AlteQuelle {
+            stick_passwort: Some(g(p)),
+            ..q.clone()
+        })
+    };
+    assert_eq!(
+        &alt("neues-wort").unwrap().unwrap()[..],
+        br#"{"accounts":[]}"#
+    );
+    assert!(alt("altes-wort").is_err());
+
+    // Strom weg, bevor der Merkzettel stand: Das alte gilt, der Rest verschwindet.
+    let neben = o.0.join("konten.json.passwort-neu");
+    let jetzt = inhalt(&o);
+    fs::write(&neben, &vorher).unwrap();
+    // Nur ansehen räumt nichts weg: Es könnte gerade jemand wechseln.
+    assert_eq!(stick::hat_passwort(&o.0), Ok(true));
+    assert!(neben.exists());
+    assert_eq!(stick::gesperrt(&o.0), Ok(true));
+    assert!(!neben.exists() && inhalt(&o) == jetzt);
+    // Strom weg danach: Es wird zu Ende gebracht.
+    fs::write(&neben, &vorher).unwrap();
+    fs::write(o.0.join("passwort-wechsel.json"), r#"["konten.json"]"#).unwrap();
+    assert_eq!(stick::gesperrt(&o.0), Ok(true));
+    assert!(!neben.exists() && !o.0.join("passwort-wechsel.json").exists());
+    assert_eq!(inhalt(&o), vorher);
+
+    // Vergessen: beiseite, nicht gelöscht
+    assert_eq!(stick::zuruecksetzen(&o.0), Ok(2));
+    assert_eq!(stick::gesperrt(&o.0), Ok(false));
+    assert_eq!(o.unlesbare(), 2);
+}

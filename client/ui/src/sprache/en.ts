@@ -4,6 +4,8 @@ import { dialogTexte } from "./dialog.en";
 import { neuTexte } from "./neu.en";
 import { gemeinschaftTexte } from "./gemeinschaft.en";
 import { shopTexte } from "./shop.en";
+import { stickTexte } from "./stick.en";
+import { clipTexte } from "./clips.en";
 import type { Texte } from "./de";
 
 export const en: Texte = {
@@ -11,6 +13,8 @@ export const en: Texte = {
   modsSeite: modsTexte,
   dialogSeiten: dialogTexte,
   shopSeite: shopTexte,
+  stick: stickTexte,
+  clips: clipTexte,
   erstellenSeite: neuTexte,
   gemein: gemeinschaftTexte,
   allgemein: {
@@ -51,6 +55,7 @@ export const en: Texte = {
     shop: "Shop",
     freunde: "Friends",
     quests: "Quests",
+    clips: "Clips",
     zurueck: "Back",
     vor: "Forward",
     kleiner: "Smaller",
@@ -159,6 +164,7 @@ export const en: Texte = {
       start: "Opening Minecraft",
       kopieren: "Copying files",
       zuordnen: "Identifying mods",
+      pruefen: "Checking the copy",
     },
   },
   start: {

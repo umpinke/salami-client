@@ -1,5 +1,5 @@
 use clap::{Args, Parser, Subcommand};
-use salami_core::argumente::{zerlegen, Direktstart, Fenster, ModEigenschaften, Spieloptionen};
+use salami_core::argumente::{zerlegen, Direktstart, Fenster, Spieloptionen};
 use salami_core::installieren::Installationswunsch;
 use salami_core::lader::{Laderart, Laderwahl, Laderwunsch};
 use salami_core::lauf::{Endegrund, Lauf};
@@ -151,9 +151,6 @@ struct Start {
     /// Weitere Mod-Dateien
     #[arg(long = "mod")]
     mods: Vec<PathBuf>,
-    /// Aussehen der Salami-Mod
-    #[arg(long)]
-    look: Option<String>,
     /// Bis zum Ende des Spiels warten
     #[arg(long)]
     warten: bool,
@@ -268,16 +265,13 @@ async fn starten(k: &Kern, s: Start) -> Ergebnis<()> {
             },
             direkt,
             eigene_jvm: s.jvm.as_deref().map(zerlegen).unwrap_or_default(),
-            mod_eigenschaften: ModEigenschaften {
-                look: s.look,
-                ..Default::default()
-            },
             ..Default::default()
         },
         konto,
         mods,
         papierkorb: k.ordner.meta.join("trash"),
         umgebung: vec![],
+        geheimordner: None,
         begleiter: None,
     };
     let lauf = k.starten(&i, auftrag, sperre).await?;

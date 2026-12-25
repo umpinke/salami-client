@@ -378,6 +378,10 @@ impl Innen {
             let mut p = sperren(&self.capes.pruefung);
             let vorher = p.clone();
             p.extend(neu);
+            if *p != vorher {
+                // Angenommenes soll gleich in der Galerie stehen.
+                self.galerie.veraltet();
+            }
             (*p != vorher).then(|| p.clone())
         };
         let Some(alle) = alle else {

@@ -110,7 +110,7 @@ export default function Shop() {
         schild = <Outfitschild katalog={katalog} cape={null} />;
       }
     } else if (bereich === "mini") {
-      const platz = PLAETZE.find((p) => p === wahl) ?? "shoulder";
+      const platz = PLAETZE.find((p) => p === wahl) ?? s.werte.mini ?? "shoulder";
       aufstellung = { ...basis, stuecke: traegt.filter((x) => x.art !== "buddy" || x.platz !== platz), mini: platz, blick: { art: "mini" } };
       schild = <Minischild platz={platz} />;
     } else if (teil && art === "emote") {

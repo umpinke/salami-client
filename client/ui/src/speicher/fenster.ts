@@ -1,6 +1,6 @@
 import { create } from "zustand";
 
-export type Einstellungsbereich = "allgemein" | "spiel" | "gemeinsam" | "updates" | "dienste" | "konten" | "daten" | "erweitert" | "ueber";
+export type Einstellungsbereich = "allgemein" | "spiel" | "gemeinsam" | "updates" | "clips" | "dienste" | "konten" | "daten" | "erweitert" | "ueber";
 
 /** Fenster, die sich von mehreren Stellen aus öffnen lassen. */
 interface Fenster {

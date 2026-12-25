@@ -9,8 +9,10 @@ import { ablaufVerbinden, aussenAbholen } from "./speicher/start";
 import { anrufVerbinden } from "./anruf/speicher";
 import { freundeHolen, freundeVerbinden } from "./seiten/freunde/speicher";
 import { questsHolen, questsVerbinden } from "./seiten/quests/speicher";
+import { clipsHolen, clipsVerbinden } from "./seiten/clips/speicher";
 import { neuesHolen, neuesVerbinden } from "./speicher/neues";
 import { altesLesen } from "./umzug-alt";
+import { stickHolen } from "./stick/speicher";
 import "./stil/farben.css";
 import "./stil/grund.css";
 import "./stil/bausteine.css";
@@ -24,6 +26,8 @@ import "./stil/logs.css";
 import "./stil/erstellen.css";
 import "./stil/gemeinschaft.css";
 import "./stil/anruf.css";
+import "./stil/stick.css";
+import "./stil/clips.css";
 
 async function anheften(ids: string[]) {
   const da = useDaten.getState().profile?.filter((p) => ids.includes(p.id) && !p.pinned) ?? [];
@@ -50,6 +54,8 @@ async function los() {
   freundeVerbinden();
   questsVerbinden();
   neuesVerbinden();
+  clipsVerbinden();
+  void stickHolen();
   const wurzel = document.getElementById("wurzel");
   if (wurzel) {
     createRoot(wurzel).render(
@@ -63,6 +69,7 @@ async function los() {
   await oeffnen();
   void freundeHolen();
   void questsHolen();
+  void clipsHolen();
   void neuesHolen(ersterStart);
   if (ersterStart && useDaten.getState().profile) {
     await anheften(angeheftet);

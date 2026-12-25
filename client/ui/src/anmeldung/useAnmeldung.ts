@@ -3,6 +3,7 @@ import { befehle, neuerVorgang } from "../bruecke/befehle";
 import { hoere } from "../bruecke/ereignisse";
 import type { Anmeldeschritt, Fehler, Konto } from "../bruecke/typen";
 import { alsFehler, kontenLaden } from "../speicher/daten";
+import { stickDialog } from "../stick/speicher";
 
 export type Anmeldestand =
   | { art: "ruht" }
@@ -14,6 +15,7 @@ export function useAnmeldung(fertig: (k: Konto) => void) {
   const [stand, setStand] = useState<Anmeldestand>({ art: "ruht" });
   const vorgang = useRef<string | null>(null);
   const danach = useRef(fertig);
+  const nochmal = useRef<(() => Promise<void>) | null>(null);
   useEffect(() => {
     danach.current = fertig;
   });
@@ -40,9 +42,15 @@ export function useAnmeldung(fertig: (k: Konto) => void) {
       if (vorgang.current !== meiner) return;
       vorgang.current = null;
       const fehler = alsFehler(e);
-      setStand(fehler.abbruch ? { art: "ruht" } : { art: "fehler", fehler });
+      // Erst das Passwort für den Stick, dann geht es von selbst weiter.
+      if (fehler.code === "stick_passwort_fehlt") stickDialog("passwort", () => void nochmal.current?.());
+      setStand(fehler.abbruch || fehler.code === "stick_passwort_fehlt" ? { art: "ruht" } : { art: "fehler", fehler });
     }
   }, []);
+
+  useEffect(() => {
+    nochmal.current = anmelden;
+  }, [anmelden]);
 
   useEffect(() => {
     let da = true;

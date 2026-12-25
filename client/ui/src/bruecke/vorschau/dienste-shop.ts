@@ -132,6 +132,8 @@ type Shopbefehl =
   | "belohnungen_lesen"
   | "angelegtes_lesen"
   | "angelegtes_aendern"
+  | "mini_me_lesen"
+  | "mini_me_setzen"
   | `salamicape${string}` & keyof import("../dienste").Dienstbefehle
   | "galerie_lesen"
   | "galerie_uebernehmen"
@@ -163,6 +165,7 @@ export function shop(umfeld: Umfeld, quests?: Pick<Nachbau<"quests_lesen">, "que
   };
   if (eigene === "leer") sammlung = { selected: null, capes: [] };
   if (eigene === "kaputt") sammlung.capes = sammlung.capes.map((c, i) => (i === 1 ? { ...c, bild: null } : c));
+  let mini: Angelegtes["place"] | null = null;
   let katalogDa = zustand !== "fehler";
   let galerieDa = wahl("galerie") !== "weg";
   let nummer = 10;
@@ -211,6 +214,11 @@ export function shop(umfeld: Umfeld, quests?: Pick<Nachbau<"quests_lesen">, "que
       return belohnungen;
     },
     angelegtes_lesen: () => traegt,
+    mini_me_lesen: () => mini,
+    mini_me_setzen({ platz }) {
+      mini = platz;
+      return null;
+    },
     async angelegtes_aendern({ schritte }) {
       angemeldet(u);
       await warten(200);

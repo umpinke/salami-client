@@ -8,8 +8,8 @@ use sha2::Sha256;
 use std::sync::Mutex;
 use zeroize::Zeroizing;
 
-const ART: &str = "passwort";
-const RUNDEN: u32 = 600_000;
+pub(crate) const ART: &str = "passwort";
+pub(crate) const RUNDEN: u32 = 600_000;
 /// Eine manipulierte Datei soll den Launcher nicht minutenlang rechnen lassen.
 pub(crate) const RUNDEN_MAX: u32 = 10_000_000;
 
@@ -30,6 +30,11 @@ pub(crate) fn oeffnen_mit_schluessel(
     daten: &[u8],
 ) -> Ergebnis<Zeroizing<Vec<u8>>> {
     aes::roh_oeffnen(schluessel, nonce, daten, b"").map_err(|_| Fehler::PasswortFalsch)
+}
+
+/// Für die alte Hülle, die keine Art mit sichert
+pub(crate) fn ohne_art_verschliessen(schluessel: &Schluessel, klartext: &[u8]) -> Huelle {
+    aes::verschliessen(schluessel, "", klartext)
 }
 
 /// Für die Stick-Version: AES-256-GCM, Schlüssel aus dem Passwort per PBKDF2-HMAC-SHA256.

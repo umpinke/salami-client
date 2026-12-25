@@ -138,6 +138,34 @@ describe("Anruf", () => {
     expect(s.useAnruf.getState().anruf.phase).toBe("ended");
   });
 
+  it("beendet die Aufnahme bei Kontowechsel", async () => {
+    const { useDaten } = await import("../speicher/daten");
+    const konten = (aktiv: string) => ["a", "b"].map((id) => ({ id, name: id, aktiv: id === aktiv })) as unknown as ReturnType<typeof useDaten.getState>["konten"];
+    useDaten.setState({ konten: konten("a") });
+    s.anrufVerbinden();
+    useDaten.setState({ konten: konten("a") });
+    const b = await verbunden();
+    expect(s.useAnruf.getState().mikrofon).toBe("offen");
+    useDaten.setState({ konten: konten("b") });
+    await ruhe();
+    expect(ton.protokoll.slice(-2)).toEqual(["ton zu", "recht zu"]);
+    expect(b.zu).toBe(true);
+    expect(s.useAnruf.getState().mikrofon).toBe("aus");
+  });
+
+  it("beendet die Aufnahme, wenn Freunde ausgeschaltet werden", async () => {
+    const freunde = await import("../seiten/freunde/speicher");
+    const b = await verbunden();
+    const { verbindungLesen, verbindungSetzen } = await import("../bruecke/befehle");
+    const alt = verbindungLesen();
+    verbindungSetzen({ ...alt, rufe: async (befehl, a) => (befehl === "freunde_schalten" ? { verbindung: "aus", liste: null, klingelt: null } : alt.rufe(befehl, a)) });
+    expect(await freunde.schalten(false)).toBeNull();
+    await ruhe();
+    expect(ton.protokoll.slice(-2)).toEqual(["ton zu", "recht zu"]);
+    expect(b.zu).toBe(true);
+    expect(s.useAnruf.getState().anruf.phase).not.toBe("active");
+  });
+
   it("ohne Mikrofon geht der Anruf als Zuhörer weiter", async () => {
     ton.mikrofon = () => Promise.reject(new DOMException("nein", "NotAllowedError"));
     await verbunden();

@@ -28,15 +28,17 @@ pub(crate) fn schreiben(pfad: &Path, daten: &[u8]) -> Ergebnis<()> {
     Ok(salami_core::datei::schreiben(pfad, daten)?)
 }
 
-/// Schreibt nur, solange noch `erwartet` dasteht. Gefragt wird so spät wie möglich, direkt vor dem Umbenennen,
-/// denn das Spiel schreibt in dieselben Dateien.
+/// Schreibt nur, solange noch `erwartet` dasteht. Das Spiel schreibt in dieselben Dateien.
 pub(crate) fn schreiben_wenn(
     pfad: &Path,
     daten: &[u8],
     erwartet: Option<Vec<u8>>,
 ) -> Ergebnis<bool> {
-    let gleich = || bytes(pfad).is_ok_and(|b| b == erwartet);
-    Ok(salami_core::datei::schreiben_wenn(pfad, daten, gleich)?)
+    Ok(salami_core::datei::ersetzen_wenn(
+        pfad,
+        daten,
+        erwartet.as_deref(),
+    )?)
 }
 
 pub(crate) fn json_schreiben_wenn(

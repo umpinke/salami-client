@@ -1,5 +1,5 @@
 import { Smartphone, Trash2, Unlink } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Rueckfrage } from "../../bausteine/Dialog";
 import { Knopf, Symbolknopf } from "../../bausteine/Knopf";
 import { Balken } from "../../bausteine/Zustand";
@@ -123,12 +123,7 @@ export function Dienste({ zu }: { zu: () => void }) {
   const app = useQuests((s) => s.app);
   const konto = useKonto();
   const discord = useLaden(`discord/${werte?.enable_discord_presence}`, () => befehle.discord_stand());
-  const { nochmal } = discord;
-  // Discord kann später aufgehen; der Vertrag meldet das nicht.
-  useEffect(() => {
-    const uhr = setInterval(nochmal, 10_000);
-    return () => clearInterval(uhr);
-  }, [nochmal]);
+  useEreignis("discord_geaendert", discord.nochmal);
   const a = app?.abgleich;
   const gekoppelt = app?.lage === "gekoppelt";
   const abgleich = !gekoppelt || !a ? undefined : a.halt ? h.halt[a.halt] : a.laeuft ? (a.dateien_gesamt ? h.laeuft(a.dateien, a.dateien_gesamt) : h.laeuftOhne) : a.zuletzt ? h.zuletztFertig(wann(a.zuletzt, sprache)) : h.nie;

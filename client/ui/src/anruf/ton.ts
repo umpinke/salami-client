@@ -20,6 +20,8 @@ export interface Tonwuensche {
   onLevel(level: number): void;
   /** Sprechlautstärke des anderen, aus dem empfangenen Ton. */
   onPeerLevel(level: number): void;
+  /** Das Mikrofon ging mitten im Anruf weg: abgesteckt oder vom System entzogen. */
+  onMicLost(): void;
 }
 
 export interface Geraete {
@@ -129,7 +131,7 @@ export class Anrufton {
       stream = await navigator.mediaDevices.getUserMedia(micConstraints(micId));
     } catch (error) {
       // Das gemerkte Gerät gibt es nicht mehr: mit dem Standardgerät versuchen.
-      if (!micId) throw error;
+      if (!micId || this.stopped || run !== this.micRun) throw error;
       stream = await navigator.mediaDevices.getUserMedia(micConstraints(null));
     }
     if (this.stopped || run !== this.micRun) {
@@ -138,6 +140,14 @@ export class Anrufton {
     }
     this.closeMic();
     this.stream = stream;
+    stream.getAudioTracks().forEach((track) =>
+      track.addEventListener("ended", () => {
+        if (this.stream !== stream) return;
+        this.closeMic();
+        this.options.onLevel(0);
+        this.options.onMicLost();
+      }),
+    );
     this.assembler.reset();
     const source = this.context.createMediaStreamSource(stream);
     this.source = source;

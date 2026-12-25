@@ -5,12 +5,14 @@ import { convertFileSrc, invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import type { Dienstbefehle } from './dienste';
 import type { Neuesbefehle } from './neues';
+import type { Clipbefehle } from './clips';
+import type { Stickbefehle } from './stick';
 import type * as T from './typen';
 
 type Id = T.Id;
 type Marke = T.Marke;
 
-export interface Befehle extends Dienstbefehle, Neuesbefehle {
+export interface Befehle extends Dienstbefehle, Neuesbefehle, Stickbefehle, Clipbefehle {
   // Programm. Alles andere wartet, bis `programm_start` fertig ist.
   /** Scheitert mit `ordner_fehlt` (Datenträger weg) oder `datenbank_kaputt`. */
   programm_start(): T.Programmstart;
@@ -312,6 +314,9 @@ export const neuerVorgang = (): T.Id => crypto.randomUUID();
 export function istFehler(f: unknown): f is T.Fehler {
   return typeof f === 'object' && f !== null && 'code' in f && 'titel' in f;
 }
+
+/** Adresse eines Bildes oder Films aus dem Programm */
+export const bildadresse = (pfad: string): string => verbindung.bild(pfad);
 
 export const bildVomScreenshot = (profil: T.Id, name: string): string =>
   verbindung.bild(`screenshot/${profil}/${name}`);

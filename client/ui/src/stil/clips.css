@@ -1,0 +1,701 @@
+/* Clips: Seite, Ansehen, Schneiden, Einstellungen, Anzeige in der Leiste */
+
+/* ───── Leiste ───── */
+
+.aufnahmepunkt {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-left: 7px;
+  border-radius: 50%;
+  background: var(--akzent);
+}
+
+.aufnahmepunkt[data-art="laeuft"] {
+  animation: cliplicht 2.4s ease-in-out infinite;
+}
+
+.aufnahmepunkt[data-art="pausiert"] {
+  background: var(--warnung);
+}
+
+.aufnahmepunkt[data-art="fehler"] {
+  background: none;
+  box-shadow: inset 0 0 0 2px var(--fehler);
+}
+
+.reiter button[aria-current] .aufnahmepunkt[data-art="laeuft"] {
+  background: var(--auf-band);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aufnahmepunkt {
+    animation: none !important;
+  }
+}
+
+/* ───── Band ───── */
+
+.clipseite > .flachband {
+  justify-content: flex-start;
+  gap: 10px;
+}
+
+.clipseite > .flachband h1 {
+  margin-right: 18px;
+}
+
+.clipseite > .flachband > .suche {
+  flex: 0 1 244px;
+  min-width: 120px;
+}
+
+.clipseite > .flachband > .auswahl {
+  flex-shrink: 0;
+}
+
+.clipstand {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.clipstand > div {
+  position: relative;
+  padding-left: 18px;
+  font-size: 14px;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.clipstand > div::before {
+  position: absolute;
+  top: 5px;
+  left: 0;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #7fe39a;
+  content: "";
+}
+
+.clipstand[data-art="live"] > div::before {
+  background: var(--auf-band);
+  animation: cliplicht 2.4s ease-in-out infinite;
+}
+
+.clipstand[data-art="warnung"] > div::before {
+  background: #ffd76a;
+}
+
+.clipstand[data-art="aus"] > div::before,
+.clipstand[data-art="fehler"] > div::before {
+  background: none;
+  box-shadow: inset 0 0 0 2px var(--auf-band-leise);
+}
+
+@keyframes cliplicht {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .clipstand > div::before {
+    animation: none !important;
+  }
+}
+
+.clipstand b {
+  display: block;
+  color: var(--auf-band);
+  font-weight: 650;
+}
+
+.clipstand small {
+  display: block;
+  color: var(--auf-band-leise);
+  font-size: var(--t-klein);
+}
+
+.clipstand small:empty {
+  display: none;
+}
+
+.clipstand kbd {
+  color: var(--auf-band);
+  font-family: inherit;
+  font-weight: 700;
+}
+
+.clipknoepfe {
+  display: flex;
+  gap: 4px;
+}
+
+.clipseite > .flachband:not(:has(.clipstand)) .clipknoepfe {
+  margin-left: auto;
+}
+
+.clipknoepfe .symbolknopf[aria-pressed="true"] {
+  background: var(--band-tief);
+  color: var(--auf-band);
+}
+
+.clipknoepfe .symbolknopf[aria-pressed="true"] svg {
+  fill: currentcolor;
+}
+
+@media (max-width: 1160px) {
+  .clipstand small {
+    display: none;
+  }
+}
+
+/* ───── Blatt ───── */
+
+.clipblatt {
+  padding: 18px var(--rand) 32px;
+  overflow-y: auto;
+}
+
+.clipbeta {
+  font-size: 14px;
+}
+
+.clipbeta b {
+  margin-right: 5px;
+  color: var(--creme);
+  font-weight: 700;
+}
+
+.clipplatz {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin: 14px 0 18px;
+  font-size: var(--t-klein);
+  white-space: nowrap;
+}
+
+.clipplatz h2 {
+  margin-right: auto;
+  font-size: var(--t-name);
+  font-weight: 700;
+}
+
+.clipplatz .balken {
+  width: 160px;
+}
+
+.clipplatz[data-voll] small {
+  color: var(--warnung);
+}
+
+.clipplatz[data-voll] .balken > span {
+  background: var(--warnung);
+}
+
+.clipwarnungen {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.clipwarnung {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  padding: 12px 16px;
+  border-radius: var(--r-karte);
+  background: color-mix(in srgb, var(--warnung) 12%, var(--blatt));
+  color: var(--text);
+}
+
+.clipwarnung[data-art="fehler"] {
+  background: color-mix(in srgb, var(--fehler) 13%, var(--blatt));
+}
+
+.clipwarnung p {
+  flex: 1 1 320px;
+}
+
+.clips {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 20px 16px;
+}
+
+.clipkarte {
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: var(--r-karte);
+  background: var(--karte);
+  transition: background-color 150ms ease;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 215px;
+}
+
+.clipkarte:hover {
+  background: var(--feld);
+}
+
+.clipbild {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: var(--r-karte) var(--r-karte) 0 0;
+  background: var(--leiste);
+  color: var(--matt);
+}
+
+.clipbild:focus-visible {
+  outline-offset: -3px;
+}
+
+.clipbild > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.clipbild > svg {
+  width: 30px;
+  height: 30px;
+}
+
+.clipstart {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  margin: auto;
+  border-radius: 50%;
+  background: var(--creme);
+  color: var(--auf-creme);
+  opacity: 0;
+  transition: opacity 150ms ease;
+}
+
+.clipstart svg {
+  width: 20px;
+  height: 20px;
+  margin-left: 2px;
+  fill: currentcolor;
+}
+
+.clipkarte:hover .clipstart,
+.clipbild:focus-visible .clipstart {
+  opacity: 1;
+}
+
+.clipdauer {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--leiste);
+  color: var(--creme);
+  font-size: var(--t-klein);
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+}
+
+.clipknopf {
+  position: absolute;
+  top: 8px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--leiste);
+  color: var(--text);
+  opacity: 0;
+  transition: opacity 150ms ease;
+}
+
+.clipknopf[data-seite="links"] {
+  left: 8px;
+}
+
+.clipknopf[data-seite="rechts"] {
+  right: 8px;
+}
+
+.clipknopf:hover {
+  background: var(--feld-hell);
+  color: var(--creme);
+}
+
+.clipkarte:hover .clipknopf,
+.clipkarte:focus-within .clipknopf,
+.clipknopf[aria-pressed="true"],
+.clipknopf[aria-expanded="true"] {
+  opacity: 1;
+}
+
+.clipknopf svg {
+  width: 17px;
+  height: 17px;
+}
+
+.clipknopf[aria-pressed="true"] {
+  color: var(--akzent-hell);
+}
+
+.clipknopf[aria-pressed="true"] svg,
+.clipleiste .symbolknopf[aria-pressed="true"] svg {
+  fill: currentcolor;
+}
+
+.clipangaben {
+  padding: 11px 14px 13px;
+}
+
+.clipangaben > * {
+  display: block;
+  overflow: hidden;
+  font-size: var(--t-klein);
+  line-height: 1.45;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.clipangaben > b {
+  margin-bottom: 2px;
+  color: var(--creme);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+/* ───── Ansehen und Schneiden ───── */
+
+.dialog:has(.clipschau) {
+  width: min(900px, calc(100% - 48px));
+}
+
+.clipschau {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.clipfilm {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: var(--r-karte);
+  background: #000;
+}
+
+.clipfilm video {
+  display: block;
+  width: 100%;
+  max-height: calc(100vh - 330px);
+  aspect-ratio: 16 / 9;
+}
+
+.clipleiste {
+  display: flex;
+  gap: 4px;
+}
+
+.dialog-inhalt:has(> .clipschnitt) {
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+.clipschnitt .clipfilm video {
+  max-height: max(140px, calc(100vh - 480px));
+  cursor: pointer;
+}
+
+.clipohne {
+  padding: 40px 20px;
+}
+
+.clipschnitt-kopf {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: var(--leise);
+  font-variant-numeric: tabular-nums;
+}
+
+.clipschnitt-kopf strong {
+  color: var(--creme);
+  font-size: 30px;
+  font-stretch: 112%;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.clipbahn {
+  position: relative;
+  margin: 0 12px;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+}
+
+.clipstreifen {
+  position: relative;
+  height: 84px;
+  overflow: hidden;
+  border-radius: var(--r-feld);
+  background: var(--karte);
+}
+
+.clipstreifen-bilder {
+  display: flex;
+  height: 56px;
+}
+
+.clipstreifen-bilder i {
+  flex: 1;
+  background-repeat: no-repeat;
+}
+
+.clippegel {
+  position: absolute;
+  right: 0;
+  bottom: 2px;
+  left: 0;
+  width: 100%;
+  height: 24px;
+  fill: var(--akzent-hell);
+}
+
+.clipweg {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: rgba(12, 8, 8, 0.74);
+}
+
+.clipauswahl {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border: 3px solid var(--creme);
+  border-width: 3px 0;
+}
+
+.clipnadel {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--akzent-hell);
+  pointer-events: none;
+}
+
+.clipgriff {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 14px;
+  background: var(--creme);
+  cursor: ew-resize;
+}
+
+.clipgriff::before {
+  position: absolute;
+  inset: 0 -7px;
+  content: "";
+}
+
+.clipgriff::after {
+  position: absolute;
+  top: 50%;
+  left: 6px;
+  width: 2px;
+  height: 22px;
+  margin-top: -11px;
+  border-radius: 1px;
+  background: var(--auf-creme);
+  content: "";
+}
+
+.clipgriff[data-art="ab"] {
+  margin-left: -12px;
+  border-radius: 7px 0 0 7px;
+}
+
+.clipgriff[data-art="bis"] {
+  margin-left: -2px;
+  border-radius: 0 7px 7px 0;
+}
+
+.clipton {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+.clipton b {
+  color: var(--creme);
+}
+
+.dialog-fuss > .links.leise {
+  margin-left: 0;
+  color: var(--leise);
+  font-size: var(--t-klein);
+}
+
+.clipfortschritt {
+  flex: 1;
+}
+
+.clipfreunde {
+  display: grid;
+  gap: 4px;
+}
+
+.clipfreunde button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: var(--r-feld);
+  color: var(--creme);
+  font-weight: 650;
+  text-align: left;
+}
+
+.clipfreunde button:hover:not(:disabled) {
+  background: var(--karte);
+}
+
+.clipfreunde button > span:nth-child(2) {
+  flex: 1;
+}
+
+/* ───── Im Chat auswählen ───── */
+
+.clipwahl li button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  color: var(--matt);
+}
+
+.clipwahl li button:disabled {
+  opacity: 0.45;
+}
+
+.clipwahl li > b,
+.clipwahl li > small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.clipwahl li > b {
+  margin-top: 6px;
+  color: var(--creme);
+  font-size: 14px;
+}
+
+.clipwahl li > small {
+  color: var(--leise);
+  font-size: var(--t-klein);
+}
+
+.clipwahl li > small[data-gross] {
+  color: var(--warnung);
+}
+
+/* ───── Einstellungen ───── */
+
+.tastenfeld {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+.tastenfeld button {
+  min-width: 132px;
+  height: 40px;
+  padding: 0 14px;
+  border-radius: var(--r-feld);
+  background: var(--feld);
+  color: var(--creme);
+  font-weight: 650;
+}
+
+.tastenfeld button:hover {
+  background: var(--feld-hell);
+}
+
+.tastenfeld button[data-wartet] {
+  box-shadow: inset 0 0 0 2px var(--akzent);
+}
+
+.tastenfeld kbd {
+  font-family: inherit;
+}
+
+.tastenfeld small {
+  max-width: 260px;
+  color: var(--leise);
+  font-size: var(--t-klein);
+  text-align: right;
+}
+
+.clipregler {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.clipregler input {
+  width: 180px;
+  height: 32px;
+  margin: 0;
+  border-radius: 6px;
+  background: none;
+  appearance: none;
+  cursor: pointer;
+}
+
+.clipregler input::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 3px;
+  background: linear-gradient(to right, var(--akzent) var(--voll, 0%), var(--feld-hell) var(--voll, 0%));
+}
+
+.clipregler input::-webkit-slider-thumb {
+  width: 20px;
+  height: 20px;
+  margin-top: -7px;
+  border-radius: 50%;
+  background: var(--creme);
+  appearance: none;
+}
+
+.clipregler span {
+  width: 52px;
+  color: var(--creme);
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+  text-align: right;
+}

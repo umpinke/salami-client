@@ -65,7 +65,6 @@ impl Direktstart {
 #[derive(Clone, Debug, Default)]
 pub struct ModEigenschaften {
     pub theme: Option<String>,
-    pub look: Option<String>,
     pub cape: Option<String>,
     pub capes_ordner: Option<PathBuf>,
     pub capes_adresse: Option<String>,
@@ -77,7 +76,6 @@ impl ModEigenschaften {
         let pfad = |p: &Option<PathBuf>| p.as_ref().map(|p| p.to_string_lossy().into_owned());
         [
             ("theme", self.theme.clone()),
-            ("look", self.look.clone()),
             ("cape", self.cape.clone()),
             ("capes.dir", pfad(&self.capes_ordner)),
             ("capes.url", self.capes_adresse.clone()),
@@ -451,7 +449,7 @@ mod tests {
             },
             direkt: Some(Direktstart::Welt("Meine ${x} Welt".into())),
             mod_eigenschaften: ModEigenschaften {
-                look: Some("klar".into()),
+                theme: Some("salami".into()),
                 capes_ordner: Some("/capes ä".into()),
                 ..Default::default()
             },
@@ -464,7 +462,7 @@ mod tests {
             "-Djava.library.path=/n/java",
             "/ä b/a.jar:/c.jar",
             "-Dlog=/l.xml",
-            "-Dsalami.look=klar",
+            "-Dsalami.theme=salami",
             "-Dsalami.capes.dir=/capes ä",
             "-Dfabric.addMods=@/m.txt",
         ] {

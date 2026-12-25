@@ -20,6 +20,7 @@ interface Stand {
   galerie: Galerie;
   quests: Queststand;
   aussehen: Aussehen;
+  mini: Buddyplatz | null;
 }
 type Was = keyof Stand;
 
@@ -78,6 +79,7 @@ const LADEN = {
   angelegtes: () => laden("angelegtes", () => befehle.angelegtes_lesen()),
   sammlung: () => laden("sammlung", () => befehle.salamicapes_liste()),
   galerie: (neu: boolean) => laden("galerie", () => befehle.galerie_lesen({ neu })),
+  mini: () => laden("mini", () => befehle.mini_me_lesen()),
   quests: (neu: boolean) => laden("quests", () => befehle.quests_lesen({ neu })),
 };
 export const neuLaden = (was: keyof typeof LADEN) => LADEN[was](true);
@@ -96,6 +98,7 @@ const HOERT: Partial<Record<keyof Ereignisse, () => Promise<void>>> = {
   salamicapes_geaendert: async () => {
     await Promise.all([LADEN.sammlung(), useShop.getState().werte.galerie && LADEN.galerie(false)]);
   },
+  spielende: () => LADEN.mini(),
   quests_geaendert: () => LADEN.quests(false),
 };
 
@@ -116,6 +119,7 @@ export function useShopladen() {
     void LADEN.belohnungen(false);
     void LADEN.angelegtes();
     void LADEN.sammlung();
+    void LADEN.mini();
     void LADEN.quests(false);
     if (gilt) void laden("aussehen", () => befehle.aussehen({ konto }));
     const ab = Object.entries(HOERT).map(([name, tun]) => hoere(name as keyof Ereignisse, () => void tun()));
@@ -125,6 +129,14 @@ export function useShopladen() {
   useEffect(() => {
     if (galerie) void LADEN.galerie(false);
   }, [galerie, konto]);
+
+  // Den Prüfstand fragt das Programm nur nach, wenn jemand die Liste liest.
+  const wartet = useShop((s) => s.bereich === "capes" && (s.werte.sammlung?.capes.some((c) => c.pruefung.stand === "wird_geprueft") ?? false));
+  useEffect(() => {
+    if (!wartet) return;
+    const uhr = setInterval(() => document.visibilityState === "visible" && void LADEN.sammlung(), 65_000);
+    return () => clearInterval(uhr);
+  }, [wartet]);
 }
 
 export function anmelden() {

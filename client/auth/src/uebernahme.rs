@@ -51,8 +51,10 @@ struct Eintrag {
     mc_access_token_expires: Option<Value>,
 }
 
+pub(crate) const STICK: &str = "salami-stick-v1";
+
 #[derive(Deserialize)]
-struct AlteHuelle {
+pub(crate) struct AlteHuelle {
     format: String,
     data: String,
     #[serde(default)]
@@ -110,26 +112,25 @@ fn klartext(bytes: Zeroizing<Vec<u8>>, quelle: &AlteQuelle) -> Ergebnis<Zeroizin
     }
 }
 
+pub(crate) fn stick_oeffnen(h: &AlteHuelle, passwort: &Geheim) -> Ergebnis<Zeroizing<Vec<u8>>> {
+    let roh = |t: &str| base64(t).map_err(|_| Fehler::KontodateiKaputt);
+    if !(1..=RUNDEN_MAX).contains(&h.rounds) {
+        return Err(Fehler::KontodateiKaputt);
+    }
+    let (nonce, salz, daten) = (roh(&h.nonce)?, roh(&h.salt)?, roh(&h.data)?);
+    oeffnen_mit_schluessel(&ableiten(passwort, &salz, h.rounds), &nonce, &daten)
+}
+
 fn oeffnen(huelle: &AlteHuelle, quelle: &AlteQuelle) -> Ergebnis<Zeroizing<Vec<u8>>> {
-    let kaputt = |_| Fehler::KontodateiKaputt;
     match huelle.format.as_str() {
-        "salami-stick-v1" => {
-            let passwort = quelle
-                .stick_passwort
-                .as_ref()
-                .ok_or(Fehler::PasswortNoetig)?;
-            if !(1..=RUNDEN_MAX).contains(&huelle.rounds) {
-                return Err(Fehler::KontodateiKaputt);
-            }
-            let nonce = base64(&huelle.nonce).map_err(kaputt)?;
-            let salz = base64(&huelle.salt).map_err(kaputt)?;
-            let daten = base64(&huelle.data).map_err(kaputt)?;
-            oeffnen_mit_schluessel(&ableiten(passwort, &salz, huelle.rounds), &nonce, &daten)
+        STICK => {
+            let passwort = quelle.stick_passwort.as_ref();
+            stick_oeffnen(huelle, passwort.ok_or(Fehler::PasswortNoetig)?)
         }
         "salami-dpapi-v1" => {
             #[cfg(windows)]
             if let Some(zusatz) = &quelle.dpapi_zusatz {
-                let daten = base64(&huelle.data).map_err(kaputt)?;
+                let daten = base64(&huelle.data).map_err(|_| Fehler::KontodateiKaputt)?;
                 return crate::schutz::dpapi::oeffnen(&daten, zusatz)
                     .map_err(|_| Fehler::AlteDateiGeschuetzt);
             }

@@ -4,12 +4,16 @@ import { dialogTexte } from "./dialog.de";
 import { neuTexte } from "./neu.de";
 import { gemeinschaftTexte } from "./gemeinschaft.de";
 import { shopTexte } from "./shop.de";
+import { stickTexte } from "./stick.de";
+import { clipTexte } from "./clips.de";
 /** Deutsche Texte geben die Form vor; `en.ts` muss dieselben Schlüssel haben, sonst baut es nicht. */
 export const de = {
   profilSeite: profilTexte,
   modsSeite: modsTexte,
   dialogSeiten: dialogTexte,
   shopSeite: shopTexte,
+  stick: stickTexte,
+  clips: clipTexte,
   erstellenSeite: neuTexte,
   gemein: gemeinschaftTexte,
   allgemein: {
@@ -50,6 +54,7 @@ export const de = {
     shop: "Shop",
     freunde: "Freunde",
     quests: "Quests",
+    clips: "Clips",
     zurueck: "Zurück",
     vor: "Vor",
     kleiner: "Kleiner",
@@ -158,6 +163,7 @@ export const de = {
       start: "Minecraft geht auf",
       kopieren: "Dateien werden kopiert",
       zuordnen: "Mods werden erkannt",
+      pruefen: "Kopie wird geprüft",
     },
   },
   start: {

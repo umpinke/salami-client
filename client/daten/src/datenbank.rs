@@ -113,6 +113,13 @@ impl Daten {
         Self::oeffnen(ordner)
     }
 
+    /// Bringt alles in die eine Datei, bevor ein Stick abgezogen wird.
+    pub fn abschliessen(&self) -> Ergebnis<()> {
+        let db = self.db();
+        db.query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |_| Ok(()))?;
+        Ok(())
+    }
+
     pub(crate) fn db(&self) -> MutexGuard<'_, Connection> {
         // Eine Panik mitten im Schreiben hat ihre Transaktion schon zurückgerollt.
         self.db.lock().unwrap_or_else(|e| e.into_inner())
@@ -134,6 +141,26 @@ impl Daten {
 }
 
 /// Öffnet und prüft.
+/// Kennungen der Profile in einem fremden `meta`, etwa auf einem Stick. Schreibt dort nichts; im Zweifel leer.
+pub fn profile_ansehen(meta: &Path) -> Vec<uuid::Uuid> {
+    let lesen = || -> rusqlite::Result<Vec<String>> {
+        // `immutable`: sonst legt schon das Lesen Dateien neben die Datenbank.
+        let pfad = meta.join("salami.db");
+        let pfad = pfad.to_string_lossy().replace('%', "%25");
+        let pfad = pfad.replace('?', "%3f").replace('#', "%23");
+        let pfad = pfad.replace('\\', "/");
+        let strich = if pfad.starts_with('/') { "" } else { "/" };
+        let arten =
+            rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY | rusqlite::OpenFlags::SQLITE_OPEN_URI;
+        let db = Connection::open_with_flags(format!("file:{strich}{pfad}?immutable=1"), arten)?;
+        let mut s = db.prepare("SELECT id FROM profil")?;
+        let zeilen = s.query_map([], |z| z.get(0))?;
+        zeilen.collect()
+    };
+    let l = lesen().unwrap_or_default();
+    l.iter().filter_map(|i| i.parse().ok()).collect()
+}
+
 pub(crate) fn verbinden(pfad: &Path) -> Ergebnis<Connection> {
     let db = Connection::open(pfad).map_err(|e| Fehler::datei(pfad, e))?;
     db.busy_timeout(Duration::from_secs(30))?;

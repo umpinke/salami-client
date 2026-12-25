@@ -1,10 +1,11 @@
 // Ereignisse, die das Programm von sich aus schickt.
 import { verbindungLesen } from './befehle';
+import type { Clipereignisse } from './clips';
 import type { Dienstereignisse } from './dienste';
 import type { Neuesereignisse } from './neues';
 import type * as T from './typen';
 
-export interface Ereignisse extends Dienstereignisse, Neuesereignisse {
+export interface Ereignisse extends Dienstereignisse, Neuesereignisse, Clipereignisse {
   /** Fortschritt eines Vorgangs, höchstens etwa zehnmal je Sekunde; der letzte Stand kommt immer an. */
   vorgang: { vorgang: T.Id; ereignis: T.Vorgangsereignis };
   anmeldung: { vorgang: T.Id; schritt: T.Anmeldeschritt };

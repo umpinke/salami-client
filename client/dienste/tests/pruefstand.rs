@@ -8,7 +8,7 @@ use salami_dienste::angelegtes::Schritt;
 use salami_dienste::app::{Halt, Lage, Screenshot};
 use salami_dienste::capes::{Pruefung, Quelle};
 use salami_dienste::freunde::{Angefragt, Status, Verbindung};
-use salami_dienste::galerie::{Gemeldet, Meldegrund};
+use salami_dienste::galerie::{Galerie, Gemeldet, Meldegrund};
 use salami_dienste::katalog::{Belohnungsstand, Listenstand};
 use salami_dienste::quests::Queststand;
 use salami_dienste::spielzeit::Sitzung;
@@ -618,8 +618,22 @@ async fn cape_einreichen_bis_in_die_galerie() {
     let r = l.salami.salamicape_einreichen(c.id.clone()).await.unwrap();
     assert_eq!(r.stand, Pruefung::WirdGeprueft);
     let bild = c.bild.clone().unwrap();
+    let steht = |g: Galerie| g.capes.iter().any(|c| c.bild == bild);
+    assert!(!steht(l.salami.galerie_lesen(false).await.unwrap()));
     p.steuern("cape", json!({ "id": bild, "entscheidung": "approve" }))
         .await;
+    // Sobald der Launcher davon weiß, zeigt auch seine Galerie es.
+    let mut angenommen = false;
+    for _ in 0..50 {
+        let s = l.salami.salamicapes_liste().await.unwrap();
+        angenommen = s.capes[0].pruefung.stand == Pruefung::Angenommen;
+        if angenommen {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    assert!(angenommen);
+    assert!(steht(l.salami.galerie_lesen(false).await.unwrap()));
 
     // Überarbeiten: Name und Auswahl gehen mit, die ID ist neu.
     let neu = l
@@ -967,6 +981,52 @@ async fn spielzeit_uebersteht_ausfall_und_neustart() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn faule_spielzeit_haelt_die_uebrige_nicht_auf() {
+    let p = Pruefstand::neu().await;
+    let ordner = std::sync::Arc::new(tempfile::tempdir().unwrap());
+    let ab = jetzt() - 3_600_000;
+    let mut l: Vec<Value> = (0..9u128)
+        .map(|n| {
+            let s = sitzung("Anna", 1);
+            json!({ "id": Uuid::from_u128(n + 1), "spieler": s.spieler, "start": ab + n as i64 * 60_000,
+                "ende": ab + n as i64 * 60_000 + 30_000, "profil": "PvP", "minecraft": "1.21.11" })
+        })
+        .collect();
+    // Eine lehnt der Server ab (Jahr 0 und davor versteht er nicht), eine liegt in der Zukunft.
+    l[4]["start"] = json!(-99_999_999_999_999i64);
+    l[7]["start"] = json!(jetzt() + 86_400_000);
+    l[7]["ende"] = json!(jetzt() + 86_460_000);
+    fs::create_dir_all(ordner.path().join("salami_dienste")).unwrap();
+    let datei = ordner.path().join("salami_dienste/spielzeit.json");
+    fs::write(&datei, json!({ "sitzungen": l }).to_string()).unwrap();
+    let l = Launcher::mit(p.adressen(), ordner, Some("Anna"));
+    l.salami.quests_schalten(true).await.unwrap();
+    // Auch das laufende Spiel begann nach der falschen Uhr in der Zukunft.
+    let mut laeuft = sitzung("Anna", 1);
+    laeuft.start = jetzt() + 86_400_000;
+    laeuft.ende = laeuft.start + 1;
+    l.umfeld.laufende.lock().unwrap().push(laeuft);
+    l.salami.starten();
+    warten("alles Gute gemeldet", || {
+        let a = l.salami.app_stand().abgleich;
+        wahr(a.sitzungen_offen == 0 && a.zuletzt.is_some() && a.halt.is_none())
+    })
+    .await;
+    let da: Value = serde_json::from_slice(&fs::read(&datei).unwrap()).unwrap();
+    let da = da["sitzungen"].as_array().unwrap();
+    let rest: Vec<_> = da.iter().map(|s| s["id"].clone()).collect();
+    assert_eq!(rest, [json!(Uuid::from_u128(5)), json!(Uuid::from_u128(8))]);
+    // Die abgewiesene kommt in diesem Lauf nicht noch einmal.
+    p.anfragen().await;
+    l.salami.anstossen();
+    tokio::time::sleep(Duration::from_secs(1)).await;
+    assert_eq!(
+        zaehlen(&p.anfragen().await, "POST /app/v1/sync/sessions"),
+        0
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn quest_abholen() {
     let p = Pruefstand::neu().await;
     let l = Launcher::neu(&p, Some("Anna"));
@@ -1020,6 +1080,7 @@ async fn koppeln_hochladen_trennen_loeschen() {
     };
     bild(1);
     bild(2);
+    l.salami.quests_schalten(true).await.unwrap();
     l.salami.starten();
     let k = l.salami.app_koppeln().await.unwrap();
     assert_eq!(k.adresse, format!("salami://pair?code={}", k.code));
@@ -1032,6 +1093,21 @@ async fn koppeln_hochladen_trennen_loeschen() {
     let g = l.ereignis("app_gekoppelt").await;
     assert_eq!(g["name"], "Annas Handy");
     hochgeladen(&p, &l, 2).await;
+    // Screenshots zählen für Quests, also steht der neue Stand gleich da.
+    let mut fertig = false;
+    for _ in 0..50 {
+        if let Queststand::An { quests, .. } = l.salami.quests_lesen(false).await.unwrap() {
+            fertig = quests
+                .liste
+                .iter()
+                .any(|q| q.id == "a-shot1" && q.geschafft);
+        }
+        if fertig {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    assert!(fertig);
 
     // Während ein Spiel startet, geht nichts hinaus.
     l.umfeld.startet.store(true, Ordering::SeqCst);

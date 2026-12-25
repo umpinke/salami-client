@@ -106,6 +106,11 @@ impl Umfeld for Nahes {
         }
         raus
     }
+
+    fn clips(&self) -> Option<Vec<salami_dienste::clips::Clip>> {
+        let e = self.einstellungen.laden().ok()?.werte;
+        crate::clips::zur_app(&e, &self.daten.ordner.wurzel)
+    }
 }
 
 /// Zählt Spiele, die gerade starten.
@@ -130,13 +135,16 @@ impl Drop for Startet {
 #[derive(Serialize, Deserialize)]
 struct Spielerdatei {
     spieler: Uuid,
+    #[serde(default)]
+    name: String,
     /// Heißt das Profil später anders oder ist es weg, zählt der Name beim Spielen.
     profil: String,
 }
 
-pub(crate) fn spieler_merken(ordner: &Path, spieler: Uuid, profil: &str) {
+pub(crate) fn spieler_merken(ordner: &Path, spieler: Uuid, name: &str, profil: &str) {
     let s = Spielerdatei {
         spieler,
+        name: name.into(),
         profil: profil.into(),
     };
     let json = serde_json::to_vec(&s).expect("nur einfache Werte");
@@ -144,6 +152,12 @@ pub(crate) fn spieler_merken(ordner: &Path, spieler: Uuid, profil: &str) {
     if let Err(f) = salami_core::datei::schreiben(&ordner.join(SPIELER), &json) {
         log::warn!("Spieler des Laufs nicht gemerkt: {}", f.code());
     }
+}
+
+/// Name des Spielers, wenn der Lauf ihn kennt
+pub(crate) fn spielername(ordner: &Path) -> Option<String> {
+    let s: Spielerdatei = serde_json::from_slice(&fs::read(ordner.join(SPIELER)).ok()?).ok()?;
+    Some(s.name).filter(|n| !n.is_empty())
 }
 
 fn sitzung(l: &Lauf, ordner: &Path, ende: i64) -> Option<Sitzung> {
@@ -387,7 +401,7 @@ mod tests {
         let (id, _) = f.profil("Meins");
         let (mit, ohne) = (f.lauf("a", id, 1000, ""), f.lauf("b", id, 1000, ""));
         let wer = Uuid::from_u128(7);
-        spieler_merken(&mit, wer, "Meins");
+        spieler_merken(&mit, wer, "Anna", "Meins");
         f.app.spielzeit_melden();
         assert!(mit.join(GEMELDET).exists() && !ohne.join(GEMELDET).exists());
         let l = f.app.laeufe();

@@ -2,7 +2,7 @@ import { create } from "zustand";
 import type { InhaltArt } from "../bruecke/typen";
 import type { Bereich } from "../seiten/shop/modell";
 
-export const SEITEN = ["spielen", "profile", "mods", "skins", "shop", "freunde", "quests"] as const;
+export const SEITEN = ["spielen", "profile", "mods", "skins", "shop", "freunde", "quests", "clips"] as const;
 export type Seite = (typeof SEITEN)[number];
 
 /** Vorschau mit `?alle=1`: auch Reiter zeigen, deren Seite noch fehlt */

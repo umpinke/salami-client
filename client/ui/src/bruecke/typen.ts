@@ -483,7 +483,9 @@ export type Schritt =
   | 'start'
   /** Nur bei Welten und beim Umzug aus anderen Launchern */
   | 'kopieren'
-  | 'zuordnen';
+  | 'zuordnen'
+  /** Nur beim USB-Stick */
+  | 'pruefen';
 
 export type Vorgangshinweis =
   | { art: 'offline'; dienst: string }

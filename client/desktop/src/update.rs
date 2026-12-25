@@ -74,9 +74,7 @@ impl Lage {
             .exe
             .ancestors()
             .find(|a| a.extension().is_some_and(|e| e == "app"));
-        let neben = [Some(self.exe.as_path()), self.appimage.as_deref(), app];
-        let mut ordner = neben.iter().flatten().filter_map(|p| p.parent());
-        if ordner.any(|o| o.join("salami-portable.txt").exists()) {
+        if salami_stick::Stick::neben(&self.exe, self.appimage.as_deref()).is_some() {
             return Err(Hindernis::Stick);
         }
         if self.flatpak {
@@ -278,6 +276,7 @@ impl Neues {
         let ordner = meta.join("update");
         let lage = Lage::hier(griff);
         let (einbau, art) = match cfg!(debug_assertions) {
+            true if lage.einbau() == Err(Hindernis::Stick) => (Err(Hindernis::Stick), None),
             true => {
                 let ziel = std::env::var_os("SALAMI_UPDATE_ZIEL").map(PathBuf::from);
                 let ziel = ziel.filter(|z| adressen.is_some() && z.is_absolute());
@@ -543,7 +542,11 @@ impl Neues {
         let zuletzt = Mutex::new(None);
         let was = move || anzeige(&q, &zuletzt);
         let q = p.clone();
-        let melden = move |z| *offen(&q.neues.discord) = z;
+        let melden = move |z| {
+            if std::mem::replace(&mut *offen(&q.neues.discord), z) != z {
+                q.senden("discord_geaendert", ());
+            }
+        };
         tauri::async_runtime::spawn(discord::betreiben(
             Arc::new(was),
             Arc::new(melden),
@@ -696,6 +699,14 @@ mod tests {
         assert_eq!(mit_bild.einbau(), Err(Hindernis::Stick));
         da("programm/salami-portable.txt");
         assert_eq!(lage(Some(BundleType::Nsis)).einbau(), Err(Hindernis::Stick));
+        // Unter Linux liegt es eine Ebene höher.
+        let linux = da("stick/Linux/salami-client-x86_64.exe");
+        da("stick/salami-portable.txt");
+        let auf_stick = Lage {
+            appimage: Some(linux),
+            ..lage(Some(BundleType::AppImage))
+        };
+        assert_eq!(auf_stick.einbau(), Err(Hindernis::Stick));
     }
 
     #[cfg(target_os = "linux")]

@@ -9,7 +9,9 @@ mod schluesselbund;
 mod system;
 
 pub use passwort::Passwortschutz;
-pub(crate) use passwort::{ableiten, oeffnen_mit_schluessel, RUNDEN_MAX};
+pub(crate) use passwort::{
+    ableiten, oeffnen_mit_schluessel, ohne_art_verschliessen, ART as PASSWORT, RUNDEN, RUNDEN_MAX,
+};
 pub use system::{Schluesselspeicher, SpeicherFehler, Systemschutz};
 
 use crate::fehler::Ergebnis;

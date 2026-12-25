@@ -2,6 +2,7 @@
 
 use salami_auth::{Geheim, Passwortschutz, Schutz};
 use salami_dienste::app::Screenshot;
+use salami_dienste::clips::Clip;
 use salami_dienste::spielzeit::Sitzung;
 use salami_dienste::{
     Adressen, Aktiv, AlteHuellen, Aufbau, Ausweis, Code, Ereignis, Ergebnis, Salami, Umfeld,
@@ -148,6 +149,7 @@ pub struct Drumherum {
     pub startet: AtomicBool,
     pub laufende: Mutex<Vec<Sitzung>>,
     pub bilder: Mutex<Vec<Screenshot>>,
+    pub clips: Mutex<Option<Vec<Clip>>>,
 }
 
 impl Umfeld for Drumherum {
@@ -162,6 +164,9 @@ impl Umfeld for Drumherum {
     }
     fn screenshots(&self) -> Vec<Screenshot> {
         self.bilder.lock().unwrap().clone()
+    }
+    fn clips(&self) -> Option<Vec<Clip>> {
+        self.clips.lock().unwrap().clone()
     }
 }
 

@@ -57,11 +57,12 @@ export function fortschritt(q: Quest, t: Texte, sprache: Sprache): string {
 
 export const anteil = (q: Quest) => (q.geschafft ? 1 : q.ziel > 0 ? Math.min(1, Math.max(0, q.fortschritt / q.ziel)) : 0);
 
+/** Ab zwei Tagen wie `tageBis` im Shop: der angefangene Tag zählt mit. */
 const teile = (ms: number): [number, "day" | "hour" | "minute"] => {
   const minuten = Math.max(1, Math.ceil(ms / 60_000));
   if (minuten < 60) return [minuten, "minute"];
   const stunden = Math.round(minuten / 60);
-  return stunden < 48 ? [stunden, "hour"] : [Math.round(stunden / 24), "day"];
+  return stunden < 48 ? [stunden, "hour"] : [Math.ceil(minuten / 1440), "day"];
 };
 /** „3 Tage“, „5 Stunden“ */
 export function rest(ms: number, sprache: Sprache): string {

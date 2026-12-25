@@ -46,7 +46,7 @@ export function alsFehler(f: unknown): Fehler {
 
 export function fehlerMelden(f: unknown) {
   const e = alsFehler(f);
-  if (!e.abbruch) melden("fehler", e.titel, e.text);
+  if (!e.abbruch && !GANZE_SEITE.includes(e.code)) melden("fehler", e.titel, e.text);
 }
 
 /** Überholte Antworten zählen nicht: Nur der jeweils letzte Aufruf darf schreiben. */
@@ -59,15 +59,21 @@ function nurNeueste(laden: () => Promise<Partial<Daten>>) {
   };
 }
 
+/** Zeigt schon die ganze Seite, eine Meldung dazu wäre doppelt. */
+const GANZE_SEITE: string[] = ["stick_gesperrt", "stick_weg", "stick_schreibgeschuetzt"];
+
+/** Festplatte mit den Spieldaten oder der ganze Stick */
+const DATENTRAEGER_WEG: string[] = ["ordner_fehlt", "stick_weg"];
+
 export const profileLaden = nurNeueste(async () => {
   try {
     const l = await befehle.profile_liste();
-    const wieder = useDaten.getState().startfehler?.code === "ordner_fehlt" ? { startfehler: null } : {};
+    const wieder = DATENTRAEGER_WEG.includes(useDaten.getState().startfehler?.code ?? "") ? { startfehler: null } : {};
     return { profile: l.profile, kaputt: l.kaputt.length, profilfehler: null, ...wieder };
   } catch (f) {
     const e = alsFehler(f);
     // Die Festplatte mit den Spieldaten wurde abgezogen: Das betrifft alle Seiten.
-    return e.code === "ordner_fehlt" ? { startfehler: e } : { profilfehler: e };
+    return DATENTRAEGER_WEG.includes(e.code) ? { startfehler: e } : { profilfehler: e };
   }
 });
 

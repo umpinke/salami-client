@@ -128,6 +128,11 @@ impl Lager {
         }
     }
 
+    /// Beim nächsten Lesen wieder den Server fragen
+    pub fn veraltet(&self) {
+        *sperren(&self.geholt) = None;
+    }
+
     pub fn bewegung(&self, bild: &str) -> Option<Bewegung> {
         sperren(&self.roh).as_ref()?.anims.get(bild)?.bewegung()
     }

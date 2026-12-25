@@ -1,0 +1,38 @@
+SALAMI CLIENT AUF DEM STICK
+===========================
+
+Starten
+  Windows   "Salami Client.exe" doppelklicken
+  macOS     Rechtsklick auf "Salami Client.app", dann "Öffnen"
+  Linux     Terminal im Ordner "Linux" öffnen und eingeben:  sh start.sh
+  Ein System fehlt? Dann erstelle den Stick an einem Rechner mit diesem System noch einmal.
+  Deine Profile bleiben dabei, wie sie sind.
+
+Abziehen
+  Beende das Spiel und den Launcher. Wirf den Stick dann über dein System aus.
+
+Neue Version
+  Der Stick aktualisiert sich nicht von selbst. Steck ihn an deinen eigenen Rechner und wähle dort
+  im Launcher: Einstellungen, Erweitert, USB-Stick, "Stick einrichten".
+
+Nicht löschen: "salami-portable.txt" und "SalamiData". Darin steckt alles.
+
+
+SALAMI CLIENT ON A STICK
+========================
+
+Start
+  Windows   double-click "Salami Client.exe"
+  macOS     right-click "Salami Client.app", then "Open"
+  Linux     open a terminal in the folder "Linux" and type:  sh start.sh
+  Is a system missing? Create the stick again on a computer with that system.
+  Your profiles stay as they are.
+
+Unplug
+  Quit the game and the launcher. Then eject the stick through your system.
+
+New version
+  The stick does not update by itself. Plug it into your own computer and choose in the launcher there:
+  Settings, Advanced, USB stick, "Set up stick".
+
+Do not delete "salami-portable.txt" and "SalamiData". Everything is in there.

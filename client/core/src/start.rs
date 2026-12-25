@@ -5,7 +5,7 @@ use crate::installieren::{Installation, Installationswunsch};
 use crate::lauf::Lauf;
 use crate::{mods, Ereignis, Ergebnis, Fehler, Hinweis, Kern, Konto, Schritt};
 use std::fs::{self, File};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 const LAEUFE_BEHALTEN: usize = 20;
 
@@ -21,6 +21,8 @@ pub struct Startauftrag {
     /// Hierher kommen Mods, die der Launcher früher selbst nach `mods` gelegt hat und nicht mehr braucht.
     pub papierkorb: PathBuf,
     pub umgebung: Vec<(String, String)>,
+    /// Ordner auf dem Rechner für alles, worin kurz das Token steht. Nur vom Stick aus: Dort soll es nie landen.
+    pub geheimordner: Option<PathBuf>,
     /// Programm, das den Begleiter enthält; normalerweise das laufende selbst.
     pub begleiter: Option<PathBuf>,
 }
@@ -118,6 +120,15 @@ impl Kern {
             modliste = Some(pfad);
         }
 
+        // Alte Fassungen schreiben das Token selbst ins Protokoll. Der Begleiter schwärzt es erst nach dem Spiel.
+        let ohne_token = match &i.protokoll {
+            Some(p) if a.geheimordner.is_some() => Some(Installation {
+                protokoll: Some(protokoll_ohne_token(p, &laufordner)?),
+                ..i.clone()
+            }),
+            _ => None,
+        };
+        let i = ohne_token.as_ref().unwrap_or(i);
         let mut befehl = bauen(
             i,
             &a.optionen,
@@ -127,7 +138,9 @@ impl Kern {
             modliste.as_deref(),
         )?;
         // Absturzberichte von Java enthalten den Befehl samt Token; hier kann der Begleiter sie schwärzen.
-        let absturz = laufordner.join("hs_err_%p.log");
+        let geheimordner = a.geheimordner.map(|o| o.join(format!("salami-{id}")));
+        let absturz = geheimordner.as_ref().unwrap_or(&laufordner);
+        let absturz = absturz.join("hs_err_%p.log");
         befehl
             .jvm
             .push(format!("-XX:ErrorFile={}", absturz.display()));
@@ -155,6 +168,7 @@ impl Kern {
                 ende: None,
             },
             laufordner: laufordner.clone(),
+            geheimordner,
         };
         if self.lader.abbruch.is_cancelled() {
             let _ = fs::remove_dir_all(&laufordner);
@@ -168,5 +182,43 @@ impl Kern {
         drop(sperre);
         self.laeufe_aufraeumen(LAEUFE_BEHALTEN);
         r
+    }
+}
+
+/// Kopie der Protokoll-Einstellungen mit einem Filter gegen „Session ID is …“; liefert das neue Argument.
+fn protokoll_ohne_token(argument: &str, laufordner: &Path) -> Ergebnis<String> {
+    const FILTER: &str =
+        r#"<RegexFilter regex="(?s).*Session ID is.*" onMatch="DENY" onMismatch="NEUTRAL"/>"#;
+    let Some((name, pfad)) = argument.split_once('=') else {
+        return Ok(argument.into());
+    };
+    let xml = fs::read_to_string(pfad).map_err(|e| Fehler::datei(Path::new(pfad), e))?;
+    let kopf = xml
+        .find("<Configuration")
+        .and_then(|a| Some(a + xml[a..].find('>')? + 1));
+    let Some(kopf) = kopf else {
+        return Ok(argument.into());
+    };
+    let ziel = laufordner.join("protokoll.xml");
+    let neu = format!("{}{FILTER}{}", &xml[..kopf], &xml[kopf..]);
+    datei::schreiben(&ziel, neu.as_bytes())?;
+    Ok(format!("{name}={}", ziel.display()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn protokoll_filtert_das_token() {
+        let o = tempfile::tempdir().unwrap();
+        let xml = o.path().join("c.xml");
+        fs::write(&xml, "<?xml version=\"1.0\"?>\n<Configuration status=\"WARN\">\n<Appenders/></Configuration>").unwrap();
+        let a = format!("-Dlog4j.configurationFile={}", xml.display());
+        let neu = protokoll_ohne_token(&a, o.path()).unwrap();
+        let ziel = neu.strip_prefix("-Dlog4j.configurationFile=").unwrap();
+        let text = fs::read_to_string(ziel).unwrap();
+        assert!(text.contains("\"WARN\"><RegexFilter ") && text.ends_with("</Configuration>"));
+        assert_eq!(protokoll_ohne_token("-Dx", o.path()).unwrap(), "-Dx");
     }
 }
