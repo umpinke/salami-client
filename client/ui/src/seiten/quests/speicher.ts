@@ -8,7 +8,8 @@ import { alsFehler, fehlerMelden } from "../../speicher/daten";
 import { beiKontowechsel } from "../../speicher/konto";
 import { melden } from "../../speicher/meldungen";
 import { texte } from "../../sprache";
-import { bekannt } from "./gemeinsam";
+import { useAnsicht } from "../../speicher/ansicht";
+import { bekannt, questname } from "./gemeinsam";
 
 interface Quests {
   stand: Queststand | null;
@@ -60,6 +61,22 @@ export async function abholen(quest: string) {
     lauf++;
     useQuests.setState({ stand, fehler: null });
     const t = texte().gemein.quests;
+    const q = vorher?.lage === "an" ? vorher.quests.liste.find((x) => x.id === quest) : undefined;
+    const teil = q?.belohnung.teile[0];
+    if (q && teil) {
+      const { bundles: b } = texte().shopSeite;
+      const { sprache } = useAnsicht.getState();
+      const name = texte().gemein.quests.teilnamen[teil.id] ?? questname(q, texte(), sprache);
+      const { type } = teil;
+      const tragbar = type !== "emote" && type !== "cape";
+      melden(
+        "gut",
+        b.abgeholt(name),
+        b.abgeholtMehr,
+        // Erst beim Klick geladen: Der Shop ist groß.
+        tragbar ? { text: b.anziehen, tun: () => void import("../shop/Anprobe").then((m) => m.ausruesten(type, teil.id, name)) } : undefined,
+      );
+    }
     const stufen = [vorher, stand].map((s) => (s?.lage === "an" ? s.quests.stufe : 0));
     if (stand.lage === "an" && stufen[0] && (stufen[1] ?? 0) > stufen[0]) melden("gut", t.neueStufe(stand.quests.stufe), t.raenge[stand.quests.titel as keyof typeof t.raenge]);
   } catch (f) {

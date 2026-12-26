@@ -1,6 +1,6 @@
 /** Clips: die letzten Sekunden des Spiels. Nur Windows und macOS; sonst ist `verfuegbar` falsch und nichts davon zu zeigen. */
 import { bildadresse } from './befehle';
-import type { Id } from './typen';
+import type { Id, Marke } from './typen';
 
 export type Clipgrund = 'kein_kodierer' | 'kein_recht' | 'zu_alt' | 'platte_voll' | 'ordner' | 'leer' | 'pausiert' | 'abgestuerzt' | 'sonstiges';
 export type Cliphinweis = 'taste_belegt' | 'kein_spielton' | 'kein_mikrofon';
@@ -112,7 +112,9 @@ export interface Clipbefehle {
   clip_umbenennen(a: { clip: Id; name: string }): Clip;
   clip_favorit(a: { clip: Id; an: boolean }): Clip;
   /** In den Papierkorb des Launchers */
-  clip_loeschen(a: { clip: Id }): null;
+  clip_loeschen(a: { clip: Id }): Marke;
+  /** Holt einen eben gelöschten Clip samt Angaben an seine alte Stelle zurück; die Marke gilt bis zum Beenden. */
+  clip_wiederherstellen(a: { marke: Marke }): Clip;
   /** Legt einen neuen Clip an, das Original bleibt. Der Anfang rückt auf die nächste Schnittstelle davor. `ton`: Nummern der Spuren, die bleiben. */
   clip_schneiden(a: { clip: Id; ab: number; bis: number; ton: number[]; vorgang: Id }): Clip;
   /** Marke für `chat_anhang_senden` mit `art: 'datei'` */

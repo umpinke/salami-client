@@ -4,6 +4,7 @@
   display: flex;
   flex-direction: column;
   height: 100%;
+  padding-bottom: var(--frei-unten);
   background: var(--blatt);
 }
 
@@ -11,6 +12,7 @@
   position: relative;
   flex: 1;
   min-height: 0;
+  margin-top: var(--frei-oben);
 }
 
 .inhalt > * {
@@ -76,16 +78,17 @@
 .verlauf {
   display: flex;
   align-items: center;
-  min-width: 0;
+  flex-shrink: 0;
   margin-left: 8px;
 }
 
 .leiste-ende {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
   gap: 2px;
-  min-width: 0;
   margin-left: auto;
+  padding-left: 8px;
 }
 
 .leistenknopf {
@@ -169,8 +172,6 @@
 }
 
 .kontoknopf {
-  flex-shrink: 1;
-  min-width: 0;
   color: var(--text);
   font-size: 14px;
 }
@@ -650,60 +651,83 @@
 
 /* ───── schmal ───── */
 
-@media (max-width: 1240px) {
-  .reiter button {
-    padding: 0 11px;
-    font-size: 14px;
-  }
-
-  .fensterknoepfe button {
-    width: 36px;
-  }
-}
-
 @media (max-width: 1140px) {
   :root {
     --rand: 28px;
   }
-
-  .leiste-logo {
-    margin-right: 10px;
-  }
-
-  .reiter button {
-    padding: 0 9px;
-  }
-
-  /* Mit sieben Reitern wird es eng; die Größe geht auch mit Strg und in den Einstellungen. */
-  .zoom {
-    display: none;
-  }
-
-  .leistenknopf {
-    min-width: 30px;
-    padding: 0 5px;
-  }
 }
 
-@media (max-width: 960px) {
-  .verlauf {
-    display: none;
-  }
+/*
+ * Die Leiste gibt Stufe für Stufe nach, bis alles passt (einpassen.ts misst): Abstände, Kontoname, Beiwerk, noch
+ * engere Abstände, Zoom, zuletzt rollen die Reiter. Zoomen geht auch mit Strg und in den Einstellungen.
+ */
+.leiste[data-enge~="1"] .reiter button {
+  padding: 0 11px;
+  font-size: 14px;
 }
 
-@media (max-width: 860px) {
-  .kontoknopf > span:not(.kontokopf) {
-    display: none;
-  }
+.leiste[data-enge~="1"] .fensterknoepfe button {
+  width: 36px;
+}
 
-  .reiter {
-    flex-shrink: 1;
-    min-width: 0;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
+.leiste[data-enge~="2"] .kontoknopf > :is(span:not(.kontokopf), svg) {
+  display: none;
+}
 
-  .leiste-ende {
-    flex-shrink: 0;
-  }
+.leiste[data-enge~="3"] .zoomwert,
+.leiste[data-enge~="3"] .updateknopf [data-lang] {
+  display: none;
+}
+
+.leiste[data-enge~="3"] .updateknopf {
+  margin-right: 4px;
+  padding: 0 8px;
+}
+
+.leiste[data-enge~="4"] {
+  padding-left: 16px;
+}
+
+.leiste[data-enge~="4"] .leiste-logo {
+  width: 30px;
+  height: 30px;
+  margin-right: 8px;
+}
+
+.leiste[data-enge~="4"] .reiter button {
+  padding: 0 7px;
+}
+
+.leiste[data-enge~="4"] .verlauf {
+  margin-left: 2px;
+}
+
+.leiste[data-enge~="4"] .leistenknopf {
+  min-width: 28px;
+  padding: 0 4px;
+}
+
+.leiste[data-enge~="4"] .fensterknoepfe {
+  margin-left: 2px;
+}
+
+.leiste[data-enge~="4"] .fensterknoepfe button {
+  width: 32px;
+}
+
+.leiste[data-enge~="5"] .zoom {
+  display: none;
+}
+
+.leiste[data-enge~="6"] .reiter {
+  flex-shrink: 1;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.willkommen-discord {
+  margin-top: 10px;
+  padding-top: 6px;
+  border-top: 1px solid var(--linie);
 }

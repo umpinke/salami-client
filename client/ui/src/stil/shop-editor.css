@@ -2,7 +2,8 @@
 
 .dialog:has(.editor) {
   width: min(1240px, 100vw - 40px);
-  height: min(840px, 100vh - 40px);
+  height: min(840px, 100vh - 40px - var(--frei-dialog) - var(--frei-unten));
+  max-height: none;
 }
 
 .dialog-inhalt:has(> .editor) {
@@ -76,8 +77,31 @@
   display: grid;
   flex: 1;
   min-height: 0;
+  align-content: center;
   overflow: hidden;
-  place-items: center;
+  justify-items: center;
+}
+
+.malnamen {
+  position: relative;
+  color: var(--text);
+  font-size: var(--t-klein);
+  font-weight: 700;
+}
+
+.malnamen span {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+.malnamen i {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
 }
 
 .malflaeche {

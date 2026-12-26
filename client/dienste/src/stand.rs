@@ -23,6 +23,9 @@ pub(crate) struct Schalter {
     pub anrufe_aus: bool,
     #[serde(default)]
     pub spieler: BTreeMap<Uuid, Spielerschalter>,
+    /// Wessen Daten der App-Server noch löschen soll
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    pub loeschen: BTreeSet<Uuid>,
     /// Alte Dateien, die schon übernommen sind
     #[serde(default)]
     pub uebernommen: BTreeSet<String>,
@@ -57,6 +60,7 @@ impl Default for Schalter {
             freunde_an: false,
             anrufe_aus: false,
             spieler: Default::default(),
+            loeschen: Default::default(),
             uebernommen: Default::default(),
             weiteres: Default::default(),
         }

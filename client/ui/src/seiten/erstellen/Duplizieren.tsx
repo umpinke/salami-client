@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Fehlerkasten } from "../../anmeldung/Anmeldestand";
+import { useAbbruch } from "../../bausteine/Abbruch";
 import { Dialog } from "../../bausteine/Dialog";
 import { Feld } from "../../bausteine/Feld";
 import { Knopf } from "../../bausteine/Knopf";
@@ -34,10 +35,11 @@ export function Duplizieren({ profil, zu }: { profil: Profil; zu: () => void }) 
   const [vorgang, setVorgang] = useState<string | null>(null);
   const [fehler, setFehler] = useState<Fehler | null>(null);
 
-  const schliessen = () => {
+  const beenden = () => {
     if (vorgang) void befehle.vorgang_abbrechen({ vorgang }).catch(() => {});
     else zu();
   };
+  const [schliessen, abbruchfrage] = useAbbruch(vorgang !== null, beenden);
   const kopieren = async (e: FormEvent) => {
     e.preventDefault();
     if (!name.trim() || vorgang) return;
@@ -107,6 +109,7 @@ export function Duplizieren({ profil, zu }: { profil: Profil; zu: () => void }) 
         {!vorgang && <small className="feld-hilfe">{k.rest}</small>}
       </form>
       {vorgang && <Packstand titel={k.laeuft} vorgang={vorgang} />}
+      {abbruchfrage}
       {fehler && <Fehlerkasten fehler={fehler} />}
     </Dialog>
   );

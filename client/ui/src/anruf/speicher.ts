@@ -12,6 +12,8 @@ import { RUHE, weiter, type Anruf, type Auftrag, type Ereignis } from "./ablauf"
 import { MAX_TEXT_BYTES, POSE_PER_SECOND, RUHEHALTUNG, haltungZumZeiger, haltungsnachricht, nachrichtLesen, rahmenLesen, rahmenPacken, type Gegenueber, type Haltung } from "./protokoll";
 import { Anrufton, Klingel, endton, tonMoeglich, type Geraete } from "./ton";
 
+/** In niedrigen Fenstern beginnt der Anruf ohne Figuren, damit die Seite Platz behält. */
+const NIEDRIG = 800;
 /** So lange darf das Verbinden dauern, bevor es als gescheitert gilt. */
 const FRIST = 15_000;
 /** So lange steht ein Ende ohne verpassten Anruf da. */
@@ -54,7 +56,7 @@ export function ereignis(e: Ereignis) {
   const { state, effects } = weiter(useAnruf.getState().anruf, e);
   if (state !== useAnruf.getState().anruf) {
     const neu = state.phase === "connecting" && e.type === "dial";
-    useAnruf.setState({ anruf: state, ...(neu || e.type === "incoming" ? { fehler: null, klein: false } : {}) });
+    useAnruf.setState({ anruf: state, ...(neu || e.type === "incoming" ? { fehler: null, klein: window.innerHeight < NIEDRIG } : {}) });
   }
   effects.forEach(ausfuehren);
   haltungSenden(state.phase === "active" && state.camOn);

@@ -13,7 +13,7 @@ use salami_core::Abbruch;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fs;
 use std::future::Future;
 use std::io::Read;
@@ -38,6 +38,8 @@ pub struct Screenshot {
     pub pfad: PathBuf,
     pub profil: String,
     pub zeit: i64,
+    /// Wer gespielt hat. Zur Handy-App geht nur Eigenes, nichts ohne Spieler.
+    pub spieler: Option<Uuid>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -88,6 +90,8 @@ pub struct Abgleich {
 pub struct Appstand {
     pub lage: Lage,
     pub abgleich: Abgleich,
+    /// „Alles löschen“ ist beim Server noch nicht bestätigt; der Launcher versucht es weiter.
+    pub loeschen_offen: bool,
 }
 
 /// Was von einer Bilddatei bekannt ist, damit sie nicht bei jedem Durchgang neu gelesen wird
@@ -99,6 +103,27 @@ struct Bekannt {
     /// Bei wem es liegt. Ein Bild gehört dem, der es zuerst hochgeladen hat, nicht jedem Konto dieses Rechners.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     spieler: Option<Uuid>,
+}
+
+/// So oft wird dieselbe Datei versucht, bis zum nächsten Start.
+const VERSUCHE: u32 = 3;
+
+/// Fehlgeschlagene Versuche je Prüfsumme
+#[derive(Default)]
+pub(crate) struct Versuche(Mutex<HashMap<String, u32>>);
+
+impl Versuche {
+    pub fn genug(&self, hash: &str) -> bool {
+        sperren(&self.0).get(hash).is_some_and(|n| *n >= VERSUCHE)
+    }
+
+    pub fn gescheitert(&self, hash: &str) {
+        *sperren(&self.0).entry(hash.into()).or_default() += 1;
+    }
+
+    pub fn nie_wieder(&self, hash: &str) {
+        sperren(&self.0).insert(hash.into(), VERSUCHE);
+    }
 }
 
 type Verzeichnis = BTreeMap<PathBuf, Bekannt>;
@@ -114,6 +139,7 @@ pub(crate) struct Lager {
     /// Löschen des Kontos und alles andere schließen sich aus: Eine späte Anfrage legte es sonst wieder an.
     konto: tokio::sync::RwLock<()>,
     voll: Mutex<HashSet<Uuid>>,
+    versuche: Versuche,
     bremse: Bremse,
     gemeldet: Arc<AtomicBool>,
     pub clips: crate::clips::Lager,
@@ -132,6 +158,7 @@ impl Lager {
             koppeln: Default::default(),
             konto: Default::default(),
             voll: Default::default(),
+            versuche: Default::default(),
             // Der Server erlaubt 120 Bilder je Minute und Spieler.
             bremse: Bremse::neu(60),
             gemeldet: Default::default(),
@@ -220,18 +247,54 @@ impl Innen {
         let wer = self.wer().ok()?;
         let gilt = self.aktiv().is_some_and(|a| !a.abgelaufen);
         let s = self.spielerschalter(wer.uuid);
-        let an = s.quests_seit.is_some() || s.gekoppelt_seit.is_some();
+        let an =
+            s.quests_seit.is_some() || s.gekoppelt_seit.is_some() || self.loeschen_offen(wer.uuid);
         (gilt && an).then_some(wer)
     }
 
     /// Alles, was mit der App-Sitzung geschieht, läuft hierdurch.
     pub(crate) async fn app_tun<T>(
-        &self,
+        self: &Arc<Self>,
         wer: &Wer,
         arbeit: impl Future<Output = Ergebnis<T>>,
     ) -> Ergebnis<T> {
-        let _konto = self.app.konto.read().await;
+        let _konto = loop {
+            let konto = self.app.konto.read().await;
+            if !self.loeschen_offen(wer.uuid) {
+                break konto;
+            }
+            drop(konto);
+            // Erst muss alles Frühere weg sein; sonst träfe das Löschen später Neues.
+            self.fuer(wer, async {
+                let _allein = self.app.konto.write().await;
+                self.konto_loeschen(wer).await
+            })
+            .await?;
+        };
         self.fuer(wer, arbeit).await
+    }
+
+    fn loeschen_offen(&self, spieler: Uuid) -> bool {
+        sperren(&self.schalter).loeschen.contains(&spieler)
+    }
+
+    /// Löscht beim Server, was der Spieler dort löschen wollte. Nur mit `konto` für sich allein aufrufen.
+    async fn konto_loeschen(self: &Arc<Self>, wer: &Wer) -> Ergebnis<()> {
+        if !self.loeschen_offen(wer.uuid) {
+            return Ok(());
+        }
+        self.mit_sitzung(wer, Dienst::App, JSON_HOECHSTENS, None, |_| {
+            self.netz.an(Method::DELETE, Dienst::App, "/v1/account")
+        })
+        .await?;
+        let id = wer.uuid;
+        self.schalter_aendern(move |s| {
+            s.loeschen.remove(&id);
+        })
+        .await?;
+        self.token_merken(id, Dienst::App, None).await;
+        self.senden(Ereignis::AppGeaendert);
+        Ok(())
     }
 
     /// Sagt der Oberfläche Bescheid, höchstens einmal je Sekunde.
@@ -266,13 +329,14 @@ impl Innen {
             return Ok(());
         }
         let umfeld = self.umfeld.clone();
-        let bilder = crate::blockierend(move || {
+        let mut bilder = crate::blockierend(move || {
             Ok(match umfeld.abgleich_an() {
                 true => umfeld.screenshots(),
                 false => vec![],
             })
         })
         .await?;
+        bilder.retain(|b| b.spieler == Some(wer.uuid));
         if bilder.is_empty() {
             return Ok(());
         }
@@ -323,7 +387,9 @@ impl Innen {
                 .into_iter()
                 .filter_map(|b| {
                     let k = v.get(&b.pfad)?;
-                    let offen = k.spieler.is_none() && !fremd.contains(k.hash.as_str());
+                    let offen = k.spieler.is_none()
+                        && !fremd.contains(k.hash.as_str())
+                        && !self.app.versuche.genug(&k.hash);
                     (offen && da.insert(k.hash.clone())).then(|| (b, k.hash.clone()))
                 })
                 .collect()
@@ -374,8 +440,20 @@ impl Innen {
                         || matches!(f, Fehler::Kern(_)) =>
                 {
                     log::info!("Screenshot übersprungen: {}", f.code());
+                    if !matches!(f, Fehler::Kern(_)) {
+                        self.app.versuche.nie_wieder(hash);
+                    }
                 }
-                Err(f) => return Err(f),
+                Err(f) => {
+                    if ![Code::Voll, Code::ZuVieleAnfragen]
+                        .iter()
+                        .any(|c| f.ist(*c))
+                        && !f.ist_abbruch()
+                    {
+                        self.app.versuche.gescheitert(hash);
+                    }
+                    return Err(f);
+                }
             }
             self.abgleich_aendern(|a| a.dateien = n + 1);
         }
@@ -599,7 +677,12 @@ impl Salami {
         if !matches!(lage, Lage::Gekoppelt | Lage::NurQuests) {
             (abgleich.laeuft, abgleich.halt) = (false, None);
         }
-        Appstand { lage, abgleich }
+        let loeschen_offen = i.aktiv().is_some_and(|a| i.loeschen_offen(a.uuid));
+        Appstand {
+            lage,
+            abgleich,
+            loeschen_offen,
+        }
     }
 
     pub async fn app_koppeln(&self) -> Ergebnis<Kopplung> {
@@ -696,23 +779,13 @@ impl Salami {
         i.app.clips.abbrechen();
         let _allein = i.app.konto.write().await;
         // Zuerst hier alles aus: Bliebe es nach dem Löschen an, legte die nächste Anfrage das Konto wieder an.
+        // Kommt keine Antwort, weiß niemand, ob es geklappt hat. Also bleibt es aus und wird später wiederholt.
         let id = wer.uuid;
-        let vorher = i.spielerschalter(id);
         i.schalter_aendern(move |s| {
             s.spieler.remove(&id);
+            s.loeschen.insert(id);
         })
         .await?;
-        let r = i.mit_sitzung(&wer, Dienst::App, JSON_HOECHSTENS, None, |_| {
-            i.netz.an(Method::DELETE, Dienst::App, "/v1/account")
-        });
-        if let Err(f) = r.await {
-            i.schalter_aendern(move |s| {
-                s.spieler.insert(id, vorher);
-            })
-            .await?;
-            return Err(f);
-        }
-        i.token_merken(id, Dienst::App, None).await;
         i.spielzeit.vergessen(id)?;
         for b in sperren(&i.app.verzeichnis).values_mut() {
             if b.spieler == Some(id) {
@@ -725,7 +798,21 @@ impl Salami {
         i.quests.vergessen();
         i.senden(Ereignis::AppGeaendert);
         i.senden(Ereignis::QuestsGeaendert);
-        Ok(())
+        let r = i.konto_loeschen(&wer).await;
+        i.app.wecken.notify_one();
+        r.map_err(|f| match f {
+            Fehler::Dienst(mut d) if d.code != Code::NeuanmeldungNoetig => {
+                d.text = [
+                    "Das Löschen ist noch nicht bestätigt.",
+                    "Handy-App und Quests sind hier schon aus. Der Launcher versucht es von selbst weiter; du kannst es auch noch einmal versuchen.",
+                    "The deletion is not confirmed yet.",
+                    "Phone app and quests are already off here. The launcher keeps trying; you can also try again yourself.",
+                ]
+                .map(Into::into);
+                Fehler::Dienst(d)
+            }
+            f => f,
+        })
     }
 }
 

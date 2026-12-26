@@ -81,6 +81,7 @@ export const neuTexte = {
     ausgelassen: (n: number) => (n === 1 ? "1 Datei bleibt zurück" : `${zahl(n)} Dateien bleiben zurück`),
     grund: { verknuepfung: "Verknüpfung", sonderdatei: "keine normale Datei", nicht_lesbar: "nicht lesbar", doppelt: "Name doppelt" },
     los: (n: number) => (n === 1 ? "Profil übernehmen" : `${zahl(n)} Profile übernehmen`),
+    abbruchText: "Was schon übernommen ist, bleibt. Der Rest fehlt dann noch.",
     laeuftTitel: "Profile werden übernommen",
     stand: (i: number, n: number) => `${i} von ${n}`,
     wartet: "wartet",

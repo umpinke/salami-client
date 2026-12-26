@@ -9,6 +9,9 @@ export type Ausschnitt = "umhang" | "elytra" | "alles";
 /** Gezeigter Teil des Rasters 64 × 32 */
 const FELD: Record<Ausschnitt, readonly [x: number, y: number, b: number, h: number]> = { umhang: [0, 0, 22, 17], elytra: [22, 0, 24, 22], alles: [0, 0, 46, 22] };
 
+/** Über der Malfläche stehen die Namen der Flächen. */
+const RAND = 26;
+
 interface MalflaecheProps {
   blatt: Blatt;
   stand: number;
@@ -46,7 +49,7 @@ export function Malflaeche({ blatt, stand, werkzeug, farbe, dicke, spiegeln, fla
   useEffect(() => {
     const r = rahmen.current;
     if (!r) return;
-    const o = new ResizeObserver(() => setMasse({ b: r.clientWidth, h: r.clientHeight }));
+    const o = new ResizeObserver(() => setMasse({ b: r.clientWidth, h: r.clientHeight - RAND }));
     o.observe(r);
     return () => o.disconnect();
   }, []);
@@ -76,17 +79,6 @@ export function Malflaeche({ blatt, stand, werkzeug, farbe, dicke, spiegeln, fla
           c.fillStyle = "#7f7773";
           c.fillRect(x * e, y * e, e / 2, e / 2);
           c.fillRect((x + 0.5) * e, (y + 0.5) * e, e / 2, e / 2);
-        }
-      }
-      // Unter dem Gemalten, sonst stimmen die Farben nicht.
-      if (flaechen) {
-        for (let y = 0; y < fh; y++) {
-          for (let x = 0; x < fb; x++) {
-            const hier = flaecheAn(fx + x, fy + y);
-            if (!hier) continue;
-            c.fillStyle = `${hier.farbe}38`;
-            c.fillRect(x * e, y * e, e, e);
-          }
         }
       }
       c.imageSmoothingEnabled = gross < 1;
@@ -135,20 +127,18 @@ export function Malflaeche({ blatt, stand, werkzeug, farbe, dicke, spiegeln, fla
       c.fillStyle = "rgba(255, 246, 234, 0.7)";
       c.fill(hell);
       if (flaechen) {
-        c.font = `700 13px ${getComputedStyle(l).fontFamily}`;
-        c.textAlign = "center";
-        for (const f of FLAECHEN) {
-          const [x, y, b] = f.feld;
-          if (!f.gross || x < fx || x >= fx + fb) continue;
-          const text = t.flaeche[f.name];
-          const [mx, my] = [(x - fx + b / 2) * e, (y - fy) * e + 20];
-          const w = c.measureText(text).width + 16;
-          c.fillStyle = "rgba(20, 16, 15, 0.78)";
-          c.beginPath();
-          c.roundRect(mx - w / 2, my - 15, w, 21, 10);
-          c.fill();
-          c.fillStyle = "#fff6ea";
-          c.fillText(text, mx, my);
+        // Nur Ränder: Eine getönte Fläche sähe aus wie Farbe auf dem Cape.
+        for (let y = 0; y < fh; y++) {
+          for (let x = 0; x < fb; x++) {
+            const hier = flaecheAn(fx + x, fy + y);
+            if (!hier) continue;
+            c.fillStyle = hier.farbe;
+            const anders = (dx: number, dy: number) => flaecheAn(fx + x + dx, fy + y + dy) !== hier;
+            if (anders(0, -1)) c.fillRect(x * e, y * e, e, 3);
+            if (anders(0, 1)) c.fillRect(x * e, (y + 1) * e - 3, e, 3);
+            if (anders(-1, 0)) c.fillRect(x * e, y * e, 3, e);
+            if (anders(1, 0)) c.fillRect((x + 1) * e - 3, y * e, 3, e);
+          }
         }
       }
 
@@ -170,7 +160,7 @@ export function Malflaeche({ blatt, stand, werkzeug, farbe, dicke, spiegeln, fla
       kasten(zeiger.x, zeiger.y);
     });
     return () => cancelAnimationFrame(bild);
-  }, [blatt, stand, breite, hoehe, gross, m, fx, fy, fb, fh, flaechen, zeiger, dicke, spiegeln, werkzeug, t]);
+  }, [blatt, stand, breite, hoehe, gross, m, fx, fy, fb, fh, flaechen, zeiger, dicke, spiegeln, werkzeug]);
 
   const benutzen = (p: Punkt, davor: Punkt | null) => {
     if (werkzeug === "pipette") {
@@ -214,6 +204,14 @@ export function Malflaeche({ blatt, stand, werkzeug, farbe, dicke, spiegeln, fla
 
   return (
     <div ref={rahmen} className="malrahmen">
+      <div className="malnamen" style={{ width: breite, height: RAND }} aria-hidden>
+        {FLAECHEN.filter((f) => f.gross && f.feld[0] >= fx && f.feld[0] < fx + fb).map((f) => (
+          <span key={f.name} style={{ left: (f.feld[0] - fx + f.feld[2] / 2) * m * gross }}>
+            {flaechen && <i style={{ background: f.farbe }} />}
+            {t.flaeche[f.name]}
+          </span>
+        ))}
+      </div>
       <canvas
         ref={flaeche}
         className="malflaeche"

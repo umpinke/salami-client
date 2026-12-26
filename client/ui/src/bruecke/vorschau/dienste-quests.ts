@@ -68,6 +68,7 @@ export function quests(umfeld: Umfeld): Nachbau<Questbefehl> {
   const art = wahl("quests");
   const app = wahl("app");
   let an = art !== "aus";
+  let loeschenOffen = app === "loeschen";
   let punkte = art === "hoch" ? 19_240 : 385;
   let liste: Promise<Quest[]> | undefined;
   let weg = art === "weg";
@@ -145,6 +146,7 @@ export function quests(umfeld: Umfeld): Nachbau<Questbefehl> {
           zuletzt: lage === "aus" ? null : Date.now() - 240_000,
           halt: app === "voll" ? "voll" : app === "weg" ? "dienst_weg" : null,
         },
+        loeschen_offen: loeschenOffen,
       };
     },
     app_koppeln(): Kopplung {
@@ -175,8 +177,10 @@ export function quests(umfeld: Umfeld): Nachbau<Questbefehl> {
       an = false;
       punkte = 0;
       liste = undefined;
+      loeschenOffen = app === "weg";
       u.sende("app_geaendert", null);
       u.sende("quests_geaendert", null);
+      if (loeschenOffen) throw fehler("dienst_weg", "Das Löschen ist noch nicht bestätigt.", "Handy-App und Quests sind hier schon aus. Der Launcher versucht es von selbst weiter; du kannst es auch noch einmal versuchen.");
       return null;
     },
 

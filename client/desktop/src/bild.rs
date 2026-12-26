@@ -128,6 +128,18 @@ pub fn ausliefern(daten: &Daten, pfad: &str) -> Option<(&'static str, Vec<u8>)> 
     Some((bildart(&bytes)?.0, bytes))
 }
 
+/// Nativ gewählte Datei für die Vorschau vor dem Senden: nur, was der Chat auch schicken kann
+pub fn gewaehlte(pfad: &Path) -> Option<(&'static str, Vec<u8>)> {
+    let bytes = datei_lesen(pfad)?;
+    let art = match bildart(&bytes) {
+        Some((art, _)) => art,
+        None if bytes.get(4..8) == Some(b"ftyp") => "video/mp4",
+        None if bytes.starts_with(b"\x1a\x45\xdf\xa3") => "video/webm",
+        None => return None,
+    };
+    Some((art, bytes))
+}
+
 /// Datei unter `ordner`; auch über Verknüpfungen führt kein Weg hinaus.
 fn datei_in(ordner: &Path, pfad: &str) -> Option<Vec<u8>> {
     let echt = ordner.join(relativ(pfad).ok()?).canonicalize().ok()?;
@@ -277,6 +289,24 @@ mod tests {
 
     fn quelle(art: &str, path: &str) -> Option<Bild> {
         serde_json::from_value(serde_json::json!({"source": {"type": art, "path": path}})).unwrap()
+    }
+
+    #[test]
+    fn vorschau_nur_was_der_chat_schickt() {
+        let t = tempfile::tempdir().unwrap();
+        let p = t.path().join("x");
+        for (inhalt, art) in [
+            (PNG, Some("image/png")),
+            (&b"\0\0\0\x20ftypisom"[..], Some("video/mp4")),
+            (b"\x1a\x45\xdf\xa3webm", Some("video/webm")),
+            (b"<svg onload=alert(1)>", None),
+            (b"<html>", None),
+            (b"", None),
+        ] {
+            fs::write(&p, inhalt).unwrap();
+            assert_eq!(gewaehlte(&p).map(|g| g.0), art);
+        }
+        assert!(gewaehlte(t.path()).is_none());
     }
 
     #[test]

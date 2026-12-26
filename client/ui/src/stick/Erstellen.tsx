@@ -1,6 +1,7 @@
 import { TriangleAlert, Usb } from "lucide-react";
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { Fehlerkasten } from "../anmeldung/Anmeldestand";
+import { useAbbruch } from "../bausteine/Abbruch";
 import { Dialog } from "../bausteine/Dialog";
 import { Feld } from "../bausteine/Feld";
 import { Knopf } from "../bausteine/Knopf";
@@ -13,6 +14,7 @@ import { Packstand } from "../seiten/erstellen/Packstand";
 import { useFortschritt } from "../seiten/profil/arbeit";
 import { groesse, Haken } from "../seiten/profil/teile";
 import { useAnsicht } from "../speicher/ansicht";
+import { useBeschaeftigt } from "../speicher/beschaeftigt";
 import { alsFehler, useDaten } from "../speicher/daten";
 import { melden } from "../speicher/meldungen";
 import { useT } from "../sprache";
@@ -139,17 +141,36 @@ function Auswahlliste({ titel, punkte, an, setAn, leer }: { titel: string; punkt
   );
 }
 
-function Fertig({ f }: { f: Stickfertig }) {
+/** Was dem Spieler am anderen Rechner fehlen wird */
+function Fehltliste({ fehlt }: { fehlt: string[] }) {
+  const t = useT().stick.erstellen;
+  if (!fehlt.length) return null;
+  return (
+    <div className="stickfehlt" role="status">
+      <TriangleAlert aria-hidden />
+      <div>
+        <b>{t.fehltTitel}</b>
+        <ul>
+          {fehlt.map((f) => (
+            <li key={f}>{f}</li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  );
+}
+
+function Fertig({ f, fehlt }: { f: Stickfertig; fehlt: string[] }) {
   const t = useT().stick.erstellen;
   const zusatz = [
     f.programm_behalten && t.behalten,
     f.vorhanden.length > 0 && t.unveraendert(f.vorhanden.join(", ")),
     f.ohne_argumente.length > 0 && t.argumente(f.ohne_argumente.join(", ")),
-    f.ausgelassen.length > 0 && t.ausgelassen(f.ausgelassen.slice(0, 5).join(", "), f.ausgelassen_gesamt - Math.min(5, f.ausgelassen.length)),
   ].filter((z) => typeof z === "string");
   return (
     <div className="stickfertig" role="status">
       <p>{t.fertigText(f.profile.length, f.konten)}</p>
+      <Fehltliste fehlt={[...fehlt, ...(f.ausgelassen.length ? [t.ausgelassen(f.ausgelassen.slice(0, 5).join(", "), f.ausgelassen_gesamt - Math.min(5, f.ausgelassen.length))] : [])]} />
       <ol>
         {t.schritte(f.ordner.split(/[\\/]/).pop() ?? "").map((s) => (
           <li key={s}>{s}</li>
@@ -192,6 +213,10 @@ export function Erstelldialog({ zu }: { zu: () => void }) {
   const mit = profile.filter((p) => anProfile.has(p.id) && !schonDa(p.id)).map((p) => p.id);
   const mitKonten = konten.filter((k) => anKonten.has(k.id)).map((k) => k.id);
   const r = rechnen(umfang, stick, mit, spieldateien);
+  // Auf einem vorhandenen Stick kann schon alles liegen.
+  const fehltAllgemein = [!da && !mitKonten.length && e.fehltKonto, !da && !mit.length && e.fehltProfile, !spieldateien && e.fehltSpiel].filter((z) => typeof z === "string");
+  const weg = [...r.zuGross, ...(umfang?.profile.filter((p) => mit.includes(p.id)).flatMap((p) => p.ausgelassen) ?? [])];
+  const fehlt = [...fehltAllgemein, ...(weg.length ? [e.ausgelassen(weg.slice(0, 3).join(", "), Math.max(0, weg.length - 3))] : [])];
   const falsch = panne?.code === "passwort_falsch";
   const passwortFehlt = mitKonten.length > 0 && (da?.passwort ? !neu : passwortPruefen(neu, wieder) !== null);
 
@@ -203,10 +228,12 @@ export function Erstelldialog({ zu }: { zu: () => void }) {
       f?.querySelector<HTMLElement>("[aria-invalid=true]")?.focus();
       f?.querySelector("[aria-invalid=true], .fehlerkasten")?.scrollIntoView({ block: "center" });
     });
-  const schliessen = () => {
+  const beenden = () => {
     if (vorgang) void befehle.vorgang_abbrechen({ vorgang }).catch(() => {});
     else zu();
   };
+  const [schliessen, abbruchfrage] = useAbbruch(vorgang !== null, beenden, e.abbruchText);
+  useBeschaeftigt("stick", vorgang !== null);
   const los = async () => {
     setStreng(true);
     if (!stick || passwortFehlt) return void zeigen();
@@ -237,7 +264,7 @@ export function Erstelldialog({ zu }: { zu: () => void }) {
           </Knopf>
         }
       >
-        <Fertig f={fertig} />
+        <Fertig f={fertig} fehlt={fehltAllgemein} />
       </Dialog>
     );
   }
@@ -252,6 +279,7 @@ export function Erstelldialog({ zu }: { zu: () => void }) {
       zu={schliessen}
       fuss={
         <>
+          {!vorgang && stick && <Fehltliste fehlt={fehlt} />}
           {!vorgang && umfang && (
             <span className="sticksumme" data-voll={!r.passt || undefined} role="status">
               {!r.passt && `${e.voll} `}
@@ -269,6 +297,7 @@ export function Erstelldialog({ zu }: { zu: () => void }) {
         <div className="sticklauf">
           <Packstand titel={stand ? (stand.schritt === "pruefen" ? e.pruefen : e.kopieren) : e.bereitet} vorgang={vorgang} />
           <p className="leise">{e.nichtAbziehen}</p>
+          {abbruchfrage}
         </div>
       ) : (
         <div className="formular stickform" ref={formular}>

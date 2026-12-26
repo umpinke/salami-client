@@ -579,3 +579,53 @@ fn passwortwechsel_ganz_oder_gar_nicht() {
     assert_eq!(stick::gesperrt(&o.0), Ok(false));
     assert_eq!(o.unlesbare(), 2);
 }
+
+#[test]
+fn laufender_passwortwechsel_wird_nicht_gestoert() {
+    let (o, n) = (Ordner::neu(), Nachbau::neu());
+    let s = Passwortschutz::neu(Geheim::neu("altes-wort")).unwrap();
+    let v = Kontenverwaltung::neu(&o.0, Box::new(s), n.einstellungen());
+    v.festschreiben().unwrap();
+    // So sieht es mitten im Wechsel aus: gesperrt, neue Dateien, noch kein Merkzettel.
+    let neben = o.0.join("konten.json.passwort-neu");
+    fs::write(&neben, inhalt(&o)).unwrap();
+    let sperre = fs::File::options()
+        .write(true)
+        .open(o.0.join("konten.sperre"))
+        .unwrap();
+    sperre.lock().unwrap();
+    let laufen = |f: fn(&std::path::Path) -> bool| {
+        let (an, fertig) = std::sync::mpsc::channel();
+        let ordner = o.0.clone();
+        std::thread::spawn(move || an.send(f(&ordner)));
+        fertig
+    };
+    let kurz = std::time::Duration::from_millis(400);
+    let blick = laufen(|o| stick::gesperrt(o).unwrap());
+    let weg = laufen(|o| stick::zuruecksetzen(o).is_ok());
+    assert!(blick.recv_timeout(kurz).is_err() && weg.recv_timeout(kurz).is_err());
+    assert!(neben.exists() && o.datei().exists());
+    // Reines Ansehen wartet nicht.
+    assert_eq!(stick::hat_passwort(&o.0), Ok(true));
+    drop(sperre);
+    blick.recv().unwrap();
+    assert!(weg.recv().unwrap() && !neben.exists());
+}
+
+#[test]
+fn ohne_sperrdatei_nur_lesen() {
+    let (o, n) = (Ordner::neu(), Nachbau::neu());
+    let s = Passwortschutz::neu(Geheim::neu("altes-wort")).unwrap();
+    let v = Kontenverwaltung::neu(&o.0, Box::new(s), n.einstellungen());
+    v.festschreiben().unwrap();
+    let neben = o.0.join("konten.json.passwort-neu");
+    fs::write(&neben, "{}").unwrap();
+    // Wie bei Schreibschutz: Die Sperre lässt sich nicht öffnen.
+    let sperre = o.0.join("konten.sperre");
+    fs::remove_file(&sperre).unwrap();
+    fs::create_dir(&sperre).unwrap();
+    assert_eq!(stick::gesperrt(&o.0), Ok(true));
+    assert!(neben.exists());
+    assert!(stick::zuruecksetzen(&o.0).is_err());
+    assert!(o.datei().exists());
+}

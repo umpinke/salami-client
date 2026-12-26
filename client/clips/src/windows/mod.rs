@@ -63,7 +63,7 @@ pub fn oeffnen(a: &Auftrag, an: Sender<Zugang>) -> Result<Box<dyn Quelle>, Grund
     let g = Arc::new(Gemeinsam {
         auftrag: a.clone(),
         halt: AtomicBool::new(false),
-        pause: AtomicBool::new(false),
+        pause: AtomicBool::new(a.pause),
         fenster: AtomicIsize::new(0),
     });
     let mut faeden = vec![];

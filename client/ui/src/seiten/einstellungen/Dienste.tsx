@@ -43,7 +43,7 @@ function Geraeteliste() {
     <Zeile
       name={t.geraete}
       text={t.geraeteText}
-      auch="App Android QR"
+      auch={`App Android QR ${t.titel}`}
       stand={liste?.length === 0 ? t.keine : undefined}
       unten={
         <>
@@ -83,6 +83,7 @@ function Geraeteliste() {
 function Loeschzeile() {
   const t = useT().gemein.handy;
   const konto = useKonto();
+  const wartet = useQuests((s) => s.app?.loeschen_offen);
   const [offen, setOffen] = useState(false);
   const [laedt, setLaedt] = useState(false);
   const loeschen = async () => {
@@ -94,12 +95,15 @@ function Loeschzeile() {
       void questsLaden();
     } catch (f) {
       fehlerMelden(f);
+      // Hier ist schon alles aus, auch wenn der Server noch nicht geantwortet hat.
+      void appLaden();
+      void questsLaden();
     }
     setLaedt(false);
     setOffen(false);
   };
   return (
-    <Zeile name={t.alles} text={t.allesText} auch="Datenschutz privacy">
+    <Zeile name={t.alles} text={t.allesText} auch="Datenschutz privacy" warnung={wartet ? t.allesOffen : undefined}>
       <Knopf stufe="still" symbol={<Trash2 aria-hidden />} disabled={!konto} onClick={() => setOffen(true)}>
         {t.allesJa}
       </Knopf>
@@ -177,7 +181,7 @@ export function Dienste({ zu }: { zu: () => void }) {
       </Abschnitt>
       <Abschnitt titel={e.freunde}>
         {dienst(e.freundeAn, e.freundeText, !!freunde && ["verbindet", "verbunden", "getrennt"].includes(freunde.verbindung), "freunde", () => melde(freundeSchalten(false)))}
-        {dienst(e.questsAn, e.questsText, quests?.lage === "an", "quests", () => melde(questsSchalten(false)))}
+        {dienst(e.questsAn, t.gemein.spielzeit, quests?.lage === "an", "quests", () => melde(questsSchalten(false)))}
       </Abschnitt>
     </>
   );

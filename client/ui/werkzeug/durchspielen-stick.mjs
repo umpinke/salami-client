@@ -67,7 +67,8 @@ await mit("stick=ohne&zustand=abgemeldet", async (s) => {
   pruefe("Erstes Feld hat den Fokus", await dialog(s).getByLabel("Neues Passwort", { exact: true }).evaluate((f) => f === document.activeElement));
   await s.keyboard.type("kurz");
   await s.keyboard.press("Enter");
-  await da("Zu kurz", dialog(s).locator(".feld-fehler", { hasText: "Mindestens 8 Zeichen." }));
+  await da("Zu kurz", dialog(s).locator(".feld-fehler", { hasText: "Das ist noch zu kurz." }));
+  pruefe("„Mindestens 8 Zeichen“ steht einmal da", (await dialog(s).getByText(/Mindestens 8 Zeichen/).count()) === 1);
   await dialog(s).getByLabel("Neues Passwort", { exact: true }).fill("geheim1234");
   await dialog(s).getByLabel("Neues Passwort wiederholen").fill("geheim12345");
   await s.keyboard.press("Enter");
@@ -113,12 +114,14 @@ await mit("erstellen", async (s) => {
   await s.keyboard.press("ArrowDown");
   pruefe("Pfeil überspringt den gesperrten", /INTENSO/.test(await wahl.textContent()));
 
+  pruefe("Zusammenfassung nennt fehlende Konten", /Kein Konto/.test(await d.locator(".dialog-fuss .stickfehlt").innerText()));
   await knopf(d, "Keine").first().click();
   await d.getByRole("checkbox", { name: "PVP" }).focus();
   await s.keyboard.press("Space");
   await d.getByRole("checkbox", { name: "SalamiFan" }).click();
+  pruefe("Mit Konto verschwindet der Hinweis dazu", (await d.locator(".dialog-fuss", { hasText: "Kein Konto" }).count()) === 0);
   await knopf(d, "Stick erstellen").click();
-  await da("Konto ohne Passwort geht nicht", d.getByText("Mindestens 8 Zeichen.", { exact: true }));
+  await da("Konto ohne Passwort geht nicht", d.getByText("Das ist noch zu kurz.", { exact: true }));
   await s.waitForTimeout(100);
   pruefe("und das Feld hat den Fokus", await d.getByLabel("Passwort für den Stick").evaluate((f) => f === document.activeElement));
   pruefe("und nichts wurde gerufen", (await rufe(s)).length === 0);
@@ -134,6 +137,13 @@ await mit("erstellen", async (s) => {
   await s.keyboard.press("Enter");
   await d.getByRole("heading", { name: "Dein Stick ist fertig" }).waitFor({ state: "detached" });
   pruefe("Enter schließt", true);
+});
+
+await mit("fertig ohne konto", async (s) => {
+  await einrichten(s);
+  await knopf(dialog(s), "Stick erstellen").click();
+  await s.locator(".stickfertig").waitFor();
+  pruefe("Fertig-Seite nennt dasselbe noch einmal", /Kein Konto/.test(await dialog(s).locator(".stickfehlt").innerText()));
 });
 
 await mit("vorhanden", async (s) => {
@@ -156,7 +166,12 @@ await mit("stick=steht", async (s) => {
   await knopf(dialog(s), "Stick erstellen").click();
   await dialog(s).getByText("Kopiert auf den Stick").waitFor();
   await s.keyboard.press("Escape");
-  await da("Esc bricht ab", s.getByText("Abgebrochen. Am Stick hat sich nichts geändert."));
+  await da("Esc fragt erst nach", dialog(s).getByRole("heading", { name: "Wirklich abbrechen?" }));
+  await knopf(dialog(s), "Weitermachen").click();
+  await da("Weitermachen: Kopieren läuft weiter", dialog(s).getByText("Kopiert auf den Stick"));
+  await s.keyboard.press("Escape");
+  await knopf(dialog(s), "Ja, abbrechen").click();
+  await da("Ja bricht ab", s.getByText("Abgebrochen. Am Stick hat sich nichts geändert."));
   await da("und führt zurück zur Auswahl", knopf(dialog(s), "Stick erstellen"));
 });
 

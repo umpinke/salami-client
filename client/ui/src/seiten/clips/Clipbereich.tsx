@@ -12,11 +12,10 @@ import { useLaden } from "../profil/arbeit";
 import { groesse } from "../profil/teile";
 import { kuerzelVon, ringgroesse } from "./modell";
 import { clipEinstellen, clipOrdnerWaehlen, clipOrdnerZurueck, useClips } from "./speicher";
-import { useMac, useTaste } from "./teile";
+import { GRENZEN, useMac, useTaste } from "./teile";
 
 const LAENGEN = [15, 30, 45, 60, 90, 120, 180, 300];
 const NACHLAUF = [0, 2, 5, 10, 15, 30];
-const GRENZEN = [5, 10, 20, 50, 100, 200, 500, 0];
 const HOEHEN = [720, 1080, 1440, 2160];
 const BILDER = [24, 30, 60, 120];
 const RATEN = [2_000, 4_000, 8_000, 14_000, 20_000, 30_000, 50_000];
@@ -202,7 +201,7 @@ export function Clipbereich({ zu }: { zu: () => void }) {
             <Lautstaerke name={t.spielLaut} wert={e.game_volume} speichern={(game_volume) => stellen({ game_volume })} />
           </Zeile>
         )}
-        <Kippzeile name={t.mikrofon} text={t.mikrofonText} auch="Stimme Voice" an={e.capture_microphone} aendern={(an) => stellen({ capture_microphone: an })} />
+        <Kippzeile name={t.mikrofon} text={t.mikrofonText} warnung={t.mikrofonBescheid} auch="Stimme Voice" an={e.capture_microphone} aendern={(an) => stellen({ capture_microphone: an })} />
         {e.capture_microphone && (
           <>
             <Mikrofonwahl e={e} />

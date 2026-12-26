@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight, Minus, Plus, Settings } from "lucide-react";
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useRef } from "react";
 import { Aufnahmeanzeige } from "../seiten/clips/Aufnahmeanzeige";
 import { useClips } from "../seiten/clips/speicher";
 import { neues, useFreunde } from "../seiten/freunde/speicher";
@@ -9,6 +9,7 @@ import { useDaten } from "../speicher/daten";
 import { oeffnen, useFenster } from "../speicher/fenster";
 import { ALLE, blaettern, gehen, SEITEN, useSeite, useSeiten, type Seite } from "../speicher/seiten";
 import { prozent, useT } from "../sprache";
+import { useEinpassen } from "./einpassen";
 import { Fensterknoepfe } from "./Fensterknoepfe";
 import { Konten } from "./Konten";
 import { Laeufe } from "./Laeufe";
@@ -31,8 +32,11 @@ export function Leiste() {
   const clips = useClips((s) => !!s.stand?.verfuegbar && !!s.einstellungen?.enabled) || seite === "clips";
   const zahlen: Partial<Record<Seite, number>> = { freunde: useFreunde((s) => neues(s.stand)), quests: useQuests((s) => abholbar(s.stand)) };
 
+  const leiste = useRef<HTMLElement>(null);
+  useEinpassen(leiste);
+
   return (
-    <header className="leiste" data-tauri-drag-region>
+    <header className="leiste" ref={leiste} data-tauri-drag-region>
       <img className="leiste-logo" src="/logo.png" alt="Salami Client" data-hinweis={version && `Salami Client ${version}`} />
       <nav className="reiter" aria-label={t.reiter}>
         {SEITEN.filter((s) => ALLE || (FERTIG.includes(s) && (s !== "clips" || clips))).map((s) => (

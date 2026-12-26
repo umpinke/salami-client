@@ -67,6 +67,7 @@ impl Platz {
             ordner: self.b.ordner.clone(),
             angaben: self.b.angaben.clone(),
             spiel: "Minecraft".into(),
+            spieler: Some("anna".into()),
         }
     }
 }
@@ -305,6 +306,25 @@ fn fremde_videos_mit_umsortierten_bildern() {
 }
 
 #[test]
+fn geloeschtes_kommt_samt_angaben_zurueck() {
+    let p = Platz::neu();
+    p.clip(2, false);
+    let c = p.b.favorit(&p.b.liste().unwrap()[0].id, true).unwrap();
+    let pfad = p.b.finden(&c.id).unwrap();
+    let g = p.b.loeschen(&c.id).unwrap();
+    assert!(p.b.liste().unwrap().is_empty());
+    // Inzwischen liegt dort etwas anderes: Das bleibt unberührt.
+    fs::write(&pfad, b"neu").unwrap();
+    assert!(matches!(p.b.zurueckholen(&g), Err(Fehler::NameBelegt)));
+    assert_eq!(fs::read(&pfad).unwrap(), b"neu");
+    fs::remove_file(&pfad).unwrap();
+    assert_eq!(p.b.zurueckholen(&g).unwrap(), c);
+    assert_eq!(p.b.liste().unwrap(), vec![c]);
+    assert_eq!(fs::read_dir(&p.b.papierkorb).unwrap().count(), 0);
+    assert!(matches!(p.b.zurueckholen(&g), Err(Fehler::GibtEsNicht)));
+}
+
+#[test]
 fn umbenennen_favorit_loeschen() {
     let p = Platz::neu();
     p.clip(2, false);
@@ -420,6 +440,124 @@ fn grenze_schont_favoriten_und_fremdes() {
     // Nun ist nur noch Geschütztes da.
     assert_eq!(p.b.grenze(0, Some(&alle[3])).unwrap(), [stamm(2)]);
     assert_eq!(p.b.liste().unwrap().len(), 4);
+}
+
+#[test]
+fn grenze_loescht_kein_fremdes_gleichen_namens() {
+    let mut p = Platz::neu();
+    p.b.weiterer = Some(p.b.angaben.with_file_name("zweiter"));
+    let (o, w, m) = (&p.b.ordner, p.b.weiterer.as_ref().unwrap(), &p.b.angaben);
+    for x in [o, w, m] {
+        fs::create_dir_all(x).unwrap();
+    }
+    // Angaben von früher nennen ihr Video nicht.
+    for (video, angaben) in [
+        ("Alt A", "Alt A.salami.json"),
+        ("Alt B", "Alt B.mp4.nrc.json"),
+    ] {
+        fs::write(o.join(format!("{video}.mp4")), [0; 100]).unwrap();
+        fs::write(m.join(angaben), "{}").unwrap();
+    }
+    fs::write(m.join("Kaputt.salami.json"), "{").unwrap();
+    let fremd = [
+        o.join("Alt A.mov"),
+        o.join("Alt B.webm"),
+        o.join("Kaputt.mp4"),
+        o.join("Urlaub.mp4"),
+    ];
+    for f in &fremd {
+        fs::write(f, [0; 100]).unwrap();
+    }
+    assert_eq!(p.b.grenze(400, None).unwrap().len(), 2);
+    assert!(fremd.iter().all(|f| f.exists()));
+
+    // Zwei gleichen Namens: Niemand weiß, welcher unserer ist.
+    for x in [o, w] {
+        fs::write(x.join("Alt C.mp4"), [0; 100]).unwrap();
+    }
+    fs::write(m.join("Alt C.salami.json"), "{}").unwrap();
+    assert!(p.b.grenze(0, None).unwrap().is_empty());
+
+    // Neue Angaben nennen es; gelöscht wird nur dieses eine.
+    let d = p.clip(2, false);
+    let name = d.file_name().unwrap();
+    let doppelt = [w.join(name), d.with_extension("mov")];
+    for f in &doppelt {
+        fs::copy(&d, f).unwrap();
+        let c = p.b.liste().unwrap();
+        let c = c.iter().filter(|c| c.eigen).count();
+        assert_eq!(c, 1);
+    }
+    // Ersetzt durch etwas anderes ist es nicht mehr unseres.
+    let gut = fs::read(&d).unwrap();
+    fs::write(&d, &gut[..gut.len() - 1]).unwrap();
+    assert!(p.b.eigene().unwrap().is_empty());
+    fs::write(&d, gut).unwrap();
+    assert_eq!(p.b.grenze(0, None).unwrap().len(), 1);
+    assert!(!d.exists() && doppelt.iter().all(|f| f.exists()));
+}
+
+#[test]
+fn fremdes_nimmt_eigenem_nichts_weg() {
+    let p = Platz::neu();
+    let d = p.clip(2, false);
+    let fremd = d.with_extension("mov");
+    fs::copy(&d, &fremd).unwrap();
+    let id = |eigen: bool| {
+        let l = p.b.liste().unwrap();
+        let c = l.into_iter().find(|c| c.eigen == eigen).unwrap();
+        (c.id.clone(), c)
+    };
+    p.b.favorit(&id(false).0, true).unwrap();
+    assert!(id(false).1.favorit && !id(true).1.favorit);
+    p.b.umbenennen(&id(false).0, "Urlaub").unwrap();
+    let c = id(false).1;
+    assert!(c.favorit && c.name == "Urlaub");
+    p.b.loeschen(&c.id).unwrap();
+    let c = id(true).1;
+    assert!(c.titelbild && c.streifen.is_some());
+}
+
+#[test]
+fn eigenes_bleibt_eigen() {
+    let mut p = Platz::neu();
+    let d = p.clip(3, false);
+    // Auch einer mit alten Angaben, die das Video nicht nennen
+    fs::copy(&d, p.b.ordner.join("alt.mp4")).unwrap();
+    fs::write(p.b.angaben.join("alt.nrc.json"), "{}").unwrap();
+    let alle = |b: &Bibliothek, n: usize| {
+        let l = b.liste().unwrap();
+        assert!(l.len() == n && l.iter().all(|c| c.eigen), "{l:?}");
+        l
+    };
+    for (i, c) in alle(&p.b, 2).iter().enumerate() {
+        let c = p.b.umbenennen(&c.id, &format!("Neu {i}")).unwrap();
+        p.b.favorit(&c.id, true).unwrap();
+        let c = p.b.schneiden(&c.id, 0.0, 1.5, &[0], &|| true).unwrap();
+        assert!(c.eigen);
+    }
+    let l = alle(&p.b, 4);
+    let von_anna = l.iter().filter(|c| c.spieler.as_deref() == Some("anna"));
+    assert_eq!(von_anna.count(), 2, "auch der Ausschnitt");
+
+    // Ein anderer Ordner in den Einstellungen; der alte wird weiter gezeigt.
+    p.b.weiterer = Some(p.b.ordner.clone());
+    p.b.ordner = p._t.path().join("woanders");
+    p.clip(2, false);
+    alle(&p.b, 5);
+
+    // Der ganze Datenordner zieht um, z. B. weil der Stick anders heißt.
+    let (alt, neu) = (p._t.path().to_owned(), TempDir::new().unwrap());
+    let ziel = neu.path().join("umgezogen");
+    fs::rename(&alt, &ziel).unwrap();
+    for o in [
+        &mut p.b.ordner,
+        p.b.weiterer.as_mut().unwrap(),
+        &mut p.b.angaben,
+    ] {
+        *o = ziel.join(o.file_name().unwrap());
+    }
+    alle(&p.b, 5);
 }
 
 #[test]

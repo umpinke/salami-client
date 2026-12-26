@@ -196,6 +196,17 @@ export function shop(umfeld: Umfeld, quests?: Pick<Nachbau<"quests_lesen">, "que
     ];
   };
 
+  const belohnungenLesen = async (): Promise<Belohnungen> => {
+    if (!u.konto()) return { ...belohnungen, stand: "unbekannt" };
+    const k = await katalog();
+    const q = await quests?.quests_lesen({ neu: false });
+    const abgeholt = new Set(q?.lage === "an" ? q.quests.liste.flatMap((x) => (x.abgeholt ? x.belohnung.teile.map((t) => t.id) : [])) : []);
+    const alle = [...k.hats, ...k.belts, ...k.wings, ...k.buddies, ...k.emotes];
+    const da = zustand === "alles" ? alle.flatMap((x) => x.reward ?? []) : alle.flatMap((x) => (x.reward && abgeholt.has(x.id) ? [x.reward] : []));
+    belohnungen = { ...belohnungen, rewards: [...new Set([...belohnungen.rewards, ...da])], capes: zustand === "leer" ? { prism: "test_prism" } : {} };
+    return belohnungen;
+  };
+
   return {
     // Erst „Noch einmal versuchen“ hilft; die Seite lädt im Entwicklungsmodus von selbst doppelt.
     katalog_lesen({ neu }) {
@@ -203,16 +214,7 @@ export function shop(umfeld: Umfeld, quests?: Pick<Nachbau<"quests_lesen">, "que
       if (katalogDa) return gezeigt(zustand);
       throw fehler("dienst_weg", "Der Shop lässt sich nicht laden.", "Prüfe dein Internet oder versuch es gleich noch einmal.");
     },
-    async belohnungen_lesen() {
-      if (!u.konto()) return { ...belohnungen, stand: "unbekannt" };
-      const k = await katalog();
-      const q = await quests?.quests_lesen({ neu: false });
-      const abgeholt = new Set(q?.lage === "an" ? q.quests.liste.flatMap((x) => (x.abgeholt ? x.belohnung.teile.map((t) => t.id) : [])) : []);
-      const alle = [...k.hats, ...k.belts, ...k.wings, ...k.buddies, ...k.emotes];
-      const da = zustand === "alles" ? alle.flatMap((x) => x.reward ?? []) : alle.flatMap((x) => (x.reward && abgeholt.has(x.id) ? [x.reward] : []));
-      belohnungen = { ...belohnungen, rewards: [...new Set([...belohnungen.rewards, ...da])], capes: zustand === "leer" ? { prism: "test_prism" } : {} };
-      return belohnungen;
-    },
+    belohnungen_lesen: belohnungenLesen,
     angelegtes_lesen: () => traegt,
     mini_me_lesen: () => mini,
     mini_me_setzen({ platz }) {
@@ -221,6 +223,7 @@ export function shop(umfeld: Umfeld, quests?: Pick<Nachbau<"quests_lesen">, "que
     },
     async angelegtes_aendern({ schritte }) {
       angemeldet(u);
+      await belohnungenLesen();
       await warten(200);
       if (zustand === "weg") throw fehler("voll", "Das ließ sich nicht speichern.", "Die Festplatte ist voll. Räum etwas auf und versuch es noch einmal.");
       const k = await katalog();

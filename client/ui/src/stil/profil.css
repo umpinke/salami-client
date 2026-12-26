@@ -969,7 +969,8 @@ img.profilbild {
   flex-direction: column;
   width: 100%;
   max-width: none;
-  height: 100%;
+  inset: var(--frei-dialog) 0 var(--frei-unten);
+  height: calc(100% - var(--frei-dialog) - var(--frei-unten));
   max-height: none;
   margin: 0;
   padding: 0;

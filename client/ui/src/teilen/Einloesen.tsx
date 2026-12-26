@@ -46,8 +46,7 @@ export default function Einloesen() {
       const { von, paket } = await befehle.teilen_einloesen({ code, vorgang: meiner });
       if (vorgang.current !== meiner) return void befehle.modpack_verwerfen({ paket: paket.paket }).catch(() => {});
       vorgang.current = null;
-      melden("gut", x.von(von.name));
-      useEinfuhr.setState({ pack: { art: "vorschau", paket } });
+      useEinfuhr.setState({ pack: { art: "vorschau", paket, von: von.name } });
     } catch (f) {
       if (vorgang.current !== meiner) return;
       vorgang.current = null;
@@ -89,6 +88,11 @@ export default function Einloesen() {
           placeholder="ABCD-EFGH"
           data-fokus
         />
+        {code.length > 0 && code.length < 9 && (
+          <small className="feld-hilfe" role="status">
+            {x.codeLaenge(code.replace("-", "").length)}
+          </small>
+        )}
         {laedt && <p role="status">{x.sucht}</p>}
         {fehler && <Fehlerkasten fehler={fehler} />}
       </form>

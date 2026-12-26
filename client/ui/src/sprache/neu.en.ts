@@ -83,6 +83,7 @@ export const neuTexte: typeof Vorlage = {
     ausgelassen: (n) => `${mal(n, "file stays", "files stay")} behind`,
     grund: { verknuepfung: "link", sonderdatei: "not a regular file", nicht_lesbar: "not readable", doppelt: "duplicate name" },
     los: (n) => (n === 1 ? "Import profile" : `Import ${zahl(n)} profiles`),
+    abbruchText: "Everything imported so far stays. The rest will still be missing.",
     laeuftTitel: "Importing profiles",
     stand: (i, n) => `${i} of ${n}`,
     wartet: "waiting",

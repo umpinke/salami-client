@@ -5,7 +5,7 @@
 
 use crate::archiv::{pfad_pruefen, Archiv, Eintrag, PACK};
 use crate::beschaffen::Zwischen;
-use crate::bestand::{ordner_fuer, AUS, VERWALTET};
+use crate::bestand::{ordner_fuer, AUS, EIGENE_MODS, VERWALTET};
 use crate::plan::herkunft;
 use crate::plattform::*;
 use crate::{Ergebnis, Fehler};
@@ -18,7 +18,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Map, Value};
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fs::File;
-use std::io::BufReader;
+use std::io::{BufReader, Read};
 use std::path::Path;
 use std::sync::{Arc, Mutex};
 use uuid::Uuid;
@@ -61,12 +61,15 @@ pub struct Vorschau {
     pub programme: Vec<String>,
     /// Mods, die keine Plattform kennt
     pub unbekannte_mods: Vec<String>,
-    /// Rechner außer den Plattformen, von denen geladen wird
+    /// Rechner, von denen etwas kommt, das keine Plattform bestätigt. Auch `cdn.modrinth.com`: Dort liegt, was
+    /// irgendwer hochgeladen hat, erst die Prüfsumme sagt, ob Modrinth die Datei kennt.
     pub fremde_quellen: Vec<String>,
     /// Aus Sicherheitsgründen weggelassen
     pub ignoriert: Vec<String>,
     /// Steht im Pack, ist aber nicht zu bekommen
     pub fehlt: Vec<String>,
+    /// Jede einzelne Datei ist einer Plattform bekannt, auch die im Archiv
+    pub alles_bekannt: bool,
 }
 
 impl Vorschau {
@@ -82,6 +85,8 @@ pub(crate) struct Zusatz {
     pub adressen: Vec<String>,
     pub summe: Pruefsumme,
     pub groesse: u64,
+    /// Einer Plattform bekannt oder in der Vorschau genannt
+    pub geklaert: bool,
 }
 
 pub(crate) type Packarchiv = Archiv<BufReader<File>>;
@@ -198,31 +203,36 @@ impl Dienste {
             Eintraege::CurseForge(l) => self.manifest_aufloesen(&mut p, l).await?,
             Eintraege::Salami(l) => self.salami_aufloesen(&mut p, l).await?,
         }
+        let nur_mods = roh.jars.len() == p.beilagen.len();
         self.jars_pruefen(&mut p, roh.jars).await;
         let v = &mut p.vorschau;
-        for z in &p.zusaetze {
-            v.dateien.push(z.pfad.clone());
-            if programmname(&z.pfad) {
-                v.programme.push(z.pfad.clone());
+        let mut quellen: Vec<(&String, bool)> = vec![];
+        for i in &v.inhalte {
+            if let Quelle::Url { url, .. } = &i.source {
+                quellen.push((url, false));
             }
         }
-        for q in v
-            .inhalte
-            .iter()
-            .filter_map(|i| match &i.source {
-                Quelle::Url { url, .. } => Some(url),
-                _ => None,
-            })
-            .chain(p.zusaetze.iter().flat_map(|z| z.adressen.first()))
-        {
+        for z in &mut p.zusaetze {
+            quellen.extend(z.adressen.first().map(|a| (a, z.geklaert)));
+            v.dateien.push(z.pfad.clone());
+            if ist_programm(&z.pfad, None) {
+                v.programme.push(z.pfad.clone());
+                z.geklaert = true;
+            } else if !z.geklaert && ist_mod(&z.pfad, None) {
+                v.unbekannte_mods.push(z.pfad.clone());
+                z.geklaert = true;
+            }
+        }
+        for (q, bekannt) in quellen {
             let r = Url::parse(q)
                 .ok()
                 .and_then(|u| u.host_str().map(str::to_owned));
-            if let Some(r) = r.filter(|r| r != "cdn.modrinth.com" && !v.fremde_quellen.contains(r))
-            {
+            let fremd = |r: &String| !(bekannt && r == "cdn.modrinth.com");
+            if let Some(r) = r.filter(|r| fremd(r) && !v.fremde_quellen.contains(r)) {
                 v.fremde_quellen.push(r);
             }
         }
+        v.alles_bekannt = nur_mods && !v.braucht_zustimmung() && v.fremde_quellen.is_empty();
         v.groesse_download =
             p.groessen.values().sum::<u64>() + p.zusaetze.iter().map(|z| z.groesse).sum::<u64>();
         Ok(p)
@@ -269,6 +279,7 @@ impl Dienste {
                     adressen: d.adressen,
                     summe: Pruefsumme::Sha512(d.sha512),
                     groesse: d.groesse,
+                    geklaert: v.is_some(),
                 });
                 continue;
             };
@@ -562,7 +573,7 @@ fn adresse_erlaubt(url: &str, rechner: &[String]) -> bool {
 
 /// Dateien, mit denen der Launcher selbst arbeitet. Ein Pack darf sie nicht mitbringen.
 pub(crate) fn launcherdatei(pfad: &str) -> bool {
-    let klein = pfad.to_lowercase();
+    let klein = falten(pfad);
     let mut teile = klein.split('/');
     let (erster, zweiter) = (teile.next().unwrap_or_default(), teile.next());
     erster.starts_with(".salami")
@@ -573,15 +584,133 @@ pub(crate) fn launcherdatei(pfad: &str) -> bool {
             })
 }
 
-fn programmname(pfad: &str) -> bool {
-    const ENDUNGEN: [&str; 35] = [
-        "app", "appimage", "bash", "bat", "class", "cmd", "com", "command", "cpl", "desktop",
-        "dll", "dylib", "exe", "hta", "jse", "lnk", "msi", "msix", "pif", "pl", "ps1", "psm1",
-        "py", "pyw", "rb", "reg", "run", "scr", "sh", "so", "url", "vbe", "vbs", "ws", "wsf",
+/// So vergleichen Windows und macOS Namen: ohne Groß und Klein, `ſ` gleich `s`, und macOS übergeht unsichtbare Zeichen.
+fn falten(pfad: &str) -> String {
+    let unsichtbar = |c: &char| matches!(c, '\u{200c}'..='\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{206a}'..='\u{206f}' | '\u{feff}');
+    let sichtbar: String = pfad.chars().filter(|c| !unsichtbar(c)).collect();
+    sichtbar.to_uppercase().to_lowercase()
+}
+
+fn endung(name: &str) -> &str {
+    let name = name.rsplit('/').next().unwrap_or(name);
+    name.rsplit_once('.').map_or("", |(_, e)| e)
+}
+
+/// Programm oder Skript; der Anfang fehlt, solange die Datei nicht geladen ist.
+fn ist_programm(pfad: &str, anfang: Option<[u8; 4]>) -> bool {
+    const ENDUNGEN: [&str; 51] = [
+        "app",
+        "appimage",
+        "application",
+        "bash",
+        "bat",
+        "chm",
+        "class",
+        "cmd",
+        "com",
+        "command",
+        "cpl",
+        "csh",
+        "desktop",
+        "dll",
+        "dmg",
+        "dylib",
+        "exe",
+        "fish",
+        "hta",
+        "jnlp",
+        "jse",
+        "ksh",
+        "lnk",
+        "msc",
+        "msi",
+        "msix",
+        "msp",
+        "pif",
+        "pkg",
+        "pl",
+        "ps1",
+        "psm1",
+        "py",
+        "pyw",
+        "rb",
+        "reg",
+        "run",
+        "scf",
+        "scr",
+        "sct",
+        "sh",
+        "so",
+        "url",
+        "vb",
+        "vbe",
+        "vbs",
+        "ws",
+        "wsc",
+        "wsf",
+        "wsh",
+        "zsh",
     ];
-    let name = pfad.rsplit('/').next().unwrap_or(pfad);
-    name.rsplit_once('.')
-        .is_some_and(|(_, e)| ENDUNGEN.contains(&e.to_lowercase().as_str()))
+    let name = falten(pfad);
+    let name = name.trim_end_matches(AUS);
+    ENDUNGEN.contains(&endung(name))
+        // Die Mod JsMacros führt von hier beliebige Skripte ohne Schranken aus.
+        || name.starts_with("config/jsmacros/")
+        || anfang.is_some_and(programmanfang)
+}
+
+/// Datei, aus der das Spiel oder der Launcher Code laden kann
+fn ist_mod(pfad: &str, anfang: Option<[u8; 4]>) -> bool {
+    /// Außer `mods` alte Forge-Ordner und Zwischenspeicher der Modlader, die ihnen ungeprüft glauben
+    const ORDNER: [&str; 11] = [
+        "mods",
+        EIGENE_MODS,
+        "coremods",
+        "jarmods",
+        "lib",
+        "libraries",
+        "versions",
+        "natives",
+        ".fabric",
+        ".quilt",
+        ".connector",
+    ];
+    /// Liegen in echten Packs zwischen den Mods und werden nie als Mod geladen.
+    const BEIWERK: [&str; 22] = [
+        "cfg",
+        "conf",
+        "csv",
+        "dat",
+        "gif",
+        "html",
+        "ini",
+        "jpeg",
+        "jpg",
+        "json",
+        "json5",
+        "lang",
+        "log",
+        "md",
+        "mcmeta",
+        "ogg",
+        "png",
+        "properties",
+        "toml",
+        "txt",
+        "yaml",
+        "yml",
+    ];
+    let name = falten(pfad);
+    let name = name.trim_end_matches(AUS);
+    let Some((ordner, rest)) = name.split_once('/') else {
+        return name.ends_with(".jar");
+    };
+    name.ends_with(".jar")
+        || ORDNER.contains(&ordner)
+            && (!BEIWERK.contains(&endung(rest))
+                // Altes Forge lädt, was in dieser Liste steht, auch von außerhalb.
+                || rest.ends_with("mod_list.json")
+                || anfang.is_some_and(|a| a.starts_with(b"PK")))
 }
 
 fn programmanfang(a: [u8; 4]) -> bool {
@@ -589,8 +718,32 @@ fn programmanfang(a: [u8; 4]) -> bool {
         || a.starts_with(b"#!")
         || matches!(
             &a,
-            b"\x7fELF" | b"\xca\xfe\xba\xbe" | b"\xcf\xfa\xed\xfe" | b"\xce\xfa\xed\xfe"
+            b"\x7fELF"
+                | b"\xca\xfe\xba\xbe"
+                | b"\xca\xfe\xba\xbf"
+                | b"\xcf\xfa\xed\xfe"
+                | b"\xce\xfa\xed\xfe"
+                | b"\xfe\xed\xfa\xcf"
+                | b"\xfe\xed\xfa\xce"
         )
+}
+
+/// Erst nach dem Laden zeigt sich, ob eine Datei hält, was ihr Name verspricht. Was in der Vorschau nicht als
+/// Programm oder Mod stand, darf auch keines sein.
+pub(crate) fn getarnt(pfad: &str, datei: &Path) -> Ergebnis<()> {
+    let fehler = |e| Fehler::datei(datei, e);
+    let mut anfang = vec![];
+    let quelle = File::open(datei).map_err(fehler)?;
+    quelle.take(4).read_to_end(&mut anfang).map_err(fehler)?;
+    anfang.resize(4, 0);
+    let anfang = anfang.try_into().ok();
+    if ist_programm(pfad, anfang) || ist_mod(pfad, anfang) {
+        return Err(unsicher((
+            format!("{pfad:?} ist ein getarntes Programm"),
+            format!("{pfad:?} is a program in disguise"),
+        )));
+    }
+    Ok(())
 }
 
 fn lesen(pfad: &Path, rechner: &[String]) -> Ergebnis<Roh> {
@@ -638,20 +791,18 @@ fn lesen(pfad: &Path, rechner: &[String]) -> Ergebnis<Roh> {
                 continue;
             }
             // Spätere Ebenen ersetzen frühere, auch bei anderer Groß- und Kleinschreibung.
-            let klein = ziel.to_lowercase();
-            beilagen.retain(|p, _| p.to_lowercase() != klein);
+            let gefaltet = falten(ziel);
+            beilagen.retain(|p, _| falten(p) != gefaltet);
             beilagen.insert(ziel.into(), e.clone());
         }
     }
     let mut jars = vec![];
     for (ziel, e) in &beilagen {
         let anfang = archiv.anfang(e)?;
-        let name = ziel.strip_suffix(AUS).unwrap_or(ziel).to_lowercase();
-        if programmname(&name) || programmanfang(anfang) {
+        if ist_programm(ziel, Some(anfang)) {
             vorschau.programme.push(ziel.clone());
         }
-        let in_mods = name.starts_with("mods/") || name.starts_with("custom_mods/");
-        if name.ends_with(".jar") || in_mods && anfang.starts_with(b"PK") {
+        if ist_mod(ziel, Some(anfang)) {
             let spur = if e.groesse <= JAR_HOECHSTENS {
                 Some(Spur::von_bytes(&archiv.lesen(e, JAR_HOECHSTENS)?))
             } else {
@@ -693,6 +844,7 @@ fn leer(format: Format, minecraft: String) -> Vorschau {
         fremde_quellen: vec![],
         ignoriert: vec![],
         fehlt: vec![],
+        alles_bekannt: false,
     }
 }
 
@@ -769,7 +921,7 @@ fn mrpack(j: Value, rechner: &[String]) -> Ergebnis<Gelesen> {
             v.ignoriert.push(pfad);
             continue;
         }
-        if !gesehen.insert(pfad.to_lowercase()) {
+        if !gesehen.insert(falten(&pfad)) {
             return Err(unsicher((
                 format!("doppelter Pfad {pfad:?}"),
                 format!("duplicate path {pfad:?}"),
@@ -978,6 +1130,52 @@ mod tests {
         ] {
             assert!(launcherdatei(p), "{p}");
         }
+        assert!(launcherdatei("modſ/Salami-1/x.jar"));
         assert!(!launcherdatei("mods/salami-extra.jar") && !launcherdatei("config/salami/x"));
+    }
+
+    #[test]
+    fn code_erkennen() {
+        for p in [
+            "a.jar",
+            "config/tief/a.JAR",
+            "mods/1.12.2/a.jar",
+            "Mods/a.zip",
+            "mods/a.litemod",
+            "mods/a.jar.disabled",
+            "mods/a.JAR.Disabled.disabled",
+            "custom_modſ/a.zip",
+            "mo\u{200d}ds/a.zip",
+            "mods/a.ja\u{200c}r",
+            "coremods/a.zip",
+            ".fabric/processedMods/a",
+            "mods/1.7.10/mod_list.json",
+        ] {
+            assert!(ist_mod(p, None), "{p:?}");
+        }
+        for p in [
+            "config/a.json",
+            "config/pack.zip",
+            "resourcepacks/a.zip",
+            "mods/.index/sodium.pw.toml",
+            "mods/LIESMICH.txt",
+            "kubejs/startup_scripts/a.js",
+            "config/fabric_loader_dependencies.json",
+            "modsammlung/x.zip",
+        ] {
+            assert!(!ist_mod(p, Some(*b"abcd")), "{p:?}");
+            assert!(!ist_programm(p, Some(*b"abcd")), "{p:?}");
+        }
+        assert!(ist_mod("mods/liesmich.txt", Some(*b"PK\x03\x04")));
+        assert!(!ist_mod("config/liesmich.txt", Some(*b"PK\x03\x04")));
+        for p in [
+            "start.BAT",
+            "x/a.exe.disabled",
+            "SDL3.dll",
+            "config/jsMacros/Macros/a.js",
+        ] {
+            assert!(ist_programm(p, None), "{p:?}");
+        }
+        assert!(ist_programm("bild.png", Some(*b"\x7fELF")));
     }
 }

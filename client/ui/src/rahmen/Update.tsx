@@ -4,9 +4,10 @@ import { Fehlerkasten } from "../anmeldung/Anmeldestand";
 import { Dialog } from "../bausteine/Dialog";
 import { Knopf } from "../bausteine/Knopf";
 import { Balken } from "../bausteine/Zustand";
-import type { Neuigkeiten } from "../bruecke/neues";
+import type { Neuigkeiten, Updatestand } from "../bruecke/neues";
 import { Fremdtext } from "../seiten/mods/Fremdtext";
 import { useAnsicht } from "../speicher/ansicht";
+import { useGrund } from "../speicher/beschaeftigt";
 import { oeffnen, useFenster } from "../speicher/fenster";
 import { melden } from "../speicher/meldungen";
 import { gibtEtwas, neuigkeitenGesehen, updateInstallieren, useNeues } from "../speicher/neues";
@@ -21,13 +22,24 @@ export function Updateknopf() {
   const u = useNeues((s) => s.update);
   if (!gibtEtwas(u)) return null;
   const anteil = u.art === "laedt" ? geladen(u) : undefined;
-  const text = u.art === "laedt" ? (anteil === undefined ? t.laedtOhne : t.laedt(prozent(anteil, sprache))) : t.knopf;
   const name = u.art === "fehler" ? t.fehlerKnopf : u.art === "laedt" ? t.laedtTitel(u.version) : t.knopfName(u.version ?? "");
   return (
     <button type="button" className="updateknopf" data-art={u.art} aria-haspopup="dialog" aria-label={name} data-hinweis={name} onClick={() => oeffnen({ update: true })}>
       {u.art === "fehler" ? <CircleAlert aria-hidden /> : <ArrowDownToLine aria-hidden />}
-      <span>{text}</span>
+      {/* Wird es eng, bleibt nur die Zahl. */}
+      <span data-lang>{u.art === "laedt" && anteil === undefined ? t.laedtOhne : t.knopf}</span>
+      {anteil !== undefined && <span className="updateprozent">{prozent(anteil, sprache)}</span>}
     </button>
+  );
+}
+
+function Halt({ grund }: { grund: NonNullable<Extract<Updatestand, { art: "bereit" }>["haelt_auf"]> }) {
+  const t = useT().gemein.update;
+  return (
+    <p className="updatehalt" role="status">
+      <CircleAlert aria-hidden />
+      {t[grund]}
+    </p>
   );
 }
 
@@ -35,6 +47,8 @@ function Fenster() {
   const { gemein, allgemein } = useT();
   const t = gemein.update;
   const u = useNeues((s) => s.update);
+  // Zwischen Einbau und Neustart weiß nur die Oberfläche, worauf noch gewartet wird.
+  const grund = useGrund();
   const zu = () => oeffnen({ update: false });
   const da = gibtEtwas(u);
   useEffect(() => {
@@ -60,10 +74,7 @@ function Fenster() {
             {u.kanal !== "normal" && <p className="warnzeichen">{t.kanal[u.kanal]}</p>}
             <p>{u.geladen ? t.geladen : t.bereit}</p>
             {haelt && (
-              <p className="updatehalt" role="status">
-                <CircleAlert aria-hidden />
-                {t[haelt]}
-              </p>
+              <Halt grund={haelt} />
             )}
             {u.neuigkeiten.trim() && (
               <section>
@@ -82,8 +93,8 @@ function Fenster() {
         )}
         {u.art === "installiert" && (
           <>
-            <p role="status">{t.installiert}</p>
-            <Balken name={t.installiert} />
+            <p role="status">{grund ? t.wartetNeustart : t.installiert}</p>
+            {grund ? <Halt grund={grund} /> : <Balken name={t.installiert} />}
           </>
         )}
         {u.art === "fehler" && <Fehlerkasten fehler={u.fehler} />}

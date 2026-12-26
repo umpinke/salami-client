@@ -21,7 +21,7 @@ import { Buehne, type Aufstellung } from "./drei/Buehne";
 import type { Aussehen3d } from "./drei/bilder";
 import { anprobieren, BEREICHE, nameVon, outfit, PLAETZE, setAnprobe, stueckVon, teilVon, type Bereich } from "./modell";
 import { Mini, Teile } from "./Teile";
-import { capeAusDatei, hin, neuLaden, tun, useAngemeldet, useLange, useShop, useShopladen, type Capereiter } from "./useShop";
+import { capeAusDatei, hin, neuLaden, ortZeigen, tun, useAngemeldet, useLange, useShop, useShopladen, type Capereiter } from "./useShop";
 import "../../stil/shop.css";
 
 const Editor = lazy(() => import("./editor/Editor"));
@@ -36,8 +36,6 @@ function Buegel() {
     </svg>
   );
 }
-/** Sprungziele wirken einmal; wer später zurückblättert, findet den Shop, wie er ihn verließ. */
-const angesprungen = new WeakSet<object>();
 
 const SYMBOLE: Record<Bereich, LucideIcon | typeof Buegel> = { bundles: Gift, capes: Buegel, hat: Crown, belt: Shirt, wings: Feather, buddy: Cat, emote: Hand, mini: UsersRound };
 
@@ -47,13 +45,8 @@ export default function Shop() {
   useShopladen();
   const s = useShop();
   const ort = useOrt();
-  // Von den Quests aus geht es gleich zum passenden Bundle.
-  useLayoutEffect(() => {
-    if (ort.seite !== "shop" || angesprungen.has(ort)) return;
-    angesprungen.add(ort);
-    const ziel = ort.bereich ?? (ort.bundle ? "bundles" : null);
-    if (ziel) hin({ bereich: ziel, bundle: ort.bundle ?? null });
-  }, [ort]);
+  // Zurück und Vor gehen durch die Bereiche; von den Quests aus geht es gleich zum passenden Bundle.
+  useLayoutEffect(() => ortZeigen(ort), [ort]);
   // Was hier sonst abgelegt wird, erklärt `Ablage`.
   useEreignis("ablage", ({ art, dateien }) => {
     const bild = dateien.find((d) => d.art === "bild" || d.art === "skin");

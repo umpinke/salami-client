@@ -1,8 +1,9 @@
-import { Maximize2, Mic, MicOff, Minimize2, Phone, PhoneMissed, PhoneOff, SlidersHorizontal, UserRound, UserRoundX, X } from "lucide-react";
-import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
+import { Maximize2, Mic, MicOff, Minimize2, Phone, PhoneMissed, PhoneOff, SlidersHorizontal, UserRound, X } from "lucide-react";
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useObersteEbene } from "../bausteine/ebene";
 import { Knopf, Symbolknopf } from "../bausteine/Knopf";
+import { freihalten } from "../bausteine/platz";
 import { useSekunden } from "../bausteine/takt";
 import { Kopf } from "../seiten/freunde/Kopf";
 import { useFreunde } from "../seiten/freunde/speicher";
@@ -109,6 +110,7 @@ function Laufend({ anruf }: { anruf: Anruf }) {
   const { peer } = anruf;
   if (!peer) return null;
   const stand = !aktiv ? (anruf.phase === "outgoing" ? a.klingelt : a.verbindet) : mikrofon === "oeffnet" ? a.mikrofonOeffnet : gespraechsdauer(jetzt - (anruf.connectedAt ?? jetzt));
+  const aus = anruf.muted || mikrofon !== "offen";
   return (
     <div className="anruf anruf-laeuft" data-klein={klein || undefined}>
       {aktiv && !klein && (
@@ -116,52 +118,46 @@ function Laufend({ anruf }: { anruf: Anruf }) {
           <Buehne du={peer} ich={konto && { uuid: konto.id, name: konto.name }} duZeigt={anruf.peerCam} ichZeige={anruf.camOn} ichName={a.deineFigur} />
         </Suspense>
       )}
-      <div className="anruf-kopf">
-        {(!aktiv || klein) && <Kopf von={peer} />}
-        <div className="anruf-name">
-          <b>{peer.name}</b>
-          <span>
-            <span>{stand}</span>
-            {aktiv && anruf.peerMuted && (
-              <span className="anruf-stumm">
-                <MicOff aria-hidden />
-                <span className="nur-vorlesen">{a.erStumm(peer.name)}</span>
-              </span>
-            )}
-          </span>
-        </div>
-        {aktiv && (
-          <Symbolknopf name={klein ? a.gross : a.klein} onClick={() => useAnruf.setState({ klein: !klein })}>
-            {klein ? <Maximize2 /> : <Minimize2 />}
-          </Symbolknopf>
-        )}
-        {(!aktiv || klein) && (
-          <Symbolknopf className="auflegen" name={a.auflegen} onClick={() => ereignis({ type: "hangup" })}>
-            <PhoneOff />
-          </Symbolknopf>
-        )}
-      </div>
-      {aktiv && !klein && (
-        <>
-          <div className="anruf-knoepfe">
-            <Symbolknopf name={anruf.muted ? a.laut : a.stumm} data-an={anruf.muted || undefined} disabled={mikrofon !== "offen"} onClick={() => stumm(!anruf.muted)}>
-              {anruf.muted || mikrofon !== "offen" ? <MicOff /> : <Mic />}
-            </Symbolknopf>
-            <Symbolknopf name={anruf.camOn ? a.figurAus : a.figurAn} data-an={!anruf.camOn || undefined} onClick={() => ereignis({ type: "set_cam", on: !anruf.camOn })}>
-              {anruf.camOn ? <UserRound /> : <UserRoundX />}
-            </Symbolknopf>
-            <Symbolknopf name={a.geraete} aria-expanded={geraete} aria-controls="anruf-geraete" onClick={() => setGeraete(!geraete)}>
-              <SlidersHorizontal />
-            </Symbolknopf>
-            <Knopf className="auflegen" symbol={<PhoneOff aria-hidden />} onClick={() => ereignis({ type: "hangup" })}>
-              {a.auflegen}
-            </Knopf>
+      <div className="anruf-seite">
+        <div className="anruf-kopf">
+          {(!aktiv || klein) && <Kopf von={peer} />}
+          <div className="anruf-name">
+            <b>{peer.name}</b>
+            <span>
+              <span>{stand}</span>
+              {aktiv && anruf.peerMuted && (
+                <span className="anruf-stumm">
+                  <MicOff aria-hidden />
+                  <span className="nur-vorlesen">{a.erStumm(peer.name)}</span>
+                </span>
+              )}
+            </span>
           </div>
-          {geraete && <Geraete />}
-          <p className="anruf-klein">{a.figurText}</p>
-        </>
-      )}
-      {aktiv && <Mikrofonhinweis />}
+          {aktiv && (
+            <div className="anruf-knoepfe">
+              <Symbolknopf name={anruf.muted ? a.laut : a.stumm} data-aus={aus || undefined} disabled={mikrofon !== "offen"} onClick={() => stumm(!anruf.muted)}>
+                {aus ? <MicOff /> : <Mic />}
+              </Symbolknopf>
+              <Symbolknopf name={anruf.camOn ? a.figurAus : a.figurAn} data-aus={!anruf.camOn || undefined} onClick={() => ereignis({ type: "set_cam", on: !anruf.camOn })}>
+                {/* „Aus“ sieht bei beiden Knöpfen gleich aus: durchgestrichen. */}
+                <UserRound>{!anruf.camOn && <line x1="2" y1="2" x2="22" y2="22" />}</UserRound>
+              </Symbolknopf>
+              <Symbolknopf name={a.geraete} aria-expanded={geraete} aria-controls="anruf-geraete" onClick={() => setGeraete(!geraete)}>
+                <SlidersHorizontal />
+              </Symbolknopf>
+              <Symbolknopf name={klein ? a.gross : a.klein} onClick={() => useAnruf.setState({ klein: !klein })}>
+                {klein ? <Maximize2 /> : <Minimize2 />}
+              </Symbolknopf>
+            </div>
+          )}
+          <Knopf className="auflegen" symbol={<PhoneOff aria-hidden />} onClick={() => ereignis({ type: "hangup" })}>
+            {a.auflegen}
+          </Knopf>
+        </div>
+        {aktiv && geraete && <Geraete />}
+        {aktiv && !klein && <p className="anruf-klein">{anruf.camOn ? a.figurText : a.figurTextAus}</p>}
+        {aktiv && <Mikrofonhinweis />}
+      </div>
       <span className="nur-vorlesen" role="status">
         {aktiv && anruf.muted ? a.duStumm : ""}
       </span>
@@ -197,7 +193,7 @@ function Beendet({ anruf }: { anruf: Anruf }) {
   );
 }
 
-/** Der Anruf über allen Seiten und Dialogen. F6 springt hin und wieder zurück. */
+/** Der Anruf: ein Streifen unter der Titelleiste, dem jede Seite und jeder Dialog Platz macht. F6 springt hin und wieder zurück. */
 export function Anruffenster() {
   const t = useT().gemein.anruf;
   const anruf = useAnruf((s) => s.anruf);
@@ -213,6 +209,19 @@ export function Anruffenster() {
     if (!k?.isConnected || !k.showPopover) return;
     if (k.matches(":popover-open")) k.hidePopover();
     if (phase !== "idle") k.showPopover();
+  }, [phase, ebene]);
+
+  useLayoutEffect(() => {
+    const k = kasten.current;
+    if (phase === "idle" || !k) return;
+    const messen = () => freihalten("oben", k.offsetHeight);
+    messen();
+    const beobachter = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(messen);
+    beobachter?.observe(k);
+    return () => {
+      beobachter?.disconnect();
+      freihalten("oben", 0);
+    };
   }, [phase, ebene]);
 
   useEffect(() => {
@@ -248,7 +257,6 @@ export function Anruffenster() {
       popover="manual"
       aria-label={t.bereich}
       aria-keyshortcuts="F6"
-      data-oben={phase === "incoming" || undefined}
       onFocus={() => (drin.current = true)}
       onBlur={(e) => (drin.current = e.relatedTarget === null)}
     >

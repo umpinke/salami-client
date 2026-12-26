@@ -2,7 +2,7 @@
 // Was sich aus den Typen nicht ablesen lässt, steht hier; Begründungen in specs/phase4-vertrag.md.
 // Zeiten sind Unix-Millisekunden. Spieler sind UUIDs mit Bindestrichen, klein geschrieben.
 import { verbindungLesen } from './befehle';
-import type { Arme, Fehler, Id, Lader, Marke, Paket, Plattform } from './typen';
+import type { Arme, Datei, Fehler, Id, Lader, Marke, Paket, Plattform } from './typen';
 
 // ---------------------------------------------------------------- Fehler
 
@@ -379,6 +379,8 @@ export interface Appstand {
     /** Warum er steht. `voll`: bis zum nächsten Programmstart; alles andere versucht das Programm von selbst wieder. */
     halt: 'voll' | 'dienst_weg' | 'zu_viele_anfragen' | 'spiel_startet' | null;
   };
+  /** „Alles löschen“ hat der Server noch nicht bestätigt; das Programm versucht es weiter. */
+  loeschen_offen: boolean;
 }
 
 export interface Geraet {
@@ -519,6 +521,8 @@ export interface Dienstbefehle {
   chat_gelesen(a: { spieler: Id }): null;
   /** 1 bis 256 Zeichen. Dieselbe Nachricht kommt auch als `chat_nachricht`: nach `id` zusammenführen. */
   chat_senden(a: { spieler: Id; text: string }): Nachricht;
+  /** Kopiertes Bild fürs Gespräch, als PNG abgelegt; `null`: Es liegt kein Bild in der Zwischenablage. */
+  zwischenablage_bild(): Datei | null;
   /** Fortschritt als `uebertragung`. Bilder bis 10 MB, Clips bis 50 MB, sonst `zu_gross` oder `passt_nicht`. */
   chat_anhang_senden(a: { spieler: Id; anhang: Anhangquelle; vorgang: Id }): Nachricht;
   /** Holt ihn in den Zwischenspeicher; Fortschritt als `uebertragung`. `gibt_es_nicht`: beim Server gelöscht */
@@ -620,6 +624,9 @@ export const bildVomCapestreifen = (bild: string, bewegung: Bewegung): string =>
 /** Nur, wenn der Anhang `da` ist. `kante`: verkleinert, 64 bis 1024; `null`: Original */
 export const bildVomAnhang = (anhang: string, kante: number | null): string =>
   verbindungLesen().bild(kante === null ? `anhang/${anhang}` : `anhang/${kante}/${anhang}`);
+
+/** Bild oder Film hinter einer Marke aus `datei_waehlen`, vom Ablegen oder aus der Zwischenablage; andere Dateien gibt es nicht. */
+export const bildVonDatei = (datei: Marke): string => verbindungLesen().bild(`datei/${datei}`);
 
 /** Nur, wenn der Anhang `da` ist. Spielt der Rechner das Format nicht ab, bleibt `chat_anhang_speichern`. */
 export const clipVomAnhang = (anhang: string): string => verbindungLesen().bild(`anhang/${anhang}`);

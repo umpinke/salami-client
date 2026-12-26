@@ -2,6 +2,7 @@ import { Archive, ArrowDown, ArrowUp, ClipboardCopy, Copy, Earth, Ellipsis, File
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { create } from "zustand";
 import { Fehlerkasten } from "../../anmeldung/Anmeldestand";
+import { useAbbruch } from "../../bausteine/Abbruch";
 import { Dialog, Rueckfrage } from "../../bausteine/Dialog";
 import { useFokushalt } from "../../bausteine/fokus";
 import { stelleVon, type Stelle } from "../../bausteine/ebene";
@@ -128,14 +129,15 @@ function WeltKopieren({ profil, welt, zu, fertig }: { profil: Profil; welt: Welt
     fertig();
     zu();
   };
+  const [schliessen, abbruchfrage] = useAbbruch(arbeit !== undefined, () => (arbeit ? arbeitAbbrechen(arbeit) : zu()));
   return (
     <Dialog
       titel={w.kopierenTitel}
-      zu={() => (arbeit ? arbeitAbbrechen(arbeit) : zu())}
+      zu={schliessen}
       schmal
       fuss={
         <>
-          <Knopf onClick={() => (arbeit ? arbeitAbbrechen(arbeit) : zu())}>{t.allgemein.abbrechen}</Knopf>
+          <Knopf onClick={schliessen}>{t.allgemein.abbrechen}</Knopf>
           <Knopf stufe="haupt" type="submit" form="welt-kopie" laedt={arbeit !== undefined} disabled={!name.trim()}>
             {w.kopieren}
           </Knopf>
@@ -156,6 +158,7 @@ function WeltKopieren({ profil, welt, zu, fertig }: { profil: Profil; welt: Welt
         </div>
       </form>
       {arbeit && <Balken name={w.kopierenTitel} anteil={arbeit.anteil} />}
+      {abbruchfrage}
     </Dialog>
   );
 }

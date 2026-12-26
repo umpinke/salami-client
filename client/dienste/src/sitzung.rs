@@ -16,6 +16,8 @@ use uuid::Uuid;
 /// So lange gilt ein gescheiterter Versuch für alle, die gleichzeitig warten.
 const NOCHMAL_AB: Duration = Duration::from_secs(5);
 
+const ABMELDEN: Duration = Duration::from_secs(10);
+
 /// Das Konto, mit dem der Spieler gerade angemeldet ist
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Aktiv {
@@ -197,6 +199,27 @@ impl Innen {
             }
         }
         self.token_sichern().await;
+    }
+
+    /// Vergisst die Sitzungen dieses Spielers und meldet sie ab. Ohne Netz bleibt es beim Vergessen.
+    pub(crate) async fn sitzungen_beenden(self: &Arc<Self>, spieler: Uuid) {
+        let t = sperren(&self.token).remove(&spieler).unwrap_or_default();
+        self.token_sichern().await;
+        let wege = [
+            (Dienst::Capes, "/v1/friends/session", t.capes),
+            (Dienst::App, "/v1/auth/launcher", t.app),
+        ];
+        for (dienst, weg, token) in wege {
+            let Some(token) = token else { continue };
+            let r = self.netz.an(Method::DELETE, dienst, weg).token(&token);
+            let r = r.timeout(ABMELDEN);
+            tokio::spawn(async move {
+                let r = netz::schicken(r, netz::JSON_HOECHSTENS).await;
+                if let Err(f) = r.and_then(|a| netz::pruefen(a, None)) {
+                    log::info!("Sitzung nicht abgemeldet: {}", f.code());
+                }
+            });
+        }
     }
 
     pub(crate) async fn token_sichern(&self) {

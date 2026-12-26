@@ -158,6 +158,7 @@ export const modsTexte: typeof Vorlage = {
   packOptional: "Optional extras",
   packOptionalText: "The modpack also runs without these.",
   packSicher: "All files come from Modrinth or CurseForge.",
+  packGeprueft: "No programs and no unknown mods. Nobody checked the settings and other files in the pack.",
   packVorsicht: "Please take a quick look",
   packVorsichtText: "Only continue if you trust this modpack. The launcher asks once more before creating the profile.",
   packProgramme: (n) => (n === 1 ? "1 program or script" : `${n} programs or scripts`),

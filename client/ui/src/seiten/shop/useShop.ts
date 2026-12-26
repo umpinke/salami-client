@@ -7,6 +7,7 @@ import { hoere, type Ereignisse } from "../../bruecke/ereignisse";
 import type { Aussehen, Fehler, Konto } from "../../bruecke/typen";
 import { alsFehler, useDaten } from "../../speicher/daten";
 import { melden } from "../../speicher/meldungen";
+import { gehen, ortErgaenzen, useSeiten, type Ort } from "../../speicher/seiten";
 import { fragen } from "../../speicher/start";
 import { texte } from "../../sprache";
 import type { Rueckenart } from "./drei/puppe";
@@ -164,7 +165,26 @@ export async function tun<T>(name: string, auftrag: () => Promise<T>): Promise<T
   }
 }
 
-export const hin = (ziel: Partial<Pick<Shopspeicher, "bereich" | "bundle" | "wahl" | "capes">>) => useShop.setState({ wahl: null, platz: null, ...ziel });
+/** Steht der Shop vorn, wird ein anderer Bereich oder ein anderes Bundle ein Schritt im Verlauf. */
+export function hin(ziel: Partial<Pick<Shopspeicher, "bereich" | "bundle" | "wahl" | "capes">>) {
+  useShop.setState({ wahl: null, platz: null, ...ziel });
+  const { liste, stelle } = useSeiten.getState();
+  if (liste[stelle]?.seite === "shop") gehen(shoport());
+}
+
+export function shoport(): Ort {
+  const { bereich, bundle } = useShop.getState();
+  return { seite: "shop", bereich, ...(bereich === "bundles" && bundle ? { bundle } : {}) };
+}
+
+/** Der Shop zeigt, was im Verlauf steht. Ohne Angabe bleibt er, wie man ihn verließ, und der Verlauf merkt es sich. */
+export function ortZeigen(ort: Ort) {
+  if (ort.seite !== "shop") return;
+  if (!ort.bereich && !ort.bundle) return ortErgaenzen(shoport());
+  const [bereich, bundle] = [ort.bereich ?? "bundles", ort.bundle ?? null];
+  const jetzt = useShop.getState();
+  if (jetzt.bereich !== bereich || jetzt.bundle !== bundle) useShop.setState({ wahl: null, platz: null, bereich, bundle });
+}
 
 /** Legt ein Bild als eigenes Cape an und zeigt es; ob es eines ist, prüft das Programm. */
 export async function capeAusDatei(datei: string) {

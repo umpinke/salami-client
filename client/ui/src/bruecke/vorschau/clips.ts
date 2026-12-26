@@ -98,6 +98,7 @@ export function clips(u: Umfeld): Nachbau<keyof Clipbefehle> {
   // Zweimal, weil React im Strengmodus doppelt lädt
   let ladefehler = art === "ladefehler" ? 2 : 0;
   const melden = () => u.sende("clips_stand", structuredClone(stand));
+  const weg = new Map<string, Clip>();
   const finden = (id: string) => {
     const c = liste.find((x) => x.id === id);
     if (!c) throw fehler("fehlt", "Diesen Clip gibt es nicht mehr.");
@@ -168,9 +169,18 @@ export function clips(u: Umfeld): Nachbau<keyof Clipbefehle> {
     },
     clip_favorit: ({ clip: id, an }) => tauschen({ ...finden(id), favorit: an }),
     clip_loeschen({ clip: id }) {
+      weg.set(id, finden(id));
       liste = liste.filter((c) => c.id !== id);
       u.sende("clips_geaendert", null);
-      return null;
+      return id;
+    },
+    clip_wiederherstellen({ marke }) {
+      const c = weg.get(marke);
+      if (!c) throw fehler("verfallen", "Das geht nicht mehr.");
+      weg.delete(marke);
+      liste = [...liste, c];
+      u.sende("clips_geaendert", null);
+      return c;
     },
     async clip_schneiden({ clip: id, ab, bis, vorgang }) {
       const alt = finden(id);

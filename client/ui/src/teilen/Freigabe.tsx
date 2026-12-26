@@ -1,5 +1,5 @@
 import { X } from "lucide-react";
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { Knopf, Symbolknopf } from "../bausteine/Knopf";
 import type { Freigabe as Wahl } from "../bruecke/dienste";
 import { useFreunde } from "../seiten/freunde/speicher";
@@ -23,6 +23,17 @@ export function Freigabe({ wert, aendern }: { wert: Auswahl; aendern: (wert: Aus
   const [name, setName] = useState("");
   const [fehler, setFehler] = useState("");
   const freunde = useFreunde((s) => s.stand?.liste?.freunde) ?? [];
+  const leute = useRef<HTMLDivElement>(null);
+  const waehlen = (art: Wahl["art"]) => {
+    aendern({ ...wert, art });
+    // Das Feld erscheint oft unterhalb des Sichtbaren.
+    if (art === "leute") {
+      requestAnimationFrame(() => {
+        leute.current?.scrollIntoView({ block: "center" });
+        leute.current?.querySelector("input")?.focus({ preventScroll: true });
+      });
+    }
+  };
   const drin = (n: string) => wert.namen.some((x) => x.toLowerCase() === n.toLowerCase());
   const dazu = (n: string) => {
     if (!NAME.test(n)) return setFehler(gemein.freunde.ungueltig);
@@ -39,7 +50,7 @@ export function Freigabe({ wert, aendern }: { wert: Auswahl; aendern: (wert: Aus
       <legend>{t.wer}</legend>
       {(["alle", "freunde", "leute"] as const).map((art) => (
         <label key={art}>
-          <input type="radio" name={gruppe} checked={wert.art === art} onChange={() => aendern({ ...wert, art })} />
+          <input type="radio" name={gruppe} checked={wert.art === art} onChange={() => waehlen(art)} />
           <span>
             <b>{t[art]}</b>
             <small>{t[`${art}Text`]}</small>
@@ -47,7 +58,7 @@ export function Freigabe({ wert, aendern }: { wert: Auswahl; aendern: (wert: Aus
         </label>
       ))}
       {wert.art === "leute" && (
-        <div className="freigabe-leute">
+        <div className="freigabe-leute" ref={leute}>
           {wert.namen.length > 0 && (
             <ul className="chips">
               {wert.namen.map((n) => (
@@ -85,12 +96,10 @@ export function Freigabe({ wert, aendern }: { wert: Auswahl; aendern: (wert: Aus
               {t.dazu}
             </Knopf>
           </div>
-          {fehler ? (
+          {fehler && (
             <p className="feld-fehler" role="alert">
               {fehler}
             </p>
-          ) : (
-            !wert.namen.length && <p className="leise">{t.keineLeute}</p>
           )}
           {vorschlaege.length > 0 && (
             <div className="vorschlaege" role="group" aria-label={t.ausListe}>

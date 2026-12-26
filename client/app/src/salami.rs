@@ -19,7 +19,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
 use std::fs::{self, File};
 use std::io::ErrorKind;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
 use uuid::Uuid;
@@ -62,6 +62,74 @@ pub(crate) struct Nahes {
     pub daten: Arc<Daten>,
     pub einstellungen: Einstellungsdatei,
     pub startet: Startende,
+    pub konten: Arc<Kontenverwaltung>,
+}
+
+/// Ein Spiel und wer es gespielt hat. Bleibt gemerkt, wenn der Laufordner längst aufgeräumt ist.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+struct Gespielt {
+    lauf: String,
+    ordner: PathBuf,
+    /// Unix-Millisekunden
+    von: i64,
+    bis: i64,
+    spieler: Uuid,
+}
+
+const GESPIELT: &str = "gespielt.json";
+const GESPIELT_HOECHSTENS: usize = 5000;
+
+/// `None`: nicht lesbar
+fn gespielte(meta: &Path) -> Option<Vec<Gespielt>> {
+    match fs::read(meta.join(GESPIELT)) {
+        Ok(b) => serde_json::from_slice(&b).ok(),
+        Err(e) => (e.kind() == ErrorKind::NotFound).then(Vec::new),
+    }
+}
+
+impl Nahes {
+    /// Beendete und laufende Spiele. `None`: nicht zu ermitteln
+    fn alle_gespielten(&self) -> Option<Vec<Gespielt>> {
+        let mut l = gespielte(&self.kern.ordner.meta)?;
+        for lauf in self.kern.laufende() {
+            let ordner = self.kern.ordner.laeufe().join(&lauf.id);
+            l.extend(spieler(&ordner).map(|spieler| Gespielt {
+                spieler,
+                von: lauf.begonnen,
+                bis: i64::MAX,
+                ordner: lauf.spielordner,
+                lauf: lauf.id,
+            }));
+        }
+        Some(l)
+    }
+
+    /// Der Spieler, wenn es auf diesem Rechner nur ihn gibt, auch keinen früheren
+    fn einziger(&self, gespielt: &[Gespielt]) -> Option<Uuid> {
+        let konten = self.konten.konten().ok()?;
+        let [k] = &konten[..] else { return None };
+        gespielt.iter().all(|g| g.spieler == k.id).then_some(k.id)
+    }
+}
+
+/// Wer in den Läufen steht, zu denen das Bild nach Ordner und Zeit passt. Passt keiner, ist es `sonst`.
+fn wer_war_es(
+    laeufe: &[(PathBuf, Gespielt)],
+    bild: &Path,
+    zeit: i64,
+    sonst: Option<Uuid>,
+) -> Option<Uuid> {
+    let mut passend = laeufe.iter().filter(|(o, g)| {
+        // FAT rundet auf zwei Sekunden, und das letzte Bild kann nach dem Spielende fertig werden.
+        let da = g.von - 2_000..=g.bis.saturating_add(10_000);
+        bild.parent() == Some(o) && da.contains(&zeit)
+    });
+    match passend.next() {
+        Some((_, g)) => passend
+            .all(|(_, h)| h.spieler == g.spieler)
+            .then_some(g.spieler),
+        None => sonst,
+    }
 }
 
 impl Umfeld for Nahes {
@@ -87,6 +155,15 @@ impl Umfeld for Nahes {
         let Ok(profile) = self.daten.profile() else {
             return vec![];
         };
+        let Some(gespielt) = self.alle_gespielten() else {
+            return vec![];
+        };
+        let einziger = self.einziger(&gespielt);
+        // Gruppen teilen sich den Ordner über Verknüpfungen.
+        let laeufe: Vec<_> = gespielt
+            .into_iter()
+            .filter_map(|g| Some((g.ordner.join("screenshots").canonicalize().ok()?, g)))
+            .collect();
         let mut schon = HashSet::new();
         let mut raus = vec![];
         for p in profile.profile {
@@ -97,7 +174,9 @@ impl Umfeld for Nahes {
             let l = salami_welten::screenshots::liste(&o).unwrap_or_default();
             raus.extend(l.into_iter().filter_map(|s| {
                 let echt = s.pfad.canonicalize().ok()?;
+                let spieler = wer_war_es(&laeufe, &echt, s.geaendert, einziger);
                 schon.insert(echt).then(|| Screenshot {
+                    spieler,
                     pfad: s.pfad,
                     profil: p.name.clone(),
                     zeit: s.geaendert,
@@ -109,7 +188,9 @@ impl Umfeld for Nahes {
 
     fn clips(&self) -> Option<Vec<salami_dienste::clips::Clip>> {
         let e = self.einstellungen.laden().ok()?.werte;
-        crate::clips::zur_app(&e, &self.daten.ordner.wurzel)
+        let gespielt = self.alle_gespielten();
+        let einziger = gespielt.and_then(|g| self.einziger(&g));
+        crate::clips::zur_app(&e, &self.daten.ordner.wurzel, einziger)
     }
 }
 
@@ -154,14 +235,21 @@ pub(crate) fn spieler_merken(ordner: &Path, spieler: Uuid, name: &str, profil: &
     }
 }
 
+fn spielerdatei(ordner: &Path) -> Option<Spielerdatei> {
+    serde_json::from_slice(&fs::read(ordner.join(SPIELER)).ok()?).ok()
+}
+
+pub(crate) fn spieler(ordner: &Path) -> Option<Uuid> {
+    Some(spielerdatei(ordner)?.spieler)
+}
+
 /// Name des Spielers, wenn der Lauf ihn kennt
 pub(crate) fn spielername(ordner: &Path) -> Option<String> {
-    let s: Spielerdatei = serde_json::from_slice(&fs::read(ordner.join(SPIELER)).ok()?).ok()?;
-    Some(s.name).filter(|n| !n.is_empty())
+    Some(spielerdatei(ordner)?.name).filter(|n| !n.is_empty())
 }
 
 fn sitzung(l: &Lauf, ordner: &Path, ende: i64) -> Option<Sitzung> {
-    let s: Spielerdatei = serde_json::from_slice(&fs::read(ordner.join(SPIELER)).ok()?).ok()?;
+    let s = spielerdatei(ordner)?;
     Some(Sitzung {
         id: Sitzung::kennung(&l.id, l.begonnen),
         spieler: s.spieler,
@@ -207,6 +295,7 @@ pub enum Auslassgrund {
 impl App {
     /// Gibt beendete Spiele an die Dienste weiter. Was sich nicht speichern lässt, kommt beim nächsten Mal.
     pub(crate) fn spielzeit_melden(&self) {
+        self.gespielt_merken();
         for l in self.kern.laeufe().iter().filter(|l| !l.laeuft()) {
             let ordner = self.kern.ordner.laeufe().join(&l.id);
             let marke = ordner.join(GEMELDET);
@@ -230,6 +319,41 @@ impl App {
             }
         }
         self.salami.anstossen();
+    }
+
+    /// Schreibt beendete Spiele auf, bevor ihre Laufordner verschwinden.
+    fn gespielt_merken(&self) {
+        let meta = &self.kern.ordner.meta;
+        let Some(mut l) = gespielte(meta) else {
+            return log::warn!("{GESPIELT} ist nicht lesbar");
+        };
+        let vorher = l.len();
+        for lauf in self.kern.laeufe().iter().rev().filter(|l| !l.laeuft()) {
+            let ordner = self.kern.ordner.laeufe().join(&lauf.id);
+            let Some(spieler) = spieler(&ordner) else {
+                continue;
+            };
+            if !l.iter().any(|g| g.lauf == lauf.id) {
+                l.push(Gespielt {
+                    lauf: lauf.id.clone(),
+                    ordner: lauf.spielordner.clone(),
+                    von: lauf.begonnen,
+                    bis: lauf.begonnen + dauer(lauf, &ordner) as i64 * 1000,
+                    spieler,
+                });
+            }
+        }
+        if l.len() == vorher {
+            return;
+        }
+        l.drain(..l.len().saturating_sub(GESPIELT_HOECHSTENS));
+        let r = serde_json::to_vec(&l).map_err(|e| e.to_string());
+        let r = r.and_then(|b| {
+            salami_core::datei::schreiben(&meta.join(GESPIELT), &b).map_err(|f| f.code().into())
+        });
+        if let Err(f) = r {
+            log::warn!("Gespieltes nicht gemerkt: {f}");
+        }
     }
 
     pub async fn teilen_vorschau(&self, id: Uuid) -> Ergebnis<Teilumfang> {
@@ -409,6 +533,70 @@ mod tests {
         let s = sitzung(l, &mit, 5000).unwrap();
         assert_eq!((s.spieler, s.start, s.ende), (wer, 1000, 5000));
         assert_eq!(s.id, Sitzung::kennung("a", 1000));
+    }
+
+    #[tokio::test]
+    async fn screenshots_gehoeren_dem_der_gespielt_hat() {
+        let f = Feld::neu().await;
+        let (id, ordner) = f.profil("Meins");
+        let (anna, ben) = (Uuid::from_u128(7), Uuid::from_u128(8));
+        for (lauf, von, wer) in [("a", 1_000_000, anna), ("b", 2_000_000, ben)] {
+            let o = f.lauf(lauf, id, von, "");
+            let mut l = f.app.kern.lauf(lauf).unwrap();
+            l.spielordner = ordner.clone();
+            l.ende.as_mut().unwrap().dauer_sekunden = 100;
+            fs::write(o.join("lauf.json"), serde_json::to_vec(&l).unwrap()).unwrap();
+            spieler_merken(&o, wer, "", "Meins");
+        }
+        let bilder = ordner.join("screenshots");
+        fs::create_dir_all(&bilder).unwrap();
+        for (name, s) in [("a", 1_050), ("b", 2_050), ("davor", 500)] {
+            let d = File::create(bilder.join(format!("{name}.png"))).unwrap();
+            let zeit = std::time::UNIX_EPOCH + std::time::Duration::from_secs(s);
+            d.set_modified(zeit).unwrap();
+        }
+        f.app.spielzeit_melden();
+        // Auch wenn die Läufe schon aufgeräumt sind
+        f.app.kern.laeufe_aufraeumen(0);
+        assert!(f.app.laeufe().is_empty());
+        let nahes = Nahes {
+            kern: f.app.kern.clone(),
+            daten: f.app.daten.clone(),
+            einstellungen: f.app.einstellungen.clone(),
+            startet: Default::default(),
+            konten: f.app.konten.clone(),
+        };
+        let l = nahes.screenshots();
+        let wer = |n: &str| {
+            let mut l = l.iter();
+            l.find(|s| s.pfad.file_stem().unwrap() == n)
+                .unwrap()
+                .spieler
+        };
+        assert_eq!((wer("a"), wer("b")), (Some(anna), Some(ben)));
+        assert_eq!(wer("davor"), None, "niemand weiß es");
+    }
+
+    #[test]
+    fn unklare_bilder() {
+        let (anna, ben) = (Uuid::from_u128(7), Uuid::from_u128(8));
+        let g = |von, bis, spieler| {
+            let g = Gespielt {
+                lauf: String::new(),
+                ordner: "/s".into(),
+                von,
+                bis,
+                spieler,
+            };
+            (PathBuf::from("/s/screenshots"), g)
+        };
+        let l = [g(100_000, 200_000, anna), g(150_000, i64::MAX, ben)];
+        let bild = Path::new("/s/screenshots/x.png");
+        let w = |p: &Path, z| wer_war_es(&l, p, z, Some(ben));
+        assert_eq!(w(bild, 120_000), Some(anna));
+        assert_eq!(w(bild, 180_000), None, "beide");
+        assert_eq!(w(bild, 1), Some(ben));
+        assert_eq!(w(Path::new("/t/screenshots/x.png"), 120_000), Some(ben));
     }
 
     #[tokio::test]

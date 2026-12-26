@@ -76,13 +76,15 @@ interface RueckfrageProps {
   titel: string;
   children: ReactNode;
   ja: string;
+  /** statt „Abbrechen“ */
+  nein?: string;
   gefahr?: boolean;
   laedt?: boolean;
   bestaetigen: () => void;
   zu: () => void;
 }
 
-export function Rueckfrage({ titel, children, ja, gefahr, laedt, bestaetigen, zu }: RueckfrageProps) {
+export function Rueckfrage({ titel, children, ja, nein, gefahr, laedt, bestaetigen, zu }: RueckfrageProps) {
   const t = useT();
   return (
     <Dialog
@@ -93,7 +95,7 @@ export function Rueckfrage({ titel, children, ja, gefahr, laedt, bestaetigen, zu
       fuss={
         <>
           <Knopf onClick={zu} data-fokus={gefahr || undefined}>
-            {t.allgemein.abbrechen}
+            {nein ?? t.allgemein.abbrechen}
           </Knopf>
           <Knopf stufe={gefahr ? "gefahr" : "haupt"} laedt={laedt} onClick={bestaetigen} data-fokus={gefahr ? undefined : true}>
             {ja}

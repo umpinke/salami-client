@@ -1,7 +1,7 @@
 //! Die Clips auf der Platte. Die Oberfläche kennt nur Kennungen, nie Pfade; welcher Clip gemeint ist, ergibt sich
 //! daraus, was gerade im Ordner liegt.
 
-use crate::angaben::{self, klein_lesen, Angaben, Streifen, TEIL};
+use crate::angaben::{self, klein_lesen, Angaben, Streifen, Video, TEIL};
 use crate::fehler::{Ergebnis, Fehler};
 use crate::film;
 use crate::mp4::{self, Art, Film};
@@ -44,6 +44,8 @@ pub struct Clip {
     pub eigen: bool,
     pub titelbild: bool,
     pub streifen: Option<Streifen>,
+    #[serde(skip)]
+    pub spieler: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -62,6 +64,10 @@ pub struct Tonzeile {
     /// 0 bis 1
     pub pegel: Vec<f32>,
 }
+
+/// Ein gelöschter Clip, für „Rückgängig“: jede Datei mit ihrem alten Platz und dem im Papierkorb, das Video zuerst
+#[derive(Clone, Debug)]
+pub struct Geloescht(Vec<(PathBuf, PathBuf)>);
 
 struct Fund {
     pfad: PathBuf,
@@ -146,11 +152,8 @@ impl Bibliothek {
     }
 
     fn clip(&self, f: &Fund, nebenan: &Nebenan) -> Clip {
-        let a = nebenan.angaben(&f.pfad);
-        let eigen = a
-            .as_ref()
-            .is_some_and(|(_, a)| !a.weitere.contains_key(FREMD));
-        let mut a = a.map(|(_, a)| a).unwrap_or_default();
+        let d = self.dazu(nebenan, f);
+        let mut a = d.angaben.clone().unwrap_or_default();
         if a.duration_seconds <= 0.0 {
             aus_der_datei(&f.pfad, &mut a);
         }
@@ -166,9 +169,63 @@ impl Bibliothek {
             bilder: (a.fps > 0.0).then_some(a.fps),
             spiel: a.game,
             favorit: a.favourite,
-            eigen,
-            titelbild: nebenan.titelbild(&f.pfad).is_some(),
-            streifen: a.strip.filter(|_| nebenan.streifen(&f.pfad).is_some()),
+            eigen: d.eigen,
+            titelbild: d.titelbild().is_some(),
+            streifen: a.strip.filter(|_| d.streifen().is_some()),
+            spieler: a.player,
+        }
+    }
+
+    /// Dateien heißen wie das Video, mit oder ohne dessen Endung. Der Name allein reicht aber nicht: Daneben kann ein
+    /// anderes Video desselben Namens liegen, mit anderer Endung oder im anderen Ordner.
+    fn dazu<'a>(&self, nebenan: &'a Nebenan, f: &Fund) -> Dazu<'a> {
+        let mut d = Dazu {
+            nebenan,
+            namen: vec![],
+            angaben: None,
+            eigen: false,
+        };
+        let s = stamm(&f.pfad);
+        let ganz = f.pfad.file_name().unwrap_or_default().to_string_lossy();
+        for (name, video, rest) in [
+            (s.clone(), format!("{s}.mp4"), String::new()),
+            (
+                ganz.clone().into(),
+                ganz.into(),
+                format!(".{}", endung(&f.pfad)),
+            ),
+        ] {
+            if let Some(a) = nebenan.angaben(&name) {
+                let eindeutig = match &a.file {
+                    Some(v) if v.ist(&f.pfad, f.groesse, &self.angaben) => true,
+                    Some(_) => continue,
+                    // Alte Angaben nennen kein Video. Gibt es mehrere, kommt keines sicher von uns.
+                    None => {
+                        let alle = self.ordner().map(|o| o.join(&video));
+                        let alle: Vec<_> = alle.filter(|p| p.is_file()).collect();
+                        if alle.first().is_some_and(|p| *p != f.pfad) {
+                            continue;
+                        }
+                        alle.len() < 2
+                    }
+                };
+                if d.angaben.is_none() {
+                    d.eigen =
+                        eindeutig && endung(&f.pfad) == "mp4" && !a.weitere.contains_key(FREMD);
+                    d.angaben = Some(a);
+                }
+            }
+            d.namen.push((name, rest));
+        }
+        d
+    }
+
+    /// Hält fest, zu welchem Video die Angaben gehören.
+    fn festhalten(&self, a: &mut Angaben, eigen: bool, pfad: &Path, groesse: u64) {
+        a.file = Some(Video::neu(pfad, groesse, &self.angaben));
+        // Fremdes löscht die Speichergrenze nie, und es geht nie zur Handy-App.
+        if !eigen {
+            a.weitere.insert(FREMD.into(), true.into());
         }
     }
 
@@ -188,23 +245,21 @@ impl Bibliothek {
 
     pub fn titelbild(&self, id: &str) -> Ergebnis<PathBuf> {
         let nebenan = Nebenan::lesen(&self.angaben);
-        nebenan
-            .titelbild(&self.finden(id)?)
-            .ok_or(Fehler::GibtEsNicht)
+        let d = self.dazu(&nebenan, &self.fund(id)?);
+        d.titelbild().ok_or(Fehler::GibtEsNicht)
     }
 
     pub fn streifen(&self, id: &str) -> Ergebnis<PathBuf> {
         let nebenan = Nebenan::lesen(&self.angaben);
-        nebenan
-            .streifen(&self.finden(id)?)
-            .ok_or(Fehler::GibtEsNicht)
+        let d = self.dazu(&nebenan, &self.fund(id)?);
+        d.streifen().ok_or(Fehler::GibtEsNicht)
     }
 
     pub fn einzelheiten(&self, id: &str) -> Ergebnis<Einzelheiten> {
-        let pfad = self.finden(id)?;
-        let a = Nebenan::lesen(&self.angaben).angaben(&pfad);
-        let a = a.map(|(_, a)| a).unwrap_or_default();
-        let film = film_lesen(&pfad)?;
+        let f = self.fund(id)?;
+        let a = self.dazu(&Nebenan::lesen(&self.angaben), &f).angaben;
+        let a = a.unwrap_or_default();
+        let film = film_lesen(&f.pfad)?;
         let namen = film
             .iter()
             .flat_map(|f| &f.spuren)
@@ -228,23 +283,34 @@ impl Bibliothek {
     }
 
     pub fn umbenennen(&self, id: &str, name: &str) -> Ergebnis<Clip> {
-        let alt = self.finden(id)?;
+        let f = self.fund(id)?;
+        let alt = &f.pfad;
         let name = gueltiger_name(name)?;
-        if name == stamm(&alt) {
-            return self.einer(&alt);
+        if name == stamm(alt) {
+            return self.einer(alt);
         }
-        let neu = alt.with_file_name(format!("{name}.{}", endung(&alt)));
+        let neu = alt.with_file_name(format!("{name}.{}", endung(alt)));
         // Nur Groß- und Kleinschreibung geändert: Auf Windows ist das dieselbe Datei.
-        let selbst = name.to_lowercase() == stamm(&alt).to_lowercase();
+        let selbst = name.to_lowercase() == stamm(alt).to_lowercase();
         if !selbst && (neu.exists() || self.vergeben(&name)) {
             return Err(Fehler::NameBelegt);
         }
-        let nebenan = Nebenan::lesen(&self.angaben).alle(&alt);
-        fs::rename(&alt, &neu).map_err(|e| Fehler::datei(&alt, e))?;
-        for (pfad, rest) in nebenan {
+        let nebenan = Nebenan::lesen(&self.angaben);
+        let d = self.dazu(&nebenan, &f);
+        fs::rename(alt, &neu).map_err(|e| Fehler::datei(alt, e))?;
+        for (pfad, rest) in d.alle() {
             let ziel = self.angaben.join(format!("{name}{rest}"));
             if let Err(e) = fs::rename(&pfad, ziel) {
                 log::warn!("{}: {e}", pfad.display());
+            }
+        }
+        if let Some(mut a) = d.angaben {
+            self.festhalten(&mut a, d.eigen, &neu, f.groesse);
+            // Der Clip heißt schon neu. Ohne die Angaben gilt er als fremd und bleibt damit liegen.
+            if let Err(e) =
+                angaben::schreiben(&self.angaben.join(format!("{name}.salami.json")), &a)
+            {
+                log::warn!("Angaben zu {name}: {e}");
             }
         }
         self.einer(&neu)
@@ -259,28 +325,29 @@ impl Bibliothek {
     }
 
     pub fn favorit(&self, id: &str, an: bool) -> Ergebnis<Clip> {
-        let pfad = self.finden(id)?;
+        let f = self.fund(id)?;
         let nebenan = Nebenan::lesen(&self.angaben);
-        let ziel = self.angaben.join(format!("{}.salami.json", stamm(&pfad)));
-        let mut a = match nebenan.angaben(&pfad) {
-            Some((_, a)) => a,
-            None => {
-                let mut a = Angaben::default();
-                aus_der_datei(&pfad, &mut a);
-                // Merken, dass er nicht von uns ist: Sonst träfe ihn später die Speichergrenze.
-                a.weitere.insert(FREMD.into(), true.into());
-                a
-            }
-        };
+        let d = self.dazu(&nebenan, &f);
+        // Die Angaben eines anderen Videos nie überschreiben
+        let (name, _) = d.namen.first().ok_or(Fehler::NameBelegt)?;
+        let ziel = self.angaben.join(format!("{name}.salami.json"));
+        let mut a = d.angaben.clone().unwrap_or_else(|| {
+            let mut a = Angaben::default();
+            aus_der_datei(&f.pfad, &mut a);
+            a
+        });
+        self.festhalten(&mut a, d.eigen, &f.pfad, f.groesse);
         a.favourite = an;
         angaben::schreiben(&ziel, &a)?;
-        self.einer(&pfad)
+        self.einer(&f.pfad)
     }
 
     /// In den Papierkorb des Launchers, samt Angaben und Vorschaubild
-    pub fn loeschen(&self, id: &str) -> Ergebnis<()> {
-        let pfad = self.finden(id)?;
-        let nebenan = Nebenan::lesen(&self.angaben).alle(&pfad);
+    pub fn loeschen(&self, id: &str) -> Ergebnis<Geloescht> {
+        let f = self.fund(id)?;
+        let nebenan = Nebenan::lesen(&self.angaben);
+        let nebenan = self.dazu(&nebenan, &f).alle();
+        let pfad = f.pfad;
         fs::create_dir_all(&self.papierkorb).map_err(|e| Fehler::datei(&self.papierkorb, e))?;
         let vorn = chrono::Utc::now().format("%Y%m%d-%H%M%S-%3f").to_string();
         let ziel = |p: &Path| {
@@ -288,12 +355,36 @@ impl Bibliothek {
             self.papierkorb.join(format!("{vorn}-{name}"))
         };
         verschieben(&pfad, &ziel(&pfad))?;
+        let mut weg = vec![(pfad.clone(), ziel(&pfad))];
         for (p, _) in nebenan {
-            if let Err(e) = verschieben(&p, &ziel(&p)) {
-                log::warn!("{}: {e}", p.display());
+            match verschieben(&p, &ziel(&p)) {
+                Ok(()) => weg.push((p.clone(), ziel(&p))),
+                Err(e) => log::warn!("{}: {e}", p.display()),
             }
         }
-        Ok(())
+        Ok(Geloescht(weg))
+    }
+
+    /// Macht [`Self::loeschen`] rückgängig. Überschreibt nichts: Ist der alte Platz belegt, bleibt alles im Papierkorb.
+    pub fn zurueckholen(&self, g: &Geloescht) -> Ergebnis<Clip> {
+        let (film, _) = g.0.first().ok_or(Fehler::GibtEsNicht)?;
+        if !g.0[0].1.exists() {
+            return Err(Fehler::GibtEsNicht);
+        }
+        if g.0.iter().any(|(alt, _)| alt.exists()) {
+            return Err(Fehler::NameBelegt);
+        }
+        // Angaben und Bild zuerst: Taucht der Film auf, gehören sie schon dazu.
+        for (alt, korb) in g.0.iter().skip(1) {
+            if let Err(e) = verschieben(korb, alt) {
+                log::warn!("{}: {e}", alt.display());
+            }
+        }
+        if let Some(o) = film.parent() {
+            fs::create_dir_all(o).map_err(|e| Fehler::datei(o, e))?;
+        }
+        verschieben(&g.0[0].1, film)?;
+        self.einer(film)
     }
 
     /// Schneidet einen neuen Clip heraus; der alte bleibt. `ton`: Nummern der Tonspuren, die bleiben.
@@ -305,8 +396,9 @@ impl Bibliothek {
         ton: &[usize],
         weiter: &dyn Fn() -> bool,
     ) -> Ergebnis<Clip> {
-        let pfad = self.finden(id)?;
-        let film = film_lesen(&pfad)?.ok_or(Fehler::Unlesbar)?;
+        let f = self.fund(id)?;
+        let pfad = &f.pfad;
+        let film = film_lesen(pfad)?.ok_or(Fehler::Unlesbar)?;
         if bis.min(film.dauer()) - ab < 0.999 {
             return Err(Fehler::ZuKurz);
         }
@@ -327,7 +419,7 @@ impl Bibliothek {
         }
         let mut name = String::new();
         for n in 2.. {
-            name = format!("{} ({n})", stamm(&pfad));
+            name = format!("{} ({n})", stamm(pfad));
             if !self.vergeben(&name) && !self.ordner.join(format!("{name}.mp4")).exists() {
                 break;
             }
@@ -335,13 +427,14 @@ impl Bibliothek {
         let neu = self.ordner.join(format!("{name}.mp4"));
         let halb = self.ordner.join(format!("{name}.mp4{TEIL}"));
         let schreiben = || -> io::Result<()> {
-            let mut quelle = File::open(&pfad)?;
+            let mut quelle = File::open(pfad)?;
             let mut d = BufWriter::new(File::create(&halb)?);
             let jetzt = chrono::Utc::now().timestamp().max(0) as u64;
             mp4::schreiben(&teil, Some(&mut quelle), &mut d, jetzt, weiter)?;
             d.flush()?;
             d.get_ref().sync_all()?;
-            self.angaben_zum_teil(&pfad, &teil, film.dauer(), ab, ton, &name);
+            let bytes = fs::metadata(&halb)?.len();
+            self.angaben_zum_teil(&f, &teil, film.dauer(), ab, ton, (&neu, bytes));
             fs::rename(&halb, &neu)
         };
         schreiben().map_err(|e| {
@@ -353,17 +446,17 @@ impl Bibliothek {
 
     fn angaben_zum_teil(
         &self,
-        alt: &Path,
+        alt: &Fund,
         teil: &Film,
         ganz: f64,
         ab: f64,
         ton: &[usize],
-        name: &str,
+        (neu, bytes): (&Path, u64),
     ) {
+        let name = stamm(neu);
         let nebenan = Nebenan::lesen(&self.angaben);
-        let alte = nebenan.angaben(alt).map(|(_, a)| a);
-        let fremd = alte.is_none();
-        let mut a = alte.unwrap_or_default();
+        let d = self.dazu(&nebenan, alt);
+        let mut a = d.angaben.clone().unwrap_or_default();
         let dauer = teil.bild().map_or(0.0, mp4::Spur::dauer);
         let bis = ab + dauer;
         let schritt = f64::from(a.peak_step_ms.max(1)) / 1000.0;
@@ -381,16 +474,12 @@ impl Bibliothek {
         }
         a.duration_seconds = (dauer * 1000.0).round() / 1000.0;
         a.favourite = false;
-        // Ein Stück aus einem fremden Video bleibt fremd: nie von selbst löschen, nie zur Handy-App.
-        if fremd {
-            a.weitere.insert(FREMD.into(), true.into());
-        }
+        self.festhalten(&mut a, d.eigen, neu, bytes);
         let titel = self.angaben.join(format!("{name}.jpg"));
-        let bilder = a
-            .strip
-            .take()
-            .zip(nebenan.streifen(alt))
-            .and_then(|(s, p)| vorschau::ausschnitt(&klein_lesen(&p)?, s, ab / ganz, bis / ganz));
+        let bilder =
+            a.strip.take().zip(d.streifen()).and_then(|(s, p)| {
+                vorschau::ausschnitt(&klein_lesen(&p)?, s, ab / ganz, bis / ganz)
+            });
         let r = match bilder {
             Some((bild, streifen, s)) => {
                 a.strip = Some(s);
@@ -418,14 +507,14 @@ impl Bibliothek {
         funde.sort_by_key(|f| f.zeit);
         let nebenan = Nebenan::lesen(&self.angaben);
         let mut weg = vec![];
-        for f in funde {
+        // Vorher zuordnen: Fehlt erst einer von zweien gleichen Namens, wirkte der andere wie unserer.
+        let dazu: Vec<_> = funde.iter().map(|f| self.dazu(&nebenan, f)).collect();
+        for (f, d) in funde.iter().zip(dazu) {
             if belegt <= hoechstens {
                 break;
             }
-            let Some((_, a)) = nebenan.angaben(&f.pfad) else {
-                continue;
-            };
-            if a.favourite || a.weitere.contains_key(FREMD) || behalten == Some(&*f.pfad) {
+            let favorit = d.angaben.as_ref().is_some_and(|a| a.favourite);
+            if !d.eigen || favorit || behalten == Some(&*f.pfad) {
                 continue;
             }
             if let Err(e) = fs::remove_file(&f.pfad) {
@@ -433,7 +522,7 @@ impl Bibliothek {
                 continue;
             }
             belegt -= f.groesse;
-            for (p, _) in nebenan.alle(&f.pfad) {
+            for (p, _) in d.alle() {
                 let _ = fs::remove_file(p);
             }
             weg.push(stamm(&f.pfad));
@@ -469,50 +558,51 @@ impl Nebenan {
         Some(&self.dateien[i].1)
     }
 
-    /// Dateien heißen wie das Video, mit oder ohne dessen Endung.
-    fn namen(video: &Path) -> [String; 2] {
-        let ganz = video.file_name().unwrap_or_default().to_string_lossy();
-        [stamm(video), ganz.into_owned()]
+    fn angaben(&self, name: &str) -> Option<Angaben> {
+        let mut arten = [".salami.json", ".nrc.json"].into_iter();
+        let p = arten.find_map(|art| self.datei(&format!("{name}{art}")))?;
+        let a = klein_lesen(p).and_then(|b| serde_json::from_slice(&b).ok());
+        // Eine kaputte beweist nicht, dass der Clip von uns ist.
+        Some(a.unwrap_or_else(|| {
+            let mut a = Angaben::default();
+            a.weitere.insert(FREMD.into(), true.into());
+            a
+        }))
     }
+}
 
-    fn angaben(&self, video: &Path) -> Option<(PathBuf, Angaben)> {
-        for art in [".salami.json", ".nrc.json"] {
-            for n in Self::namen(video) {
-                let Some(p) = self.datei(&format!("{n}{art}")) else {
-                    continue;
-                };
-                // Auch eine kaputte gehört zu uns, nur steht nichts Brauchbares darin.
-                let a = klein_lesen(p).and_then(|b| serde_json::from_slice(&b).ok());
-                return Some((p.clone(), a.unwrap_or_default()));
-            }
-        }
-        None
-    }
+/// Was neben einem Video liegt und wirklich zu ihm gehört
+struct Dazu<'a> {
+    nebenan: &'a Nebenan,
+    /// So beginnen die Dateinamen; dazu, was davon beim Umbenennen bleibt
+    namen: Vec<(String, String)>,
+    angaben: Option<Angaben>,
+    /// Vom Launcher aufgenommen; im Zweifel nicht
+    eigen: bool,
+}
 
-    fn titelbild(&self, video: &Path) -> Option<PathBuf> {
-        let namen = Self::namen(video);
-        let mut alle = namen
+impl Dazu<'_> {
+    fn titelbild(&self) -> Option<PathBuf> {
+        let mut alle = self
+            .namen
             .iter()
-            .flat_map(|n| BILDER.map(|e| format!("{n}.{e}")));
-        alle.find_map(|n| self.datei(&n).cloned())
+            .flat_map(|(n, _)| BILDER.map(|e| format!("{n}.{e}")));
+        alle.find_map(|n| self.nebenan.datei(&n).cloned())
     }
 
-    fn streifen(&self, video: &Path) -> Option<PathBuf> {
-        self.datei(&format!("{}{STREIFEN}", stamm(video))).cloned()
+    fn streifen(&self) -> Option<PathBuf> {
+        let mut alle = self.namen.iter().map(|(n, _)| format!("{n}{STREIFEN}"));
+        alle.find_map(|n| self.nebenan.datei(&n).cloned())
     }
 
-    /// Alles, was zu diesem Video gehört, mit dem Teil des Namens hinter dem des Videos
-    fn alle(&self, video: &Path) -> Vec<(PathBuf, String)> {
+    /// Alles, mit dem Teil des Namens hinter dem des Videos
+    fn alle(&self) -> Vec<(PathBuf, String)> {
         let mut raus = vec![];
-        for (i, n) in Self::namen(video).iter().enumerate() {
+        for (n, rest) in &self.namen {
             let enden = [".salami.json", ".nrc.json", STREIFEN].map(String::from);
             for ende in enden.into_iter().chain(BILDER.map(|e| format!(".{e}"))) {
-                if let Some(p) = self.datei(&format!("{n}{ende}")) {
-                    let rest = match i {
-                        0 => ende,
-                        _ => format!(".{}{ende}", endung(video)),
-                    };
-                    raus.push((p.clone(), rest));
+                if let Some(p) = self.nebenan.datei(&format!("{n}{ende}")) {
+                    raus.push((p.clone(), format!("{rest}{ende}")));
                 }
             }
         }

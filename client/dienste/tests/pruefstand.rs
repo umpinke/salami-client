@@ -15,6 +15,7 @@ use salami_dienste::spielzeit::Sitzung;
 use salami_dienste::teilen::Freigabe;
 use salami_dienste::Code;
 use serde_json::{json, Value};
+use sha2::{Digest, Sha256};
 use std::fs;
 use std::sync::atomic::Ordering;
 use std::sync::Arc;
@@ -851,6 +852,95 @@ async fn verbindung_reisst_und_kommt_wieder() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn wacklige_verbindung_versucht_es_immer_seltener() {
+    let p = Pruefstand::neu().await;
+    let (a, b) = freunde(&p).await;
+    b.salami.freunde_schalten(false).await.unwrap();
+    verbunden(&a).await;
+    p.anfragen().await;
+    // Jede Verbindung steht kurz und reißt dann ab.
+    let ende = std::time::Instant::now() + Duration::from_secs(14);
+    let mut versuche = 0;
+    while std::time::Instant::now() < ende {
+        if a.salami.freunde_stand().verbindung == Verbindung::Verbunden {
+            p.steuern("trennen", json!({ "weg": "/capes/v1/friends/events" }))
+                .await;
+        }
+        versuche += zaehlen(&p.anfragen().await, "GET /capes/v1/friends/events");
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    assert!((1..=3).contains(&versuche), "{versuche}");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn abgewiesenes_bild_geht_nur_einmal_hoch() {
+    let p = Pruefstand::neu().await;
+    let l = Launcher::neu(&p, Some("Anna"));
+    for (n, status) in [(1, 413), (2, 415)] {
+        let pfad = l.pfad(&format!("bild{n}.png"));
+        fs::write(&pfad, cape([n, n, n, 255])).unwrap();
+        let t = std::time::SystemTime::now() - Duration::from_secs(60);
+        let datei = fs::File::options().write(true).open(&pfad).unwrap();
+        datei.set_modified(t).unwrap();
+        let hash = Sha256::digest(fs::read(&pfad).unwrap());
+        let hash: String = hash.iter().map(|b| format!("{b:02x}")).collect();
+        let weg = format!("/app/v1/sync/screenshots/{hash}");
+        p.stoeren(json!({ "weg": weg, "status": status })).await;
+        l.umfeld.bilder.lock().unwrap().push(Screenshot {
+            pfad,
+            profil: "P".into(),
+            zeit: jetzt() - 60_000,
+            spieler: Some(uuid("Anna")),
+        });
+    }
+    l.salami.starten();
+    let k = l.salami.app_koppeln().await.unwrap();
+    p.steuern("koppeln", json!({ "code": k.code, "geraet": "Handy" }))
+        .await;
+    hochgeladen(&p, &l, 2).await;
+    for _ in 0..2 {
+        l.salami.anstossen();
+        tokio::time::sleep(Duration::from_secs(1)).await;
+    }
+    assert_eq!(zaehlen(&p.anfragen().await, "PUT "), 0);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn entferntes_konto_laesst_keine_sitzung_zurueck() {
+    let p = Pruefstand::neu().await;
+    let l = Launcher::neu(&p, Some("Anna"));
+    l.salami.freunde_schalten(true).await.unwrap();
+    l.salami.starten();
+    verbunden(&l).await;
+    l.salami.app_koppeln().await.unwrap();
+    let anmeldungen = |a: &[String]| {
+        zaehlen(a, "POST /app/v1/auth/launcher") + zaehlen(a, "POST /capes/v1/friends/session")
+    };
+    assert_eq!(anmeldungen(&p.anfragen().await), 2);
+
+    // Ohne Netz: Hier ist trotzdem alles weg.
+    l.wechseln(Some("Ben")).await;
+    verbunden(&l).await;
+    l.konten.setzen(None);
+    p.stoeren(json!({ "weg": "/", "status": 503 })).await;
+    l.salami.konto_entfernt(uuid("Ben")).await;
+    l.salami.konto_entfernt(uuid("Anna")).await;
+    tokio::time::sleep(Duration::from_millis(500)).await;
+    let a = p.anfragen().await;
+    assert_eq!(zaehlen(&a, "DELETE /capes/v1/friends/session"), 2, "{a:?}");
+    assert_eq!(zaehlen(&a, "DELETE /app/v1/auth/launcher"), 1, "{a:?}");
+    p.stoeren(json!({})).await;
+
+    // Kommt das Konto wieder, meldet es sich neu an, auch nach einem Neustart.
+    let l = l.neustart(&p, Some("Anna")).await;
+    p.anfragen().await;
+    l.salami.starten();
+    verbunden(&l).await;
+    l.salami.app_geraete().await.unwrap();
+    assert_eq!(anmeldungen(&p.anfragen().await), 2);
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn mikrofon_nur_im_anruf() {
     let p = Pruefstand::neu().await;
     let l = Launcher::neu(&p, Some("Anna"));
@@ -1076,6 +1166,7 @@ async fn koppeln_hochladen_trennen_loeschen() {
             pfad,
             profil: "Größe 1".into(),
             zeit: jetzt() - 60_000,
+            spieler: Some(uuid("Anna")),
         });
     };
     bild(1);
@@ -1147,7 +1238,14 @@ async fn koppeln_hochladen_trennen_loeschen() {
     tokio::time::sleep(Duration::from_secs(1)).await;
     assert_eq!(zaehlen(&p.anfragen().await, "PUT "), 0);
 
-    // Bilder von Anna gehen nicht zu Ben, der am selben Rechner spielt.
+    // Bilder von Anna gehen nicht zu Ben, der am selben Rechner spielt. Eins ist von ihm, eins ist unklar.
+    bild(5);
+    bild(6);
+    {
+        let mut b = l.umfeld.bilder.lock().unwrap();
+        let n = b.len();
+        (b[n - 2].spieler, b[n - 1].spieler) = (Some(uuid("Ben")), None);
+    }
     l.wechseln(Some("Ben")).await;
     let k = l.salami.app_koppeln().await.unwrap();
     p.steuern("koppeln", json!({ "code": k.code, "geraet": "Bens Handy" }))
@@ -1166,11 +1264,33 @@ async fn koppeln_hochladen_trennen_loeschen() {
     l.salami.quests_schalten(true).await.unwrap();
     p.stoeren(json!({ "weg": "/app/v1/account", "status": 503 }))
         .await;
-    assert!(l.salami.app_alles_loeschen().await.is_err());
-    assert_eq!(l.salami.app_stand().lage, Lage::Gekoppelt);
+    p.anfragen().await;
+    let f = l.salami.app_alles_loeschen().await.unwrap_err();
+    assert_eq!(f.code(), "dienst_weg");
+    // Ob es geklappt hat, weiß niemand: aus und aus bleibt es, auch wenn jemand nach den Geräten fragt.
+    let aus = |l: &Launcher, offen: bool| {
+        let s = l.salami.app_stand();
+        assert_eq!((s.lage, s.loeschen_offen), (Lage::Aus, offen));
+    };
+    aus(&l, true);
+    assert!(l.salami.app_geraete().await.is_err());
+    bild(7);
+    l.salami.anstossen();
+    l.salami.clips_anstossen();
+    tokio::time::sleep(Duration::from_secs(1)).await;
+    aus(&l, true);
+    let a = p.anfragen().await;
+    let andere = a.iter().filter(|a| a.contains(" /app/"));
+    let andere = andere.filter(|a| *a != "DELETE /app/v1/account");
+    assert_eq!(andere.count(), 0, "{a:?}");
+    // Auch nach einem Neustart wird es von selbst nachgeholt.
+    let l = l.neustart(&p, Some("Anna")).await;
+    aus(&l, true);
     p.stoeren(json!({})).await;
-    l.salami.app_alles_loeschen().await.unwrap();
-    assert_eq!(l.salami.app_stand().lage, Lage::Aus);
+    l.salami.starten();
+    warten("gelöscht", || wahr(!l.salami.app_stand().loeschen_offen)).await;
+    aus(&l, false);
+    assert_eq!(zaehlen(&p.anfragen().await, "DELETE /app/v1/account"), 1);
     p.anfragen().await;
     l.salami.anstossen();
     tokio::time::sleep(Duration::from_secs(1)).await;

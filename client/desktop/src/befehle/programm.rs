@@ -105,14 +105,20 @@ pub async fn datenbank_zuruecksetzen(p: P<'_>) -> R<Zurueckgesetzt> {
     if !ja {
         return Err(Fehler::abgelehnt(vec![]));
     }
-    let (datei, wurzel) = (einstellungsdatei(&p), p.wurzel.clone());
-    blockierend(move || {
-        let verlegt = datei.laden()?.werte.custom_game_directory;
-        Daten::zuruecksetzen(Datenordner::neu(wurzel, verlegt.as_deref())?)?;
-        Ok(())
-    })
-    .await?;
-    let o = p.neu_oeffnen().await?;
+    let mut zu = p.ruhig().await?;
+    // Während der Frage kann ein anderer Weg sie geöffnet haben.
+    if !matches!(&*zu, Some(Ok(_))) {
+        let (datei, wurzel) = (einstellungsdatei(&p), p.wurzel.clone());
+        blockierend(move || {
+            let verlegt = datei.laden()?.werte.custom_game_directory;
+            Daten::zuruecksetzen(Datenordner::neu(wurzel, verlegt.as_deref())?)?;
+            Ok(())
+        })
+        .await?;
+        *zu = None;
+    }
+    drop(zu);
+    let o = p.geoeffnet().await?;
     let app = o.app.clone();
     let mut programm = startbericht(o);
     let mut profile = None;
@@ -137,11 +143,18 @@ pub async fn spieldaten_verlegen(p: P<'_>, vorgabe: bool) -> R<Option<Programmst
         }
     };
     p.bestaetigt(|b| {
-        let (datei, ziel) = (einstellungsdatei(&p), ziel.clone());
-        async move { Ok(datei.aendern(b.as_ref(), |e| e.custom_game_directory = ziel)?) }
+        let (datei, ziel, p) = (einstellungsdatei(&p), ziel.clone(), &p);
+        async move {
+            // Seit der Ordnerwahl kann ein Spiel gestartet sein. Bis alles zu ist, kommt keins mehr dazu.
+            let laeuft = |_| salami_app_kern::Fehler::SpielLaeuft;
+            let mut zu = p.ruhig().await.map_err(laeuft)?;
+            datei.aendern(b.as_ref(), |e| e.custom_game_directory = ziel)?;
+            Programm::schliessen_in(&mut zu, p.stick.is_some()).await;
+            Ok(())
+        }
     })
     .await?;
-    let o = p.neu_oeffnen().await?;
+    let o = p.geoeffnet().await?;
     for e in ["profile_geaendert", "einstellungen_geaendert"] {
         p.senden(e, ());
     }
@@ -249,6 +262,23 @@ pub async fn datei_waehlen(p: P<'_>, zweck: Zweck) -> R<Vec<Datei>> {
     blockierend(move || {
         let eintrag = |pfad| fenster::merken(&programm, pfad);
         Ok(pfade.into_iter().map(eintrag).collect())
+    })
+    .await
+}
+
+/// Kopiertes Bild als PNG im eigenen Ordner; `None`: In der Zwischenablage liegt keins.
+#[tauri::command]
+pub async fn zwischenablage_bild(p: P<'_>) -> R<Option<Datei>> {
+    let ordner = p.app().await?.daten.ordner.meta.join("zwischenablage");
+    let programm = p.inner().clone();
+    blockierend(move || {
+        let Ok(b) = programm.griff.clipboard().read_image() else {
+            return Ok(None);
+        };
+        let name = chrono::Local::now().format("Bild %Y-%m-%d %H.%M.%S%.3f.png");
+        let ziel = ordner.join(name.to_string());
+        salami_welten::screenshots::rohes_ablegen(&ziel, b.rgba(), b.width(), b.height())?;
+        Ok(Some(fenster::merken(&programm, ziel)))
     })
     .await
 }

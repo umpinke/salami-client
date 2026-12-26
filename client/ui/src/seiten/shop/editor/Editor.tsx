@@ -8,6 +8,7 @@ import { Zustand } from "../../../bausteine/Zustand";
 import { befehle } from "../../../bruecke/befehle";
 import { bildVomEigenenCape, type EigenesCape } from "../../../bruecke/dienste";
 import { bildLaden, leinwand } from "../../../skin3d/textur";
+import { useBeschaeftigt } from "../../../speicher/beschaeftigt";
 import { melden } from "../../../speicher/meldungen";
 import { useT } from "../../../sprache";
 import type { Aussehen3d } from "../drei/bilder";
@@ -94,7 +95,7 @@ function Malen({ blatt, titel, cape, aussehen, zu }: EditorProps & { blatt: Blat
   const [eigene, setEigene] = useState<string[]>([]);
   const [dicke, setDicke] = useState(1);
   const [spiegeln, setSpiegeln] = useState(false);
-  const [flaechen, setFlaechen] = useState(true);
+  const [flaechen, setFlaechen] = useState(false);
   const [ausschnitt, setAusschnitt] = useState<Ausschnitt>("umhang");
   const [name, setName] = useState(cape?.name ?? "");
   const [tragen, setTragen] = useState(true);
@@ -107,6 +108,7 @@ function Malen({ blatt, titel, cape, aussehen, zu }: EditorProps & { blatt: Blat
     return blatt.leer;
   }, [blatt, stand]);
 
+  useBeschaeftigt("cape", blatt.geaendert || name !== (cape?.name ?? ""));
   const schliessen = () => (speichert ? undefined : blatt.geaendert ? setFragt(true) : zu());
 
   // Die Tasten gelten im ganzen Dialog, nur nicht beim Schreiben und nicht unter der Rückfrage.

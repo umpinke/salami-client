@@ -70,7 +70,11 @@ export function Ablage() {
   const [da, setDa] = useState<{ passt: boolean; dialog: boolean; packs: boolean } | null>(null);
   const feld = useRef<HTMLDivElement>(null);
 
-  useEreignis("ablage", ({ art, dateien }) => {
+  useEreignis("ablage", ({ art, dateien: alle }) => {
+    const chat = stelle.seite === "freunde" && document.querySelector(".gespraech") !== null && !document.querySelector("dialog[open]:not(:has(.sendeschau))");
+    // Im Gespräch nimmt der Chat alles außer Modpacks und sagt selbst, was nicht geht.
+    const dateien = chat ? alle.filter((d) => d.art === "modpack") : alle;
+    if (chat && !dateien.length) return setDa(null);
     if (art === "darueber") {
       const dialog = dialogOffen();
       return setDa({ passt: passtHier(dateien, ort, dialog), dialog, packs: dateien.length > 0 && dateien.every((d) => d.art === "modpack") });

@@ -1,5 +1,6 @@
 import { Pause, Play } from "lucide-react";
-import { useCallback, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type RefObject } from "react";
+import { useAbbruch } from "../../bausteine/Abbruch";
 import { Dialog } from "../../bausteine/Dialog";
 import { Knopf, Symbolknopf } from "../../bausteine/Knopf";
 import { Umschalter } from "../../bausteine/Schalter";
@@ -8,6 +9,7 @@ import { Balken, Zustand } from "../../bausteine/Zustand";
 import { befehle, neuerVorgang } from "../../bruecke/befehle";
 import { filmVomClip, streifenVomClip, type Clip, type Clipeinzelheiten } from "../../bruecke/clips";
 import type { Id } from "../../bruecke/typen";
+import { useBeschaeftigt } from "../../speicher/beschaeftigt";
 import { fehlerMelden } from "../../speicher/daten";
 import { melden } from "../../speicher/meldungen";
 import { useT } from "../../sprache";
@@ -42,7 +44,7 @@ function Pegel({ werte }: { werte: number[] }) {
   );
 }
 
-function Werkbank({ clip, e, zurueck }: { clip: Clip; e: Clipeinzelheiten; zurueck: () => void }) {
+function Werkbank({ clip, e, zurueck, schliessenRef }: { clip: Clip; e: Clipeinzelheiten; zurueck: () => void; schliessenRef: RefObject<() => void> }) {
   const t = useT();
   const c = t.clips;
   const s = c.schnitt;
@@ -58,6 +60,17 @@ function Werkbank({ clip, e, zurueck }: { clip: Clip; e: Clipeinzelheiten; zurue
   const zieht = useRef<"ab" | "bis" | "stelle" | null>(null);
   const nichtLesbar = useCallback(() => setKaputt(true), []);
   const { ab, bis } = schnitt;
+
+  const unveraendert = ab === (e.schnittstellen[0] ?? 0) && bis === e.sekunden && ton === (e.ton.length ? "0" : OHNE);
+  useBeschaeftigt("schnitt", !unveraendert || vorgang !== null);
+  const [abbrechen, abbruchfrage] = useAbbruch(vorgang !== null, () => (vorgang ? void befehle.vorgang_abbrechen({ vorgang }).catch(fehlerMelden) : zurueck()));
+  // Esc und das Kreuz gehören dem Dialog außen herum.
+  useEffect(() => {
+    if (!vorgang) return;
+    const alt = schliessenRef.current;
+    schliessenRef.current = abbrechen;
+    return () => void (schliessenRef.current = alt);
+  });
 
   const springen = (z: number) => {
     setStelle(z);
@@ -210,10 +223,11 @@ function Werkbank({ clip, e, zurueck }: { clip: Clip; e: Clipeinzelheiten; zurue
         ) : (
           <span className="links leise">{s.original}</span>
         )}
-        <Knopf onClick={() => (vorgang ? void befehle.vorgang_abbrechen({ vorgang }).catch(fehlerMelden) : zurueck())}>{t.allgemein.abbrechen}</Knopf>
-        <Knopf stufe="haupt" laedt={vorgang !== null} disabled={ab === (e.schnittstellen[0] ?? 0) && bis === e.sekunden && ton === (e.ton.length ? "0" : OHNE)} onClick={() => void sichern()}>
+        <Knopf onClick={abbrechen}>{t.allgemein.abbrechen}</Knopf>
+        <Knopf stufe="haupt" laedt={vorgang !== null} disabled={unveraendert} onClick={() => void sichern()}>
           {s.sichern}
         </Knopf>
+        {abbruchfrage}
       </div>
     </>
   );
@@ -222,9 +236,10 @@ function Werkbank({ clip, e, zurueck }: { clip: Clip; e: Clipeinzelheiten; zurue
 export function Schneiden({ clip, zurueck, zu }: { clip: Clip; zurueck: () => void; zu: () => void }) {
   const t = useT().clips.schnitt;
   const e = useLaden(`clip/${clip.id}`, () => befehle.clip_einzelheiten({ clip: clip.id }));
+  const schliessen = useRef(zu);
   return (
-    <Dialog titel={t.titel(clip.name)} zu={zu}>
-      {e.fehler ? <Kaputt titel={t.geht} fehler={e.fehler} nochmal={e.nochmal} /> : !e.daten ? <Laedt titel={t.laedt} /> : !e.daten.schnittstellen.length ? <Zustand titel={t.geht} /> : <Werkbank clip={clip} e={e.daten} zurueck={zurueck} />}
+    <Dialog titel={t.titel(clip.name)} zu={() => schliessen.current()}>
+      {e.fehler ? <Kaputt titel={t.geht} fehler={e.fehler} nochmal={e.nochmal} /> : !e.daten ? <Laedt titel={t.laedt} /> : !e.daten.schnittstellen.length ? <Zustand titel={t.geht} /> : <Werkbank clip={clip} e={e.daten} zurueck={zurueck} schliessenRef={schliessen} />}
     </Dialog>
   );
 }

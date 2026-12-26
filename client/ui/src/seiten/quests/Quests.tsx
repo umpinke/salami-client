@@ -44,7 +44,7 @@ function Zeile({ q, jetzt }: { q: Quest; jetzt: number }) {
         {ende && <p>{ende}</p>}
         {ohneHandy && <p className="questhandy">{x.brauchtHandy}</p>}
       </div>
-      <span className="queststand">{q.abgeholt ? "" : fortschritt(q, t, sprache)}</span>
+      <span className="queststand">{q.geschafft || q.abgeholt ? "" : fortschritt(q, t, sprache)}</span>
       <div className="questende">
         {q.abgeholt ? (
           x.abgeholt
@@ -217,7 +217,7 @@ export default function Quests() {
         titel={x.einTitel}
         text={x.einText}
         punkte={[
-          { symbol: Clock, titel: x.einZeit, text: x.einZeitText, wichtig: true },
+          { symbol: Clock, titel: x.einZeit, text: t.gemein.spielzeit, wichtig: true },
           { symbol: ShieldCheck, titel: x.einMehr, text: x.einMehrText },
         ]}
         knopf={x.einschalten}

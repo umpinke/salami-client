@@ -1,5 +1,7 @@
 import { Boxes, Gauge, Layers, Shirt } from "lucide-react";
 import { Knopf } from "../bausteine/Knopf";
+import { Schalterzeile } from "../bausteine/Schalter";
+import { aendern } from "../seiten/einstellungen/teile";
 import { useDaten } from "../speicher/daten";
 import { melden } from "../speicher/meldungen";
 import { useT } from "../sprache";
@@ -17,6 +19,8 @@ const Microsoft = () => (
 export function Willkommen({ ohneKonto }: { ohneKonto: () => void }) {
   const t = useT();
   const w = t.willkommen;
+  const d = t.gemein.einstellungen;
+  const werte = useDaten((s) => s.einstellungen);
   const moeglich = useDaten((s) => s.programm?.anmeldung_moeglich ?? true);
   const { stand, anmelden, abbrechen } = useAnmeldung((k) => melden("gut", t.anmeldung.fertig(k.name)));
   const kind = stand.art === "fehler" && stand.fehler.code === "kinderkonto";
@@ -77,6 +81,11 @@ export function Willkommen({ ohneKonto }: { ohneKonto: () => void }) {
               {w.ohne}
             </Knopf>
             <small>{moeglich ? w.ohneText : w.nichtMoeglich}</small>
+            {werte && !kind && (
+              <div className="willkommen-discord">
+                <Schalterzeile name={d.discord} erklaerung={d.discordText} an={werte.enable_discord_presence} aendern={(an) => void aendern({ enable_discord_presence: an })} />
+              </div>
+            )}
           </>
         )}
       </main>

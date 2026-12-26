@@ -1,7 +1,7 @@
 //! Lädt Clips für die Handy-App hoch: einer nach dem anderen, das Neueste zuerst. Eigener Durchgang neben
 //! [`crate::app`], denn ein großer Clip soll weder Spielzeit noch Screenshots aufhalten.
 
-use crate::app::{prozent, Halt};
+use crate::app::{prozent, Halt, Versuche};
 use crate::bremse::Bremse;
 use crate::datei;
 use crate::fehler::{Code, Ergebnis, Fehler};
@@ -14,7 +14,7 @@ use salami_core::Abbruch;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 use sha2::{Digest, Sha256};
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{BTreeMap, HashSet};
 use std::fs;
 use std::io::Read;
 use std::path::{Path, PathBuf};
@@ -32,8 +32,6 @@ const JE_ANFRAGE: usize = 1000;
 const TEMPO: u64 = 750_000;
 /// Der Server wartet 15 Minuten auf einen Clip.
 const HOECHSTDAUER: u64 = 600;
-/// So oft wird derselbe Clip versucht, bis zum nächsten Start.
-const VERSUCHE: u32 = 3;
 
 /// `zeit`: Unix-Millisekunden
 #[derive(Clone, Debug, PartialEq)]
@@ -41,6 +39,8 @@ pub struct Clip {
     pub pfad: PathBuf,
     pub spiel: Option<String>,
     pub zeit: i64,
+    /// Wer gespielt hat. Zur Handy-App geht nur Eigenes, nichts ohne Spieler.
+    pub spieler: Option<Uuid>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
@@ -84,8 +84,7 @@ pub(crate) struct Lager {
     wecken: Notify,
     durchgang: Mutex<Abbruch>,
     voll: Mutex<HashSet<Uuid>>,
-    /// Fehlgeschlagene Versuche je Clip
-    versuche: Mutex<HashMap<String, u32>>,
+    versuche: Versuche,
     bremse: Bremse,
 }
 
@@ -142,14 +141,6 @@ impl Lager {
             }
         }
         self.speichern();
-    }
-
-    /// Einmal zählen; `true`, wenn es damit genug ist.
-    fn gescheitert(&self, hash: &str, wie_oft: u32) -> bool {
-        let mut v = sperren(&self.versuche);
-        let n = v.entry(hash.into()).or_default();
-        *n += wie_oft;
-        *n >= VERSUCHE
     }
 }
 
@@ -246,10 +237,12 @@ impl Innen {
     /// `true`: Es gibt noch einen, der erst liegen bleiben muss.
     async fn clips_abgleichen(self: &Arc<Self>, wer: &Wer) -> Ergebnis<bool> {
         let lager = &self.app.clips;
-        let Some(mut clips) = self.clips_jetzt().await?.filter(|c| !c.is_empty()) else {
+        let mut clips = self.clips_jetzt().await?.unwrap_or_default();
+        clips.retain(|c| c.spieler == Some(wer.uuid));
+        if clips.is_empty() {
             self.clipstand(|s| *s = Default::default());
             return Ok(false);
-        };
+        }
         clips.sort_by_key(|c| std::cmp::Reverse(c.zeit));
         let mut zu_frisch = false;
         let mut summen = vec![];
@@ -292,7 +285,7 @@ impl Innen {
         };
         let mut da = HashSet::new();
         summen.retain(|(_, _, h)| {
-            !vergeben.contains(h) && !lager.gescheitert(h, 0) && da.insert(h.clone())
+            !vergeben.contains(h) && !lager.versuche.genug(h) && da.insert(h.clone())
         });
         if summen.is_empty() {
             return Ok(zu_frisch);
@@ -341,11 +334,11 @@ impl Innen {
                             || matches!(f, Fehler::Kern(_)) && !f.ist_abbruch() =>
                     {
                         log::info!("Clip übersprungen: {}", f.code());
-                        lager.gescheitert(hash, VERSUCHE);
+                        lager.versuche.nie_wieder(hash);
                     }
                     Err(f) => {
                         if !f.ist_abbruch() && !f.ist(Code::ZuVieleAnfragen) {
-                            lager.gescheitert(hash, 1);
+                            lager.versuche.gescheitert(hash);
                         }
                         return Err(f);
                     }

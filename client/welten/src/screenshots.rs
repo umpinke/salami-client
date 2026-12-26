@@ -3,13 +3,14 @@
 use crate::datei::{einzelname, wegwerfen};
 use crate::{bild, Ergebnis, Fehler};
 use image::codecs::jpeg::JpegEncoder;
-use image::{ImageFormat, ImageReader, Limits};
+use image::codecs::png::PngEncoder;
+use image::{ExtendedColorType, ImageEncoder, ImageFormat, ImageReader, Limits};
 use serde::Serialize;
 use std::fs::{self, File};
 use std::io::{BufReader, ErrorKind, Read};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
-use std::time::UNIX_EPOCH;
+use std::time::{Duration, UNIX_EPOCH};
 
 /// 8K hat 33 Millionen; je Bildpunkt braucht das Entpacken bis zu 4 Bytes.
 const BILDPUNKTE: u64 = 64_000_000;
@@ -103,6 +104,38 @@ pub fn verkleinert(pfad: &Path, speicher: &Path, kante: u32) -> Ergebnis<PathBuf
         masse: Some(leser.into_dimensions().map_err(unlesbar)?),
     };
     klein(&s, art, speicher, kante)
+}
+
+/// Schreibt ein Bild aus der Zwischenablage (RGBA) als PNG und räumt daneben weg, was älter als ein Tag ist.
+pub fn rohes_ablegen(ziel: &Path, rgba: &[u8], breite: u32, hoehe: u32) -> Ergebnis<()> {
+    const ALT: Duration = Duration::from_secs(24 * 3600);
+    let name = || {
+        let n = ziel.file_name().unwrap_or_default();
+        n.to_string_lossy().into_owned()
+    };
+    if u64::from(breite) * u64::from(hoehe) > BILDPUNKTE {
+        return Err(Fehler::BildZuGross { name: name() });
+    }
+    // Der Kodierer bricht sonst mit einem Panik-Fehler ab.
+    if rgba.len() as u64 != u64::from(breite) * u64::from(hoehe) * 4 {
+        return Err(Fehler::BildUnlesbar { name: name() });
+    }
+    let mut png = vec![];
+    PngEncoder::new(&mut png)
+        .write_image(rgba, breite, hoehe, ExtendedColorType::Rgba8)
+        .map_err(|_| Fehler::BildUnlesbar { name: name() })?;
+    let ordner = ziel.parent().unwrap_or(Path::new("."));
+    fs::create_dir_all(ordner).map_err(|e| Fehler::datei(ordner, e))?;
+    for e in fs::read_dir(ordner).into_iter().flatten().flatten() {
+        let alter = e.metadata().and_then(|m| m.modified()).ok();
+        if alter
+            .and_then(|z| z.elapsed().ok())
+            .is_some_and(|a| a > ALT)
+        {
+            let _ = fs::remove_file(e.path());
+        }
+    }
+    fs::write(ziel, png).map_err(|e| Fehler::datei(ziel, e))
 }
 
 fn klein(s: &Screenshot, art: ImageFormat, speicher: &Path, kante: u32) -> Ergebnis<PathBuf> {
@@ -206,6 +239,25 @@ mod tests {
         assert!(matches!(v("halb.png"), Fehler::BildUnlesbar { .. }));
         assert!(matches!(v("leer.png"), Fehler::BildUnlesbar { .. }));
         assert!(!o.join("c").exists());
+    }
+
+    #[test]
+    fn rohes_bild_wird_png() {
+        let t = tempfile::tempdir().unwrap();
+        let ziel = t.path().join("neu/a.png");
+        rohes_ablegen(&ziel, &[9; 2 * 3 * 4], 2, 3).unwrap();
+        assert_eq!(image::image_dimensions(&ziel).unwrap(), (2, 3));
+        let alt = t.path().join("neu/alt.png");
+        let vorgestern = std::time::SystemTime::now() - Duration::from_secs(48 * 3600);
+        let d = File::create(&alt).unwrap();
+        d.set_modified(vorgestern).unwrap();
+        rohes_ablegen(&t.path().join("neu/b.png"), &[9; 4], 1, 1).unwrap();
+        assert!(ziel.exists() && !alt.exists());
+        // Falsche Länge und riesige Maße scheitern, ohne etwas zu schreiben.
+        let c = t.path().join("neu/c.png");
+        assert!(rohes_ablegen(&c, &[9; 3], 1, 1).is_err());
+        assert!(rohes_ablegen(&c, &[], 60_000, 60_000).is_err());
+        assert!(!c.exists());
     }
 
     #[cfg(unix)]

@@ -10,7 +10,8 @@ export type Weg = "wege" | "eigen" | "launcher" | "code";
 
 export type Packstand =
   | { art: "liest"; vorgang: Id; name: string }
-  | { art: "vorschau"; paket: Paket }
+  /** `von`: Spieler, der es per Code teilt */
+  | { art: "vorschau"; paket: Paket; von?: string }
   | { art: "fehler"; fehler: Fehler; datei: Marke; name: string };
 
 /** Liegt außerhalb der Seiten: Ein Link von außen oder ein Seitenwechsel bricht keinen Import ab. */

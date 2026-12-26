@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { Fehlerkasten } from "../../anmeldung/Anmeldestand";
+import { useAbbruch } from "../../bausteine/Abbruch";
 import { Dialog } from "../../bausteine/Dialog";
 import { Knopf } from "../../bausteine/Knopf";
 import { Balken } from "../../bausteine/Zustand";
@@ -51,12 +52,13 @@ export default function Modpackversion({ profil, zu }: { profil: Profil; zu: () 
     if (paket) void befehle.modpack_verwerfen({ paket: paket.paket }).catch(() => {});
     setPaket(null);
   };
-  const schliessen = () => {
+  const beenden = () => {
     zuDa.current = false;
     if (vorgang) void befehle.vorgang_abbrechen({ vorgang }).catch(() => {});
     verwerfen();
     zu();
   };
+  const [schliessen, abbruchfrage] = useAbbruch(vorgang !== null, beenden);
   const mit = async (tun: (vorgang: string) => Promise<void>) => {
     const neu = neuerVorgang();
     setVorgang(neu);
@@ -139,6 +141,7 @@ export default function Modpackversion({ profil, zu }: { profil: Profil; zu: () 
         <Versionsliste name={m.titel} versionen={daten} jetzt={jetzt?.nummer ?? null} wahl={wahl?.id ?? null} waehlen={setWahl} />
       )}
       {vorgang && <Balken name={paket ? t.profilSeite.wechseln.stelltUm : m.laedt} />}
+      {abbruchfrage}
       {panne && <Fehlerkasten fehler={panne} />}
     </Dialog>
   );

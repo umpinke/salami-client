@@ -86,7 +86,6 @@ export const shopTexte: typeof Vorlage = {
     setAnziehen: "Equip my items",
     setAngezogen: "Set equipped.",
     aus: "Earn items by playing",
-    ausText: "For this, the Salami Client counts your playtime. It is sent to the Salami server with your Minecraft account. You can turn this off again at any time.",
     einschalten: "Count my playtime",
     eingeschaltet: "Your playtime counts from now on.",
     abgemeldet: "Sign in so your playtime counts towards the bundles.",

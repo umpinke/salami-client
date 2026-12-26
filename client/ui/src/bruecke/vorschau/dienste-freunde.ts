@@ -16,10 +16,10 @@ const freund = (nr: number, name: string, status: Freund["status"], anrufbar = f
 
 const BILD = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 9" width="1280" height="720"><path fill="#7fb4e0" d="M0 0h16v9H0z"/><path fill="#4f8a3c" d="M0 6h16v3H0z"/><path fill="#8a6239" d="M9 4h4v2H9z"/></svg>')}`;
 /** Ersatz für `salami-bild:`; `null`: gehört nicht hierher */
-export const chatbild = (pfad: string): string | null => (pfad.startsWith("anhang/") ? BILD : null);
+export const chatbild = (pfad: string): string | null => (pfad.startsWith("anhang/") || pfad.startsWith("datei/") ? BILD : null);
 
 type Freundebefehl =
-  | Extract<keyof import("../dienste").Dienstbefehle, `freund${string}` | `chat_${string}` | `anruf_${string}` | `teilen_${string}`>;
+  | Extract<keyof import("../dienste").Dienstbefehle, `freund${string}` | `chat_${string}` | "zwischenablage_bild" | `anruf_${string}` | `teilen_${string}`>;
 
 const WEG: Fehler = fehler("dienst_weg", "Der Salami-Server antwortet nicht.", "Prüfe dein Internet oder versuch es gleich noch einmal.");
 const BREMSE = fehler("zu_viele_anfragen", "Das ging zu schnell.", "Warte 20 Sekunden und versuch es noch einmal.", { warten: 20 });
@@ -278,6 +278,8 @@ export function freunde(umfeld: Umfeld): Nachbau<Freundebefehl> {
       if (/zu-gross/.test(name)) throw fehler("zu_gross", "Diese Datei ist zu groß.", "Bilder dürfen höchstens 10 MB haben, Clips 50 MB.");
       return senden(spieler, `[Bild] ${name}`, { ...bild(`a${++nummer}`, true), name });
     },
+    // `window.kopiert`: Was in der Zwischenablage liegt
+    zwischenablage_bild: () => ((window as { kopiert?: string }).kopiert ? { datei: "eingefuegt.png", name: "Eingefügtes Bild.png", ordner: false, art: "bild" } : null),
     async chat_anhang_laden({ anhang, vorgang }) {
       bereit();
       const a = findeAnhang(anhang);
@@ -359,6 +361,7 @@ export function freunde(umfeld: Umfeld): Nachbau<Freundebefehl> {
           fremde_quellen: [],
           ignoriert: [],
           fehlt: [],
+          alles_bekannt: true,
         },
         braucht_zustimmung: false,
         herkunft: null,

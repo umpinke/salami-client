@@ -59,7 +59,7 @@ export function Erstelldialoge() {
     <>
       <Suspense fallback={null}>
         {weg && <Erstellen weg={weg} />}
-        {pack?.art === "vorschau" && <Packvorschau key={pack.paket.paket} paket={pack.paket} zu={packSchliessen} />}
+        {pack?.art === "vorschau" && <Packvorschau key={pack.paket.paket} paket={pack.paket} von={pack.von} zu={packSchliessen} />}
       </Suspense>
       {pack?.art === "liest" && <Liest name={pack.name} />}
       {pack?.art === "fehler" && <Unlesbar fehler={pack.fehler} datei={pack.datei} name={pack.name} />}

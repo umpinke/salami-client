@@ -534,6 +534,7 @@ export function modsEinhaengen(nachbau: Nachbau, u: Umfeld) {
           fremde_quellen: heikel ? ["dateien.example.com"] : [],
           ignoriert: heikel ? ["../autostart.lnk"] : [],
           fehlt: [],
+          alles_bekannt: false,
         },
       };
       pakete.set(paket.paket, paket);

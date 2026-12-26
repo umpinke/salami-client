@@ -4,6 +4,9 @@ import type { Fehler } from './typen';
 
 export type Kanal = 'normal' | 'beta' | 'owner';
 
+/** Womit der Spieler beschäftigt ist, wie es nur die Oberfläche weiß */
+export type Beschaeftigt = 'anruf' | 'cape' | 'schnitt' | 'stick';
+
 export type Updatestand =
   /** Dieser Bau aktualisiert sich nie selbst: Knopf und Einstellungen dazu ausblenden. */
   | { art: 'nicht_moeglich'; grund: 'entwicklung' | 'stick' | 'flatpak' | 'paket' }
@@ -20,7 +23,7 @@ export type Updatestand =
       /** Schon heruntergeladen: Es fehlt nur noch Installieren und Neustart. */
       geladen: boolean;
       /** Solange gesetzt, scheitert `update_installieren` mit `spiel_laeuft` oder `laeuft_schon`. */
-      haelt_auf: 'spiel' | 'vorgang' | null;
+      haelt_auf: 'spiel' | 'vorgang' | Beschaeftigt | null;
     }
   /** `bytes_gesamt: null`: Größe unbekannt */
   | { art: 'laedt'; version: string; bytes: number; bytes_gesamt: number | null }
@@ -70,6 +73,11 @@ export interface Neuesbefehle {
    * Vorgang dazwischen, endet es wieder bei `bereit` mit `geladen`, und der Spieler entscheidet neu.
    */
   update_installieren(): null;
+  /**
+   * Hält Einbau und Neustart auf; `null`: wieder frei. Spätestens jede Minute wiederholen, sonst verfällt die Meldung
+   * nach 150 Sekunden (hängende Oberfläche). Neuladen der Oberfläche hebt sie auf.
+   */
+  beschaeftigt_melden(a: { grund: Beschaeftigt | null }): null;
   /** Neuigkeiten der laufenden Version; `null`: keine bekannt. Ob sie schon gezeigt wurden, merkt sich die Oberfläche. */
   update_neuigkeiten(): Neuigkeiten | null;
   /** Freigaben sind höchstens vier Stunden alt; Ereignis `kanal_geaendert`. */

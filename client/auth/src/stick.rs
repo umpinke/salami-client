@@ -11,6 +11,8 @@ use base64::Engine;
 use serde_json::{json, Value};
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
 use zeroize::Zeroizing;
 
 /// So lang muss ein neues Passwort sein. Beim Öffnen gilt jedes.
@@ -35,6 +37,31 @@ impl Schutz for OhnePasswort {
     }
     fn oeffnen(&self, _: &Huelle) -> Ergebnis<Zeroizing<Vec<u8>>> {
         Err(Fehler::PasswortNoetig)
+    }
+}
+
+/// Gilt nur, bis der Launcher sich schließt. Was von vorher noch läuft, schriebe sonst nach einem Wechsel mit dem
+/// alten Passwort weiter.
+pub struct Befristet {
+    pub innen: Box<dyn Schutz>,
+    pub gilt: Arc<AtomicBool>,
+}
+
+impl Befristet {
+    fn innen(&self) -> Ergebnis<&dyn Schutz> {
+        match self.gilt.load(Ordering::SeqCst) {
+            true => Ok(&*self.innen),
+            false => Err(Fehler::PasswortNoetig),
+        }
+    }
+}
+
+impl Schutz for Befristet {
+    fn verschliessen(&self, klartext: &[u8]) -> Ergebnis<Huelle> {
+        self.innen()?.verschliessen(klartext)
+    }
+    fn oeffnen(&self, huelle: &Huelle) -> Ergebnis<Zeroizing<Vec<u8>>> {
+        self.innen()?.oeffnen(huelle)
     }
 }
 
@@ -79,10 +106,22 @@ fn neben(pfad: &Path) -> PathBuf {
     pfad.with_file_name(name)
 }
 
-/// Braucht dieser Stick ein Passwort? Führt vorher einen unterbrochenen Wechsel zu Ende.
+/// Braucht dieser Stick ein Passwort? Führt vorher einen unterbrochenen Wechsel zu Ende. Läuft gerade einer, wartet
+/// der Aufruf auf dessen Ende.
 pub fn gesperrt(wurzel: &Path) -> Ergebnis<bool> {
-    abschliessen(wurzel)?;
+    let angefangen = |d: &&str| neben(&wurzel.join(d)).exists();
+    if wurzel.join(WECHSEL).exists() || DATEIEN.iter().any(angefangen) {
+        // Ohne Sperre, etwa bei Schreibschutz, bleibt es beim Lesen.
+        if let Ok(_sperre) = sperren(wurzel) {
+            abschliessen(wurzel)?;
+        }
+    }
     Ok(!alle(wurzel)?.is_empty())
+}
+
+/// Dieselbe Sperre wie bei der Kontenverwaltung
+fn sperren(wurzel: &Path) -> Ergebnis<fs::File> {
+    ablage::dateisperre(&wurzel.join("konten.sperre"))
 }
 
 /// Wie [`gesperrt`], liest aber nur: Beim bloßen Ansehen könnte gerade jemand das Passwort wechseln.
@@ -120,8 +159,8 @@ pub fn laenge_pruefen(passwort: &Geheim) -> Ergebnis<()> {
 /// Nur aufrufen, wenn niemand sonst die Konten benutzt.
 pub fn wechseln(wurzel: &Path, alt: &Geheim, neu: &Geheim) -> Ergebnis<()> {
     laenge_pruefen(neu)?;
+    let _sperre = sperren(wurzel)?;
     abschliessen(wurzel)?;
-    let _sperre = ablage::dateisperre(&wurzel.join("konten.sperre"))?;
     let (schutz_alt, schutz_neu) = (
         Passwortschutz::neu(alt.clone())?,
         Passwortschutz::neu(neu.clone())?,
@@ -162,6 +201,7 @@ pub fn wechseln(wurzel: &Path, alt: &Geheim, neu: &Geheim) -> Ergebnis<()> {
 }
 
 /// Erst wenn der Merkzettel steht, gilt das neue Passwort. Ohne ihn sind die neuen Dateien nur Reste.
+/// Nur unter der Sperre aufrufen: Die Dateien eines laufenden Wechsels sehen genauso aus.
 fn abschliessen(wurzel: &Path) -> Ergebnis<()> {
     let zettel = wurzel.join(WECHSEL);
     let fertig: Option<Vec<String>> =
@@ -196,6 +236,7 @@ fn abschliessen(wurzel: &Path) -> Ergebnis<()> {
 
 /// Das Passwort ist vergessen: legt alles beiseite, was damit verschlossen ist. Gelöscht wird nichts.
 pub fn zuruecksetzen(wurzel: &Path) -> Ergebnis<usize> {
+    let _sperre = sperren(wurzel)?;
     abschliessen(wurzel)?;
     let dateien = alle(wurzel)?;
     for (name, _) in &dateien {

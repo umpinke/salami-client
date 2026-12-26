@@ -275,7 +275,7 @@ impl Quelle for Kuenstlich {
 pub fn oeffnen(a: &Auftrag, an: Sender<Zugang>) -> Result<Box<dyn Quelle>, Grund> {
     let (halt, pause) = (
         Arc::new(AtomicBool::new(false)),
-        Arc::new(AtomicBool::new(false)),
+        Arc::new(AtomicBool::new(a.pause)),
     );
     let uhr = Instant::now();
     let sturz = std::env::var("SALAMI_CLIPS_STURZ").ok();

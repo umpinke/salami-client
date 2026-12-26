@@ -1,6 +1,7 @@
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useMemo, useRef, useState } from "react";
 import { Fehlerkasten } from "../../anmeldung/Anmeldestand";
+import { useAbbruch } from "../../bausteine/Abbruch";
 import { Dialog } from "../../bausteine/Dialog";
 import { Suche } from "../../bausteine/Feld";
 import { Knopf } from "../../bausteine/Knopf";
@@ -96,10 +97,11 @@ export function Versionswahl({ profil, eintrag, zu }: { profil: Profil; eintrag:
   const [vorgang, setVorgang] = useState<string | null>(null);
   const [panne, setPanne] = useState<Fehler | null>(null);
 
-  const schliessen = () => {
+  const beenden = () => {
     if (vorgang) void befehle.vorgang_abbrechen({ vorgang }).catch(() => {});
     zu();
   };
+  const [schliessen, abbruchfrage] = useAbbruch(vorgang !== null, beenden);
   const einbauen = async (fertigerPlan: Plan | null) => {
     if (!wahl || vorgang) return;
     const neu = neuerVorgang();
@@ -165,6 +167,7 @@ export function Versionswahl({ profil, eintrag, zu }: { profil: Profil; eintrag:
         <p>{v.nichts(profil.game_version)}</p>
       )}
       {vorgang && <Balken name={v.laeuft} />}
+      {abbruchfrage}
       {panne && <Fehlerkasten fehler={panne} />}
     </Dialog>
   );

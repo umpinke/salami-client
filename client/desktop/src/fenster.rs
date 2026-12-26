@@ -76,9 +76,10 @@ pub fn haupt_bauen(app: &AppHandle, daten: Option<PathBuf>) -> tauri::Result<()>
         .on_navigation(eigene_seite)
         .on_permission_request(mikrofon::antwort)
         .on_page_load(|f, l| {
-            // Nach einem Neuladen weiß die Oberfläche nichts mehr von einem Anruf.
+            // Nach einem Neuladen weiß die Oberfläche nichts mehr von einem Anruf oder Ungespeichertem.
             if let (PageLoadEvent::Started, Some(p)) = (l.event(), f.try_state::<Arc<Programm>>()) {
                 p.mikrofon.sperren();
+                p.neues.beschaeftigt.setzen(None);
             }
         })
         .on_new_window(|_, _| NewWindowResponse::Deny);

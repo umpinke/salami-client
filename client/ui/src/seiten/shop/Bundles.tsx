@@ -41,7 +41,7 @@ async function abholen(i: Bundle["items"][number], name: string) {
 }
 
 export function Bundles({ katalog, bundle, aussehen, jetzt }: { katalog: Katalog; bundle: Bundle | null; aussehen: Aussehen3d | null; jetzt: number }) {
-  const t = useT().shopSeite;
+  const { shopSeite: t, gemein } = useT();
   const sprache = useAnsicht((s) => s.sprache);
   const { quests, belohnungen } = useShop((s) => s.werte);
   const questfehler = useShop((s) => s.fehler.quests);
@@ -102,7 +102,7 @@ export function Bundles({ katalog, bundle, aussehen, jetzt }: { katalog: Katalog
       ) : quests?.lage === "aus" && !alles && lage !== "vorbei" ? (
         <Zaehlen
           titel={t.bundles.aus}
-          text={t.bundles.ausText}
+          text={gemein.spielzeit}
           knopf={t.bundles.einschalten}
           laedt={arbeitet === "quests"}
           tun={() =>

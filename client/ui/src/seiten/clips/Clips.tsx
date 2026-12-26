@@ -1,4 +1,4 @@
-import { ArrowDownWideNarrow, AppWindow, FolderOpen, HardDrive, Keyboard, Pause, Play, Save, Settings, Star } from "lucide-react";
+import { ArrowDownWideNarrow, AppWindow, FolderOpen, HardDrive, Keyboard, Mic, Pause, Play, Save, Settings, Star } from "lucide-react";
 import { useDeferredValue, useEffect, useMemo } from "react";
 import { Suche } from "../../bausteine/Feld";
 import { Knopf, Symbolknopf } from "../../bausteine/Knopf";
@@ -8,14 +8,15 @@ import { befehle } from "../../bruecke/befehle";
 import { useAnsicht } from "../../speicher/ansicht";
 import { fehlerMelden } from "../../speicher/daten";
 import { oeffnen } from "../../speicher/fenster";
-import { dauer, useT } from "../../sprache";
+import { melden } from "../../speicher/meldungen";
+import { dauer, texte, useT } from "../../sprache";
 import { Einschalten } from "../Einschalten";
 import { groesse, Kaputt, Laedt } from "../profil/teile";
 import { Offener } from "./Ansehen";
 import { Karte, ordnerOeffnen } from "./Karte";
-import { anzeige, gefiltert, type Clipsortierung } from "./modell";
+import { anzeige, gefiltert, mikrofonAn, type Clipsortierung } from "./modell";
 import { aufnahme, clipEinstellen, clipsLaden, useClips } from "./speicher";
-import { useTaste } from "./teile";
+import { GRENZEN, useTaste } from "./teile";
 
 const einstellungenOeffnen = () => oeffnen({ einstellungen: "clips" });
 
@@ -43,7 +44,14 @@ function Aufnahmestand() {
   return (
     <div className="clipstand" data-art={art}>
       <div role="status">
-        <b>{t.stand[wie]}</b>
+        <b>
+          {t.stand[wie]}
+          {mikrofonAn(stand, e) && (
+            <span className="clipmikro" role="img" aria-label={t.leiste.mikrofon} data-hinweis={t.leiste.mikrofon}>
+              <Mic aria-hidden />
+            </span>
+          )}
+        </b>
         <small>{zusatz()}</small>
       </div>
       {wie === "laeuft" && (
@@ -84,11 +92,23 @@ function Warnungen() {
       {stand.hinweise.map((h) => (
         <div className="clipwarnung" role="status" key={h}>
           <p>{t.hinweis[h]}</p>
-          <Knopf onClick={einstellungenOeffnen}>{t.einstellungen}</Knopf>
+          {/* Fehlt Windows 11, lässt sich in den Einstellungen nichts daran ändern. */}
+          {h !== "kein_spielton" && <Knopf onClick={einstellungenOeffnen}>{t.einstellungen}</Knopf>}
         </div>
       ))}
     </div>
   );
+}
+
+async function mehrPlatz() {
+  const { einstellungen: e, liste } = useClips.getState();
+  const jetzt = e?.max_storage_gb ?? 0;
+  const neu = GRENZEN.find((g) => g > jetzt) ?? 0;
+  const f = await clipEinstellen({ max_storage_gb: neu });
+  if (f) return fehlerMelden(f);
+  if (liste) await clipsLaden();
+  const { clips: t } = texte();
+  melden("gut", neu ? t.jetztPlatz(t.einst.gb(neu)) : t.jetztOhneGrenze);
 }
 
 function Galerie() {
@@ -118,7 +138,14 @@ function Galerie() {
         <div className="clipplatz" data-voll={voll || undefined}>
           <h2>{t.anzahl(zeigen.length)}</h2>
           {liste.hoechstens !== null && <Balken name={t.belegt} anteil={Math.min(1, liste.belegt / liste.hoechstens)} />}
-          <small data-hinweis={voll ? t.fastVoll : undefined}>{platz}</small>
+          <small>{platz}</small>
+        </div>
+      )}
+      {voll && liste.hoechstens !== null && (
+        <div className="clipwarnung clipvoll" role="status">
+          <p>{t.fastVoll}</p>
+          <Knopf onClick={() => useClips.setState({ sortierung: "gross", nurFavoriten: false, suche: "" })}>{t.aufraeumen}</Knopf>
+          <Knopf onClick={() => void mehrPlatz()}>{t.mehrPlatz}</Knopf>
         </div>
       )}
       {zeigen.length ? (

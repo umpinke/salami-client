@@ -33,6 +33,18 @@ pub struct Angaben {
         skip_serializing_if = "Option::is_none"
     )]
     pub strip: Option<Streifen>,
+    /// Zu welchem Video die Angaben gehören. Fehlt bei älteren.
+    #[serde(
+        deserialize_with = "nachsichtig",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub file: Option<Video>,
+    /// UUID des Minecraft-Kontos, das gespielt hat
+    #[serde(
+        deserialize_with = "nachsichtig",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub player: Option<String>,
     #[serde(flatten)]
     pub weitere: Map<String, Value>,
 }
@@ -50,6 +62,40 @@ pub struct Tonangabe {
     pub peaks: Vec<f32>,
     #[serde(flatten)]
     pub weitere: Map<String, Value>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Video {
+    pub name: String,
+    /// Im Datenordner des Launchers von dort aus, sonst ganz: So überlebt er dessen Umzug und den Stick.
+    pub folder: String,
+    pub size: u64,
+}
+
+impl Video {
+    /// `angaben`: der Ordner mit den Angaben; er liegt direkt im Datenordner.
+    pub fn neu(pfad: &Path, groesse: u64, angaben: &Path) -> Self {
+        let ordner = pfad.parent().unwrap_or(Path::new(""));
+        let innen = angaben.parent().and_then(|w| ordner.strip_prefix(w).ok());
+        Self {
+            name: text(pfad.file_name().unwrap_or_default().as_ref()),
+            folder: text(innen.unwrap_or(ordner)),
+            size: groesse,
+        }
+    }
+
+    pub fn ist(&self, pfad: &Path, groesse: u64, angaben: &Path) -> bool {
+        let dies = Self::neu(pfad, groesse, angaben);
+        let echt = |p: &Path| p.canonicalize().ok();
+        let gemerkt = || echt(&angaben.parent()?.join(&self.folder));
+        (&self.name, self.size) == (&dies.name, groesse)
+            && (self.folder == dies.folder
+                || gemerkt().is_some_and(|o| pfad.parent().and_then(echt) == Some(o)))
+    }
+}
+
+fn text(p: &Path) -> String {
+    p.to_string_lossy().into_owned()
 }
 
 /// Bilder nebeneinander, gleichmäßig über den Clip verteilt

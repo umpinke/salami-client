@@ -22,6 +22,8 @@ use uuid::Uuid;
 /// Der Server meldet sich alle 20 Sekunden.
 const STILLE: Duration = Duration::from_secs(50);
 const HOECHSTENS_WARTEN: Duration = Duration::from_secs(60);
+/// Erst nach so langer Verbindung gilt die Störung als vorbei.
+const STABIL: Duration = Duration::from_secs(60);
 const EREIGNIS: usize = 64 << 10;
 const NACHRICHTEN: usize = 100;
 /// So lange nach dem Ziehen eines Tickets darf ein Anruf das Mikrofon verlangen.
@@ -419,14 +421,14 @@ impl Innen {
     }
 
     /// Hält die Live-Verbindung, bis sie endet. `verbunden` wird wahr, sobald alles geladen ist.
-    async fn verbinden(&self, wer: &Wer, verbunden: &mut bool) -> Fehler {
+    async fn verbinden(&self, wer: &Wer, verbunden: &mut Option<Instant>) -> Fehler {
         match self.lauschen(wer, verbunden).await {
             Ok(()) => Fehler::from(Code::DienstWeg).technisch("Verbindung beendet"),
             Err(f) => f,
         }
     }
 
-    async fn lauschen(&self, wer: &Wer, verbunden: &mut bool) -> Ergebnis<()> {
+    async fn lauschen(&self, wer: &Wer, verbunden: &mut Option<Instant>) -> Ergebnis<()> {
         let anrufe = !sperren(&self.schalter).anrufe_aus;
         let weg = match anrufe {
             true => "/v1/friends/events?client=launcher&app=1&calls=1",
@@ -467,7 +469,7 @@ impl Innen {
                         z.naechster = None;
                         z.fehler.take().is_some()
                     };
-                    *verbunden = true;
+                    *verbunden = Some(Instant::now());
                     self.senden(Ereignis::FreundeGeaendert);
                     if wieder {
                         self.senden(Ereignis::ChatVeraltet);
@@ -650,7 +652,7 @@ pub(crate) async fn dauernd(i: Arc<Innen>) {
             i.freunde.neu.notified().await;
             continue;
         };
-        let mut verbunden = false;
+        let mut verbunden = None;
         let f = tokio::select! {
             biased;
             _ = i.freunde.neu.notified() => None,
@@ -661,12 +663,18 @@ pub(crate) async fn dauernd(i: Arc<Innen>) {
             versuch = 0;
             continue;
         };
-        versuch = if verbunden { 0 } else { versuch + 1 };
+        // Reißt sie immer gleich wieder ab, zählt das wie ein Fehlschlag.
+        versuch = match verbunden {
+            Some(seit) if seit.elapsed() >= STABIL => 0,
+            _ => versuch + 1,
+        };
         if f.ist(Code::NeuanmeldungNoetig) && i.freunde_wunsch().is_none() {
             // Erst nach einer neuen Anmeldung geht es weiter.
             continue;
         }
-        let pause = crate::pause(versuch, HOECHSTENS_WARTEN);
+        // Startet der Server neu, verlieren alle im selben Augenblick die Verbindung.
+        let streuung = Duration::from_millis(u64::from(crate::zufall() % 3000));
+        let pause = crate::pause(versuch, HOECHSTENS_WARTEN) + streuung;
         i.getrennt(&wer, f, pause);
         tokio::select! {
             _ = tokio::time::sleep(pause) => {}

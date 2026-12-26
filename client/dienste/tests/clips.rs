@@ -32,6 +32,7 @@ fn clip(l: &Launcher, name: &str, farbe: &str, alter: u64) -> Clip {
         pfad,
         spiel: Some("Minecraft".into()),
         zeit: zeit.as_millis() as i64,
+        spieler: Some(uuid("Anna")),
     }
 }
 
@@ -90,7 +91,16 @@ async fn nur_mit_schalter_und_kopplung() {
     koppeln(&p, &l).await;
     hoch(&p, 0).await;
 
-    setzen(&[a.clone(), b.clone(), frisch]);
+    // Was Ben gespielt hat oder niemand sicher weiß, bleibt hier.
+    let bens = Clip {
+        spieler: Some(uuid("Ben")),
+        ..clip(&l, "Ben.mp4", "white", 70)
+    };
+    let unklar = Clip {
+        spieler: None,
+        ..clip(&l, "Unklar.mp4", "black", 60)
+    };
+    setzen(&[a.clone(), b.clone(), frisch, bens, unklar]);
     l.salami.clips_anstossen();
     hoch(&p, 2).await;
     let s = l.salami.clips_abgleich();

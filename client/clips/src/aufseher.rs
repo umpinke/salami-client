@@ -85,6 +85,10 @@ struct Innen {
     laeuft: bool,
     ende: Option<Instant>,
     ein: Option<ChildStdin>,
+    /// Gilt über Abstürze, neue Einstellungen und Spiele hinweg, bis der Spieler weitermacht.
+    pause: bool,
+    /// Pause ist gewünscht, der Prozess hat sie noch nicht bestätigt. Was er vorher meldete, hebt sie nicht auf.
+    pause_unterwegs: bool,
 }
 
 fn offen<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -112,6 +116,8 @@ impl Aufseher {
                 laeuft: false,
                 ende: None,
                 ein: None,
+                pause: false,
+                pause_unterwegs: false,
             }),
             leer: Condvar::new(),
             programm: Box::new(programm),
@@ -153,8 +159,20 @@ impl Aufseher {
             i.ende
                 .get_or_insert_with(|| Instant::now() + self.geduld.ende);
         }
-        let Some(ein) = &mut i.ein else { return false };
-        protokoll::senden(ein, &b).is_ok()
+        let pause = match b {
+            Befehl::Pause => Some(true),
+            Befehl::Weiter => Some(false),
+            _ => None,
+        };
+        if let Some(an) = pause.filter(|_| i.laeuft) {
+            i.pause = an;
+            i.pause_unterwegs = an;
+        }
+        let Some(ein) = &mut i.ein else {
+            // Der nächste Prozess beginnt damit.
+            return i.laeuft && pause.is_some();
+        };
+        protokoll::senden(ein, &b).is_ok() || pause.is_some()
     }
 
     /// Macht Schluss und wartet, bis der letzte Clip geschrieben ist.
@@ -183,7 +201,12 @@ impl Aufseher {
             if self.soll_enden() {
                 return Stand::Aus;
             }
-            self.setzen(Stand::Wartet);
+            let pause = offen(&self.innen).pause;
+            self.setzen(if pause {
+                Stand::Pausiert
+            } else {
+                Stand::Wartet
+            });
             let ausgang = self.ein_lauf(a);
             offen(&self.innen).ein = None;
             bibliothek::angefangenes_weg(&a.ordner);
@@ -239,7 +262,9 @@ impl Aufseher {
                 log::warn!("Aufnahme: {}", z.chars().take(500).collect::<String>());
             }
         });
-        if protokoll::senden(&mut ein, a).is_err() {
+        let pause = offen(&self.innen).pause;
+        let auftrag = Auftrag { pause, ..a.clone() };
+        if protokoll::senden(&mut ein, &auftrag).is_err() {
             return Ausgang::Absturz;
         }
         {
@@ -247,6 +272,14 @@ impl Aufseher {
             // Zwischen Start und hier kann das Ende gewünscht worden sein.
             if i.ende.is_some() {
                 let _ = protokoll::senden(&mut ein, &Befehl::Ende);
+            }
+            if i.pause != pause {
+                let b = if i.pause {
+                    Befehl::Pause
+                } else {
+                    Befehl::Weiter
+                };
+                let _ = protokoll::senden(&mut ein, &b);
             }
             i.ein = Some(ein);
         }
@@ -325,9 +358,17 @@ impl Aufseher {
                 if !kodierer.is_empty() {
                     log::info!("Aufnahme läuft mit {kodierer}");
                 }
+                let mut i = offen(&self.innen);
+                i.pause &= i.pause_unterwegs;
+                drop(i);
                 self.setzen(Stand::Laeuft { sekunden: 0 });
             }
-            Meldung::Pausiert => self.setzen(Stand::Pausiert),
+            Meldung::Pausiert => {
+                let mut i = offen(&self.innen);
+                (i.pause, i.pause_unterwegs) = (true, false);
+                drop(i);
+                self.setzen(Stand::Pausiert);
+            }
             Meldung::Speichert => {
                 *speichert = true;
                 (self.melden)(Neues::Speichert);

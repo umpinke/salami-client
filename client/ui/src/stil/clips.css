@@ -11,6 +11,28 @@
   background: var(--akzent);
 }
 
+.aufnahme {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.aufnahme svg,
+.clipmikro svg {
+  width: 14px;
+  height: 14px;
+}
+
+.clipmikro {
+  display: inline-grid;
+  margin-left: 6px;
+  vertical-align: -2px;
+}
+
+.clipplatz + .clipvoll {
+  margin-bottom: 18px;
+}
+
 .aufnahmepunkt[data-art="laeuft"] {
   animation: cliplicht 2.4s ease-in-out infinite;
 }
@@ -187,10 +209,6 @@
 
 .clipplatz .balken {
   width: 160px;
-}
-
-.clipplatz[data-voll] small {
-  color: var(--warnung);
 }
 
 .clipplatz[data-voll] .balken > span {
@@ -589,14 +607,14 @@
 
 /* ───── Im Chat auswählen ───── */
 
-.clipwahl li button {
+.clipwahl li > button:first-child {
   position: relative;
   display: grid;
   place-items: center;
   color: var(--matt);
 }
 
-.clipwahl li button:disabled {
+.clipwahl li > button:first-child:disabled {
   opacity: 0.45;
 }
 

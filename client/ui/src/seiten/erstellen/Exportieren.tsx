@@ -1,6 +1,7 @@
 import { ChevronRight, File, Folder, TriangleAlert } from "lucide-react";
 import { useState } from "react";
 import { Fehlerkasten } from "../../anmeldung/Anmeldestand";
+import { useAbbruch } from "../../bausteine/Abbruch";
 import { Dialog } from "../../bausteine/Dialog";
 import { Feld } from "../../bausteine/Feld";
 import { Knopf } from "../../bausteine/Knopf";
@@ -45,10 +46,11 @@ export default function Exportieren({ profil, zu }: { profil: Profil; zu: () => 
   const heikel = privates(auswahl);
   const bereit = wurzel !== undefined && (inhalte.daten !== undefined || inhalte.fehler !== undefined);
 
-  const schliessen = () => {
+  const beenden = () => {
     if (vorgang) void befehle.vorgang_abbrechen({ vorgang }).catch(() => {});
     else zu();
   };
+  const [schliessen, abbruchfrage] = useAbbruch(vorgang !== null, beenden);
   const los = async () => {
     const neu = neuerVorgang();
     setVorgang(neu);
@@ -168,6 +170,7 @@ export default function Exportieren({ profil, zu }: { profil: Profil; zu: () => 
         )}
       </div>
       {vorgang && <Packstand titel={x.laeuft} vorgang={vorgang} />}
+      {abbruchfrage}
       {panne && <Fehlerkasten fehler={panne} />}
     </Dialog>
   );

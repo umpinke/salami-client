@@ -107,7 +107,10 @@ pub fn lauf(
     });
     let sekunden = a.vorher + a.nachher + 2;
     let erwartet = u64::from(a.bild.kbits + 400) * 125 * u64::from(sekunden) * 3 / 2;
-    melden(Meldung::Wartet);
+    melden(match a.pause {
+        true => Meldung::Pausiert,
+        false => Meldung::Wartet,
+    });
     let mut l = Lauf {
         ring: Ring::neu(
             i64::from(sekunden) * SEKUNDE,
@@ -115,7 +118,7 @@ pub fn lauf(
         ),
         quelle: bauen(a, roh)?,
         auftrag: a,
-        pause: false,
+        pause: a.pause,
         wunsch: None,
         schreiber: None,
         an,
@@ -236,6 +239,7 @@ impl Lauf<'_> {
             ordner: self.auftrag.ordner.clone(),
             angaben: self.auftrag.angaben.clone(),
             spiel: self.auftrag.spiel.clone(),
+            spieler: self.auftrag.spieler.clone(),
         };
         let an = self.an.clone();
         self.schreiber = Some(thread::spawn(move || {

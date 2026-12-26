@@ -465,7 +465,9 @@
 .dialog {
   width: min(560px, calc(100% - 48px));
   max-width: none;
-  max-height: calc(100% - 48px);
+  /* Anruf oben und Meldungen unten halten sich Platz frei. */
+  inset: var(--frei-dialog) 0 var(--frei-unten, 0px);
+  max-height: calc(100% - 48px - var(--frei-dialog) - var(--frei-unten, 0px));
   margin: auto;
   padding: 0;
   overflow: hidden;
@@ -488,7 +490,7 @@
 
 .dialog[data-breit] {
   width: min(940px, calc(100% - 48px));
-  height: min(660px, calc(100% - 48px));
+  height: min(660px, calc(100% - 48px - var(--frei-dialog) - var(--frei-unten, 0px)));
 }
 
 .dialog::backdrop {
@@ -663,10 +665,37 @@
   color: inherit;
 }
 
-/* Im Shop und im Gespräch liegen die Knöpfe unten rechts. */
-body:has(.shopseite, .chateingabe) > .meldungen {
+/* Wo sie stehen, misst platz.ts: in einer Ecke ohne Bedienbares, sonst in einem eigenen Streifen. */
+.meldungen[data-platz="unten-links"] {
   inset: auto auto 24px 24px;
   align-items: flex-start;
+}
+
+.meldungen[data-platz="unten-mitte"] {
+  inset: auto 0 24px;
+  margin: 0 auto;
+  align-items: center;
+}
+
+.meldungen[data-platz="oben-rechts"] {
+  inset: calc(var(--leiste-h) + var(--frei-oben, 0px) + 12px) 24px auto auto;
+}
+
+.meldungen[data-platz="streifen"] {
+  inset: auto 0 0;
+  flex-flow: row wrap;
+  align-items: stretch;
+  justify-content: flex-end;
+  width: auto;
+  max-width: none;
+  padding: 10px 24px;
+  border-top: 1px solid var(--linie);
+  background: var(--leiste);
+}
+
+.meldungen[data-platz="streifen"] .meldung {
+  max-width: 400px;
+  box-shadow: none;
 }
 
 .meldung {
@@ -752,4 +781,12 @@ body:has(.shopseite, .chateingabe) > .meldungen {
   font-weight: 550;
   line-height: 1.4;
   pointer-events: none;
+}
+
+/* Warum der Hauptknopf daneben noch grau ist */
+.dialog-fuss > .grund {
+  flex: 1;
+  margin-left: 0;
+  color: var(--leise);
+  font-size: var(--t-klein);
 }

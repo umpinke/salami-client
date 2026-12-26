@@ -111,7 +111,7 @@ impl Queststand {
 struct Bekannt {
     spieler: Uuid,
     geholt: i64,
-    seit: Instant,
+    haltbar_bis: Instant,
     fehler: Option<Fehler>,
     quests: Quests,
 }
@@ -284,7 +284,7 @@ impl Innen {
         (gilt && an).then_some(wer)
     }
 
-    async fn quests_holen(&self, wer: &Wer) -> Ergebnis<()> {
+    async fn quests_holen(self: &Arc<Self>, wer: &Wer) -> Ergebnis<()> {
         let _eine = self.quests.laeuft.lock().await;
         let r = self.app_tun(wer, async {
             // Der Fortschritt stimmt erst, wenn der Server die Spielzeit kennt. Fehlt sie, zeigt er eben weniger.
@@ -303,7 +303,7 @@ impl Innen {
                     if b.spieler == wer.uuid && !f.ist_abbruch() {
                         b.fehler = Some(f.clone());
                         // Erst in einer Minute von selbst wieder, nicht bei jedem Öffnen der Seite
-                        b.seit = Instant::now() - (HALTBAR - Duration::from_secs(60));
+                        b.haltbar_bis = Instant::now() + Duration::from_secs(60);
                     }
                 }
                 Err(f)
@@ -325,7 +325,7 @@ impl Innen {
             *b = Some(Bekannt {
                 spieler: wer.uuid,
                 geholt: crate::jetzt(),
-                seit: Instant::now(),
+                haltbar_bis: Instant::now() + HALTBAR,
                 fehler: None,
                 quests,
             });
@@ -376,7 +376,7 @@ impl Salami {
         };
         let frisch = sperren(&i.quests.bekannt)
             .as_ref()
-            .is_some_and(|b| b.spieler == wer.uuid && b.seit.elapsed() < HALTBAR);
+            .is_some_and(|b| b.spieler == wer.uuid && Instant::now() < b.haltbar_bis);
         if !frisch || neu {
             let r = i.quests_holen(&wer).await;
             if let Err(f) = r {

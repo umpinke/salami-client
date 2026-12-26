@@ -99,6 +99,10 @@ await mit("seite=clips&clips=an", async (s) => {
   await knopf(dialog(s), "Löschen").click();
   await s.waitForFunction(() => document.querySelectorAll(".clipkarte").length === 5);
   pruefe("gelöscht", true);
+  await da("Meldung nennt den Papierkorb", s.locator(".meldung", { hasText: "„Langer Flug“ ist im Papierkorb" }));
+  await knopf(s, "Rückgängig").click();
+  await s.waitForFunction(() => document.querySelectorAll(".clipkarte").length === 6);
+  pruefe("Rückgängig holt ihn mit Namen zurück", (await s.locator(".clipangaben b", { hasText: "Langer Flug" }).count()) === 1);
 });
 
 await mit("seite=clips&clips=an", async (s) => {
@@ -143,6 +147,10 @@ await mit("seite=clips&clips=steht", async (s) => {
   await knopf(s, "Als neuen Clip speichern").click();
   await s.locator(".clipfortschritt").waitFor();
   await knopf(dialog(s), "Abbrechen").click();
+  await knopf(dialog(s), "Weitermachen").click();
+  pruefe("Weitermachen lässt es laufen", await s.locator(".clipfortschritt").isVisible());
+  await s.keyboard.press("Escape");
+  await knopf(dialog(s), "Ja, abbrechen").click();
   await s.locator(".clipfortschritt").waitFor({ state: "detached" });
   pruefe("Schneiden abgebrochen, kein neuer Clip", (await s.evaluate(() => window.befehle.clips_liste())).clips.length === 6);
 });
@@ -203,6 +211,26 @@ await mit("seite=clips&clips=an", async (s) => {
   await da("Suche findet Clips-Zeilen", s.getByRole("switch", { name: "Mikrofon" }));
 });
 
+await mit("seite=clips&clips=laeuft", async (s) => {
+  await karten(s).first().waitFor();
+  pruefe("ohne Mikrofon kein Mikrofonzeichen", (await s.locator(".clipstand .lucide-mic").count()) === 0);
+  await bereich(s);
+  await s.getByRole("switch", { name: "Mikrofon" }).click();
+  await da("„Sag anderen Bescheid“ steht offen am Schalter", s.getByText(/^Sag anderen Bescheid/));
+  await s.keyboard.press("Escape");
+  await da("Mikrofonzeichen auf der Seite", s.locator(".clipstand .lucide-mic"));
+  await da("und im Reiter", reiter(s).locator(".lucide-mic"));
+});
+
+await mit("seite=clips&clips=voll", async (s) => {
+  await da("fast voll: sagt, was passiert", s.locator(".clipvoll", { hasText: "löscht der Launcher die ältesten" }));
+  await knopf(s, "Größte zuerst zeigen").click();
+  await s.getByRole("button", { name: /^Sortieren.*Größte/ }).waitFor();
+  await knopf(s, "Mehr Platz erlauben").click();
+  await s.locator(".clipvoll").waitFor({ state: "detached" });
+  pruefe("Mehr Platz erlauben", (await einst(s)).max_storage_gb === 50, JSON.stringify(await einst(s)));
+});
+
 await mit("seite=clips&clips=recht", async (s) => {
   await da("fehlendes Recht mit Knopf", knopf(s, "Systemeinstellungen öffnen"));
   await knopf(s, "Noch einmal").click();
@@ -219,13 +247,19 @@ await mit("seite=clips&clips=an", async (s) => {
   await karten(s).nth(0).click({ button: "right" });
   await s.getByRole("menuitem", { name: "An Freund senden" }).click();
   await dialog(s).getByRole("button", { name: /^An .* senden$/ }).first().click();
+  await s.locator(".sendeschau video").waitFor();
+  const titel = await dialog(s).getByRole("heading").first().innerText();
+  pruefe("Vorschau nennt den Empfänger, noch ist nichts unterwegs", /^An \S+ senden\?$/.test(titel) && (await s.locator("#chat-eingabe").count()) === 0, titel);
+  await knopf(dialog(s), "Senden").click();
   await da("Senden öffnet das Gespräch", s.locator("#chat-eingabe"));
   await da("Clip hängt am Gespräch", s.getByText("Clutch im Bedwars.mp4"));
   await knopf(s, "Bild oder Clip senden").click();
   await s.getByRole("menuitem", { name: "Clip aus dem Launcher" }).click();
   await s.locator(".clipwahl li").first().waitFor();
   pruefe("zu große sind gesperrt", (await s.locator(".clipwahl button:disabled").count()) === 2);
+  pruefe("zu große haben den Knopf „Schneiden“", (await s.locator(".clipwahl").getByRole("button", { name: /schneiden$/i }).count()) >= 1);
   await s.getByRole("button", { name: "Elytra-Flug senden" }).click();
+  await knopf(dialog(s), "Senden").click();
   await da("Clip aus dem Chat gewählt", s.getByText("Elytra-Flug.mp4"));
 });
 

@@ -20,11 +20,11 @@ import { Nachricht, Wartende } from "./Nachricht";
 import { Clipwahl } from "../clips/Clipwahl";
 import { useClipsDa } from "../clips/speicher";
 import { Screenshotwahl } from "./Screenshotwahl";
-import { anhaengen, entwurfSetzen, lesen, senden, useFreunde } from "./speicher";
+import { vorDemSenden, wareAusClip, wareAusDatei, wareAusScreenshot } from "./Sendevorschau";
+import { entwurfSetzen, lesen, senden, useFreunde } from "./speicher";
 import { zeilen } from "./verlauf";
 
 const LAENGE = 256;
-const DATEIEN = 5;
 const NAH = 60;
 const brauchbar = (d: Datei) => d.art === "bild" || d.art === "clip" || d.art === "skin";
 
@@ -62,7 +62,7 @@ function Kopfzeile({ freund, verbunden }: { freund: Freund; verbunden: boolean }
       </Symbolknopf>
       {weg && (
         <Rueckfrage titel={f.entfernenTitel(freund.name)} ja={f.entfernenJa} gefahr laedt={laedt} bestaetigen={() => void entfernen()} zu={() => setWeg(false)}>
-          <p>{f.entfernenText}</p>
+          <p>{f.entfernenText(freund.name)}</p>
         </Rueckfrage>
       )}
     </header>
@@ -80,8 +80,7 @@ function Eingabe({ freund, verbunden }: { freund: Freund; verbunden: boolean }) 
   const rest = LAENGE - text.length;
   const datei = async () => {
     try {
-      const gewaehlt = await befehle.datei_waehlen({ zweck: "chat" });
-      gewaehlt.slice(0, DATEIEN).forEach((d) => anhaengen(freund.uuid, { art: "datei", datei: d.datei }, d.name));
+      vorDemSenden(freund, (await befehle.datei_waehlen({ zweck: "chat" })).map(wareAusDatei));
     } catch (f) {
       fehlerMelden(f);
     }
@@ -124,9 +123,9 @@ function Eingabe({ freund, verbunden }: { freund: Freund; verbunden: boolean }) 
       {clips && (
         <Clipwahl
           zu={() => setClips(false)}
-          waehlen={(datei, name) => {
+          waehlen={(clip, datei, name) => {
             setClips(false);
-            anhaengen(freund.uuid, { art: "datei", datei }, name);
+            vorDemSenden(freund, [wareAusClip(clip, datei, name)]);
           }}
         />
       )}
@@ -135,7 +134,7 @@ function Eingabe({ freund, verbunden }: { freund: Freund; verbunden: boolean }) 
           zu={() => setBilder(false)}
           waehlen={(profil, name) => {
             setBilder(false);
-            anhaengen(freund.uuid, { art: "screenshot", profil, name }, name);
+            vorDemSenden(freund, [wareAusScreenshot(profil, name)]);
           }}
         />
       )}
@@ -143,8 +142,8 @@ function Eingabe({ freund, verbunden }: { freund: Freund; verbunden: boolean }) 
   );
 }
 
-/** Nimmt Bilder und Clips an, die man auf das Gespräch zieht. */
-function Ablegen({ freund }: { freund: Freund }) {
+/** Nimmt Bilder und Clips an, die man auf das Gespräch zieht oder einfügt. */
+function Ablegen({ freund, verbunden }: { freund: Freund; verbunden: boolean }) {
   const c = useT().gemein.chat;
   const [da, setDa] = useState<"passt" | "falsch" | null>(null);
   useEreignis("ablage", ({ art, dateien }) => {
@@ -154,8 +153,19 @@ function Ablegen({ freund }: { freund: Freund }) {
     if (art !== "abgelegt") return;
     const gut = dateien.filter(brauchbar);
     if (gut.length < dateien.length) melden("hinweis", c.ablegenFalsch);
-    gut.slice(0, DATEIEN).forEach((d) => anhaengen(freund.uuid, { art: "datei", datei: d.datei }, d.name));
+    vorDemSenden(freund, gut.map(wareAusDatei));
   });
+  // Strg+V: Text bleibt Text, ein kopiertes Bild kommt in die Vorschau.
+  useEffect(() => {
+    const einfuegen = (e: ClipboardEvent) => {
+      const ziel = e.target as Element | null;
+      if (!verbunden || document.querySelector("dialog[open]") || e.clipboardData?.getData("text/plain") || ziel?.closest?.("input:not(#chat-eingabe), textarea")) return;
+      e.preventDefault();
+      befehle.zwischenablage_bild().then((d) => d && vorDemSenden(freund, [wareAusDatei(d)]), fehlerMelden);
+    };
+    window.addEventListener("paste", einfuegen);
+    return () => window.removeEventListener("paste", einfuegen);
+  }, [freund, verbunden]);
   if (!da) return null;
   return (
     <div className="chatablage" data-falsch={da === "falsch" || undefined} role="status">
@@ -272,7 +282,7 @@ export function Gespraech({ freund, ich, verbunden }: { freund: Freund; ich: Id;
       <Kopfzeile freund={freund} verbunden={verbunden} />
       <Verlauf freund={freund} ich={ich} verbunden={verbunden} />
       <Eingabe freund={freund} verbunden={verbunden} />
-      <Ablegen freund={freund} />
+      <Ablegen freund={freund} verbunden={verbunden} />
     </section>
   );
 }

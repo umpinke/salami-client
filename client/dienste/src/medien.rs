@@ -142,20 +142,21 @@ pub(crate) async fn abbrechbar<T>(
 /// Meldet höchstens zehnmal je Sekunde.
 struct Takt {
     melder: Melder,
-    zuletzt: Instant,
+    zuletzt: Option<Instant>,
 }
 
 impl Takt {
     fn neu(melder: Melder) -> Self {
         Self {
             melder,
-            zuletzt: Instant::now() - Duration::from_secs(1),
+            zuletzt: None,
         }
     }
 
     fn melden(&mut self, fertig: u64, gesamt: u64) {
-        if fertig == gesamt || self.zuletzt.elapsed() >= Duration::from_millis(100) {
-            self.zuletzt = Instant::now();
+        let eben = |t: Instant| t.elapsed() < Duration::from_millis(100);
+        if fertig == gesamt || !self.zuletzt.is_some_and(eben) {
+            self.zuletzt = Some(Instant::now());
             (self.melder)(fertig, gesamt);
         }
     }
@@ -453,5 +454,33 @@ mod tests {
         let l = Lager::neu(o.path().join("media"));
         assert!(l.finden("../../konten").is_none());
         assert!(l.finden(&"a".repeat(32)).is_none());
+    }
+
+    /// Kurz nach dem Hochfahren gibt es kein „vor einer Sekunde“: Unter Windows bricht das Abziehen dann ab.
+    #[test]
+    fn niemand_rechnet_vor_den_start_zurueck() {
+        fn suchen(ordner: &Path, funde: &mut Vec<PathBuf>) {
+            for e in std::fs::read_dir(ordner).unwrap() {
+                let p = e.unwrap().path();
+                if p.is_dir() {
+                    suchen(&p, funde);
+                } else if p.extension().is_some_and(|e| e == "rs") {
+                    let text = std::fs::read_to_string(&p).unwrap();
+                    let text: String = text.split_whitespace().collect();
+                    if text.contains(concat!("Instant::now()", "-")) {
+                        funde.push(p);
+                    }
+                }
+            }
+        }
+        let (mut funde, mut teile) = (vec![], 0);
+        for e in std::fs::read_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/..")).unwrap() {
+            let quelle = e.unwrap().path().join("src");
+            if quelle.join("lib.rs").is_file() {
+                suchen(&quelle, &mut funde);
+                teile += 1;
+            }
+        }
+        assert!(teile > 5 && funde.is_empty(), "{funde:?}");
     }
 }

@@ -263,7 +263,7 @@ export const dialogTexte = {
       sicherungKaputt: (n: number) => (n === 1 ? "Ein Eintrag war nicht lesbar." : `${n} Einträge waren nicht lesbar.`),
       sicherungRueck: "Es gilt wieder der Stand von vorher.",
       papierkorb: "Papierkorb",
-      papierkorbText: "Gelöschte Profile mit ihren Welten und Mods. Du kannst sie zurückholen, bis du sie hier endgültig löschst. Einzelne Welten, Screenshots und Pakete liegen in einem eigenen Ordner.",
+      papierkorbText: "Gelöschte Profile mit ihren Welten und Mods. Du kannst sie zurückholen, bis du sie hier endgültig löschst. Einzelne Welten, Screenshots, Clips und Pakete liegen in einem eigenen Ordner.",
       papierkorbOrdner: "Einzelnes ansehen",
       papierkorbLeer: "Der Papierkorb ist leer.",
       geloeschtAm: (zeit: string) => `Gelöscht am ${zeit}`,

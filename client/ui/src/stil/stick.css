@@ -187,3 +187,24 @@
   align-self: flex-start;
   margin-top: 6px;
 }
+
+.stickfehlt {
+  display: flex;
+  flex: 1 1 100%;
+  gap: 12px;
+  color: var(--text);
+  font-size: var(--t-klein);
+  line-height: 1.4;
+}
+
+.stickfehlt > svg {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+  color: var(--warnung);
+}
+
+.stickfehlt li {
+  overflow-wrap: anywhere;
+}

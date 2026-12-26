@@ -22,7 +22,7 @@ export const stickTexte = {
     spurenText:
       "Windows, macOS und Linux merken sich oft, welche Programme liefen und welcher Stick eingesteckt war. Auch der Grafiktreiber und Mods mit eigenen Ordnern können etwas ablegen. Beim Spielen liegt dein Anmeldeschlüssel kurz im Ordner für vorläufige Dateien. Stürzt der Rechner genau dann ab, kann er dort liegen bleiben; er gilt nur etwa einen Tag. Gib dein Passwort nur an Rechnern ein, denen du vertraust.",
     beenden: "Sicher beenden",
-    beendenText: "Speichert alles fertig und schließt den Launcher. Das Fenster einfach zu schließen geht genauso. Wirf den Stick danach über dein System aus.",
+    beendenText: "Speichert alles fertig und schließt den Launcher. Das Fenster einfach zu schließen geht genauso. Klicke am Rechner auf „Auswerfen“ und warte, bis du den Stick abziehen darfst.",
   },
   erstellen: {
     titel: "USB-Stick einrichten",
@@ -49,12 +49,12 @@ export const stickTexte = {
     passwortHilfe: "Mindestens 8 Zeichen. Es schützt deine Konten, wenn du den Stick verlierst. Vergisst du es, meldest du dich neu an.",
     passwortStick: "Passwort dieses Sticks",
     fehlt: "Gib das Passwort ein.",
-    kurz: "Mindestens 8 Zeichen.",
+    kurz: "Das ist noch zu kurz.",
     ungleich: "Die beiden Passwörter sind verschieden.",
     spieldateien: "Minecraft, Java und Mods mitnehmen",
     spieldateienText: (bytes: string | null) => `${bytes ? `${bytes}. ` : ""}Dann startet der Stick auch ohne Internet. Sonst lädt er sie beim ersten Start.`,
     zuGross: "Zu groß für diesen Stick",
-    zuGrossText: (dateien: string) => `Der Stick hat das Format FAT32, das keine Dateien ab 4 GB kennt. Diese bleiben weg: ${dateien}. Mit exFAT passen sie.`,
+    zuGrossText: (dateien: string) => `Der Stick hat das Format FAT32, das keine Dateien ab 4 GB kennt. Diese bleiben weg: ${dateien}. Mit dem Format exFAT passen sie: Das stellst du ein, wenn du den Stick am Rechner formatierst. Dabei wird alles auf ihm gelöscht.`,
     summe: (noetig: string, frei: string) => `Nötig: etwa ${noetig}. Frei: ${frei}.`,
     summeOhne: (noetig: string) => `Nötig: etwa ${noetig}.`,
     voll: "Das passt nicht auf den Stick.",
@@ -63,6 +63,7 @@ export const stickTexte = {
     kopieren: "Kopiert auf den Stick",
     pruefen: "Prüft, ob alles angekommen ist",
     bereitet: "Bereitet vor",
+    abbruchText: "Der Stick ist dann nicht fertig und geht so nicht. Du kannst ihn später noch einmal erstellen.",
     nichtAbziehen: "Lass den Stick stecken, bis hier „fertig“ steht. Je nach Stick dauert das eine Weile.",
     abgebrochen: "Abgebrochen. Am Stick hat sich nichts geändert.",
     fertig: "Dein Stick ist fertig",
@@ -71,10 +72,14 @@ export const stickTexte = {
       const teile = [profile && (profile === 1 ? "1 Profil" : `${profile} Profile`), konten && (konten === 1 ? "1 Konto" : `${konten} Konten`)].filter(Boolean);
       return `${teile.length ? `Neu auf dem Stick: ${teile.join(" und ")}. ` : ""}Alles wurde geprüft.`;
     },
-    schritte: (ordner: string) => ["Wirf den Stick über dein System aus.", `Steck ihn am anderen Rechner ein und öffne den Ordner „${ordner}“.`, "Starte das Programm. Wie es bei jedem System geht, steht in der Datei „LIESMICH“."],
+    schritte: (ordner: string) => ["Klicke am Rechner auf „Auswerfen“ und warte, bis du den Stick abziehen darfst.", `Steck ihn am anderen Rechner ein und öffne den Ordner „${ordner}“.`, "Starte das Programm. Wie es bei jedem System geht, steht in der Datei „LIESMICH“."],
     schrittSystem: "Der Stick startet auf Rechnern mit demselben System wie hier. Für ein anderes richte ihn dort noch einmal ein.",
     behalten: "Auf dem Stick war schon ein neuerer Launcher. Der ist geblieben.",
     unveraendert: (namen: string) => `Schon auf dem Stick und unverändert: ${namen}.`,
+    fehltTitel: "Das kommt nicht mit",
+    fehltKonto: "Kein Konto: Melde dich am anderen Rechner an.",
+    fehltSpiel: "Minecraft, Java und Mods: Der andere Rechner braucht beim ersten Start Internet.",
+    fehltProfile: "Keine Profile: Du fängst dort neu an.",
     ausgelassen: (namen: string, mehr: number) => `Nicht kopiert: ${namen}${mehr ? ` und ${mehr} weitere` : ""}.`,
     argumente: (namen: string) => `Ohne eigene Java- und Startargumente: ${namen}.`,
   },
@@ -102,7 +107,7 @@ export const stickTexte = {
   },
   beenden: {
     titel: "Sicher beenden?",
-    text: "Der Launcher speichert alles und schließt sich. Wirf den Stick danach über dein System aus, bevor du ihn abziehst.",
+    text: "Der Launcher speichert alles und schließt sich. Klicke am Rechner auf „Auswerfen“ und warte, bis du den Stick abziehen darfst.",
     ja: "Beenden",
   },
 };

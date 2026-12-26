@@ -30,6 +30,11 @@ const TAKT: Duration = Duration::from_millis(100);
 pub enum Haelt {
     Spiel,
     Vorgang,
+    /// Ab hier sagt es die Oberfläche: Ein Neustart nähme dem Spieler gerade etwas weg.
+    Anruf,
+    Cape,
+    Schnitt,
+    Stick,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize)]

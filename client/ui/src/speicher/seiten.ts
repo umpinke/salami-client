@@ -42,6 +42,9 @@ export function gehen(ziel: Seite | Ort) {
   });
 }
 
+/** Angaben zur jetzigen Seite nachtragen, ohne einen Schritt im Verlauf */
+export const ortErgaenzen = (ort: Ort) => useSeiten.setState((s) => ({ liste: s.liste.map((o, i) => (i === s.stelle ? ort : o)) }));
+
 export function blaettern(schritt: 1 | -1) {
   useSeiten.setState((s) => ({ stelle: Math.max(0, Math.min(s.liste.length - 1, s.stelle + schritt)) }));
 }

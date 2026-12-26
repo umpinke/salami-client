@@ -24,7 +24,7 @@ export const stickTexte: typeof Vorlage = {
     spurenText:
       "Windows, macOS and Linux often remember which programs ran and which stick was plugged in. The graphics driver and mods with folders of their own may also store something. While you play, your sign-in key is briefly in the folder for temporary files. If the computer crashes at that moment, it can stay there; it is only valid for about a day. Only type your password on computers you trust.",
     beenden: "Quit safely",
-    beendenText: "Saves everything and closes the launcher. Simply closing the window works too. Then eject the stick through your system.",
+    beendenText: "Saves everything and closes the launcher. Simply closing the window works too. Click “Eject” on the computer and wait until you may unplug the stick.",
   },
   erstellen: {
     titel: "Set up USB stick",
@@ -51,12 +51,12 @@ export const stickTexte: typeof Vorlage = {
     passwortHilfe: "At least 8 characters. It protects your accounts if you lose the stick. If you forget it, you sign in again.",
     passwortStick: "Password of this stick",
     fehlt: "Enter the password.",
-    kurz: "At least 8 characters.",
+    kurz: "That is still too short.",
     ungleich: "The two passwords are different.",
     spieldateien: "Take Minecraft, Java and mods along",
     spieldateienText: (bytes) => `${bytes ? `${bytes}. ` : ""}The stick then starts without internet too. Otherwise it downloads them on first start.`,
     zuGross: "Too big for this stick",
-    zuGrossText: (dateien) => `The stick uses FAT32, which cannot hold files of 4 GB or more. These are left out: ${dateien}. They fit with exFAT.`,
+    zuGrossText: (dateien) => `The stick uses FAT32, which cannot hold files of 4 GB or more. These are left out: ${dateien}. They fit with the exFAT format: you choose it when you format the stick on your computer. That erases everything on it.`,
     summe: (noetig, frei) => `Needed: about ${noetig}. Free: ${frei}.`,
     summeOhne: (noetig) => `Needed: about ${noetig}.`,
     voll: "This does not fit on the stick.",
@@ -65,6 +65,7 @@ export const stickTexte: typeof Vorlage = {
     kopieren: "Copying to the stick",
     pruefen: "Checking that everything arrived",
     bereitet: "Preparing",
+    abbruchText: "The stick won't be finished and won't work like that. You can create it again later.",
     nichtAbziehen: "Leave the stick plugged in until it says it is ready. Depending on the stick this takes a while.",
     abgebrochen: "Cancelled. Nothing on the stick has changed.",
     fertig: "Your stick is ready",
@@ -73,10 +74,14 @@ export const stickTexte: typeof Vorlage = {
       const teile = [profile && (profile === 1 ? "1 profile" : `${profile} profiles`), konten && (konten === 1 ? "1 account" : `${konten} accounts`)].filter(Boolean);
       return `${teile.length ? `New on the stick: ${teile.join(" and ")}. ` : ""}Everything was checked.`;
     },
-    schritte: (ordner) => ["Eject the stick through your system.", `Plug it into the other computer and open the folder “${ordner}”.`, "Start the program. The file “LIESMICH - README” explains how for each system."],
+    schritte: (ordner) => ["Click “Eject” on the computer and wait until you may unplug the stick.", `Plug it into the other computer and open the folder “${ordner}”.`, "Start the program. The file “LIESMICH - README” explains how for each system."],
     schrittSystem: "The stick starts on computers with the same system as this one. For another system, set it up there again.",
     behalten: "The stick already had a newer launcher. It was kept.",
     unveraendert: (namen) => `Already on the stick and unchanged: ${namen}.`,
+    fehltTitel: "This does not come along",
+    fehltKonto: "No account: sign in on the other computer.",
+    fehltSpiel: "Minecraft, Java and mods: the other computer needs internet for the first start.",
+    fehltProfile: "No profiles: you start fresh there.",
     ausgelassen: (namen, mehr) => `Not copied: ${namen}${mehr ? ` and ${mehr} more` : ""}.`,
     argumente: (namen) => `Without custom Java and start arguments: ${namen}.`,
   },
@@ -104,7 +109,7 @@ export const stickTexte: typeof Vorlage = {
   },
   beenden: {
     titel: "Quit safely?",
-    text: "The launcher saves everything and closes. Then eject the stick through your system before you unplug it.",
+    text: "The launcher saves everything and closes. Click “Eject” on the computer and wait until you may unplug the stick.",
     ja: "Quit",
   },
 };

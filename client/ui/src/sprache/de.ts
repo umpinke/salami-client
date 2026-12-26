@@ -18,6 +18,10 @@ export const de = {
   gemein: gemeinschaftTexte,
   allgemein: {
     abbrechen: "Abbrechen",
+    wirklichAbbrechen: "Wirklich abbrechen?",
+    abbrechenText: "Es ist noch nicht fertig. Wenn du jetzt abbrichst, musst du später von vorn anfangen.",
+    jaAbbrechen: "Ja, abbrechen",
+    weitermachen: "Weitermachen",
     schliessen: "Schließen",
     leeren: "Eingabe löschen",
     nochmal: "Noch einmal versuchen",

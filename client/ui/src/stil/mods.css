@@ -1555,7 +1555,8 @@
 .grossansicht {
   width: 100%;
   max-width: none;
-  height: 100%;
+  inset: var(--frei-dialog) 0 var(--frei-unten);
+  height: calc(100% - var(--frei-dialog) - var(--frei-unten));
   max-height: none;
   padding: 0;
   border: 0;

@@ -297,6 +297,13 @@ impl Salami {
         }
     }
 
+    /// Nach dem Entfernen eines Kontos aufrufen, statt [`Self::konto_geaendert`].
+    pub async fn konto_entfernt(&self, spieler: Uuid) {
+        // Bricht erst ab, was für dieses Konto noch läuft und sich sonst neu anmelden könnte.
+        self.konto_geaendert().await;
+        self.0.sitzungen_beenden(spieler).await;
+    }
+
     /// Nach einer Änderung an `salami_app_sync` und nach jedem Spiel: gleich abgleichen statt erst in ein paar Minuten
     pub fn anstossen(&self) {
         self.0.app.anstossen();

@@ -60,6 +60,11 @@ export function neues(u: Umfeld): Nachbau<keyof Neuesbefehle> {
       setzen({ art: "installiert", version });
       return null;
     },
+    beschaeftigt_melden({ grund }) {
+      ((window as { gemeldet?: (string | null)[] }).gemeldet ??= []).push(grund);
+      if (stand.art === "bereit" && stand.haelt_auf !== "spiel" && stand.haelt_auf !== "vorgang" && stand.haelt_auf !== grund) setzen({ ...stand, haelt_auf: grund });
+      return null;
+    },
     update_neuigkeiten: () => (wahl("neuigkeiten") ? { version: "3.0.0", text: NEUIGKEITEN } : null),
     kanal_stand: (): Kanalstand => ({ kanal: beta ? "beta" : "normal", beta_erlaubt: u.konto() && beta !== "unbekannt" ? beta !== "" : null, owner_erlaubt: u.konto() ? false : null, wartet: beta === "wartet" }),
     modstand_lesen: () => mod,

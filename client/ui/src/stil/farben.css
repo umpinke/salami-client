@@ -57,7 +57,16 @@
   --t-name: 18px;
   --t-abschnitt: 22px;
 
+  /* So viel halten Anruf (oben) und Meldungen (unten) frei; platz.ts setzt es. */
+  --frei-oben: 0px;
+  --frei-unten: 0px;
+  --frei-dialog: 0px;
+
   color-scheme: dark;
+}
+
+:root[data-anruf] {
+  --frei-dialog: calc(var(--leiste-h) + var(--frei-oben));
 }
 
 @supports (color: oklch(from red l c h)) {

@@ -1,7 +1,7 @@
 //! Aus dem Ausschnitt wird eine Datei. Erst die Angaben, zuletzt das Video unter seinem richtigen Namen: Ein Clip, der
 //! in der Liste steht, ist immer ganz.
 
-use crate::angaben::{self, Angaben, Tonangabe, PEGELSCHRITT_MS, TEIL};
+use crate::angaben::{self, Angaben, Tonangabe, Video, PEGELSCHRITT_MS, TEIL};
 use crate::fehler::{Fehler, Grund};
 use crate::film;
 use crate::mp4;
@@ -19,6 +19,7 @@ pub struct Ziel {
     pub ordner: PathBuf,
     pub angaben: PathBuf,
     pub spiel: String,
+    pub spieler: Option<String>,
 }
 
 pub fn sichern(a: &Ausschnitt, z: &Ziel) -> Result<PathBuf, Grund> {
@@ -30,11 +31,12 @@ pub fn sichern(a: &Ausschnitt, z: &Ziel) -> Result<PathBuf, Grund> {
     let name = chrono::Local::now().format("Clip %Y-%m-%d %H-%M-%S");
     let (name, halb) = platz_nehmen(z, &name.to_string()).map_err(|e| grund(&e, Grund::Ordner))?;
     let r = schreiben(&film, &halb).and_then(|()| {
+        let ziel = z.ordner.join(format!("{name}.mp4"));
+        let video = Video::neu(&ziel, fs::metadata(&halb)?.len(), &z.angaben);
         // Fehlende Angaben oder Bilder verderben den Clip nicht.
-        if let Err(e) = dazu(a, z, &name) {
+        if let Err(e) = dazu(a, z, &name, video) {
             eprintln!("Angaben zu {name}: {e}");
         }
-        let ziel = z.ordner.join(format!("{name}.mp4"));
         fs::rename(&halb, &ziel)?;
         Ok(ziel)
     });
@@ -106,7 +108,7 @@ fn pegel(t: &Ton, a: &Ausschnitt) -> Vec<f32> {
     raus
 }
 
-fn dazu(a: &Ausschnitt, z: &Ziel, name: &str) -> Result<(), Fehler> {
+fn dazu(a: &Ausschnitt, z: &Ziel, name: &str, video: Video) -> Result<(), Fehler> {
     let dauer = (a.bis - a.ab) as f64 / 1e6;
     let sichtbar = a.bilder.iter().filter(|b| b.zeit >= a.ab).count();
     let ton = a.ton.iter().enumerate().map(|(i, t)| Tonangabe {
@@ -128,6 +130,8 @@ fn dazu(a: &Ausschnitt, z: &Ziel, name: &str) -> Result<(), Fehler> {
         peak_step_ms: PEGELSCHRITT_MS,
         audio_tracks: ton.collect(),
         game: Some(z.spiel.clone()),
+        file: Some(video),
+        player: z.spieler.clone(),
         ..Default::default()
     };
     if let Some(k) = vorschau::titelbild(&a.kleine, a.bis) {

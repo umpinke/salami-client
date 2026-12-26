@@ -32,6 +32,11 @@ pub struct Auftrag {
     pub angaben: PathBuf,
     /// Steht in den Angaben zum Clip.
     pub spiel: String,
+    #[serde(default)]
+    pub spieler: Option<String>,
+    /// Pausiert beginnen. Setzt der Aufseher; bis zum Weitermachen bleiben alle Geräte zu.
+    #[serde(default)]
+    pub pause: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]

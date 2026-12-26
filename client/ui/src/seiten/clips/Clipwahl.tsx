@@ -10,10 +10,10 @@ import { useT } from "../../sprache";
 import { useLaden } from "../profil/arbeit";
 import { groesse, Kaputt, Laedt } from "../profil/teile";
 import { gefiltert, uhr } from "./modell";
-import { CHATGRENZE, zeitpunkt } from "./teile";
+import { CHATGRENZE, zeitpunkt, zumSchneiden } from "./teile";
 
 /** Ein eigener Clip für den Chat */
-export function Clipwahl({ waehlen, zu }: { waehlen: (datei: string, name: string) => void; zu: () => void }) {
+export function Clipwahl({ waehlen, zu }: { waehlen: (clip: Clip, datei: string, name: string) => void; zu: () => void }) {
   const c = useT().clips;
   const sprache = useAnsicht((s) => s.sprache);
   const [holt, setHolt] = useState(false);
@@ -22,7 +22,7 @@ export function Clipwahl({ waehlen, zu }: { waehlen: (datei: string, name: strin
     setHolt(true);
     try {
       const m = await befehle.clip_anhaengen({ clip: clip.id });
-      waehlen(m.datei, m.name);
+      waehlen(clip, m.datei, m.name);
     } catch (f) {
       fehlerMelden(f);
       setHolt(false);
@@ -51,6 +51,18 @@ export function Clipwahl({ waehlen, zu }: { waehlen: (datei: string, name: strin
                   <small data-gross={gross || undefined}>
                     {gross ? `${groesse(x.groesse, sprache)}, ${c.chat.zuGross}` : `${zeitpunkt(x.zeit, sprache)} · ${groesse(x.groesse, sprache)}`}
                   </small>
+                  {gross && x.sekunden !== null && (
+                    <button
+                      type="button"
+                      className="textknopf"
+                      onClick={() => {
+                        zu();
+                        zumSchneiden(x);
+                      }}
+                    >
+                      {c.schneiden}
+                    </button>
+                  )}
                 </li>
               );
             })}

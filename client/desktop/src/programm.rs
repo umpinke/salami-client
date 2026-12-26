@@ -98,6 +98,10 @@ impl From<Direktstart> for Direkt {
     }
 }
 
+type Stand = Option<Result<Offen, salami_app_kern::Fehler>>;
+/// Solange dieser Wert lebt, öffnet niemand den Launcher.
+pub type Zu<'a> = tokio::sync::MutexGuard<'a, Stand>;
+
 /// Befehlszeilen mit dem Ordner, aus dem sie kamen
 type Aufrufe = Vec<(Vec<String>, PathBuf)>;
 
@@ -107,7 +111,7 @@ pub struct Programm {
     pub(crate) beilagen: PathBuf,
     /// Der Launcher läuft von einem Stick.
     pub stick: Option<Vomstick>,
-    offen: tokio::sync::Mutex<Option<Result<Offen, salami_app_kern::Fehler>>>,
+    offen: tokio::sync::Mutex<Stand>,
     /// Zählt, wie oft geöffnet wurde. Hintergrundarbeit eines früheren Öffnens hört auf.
     fassung: AtomicU64,
     pub vorgaenge: Vorgaenge,
@@ -119,6 +123,8 @@ pub struct Programm {
     pub wechsel: Ablage<(Uuid, Wechsel)>,
     /// Gelöschte Mods und Pakete, für „Rückgängig“
     pub weggelegt: Ablage<(Uuid, Weggelegt)>,
+    /// Gelöschte Clips, für „Rückgängig“
+    pub geloeschte_clips: Ablage<salami_clips::bibliothek::Geloescht>,
     /// Wiederhergestellte Sicherungen, für „Rückgängig“
     pub vor_sicherung: Ablage<Wiederhergestellt>,
     pub pakete: Ablage<Arc<Modpackdatei>>,
@@ -170,6 +176,7 @@ impl Programm {
             vorgaenge: Default::default(),
             frage: Default::default(),
             dateien: Ablage::neu(256),
+            geloeschte_clips: Ablage::neu(32),
             java_funde: Ablage::neu(256),
             plaene: Ablage::neu(16),
             wechsel: Ablage::neu(8),
@@ -259,9 +266,13 @@ impl Programm {
     }
 
     pub async fn schliessen(&self) {
-        if let Some(Ok(alt)) = self.offen.lock().await.take() {
+        Self::schliessen_in(&mut *self.offen.lock().await, self.stick.is_some()).await;
+    }
+
+    pub(crate) async fn schliessen_in(stand: &mut Stand, stick: bool) {
+        if let Some(Ok(alt)) = stand.take() {
             alt.app.salami.beenden().await;
-            if self.stick.is_some() {
+            if stick {
                 let _ = alt.app.lesen(|d| d.abschliessen()).await;
             }
         }
@@ -269,14 +280,19 @@ impl Programm {
 
     /// Für Eingriffe, bei denen niemand mit den Daten arbeiten darf.
     pub async fn ruhe(&self) -> R<()> {
-        let laeuft = match &*self.offen.lock().await {
+        self.ruhig().await.map(drop)
+    }
+
+    pub(crate) async fn ruhig(&self) -> R<Zu<'_>> {
+        let stand = self.offen.lock().await;
+        let laeuft = match &*stand {
             Some(Ok(o)) => !o.app.laufende().is_empty(),
             _ => false,
         };
         if laeuft || self.vorgaenge.laeuft_etwas() {
             return Err(salami_app_kern::Fehler::SpielLaeuft.into());
         }
-        Ok(())
+        Ok(stand)
     }
 
     fn aufbau(&self) -> Aufbau {

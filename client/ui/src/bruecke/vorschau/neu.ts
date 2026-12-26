@@ -194,6 +194,7 @@ export function neuEinhaengen(nachbau: Nachbau, u: Umfeld) {
     [/welt/i, "welt"],
     [/skin.*\.png$/, "skin"],
     [/\.png$/, "bild"],
+    [/\.(mp4|webm)$/, "clip"],
   ];
   const ablage = (art: "darueber" | "weg" | "abgelegt", namen: string[] = []) => {
     const dateien = namen.map((name): Datei => {

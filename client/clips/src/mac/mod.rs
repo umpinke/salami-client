@@ -63,7 +63,7 @@ pub fn oeffnen(a: &Auftrag, an: Sender<Zugang>) -> Result<Box<dyn Quelle>, Grund
         auftrag: a.clone(),
         an,
         halt: AtomicBool::new(false),
-        pause: AtomicBool::new(false),
+        pause: AtomicBool::new(a.pause),
         fenster: Mutex::new(None),
     });
     let starten = |arbeit: fn(&Arc<Gemeinsam>)| {

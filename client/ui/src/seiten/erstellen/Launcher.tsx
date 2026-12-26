@@ -1,6 +1,7 @@
 import { Check, FolderSearch, LoaderCircle, RefreshCw, TriangleAlert, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Fehlerkasten } from "../../anmeldung/Anmeldestand";
+import { useAbbruch } from "../../bausteine/Abbruch";
 import { Dialog } from "../../bausteine/Dialog";
 import { Feld, Suche } from "../../bausteine/Feld";
 import { Knopf } from "../../bausteine/Knopf";
@@ -177,11 +178,12 @@ export function Launcher() {
   };
 
   const wahl = instanzen?.filter((i) => gewaehlt.has(i.instanz)) ?? [];
-  const zu = () => {
+  const beenden = () => {
     if (!jetzt) return erstellen(null);
     halt.current = true;
     abbrechen(vorgang.current);
   };
+  const [zu, abbruchfrage] = useAbbruch(jetzt !== null, beenden, u.abbruchText);
 
   if (schritt === "lauf") {
     const fehlt = reihe.filter((i) => {
@@ -207,6 +209,7 @@ export function Launcher() {
         }
       >
         <div className="umzug">
+          {abbruchfrage}
           {jetzt ? (
             <div className="packstand" role="status">
               <span>

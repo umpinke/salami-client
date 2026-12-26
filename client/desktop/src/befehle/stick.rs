@@ -94,8 +94,7 @@ pub async fn stick_passwort_setzen(p: P<'_>, alt: Option<String>, neu: String) -
         Ok(gesperrt)
     })
     .await?;
-    p.ruhe().await?;
-    p.schliessen().await;
+    let zu = p.stick_zuhalten().await?;
     let n = neu.clone();
     let gewechselt = blockierend(move || {
         match alt.filter(|_| gesperrt) {
@@ -113,6 +112,7 @@ pub async fn stick_passwort_setzen(p: P<'_>, alt: Option<String>, neu: String) -
     if gewechselt.is_ok() {
         p.stick_passwort(Some(neu));
     }
+    drop(zu);
     let offen = p.geoeffnet().await;
     p.senden("konten_geaendert", ());
     gewechselt?;
@@ -135,9 +135,10 @@ pub async fn stick_zuruecksetzen(p: P<'_>) -> R<bool> {
     if !ja.await? {
         return Ok(false);
     }
-    p.schliessen().await;
+    let zu = p.stick_zuhalten().await?;
     blockierend(move || Ok(passwort::zuruecksetzen(&daten)?)).await?;
     p.stick_passwort(None);
+    drop(zu);
     p.geoeffnet().await?;
     p.senden("konten_geaendert", ());
     Ok(true)

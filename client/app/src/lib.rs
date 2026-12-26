@@ -220,6 +220,7 @@ impl App {
                     daten: daten.clone(),
                     einstellungen: einstellungen.clone(),
                     startet: startet.clone(),
+                    konten: konten.clone(),
                 }),
                 sender: a.ereignisse,
                 alt: AlteHuellen {

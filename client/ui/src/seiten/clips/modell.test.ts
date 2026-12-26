@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import type { Clip, Clipeinstellungen, Clipstand } from "../../bruecke/clips";
-import { anfangAuf, anzeige, endeAuf, gefiltert, griffTaste, kuerzelVon, tasteZeigen, uhr } from "./modell";
+import { anfangAuf, anzeige, endeAuf, gefiltert, griffTaste, kuerzelVon, mikrofonAn, tasteZeigen, uhr } from "./modell";
 
 const clip = (name: string, zeit: number, groesse: number, favorit = false) => ({ id: name, name, zeit, groesse, favorit, spiel: "Minecraft 1.21" }) as Clip;
 const druck = (code: string, rest: Partial<KeyboardEvent> = {}) => ({ key: code, code, ctrlKey: false, altKey: false, shiftKey: false, metaKey: false, ...rest });
@@ -21,6 +21,14 @@ test("Anzeige trennt ausgeschaltet von wartend", () => {
   expect(anzeige(stand("laeuft"), an)).toBe("laeuft");
   expect(anzeige(stand("laeuft"), { ...an, enabled: false })).toBe("aus");
   expect(anzeige({ ...stand("laeuft"), verfuegbar: false }, an)).toBe("aus");
+});
+
+test("Mikrofonzeichen nur, solange das Mikrofon wirklich mitläuft", () => {
+  const stand = (art: string, hinweise: string[] = []) => ({ verfuegbar: true, stand: { art }, speichert: false, hinweise }) as unknown as Clipstand;
+  const mit = { enabled: true, capture_microphone: true } as Clipeinstellungen;
+  expect(["wartet", "laeuft", "pausiert", "fehler", "aus"].map((a) => mikrofonAn(stand(a), mit))).toEqual([true, true, false, false, false]);
+  expect(mikrofonAn(stand("laeuft"), { ...mit, capture_microphone: false })).toBe(false);
+  expect(mikrofonAn(stand("laeuft", ["kein_mikrofon"]), mit)).toBe(false);
 });
 
 test("Uhr", () => {

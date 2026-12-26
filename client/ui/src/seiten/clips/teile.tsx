@@ -1,3 +1,4 @@
+import { Scissors } from "lucide-react";
 import { useState } from "react";
 import { Dialog, Rueckfrage } from "../../bausteine/Dialog";
 import { Feld } from "../../bausteine/Feld";
@@ -10,14 +11,17 @@ import { useAnsicht } from "../../speicher/ansicht";
 import { alsFehler, fehlerMelden, useDaten } from "../../speicher/daten";
 import { melden } from "../../speicher/meldungen";
 import { gehen } from "../../speicher/seiten";
-import { useT, wann, type Sprache } from "../../sprache";
+import { texte, useT, wann, type Sprache } from "../../sprache";
 import { Kopf } from "../freunde/Kopf";
-import { anhaengen, oeffnen, useFreunde } from "../freunde/speicher";
+import { vorDemSenden, wareAusClip } from "../freunde/Sendevorschau";
+import { useFreunde } from "../freunde/speicher";
 import { groesse } from "../profil/teile";
 import { tasteZeigen } from "./modell";
-import { clipErsetzen } from "./speicher";
+import { clipErsetzen, clipsLaden, useClips } from "./speicher";
 
 /** So groß darf ein Clip im Chat sein. */
+/** Wie viel Platz Clips belegen dürfen, in GB; 0: ohne Grenze */
+export const GRENZEN = [5, 10, 20, 50, 100, 200, 500, 0];
 export const CHATGRENZE = 50 * 1024 * 1024;
 
 export const useMac = () => useDaten((s) => s.programm?.system === "macos");
@@ -87,10 +91,17 @@ export function Loeschen({ clip, zu }: { clip: Clip; zu: () => void }) {
   const los = async () => {
     setLaedt(true);
     try {
-      await befehle.clip_loeschen({ clip: clip.id });
+      const marke = await befehle.clip_loeschen({ clip: clip.id });
       zu();
       clipErsetzen(clip.id, null);
-      melden("gut", c.geloescht(clip.name));
+      melden("gut", c.geloescht(clip.name), undefined, {
+        text: c.zurueckholen,
+        tun: () =>
+          void befehle
+            .clip_wiederherstellen({ marke })
+            .then((neu) => clipsLaden().then(() => melden("gut", texte().clips.zurueck(neu.name))))
+            .catch(fehlerMelden),
+      });
     } catch (f) {
       fehlerMelden(f);
       zu();
@@ -103,10 +114,9 @@ export function Loeschen({ clip, zu }: { clip: Clip; zu: () => void }) {
   );
 }
 
-/** Schickt einen Clip ins Gespräch und zeigt es: Dort sieht man, wie weit er ist. */
-export async function clipSenden(freund: Freund, clip: Clip) {
-  const marke = await befehle.clip_anhaengen({ clip: clip.id });
-  anhaengen(freund.uuid, { art: "datei", datei: marke.datei }, marke.name);
+export function zumSchneiden(clip: Clip) {
+  gehen("clips");
+  useClips.setState({ offen: { clip: clip.id, schneiden: true } });
 }
 
 export function Senden({ clip, zu }: { clip: Clip; zu: () => void }) {
@@ -118,10 +128,9 @@ export function Senden({ clip, zu }: { clip: Clip; zu: () => void }) {
   const los = async (f: Freund) => {
     setAn(f.uuid);
     try {
-      await clipSenden(f, clip);
+      const marke = await befehle.clip_anhaengen({ clip: clip.id });
       zu();
-      oeffnen(f.uuid);
-      gehen("freunde");
+      vorDemSenden(f, [wareAusClip(clip, marke.datei, marke.name)]);
     } catch (e) {
       fehlerMelden(e);
       setAn(null);
@@ -130,7 +139,22 @@ export function Senden({ clip, zu }: { clip: Clip; zu: () => void }) {
   return (
     <Dialog titel={c.sendenTitel} zu={zu} schmal>
       {clip.groesse > CHATGRENZE ? (
-        <p>{c.sendenGross(groesse(clip.groesse, sprache))}</p>
+        <>
+          <p>{c.sendenGross(groesse(clip.groesse, sprache))}</p>
+          {clip.sekunden !== null && (
+            <Knopf
+              stufe="haupt"
+              data-fokus
+              symbol={<Scissors aria-hidden />}
+              onClick={() => {
+                zu();
+                zumSchneiden(clip);
+              }}
+            >
+              {c.schneiden}
+            </Knopf>
+          )}
+        </>
       ) : !freunde.length ? (
         <Zustand
           titel={c.sendenOhne}

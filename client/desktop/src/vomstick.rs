@@ -1,26 +1,49 @@
 //! Wenn der Launcher von einem Stick läuft: Zustand, Passwort im Speicher und was am Ende zu tun ist.
 
 use crate::fehler::{t, Fehler, R};
-use crate::programm::{offen, Programm};
+use crate::programm::{offen, Programm, Zu};
 use salami_app_kern::{Aufbau, VomStick};
-use salami_auth::stick::{gesperrt, OhnePasswort};
-use salami_auth::Geheim;
-use salami_auth::Passwortschutz;
+use salami_auth::stick::{gesperrt, Befristet, OhnePasswort};
+use salami_auth::{Geheim, Passwortschutz, Schutz};
 use salami_stick::{Stick, Umgebung};
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::io;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering::SeqCst};
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 
 static VOM_STICK: AtomicBool = AtomicBool::new(false);
 
 pub struct Vomstick {
     pub ort: Stick,
     pub umgebung: Umgebung,
-    passwort: Mutex<Option<Geheim>>,
+    passwort: Passwort,
     beendet: AtomicBool,
+}
+
+/// Das Passwort im Speicher und wer damit gerade schreiben darf
+#[derive(Default)]
+struct Passwort {
+    wort: Mutex<Option<Geheim>>,
+    gilt: Mutex<Arc<AtomicBool>>,
+}
+
+impl Passwort {
+    fn schutz(&self) -> Box<dyn Schutz> {
+        self.beenden();
+        let gilt = Arc::new(AtomicBool::new(true));
+        *offen(&self.gilt) = gilt.clone();
+        let innen: Box<dyn Schutz> = match offen(&self.wort).clone().map(Passwortschutz::neu) {
+            Some(Ok(s)) => Box::new(s),
+            _ => Box::new(OhnePasswort),
+        };
+        Box::new(Befristet { innen, gilt })
+    }
+
+    fn beenden(&self) {
+        offen(&self.gilt).store(false, SeqCst);
+    }
 }
 
 impl Vomstick {
@@ -31,7 +54,7 @@ impl Vomstick {
         Some(Self {
             umgebung: ort.umleiten(),
             ort,
-            passwort: Mutex::default(),
+            passwort: Passwort::default(),
             beendet: AtomicBool::new(false),
         })
     }
@@ -43,7 +66,7 @@ impl Vomstick {
     }
 
     pub fn passwort(&self) -> Option<Geheim> {
-        offen(&self.passwort).clone()
+        offen(&self.passwort.wort).clone()
     }
 
     pub fn da(&self) -> R<()> {
@@ -81,12 +104,8 @@ impl Vomstick {
     }
 
     pub fn einrichten(&self, a: &mut Aufbau) {
-        let geheim = self.passwort();
-        a.schutz = match geheim.clone().map(Passwortschutz::neu) {
-            Some(Ok(s)) => Box::new(s),
-            _ => Box::new(OhnePasswort),
-        };
-        a.stick_passwort = geheim;
+        a.schutz = self.passwort.schutz();
+        a.stick_passwort = self.passwort();
         a.stick = Some(VomStick {
             geheimordner: self.umgebung.geheimordner.clone(),
             heim: self.ort.daten.join("heim"),
@@ -106,8 +125,18 @@ impl Vomstick {
 impl Programm {
     pub fn stick_passwort(&self, neu: Option<Geheim>) {
         if let Some(s) = &self.stick {
-            *offen(&s.passwort) = neu;
+            *offen(&s.passwort.wort) = neu;
         }
+    }
+
+    /// Schließt den Launcher und hält ihn zu, solange der Rückgabewert lebt. Verweigert, wenn noch etwas läuft.
+    pub async fn stick_zuhalten(&self) -> R<Zu<'_>> {
+        let mut zu = self.ruhig().await?;
+        Self::schliessen_in(&mut zu, true).await;
+        if let Some(s) = &self.stick {
+            s.passwort.beenden();
+        }
+        Ok(zu)
     }
 
     pub fn stick_beendet(&self) {
@@ -176,5 +205,33 @@ pub fn ordner_zeigen(ziel: &Path) -> io::Result<()> {
     match cfg!(unix) && VOM_STICK.load(SeqCst) {
         true => mit_system(ziel.as_os_str()),
         false => open::that_detached(ziel),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use salami_auth::{stick, Einstellungen, Kontenverwaltung};
+
+    #[test]
+    fn altes_passwort_schreibt_nach_dem_wechsel_nicht_mehr() {
+        let t = tempfile::tempdir().unwrap();
+        let (alt, neu) = (Geheim::neu("altes-wort"), Geheim::neu("neues-wort"));
+        let p = Passwort::default();
+        let konten = || Kontenverwaltung::neu(t.path(), p.schutz(), Einstellungen::neu(None));
+        *offen(&p.wort) = Some(alt.clone());
+        let vorher = konten();
+        vorher.festschreiben().unwrap();
+        p.beenden();
+        // Etwas aus dem geschlossenen Launcher läuft noch, während gewechselt wird und danach.
+        assert!(vorher.festschreiben().is_err());
+        stick::wechseln(t.path(), &alt, &neu).unwrap();
+        assert!(vorher.festschreiben().is_err() && vorher.konten().is_err());
+        assert_eq!(stick::pruefen(t.path(), &neu), Ok(()));
+        *offen(&p.wort) = Some(neu);
+        let nachher = konten();
+        nachher.festschreiben().unwrap();
+        assert!(vorher.festschreiben().is_err());
+        assert!(nachher.beiseitegelegte_dateien().is_empty());
     }
 }

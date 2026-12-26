@@ -3,7 +3,7 @@
 //! Alles entsteht zuerst in einem Zwischenordner. Bricht etwas ab, bleibt das Profil, wie es war.
 
 use crate::beschaffen::{pruefsumme, Handladung, Zwischen};
-use crate::modpack::{im_hintergrund, Paket, Zustimmung, VERZEICHNIS};
+use crate::modpack::{getarnt, im_hintergrund, Paket, Zustimmung, VERZEICHNIS};
 use crate::plan::herkunft;
 use crate::plattform::{Dienste, Spur};
 use crate::{Ergebnis, Fehler};
@@ -182,9 +182,13 @@ impl Dienste {
 
         // Liegt dieselbe Datei schon im Archiv, gilt die aus dem Archiv.
         let mut laden = vec![];
+        let mut fraglich: Vec<(String, PathBuf)> = vec![];
         for z in &p.zusaetze {
             let ziel = bau.join(&z.pfad);
             if !ziel.exists() {
+                if !z.geklaert {
+                    fraglich.push((z.pfad.clone(), ziel.clone()));
+                }
                 let auftrag = Auftrag {
                     url: String::new(),
                     ziel,
@@ -200,6 +204,9 @@ impl Dienste {
             .filter(|i| i.enabled || i.kind != InhaltArt::Mod)
         {
             if let (Some(adressen), Some(ziel)) = (p.ausweich.get(&i.id), self.pfad(i, bau)?) {
+                if i.kind != InhaltArt::Mod {
+                    fraglich.push((relativ(&ziel, bau), ziel.clone()));
+                }
                 let auftrag = Auftrag {
                     url: String::new(),
                     ziel,
@@ -215,6 +222,9 @@ impl Dienste {
 
         let ordner = bau.to_owned();
         im_hintergrund(move || {
+            for (pfad, datei) in &fraglich {
+                getarnt(pfad, datei)?;
+            }
             let mut v = Verzeichnis::default();
             for pfad in dateien_in(&ordner)? {
                 let summe = Spur::von_datei(&ordner.join(&pfad))?.sha1;

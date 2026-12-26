@@ -182,6 +182,11 @@ async fn bild_holen(app: &AppHandle, adresse: &Uri) -> Option<(&'static str, Vec
         let g = dienstbild::holen(&app, d).await?;
         return Some((g.art, g.bytes));
     }
+    if let Some(marke) = adresse.path().strip_prefix("/datei/") {
+        let pfad = programm.dateien.holen(marke.parse().ok()?).ok()?;
+        let lesen = tauri::async_runtime::spawn_blocking(move || bild::gewaehlte(&pfad));
+        return lesen.await.ok()?;
+    }
     let (daten, pfad) = (app.daten, adresse.path().to_owned());
     let lesen = tauri::async_runtime::spawn_blocking(move || bild::ausliefern(&daten, &pfad));
     lesen.await.ok()?

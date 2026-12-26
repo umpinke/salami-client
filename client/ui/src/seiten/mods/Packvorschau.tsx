@@ -1,6 +1,7 @@
 import { ShieldCheck, TriangleAlert } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Fehlerkasten } from "../../anmeldung/Anmeldestand";
+import { useAbbruch } from "../../bausteine/Abbruch";
 import { Dialog } from "../../bausteine/Dialog";
 import { Feld } from "../../bausteine/Feld";
 import { Knopf } from "../../bausteine/Knopf";
@@ -41,7 +42,7 @@ function Aufzaehlung({ titel, liste }: { titel: string; liste: string[] }) {
  * `titel` ist der Name auf der Plattform; im Pack selbst steht oft nur eine Versionsnummer.
  * `zu` läuft beim Abbrechen und nach dem Anlegen; ohne Anlegen verwirft der Aufrufer das Paket.
  */
-export function Packvorschau({ paket, titel, bild = null, zu }: { paket: Paket; titel?: string; bild?: string | null; zu: (angelegt: boolean) => void }) {
+export function Packvorschau({ paket, titel, bild = null, von, zu }: { paket: Paket; titel?: string; bild?: string | null; von?: string; zu: (angelegt: boolean) => void }) {
   const t = useT();
   const m = t.modsSeite;
   const sprache = useAnsicht((s) => s.sprache);
@@ -60,10 +61,11 @@ export function Packvorschau({ paket, titel, bild = null, zu }: { paket: Paket; 
     return () => void ab.then((weg) => weg());
   }, [t]);
 
-  const schliessen = () => {
+  const beenden = () => {
     if (vorgang) void befehle.vorgang_abbrechen({ vorgang }).catch(() => {});
     else zu(false);
   };
+  const [schliessen, abbruchfrage] = useAbbruch(vorgang !== null, beenden);
   const anlegen = async () => {
     if (!name.trim() || vorgang) return;
     const neu = neuerVorgang();
@@ -91,7 +93,7 @@ export function Packvorschau({ paket, titel, bild = null, zu }: { paket: Paket; 
   const heikel = v.programme.length + v.unbekannte_mods.length + v.fremde_quellen.length > 0;
   return (
     <Dialog
-      titel={m.packTitel}
+      titel={von ? t.gemein.teilen.vonTitel(von) : m.packTitel}
       zu={schliessen}
       fuss={
         <>
@@ -102,6 +104,13 @@ export function Packvorschau({ paket, titel, bild = null, zu }: { paket: Paket; 
         </>
       }
     >
+      {von && (
+        <p className="packvon">
+          <b>{t.gemein.teilen.von(von, v.name)}</b>
+          <br />
+          {t.gemein.teilen.vonWarnung}
+        </p>
+      )}
       <div className="packkopf">
         <Kachel titel={titel ?? v.name} bild={bild} />
         <div>
@@ -132,7 +141,7 @@ export function Packvorschau({ paket, titel, bild = null, zu }: { paket: Paket; 
       ) : (
         <p className="packsicher">
           <ShieldCheck aria-hidden />
-          {m.packSicher}
+          {v.alles_bekannt ? m.packSicher : m.packGeprueft}
         </p>
       )}
       {wahlfrei.length > 0 && (
@@ -170,6 +179,7 @@ export function Packvorschau({ paket, titel, bild = null, zu }: { paket: Paket; 
         </div>
       )}
       {fehler && <Fehlerkasten fehler={fehler} />}
+      {abbruchfrage}
     </Dialog>
   );
 }

@@ -808,3 +808,123 @@ async fn umstellen_behaelt_eigenes() {
     assert_eq!(baum(&e.sicherung.unwrap()), ["config/geaendert"]);
     assert!(!baum(&ziel).iter().any(|p| p.contains(".tmp")));
 }
+
+#[tokio::test]
+async fn mods_ausserhalb_des_mods_ordners_brauchen_zustimmung() {
+    let s = Server::neu().await;
+    let o = tempfile::tempdir().unwrap();
+    let ziel = o.path().join("spiel");
+    let d = s.dienste(o.path(), true);
+    let boese = mod_jar("boese", "1");
+    s.json("POST /mr/version_files", json!({}));
+    s.datei("/lade/b.jar", &boese);
+    let pfade = [
+        "custom_mods/a.jar",
+        "Mods/b.jar",
+        "mods/unter/c.jar",
+        "mods/d.JAR",
+        "mods/e.jar.DISABLED",
+        "config/f.jar",
+        "custom_mods/g.zip",
+    ];
+    // Einmal im Index, einmal als Beilage: dieselbe Regel.
+    let l: Vec<_> = pfade
+        .iter()
+        .map(|p| eintrag(&s, p, "/lade/b.jar", &boese))
+        .collect();
+    let im_archiv: Vec<_> = pfade.iter().map(|p| format!("overrides/{p}")).collect();
+    let rest: Vec<_> = im_archiv.iter().map(|p| (p.as_str(), &boese[..])).collect();
+    let cf = json!({"minecraft": {"version": "1.21.11"}, "manifestType": "minecraftModpack", "files": []});
+    let salami = json!({"name": "x", "game_version": "1.21.11", "loader": "fabric"});
+    for pack in [
+        mrpack(o.path(), &index(json!(l)), &[]),
+        legen(
+            o.path(),
+            "b.mrpack",
+            ("modrinth.index.json", &index(json!([]))),
+            &rest,
+        ),
+        legen(o.path(), "c.zip", ("manifest.json", &cf), &rest),
+        legen(o.path(), "s.salamipack", ("profile.json", &salami), &rest),
+    ] {
+        let p = d.paket_oeffnen(&pack).await.unwrap();
+        let mut unbekannt = p.vorschau().unbekannte_mods.clone();
+        unbekannt.sort();
+        let mut soll = pfade.to_vec();
+        soll.sort();
+        assert_eq!(unbekannt, soll, "{pack:?}");
+        assert!(!p.vorschau().alles_bekannt);
+        let e = d.importieren(&p, &ziel, Wahl::default()).await;
+        assert!(matches!(e, Err(Fehler::NichtBestaetigt)));
+    }
+    assert!(sauber(o.path()));
+}
+
+#[tokio::test]
+async fn uebliche_packs_ohne_warnung() {
+    let s = Server::neu().await;
+    let o = tempfile::tempdir().unwrap();
+    let d = s.dienste(o.path(), false);
+    let jar = mod_jar("gut", "1");
+    let v = s.mr_version("G", "g1", "release", "gut.jar", &jar, json!([]));
+    s.json("POST /mr/version_files", json!({sha1_hex(&jar): v}));
+    let l = json!([
+        eintrag(&s, "mods/gut.jar", "/lade/g1/gut.jar", &jar),
+        eintrag(&s, "mods/1.21/gut.jar", "/lade/g1/gut.jar", &jar)
+    ]);
+    let p = d
+        .paket_oeffnen(&mrpack(
+            o.path(),
+            &index(l),
+            &[
+                ("overrides/config/a.json5", b"{}"),
+                ("overrides/mods/.index/gut.pw.toml", b"name = 1"),
+                ("overrides/mods/README.txt", b"hallo"),
+                ("overrides/custom_mods/gut.jar", &jar),
+                ("overrides/kubejs/client_scripts/a.js", b"//"),
+                ("overrides/resourcepacks/a.zip", &zip(&[("a", b"b")])),
+            ],
+        ))
+        .await
+        .unwrap();
+    let v = p.vorschau();
+    assert!(
+        !v.braucht_zustimmung(),
+        "{:?} {:?}",
+        v.programme,
+        v.unbekannte_mods
+    );
+    // Die Einstellungen im Archiv kennt keine Plattform.
+    assert!(!v.alles_bekannt);
+    d.importieren(&p, &o.path().join("spiel"), Wahl::default())
+        .await
+        .unwrap();
+}
+
+#[tokio::test]
+async fn getarnte_programme_kommen_nicht_an() {
+    let s = Server::neu().await;
+    let o = tempfile::tempdir().unwrap();
+    let ziel = o.path().join("spiel");
+    let d = s.dienste(o.path(), false);
+    s.json("POST /mr/version_files", json!({}));
+    for (pfad, inhalt) in [
+        ("config/a.txt", &b"MZ\x90\x00"[..]),
+        ("config/b", b"#!/bin/sh"),
+        ("mods/c.txt", b"PK\x03\x04"),
+        ("resourcepacks/d.zip", b"\x7fELF"),
+    ] {
+        s.datei("/lade/x", inhalt);
+        let j = index(json!([eintrag(&s, pfad, "/lade/x", inhalt)]));
+        let p = d.paket_oeffnen(&mrpack(o.path(), &j, &[])).await.unwrap();
+        // Vor dem Laden ist nur die unbekannte Herkunft zu sehen.
+        assert_eq!(p.vorschau().fremde_quellen, ["127.0.0.1"]);
+        assert!(!p.vorschau().alles_bekannt);
+        let e = d.importieren(&p, &ziel, Wahl::default()).await;
+        assert!(
+            matches!(e, Err(Fehler::PackUnsicher { .. })),
+            "{pfad}: {e:?}"
+        );
+        assert!(sauber(o.path()));
+    }
+}

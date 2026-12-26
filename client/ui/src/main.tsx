@@ -10,6 +10,7 @@ import { anrufVerbinden } from "./anruf/speicher";
 import { freundeHolen, freundeVerbinden } from "./seiten/freunde/speicher";
 import { questsHolen, questsVerbinden } from "./seiten/quests/speicher";
 import { clipsHolen, clipsVerbinden } from "./seiten/clips/speicher";
+import { beschaeftigtVerbinden } from "./speicher/beschaeftigt";
 import { neuesHolen, neuesVerbinden } from "./speicher/neues";
 import { altesLesen } from "./umzug-alt";
 import { stickHolen } from "./stick/speicher";
@@ -54,6 +55,7 @@ async function los() {
   freundeVerbinden();
   questsVerbinden();
   neuesVerbinden();
+  beschaeftigtVerbinden();
   clipsVerbinden();
   void stickHolen();
   const wurzel = document.getElementById("wurzel");

@@ -783,6 +783,8 @@ export interface Paketvorschau {
   fremde_quellen: string[];
   ignoriert: string[];
   fehlt: string[];
+  /** Jede einzelne Datei kennt eine Plattform. Nur dann darf das so dastehen. */
+  alles_bekannt: boolean;
 }
 
 export interface Paket {

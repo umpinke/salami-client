@@ -19,6 +19,10 @@ export const en: Texte = {
   gemein: gemeinschaftTexte,
   allgemein: {
     abbrechen: "Cancel",
+    wirklichAbbrechen: "Really cancel?",
+    abbrechenText: "It isn't finished yet. If you cancel now, you'll have to start over later.",
+    jaAbbrechen: "Yes, cancel",
+    weitermachen: "Keep going",
     schliessen: "Close",
     leeren: "Clear input",
     nochmal: "Try again",

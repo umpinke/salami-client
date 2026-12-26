@@ -158,6 +158,7 @@ export const modsTexte = {
   packOptional: "Dazu wählen",
   packOptionalText: "Das Modpack läuft auch ohne diese Teile.",
   packSicher: "Alle Dateien stammen von Modrinth oder CurseForge.",
+  packGeprueft: "Keine Programme und keine unbekannten Mods. Einstellungen und andere Dateien im Pack hat niemand geprüft.",
   packVorsicht: "Bitte kurz prüfen",
   packVorsichtText: "Mach nur weiter, wenn du dem Modpack vertraust. Vor dem Anlegen fragt der Launcher noch einmal nach.",
   packProgramme: (n: number) => (n === 1 ? "1 Programm oder Skript" : `${n} Programme oder Skripte`),

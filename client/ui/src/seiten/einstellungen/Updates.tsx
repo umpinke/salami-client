@@ -5,7 +5,7 @@ import type { Updatestand } from "../../bruecke/neues";
 import { useAnsicht } from "../../speicher/ansicht";
 import { fehlerMelden, useDaten } from "../../speicher/daten";
 import { oeffnen } from "../../speicher/fenster";
-import { gibtEtwas, updateSuchen, useNeues } from "../../speicher/neues";
+import { gibtEtwas, updateInstallieren, updateSuchen, useNeues } from "../../speicher/neues";
 import { useT, wann, type Sprache } from "../../sprache";
 import type { Texte } from "../../sprache/de";
 import { useEreignis, useLaden } from "../profil/arbeit";
@@ -83,8 +83,14 @@ export function Updates() {
           warnung={u?.art === "fehler" ? `${u.fehler.titel} ${u.fehler.text}` : kanal?.wartet ? e.betaWartet : undefined}
         >
           {gibtEtwas(u) ? (
-            <Knopf stufe="haupt" onClick={() => oeffnen({ update: true })}>
-              {e.updateZeigen}
+            <Knopf
+              stufe="haupt"
+              onClick={() => {
+                oeffnen({ update: true });
+                if (u.art === "fehler") void updateInstallieren();
+              }}
+            >
+              {u.art === "fehler" ? t.allgemein.nochmal : e.updateZeigen}
             </Knopf>
           ) : (
             geht && (

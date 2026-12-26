@@ -225,6 +225,7 @@ await mit("zustand=hand", async (s) => {
 });
 
 await mit("seite=profile&zustand=viele", async (s) => {
+  await s.locator(".profilliste .profilzeile").first().waitFor();
   await s.waitForTimeout(800);
   const m = await s.evaluate(async () => {
     const liste = document.querySelector(".profilliste");
@@ -946,7 +947,8 @@ await mit("seite=profile&ablauf=umzug", async (s) => {
   await dialog.getByRole("button", { name: "2 Profile ansehen" }).click();
   await dialog.getByRole("button", { name: "2 Profile übernehmen" }).click();
   await dialog.getByText("Dateien werden kopiert").waitFor();
-  await dialog.getByRole("button", { name: "Abbrechen" }).click();
+  await dialog.getByRole("button", { name: "Abbrechen", exact: true }).click();
+  await s.getByRole("button", { name: "Ja, abbrechen" }).click();
   await dialog.getByText("0 von 2 Profilen übernommen.").waitFor();
   pruefe("Umzug: Abbrechen stoppt auch die übrigen", (await dialog.getByText("nicht übernommen").count()) === 2);
 });

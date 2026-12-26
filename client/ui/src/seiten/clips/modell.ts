@@ -20,6 +20,10 @@ export function anzeige(stand: Clipstand | null, e: Clipeinstellungen | null): A
   return art === "aus" ? "bereit" : art === "wartet" ? "sucht" : art;
 }
 
+/** Läuft das Mikrofon gerade mit? In der Pause gibt das Programm es frei. */
+export const mikrofonAn = (stand: Clipstand | null, e: Clipeinstellungen | null) =>
+  ["sucht", "laeuft"].includes(anzeige(stand, e)) && !!e?.capture_microphone && !stand?.hinweise.includes("kein_mikrofon");
+
 /** „0:30“, mit `genau` „0:30,4“ */
 export function uhr(sekunden: number, komma?: string): string {
   const zehntel = Math.round(sekunden * 10);

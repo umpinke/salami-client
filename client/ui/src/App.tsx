@@ -9,6 +9,7 @@ import { Zustand } from "./bausteine/Zustand";
 import { befehle } from "./bruecke/befehle";
 import { hoere } from "./bruecke/ereignisse";
 import { Erstelldialoge } from "./seiten/erstellen/Erstelldialoge";
+import { Sendevorschau } from "./seiten/freunde/Sendevorschau";
 import { Datenfehler } from "./rahmen/Datenfehler";
 import { Fehlergrenze } from "./rahmen/Fehlergrenze";
 import { Leiste } from "./rahmen/Leiste";
@@ -141,6 +142,7 @@ export function App() {
         </Suspense>
       )}
       <Stickdialoge />
+      <Sendevorschau />
       <Schliessfrage />
       <Anruffenster />
       <Meldungen />

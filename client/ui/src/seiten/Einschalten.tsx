@@ -5,6 +5,20 @@ import { Knopf } from "../bausteine/Knopf";
 import type { Fehler } from "../bruecke/typen";
 import { Torte } from "./quests/Torte";
 
+/** Der Knopf verschwindet mit der Seite; per Tastatur geht es im ersten Feld oder Knopf der neuen weiter. */
+function fokusDanach() {
+  let versuche = 0;
+  const uhr = setInterval(() => {
+    const blatt = document.querySelector("main.inhalt");
+    const da = document.activeElement;
+    if (++versuche > 80 || !blatt || (da && da !== document.body && da !== blatt && !da.closest(".einschalten"))) return clearInterval(uhr);
+    const ziel = blatt.querySelector(".einschalten") ? null : (blatt.querySelector<HTMLElement>("input:not(:disabled)") ?? blatt.querySelector<HTMLElement>("button:not(:disabled)"));
+    if (!ziel) return;
+    ziel.focus();
+    clearInterval(uhr);
+  }, 100);
+}
+
 interface EinschaltenProps {
   titel: string;
   text: string;
@@ -46,6 +60,7 @@ export function Einschalten({ titel, text, punkte, knopf, danach, schalten }: Ei
             void schalten().then((f) => {
               setLaedt(false);
               setFehler(f?.abbruch ? null : f);
+              if (!f) fokusDanach();
             });
           }}
         >

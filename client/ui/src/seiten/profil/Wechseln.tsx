@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Fehlerkasten } from "../../anmeldung/Anmeldestand";
+import { useAbbruch } from "../../bausteine/Abbruch";
 import { Dialog } from "../../bausteine/Dialog";
 import { Knopf } from "../../bausteine/Knopf";
 import { Auswahl } from "../../bausteine/Menue";
@@ -35,10 +36,11 @@ export default function Wechseln({ profil, zu }: { profil: Profil; zu: () => voi
   const feste = gibt.daten?.some((l) => l.version === laderVersion) ? laderVersion : null;
   const gleich = version === profil.game_version && wirksam === profil.loader && feste === profil.loader_version;
 
-  const schliessen = () => {
+  const beenden = () => {
     if (vorgang) void befehle.vorgang_abbrechen({ vorgang }).catch(() => {});
     zu();
   };
+  const [schliessen, abbruchfrage] = useAbbruch(vorgang !== null && ergebnis !== null, beenden);
   const mit = async (tun: (vorgang: string) => Promise<void>) => {
     const neu = neuerVorgang();
     setVorgang(neu);
@@ -132,6 +134,7 @@ export default function Wechseln({ profil, zu }: { profil: Profil; zu: () => voi
         </div>
       )}
       {vorgang && <Balken name={ergebnis ? w.stelltUm : w.prueft} />}
+      {abbruchfrage}
       {fehler && <Fehlerkasten fehler={fehler} />}
     </Dialog>
   );

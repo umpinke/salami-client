@@ -48,10 +48,13 @@ const dialogZu = (s) => s.locator("dialog[open]").waitFor({ state: "detached" })
 const fertigGeladen = (s) => s.locator(".chatverlauf").waitFor();
 
 await mit("freunde einschalten", "seite=freunde&freunde=aus", async (s) => {
+  await s.locator(".einschalten").waitFor();
   pruefe("Vorher steht da: 30 Tage, nicht verschlüsselt", await s.getByText("30 Tage gespeichert, nicht verschlüsselt").isVisible());
   await knopf(s, "Freunde einschalten").click();
   await s.locator(".freund").first().waitFor();
   pruefe("Freunde einschalten", true);
+  await s.waitForFunction(() => document.activeElement?.getAttribute("aria-label") === "Minecraft-Name");
+  pruefe("Danach steht der Fokus im ersten Feld", true);
   await s.locator(".verbindung").click();
   await s.locator(".klappe").getByRole("switch", { name: "Anrufe annehmen" }).click();
   await s.locator(".verbindung", { hasText: "Anrufe aus" }).waitFor();
@@ -118,6 +121,16 @@ await mit("chat", "seite=freunde", async (s) => {
   await erster.waitFor();
   const vorher = await s.locator(".blase").count();
   await erster.click();
+  await s.locator(".sendeschau").waitFor();
+  pruefe("Vorschau nennt den Empfänger", (await s.locator("dialog[open]").last().innerText()).includes("An Wurstwasser senden?"));
+  await s.keyboard.press("Escape");
+  await dialogZu(s);
+  pruefe("Esc in der Vorschau schickt nichts", (await s.locator(".blase").count()) === vorher);
+  await knopf(s, "Bild oder Clip senden").click();
+  await s.getByRole("menuitem", { name: "Screenshot aus einem Profil" }).click();
+  await erster.click();
+  await s.locator(".sendeschau").waitFor();
+  await s.locator("dialog[open]").last().getByRole("button", { name: "Senden", exact: true }).click();
   await s.waitForFunction((n) => document.querySelectorAll(".blase:not([data-wartet])").length > n, vorher);
   pruefe("Screenshot schicken", true);
   await s.evaluate(() => window.ablage("darueber", ["bild.png"]));
@@ -125,6 +138,16 @@ await mit("chat", "seite=freunde", async (s) => {
   await s.evaluate(() => window.ablage("weg", []));
   await s.locator(".chatablage").waitFor({ state: "detached" });
   pruefe("Ablegen zeigt, was passiert", true);
+  const davor = await s.locator(".blase").count();
+  await s.evaluate(() => window.ablage("abgelegt", ["bild.png"]));
+  await s.locator(".sendeschau").waitFor();
+  await s.keyboard.press("Escape");
+  await dialogZu(s);
+  await s.evaluate(() => ((window.kopiert = "ja"), document.getElementById("chat-eingabe").dispatchEvent(new ClipboardEvent("paste", { bubbles: true, cancelable: true, clipboardData: new DataTransfer() }))));
+  await s.locator(".sendeschau").waitFor();
+  await s.keyboard.press("Escape");
+  await dialogZu(s);
+  pruefe("Hineinziehen und Einfügen zeigen erst die Vorschau", (await s.locator(".blase").count()) === davor);
 
   const namensfeld = s.getByRole("textbox", { name: "Minecraft-Name" });
   await namensfeld.fill("Nicht gültig");
@@ -144,6 +167,7 @@ await mit("chat", "seite=freunde", async (s) => {
   pruefe("Annehmen und zurückziehen", true);
   await s.locator(".freund-wahl", { hasText: "Brotzeit" }).click();
   await knopf(s, "Brotzeit entfernen").click();
+  pruefe("Entfernen sagt: für beide weg, neue Anfrage möglich", /beide.*wieder.*anfrage|beide[^]*Anfrage/i.test(await s.locator("dialog[open]").innerText()), await s.locator("dialog[open]").innerText());
   await s.locator("dialog[open] .knopf[data-stufe=gefahr]").click();
   await s.locator(".freund", { hasText: "Brotzeit" }).waitFor({ state: "detached" });
   pruefe("Freund entfernen", true);
@@ -170,6 +194,14 @@ await mit("chat lang", "seite=freunde&freunde=viele&chat=lang", async (s) => {
   await s.locator(".chatverlauf").hover();
   await s.mouse.wheel(0, -1500);
   await s.locator(".nachunten").waitFor();
+  // Das Rad rollt weich aus; erst danach zählt die Stelle.
+  await s.evaluate(async () => {
+    const r = document.querySelector(".chatverlauf");
+    for (let alt = -1, ruhig = 0; ruhig < 10; alt = r.scrollTop) {
+      await new Promise((f) => requestAnimationFrame(f));
+      ruhig = r.scrollTop === alt ? ruhig + 1 : 0;
+    }
+  });
   const oben = await s.locator(".chatverlauf").evaluate((r) => r.scrollTop);
   const name = await s.locator(".chatkopf h2").innerText();
   await s.evaluate((n) => window.freundeVorschau.schreibt(n, "Und noch eins"), name);
@@ -236,10 +268,15 @@ await mit("anruf ausgehend", `seite=freunde&${ziel}`, async (s) => {
   await s.locator(".anruf", { hasText: "Klingelt" }).waitFor();
   pruefe("Beim Klingeln ist das Mikrofon zu", (await recht(s)) === "");
   partner.senden({ type: "state", state: "connected", callId: CALL, peer });
+  await s.locator(".anruf-knoepfe").waitFor();
+  const [band, feld] = await Promise.all([s.locator(".anruffenster").boundingBox(), s.locator("#chat-eingabe").boundingBox()]);
+  pruefe("Der Anruf liegt als Leiste über dem Gespräch", band.y + band.height <= feld.y && (await s.locator(".chatkopf").boundingBox()).y >= band.y + band.height - 1, JSON.stringify([band, feld]));
+  await knopf(s, "Figuren einblenden").click();
   await s.locator(".anrufbuehne canvas, .anrufgesicht").first().waitFor();
   await bis("Ton geht hinaus", () => partner.stand.ton > 20);
   pruefe("Mikrofon erst nach dem Verbinden erlaubt", (await recht(s)) === "auf", await recht(s));
-  await s.locator(".anrufbuehne[data-spricht]").waitFor();
+  // Der künstliche Ton piept nur kurz je Sekunde; `waitFor` schaut alle 500 ms hin und kann ihn immer verpassen.
+  await s.waitForFunction(() => document.querySelector(".anrufbuehne[data-spricht]"));
   pruefe("Zurückgeschickter Ton kommt an: Sprechring leuchtet", true);
   partner.senden({ type: "cam", on: true });
   await s.locator(".anrufbuehne > .lebendfigur canvas").waitFor();
@@ -277,7 +314,7 @@ await mit("anruf ausgehend", `seite=freunde&${ziel}`, async (s) => {
   const vorher = partner.stand.ton;
   await bis("Ton läuft bei Seitenwechsel und Dialog weiter", () => partner.stand.ton > vorher + 20);
   pruefe("Dieselbe Verbindung", partner.stand.verbindungen === verbindungen && partner.stand.offen === 1);
-  await knopf(s, "Kleiner machen").click();
+  if (!(await s.locator(".anruf[data-klein]").count())) await knopf(s, "Figuren ausblenden").click();
   await s.locator(".anruf[data-klein]").waitFor();
   pruefe("Im Dialog bedienbar", true);
   await s.keyboard.press("Escape");
@@ -355,7 +392,7 @@ await mit("anruf ohne mikrofon", `seite=freunde&${ziel}`, async (s) => {
   const peer = await rufeAn(s);
   partner.senden({ type: "state", state: "connected", callId: CALL, peer });
   await s.locator(".anruf-hinweis", { hasText: "nicht erlaubt" }).waitFor();
-  pruefe("Mikrofon verboten: Zuhören geht weiter", (await s.locator(".anrufbuehne").count()) === 1 && partner.stand.offen === 1);
+  pruefe("Mikrofon verboten: Zuhören geht weiter", (await s.locator(".anruf-knoepfe").count()) === 1 && partner.stand.offen === 1);
   partner.senden({ type: "state", state: "ended", reason: "hangup" });
   await s.locator(".anruf-ende", { hasText: "hat aufgelegt" }).waitFor();
 });
@@ -368,7 +405,12 @@ await mit("quests", "seite=quests", async (s) => {
   await s.waitForFunction((n) => Number(document.querySelector(".reiter [aria-current] .zahl")?.textContent) === n - 1, vorher);
   await s.locator(".quest[data-stand=abgeholt]").first().waitFor();
   pruefe("Abholen: Zahl sinkt, Quest ist erledigt", true, `${vorher} → ${await zahl()}`);
+  pruefe("Neben „Abholen“ steht kein Fortschritt", !(await s.locator(".quest[data-stand=bereit]").allInnerTexts()).some((x) => / von /.test(x)));
+  await s.locator(".meldung", { hasText: "gehört jetzt dir" }).getByRole("button", { name: "Ausrüsten" }).click();
+  await s.locator(".meldung", { hasText: /ausgerüstet/ }).waitFor();
+  pruefe("Belohnung gleich ausrüsten", true);
   await knopf(s, "Quests ausschalten").click();
+  await s.locator("dialog[open]").waitFor();
   await s.locator("dialog[open] .knopf[data-stufe=haupt]").click();
   await s.locator(".einschalten", { hasText: "Spielzeit" }).waitFor();
   await knopf(s, "Quests einschalten").click();
@@ -442,6 +484,7 @@ await mit("teilen", "seite=profile", async (s) => {
   await s.getByRole("menuitem", { name: "Per Code teilen" }).click();
   await s.locator(".teilumfang span").waitFor();
   await s.getByRole("radio", { name: /Nur bestimmte Spieler/ }).check();
+  pruefe("Das Feld hat den Fokus, der Grund steht am Knopf", (await s.evaluate(() => document.activeElement?.getAttribute("aria-label") ?? "")).includes("Minecraft-Name") && (await s.getByText("Nimm mindestens einen Spieler dazu.").isVisible()));
   pruefe("Ohne Spieler kein Code", await knopf(s, "Code erstellen").isDisabled());
   await s.getByRole("textbox", { name: "Minecraft-Name dazunehmen" }).fill("Zwiebelmett_2010");
   await s.keyboard.press("Enter");
@@ -473,14 +516,21 @@ await mit("mit code", "seite=profile&neu=wege", async (s) => {
   await s.keyboard.press("Enter");
   await s.locator("dialog[open] .fehlerkasten").waitFor();
   pruefe("Unbekannter Code: Fehler im Dialog", true);
+  await feld.fill("salami");
+  await s.getByText("Der Code hat 8 Zeichen. Bei dir sind es 6.").waitFor();
+  pruefe("Code zu kurz: Hinweis mit Anzahl", true);
   await feld.fill("salami42");
   await s.keyboard.press("Enter");
   await s.locator("dialog[open]").nth(1).waitFor();
-  pruefe("Danach die Vorschau wie bei einem Modpack", true);
+  pruefe("Danach die Vorschau, mit Namen und Warnung", /teilt:[^]*Leuten, die du kennst/.test(await s.locator(".packvon").innerText()));
 });
 
 await mit("handy", "seite=quests&koppeln=2500", async (s) => {
   await knopf(s, "Handy koppeln").click();
+  await s.locator(".koppelwahl").waitFor();
+  const wahl = await s.locator(".koppelwahl [role=switch]").evaluateAll((l) => l.map((x) => x.ariaChecked).join());
+  pruefe("Vor dem Code zwei Schalter, Clips aus", wahl === "true,false" && (await s.locator(".qr").count()) === 0, wahl);
+  await knopf(s, "Code zeigen").click();
   await s.locator(".qr path").waitFor();
   await s.locator("dialog[open]", { hasText: "ist gekoppelt" }).waitFor();
   await knopf(s, "Fertig").click();
@@ -497,6 +547,15 @@ await mit("handy", "seite=quests&koppeln=2500", async (s) => {
   pruefe("Handy trennen", true);
 });
 
+await mit("handy löschen unklar", "seite=quests&app=weg", async (s) => {
+  await knopf(s, "Einstellungen").click();
+  await s.locator("#e-dienste").click();
+  await knopf(s, "Alles löschen").click();
+  await s.locator("dialog[open] .knopf[data-stufe=gefahr]").click();
+  await s.locator(".ezeile-warnung", { hasText: "noch nicht bestätigt" }).waitFor();
+  pruefe("Löschen ohne Antwort: es steht da, und Quests sind aus", (await s.evaluate(() => window.befehle.quests_lesen({ neu: false }))).lage !== "an");
+});
+
 await mit("update", "update=bereit&beta=1", async (s) => {
   await s.locator(".updateknopf").click();
   await knopf(s, "Jetzt aktualisieren").click();
@@ -507,6 +566,21 @@ await mit("update haengt", "update=spiel", async (s) => {
   await s.locator(".updateknopf").click();
   await s.locator(".updatehalt", { hasText: "Ein Spiel läuft noch" }).waitFor();
   pruefe("Laufendes Spiel hält es auf und das steht da", await knopf(s, "Neu starten und aktualisieren").isDisabled());
+});
+await mit("update wartet", "update=geladen", async (s) => {
+  await s.locator(".updateknopf").waitFor();
+  for (const [grund, text] of [["cape", "Dein Cape ist noch nicht gespeichert"], ["anruf", "Du telefonierst gerade"]]) {
+    await s.evaluate((g) => window.befehle.beschaeftigt_melden({ grund: g }), grund);
+    await s.locator(".updateknopf").click();
+    await s.locator(".updatehalt", { hasText: text }).waitFor();
+    pruefe(`Update wartet (${grund})`, await knopf(s, "Neu starten und aktualisieren").isDisabled());
+    await s.keyboard.press("Escape");
+    await dialogZu(s);
+  }
+  await s.evaluate(() => window.befehle.beschaeftigt_melden({ grund: null }));
+  await s.locator(".updateknopf").click();
+  await s.locator(".updatehalt").waitFor({ state: "detached" });
+  pruefe("Danach geht es", await knopf(s, "Neu starten und aktualisieren").isEnabled());
 });
 await mit("update keins", "", async (s) => {
   await s.locator(".startquest").waitFor();
@@ -574,7 +648,8 @@ for (const [name, frage, tun] of [
   ["chat getrennt", "seite=freunde&freunde=getrennt", (s) => s.locator(".freund").nth(3).waitFor()],
   ["quests", "seite=quests", (s) => s.locator(".quest").nth(5).waitFor()],
   ["quests aus", "seite=quests&quests=aus"],
-  ["koppeln", "seite=quests", async (s) => (await knopf(s, "Handy koppeln").click(), await s.locator(".qr path").waitFor())],
+  ["koppeln", "seite=quests", async (s) => (await knopf(s, "Handy koppeln").click(), await knopf(s, "Code zeigen").click(), await s.locator(".qr path").waitFor())],
+  ["koppeln davor", "seite=quests", async (s) => (await knopf(s, "Handy koppeln").click(), await s.locator(".koppelwahl").waitFor())],
   ["update", "update=spiel", async (s) => (await s.locator(".updateknopf").click(), await s.locator(".updatehalt").waitFor())],
   ["startseite", "", (s) => s.locator(".startquest").waitFor()],
   ["dienste", "app=gekoppelt", async (s) => (await knopf(s, "Einstellungen").click(), await s.locator("#e-dienste").click())],
@@ -587,6 +662,44 @@ for (const [name, frage, tun] of [
     pruefe(`Kontrast ${name}`, gemessen > 5 && !zuwenig.length, `${gemessen} Texte ${zuwenig.join(" | ")}`);
   });
 }
+
+/** Bedienbares, das unter einer Meldung liegt */
+const verdeckt = () => {
+  const felder = [...document.querySelectorAll(".meldung")].map((m) => m.getBoundingClientRect());
+  const ebene = [...document.querySelectorAll("dialog[open]")].at(-1) ?? document.body;
+  return [...ebene.querySelectorAll("input, textarea, .knopf[data-stufe=haupt], .startknopf")]
+    .filter((e) => {
+      if (e.closest(".meldungen") || !e.checkVisibility()) return false;
+      const r = e.getBoundingClientRect();
+      const mitte = [r.left + r.width / 2, r.top + r.height / 2];
+      // Aus dem Rollbereich Herausgelaufenes zählt nicht.
+      for (let v = e.parentElement; v && v !== ebene; v = v.parentElement) {
+        const q = v.getBoundingClientRect();
+        if (getComputedStyle(v).overflow !== "visible" && (mitte[1] < q.top || mitte[1] > q.bottom)) return false;
+      }
+      return felder.some((m) => r.left < m.right && r.right > m.left && r.top < m.bottom && r.bottom > m.top);
+    })
+    .map((e) => (e.ariaLabel || e.textContent || e.placeholder).slice(0, 20));
+};
+await mit("meldung verdeckt nichts", "", async (s) => {
+  for (const seite of ["Spielen", "Profile", "Mods", "Skins", "Shop", "Freunde", "Quests"]) {
+    await s.locator(".reiter button", { hasText: seite }).click();
+    if (seite === "Freunde") await s.locator(".freund-wahl", { hasText: "Wurstwasser" }).click();
+    const weg = [];
+    for (const [b, h] of [[1000, 700], [1080, 690], [1280, 760], [1600, 900]]) {
+      await s.setViewportSize({ width: b, height: h });
+      await s.evaluate(async () => {
+        const m = await import("/src/speicher/meldungen.ts");
+        m.useMeldungen.setState({ liste: [] });
+        m.melden("fehler", "Das hat nicht geklappt. Versuche es gleich noch einmal.", "Der Server antwortet nicht.", { text: "Noch einmal", tun() {} });
+      });
+      await s.locator(".meldung").waitFor();
+      await s.waitForTimeout(400);
+      weg.push(...(await s.evaluate(verdeckt)).map((x) => `${b}: ${x}`));
+    }
+    pruefe(`Meldung verdeckt nichts: ${seite}`, !weg.length, weg.join(" | "));
+  }
+});
 
 for (const [b, h] of [[1000, 700], [1280, 760], [1600, 900]]) {
   for (const seite of ["freunde", "quests", "spielen"]) {

@@ -262,7 +262,7 @@ await mit("bereich=capes&capes=eigene&editor", async (s) => {
     const k = await d.locator(".malflaeche").boundingBox();
     await s.mouse.click(k.x + k.width * x, k.y + k.height * y);
   };
-  await knopf(d, "Flächen zeigen").click();
+  pruefe("Flächen sind anfangs aus, die Namen stehen am Rand", (await knopf(d, "Flächen zeigen").getAttribute("aria-pressed")) === "false" && (await d.locator(".malnamen").innerText()).includes("Außen"));
   // mitten in einem Bildpunkt, das Raster zeigt 44 × 34
   const [aussen, drueben] = [
     [4.5 / 44, 18.5 / 34],
@@ -401,6 +401,18 @@ await mit("bereich=emote&teil=dance&fokus", async (s) => {
     window.dispatchEvent(new Event("focus"));
   });
   pruefe("Mit Fokus geht es weiter", !(await steht(s)));
+});
+
+await mit("bereich=capes", async (s) => {
+  const jetzt = () => s.locator(".shopnav [aria-current]").innerText();
+  await s.locator(".shopnav button", { hasText: "Hüte" }).click();
+  await s.locator(".shopnav button", { hasText: "Flügel" }).click();
+  const weg = [await jetzt()];
+  for (const k of ["Zurück", "Zurück", "Vor"]) {
+    await knopf(s.locator(".leiste"), k).click();
+    weg.push(await jetzt());
+  }
+  pruefe("Zurück und Vor gehen durch die Bereiche", weg.join() === "Flügel,Hüte,Capes,Hüte", weg.join());
 });
 
 await mit("bereich=hat&sprache=en", async (s) => {

@@ -60,6 +60,7 @@ function Aendern({ code, zu, fertig }: { code: Teilcode; zu: () => void; fertig:
       zu={zu}
       fuss={
         <>
+          {!vollstaendig(wahl) && <span className="links grund">{t.keineLeute}</span>}
           <Knopf onClick={zu}>{allgemein.abbrechen}</Knopf>
           <Knopf stufe="haupt" laedt={laedt} disabled={!vollstaendig(wahl)} onClick={() => void speichern()}>
             {t.speichern}
@@ -148,6 +149,8 @@ export default function Teilen({ profil, zu }: { profil: Profil; zu: () => void 
   const voll = !!liste.daten && liste.daten.codes.length >= liste.daten.hoechstens;
   const u = umfang.daten;
 
+  const grund = voll ? t.vollKurz : !name.trim() ? texte.profile.nameFehlt : !vollstaendig(wahl) ? t.keineLeute : null;
+
   const erstellen = async () => {
     setLaedt(true);
     setFehler(null);
@@ -175,9 +178,12 @@ export default function Teilen({ profil, zu }: { profil: Profil; zu: () => void 
       </Knopf>
     </>
   ) : (
-    <Knopf stufe="haupt" laedt={laedt} disabled={!u || !name.trim() || voll || !vollstaendig(wahl)} onClick={() => void erstellen()}>
-      {t.erstellen}
-    </Knopf>
+    <>
+      {grund && <span className="links grund">{grund}</span>}
+      <Knopf stufe="haupt" laedt={laedt} disabled={!u || !!grund} onClick={() => void erstellen()}>
+        {t.erstellen}
+      </Knopf>
+    </>
   );
   return (
     <Dialog titel={t.titel} zu={zu} fuss={knopf}>

@@ -13,13 +13,13 @@ use salami_neues::{
     Umgebung, ABSTAND,
 };
 use semver::Version;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::fs::File;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering::SeqCst};
 use std::sync::{Arc, Mutex};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 use tauri::utils::config::BundleType;
 use tauri::{AppHandle, Manager, Runtime};
 use tauri_plugin_updater::{Update, UpdaterExt};
@@ -30,6 +30,8 @@ use uuid::Uuid;
 const STILLE: Duration = Duration::from_secs(15);
 const TAKT: Duration = Duration::from_secs(2);
 const NACH_FEHLER: Duration = Duration::from_secs(600);
+/// Deutlich mehr als zwei ausgebliebene Meldungen eines Fensters im Hintergrund
+const MELDUNG_GILT: Duration = Duration::from_secs(150);
 const TAKT_DISCORD: Duration = Duration::from_secs(10);
 
 /// Wie der Launcher installiert ist und was dafür ersetzt wird
@@ -203,12 +205,7 @@ impl Umgebung for Anschluss {
     }
 
     fn haelt_auf(&self) -> Option<Haelt> {
-        let p = self.programm()?;
-        match p.jetzt_offen() {
-            Some(o) if !o.app.laufende().is_empty() => Some(Haelt::Spiel),
-            _ if p.vorgaenge.laeuft_etwas() => Some(Haelt::Vorgang),
-            _ => None,
-        }
+        haelt_auf(&*self.programm()?)
     }
 
     fn einbauen(&self, f: &Fund, paket: &[u8]) -> Result<(), String> {
@@ -230,7 +227,66 @@ struct Lagebild {
     von_selbst: bool,
 }
 
+/// Womit der Spieler gerade beschäftigt ist, wie es nur die Oberfläche weiß
+#[derive(Clone, Copy, Debug, PartialEq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Beschaeftigt {
+    Anruf,
+    Cape,
+    Schnitt,
+    Stick,
+}
+
+impl From<Beschaeftigt> for Haelt {
+    fn from(b: Beschaeftigt) -> Self {
+        match b {
+            Beschaeftigt::Anruf => Haelt::Anruf,
+            Beschaeftigt::Cape => Haelt::Cape,
+            Beschaeftigt::Schnitt => Haelt::Schnitt,
+            Beschaeftigt::Stick => Haelt::Stick,
+        }
+    }
+}
+
+/// Die letzte Meldung der Oberfläche. Sie wiederholt sich alle 20 Sekunden (im Hintergrund seltener, dann drosselt
+/// das System die Uhren auf einmal je Minute). Hängt die Oberfläche, verfällt die Meldung und sperrt nicht ewig.
+#[derive(Default)]
+pub struct Meldung(Mutex<Option<(Beschaeftigt, Instant)>>);
+
+impl Meldung {
+    pub fn setzen(&self, was: Option<Beschaeftigt>) {
+        *offen(&self.0) = was.map(|b| (b, Instant::now()));
+    }
+
+    pub fn gilt(&self) -> Option<Beschaeftigt> {
+        self.gilt_um(Instant::now())
+    }
+
+    fn gilt_um(&self, jetzt: Instant) -> Option<Beschaeftigt> {
+        let (b, seit) = (*offen(&self.0))?;
+        (jetzt.saturating_duration_since(seit) < MELDUNG_GILT).then_some(b)
+    }
+}
+
+/// Einzige Stelle, die über den Neustart entscheidet: beim Einbau, bei „Jetzt aktualisieren“ und kurz davor.
+fn aufhalten(spielt: bool, vorgang: bool, meldung: &Meldung) -> Option<Haelt> {
+    if spielt {
+        return Some(Haelt::Spiel);
+    }
+    // Vor dem Vorgang: „Stick wird erstellt“ sagt mehr als „es läuft noch etwas“.
+    let gemeldet = meldung.gilt().map(Haelt::from);
+    gemeldet.or(vorgang.then_some(Haelt::Vorgang))
+}
+
+fn haelt_auf(p: &Programm) -> Option<Haelt> {
+    let spielt = p
+        .jetzt_offen()
+        .is_some_and(|o| !o.app.laufende().is_empty());
+    aufhalten(spielt, p.vorgaenge.laeuft_etwas(), &p.neues.beschaeftigt)
+}
+
 pub struct Neues {
+    pub beschaeftigt: Meldung,
     pub update: Result<Arc<Selbstupdate>, Hindernis>,
     fragt: bool,
     ordner: PathBuf,
@@ -341,6 +397,7 @@ impl Neues {
             discord: Mutex::new(Zustand::Aus),
             discord_wecker: Default::default(),
             laeuft: Default::default(),
+            beschaeftigt: Default::default(),
         }
     }
 
@@ -463,7 +520,7 @@ impl Neues {
             }
             Ok(Ende::Bleibt) => Ok(()),
             Err(Abgelehnt::Haelt(Haelt::Spiel)) => Err(salami_app_kern::Fehler::SpielLaeuft.into()),
-            Err(Abgelehnt::Haelt(Haelt::Vorgang) | Abgelehnt::LaeuftSchon) => Err(Fehler::neu(
+            Err(Abgelehnt::Haelt(_) | Abgelehnt::LaeuftSchon) => Err(Fehler::neu(
                 "laeuft_schon",
                 t("Es läuft noch etwas.", "Something is still running."),
                 t(
@@ -483,7 +540,7 @@ impl Neues {
         let geklappt = self.update.as_ref().map_or(Some(jetzt()), |u| u.geprueft());
         match geklappt {
             Some(g) if (0..60_000).contains(&(jetzt() - g)) => jetzt(),
-            _ => jetzt() - (ABSTAND - NACH_FEHLER).as_millis() as i64,
+            _ => jetzt() - ABSTAND.as_millis() as i64 + NACH_FEHLER.as_millis() as i64,
         }
     }
 
@@ -574,12 +631,7 @@ impl Neues {
 pub async fn neustarten(p: &Arc<Programm>) {
     loop {
         let q = p.clone();
-        let frei = tauri::async_runtime::spawn_blocking(move || {
-            let spielt = q
-                .jetzt_offen()
-                .is_some_and(|o| !o.app.laufende().is_empty());
-            !spielt && !q.vorgaenge.laeuft_etwas()
-        });
+        let frei = tauri::async_runtime::spawn_blocking(move || haelt_auf(&q).is_none());
         if frei.await.unwrap_or(true) {
             break;
         }
@@ -740,6 +792,31 @@ mod tests {
         assert_eq!(alt, "alt");
         assert!(datei_ersetzen(&o.path().join("weg/x"), b"\x7fELF").is_err());
         assert_eq!(std::fs::read_dir(o.path()).unwrap().count(), 1);
+    }
+
+    #[test]
+    fn beschaeftigt_haelt_auf_aber_nie_ewig() {
+        let m = Meldung::default();
+        assert_eq!(aufhalten(false, false, &m), None);
+        for (was, haelt) in [
+            (Beschaeftigt::Anruf, Haelt::Anruf),
+            (Beschaeftigt::Cape, Haelt::Cape),
+            (Beschaeftigt::Schnitt, Haelt::Schnitt),
+            (Beschaeftigt::Stick, Haelt::Stick),
+        ] {
+            m.setzen(Some(was));
+            assert_eq!(aufhalten(false, false, &m), Some(haelt));
+            assert_eq!(aufhalten(false, true, &m), Some(haelt));
+            assert_eq!(aufhalten(true, true, &m), Some(Haelt::Spiel));
+        }
+        // Ein Fenster im Hintergrund meldet sich nur einmal je Minute; hängt es, ist nach 150 Sekunden Schluss.
+        let jetzt = Instant::now();
+        assert!(m.gilt_um(jetzt + Duration::from_secs(125)).is_some());
+        assert!(m.gilt_um(jetzt + Duration::from_secs(151)).is_none());
+        // Fertig oder neu geladen
+        m.setzen(None);
+        assert_eq!(aufhalten(false, false, &m), None);
+        assert_eq!(aufhalten(false, true, &m), Some(Haelt::Vorgang));
     }
 
     #[test]

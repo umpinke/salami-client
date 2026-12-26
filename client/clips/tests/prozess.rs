@@ -18,6 +18,7 @@ struct Probe {
     spiel: Child,
     a: Arc<Aufseher>,
     neues: Receiver<Neues>,
+    auftrag: Auftrag,
 }
 
 impl Drop for Probe {
@@ -70,11 +71,19 @@ fn starten(
         ordner: t.path().join("clips"),
         angaben: t.path().join("clip-meta"),
         spiel: "Minecraft".into(),
+        spieler: None,
+        pause: false,
     };
     aendern(&mut auftrag, t.path());
     assert!(a.starten(auftrag.clone()));
-    assert!(!a.starten(auftrag), "nur eine Aufnahme zugleich");
-    Probe { t, spiel, a, neues }
+    assert!(!a.starten(auftrag.clone()), "nur eine Aufnahme zugleich");
+    Probe {
+        t,
+        spiel,
+        a,
+        neues,
+        auftrag,
+    }
 }
 
 impl Probe {
@@ -251,4 +260,57 @@ fn volle_platte() {
     p.a.befehl(Befehl::Speichern);
     assert_eq!(p.nicht(), Grund::PlatteVoll);
     assert_eq!(fs::read_dir(p.t.path().join("clips")).unwrap().count(), 0);
+}
+
+/// Nichts nimmt mehr auf, solange niemand weitermacht.
+fn bleibt_pausiert(p: &Probe, wie_lange: Duration) {
+    let ende = Instant::now() + wie_lange;
+    while let Ok(n) = p
+        .neues
+        .recv_timeout(ende.saturating_duration_since(Instant::now()))
+    {
+        assert!(
+            !matches!(n, Neues::Stand(Stand::Laeuft { .. } | Stand::Wartet)),
+            "{n:?}"
+        );
+    }
+    assert_eq!(p.a.stand(), Stand::Pausiert);
+}
+
+#[test]
+fn pause_uebersteht_den_absturz() {
+    let p = starten(aufruf(&[("SALAMI_CLIPS_STURZ", "2600")]), |_, _| {});
+    p.laeuft(1);
+    assert!(p.a.befehl(Befehl::Pause));
+    bis_pausiert(&p);
+    // Der zweite Prozess stürzt nach 2,6 s auch ab, der dritte noch nicht.
+    bleibt_pausiert(&p, Duration::from_secs(5));
+    assert!(p.a.befehl(Befehl::Weiter));
+    p.laeuft(0);
+}
+
+#[test]
+fn pause_uebersteht_neue_einstellungen_und_spiele() {
+    let p = starten(aufruf(&[]), |_, _| {});
+    p.laeuft(1);
+    p.a.befehl(Befehl::Pause);
+    bis_pausiert(&p);
+    p.a.beenden(Duration::from_secs(10));
+    p.aus();
+    assert!(!p.a.befehl(Befehl::Weiter), "niemand da");
+    let mut anderes = p.auftrag.clone();
+    anderes.vorher = 10;
+    assert!(p.a.starten(anderes));
+    bis_pausiert(&p);
+    bleibt_pausiert(&p, Duration::from_secs(2));
+    p.a.befehl(Befehl::Speichern);
+    assert_eq!(p.nicht(), Grund::Pausiert);
+    p.a.befehl(Befehl::Weiter);
+    p.laeuft(1);
+}
+
+fn bis_pausiert(p: &Probe) {
+    p.bis("Pausiert", |n| {
+        (*n == Neues::Stand(Stand::Pausiert)).then_some(())
+    });
 }

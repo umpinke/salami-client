@@ -265,7 +265,7 @@ export const dialogTexte: typeof Vorlage = {
       sicherungKaputt: (n) => (n === 1 ? "One entry could not be read." : `${n} entries could not be read.`),
       sicherungRueck: "Everything is back to how it was before.",
       papierkorb: "Trash",
-      papierkorbText: "Deleted profiles with their worlds and mods. You can bring them back until you delete them here for good. Single worlds, screenshots and packs are in a folder of their own.",
+      papierkorbText: "Deleted profiles with their worlds and mods. You can bring them back until you delete them here for good. Single worlds, screenshots, clips and packs are in a folder of their own.",
       papierkorbOrdner: "Show single items",
       papierkorbLeer: "The trash is empty.",
       geloeschtAm: (zeit) => `Deleted ${zeit}`,

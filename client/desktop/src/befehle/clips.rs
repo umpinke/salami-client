@@ -202,10 +202,18 @@ pub async fn clip_favorit(p: P<'_>, clip: String, an: bool) -> R<Clip> {
 }
 
 #[tauri::command]
-pub async fn clip_loeschen(p: P<'_>, clip: String) -> R<()> {
-    mit(&p, move |b| b.loeschen(&clip)).await?;
+pub async fn clip_loeschen(p: P<'_>, clip: String) -> R<Uuid> {
+    let g = mit(&p, move |b| b.loeschen(&clip)).await?;
     p.senden("clips_geaendert", ());
-    Ok(())
+    Ok(p.geloeschte_clips.merken(g))
+}
+
+#[tauri::command]
+pub async fn clip_wiederherstellen(p: P<'_>, marke: Uuid) -> R<Clip> {
+    let g = p.geloeschte_clips.holen(marke)?;
+    let c = mit(&p, move |b| b.zurueckholen(&g)).await?;
+    p.senden("clips_geaendert", ());
+    Ok(c)
 }
 
 /// `ton`: Nummern der Tonspuren, die bleiben; leer heißt ohne Ton.

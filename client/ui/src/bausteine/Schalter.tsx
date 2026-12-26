@@ -5,10 +5,11 @@ interface SchalterProps {
   erklaerung?: string;
   an: boolean;
   aendern: (an: boolean) => void;
+  gesperrt?: boolean;
 }
 
 /** Zeile mit Name, Erklärung und Schalter */
-export function Schalterzeile({ name, erklaerung, an, aendern }: SchalterProps) {
+export function Schalterzeile({ name, erklaerung, an, aendern, gesperrt }: SchalterProps) {
   const id = useId();
   return (
     <div className="schalterzeile">
@@ -21,6 +22,7 @@ export function Schalterzeile({ name, erklaerung, an, aendern }: SchalterProps) 
         role="switch"
         className="schalter"
         aria-checked={an}
+        disabled={gesperrt}
         aria-labelledby={id}
         aria-describedby={erklaerung ? `${id}-e` : undefined}
         onClick={() => aendern(!an)}

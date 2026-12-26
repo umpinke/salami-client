@@ -134,6 +134,7 @@ pub async fn konto_entfernen(p: P<'_>, konto: Uuid) -> R<()> {
     let app = p.app().await?;
     app.konto(&Abbruch::new(), move |k, _| k.entfernen(konto))
         .await?;
+    app.salami.konto_entfernt(konto).await;
     p.konten_geaendert(&app).await;
     Ok(())
 }
