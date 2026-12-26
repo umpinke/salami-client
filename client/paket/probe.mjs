@@ -3,6 +3,7 @@
 // hosts-Datei und installiert Programme. Beweise (Bilder, Listen, Protokolle) landen in $OUT_DIR/probe.
 import { spawn, spawnSync } from "node:child_process";
 import { appendFileSync, cpSync, existsSync, mkdirSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
 import { homedir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -175,23 +176,27 @@ async function aufMac() {
   merke("läuft nach dem Update", laeuft());
   weg();
   // Zeigt dieser Rechner WebGL überhaupt, und was bleibt nach dem Einblenden stehen?
-  const seite = join(process.env.RUNNER_TEMP, "webgl.html");
-  writeFileSync(seite, WEBGL);
-  lauf("starten", "open", ["-a", "Safari", seite]);
-  await warte(15);
+  const server = createServer((_, a) => a.writeHead(200, { "content-type": "text/html" }).end(WEBGL));
+  await new Promise((f) => server.listen(0, "127.0.0.1", f));
+  lauf("starten", "open", ["-a", "Safari"]);
+  await warte(8);
+  lauf("starten", "open", ["-a", "Safari", `http://127.0.0.1:${server.address().port}/`]);
+  await warte(20);
   foto("3-webgl");
   lauf("beenden", "pkill", ["-x", "Safari"]);
+  server.close();
   liste("neu-daten", daten);
   protokolle(daten);
 }
 
-/** Drei Leinwände: ständig gezeichnet, einmal gezeichnet und eingeblendet, eingeblendet und kurz nachgezeichnet */
-const WEBGL = `<!doctype html><meta charset="utf-8"><style>canvas{width:250px;height:250px;transition:opacity .2s}p{display:inline-block;margin:10px;background:#a00}</style>
-<p>immer<br><canvas id=a></canvas></p><p>einmal<br><canvas id=b style="opacity:0"></canvas></p><p>nach<br><canvas id=c style="opacity:0"></canvas></p><pre id=t></pre>
+/** Leinwände: ständig gezeichnet, einmal gezeichnet und eingeblendet, eingeblendet und kurz nachgezeichnet, Abzug der ersten in 2D */
+const WEBGL = `<!doctype html><meta charset="utf-8"><style>canvas{width:200px;height:200px;transition:opacity .2s}p{display:inline-block;margin:10px;background:#a00}</style>
+<p>immer<br><canvas id=a></canvas></p><p>einmal<br><canvas id=b style="opacity:0"></canvas></p><p>nach<br><canvas id=c style="opacity:0"></canvas></p><p>abzug<br><canvas id=d></canvas></p><pre id=t></pre>
 <script>
 const neu=(id)=>{const c=document.getElementById(id),g=c.getContext("webgl2",{alpha:false});return[c,()=>{g.clearColor(0,1,0,1);g.clear(g.COLOR_BUFFER_BIT)},g]};
 const[,a,g]=neu("a"),[b,bz]=neu("b"),[c,cz]=neu("c");
-const immer=()=>{a();requestAnimationFrame(immer)};immer();
+const d=document.getElementById("d").getContext("2d");
+const immer=()=>{a();d.drawImage(document.getElementById("a"),0,0);requestAnimationFrame(immer)};immer();
 setTimeout(()=>{bz();b.style.opacity=1;cz();c.style.opacity=1;const bis=performance.now()+600;const nach=(z)=>{cz();if(z<bis)requestAnimationFrame(nach)};requestAnimationFrame(nach)},1000);
 const i=g.getExtension("WEBGL_debug_renderer_info");t.textContent=navigator.userAgent+"\\n"+g.getParameter(i?i.UNMASKED_RENDERER_WEBGL:g.RENDERER);
 </script>`;

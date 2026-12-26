@@ -23,7 +23,7 @@ export function rundblickStarten(flaeche: HTMLElement, melde: (s: Stand) => void
   const weniger = window.matchMedia("(prefers-reduced-motion: reduce)");
   // Eigene Leinwand je Start: ein freigegebener Kontext lässt sich nicht wiederverwenden (StrictMode).
   const leinwand = document.createElement("canvas");
-  flaeche.prepend(leinwand);
+  flaeche.append(leinwand);
   const gl = kontextHolen(leinwand);
 
   let zeichner: Zeichner | null = null;
@@ -128,7 +128,7 @@ export function rundblickStarten(flaeche: HTMLElement, melde: (s: Stand) => void
       zeichner = zeichnerBauen(gl, bilder);
       zeichnen();
       melde("da");
-      // Safari verliert beim Einblenden, was vorher in die noch unsichtbare Leinwand kam.
+      // Was in die noch unsichtbare Leinwand kam, muss nach dem Einblenden nicht stehen bleiben.
       nachBis = performance.now() + NACHZEICHNEN;
       bestellen();
     } catch {

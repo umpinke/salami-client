@@ -12,7 +12,9 @@ use salami_umzug::*;
 use serde_json::json;
 use std::fs;
 use std::io::Cursor;
-use std::path::{Path, PathBuf};
+#[cfg(unix)]
+use std::path::Path;
+use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::{Duration, SystemTime};
 

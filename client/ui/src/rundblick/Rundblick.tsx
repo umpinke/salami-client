@@ -25,7 +25,8 @@ export function Rundblick() {
         aria-label={beweglich ? t.beschreibung : t.bild}
         tabIndex={beweglich ? 0 : undefined}
       >
-        {stand === "bild" && <img src={seitenbild("vorn")} alt="" draggable={false} onError={(e) => (e.currentTarget.hidden = true)} />}
+        {/* Liegt immer dahinter: Manche Grafik meldet Erfolg und zeigt trotzdem nichts. */}
+        <img src={seitenbild("vorn")} alt="" draggable={false} onError={(e) => (e.currentTarget.hidden = true)} />
       </div>
       {stand === "da" && (
         <span className="rundblick-hinweis" data-weg={umgesehen || undefined} aria-hidden>
