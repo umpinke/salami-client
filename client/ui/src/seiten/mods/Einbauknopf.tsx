@@ -11,7 +11,7 @@ import { sichererLink } from "./bereinigen";
 import { useInstalliert } from "./bestand";
 import { einbauAbbrechen, einbauen, packHolen, useEinbauVon, type Einbau } from "./einbau";
 import { alsWare, detailZeigen } from "./gemeinsam";
-import { merken, useGemerkt } from "./merkliste";
+import { merken, useGemerkt } from "./gemerkt";
 
 export function Merkknopf({ info, art }: { info: Kurzinfo; art: Exclude<Bereich, "modpack"> }) {
   const t = useT().modsSeite;

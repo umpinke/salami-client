@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Kurzinfo, Plan, Version } from "../../bruecke/typen";
 import { brauchtRueckfrage, hatShadermod, packversion } from "./einbau";
 import { bildErlaubt, passung, versionsbereiche, type Ware } from "./gemeinsam";
-import { merken, merklisteLesen, useMerkliste, vergessen } from "./merkliste";
+import { merken, merklisteLesen, useMerkliste, vergessen } from "./gemerkt";
 import { genauePassung } from "./Zielwahl";
 
 const ware = (teil: Partial<Ware> = {}): Ware => ({ plattform: "modrinth", projekt: "a", titel: "A", bild: null, minecraft: ["26.3"], lader: ["fabric"], art: "mod", ...teil });

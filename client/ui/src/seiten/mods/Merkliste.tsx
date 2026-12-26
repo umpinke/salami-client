@@ -5,7 +5,7 @@ import { useT } from "../../sprache";
 import { einbauen } from "./einbau";
 import { detailZeigen, schluessel } from "./gemeinsam";
 import { Kachel } from "./Kachel";
-import { useMerkliste, vergessen } from "./merkliste";
+import { useMerkliste, vergessen } from "./gemerkt";
 
 export function Merkliste({ profil }: { profil?: string }) {
   const t = useT().modsSeite;

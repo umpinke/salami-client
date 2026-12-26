@@ -10,7 +10,7 @@ import { fragen } from "../../speicher/start";
 import { texte } from "../../sprache";
 import { bestandLaden, type Bestand } from "./bestand";
 import { alsWare, passung, schluessel, type Kennung, type Ware } from "./gemeinsam";
-import { vergessen } from "./merkliste";
+import { vergessen } from "./gemerkt";
 import { sucherFuer, type Wahl } from "./suchstand";
 
 /** Was der Spieler einbauen will: ein Projekt, eine bestimmte Version davon oder die ganze Merkliste */
