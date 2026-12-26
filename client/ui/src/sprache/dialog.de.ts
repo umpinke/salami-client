@@ -329,7 +329,7 @@ export const dialogTexte = {
       mitwirkendeText: "Diese Leute bauen den Salami Client.",
       rechtliches: "Herkunft und Lizenzen",
       herkunft: "Herkunft",
-      herkunftStand: "Der Salami Client ist aus dem NoRisk Client (GPL-3.0) entstanden.",
+      herkunftStand: "Der Launcher ist seit Version 2.1.7 komplett selbst geschrieben. Ältere Versionen bauten auf dem NoRisk Client (GPL-3.0) auf.",
       herkunftText: "Der ganze Quelltext ist öffentlich. Du darfst ihn lesen, ändern und weitergeben.",
       quelltext: "Quelltext",
       lizenz: "Lizenz",

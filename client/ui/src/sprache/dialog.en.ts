@@ -331,7 +331,7 @@ export const dialogTexte: typeof Vorlage = {
       mitwirkendeText: "These people build the Salami Client.",
       rechtliches: "Origin and licenses",
       herkunft: "Origin",
-      herkunftStand: "The Salami Client grew out of the NoRisk Client (GPL-3.0).",
+      herkunftStand: "Since version 2.1.7 the launcher is written entirely from scratch. Older versions were built on the NoRisk Client (GPL-3.0).",
       herkunftText: "All source code is public. You may read, change and share it.",
       quelltext: "Source code",
       lizenz: "License",

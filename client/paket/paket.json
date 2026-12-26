@@ -4,7 +4,7 @@
     "category": "Game",
     "shortDescription": "Launcher für Minecraft: Java Edition",
     "homepage": "https://salami-client.umpinke.de",
-    "resources": { "../paket/beilagen/*.jar": "beilagen/" },
+    "resources": { "../paket/beilagen/*.jar": "beilagen/", "../paket/LIZENZEN.txt": "LIZENZEN.txt" },
     "windows": {
       "webviewInstallMode": { "type": "embedBootstrapper" },
       "nsis": { "installerHooks": "../paket/windows.nsh", "languages": ["German", "English"], "displayLanguageSelector": false }

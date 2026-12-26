@@ -93,6 +93,7 @@ stempeln();
 beilagen();
 lauf("npm", ["ci", "--no-audit", "--no-fund"], { cwd: join(client, "ui") });
 lauf("npm", ["run", "build"], { cwd: join(client, "ui") });
+lauf(process.execPath, [join(hier, "lizenzen.mjs"), join(hier, "LIZENZEN.txt"), ...(ziel ? [ziel] : [])]);
 
 const bau = ["build", "--config", join("..", "paket", "paket.json"), "--ci"];
 if (ziel) bau.push("--target", ziel);
