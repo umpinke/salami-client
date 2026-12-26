@@ -575,6 +575,7 @@ pub(crate) fn konsolenbefehl(programm: &Path) -> tokio::process::Command {
         programm
     };
     let mut befehl = tokio::process::Command::new(programm);
+    crate::system::ohne_appimage(befehl.as_std_mut());
     befehl.stdin(Stdio::null()).kill_on_drop(true);
     for name in JAVA_UMGEBUNG {
         befehl.env_remove(name);
@@ -677,7 +678,8 @@ mod tests {
         let mut kopf = tar::Header::new_gnu();
         kopf.set_size(1);
         kopf.set_mode(0o755);
-        t.append_data(&mut kopf, "jdk-21-jre/bin/java", &b"x"[..])
+        let java = if cfg!(windows) { "javaw.exe" } else { "java" };
+        t.append_data(&mut kopf, format!("jdk-21-jre/bin/{java}"), &b"x"[..])
             .unwrap();
         t.into_inner().unwrap().finish().unwrap();
         let ziel = o.path().join("adoptium-21");

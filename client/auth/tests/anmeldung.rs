@@ -343,7 +343,8 @@ fn gesperrte_adressen_und_andere_netzfehler() {
 
     // eine Adresse abgelehnt, der Rest geht: nicht „offline“
     let (o, n) = (Ordner::neu(), Nachbau::neu());
-    let mut e = n.knapp();
+    // Windows klopft an einem toten Port mehrmals an, die knappe Frist reicht dafür nicht.
+    let mut e = n.einstellungen();
     e.adressen.xbox = toter_port();
     let v = Kontenverwaltung::neu(&o.0, Box::new(Offen), e);
     assert_eq!(anmelden(&v, &n).unwrap_err(), netz(Netzgrund::Abgelehnt));

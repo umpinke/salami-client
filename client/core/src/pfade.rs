@@ -126,10 +126,12 @@ mod tests {
     #[test]
     fn nur_vollstaendige_wurzel() {
         assert!(Ordner::neu("daten").is_err());
-        let o = Ordner::neu("/tmp/ä b").unwrap();
-        assert_eq!(
-            o.version("1.8.9"),
-            Path::new("/tmp/ä b/meta/versions/1.8.9")
-        );
+        let wurzel = Path::new(if cfg!(windows) {
+            "C:/ä b"
+        } else {
+            "/tmp/ä b"
+        });
+        let o = Ordner::neu(wurzel).unwrap();
+        assert_eq!(o.version("1.8.9"), wurzel.join("meta/versions/1.8.9"));
     }
 }

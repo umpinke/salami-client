@@ -64,7 +64,22 @@ function tests() {
   lauf("pruefen", "rustup", ["component", "add", "clippy"]);
   const c = lauf("pruefen", "cargo", ["clippy", "--workspace", "--all-targets", "--locked", "--", "-D", "warnings"]);
   merke("clippy", c.status === 0);
-  const t = lauf("tests", "cargo", ["test", "--workspace", "--locked", "--no-fail-fast"]);
+  // Die Clip-Tests prüfen ihre Videos mit ffmpeg
+  if (windows) lauf("ffmpeg", "choco", ["install", "ffmpeg", "-y", "--no-progress"], { frist: 300 });
+  // Brauchen den Server der Handy-App, den es auf GitHub nicht gibt; hier auf dem Server laufen sie mit.
+  const ohne = [
+    "abgewiesenes_bild_geht_nur_einmal_hoch",
+    "alte_kopplung_und_freunde_gelten_weiter",
+    "entferntes_konto_laesst_keine_sitzung_zurueck",
+    "faule_spielzeit_haelt_die_uebrige_nicht_auf",
+    "kein_token_in_dateien_ereignissen_und_fehlern",
+    "koppeln_hochladen_trennen_loeschen",
+    "nur_mit_schalter_und_kopplung",
+    "quest_abholen",
+    "spielzeit_uebersteht_ausfall_und_neustart",
+    "voll_und_abgelehnt",
+  ];
+  const t = lauf("tests", "cargo", ["test", "--workspace", "--locked", "--no-fail-fast", "--", ...ohne.flatMap((n) => ["--skip", n])]);
   const gut = [...t.text.matchAll(/(\d+) passed; (\d+) failed/g)];
   const summe = (i) => gut.reduce((s, m) => s + Number(m[i]), 0);
   merke("Rust-Tests", t.status === 0, `${summe(1)} gut, ${summe(2)} schlecht`);

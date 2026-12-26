@@ -174,7 +174,10 @@ mod tests {
         assert_eq!(g(io::ErrorKind::PermissionDenied), Grund::Ordner);
         assert_eq!(g(io::ErrorKind::TimedOut), Grund::Sonstiges);
         assert_eq!(
-            grund(&io::Error::from_raw_os_error(28), Grund::Ordner),
+            grund(
+                &io::Error::from_raw_os_error(if cfg!(windows) { 112 } else { 28 }),
+                Grund::Ordner
+            ),
             Grund::PlatteVoll
         );
     }

@@ -106,6 +106,26 @@ const cargoZiel = umgebung.CARGO_TARGET_DIR ?? join(client, "target");
 rmSync(join(cargoZiel, unter), { recursive: true, force: true });
 lauf(process.execPath, [cli, ...bau, "--", "--locked"], { cwd: join(client, "desktop"), env: umgebung });
 
+// Die Wayland-Bibliotheken müssen vom System des Spielers kommen, sonst startet das Fenster dort nicht. Der Ablauf
+// auf GitHub nimmt sie auch heraus, bricht aber ab, wenn noch ein Ordner mit ihrem Lizenztext da ist.
+const appimages = join(cargoZiel, unter, "appimage");
+if (existsSync(appimages)) {
+  const appdir = readdirSync(appimages).find((n) => n.endsWith(".AppDir"));
+  const paket = readdirSync(appimages).find((n) => n.endsWith(".AppImage"));
+  // Dasselbe Werkzeug, mit dem Tauri eben gepackt hat
+  const packer = join(appimages, "tools/linuxdeploy-plugin-appimage.AppImage");
+  if (!appdir || !paket) ende(`kein AppImage in ${appimages}`);
+  if (!existsSync(packer)) ende(`Tauri-Werkzeug fehlt: ${packer}`);
+  const wurzelDir = join(appimages, appdir);
+  for (const weg of readdirSync(wurzelDir, { recursive: true })) if (/wayland[^/]*$/.test(weg)) rmSync(join(wurzelDir, weg), { recursive: true, force: true });
+  rmSync(join(appimages, paket));
+  lauf(packer, ["--appdir", wurzelDir], {
+    cwd: appimages,
+    env: { ...umgebung, ARCH: "x86_64", APPIMAGE_EXTRACT_AND_RUN: "1", OUTPUT: paket, LDAI_OUTPUT: paket },
+  });
+  if (!existsSync(join(appimages, paket))) ende("AppImage nicht neu gepackt");
+}
+
 const nach = join(launcher, "src-tauri/target", unter);
 rmSync(nach, { recursive: true, force: true });
 // Im .app-Paket stecken Verweise, die genau so bleiben müssen, sonst bricht die Signatur.

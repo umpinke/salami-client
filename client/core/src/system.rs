@@ -1,5 +1,6 @@
 use serde::{Deserialize, Serialize};
-use std::path::Path;
+use std::ffi::OsString;
+use std::path::{Path, PathBuf};
 use sysinfo::{Disks, Pid, ProcessRefreshKind, ProcessesToUpdate, System};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -91,6 +92,50 @@ pub fn freier_platz(pfad: &Path) -> Option<u64> {
         .map(|d| d.available_space())
 }
 
+/// Ein AppImage startet den Launcher mit Suchpfaden in den eigenen Inhalt (Bibliotheken, GTK, Python …).
+/// Fremde Programme laden damit das Falsche; hier bekommen sie die Umgebung ohne diese Einträge.
+pub fn ohne_appimage(befehl: &mut std::process::Command) -> &mut std::process::Command {
+    if let Some(inhalt) = std::env::var_os("APPDIR").filter(|_| cfg!(target_os = "linux")) {
+        for (name, wert) in bereinigt(Path::new(&inhalt), std::env::vars_os()) {
+            match wert {
+                Some(w) => befehl.env(name, w),
+                None => befehl.env_remove(name),
+            };
+        }
+    }
+    befehl
+}
+
+/// Alles, was sich ändert: gekürzt oder (ohne Rest) ganz weg
+fn bereinigt(
+    inhalt: &Path,
+    umgebung: impl Iterator<Item = (OsString, OsString)>,
+) -> Vec<(OsString, Option<OsString>)> {
+    // Setzt das AppImage ohne eigenen Pfad im Wert
+    const FEST: [&str; 5] = [
+        "APPIMAGE",
+        "ARGV0",
+        "GST_REGISTRY_REUSE_PLUGIN_SCANNER",
+        "GTK_THEME",
+        "PYTHONDONTWRITEBYTECODE",
+    ];
+    umgebung
+        .filter_map(|(name, wert)| {
+            if FEST.iter().any(|f| name == *f) {
+                return Some((name, None));
+            }
+            let eigen = |p: &PathBuf| p.starts_with(inhalt);
+            if !std::env::split_paths(&wert).any(|p| eigen(&p)) {
+                return None;
+            }
+            let rest = std::env::split_paths(&wert).filter(|p| !eigen(p));
+            let rest: Vec<_> = rest.filter(|p| !p.as_os_str().is_empty()).collect();
+            let rest = std::env::join_paths(rest).ok().filter(|r| !r.is_empty());
+            Some((name, rest))
+        })
+        .collect()
+}
+
 /// Prozessnummer plus Startzeit. Nummern werden wiederverwendet, das Paar nicht.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Prozessmarke {
@@ -180,6 +225,34 @@ pub(crate) fn beenden(pid: u32, hart: bool) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(unix)]
+    #[test]
+    fn spiel_erbt_nichts_aus_dem_appimage() {
+        let u = [
+            ("APPDIR", "/tmp/.mount_x"),
+            (
+                "LD_LIBRARY_PATH",
+                "/tmp/.mount_x/usr/lib/:/tmp/.mount_x/lib/:",
+            ),
+            ("PATH", "/tmp/.mount_x/usr/bin/:/usr/bin:/bin"),
+            ("XDG_DATA_DIRS", "/tmp/.mount_x/usr/share:/usr/share"),
+            ("GTK_THEME", "Adwaita:light"),
+            ("HOME", "/home/leo"),
+            ("DISPLAY", ":0"),
+            ("LANG", "/tmp/.mount_xy"),
+        ];
+        let u = u.map(|(n, w)| (n.into(), w.into())).into_iter();
+        let neu = bereinigt(Path::new("/tmp/.mount_x"), u);
+        let soll = [
+            ("APPDIR", None),
+            ("LD_LIBRARY_PATH", None),
+            ("PATH", Some("/usr/bin:/bin")),
+            ("XDG_DATA_DIRS", Some("/usr/share")),
+            ("GTK_THEME", None),
+        ];
+        assert_eq!(neu, soll.map(|(n, w)| (n.into(), w.map(OsString::from))));
+    }
 
     #[test]
     fn marke_erkennt_fremden_prozess() {

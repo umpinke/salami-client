@@ -457,6 +457,8 @@ async fn fortschritt_endet_genau_beim_gesamten() {
     assert_eq!((letzter.bytes, letzter.bytes_gesamt), (5000, 5000));
 }
 
+// NTFS legt die Lücken der Riesendatei wirklich an.
+#[cfg(not(windows))]
 #[tokio::test]
 async fn zu_wenig_platz() {
     let w = Welt::neu();

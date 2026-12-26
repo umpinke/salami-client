@@ -24,7 +24,7 @@
  *   POST /steuer/neustart    {dienst:"capes"|"app"|"online"}: beenden und mit demselben Ordner neu starten
  */
 import { spawn } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { createServer, request } from "node:http";
 import { connect } from "node:net";
 import { homedir, tmpdir } from "node:os";
@@ -180,6 +180,7 @@ const verteiler = createServer(async (req, res) => {
 
 function weiterleiten(req, res, weg, url, eintrag) {
   const [dienst, rest] = ziel(weg);
+  if (!dienst) return json(res, 503, { error: "Dienst fehlt" });
   const hin = request(
     { host: "127.0.0.1", port: dienst.port, method: req.method, path: rest + url.search, headers: req.headers },
     (antwort) => {
@@ -311,6 +312,8 @@ try {
       AVATAR_URL: `${basis}/mojang/avatar/{uuid}`,
     },
   };
+  // Der Server der Handy-App liegt in einem privaten Repo; auf GitHub gibt es ihn nicht.
+  if (process.env.GITHUB_ACTIONS && !existsSync(APP_SERVER)) delete dienste.app;
   await Promise.all(Object.keys(dienste).map(starten));
   for (const [name, dienst] of Object.entries(dienste)) {
     dienst.prozess.removeAllListeners("exit");

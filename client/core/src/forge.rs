@@ -851,7 +851,7 @@ mod tests {
         let (n, entsteht) = n.mit_daten(&daten).unwrap();
         assert_eq!(entsteht, [PathBuf::from("a/b/1/b-1-srg.jar")]);
         let x = o.path().join("libraries/a/b/1/b-1-srg.jar");
-        assert_eq!(n.einsetzen("{X}").unwrap(), x.to_string_lossy());
+        assert_eq!(PathBuf::from(n.einsetzen("{X}").unwrap()), x);
         assert_eq!(n.einsetzen("{X_SHA}").unwrap(), "ab{c}");
         assert_eq!(n.einsetzen("--{SIDE}!").unwrap(), "--client!");
         assert_eq!(n.einsetzen("[a:b:1@zip]").unwrap(), "/lib/a/b/1/b-1.zip");

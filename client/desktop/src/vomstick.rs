@@ -5,6 +5,7 @@ use crate::programm::{offen, Programm, Zu};
 use salami_app_kern::{Aufbau, VomStick};
 use salami_auth::stick::{gesperrt, Befristet, OhnePasswort};
 use salami_auth::{Geheim, Passwortschutz, Schutz};
+use salami_core::system::ohne_appimage;
 use salami_stick::{Stick, Umgebung};
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::io;
@@ -175,7 +176,7 @@ pub fn beilagen() -> Option<PathBuf> {
     (VOM_STICK.load(SeqCst) && o.is_dir()).then_some(o)
 }
 
-/// Programme des Rechners bekommen dessen eigene Ordner zurück und lassen den Stick in Ruhe.
+/// Programme des Rechners bekommen dessen eigene Umgebung zurück, ohne Stick und ohne AppImage.
 fn mit_system(ziel: &std::ffi::OsStr) -> io::Result<()> {
     let programm = match cfg!(target_os = "macos") {
         true => "open",
@@ -184,25 +185,24 @@ fn mit_system(ziel: &std::ffi::OsStr) -> io::Result<()> {
     let mut b = Command::new(programm);
     b.arg(ziel)
         .current_dir("/")
-        .env_remove("LD_LIBRARY_PATH")
-        .env_remove("LD_PRELOAD")
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null());
+    ohne_appimage(&mut b);
     let mut kind = salami_stick::wie_vorher(&mut b).spawn()?;
     std::thread::spawn(move || kind.wait());
     Ok(())
 }
 
 pub fn browser(adresse: &str) -> io::Result<()> {
-    match cfg!(unix) && VOM_STICK.load(SeqCst) {
+    match cfg!(unix) {
         true => mit_system(adresse.as_ref()),
         false => salami_auth::standardbrowser(adresse),
     }
 }
 
 pub fn ordner_zeigen(ziel: &Path) -> io::Result<()> {
-    match cfg!(unix) && VOM_STICK.load(SeqCst) {
+    match cfg!(unix) {
         true => mit_system(ziel.as_os_str()),
         false => open::that_detached(ziel),
     }

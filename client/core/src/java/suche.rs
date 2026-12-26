@@ -251,6 +251,8 @@ async fn suchen(o: Orte, einzeln: Duration) -> Vec<Fund> {
 mod tests {
     use super::*;
 
+    // „/h“ ist unter Windows kein vollständiger Pfad.
+    #[cfg(unix)]
     #[test]
     fn orte_je_system() {
         let u = |paare: &'static [(&str, &str)]| {
@@ -269,9 +271,7 @@ mod tests {
             ]),
         );
         assert_eq!(o.java_home, None, "kein Netzlaufwerk");
-        if cfg!(unix) {
-            assert_eq!(o.pfad, [Path::new("/a"), Path::new("/b")]);
-        }
+        assert_eq!(o.pfad, [Path::new("/a"), Path::new("/b")]);
         assert!(o.system.contains(&"/usr/lib/jvm".into()) && o.system.contains(&"/h/.jdks".into()));
         let o = orte("/l".into(), Betriebssystem::Mac, u(&[("HOME", "/h")]));
         assert!(o

@@ -6,7 +6,7 @@ use crate::argumente::argumentdatei;
 use crate::java::JAVA_UMGEBUNG;
 use crate::lauf::{Ende, Endegrund, Lauf, BEENDEN, PROTOKOLL};
 use crate::protokoll::{Schreiber, Schwaerzer, Zeilenleser};
-use crate::system::Prozessmarke;
+use crate::system::{ohne_appimage, Prozessmarke};
 use crate::{Ergebnis, Fehler, Grund};
 use serde::{Deserialize, Serialize};
 use std::fs;
@@ -137,6 +137,7 @@ fn spielen(a: Begleitauftrag, gestartet: impl FnOnce(&Lauf)) -> std::io::Result<
             b
         }
     };
+    ohne_appimage(&mut befehl);
     if a.ueber_datei {
         argdatei.anlegen(&argumentdatei(&a.argumente))?;
         befehl.arg(format!("@{}", argdatei.0.display()));
@@ -219,7 +220,7 @@ fn spielen(a: Begleitauftrag, gestartet: impl FnOnce(&Lauf)) -> std::io::Result<
     ));
     let gespeichert = lauf.speichern(&a.laufordner);
     if let Some((programm, rest)) = a.danach.split_first() {
-        let start = Command::new(programm)
+        let start = ohne_appimage(&mut Command::new(programm))
             .args(rest)
             .current_dir(&lauf.spielordner)
             .stdin(Stdio::null())
@@ -310,6 +311,7 @@ struct Geheimordner(PathBuf);
 
 impl Geheimordner {
     fn neu(pfad: PathBuf) -> std::io::Result<Self> {
+        #[cfg_attr(not(unix), allow(unused_mut))]
         let mut o = fs::DirBuilder::new();
         #[cfg(unix)]
         std::os::unix::fs::DirBuilderExt::mode(&mut o, 0o700);

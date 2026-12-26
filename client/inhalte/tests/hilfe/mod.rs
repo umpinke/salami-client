@@ -235,7 +235,8 @@ pub fn baum(ordner: &Path) -> Vec<String> {
                 rein(&e.path(), wurzel, l);
             } else {
                 let p = e.path();
-                l.push(p.strip_prefix(wurzel).unwrap().to_str().unwrap().into());
+                let p = p.strip_prefix(wurzel).unwrap().to_str().unwrap();
+                l.push(p.replace('\\', "/"));
             }
         }
     }

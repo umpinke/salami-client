@@ -10,6 +10,6 @@
       "nsis": { "installerHooks": "../paket/windows.nsh", "languages": ["German", "English"], "displayLanguageSelector": false }
     },
     "macOS": { "signingIdentity": "-", "entitlements": "../paket/rechte.plist" },
-    "linux": { "deb": { "depends": ["gstreamer1.0-plugins-good"], "recommends": ["gstreamer1.0-libav"] } }
+    "linux": { "appimage": { "bundleMediaFramework": true }, "deb": { "depends": ["gstreamer1.0-plugins-good"], "recommends": ["gstreamer1.0-libav"] } }
   }
 }

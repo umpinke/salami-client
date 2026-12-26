@@ -204,6 +204,8 @@ fn einmalig(mut l: Vec<Instanz>) -> Vec<Instanz> {
 mod tests {
     use super::*;
 
+    // „/daten“ ist unter Windows kein vollständiger Pfad.
+    #[cfg(unix)]
     #[test]
     fn uebliche_orte() {
         let heim = Path::new("/heim");
