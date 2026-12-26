@@ -66,6 +66,7 @@ function tests() {
   merke("clippy", c.status === 0);
   // Die Clip-Tests prüfen ihre Videos mit ffmpeg
   if (windows) lauf("ffmpeg", "choco", ["install", "ffmpeg", "-y", "--no-progress"], { frist: 300 });
+  else if (!mac) lauf("ffmpeg", "sudo", ["apt-get", "install", "-y", "ffmpeg"], { frist: 300 });
   // Brauchen den Server der Handy-App, den es auf GitHub nicht gibt; hier auf dem Server laufen sie mit.
   const ohne = [
     "abgewiesenes_bild_geht_nur_einmal_hoch",

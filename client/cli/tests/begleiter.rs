@@ -70,7 +70,8 @@ fn alles_ohne_token(ordner: &Path) {
 #[tokio::test(flavor = "multi_thread")]
 async fn token_bleibt_geheim_und_absturz_wird_erkannt() {
     let o = tempfile::tempdir().unwrap();
-    let skript = r#"datei="${1#@}"; stat -c %a "$datei"; cat "$datei"
+    // Erst alles lesen: Nach der ersten Zeile Ausgabe löscht der Begleiter die Datei.
+    let skript = r#"datei="${1#@}"; alles="$(stat -c %a "$datei"; cat "$datei")"; printf '%s\n' "$alles"
         mkdir -p logs crash-reports; cat "$0" > /dev/null; tail -n 1 logs/latest.log 2>/dev/null
         echo "Session ID is token:$TOKEN" | tee logs/latest.log; echo Bericht > crash-reports/crash-1.txt; exit 255"#;
     let (k, i, mut a) = aufbau(o.path(), skript);
@@ -91,7 +92,8 @@ async fn token_bleibt_geheim_und_absturz_wird_erkannt() {
     assert!(text.starts_with("600\n"), "{text}");
     assert!(
         text.contains("\"--accessToken\"\n\"<geheim>\"")
-            && text.contains("Session ID is token:<geheim>")
+            && text.contains("Session ID is token:<geheim>"),
+        "{text}"
     );
     alles_ohne_token(&o.path().join("logs"));
     alles_ohne_token(&o.path().join("spiel ä"));

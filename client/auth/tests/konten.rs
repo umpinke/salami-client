@@ -242,14 +242,13 @@ fn mit_bund(o: &Ordner, n: &Nachbau, b: &Arc<Bund>) -> Kontenverwaltung {
 #[test]
 fn schluesselbund_mit_ausweichweg() {
     let (o, n, b) = (Ordner::neu(), Nachbau::neu(), Arc::new(Bund::default()));
-    let schluesseldatei = o.0.join("konten.schluessel");
     *b.gesperrt.lock().unwrap() = true;
     anmelden(&mit_bund(&o, &n, &b), &n).unwrap();
     assert!(inhalt(&o).contains("schluesseldatei"));
     ohne_geheimnisse(&inhalt(&o));
     assert!(!inhalt(&o).contains("Testspieler"));
     #[cfg(unix)]
-    for p in [&o.datei(), &schluesseldatei] {
+    for p in [o.datei(), o.0.join("konten.schluessel")] {
         use std::os::unix::fs::PermissionsExt;
         assert_eq!(fs::metadata(p).unwrap().permissions().mode() & 0o777, 0o600);
     }
