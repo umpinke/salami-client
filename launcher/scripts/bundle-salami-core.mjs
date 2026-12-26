@@ -1,7 +1,7 @@
 // Baut salami-core für alle Minecraft-Versionen und legt die Jars nach
 // mod/build/launcher/salami-core-<version>.jar, von wo der Installer sie als
-// mods/salami-core-<version>.jar mitliefert (bundle.resources in src-tauri/tauri.release-local.json).
-// Danach muss packs/salami-packs.json dazu passen (scripts/update-salami-pack.mjs).
+// beilagen/salami-core-<version>.jar mitliefert (bundle.resources in client/paket/bauen.mjs).
+// Danach muss client/core/pack/salami.json dazu passen (client/werkzeug/pack_bauen.py).
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, rmSync } from "node:fs";
 import { dirname, join } from "node:path";

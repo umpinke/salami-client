@@ -26,7 +26,7 @@
 //
 // Kanäle: Normale Releases sind „latest“ → .../releases/latest/download/latest.json.
 // Betas sind Vorab-Versionen; ihre Updatedatei liegt zusätzlich im festen Release `beta`
-// → .../releases/download/beta/latest.json (branding.rs: UPDATE_BASE_URL_BETA). Ein normales
+// → .../releases/download/beta/latest.json (client/neues: UPDATE_BASE_URL_BETA). Ein normales
 // Release aktualisiert die Beta-Updatedatei mit, sobald es neuer ist als die letzte Beta.
 //
 // Voraussetzungen: Version in src-tauri/tauri.conf.json erhöht, `gh auth login` erledigt,
@@ -34,7 +34,7 @@
 // oder TAURI_SIGNING_PRIVATE_KEY), für einen lokalen Windows-Build der CurseForge-API-Key in
 // ~/.salami-client/curseforge.key (oder SALAMI_CURSEFORGE_API_KEY) und für die Builds auf GitHub das
 // Secret SALAMI_CURSEFORGE_API_KEY (--setup-ci).
-// Der Launcher liest .../releases/latest/download/latest.json (branding.rs: UPDATE_BASE_URL).
+// Der Launcher liest .../releases/latest/download/latest.json (client/neues: UPDATE_BASE_URL).
 //
 // Signieren ist ein eigener Schritt am Ende (release-signing.mjs): Der Build läuft ohne den
 // Updater-Schlüssel, erst danach signiert `tauri signer sign` alle Update-Dateien (Windows und die
@@ -169,7 +169,7 @@ const ciAssets = [
   { name: `Salami-Client_${version}_macOS-Intel.dmg` },
   { name: `Salami-Client_${version}_macOS-Intel.app.tar.gz`, platform: "darwin-x86_64" },
   { name: `Salami-Client_${version}_Linux.AppImage`, platform: "linux-x86_64" },
-  // .deb-Installationen fragen diesen Eintrag ab (updater_utils.rs: deb_manifest_target)
+  // .deb-Installationen fragen diesen Eintrag ab (client/desktop/src/update.rs)
   { name: `Salami-Client_${version}_Linux.deb`, platform: "linux-x86_64-deb" },
 ];
 
@@ -303,12 +303,12 @@ let releaseCommit = null;
 if (useCi) {
   const ciWhat = windowsFromCi ? "Windows" : "macOS/Linux";
   if (!repo) fail(`${ciWhat} baut GitHub – dafür braucht es das GitHub-Repo.`);
-  if (capture("git status --porcelain --untracked-files=no -- . ../mod ../packs")) {
+  if (capture("git status --porcelain --untracked-files=no -- . ../client ../mod")) {
     fail(
       windowsFromCi
-        ? "Nicht committete Änderungen in launcher/, mod/ oder packs/. GitHub baut aus dem Commit –\n" +
+        ? "Nicht committete Änderungen in launcher/, client/ oder mod/. GitHub baut aus dem Commit –\n" +
             "die Änderungen wären nicht im Release. Erst committen und pushen."
-        : "Nicht committete Änderungen in launcher/, mod/ oder packs/. GitHub baut macOS/Linux aus dem\n" +
+        : "Nicht committete Änderungen in launcher/, client/ oder mod/. GitHub baut macOS/Linux aus dem\n" +
             "Commit, Windows enthielte sie aber – erst committen und pushen (oder --windows-only).",
     );
   }
@@ -350,7 +350,7 @@ const assets = [];
 
 if (!windowsFromCi) {
   if (!flag("--skip-build")) {
-    // build.rs baut den CurseForge-Key ein – ohne ihn wäre CurseForge im Release aus
+    // client/paket baut den CurseForge-Key ein – ohne ihn wäre CurseForge im Release aus
     if (!process.env.SALAMI_CURSEFORGE_API_KEY && !readSecret(curseforgeKeyFile)) {
       console.error(`CurseForge-API-Key fehlt: ${curseforgeKeyFile} (oder SALAMI_CURSEFORGE_API_KEY)`);
       process.exit(1);

@@ -1,0 +1,15 @@
+{
+  "bundle": {
+    "createUpdaterArtifacts": false,
+    "category": "Game",
+    "shortDescription": "Launcher für Minecraft: Java Edition",
+    "homepage": "https://salami-client.umpinke.de",
+    "resources": { "../paket/beilagen/*.jar": "beilagen/" },
+    "windows": {
+      "webviewInstallMode": { "type": "embedBootstrapper" },
+      "nsis": { "installerHooks": "../paket/windows.nsh", "languages": ["German", "English"], "displayLanguageSelector": false }
+    },
+    "macOS": { "signingIdentity": "-", "entitlements": "../paket/rechte.plist" },
+    "linux": { "deb": { "depends": ["gstreamer1.0-plugins-good"], "recommends": ["gstreamer1.0-libav"] } }
+  }
+}

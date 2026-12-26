@@ -1,11 +1,1 @@
-{
-  "build": {
-    "beforeBuildCommand": "node scripts/bundle-salami-core.mjs && yarn build && yarn stage-native"
-  },
-  "bundle": {
-    "createUpdaterArtifacts": false,
-    "resources": {
-      "../../mod/build/launcher/*.jar": "mods/"
-    }
-  }
-}
+{}

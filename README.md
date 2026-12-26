@@ -4,9 +4,9 @@ Minecraft-Client für **1.21.9 bis 26.4.1 (Fabric, Quilt)** mit eigenem Launcher
 
 | Teil | Ordner | Technik |
 |---|---|---|
-| Launcher | [`launcher/`](launcher/) | Fork des [NoRisk-Launchers](https://github.com/NoRiskClient/noriskclient-launcher) (Tauri 2, React, Rust) |
+| Launcher | [`client/`](client/) | Tauri 2, Rust, React; Bau und Release-Skripte in [`client/paket/`](client/paket/) und [`launcher/`](launcher/) |
 | In-Game-Mod `salami-core` | [`mod/`](mod/) | Fabric, Java 21/25, Mojang-Mappings, [Stonecutter](https://stonecutter.kikugie.dev) (eine Jar pro Minecraft-Version) |
-| Pack-Definitionen | [`packs/`](packs/) | JSON, im Launcher eingebettet |
+| Mitgelieferte Mods | [`client/core/pack/`](client/core/pack/) | JSON, im Launcher eingebettet |
 | Online-Zähler | [`server/online-counter/`](server/online-counter/) | Node.js, ohne Abhängigkeiten, auf eigenem Server |
 | Cape-Server + Prüf-Webseite | [`server/capes/`](server/capes/) | Node.js, ohne Abhängigkeiten, auf eigenem Server |
 | Logo & Branding | [`branding/`](branding/) | `generate_logo.py` (Pillow) |
@@ -20,7 +20,7 @@ Minecraft-Client für **1.21.9 bis 26.4.1 (Fabric, Quilt)** mit eigenem Launcher
 cd mod
 ./gradlew build                # alle Versionen, Jars nach mod/versions/<version>/build/libs/
 ./gradlew :1.21.11:runClient   # Minecraft 1.21.11 mit salami-core starten
-./gradlew installDev           # alle Jars in den Salami-Launcher kopieren (Pack "salami")
+./gradlew launcherBundle       # alle Jars nach mod/build/launcher/, wie sie im Launcher stecken
 ```
 
 Ein Quellcode für alle Versionen: Unterschiede stehen als Stonecutter-Kommentare im Code
@@ -39,56 +39,50 @@ Minecraft-Versionen abdeckt, steht in `mod/stonecutter.properties.toml`:
 Der Code in `src/` steht immer für 1.21.11. Wer in der IDE auf eine andere Version umschaltet
 (`./gradlew "Set active project to 26.3"`), stellt vor dem Commit zurück: `./gradlew "Reset active project"`.
 Neue Minecraft-Version: Eintrag in `settings.gradle.kts` und `stonecutter.properties.toml`, dann
-`node launcher/scripts/update-salami-pack.mjs` (trägt salami-core und die Pack-Mods ins Pack ein).
+`client/werkzeug/pack_auswahl.json` ergänzen und `python3 client/werkzeug/pack_bauen.py client/werkzeug/pack_auswahl.json`
+(schreibt `client/core/pack/salami.json` mit Adressen und Prüfsummen von Modrinth).
 
 Im Spiel:
 
 - **Rechte Umschalttaste** öffnet das Salami-Menü (änderbar unter *Optionen → Steuerung → Salami Client*): Mods, Kacheln für HUD, Configs und Panels, darunter **Freunde** (Chat) und **Cosmetics** (Capes anlegen und hochladen).
 
-### Launcher bauen
+### Launcher entwickeln
 
-Voraussetzungen:
-
-- Node 18+
-- Rust (stable) + MSVC Build Tools
-- Yarn 1 (`npx yarn@1.22.22`)
+Braucht Node 24 und Rust. Aufbau und Regeln stehen in [`client/README.md`](client/README.md).
 
 ```bash
-cd launcher
-npx yarn@1.22.22 install
-npx yarn@1.22.22 tauri dev
+cd client/ui && npm ci && npm run build && cd ..
+SALAMI_ORDNER=<leerer Ordner> SALAMI_BEILAGEN=<repo>/mod/build/launcher ./bauen.sh run -p salami-desktop
 ```
 
-Die Clip-Aufnahme (`salami-capture`, FFmpeg) braucht zusätzlich **LLVM/libclang** (`winget install LLVM.LLVM`). Ohne LLVM startest du den Launcher ohne Clip-Funktion:
-
-```bash
-npx yarn@1.22.22 tauri dev --config src-tauri/tauri.dev-noclips.json
-```
-
-Beim ersten Start legt der Launcher den Datenordner `%APPDATA%\salamiclient\SalamiClient` an. Das Standardprofil „Salami Client 1.21.11“ lädt `salami-core` – beim Entwickeln aus `dev/salami-core-<version>.jar` (vorher in `mod/` `./gradlew installDev` ausführen), im installierten Launcher die mitgelieferte Kopie – sowie die Performance-Mods von Modrinth. Eigene Profile mit 1.21.9 bis 26.3 (Fabric oder Quilt) bekommen automatisch die passende Jar. Importierte `.noriskpack`-Profile laufen automatisch mit dem Salami-Pack.
+`SALAMI_ORDNER` ist Pflicht: Ein Entwicklungsbau fasst nie den echten Datenordner an.
 
 ### Performance
 
-- **Pack-Mods**: Sodium, Lithium, ImmediatelyFast, EntityCulling, FerriteCore, More Culling, BadOptimizations, ScalableLux und Dynamic FPS (weniger FPS, solange das Fenster im Hintergrund ist). Sie ändern nichts am Aussehen. `update-salami-pack.mjs` trägt nur Release- oder Beta-Versionen ein; für 26.3 gibt es ScalableLux bisher nur als Alpha, dort fehlt es deshalb. Mods mit eigenen Abhängigkeiten (z. B. Particle Core mit Kotlin und Fzzy Config) gehören nur mit diesen Abhängigkeiten ins Pack – `-PpackMods` (siehe [Tests](#tests)) findet so etwas.
+- **Pack-Mods**: Sodium, Lithium, ImmediatelyFast, EntityCulling, FerriteCore, More Culling, BadOptimizations, ScalableLux und Dynamic FPS (weniger FPS, solange das Fenster im Hintergrund ist). Sie ändern nichts am Aussehen. Eingetragen sind nur Release- oder Beta-Versionen; für 26.3 gibt es ScalableLux bisher nur als Alpha, dort fehlt es deshalb. Mods mit eigenen Abhängigkeiten (z. B. Particle Core mit Kotlin und Fzzy Config) gehören nur mit diesen Abhängigkeiten ins Pack – `-PpackMods` (siehe [Tests](#tests)) findet so etwas.
 - **Java**: Ohne eigene GC-Einstellung startet der Launcher Minecraft mit G1 und zusätzlich `-XX:+DisableExplicitGC`, `-XX:+PerfDisableSharedMem`, `-XX:ReservedCodeCacheSize=400M` und `-XX:-DontCompileHugeMethods`, ab Java 25 (Minecraft 26.x) außerdem mit `-XX:+UseCompactObjectHeaders`.
 - **salami-core**: Der Benchmark-Test (`-PsalamiTests=Benchmark`, siehe [Tests](#tests)) misst jedes Modul einzeln. So sieht man, welches Modul pro Frame am meisten kostet.
 
-### Launcher installieren (Windows)
+### Pakete bauen
 
 ```bash
-cd launcher
-npx yarn@1.22.22 tauri build --config src-tauri/tauri.release-local.json --config src-tauri/tauri.release-windows.json
+cd launcher && npx yarn@1.22.22 install --frozen-lockfile && cd ..
+node client/paket/bauen.mjs            # Pakete für dieses System
+node client/paket/bauen.mjs --probe    # ohne Microsoft-Kennung: niemand kann sich anmelden, nie veröffentlichen
 ```
 
-`tauri.release-local.json` gilt für alle Systeme (salami-core, kein Updater). `tauri.release-windows.json` ergänzt die Windows-Clip-Dateien. Das erzeugt `src-tauri/target/release/bundle/nsis/Salami Client_<version>_x64-setup.exe`. Der Installer installiert ohne Admin-Rechte nach `%LOCALAPPDATA%\Salami Client` und legt Startmenü- und Desktop-Verknüpfung an.
+Das Skript baut `salami-core` für alle Versionen, die Oberfläche und das Programm. Die Pakete liegen danach unter
+`launcher/src-tauri/target/release/bundle/`, wo sie der Ablauf auf GitHub erwartet. Paketangaben stehen in
+`client/paket/paket.json`, die Kennung der eigenen Azure-Anwendung (kein Geheimnis) in `client/paket/angaben.json`.
+Der Windows-Installer braucht keine Admin-Rechte und installiert nach `%LOCALAPPDATA%\Salami Client`.
 
-Der Build baut vorher `salami-core` für alle Versionen (`scripts/bundle-salami-core.mjs` → `./gradlew launcherBundle`). Der Installer legt die Jars als `mods\salami-core-<version>.jar` neben die Launcher-Exe, damit braucht der installierte Launcher keinen Dev-Ordner. Im installierten Launcher gilt immer diese mitgelieferte Kopie; eine Jar im Datenordner `dev\` (von `installDev`) zählt nur im Entwickler-Build (dort gewinnt die neuere der beiden) oder wenn es keine mitgelieferte gibt. Zum Testen eines Builds ohne Release die Jar in `mods\` neben der Exe ersetzen.
-
-Der Build braucht **LLVM** (`winget install LLVM.LLVM`), denn er baut auch das Clip-Aufnahmeprogramm (`yarn stage-native` → `salami-capture`). Der Installer legt `salami-capture.exe`, die FFmpeg-DLLs und den Grafik-Hook neben die Launcher-Exe. Clips sind standardmäßig aus; wer sie unter *Einstellungen → Clips* einschaltet, speichert mit **F8** die letzten 30 Sekunden. Der lokale Build lässt nur die Updater-Signatur weg.
+Prüfbau auf GitHub: auf einem Zweig `launcher/probe.json` anlegen (Inhalt `{}`) und den Ablauf „Launcher-Builds“ für den Zweig
+starten. Dann laufen dort auch `client/paket/probe.mjs` (Tests, Umstieg vom alten Launcher, Start); Bilder und Protokolle
+liegen im Artefakt unter `probe/`. Die Datei nie auf `main`.
 
 ### macOS und Linux
 
-Den Launcher gibt es auch für macOS (Apple Silicon und Intel, ab macOS 11) und Linux (AppImage und `.deb`). Gebaut werden diese Versionen auf GitHub Actions ([`.github/workflows/launcher-mac-linux.yml`](.github/workflows/launcher-mac-linux.yml)), weil ein Windows-Rechner keine Mac- und Linux-Pakete bauen kann. Ohne Release lässt sich der Workflow unter *Actions → Launcher macOS + Linux → Run workflow* starten. Die Pakete liegen dann als Artefakte am Lauf.
+Den Launcher gibt es auch für macOS (Apple Silicon und Intel, ab macOS 11) und Linux (AppImage und `.deb`). Gebaut werden diese Versionen auf GitHub Actions ([`.github/workflows/launcher-mac-linux.yml`](.github/workflows/launcher-mac-linux.yml)), weil ein Windows-Rechner keine Mac- und Linux-Pakete bauen kann. Ohne Release lässt sich der Workflow unter *Actions → Launcher-Builds → Run workflow* starten. Die Pakete liegen dann als Artefakte am Lauf.
 
 | System | Datei im Release | Datenordner |
 |---|---|---|
@@ -96,7 +90,7 @@ Den Launcher gibt es auch für macOS (Apple Silicon und Intel, ab macOS 11) und 
 | macOS (Intel) | `Salami-Client_<version>_macOS-Intel.dmg` | wie oben |
 | Linux | `Salami-Client_<version>_Linux.AppImage` oder `_Linux.deb` | `~/.local/share/salamiclient` |
 
-Die mitgelieferten `salami-core`-Jars liegen in den App-Ressourcen: auf dem Mac in `Salami Client.app/Contents/Resources/mods/`, unter Linux in `/usr/lib/Salami Client/mods/`. Die Mac-App bringt die Clip-Aufnahme mit (`salami-capture`); unter Linux gibt es keine Clips.
+Die mitgelieferten `salami-core`-Jars liegen in den App-Ressourcen: auf dem Mac in `Salami Client.app/Contents/Resources/beilagen/`, unter Linux in `/usr/lib/Salami Client/beilagen/`. Clips lassen sich unter Windows und macOS aufnehmen; unter Linux gibt es keine Aufnahme.
 
 Die Mac-App ist nur ad hoc signiert, nicht von Apple notarisiert (dafür bräuchte es ein Apple-Developer-Konto). Beim ersten Öffnen blockiert macOS sie deshalb. Spieler öffnen sie einmal über *Systemeinstellungen → Datenschutz & Sicherheit → Trotzdem öffnen*. Danach startet sie normal, und Auto-Updates laufen ohne Nachfrage.
 
@@ -106,7 +100,7 @@ Der Launcher prüft beim Start `latest.json` im neuesten Release von
 [github.com/umpinke/salami-client](https://github.com/umpinke/salami-client/releases)
 und installiert neuere Versionen selbst – samt mitgelieferter `salami-core`-Mod.
 
-1. Version in `launcher/src-tauri/tauri.conf.json` und `launcher/src-tauri/Cargo.toml` erhöhen.
+1. Version in `launcher/src-tauri/tauri.conf.json` erhöhen (die anderen Stellen trägt der Paketbau ein).
 2. Release bauen und hochladen:
 
    ```bash
@@ -159,19 +153,18 @@ das Manifest zusätzlich in den festen Release `mod-latest` bzw. `mod-beta` – 
 „latest“, damit der Launcher-Updater weiter das neueste Launcher-Release findet. Wie bei `release.mjs` muss der
 Commit gepusht und `mod/` committet sein.
 
-Der Launcher (`src-tauri/src/integrations/mod_hotupdate.rs`) fragt das Manifest beim Start und vor jedem
+Der Launcher (`client/neues/`) fragt das Manifest beim Start und vor jedem
 Spielstart ab (höchstens alle 10 Minuten, wartet dort höchstens 8 Sekunden). Er nimmt es nur mit gültiger
-Signatur (öffentlicher Schlüssel `MOD_MANIFEST_PUBKEY` in `branding.rs`), passendem Kanal und einer `sequence`,
+Signatur (öffentlicher Schlüssel `MOD_SCHLUESSEL` in `client/neues/src/lib.rs`), passendem Kanal und einer `sequence`,
 die nicht kleiner ist als die zuletzt angenommene (Downgrade-Schutz). Die Jars landen nur mit passendem SHA-256 in
 `<Datenordner>/mod_hotupdate/jars/`. Beim Spielstart ersetzt eine Jar die mitgelieferte nur, wenn sie den Hash
 erneut besteht, der Launcher die Mindestversion hat und ihre Version neuer ist als die der mitgelieferten Jar –
 mit dem nächsten Launcher-Release gilt also automatisch wieder dessen Jar. Spieler mit Beta Updates bekommen die
 neueste Jar aus `mod-beta` und `mod-latest`. Offline oder bei jedem Fehler bleibt still die zuletzt geprüfte
 bzw. die mitgelieferte Jar; der Start wartet nie darauf. Wer automatische Updates abschaltet, bekommt auch keine
-neuen Mod-Updates. Entwickler-Builds ignorieren Mod-Updates (sonst verdeckten sie `installDev`), außer mit
-`SALAMI_MOD_HOTUPDATE=1`.
+neuen Mod-Updates. 
 
-**Launcher-Release statt Mod-Update**, wenn sich `launcher/` oder `packs/` ändert, eine neue Minecraft-Version
+**Launcher-Release statt Mod-Update**, wenn sich `client/` ändert, eine neue Minecraft-Version
 (neue Jar) dazukommt oder die Mod etwas braucht, das erst ein neuer Launcher kann (z. B. ein neues `-Dsalami.…`).
 Im letzten Fall nach dem Launcher-Release mit `--min-launcher <diese Version>` veröffentlichen. Standard für die
 Mindestversion ist die Version in `tauri.conf.json`; ist die noch nicht veröffentlicht, bricht das Skript ab.
@@ -180,55 +173,15 @@ Der Signierschlüssel liegt in `~/.salami-client/mod-manifest.key` (`node script
 einmalig an und zeigt den öffentlichen Schlüssel; nicht im Repo). **Sichern** und für Mod-Updates vom PC dorthin
 nach `%USERPROFILE%\.salami-client\mod-manifest.key` kopieren. Ohne ihn nehmen installierte Launcher keine
 Mod-Updates mehr an (die mitgelieferte Jar läuft weiter); ein neuer Schlüssel gilt erst ab dem Launcher-Release,
-das ihn in `branding.rs` trägt.
+das ihn in `client/neues/src/lib.rs` trägt.
 
 ### CurseForge-API-Key
 
-CurseForge vergibt API-Keys pro Anwendung. Der Salami Client liefert deshalb keinen fremden Key mit. Den eigenen Key (kostenlos über die [CurseForge Console](https://console.curseforge.com)) in `%USERPROFILE%\.salami-client\curseforge.key` ablegen (nicht im Repo, wie `updater.key`). `build.rs` baut ihn bei jedem Build ein – `tauri dev`, `tauri build` und `release.mjs`. Das Release-Skript bricht ohne Key ab.
-
-Alternativ für einen einzelnen Build als Umgebungsvariable (hat Vorrang vor der Datei):
-
-```bash
-SALAMI_CURSEFORGE_API_KEY='$2a$10$...' npx yarn@1.22.22 tauri build
-```
-
-Ohne Key funktioniert Modrinth normal. Bei CurseForge-Funktionen erscheint der Hinweis „CurseForge ist nicht eingerichtet“.
-
-## Mod-Downloader
-
-| Verbesserung | Wo |
-|---|---|
-| **Strikte Versionswahl**: Minecraft-Version und Loader müssen passen, Releases vor Betas. Kein stiller Rückfall auf eine inkompatible Version mehr. | `src/features/mod-downloader/version-selection.ts` |
-| **Quilt lädt Fabric-Mods**: beim Installieren, beim Spielstart und bei Abhängigkeiten. Vorher wurden solche Mods beim Start übersprungen. | `ModLoader::runs_on` / `pick_for_profile` (Rust) |
-| **Abhängigkeits-Vorschau** vor jeder Mod-Installation (siehe unten) | `install-preflight.tsx`, `DependencyPlanModal.tsx` |
-| **Mod-Warenkorb**: Mods sammeln und in einem Rutsch in ein Profil installieren, jeweils in der passenden Version | `cart-store.ts`, `InstallCart.tsx` |
-| **Mehrere MC-Versionen und Loader** gleichzeitig in der Modrinth-Suche (ODER-verknüpft) | `modrinth.rs` (Facetten-Gruppen) |
-| **Cache** für Suche (2 min) und Versionslisten (10 min) | `ttl-cache.ts`, `unified-service.ts` |
-| **Rate-Limit-Schutz**: 429/5xx werden mit Backoff wiederholt (`Retry-After`/`X-Ratelimit-Reset`) | `utils/http_retry.rs` |
-| CurseForge: Fingerprint wird bei jeder Installation gespeichert (bessere Update-Erkennung). `relationType 6` („Include“) wird einheitlich als eingebettet behandelt. | `ModrinthSearchV2.tsx`, `unified_mod.rs` |
-
-Die **Abhängigkeits-Vorschau** zeigt:
-
-- was mitinstalliert wird,
-- welche optionalen Abhängigkeiten du dazuwählen kannst,
-- welche installierten Mods laut Autor inkompatibel sind.
-
-Unit-Tests (ohne zusätzliche Abhängigkeiten, Node 22+):
-
-```bash
-cd launcher
-node --test "src/features/mod-downloader/*.test.ts"
-```
+CurseForge vergibt API-Keys pro Anwendung. Der eigene Key (kostenlos über die [CurseForge Console](https://console.curseforge.com)) kommt beim Bauen aus der Umgebungsvariable `SALAMI_CURSEFORGE_API_KEY`, auf GitHub aus dem Secret gleichen Namens. Er steht nicht im Repo. Ohne Key geht Modrinth normal, CurseForge ist dann aus.
 
 ## Architektur in Kürze
 
-**Launcher**
-
-- Alles Markenspezifische steht zentral an zwei Stellen: `src-tauri/src/branding.rs` und `src/config/salami.ts`.
-- **Keine NoRisk-Dienste**: NoRisks Cape-Shop, Cosmetics und Freunde/Chat (Salami hat dafür eigene, siehe `server/capes/`), News, Werbung, Analytics, Feature-Flags und der NoRisk-Login sind aus dem Code entfernt. Als Sicherheitsnetz lehnt `utils/http_client.rs` Anfragen an `*.norisk.gg` ab (etwa aus importierten Packs), im Frontend blockiert sie die CSP.
-- Die 3D-Skin-Ansicht und die Skin-Vorschaubilder nutzen [skinview3d](https://github.com/bs-community/skinview3d) (MIT, `src/lib/skin3d/`).
-- Packs und Standardprofile kommen aus `packs/*.json`. Optional lassen sie sich remote laden (`PACKS_URL`). Die Pack-Logik heißt intern noch `norisk_packs`, und `.noriskpack`-Dateien lassen sich weiter importieren.
-- Updates kommen über `latest.json` im neuesten GitHub-Release (`UPDATE_BASE_URL` in `branding.rs`), signiert mit dem eigenen Schlüssel.
+**Launcher**: siehe [`client/README.md`](client/README.md).
 
 **Mod**
 
@@ -239,18 +192,8 @@ node --test "src/features/mod-downloader/*.test.ts"
 - **Cosmetics** (`gui/CosmeticsScreen`, `capes/CapeLibrary`): liest und schreibt die Cape-Auswahl des Launchers (`capes.json` im Ordner aus `-Dsalami.capes.dir`), ohne Launcher `config/salami/cape.png`.
 - **Salami-Modus**:
   - Theme-Schalter im Mod (`SalamiThemeModule`).
-  - Der Launcher kann ihn per `-Dsalami.theme=salami|default` vorgeben.
 
-## Salami-Modus
-
-Ein Schalter für den ganzen Client: *Launcher → Einstellungen → Darstellung → Salami-Modus*.
-
-| Wo | Was passiert |
-|---|---|
-| Launcher | Salami-Rot als Akzent, fallende Salamischeiben, Schneidebrett-Hintergrund auf dem Spielen-Tab, Wortspiele („Anschneiden“, „Belag“, „Gewürzmischung“ …) |
-| Spiel | Salami-Buttons in allen Menüs, „SALAMI / CLIENT“-Logo im Titelbildschirm, ClickGUI und HUD in Salami-Farben |
-
-Der Launcher speichert den Schalter in seiner Config (`salami_theme`) und gibt ihn beim Start per `-Dsalami.theme` an `salami-core` weiter. Im Spiel kannst du den Modus zusätzlich jederzeit in der ClickGUI umschalten (*Client → Salami-Modus*). Die Texturen werden live getauscht, ein Ressourcen-Neuladen ist nicht nötig.
+## Grafiken
 
 Alle Grafiken erzeugen die Skripte unter `branding/` (`generate_logo.py`, `generate_mc_textures.py`).
 
@@ -305,6 +248,8 @@ Der Salami Client enthält keine Kampf-Automatisierung mehr (die frühere Katego
 
 GPL-3.0, siehe [LICENSE](LICENSE).
 
-Der Launcher basiert auf dem NoRisk Launcher (GPL-3.0). Dieser basiert wiederum teilweise auf [LiquidLauncher](https://github.com/CCBlueX/LiquidLauncher). Die 3D-Skin-Ansicht nutzt [skinview3d](https://github.com/bs-community/skinview3d) (MIT).
+Der Launcher in `client/` ist neu geschrieben. Die Versionen bis 2.1.6 und der alte Ordner `launcher/` in der Git-Geschichte
+basieren auf dem [NoRisk Launcher](https://github.com/NoRiskClient/noriskclient-launcher) (GPL-3.0), der wiederum teilweise auf
+[LiquidLauncher](https://github.com/CCBlueX/LiquidLauncher) beruht.
 
 Der Salami Client nutzt keine Dienste, Server, Pakete oder Logos von NoRisk. „NoRisk“ und das NoRisk-Logo sind Marken ihrer Inhaber.

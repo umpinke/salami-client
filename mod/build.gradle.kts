@@ -46,12 +46,12 @@ dependencies {
 	modImplementation("net.fabricmc:fabric-loader:${sc.properties.get<String>("deps.fabric_loader")}")
 	modImplementation("net.fabricmc.fabric-api:fabric-api:$fabricApiVersion")
 	// Mod Menu nur zum Kompilieren: der Eintrag „modmenu“ in fabric.mod.json wird nur geladen, wenn
-	// Mod Menu installiert ist. Dieselbe Version wie im Salami-Pack (packs/salami-packs.json).
+	// Mod Menu installiert ist. Dieselbe Version wie im Salami-Pack (client/core/pack/salami.json).
 	// Kurz nach einem Minecraft-Release gibt es oft noch kein Mod Menu: dann reicht zum Kompilieren
 	// das der Vorgängerversion (die Schnittstelle ModMenuApi ändert sich nicht).
 	val modMenu = packModCoordinate(minecraft, "modmenu")
 		?: sc.properties.getOrNull<String>("deps.modmenu_fallback")?.let { packModCoordinate(it, "modmenu") }
-		?: error("packs/salami-packs.json hat kein Mod Menu für Minecraft $minecraft")
+		?: error("client/core/pack/salami.json hat kein Mod Menu für Minecraft $minecraft")
 	modCompileOnly(modMenu) { isTransitive = false }
 	// Opus für Anrufe unter Freunden (docs/CALLS.md): Concentus, reines Java ohne native Dateien, steckt als
 	// Jar-in-Jar in der Mod. BSD-Lizenz (wie Opus), Text: licenses/LICENSE_concentus → in der Jar.
@@ -93,7 +93,7 @@ val syncExtraRunFiles = tasks.register<Copy>("syncExtraRunFiles") {
 tasks.matching { it.name == "runClientGameTest" }.configureEach { dependsOn(syncPackMods, syncExtraRunFiles) }
 
 /**
- * Modrinth-Maven-Koordinaten der Pack-Mods für eine Minecraft-Version (packs/salami-packs.json).
+ * Modrinth-Maven-Koordinaten der Pack-Mods für eine Minecraft-Version (client/core/pack/salami.json).
  * Ohne Fabric API (kommt schon aus dem Build), Dynamic FPS (bremst unfokussierte Testfenster) und
  * ohne [testSkips] (Mods, die nur in der Testumgebung dieser Version nicht laufen).
  */
@@ -111,15 +111,16 @@ fun packModCoordinate(minecraft: String, modId: String): String? =
 /** Alle Modrinth-Mods des Salami-Packs für eine Minecraft-Version: (id, Maven-Koordinate). */
 fun packModEntries(minecraft: String): List<Pair<String, String>> {
 	// über providers gelesen, damit der Konfigurationscache Änderungen an der Datei bemerkt
-	val json = providers.fileContents(rootProject.layout.projectDirectory.file("../packs/salami-packs.json")).asText.get()
+	val json = providers.fileContents(rootProject.layout.projectDirectory.file("../client/core/pack/salami.json")).asText.get()
 	@Suppress("UNCHECKED_CAST")
-	val pack = groovy.json.JsonSlurper().parseText(json) as Map<String, Any?>
-	val mods = ((pack["packs"] as Map<String, Any?>)["salami"] as Map<String, Any?>)["mods"] as List<Map<String, Any?>>
+	val mods = (groovy.json.JsonSlurper().parseText(json) as Map<String, Any?>)["mods"] as List<Map<String, Any?>>
+	// Projekt und Version stehen in der Adresse: …/data/<Projekt>/versions/<Version>/<Datei>
+	val address = Regex("/data/([^/]+)/versions/([^/]+)/")
 	return mods.mapNotNull { mod ->
-		val source = mod["source"] as Map<String, Any?>
-		val target = ((mod["compatibility"] as Map<String, Any?>)[minecraft] as Map<String, Any?>?)?.get("fabric") as Map<String, Any?>?
-		if (source["type"] != "modrinth" || target == null) null
-		else mod["id"].toString() to "maven.modrinth:${source["projectId"]}:${target["identifier"]}"
+		@Suppress("UNCHECKED_CAST")
+		val file = (mod["dateien"] as List<Map<String, Any?>>).firstOrNull { minecraft in (it["minecraft"] as List<*>) }
+		val found = ((file?.get("quelle") as Map<*, *>?)?.get("url") as String?)?.let(address::find)
+		found?.let { mod["id"].toString() to "maven.modrinth:${it.groupValues[1]}:${it.groupValues[2]}" }
 	}
 }
 
@@ -252,7 +253,7 @@ tasks.jar {
 	from(rootProject.file("licenses/LICENSE_lucide"))
 }
 
-// Name, unter dem der Launcher die Jar dieser Version erwartet (packs/salami-packs.json).
+// Name, unter dem der Launcher die Jar dieser Version erwartet (client/core/pack/salami.json).
 val launcherJarName = "salami-core-${sc.current.version}.jar"
 
 // Kopiert die gebaute Jar in den Datenordner des Salami-Launchers, wo das Pack "salami" sie als

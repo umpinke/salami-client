@@ -28,9 +28,9 @@ const repo = join(launcher, "..");
 const dryRun = process.argv.includes("--dry-run");
 const DAILY_HOUR = 15; // ab dieser Stunde (Ortszeit des Servers) kommt das normale Release
 /** Nur Änderungen hier brauchen ein Launcher-Release (Server und Website laufen ohne). */
-const RELEASE_PATHS = ["launcher", "mod", "packs"];
-/** Die Versionsstellen ändert das Skript selbst – sie zählen nicht als Änderung. */
-const VERSION_FILES = ["launcher/src-tauri/tauri.conf.json", "launcher/src-tauri/Cargo.toml", "launcher/src-tauri/Cargo.lock"];
+const RELEASE_PATHS = ["client", "launcher", "mod"];
+/** Die Version ändert das Skript selbst – sie zählt nicht als Änderung. In Cargo.toml trägt sie der Paketbau ein. */
+const VERSION_FILES = ["launcher/src-tauri/tauri.conf.json"];
 const WEBSITE = "/mnt/ssd/webapps/salami-client/Salami.html";
 const outDir = join(homedir(), ".salami-client", "auto-release");
 mkdirSync(outDir, { recursive: true });
@@ -93,7 +93,7 @@ const thisHour = `${today} ${String(new Date().getHours()).padStart(2, "0")}`;
 
 const conf = join(launcher, "src-tauri", "tauri.conf.json");
 const current = JSON.parse(readFileSync(conf, "utf8")).version;
-/** Version an den drei Stellen setzen, committen, pushen. */
+/** Version setzen, committen, pushen. */
 function setVersion(version, message) {
   if (current !== version) {
     const swap = (file, from, to) => {
@@ -102,11 +102,17 @@ function setVersion(version, message) {
       writeFileSync(file, text.replace(from, to));
     };
     swap(conf, `"version": "${current}"`, `"version": "${version}"`);
-    for (const file of ["Cargo.toml", "Cargo.lock"]) swap(join(launcher, "src-tauri", file), `name = "salami-client-launcher"\nversion = "${current}"`, `name = "salami-client-launcher"\nversion = "${version}"`);
     sh("git", ["add", ...VERSION_FILES]);
     sh("git", ["commit", "-q", "-m", `release: ${version}\n\n${message}`]);
   }
   sh("git", ["push", "--quiet", "origin", "main"]);
+}
+/** Oberfläche prüfen, bevor eine Version vergeben wird. Den Rest prüft der Build. */
+function pruefen() {
+  const ui = join(repo, "client", "ui");
+  sh("npm", ["ci", "--no-audit", "--no-fund"], { cwd: ui });
+  sh("npm", ["run", "pruefen"], { cwd: ui });
+  sh("npx", ["yarn@1.22.22", "install", "--frozen-lockfile"], { cwd: launcher }); // für das Signieren
 }
 // Scheitert derselbe Stand zweimal, wird er nicht alle 15 Minuten neu gebaut – erst ein neuer Commit versucht es wieder.
 const MAX_TRIES = 2;
@@ -146,7 +152,7 @@ if (stableChanges.length && (stableNow || (!paused && afterDailyHour && !stableT
   const notes = ownNotes || notesSince(stable.tag);
   log(`Normales Release: ${stable.tag} (${stableAge.toFixed(1)} Tage alt) → ${next}, ${stableChanges.length} geänderte Dateien\n${notes}`);
   if (dryRun) process.exit(0);
-  sh("npx", ["tsc", "--noEmit", "-p", "."], { cwd: launcher });
+  pruefen();
   setVersion(next, "Automatisches Release (täglich, falls es Änderungen gab).");
   publish(next, notes, []);
   if (ownNotes) renameSync(ownNotesFile, join(outDir, `notes-next-benutzt-${next}.md`)); // gilt nur für dieses eine Release
@@ -191,7 +197,7 @@ const version = `${next}-beta.${betaCount + 1}`;
 const notes = notesSince(newest.tag);
 log(`Owner-Build: ${newest.tag} → ${version}, ${ownerChanges.length} geänderte Dateien\n${notes}`);
 if (dryRun) process.exit(0);
-sh("npx", ["tsc", "--noEmit", "-p", "."], { cwd: launcher });
+pruefen();
 setVersion(version, "Automatischer Owner-Build (sofort bei Änderungen).");
 publish(version, notes, ["--beta", "--owner-only"]);
 log(`Owner-Build ${version} ist veröffentlicht.`);

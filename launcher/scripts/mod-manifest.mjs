@@ -113,7 +113,7 @@ export function verifySignedManifest(text, publicKeyBase64) {
 
 const toBase64Url = (b) => Buffer.from(b).toString("base64url");
 
-/** Öffentlicher Schlüssel als Base64 der 32 Roh-Bytes (Format von branding.rs: MOD_MANIFEST_PUBKEY). */
+/** Öffentlicher Schlüssel als Base64 der 32 Roh-Bytes (Format von client/neues: MOD_SCHLUESSEL). */
 export function publicKeyBase64(key) {
   const jwk = createPublicKey(key).export({ format: "jwk" });
   return Buffer.from(jwk.x, "base64url").toString("base64");

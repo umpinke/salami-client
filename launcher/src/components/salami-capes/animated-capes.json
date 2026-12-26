@@ -1,8 +1,0 @@
-{
-  "sheet": {"scale": 15, "columns": 8},
-  "face": {"scale": 16, "columns": 9},
-  "capes": {
-    "neon": {"frames": 40, "frameMs": 70},
-    "prism": {"frames": 48, "frameMs": 83}
-  }
-}

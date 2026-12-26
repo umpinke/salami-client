@@ -43,17 +43,14 @@ Bundles (`server/capes/bundles.json`) sind Sets auf Zeit (oder mit `"always": tr
 `"reward"` im Katalog ist gesperrt, bis es abgeholt ist – neue Cosmetics für ein Bundle nie ohne `reward`
 hochladen, sonst hat sie jeder gratis. Etappen zählt der Server der Salami-App (eigenes Repo).
 
-Der Shop im Launcher (links Bundles, Capes, Hüte, Gürtel, Buddys, Emotes, Mini Me) zeigt dieselben Kataloge an der eigenen Figur: geholt über
-`salami_cosmetics_catalog`, geprüft in `launcher/src/services/salami-cosmetics-service.ts`, gezeichnet in
-`launcher/src/lib/skin3d/cosmetics.ts`. Auch er hat die Dateien als Notfall-Kopie. Kommt ein neues Feld
-ins Hut-, Buddy- oder Emote-Format, muss es an drei Stellen gelesen werden: Server, Mod und Launcher.
+Der Shop im Launcher zeigt dieselben Kataloge an der eigenen Figur (Dienst: `client/dienste/`, Zeichnen: `client/ui/src/skin3d/`).
+Kommt ein neues Feld ins Hut-, Buddy- oder Emote-Format, muss es an drei Stellen gelesen werden: Server, Mod und Launcher.
 
-## Launcher-Design
+## Launcher
 
-Der Launcher hat einen eigenen Look („Feinkost“: Salami-Rot, Fett-Creme, Pfefferbraun, Theken-Etiketten,
-Salamischeibe als Motiv) statt des NoRisk-Aufbaus. Regeln und Bausteine stehen in
-`launcher/src/themes/salami/DESIGN.md` – neue Seiten und Komponenten daran ausrichten, keine kalten
-Grau-/Blauflächen und kein CSS-`lowercase` auf deutschen Texten.
+`client/` ist neu geschrieben, ohne NoRisk-Code. Das soll so bleiben: nichts aus der Git-Geschichte von `launcher/`
+(vor 2.1.7) oder aus anderen Launchern übernehmen, auch nicht umgebaut. Aufbau in `client/README.md`. Auf deutschen
+Texten kein CSS-`lowercase`, keine kalten Grau- oder Blauflächen.
 
 ## Versionsnummern bei Releases
 
@@ -65,8 +62,7 @@ Keine Sprünge wie 1.9.0 oder 2.0.0 – außer der Nutzer sagt ausdrücklich, we
 `launcher/scripts/release.mjs` bricht bei größeren Sprüngen ab; `--allow-version-jump` nur auf seine
 ausdrückliche Ansage benutzen.
 
-Die Version steht an drei Stellen: `launcher/src-tauri/tauri.conf.json`, `Cargo.toml` (Zeile nach
-`name = "salami-client-launcher"`, nicht die gleich lautende Version von log4rs) und `Cargo.lock`.
+Die Version steht nur in `launcher/src-tauri/tauri.conf.json`; in Cargo.toml und Cargo.lock trägt sie der Paketbau ein.
 
 ## Wer released
 
@@ -77,7 +73,7 @@ es ausdrücklich will. Zusätzlich veröffentlicht der Server von selbst, was au
 `~/.salami-client/auto-release/log.txt`): jeder neue Stand sofort als Vorab-Version in den Owner-Kanal, einmal
 pro Stunde in den Beta-Kanal, einmal am Tag (ab 15 Uhr) als normales Release für alle. Auf `main` gehört deshalb nur Fertiges –
 Entwürfe auf einen Branch. Wer Beta- und Owner-Updates bekommt, steht auf der Liste des Cape-Servers
-(`server/capes/beta-testers.mjs`, im Launcher `integrations/beta_access.rs`). Scheitert ein Stand zweimal,
+(`server/capes/beta-testers.mjs`, im Launcher `client/neues/`). Scheitert ein Stand zweimal,
 wartet das Skript auf einen neuen Commit (`fehlversuche.json` neben dem Protokoll). Vorher `gh release list` und laufende Workflow-Läufe prüfen, damit nicht PC und Server
 dieselbe Version veröffentlichen. `release.mjs` hat kein `--help`: Jeder Aufruf außer `--dry-run`,
 `--check-signing` und `--setup-ci` startet ein echtes Release.
@@ -86,6 +82,6 @@ Reine Mod-Änderungen (nur `mod/`, kein neues Feld, das der Launcher lesen oder 
 Launcher-Release: `launcher/scripts/release-mod.mjs` baut salami-core als `<Launcher-Version>.<n>`, signiert
 das Mod-Manifest mit `~/.salami-client/mod-manifest.key` und lädt es nach `mod-<version>` + `mod-latest`
 (`--beta` → `mod-beta`, `--clear` nimmt Mod-Updates zurück). Ein Launcher-Release ist nötig bei Änderungen in
-`launcher/`, `packs/`, einer neuen Minecraft-Version (neue Jar) oder wenn die Mod etwas Neues vom Launcher
+`client/`, einer neuen Minecraft-Version (neue Jar) oder wenn die Mod etwas Neues vom Launcher
 braucht (dann `--min-launcher` auf die Launcher-Version, die es kann). Auch `release-mod.mjs` startet ohne
 `--dry-run` (und ohne `--setup`) ein echtes Release; Ablauf und Prüfungen in der README („Mod-Updates ohne Launcher-Release“).

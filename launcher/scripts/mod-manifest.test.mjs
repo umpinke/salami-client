@@ -19,9 +19,9 @@ import {
 
 // RFC 8032, Testvektor 1 – nur für Tests. Derselbe Schlüssel steckt in den Rust-Tests (mod_hotupdate.rs).
 const TEST_SEED = Buffer.from("9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60", "hex");
-const FIXTURE = join(dirname(fileURLToPath(import.meta.url)), "..", "src-tauri", "fixtures", "mod-manifest-test.json");
+const FIXTURE = join(dirname(fileURLToPath(import.meta.url)), "mod-manifest-test.json");
 
-/** Das Test-Manifest, das auch der Rust-Test prüft (src-tauri/fixtures/mod-manifest-test.json). */
+/** Das Test-Manifest, das auch der Rust-Test prüft (mod-manifest-test.json). */
 export function fixtureText() {
   const payload = buildPayload({
     channel: "stable",

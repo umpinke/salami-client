@@ -1,6 +1,6 @@
 // Mod-Update ohne Launcher-Release: baut salami-core für alle Minecraft-Versionen, signiert ein
 // Mod-Manifest und lädt alles per `gh` zu GitHub hoch. Installierte Launcher holen es beim Start und vor
-// jedem Spielstart (src-tauri/src/integrations/mod_hotupdate.rs).
+// jedem Spielstart (client/neues).
 //
 //   node scripts/release-mod.mjs --setup                 Signierschlüssel anlegen (einmalig) bzw. öffentlichen zeigen
 //   node scripts/release-mod.mjs --dry-run               bauen + signieren zur Probe, nichts hochladen
@@ -39,7 +39,7 @@ import {
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const repoRoot = join(root, "..");
 const modDir = join(repoRoot, "mod");
-const brandingFile = join(root, "src-tauri", "src", "branding.rs");
+const keyConstFile = join(repoRoot, "client", "neues", "src", "lib.rs");
 const args = process.argv.slice(2);
 const flag = (name) => args.includes(name);
 const option = (name) => {
@@ -65,9 +65,9 @@ function run(command, commandArgs) {
 
 const keyFile = option("--key") ?? join(homedir(), ".salami-client", "mod-manifest.key");
 
-/** Öffentlicher Schlüssel, den der Launcher kennt (branding.rs). */
+/** Öffentlicher Schlüssel, den der Launcher kennt (client/neues/src/lib.rs). */
 function launcherPubkey() {
-  const m = readFileSync(brandingFile, "utf8").match(/MOD_MANIFEST_PUBKEY:\s*Option<&str>\s*=\s*Some\("([^"]*)"\)/);
+  const m = readFileSync(keyConstFile, "utf8").match(/MOD_SCHLUESSEL:\s*&str\s*=\s*"([^"]*)"/);
   return m ? m[1] : null;
 }
 
@@ -77,7 +77,7 @@ if (flag("--setup")) {
     const pub = publicKeyBase64(createPrivateKey(readFileSync(keyFile)));
     console.log(`Schlüssel gibt es schon: ${keyFile} (wird nicht überschrieben)`);
     console.log(`Öffentlicher Schlüssel: ${pub}`);
-    console.log(pub === launcherPubkey() ? "branding.rs: passt." : "branding.rs: MOD_MANIFEST_PUBKEY passt NICHT – dort eintragen.");
+    console.log(pub === launcherPubkey() ? "client/neues: passt." : "client/neues: MOD_SCHLUESSEL passt NICHT – dort eintragen.");
     process.exit(0);
   }
   mkdirSync(dirname(keyFile), { recursive: true, mode: 0o700 });
@@ -88,7 +88,7 @@ if (flag("--setup")) {
   const pub = publicKeyBase64(privateKey);
   console.log(`Neuer Signierschlüssel: ${keyFile} (chmod 600) – SICHERN, nicht ins Repo.`);
   console.log(`Öffentlicher Schlüssel: ${pub}`);
-  console.log("In launcher/src-tauri/src/branding.rs als MOD_MANIFEST_PUBKEY eintragen (gilt ab dem nächsten Launcher-Release).");
+  console.log("In client/neues/src/lib.rs als MOD_SCHLUESSEL eintragen (gilt ab dem nächsten Launcher-Release).");
   process.exit(0);
 }
 
@@ -106,7 +106,7 @@ const privateKey = createPrivateKey(readFileSync(keyFile));
 const pubkey = publicKeyBase64(privateKey);
 if (pubkey !== launcherPubkey()) {
   fail(
-    `Der Schlüssel ${keyFile} passt nicht zu MOD_MANIFEST_PUBKEY in branding.rs –\n` +
+    `Der Schlüssel ${keyFile} passt nicht zu MOD_SCHLUESSEL in client/neues –\n` +
       "installierte Launcher würden das Manifest ablehnen.",
   );
 }
@@ -150,8 +150,8 @@ const lastSequence = Math.max(published.stable?.sequence ?? 0, published.beta?.s
 const sequence = Math.max(Date.now(), lastSequence + 1);
 
 // Unveröffentlichte Änderungen würden im Mod-Update stecken, aber nicht im Repo
-if (!clear && capture("git", ["status", "--porcelain", "--untracked-files=no", "--", "../mod", "../packs"])) {
-  const message = "Nicht committete Änderungen in mod/ oder packs/ – erst committen und pushen.";
+if (!clear && capture("git", ["status", "--porcelain", "--untracked-files=no", "--", "../mod", "../client"])) {
+  const message = "Nicht committete Änderungen in mod/ oder client/ – erst committen und pushen.";
   if (!dryRun) fail(message);
   console.warn(`Hinweis: ${message}`);
 }

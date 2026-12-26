@@ -3,9 +3,12 @@ resolver = "2"
 members = ["core", "auth", "cli", "daten", "inhalte", "welten", "umzug", "dienste", "app", "neues", "clips", "stick", "desktop"]
 
 [workspace.package]
-version = "0.1.0"
+version = "2.1.7"
 edition = "2021"
 publish = false
+
+[profile.release]
+strip = true
 
 # Das Ableiten aus dem Stick-Passwort dauert ohne Optimierung fast eine halbe Minute je Test.
 [profile.dev]
