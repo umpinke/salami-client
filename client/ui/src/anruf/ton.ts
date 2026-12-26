@@ -296,12 +296,12 @@ export class Klingel {
         if (this.context !== context) return;
         const now = context.currentTime + 0.02;
         if (kind === "in") {
-          tone(context, 784, now, 0.16, 0.09);
-          tone(context, 988, now + 0.2, 0.16, 0.09);
-          tone(context, 784, now + 0.4, 0.16, 0.09);
-          tone(context, 988, now + 0.6, 0.22, 0.09);
+          piep(context, 784, now, 0.16, 0.09);
+          piep(context, 988, now + 0.2, 0.16, 0.09);
+          piep(context, 784, now + 0.4, 0.16, 0.09);
+          piep(context, 988, now + 0.6, 0.22, 0.09);
         } else {
-          tone(context, 440, now, 0.9, 0.045);
+          piep(context, 440, now, 0.9, 0.045);
         }
       };
       round();
@@ -320,19 +320,17 @@ export class Klingel {
   }
 }
 
-function tone(context: AudioContext, frequency: number, at: number, duration: number, volume: number): void {
-  const oscillator = context.createOscillator();
-  const gain = context.createGain();
-  oscillator.type = "sine";
-  oscillator.frequency.value = frequency;
-  gain.gain.setValueAtTime(0, at);
-  gain.gain.linearRampToValueAtTime(volume, at + 0.015);
-  gain.gain.setValueAtTime(volume, at + Math.max(0.02, duration - 0.04));
-  gain.gain.linearRampToValueAtTime(0, at + duration);
-  oscillator.connect(gain);
-  gain.connect(context.destination);
-  oscillator.start(at);
-  oscillator.stop(at + duration + 0.02);
+/** Lautstärke über die Dauer: schwillt weich an und ab, damit nichts knackt. */
+const HUELLE = Float32Array.from({ length: 48 }, (_, i) => Math.min(1, 1.6 * Math.sin((Math.PI * i) / 47)));
+
+function piep(ton: AudioContext, hertz: number, ab: number, dauer: number, laut: number): void {
+  const regler = new GainNode(ton, { gain: 0 });
+  regler.gain.setValueCurveAtTime(HUELLE.map((h) => h * laut), ab, dauer);
+  regler.connect(ton.destination);
+  const quelle = new OscillatorNode(ton, { frequency: hertz });
+  quelle.connect(regler);
+  quelle.start(ab);
+  quelle.stop(ab + dauer);
 }
 
 /** Kurzer Abschlusston, wenn ein Anruf endet. */
@@ -343,8 +341,8 @@ export function endton(): void {
     const context = new Ctor();
     void context.resume().catch(() => undefined);
     const now = context.currentTime + 0.02;
-    tone(context, 523, now, 0.12, 0.06);
-    tone(context, 392, now + 0.14, 0.18, 0.06);
+    piep(context, 523, now, 0.12, 0.06);
+    piep(context, 392, now + 0.14, 0.18, 0.06);
     window.setTimeout(() => void context.close().catch(() => undefined), 700);
   } catch {
     /* ohne Ton */
