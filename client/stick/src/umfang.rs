@@ -195,19 +195,20 @@ mod tests {
         );
         let u = b.als_umfang(Uuid::nil());
         assert_eq!(u.zu_gross, ["p/clip.mp4"]);
-        assert_eq!(
-            u.ausgelassen,
-            [
-                "p/Aux.txt",
-                "p/a:b.txt",
-                "p/doppelt.txt",
-                "p/ende.",
-                "p/leer",
-                "p/saves/kreis"
-            ]
-        );
+        let mut raus = vec![
+            "p/Aux.txt",
+            "p/a:b.txt",
+            "p/ende.",
+            "p/leer",
+            "p/saves/kreis",
+        ];
+        // Auf dem Mac sind beide Schreibweisen schon beim Anlegen dieselbe Datei.
+        if !cfg!(target_os = "macos") {
+            raus.insert(2, "p/doppelt.txt");
+        }
+        assert_eq!(u.ausgelassen, raus);
         b.fuer_fat();
-        assert_eq!((b.dateien.len(), b.ausgelassen.len()), (3, 7));
+        assert_eq!((b.dateien.len(), b.ausgelassen.len()), (3, raus.len() + 1));
         assert_eq!(b.platz(32_768), (3 + b.ordner.len() as u64) * 32_768);
         let ab = Abbruch::new();
         ab.cancel();

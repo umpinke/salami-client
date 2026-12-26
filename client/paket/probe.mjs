@@ -66,7 +66,8 @@ function tests() {
   merke("clippy", c.status === 0);
   // Die Clip-Tests prüfen ihre Videos mit ffmpeg
   if (windows) lauf("ffmpeg", "choco", ["install", "ffmpeg", "-y", "--no-progress"], { frist: 300 });
-  else if (!mac) lauf("ffmpeg", "sudo", ["apt-get", "install", "-y", "ffmpeg"], { frist: 300 });
+  else if (mac) lauf("ffmpeg", "brew", ["install", "ffmpeg"], { frist: 600 });
+  else lauf("ffmpeg", "sudo", ["apt-get", "install", "-y", "ffmpeg"], { frist: 300 });
   // Brauchen den Server der Handy-App, den es auf GitHub nicht gibt; hier auf dem Server laufen sie mit.
   const ohne = [
     "abgewiesenes_bild_geht_nur_einmal_hoch",
@@ -173,9 +174,27 @@ async function aufMac() {
   foto("2-nach-update");
   merke("läuft nach dem Update", laeuft());
   weg();
+  // Zeigt dieser Rechner WebGL überhaupt, und was bleibt nach dem Einblenden stehen?
+  const seite = join(process.env.RUNNER_TEMP, "webgl.html");
+  writeFileSync(seite, WEBGL);
+  lauf("starten", "open", ["-a", "Safari", seite]);
+  await warte(15);
+  foto("3-webgl");
+  lauf("beenden", "pkill", ["-x", "Safari"]);
   liste("neu-daten", daten);
   protokolle(daten);
 }
+
+/** Drei Leinwände: ständig gezeichnet, einmal gezeichnet und eingeblendet, eingeblendet und kurz nachgezeichnet */
+const WEBGL = `<!doctype html><meta charset="utf-8"><style>canvas{width:250px;height:250px;transition:opacity .2s}p{display:inline-block;margin:10px;background:#a00}</style>
+<p>immer<br><canvas id=a></canvas></p><p>einmal<br><canvas id=b style="opacity:0"></canvas></p><p>nach<br><canvas id=c style="opacity:0"></canvas></p><pre id=t></pre>
+<script>
+const neu=(id)=>{const c=document.getElementById(id),g=c.getContext("webgl2",{alpha:false});return[c,()=>{g.clearColor(0,1,0,1);g.clear(g.COLOR_BUFFER_BIT)},g]};
+const[,a,g]=neu("a"),[b,bz]=neu("b"),[c,cz]=neu("c");
+const immer=()=>{a();requestAnimationFrame(immer)};immer();
+setTimeout(()=>{bz();b.style.opacity=1;cz();c.style.opacity=1;const bis=performance.now()+600;const nach=(z)=>{cz();if(z<bis)requestAnimationFrame(nach)};requestAnimationFrame(nach)},1000);
+const i=g.getExtension("WEBGL_debug_renderer_info");t.textContent=navigator.userAgent+"\\n"+g.getParameter(i?i.UNMASKED_RENDERER_WEBGL:g.RENDERER);
+</script>`;
 
 /** Protokolle des Launchers; auf dem Wegwerf-Rechner steht nichts Persönliches darin. */
 function protokolle(daten) {

@@ -71,7 +71,7 @@ fn alles_ohne_token(ordner: &Path) {
 async fn token_bleibt_geheim_und_absturz_wird_erkannt() {
     let o = tempfile::tempdir().unwrap();
     // Erst alles lesen: Nach der ersten Zeile Ausgabe löscht der Begleiter die Datei.
-    let skript = r#"datei="${1#@}"; alles="$(stat -c %a "$datei"; cat "$datei")"; printf '%s\n' "$alles"
+    let skript = r#"datei="${1#@}"; alles="$(stat -c %a "$datei" 2>/dev/null || stat -f %Lp "$datei"; cat "$datei")"; printf '%s\n' "$alles"
         mkdir -p logs crash-reports; cat "$0" > /dev/null; tail -n 1 logs/latest.log 2>/dev/null
         echo "Session ID is token:$TOKEN" | tee logs/latest.log; echo Bericht > crash-reports/crash-1.txt; exit 255"#;
     let (k, i, mut a) = aufbau(o.path(), skript);
@@ -110,7 +110,7 @@ async fn token_bleibt_geheim_und_absturz_wird_erkannt() {
 async fn token_kommt_nie_auf_den_stick() {
     let o = tempfile::tempdir().unwrap();
     let rechner = tempfile::tempdir().unwrap();
-    let skript = r#"datei="${1#@}"; ort="$(dirname "$datei")"; stat -c 'Rechte %a' "$ort"
+    let skript = r#"datei="${1#@}"; ort="$(dirname "$datei")"; echo "Rechte $(stat -c %a "$ort" 2>/dev/null || stat -f %Lp "$ort")"
         echo "java_command $TOKEN" > "$ort/hs_err_$$.log"
         grep -rlF -- "$TOKEN" "$STICK" && echo GEFUNDEN; echo gesucht; exit 134"#;
     let (k, i, mut a) = aufbau(o.path(), skript);

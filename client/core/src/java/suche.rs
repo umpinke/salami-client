@@ -249,6 +249,7 @@ async fn suchen(o: Orte, einzeln: Duration) -> Vec<Fund> {
 
 #[cfg(test)]
 mod tests {
+    #[cfg(unix)]
     use super::*;
 
     // „/h“ ist unter Windows kein vollständiger Pfad.

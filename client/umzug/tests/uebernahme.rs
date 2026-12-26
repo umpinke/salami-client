@@ -533,10 +533,14 @@ async fn krumme_dateinamen() {
     let w = Welt::neu();
     prism(&w);
     let mods = w.alt(&format!("{MC}/mods"));
-    legen(
-        &mods.join(std::ffi::OsStr::from_bytes(b"\xff.jar")),
-        mod_jar("k"),
-    );
+    // Der Mac lässt solche Namen gar nicht erst zu.
+    let krumm = !cfg!(target_os = "macos");
+    if krumm {
+        legen(
+            &mods.join(std::ffi::OsStr::from_bytes(b"\xff.jar")),
+            mod_jar("k"),
+        );
+    }
     // Diesen Namen nimmt der Zwischenspeicher nicht; die Mod bleibt lokal.
     let jar = mod_jar("con");
     legen(&mods.join("con.jar"), &jar);
@@ -561,7 +565,8 @@ async fn krumme_dateinamen() {
     );
     let e = w.importieren(&w.suchen("p")[0], &alles()).await.unwrap();
     let neu = w.neu_ordner(&e);
-    assert_eq!(fs::read_dir(neu.join("mods")).unwrap().count(), 2);
+    let mods = fs::read_dir(neu.join("mods")).unwrap().count();
+    assert_eq!(mods, 1 + usize::from(krumm));
     assert_eq!((e.zugeordnet, e.lokal), (0, 1));
     assert!(neu.join("config").join(tief).join("x").is_file());
 }

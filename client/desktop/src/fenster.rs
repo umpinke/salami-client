@@ -64,11 +64,50 @@ pub fn daten(p: &Programm) -> Option<PathBuf> {
     }
 }
 
+/// Größe des Hauptfensters in Bildpunkten der Oberfläche
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Mass {
+    innen: (f64, f64),
+    mindestens: (f64, f64),
+    /// So weit schrumpft die Oberfläche, damit sie auf einen kleinen Bildschirm passt.
+    faktor: f64,
+}
+
+const INNEN: (f64, f64) = (1280.0, 800.0);
+const MINDESTENS: (f64, f64) = (1080.0, 690.0);
+
+/// `platz`: freie Fläche ohne Taskleiste, Dock und Menüleiste
+fn mass(platz: Option<(f64, f64)>) -> Mass {
+    // Unsinnige Angaben mancher Fenstersysteme zählen nicht.
+    let (b, h) = platz
+        .filter(|(b, h)| *b >= 400.0 && *h >= 300.0)
+        .unwrap_or(INNEN);
+    let kleiner = |m: (f64, f64)| (m.0.min(b), m.1.min(h));
+    Mass {
+        innen: kleiner(INNEN),
+        mindestens: kleiner(MINDESTENS),
+        faktor: (b / MINDESTENS.0).min(h / MINDESTENS.1).min(1.0),
+    }
+}
+
+fn platz(m: Option<tauri::Monitor>) -> Option<(f64, f64)> {
+    let m = m?;
+    let g = m.work_area().size.to_logical::<f64>(m.scale_factor());
+    Some((g.width, g.height))
+}
+
+/// Zoom des Spielers, auf kleinen Bildschirmen entsprechend kleiner
+pub fn zoom(f: &WebviewWindow, faktor: f64) -> f64 {
+    let m = mass(platz(f.current_monitor().ok().flatten()));
+    (faktor.clamp(0.7, 1.5) * m.faktor).max(0.5)
+}
+
 pub fn haupt_bauen(app: &AppHandle, daten: Option<PathBuf>) -> tauri::Result<()> {
+    let m = mass(platz(app.primary_monitor().ok().flatten()));
     let mut b = WebviewWindowBuilder::new(app, HAUPT, WebviewUrl::App("index.html".into()))
         .title("Salami Client")
-        .inner_size(1280.0, 800.0)
-        .min_inner_size(1080.0, 690.0)
+        .inner_size(m.innen.0, m.innen.1)
+        .min_inner_size(m.mindestens.0, m.mindestens.1)
         .center()
         .decorations(false)
         .resizable(true)
@@ -226,6 +265,20 @@ pub fn merken(p: &Programm, pfad: PathBuf) -> Datei {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn passt_auf_kleine_bildschirme() {
+        let gross = mass(Some((1920.0, 1040.0)));
+        assert_eq!((gross.innen, gross.mindestens), (INNEN, MINDESTENS));
+        assert_eq!(gross.faktor, 1.0);
+        assert_eq!(mass(None), gross);
+        assert_eq!(mass(Some((0.0, 0.0))), gross);
+        // 1366 × 768 bei 125 %
+        let klein = mass(Some((1093.0, 566.0)));
+        assert_eq!(klein.innen, (1093.0, 566.0));
+        assert_eq!(klein.mindestens, (1080.0, 566.0));
+        assert!((klein.faktor - 566.0 / 690.0).abs() < 1e-9);
+    }
 
     #[test]
     fn erlaubte_adressen() {

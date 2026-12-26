@@ -13,6 +13,8 @@ const PFEILE: Record<string, Blick> = {
 };
 /** Erst ab diesem Weg gilt es als Ziehen (für den Hinweis) */
 const ZIEHWEG = 6;
+/** Etwas länger als das Einblenden im CSS */
+const NACHZEICHNEN = 600;
 
 /** Hängt Bild und Bedienung in `flaeche` ein und gibt das Aufräumen zurück. Gezeichnet wird nur bei Bewegung. */
 export function rundblickStarten(flaeche: HTMLElement, melde: (s: Stand) => void, umgesehen: () => void): () => void {
@@ -27,6 +29,8 @@ export function rundblickStarten(flaeche: HTMLElement, melde: (s: Stand) => void
   let zeichner: Zeichner | null = null;
   let bestellt = 0;
   let zuletzt = 0;
+  /** Bis dahin wird auch ohne Bewegung gezeichnet */
+  let nachBis = 0;
   /** Blick = Grund (Ziehen, Pfeile) + Folgen (Maus); `rest` rollt noch aus */
   let grund = STARTBLICK;
   let folgen = NULL;
@@ -47,7 +51,7 @@ export function rundblickStarten(flaeche: HTMLElement, melde: (s: Stand) => void
     drehen(minus(rest, neu));
     rest = neu;
     zeichnen();
-    if (steht(rest) && steht(minus(ziel, folgen))) zuletzt = 0;
+    if (steht(rest) && steht(minus(ziel, folgen)) && jetzt > nachBis) zuletzt = 0;
     else bestellen();
   };
   const bestellen = () => {
@@ -124,6 +128,9 @@ export function rundblickStarten(flaeche: HTMLElement, melde: (s: Stand) => void
       zeichner = zeichnerBauen(gl, bilder);
       zeichnen();
       melde("da");
+      // Safari verliert beim Einblenden, was vorher in die noch unsichtbare Leinwand kam.
+      nachBis = performance.now() + NACHZEICHNEN;
+      bestellen();
     } catch {
       if (!signal.aborted) melde("bild");
     }

@@ -394,7 +394,7 @@ pub async fn fenster_zoom(window: WebviewWindow, faktor: f64) -> R<()> {
         return Err(Fehler::eingabe("Zoom"));
     }
     window
-        .set_zoom(faktor.clamp(0.7, 1.5))
+        .set_zoom(crate::fenster::zoom(&window, faktor))
         .map_err(Fehler::system)
 }
 
