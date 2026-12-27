@@ -1,0 +1,281 @@
+{
+ "kind": "hats",
+ "entry": {
+  "id": "chef_hat",
+  "names": {
+   "en_us": "Chef's Hat",
+   "de_de": "Koch-Mütze"
+  },
+  "reward": "chef_hat",
+  "slot": "head",
+  "textures": {
+   "t1": {
+    "palette": {
+     "a": "#f7f3ea",
+     "b": "#e6dfd1",
+     "c": "#d4cbb9"
+    },
+    "rows": [
+     "aabc"
+    ],
+    "texel": 0.5
+   },
+   "t2": {
+    "palette": {
+     "a": "#a43a33",
+     "b": "#b8564c"
+    },
+    "rows": [
+     "aabb"
+    ],
+    "texel": 0.5
+   },
+   "t3": {
+    "palette": {
+     "a": "#f7f3ea",
+     "b": "#ffffff",
+     "c": "#e6dfd1"
+    },
+    "rows": [
+     "aabac"
+    ],
+    "texel": 1
+   },
+   "t4": {
+    "palette": {
+     "a": "#e6dfd1"
+    },
+    "rows": [
+     "a"
+    ],
+    "texel": 1
+   },
+   "t5": {
+    "palette": {
+     "a": "#f7f3ea",
+     "b": "#ffffff"
+    },
+    "rows": [
+     "aab"
+    ],
+    "texel": 1
+   },
+   "t6": {
+    "palette": {
+     "a": "#a43a33",
+     "b": "#f7f3ea",
+     "c": "#b8564c",
+     "d": "#f1d9c8",
+     "e": "#2a1512"
+    },
+    "rows": [
+     "bbbbbccccbbbb",
+     "bbbccaaaaccbb",
+     "bbcaadaaaadcb",
+     "bcaeaadeaaadc",
+     "bcadaddaeeaac",
+     "caaaaeaaaaaad",
+     "cddaadaaaaaaa",
+     "cadadaadaaadd",
+     "cdadaaaaaaada",
+     "bcaadadaaaaac",
+     "bcaaadddaaddc",
+     "bbcaaaeaaaacb",
+     "bbbccdadaccbb"
+    ],
+    "texel": 0.25
+   }
+  },
+  "parts": [
+   {
+    "color": "#f7f3ea",
+    "texture": {
+     "front": "t1",
+     "back": "t1",
+     "right": "t1",
+     "left": "t1"
+    },
+    "boxes": [
+     [
+      -4.6,
+      -9.6,
+      -4.6,
+      9.2,
+      3,
+      9.2
+     ]
+    ]
+   },
+   {
+    "color": "#a43a33",
+    "texture": {
+     "front": "t2",
+     "back": "t2",
+     "right": "t2",
+     "left": "t2"
+    },
+    "boxes": [
+     [
+      -4.75,
+      -6.9,
+      -4.75,
+      9.5,
+      0.7,
+      9.5
+     ]
+    ]
+   },
+   {
+    "color": "#e6dfd1",
+    "texture": {
+     "top": "t3",
+     "front": "t3",
+     "back": "t3",
+     "right": "t3",
+     "left": "t3"
+    },
+    "boxes": [
+     [
+      -5.2,
+      -11.2,
+      -4.2,
+      10.4,
+      1.6,
+      8.4
+     ],
+     [
+      -4.2,
+      -11.2,
+      -5.2,
+      8.4,
+      1.6,
+      10.4
+     ],
+     [
+      -4.8,
+      -11.2,
+      -4.8,
+      9.6,
+      1.6,
+      9.6
+     ],
+     [
+      -4.6,
+      -13.8,
+      -5.9,
+      9.2,
+      2.6,
+      11.8
+     ],
+     [
+      -5.35,
+      -13.8,
+      -5.35,
+      10.7,
+      2.6,
+      10.7
+     ],
+     [
+      -5.3,
+      -15.4,
+      -3.9,
+      10.6,
+      1.6,
+      7.8
+     ],
+     [
+      -3.9,
+      -15.4,
+      -5.3,
+      7.8,
+      1.6,
+      10.6
+     ],
+     [
+      -4.7,
+      -15.4,
+      -4.7,
+      9.4,
+      1.6,
+      9.4
+     ],
+     [
+      -3.9,
+      -16.4,
+      -2.6,
+      7.8,
+      1,
+      5.2
+     ],
+     [
+      -2.6,
+      -16.4,
+      -3.9,
+      5.2,
+      1,
+      7.8
+     ],
+     [
+      -3.35,
+      -16.4,
+      -3.35,
+      6.7,
+      1,
+      6.7
+     ]
+    ]
+   },
+   {
+    "color": "#f7f3ea",
+    "texture": {
+     "top": "t3",
+     "bottom": "t4",
+     "front": "t3",
+     "back": "t3",
+     "right": "t3",
+     "left": "t3"
+    },
+    "boxes": [
+     [
+      -5.9,
+      -13.8,
+      -4.6,
+      11.8,
+      2.6,
+      9.2
+     ]
+    ]
+   },
+   {
+    "color": "#f7f3ea",
+    "texture": "t5",
+    "boxes": [
+     [
+      -1.8,
+      -17.2,
+      -1.8,
+      3.6,
+      0.8,
+      3.6
+     ]
+    ]
+   },
+   {
+    "color": "#b8564c",
+    "texture": {
+     "front": "t6"
+    },
+    "boxes": [
+     [
+      -1.7,
+      -10.1,
+      -5.05,
+      3.4,
+      3.4,
+      0.5
+     ]
+    ]
+   }
+  ]
+ }
+}

@@ -1,0 +1,435 @@
+{
+ "kind": "hats",
+ "entry": {
+  "id": "salami_crown",
+  "names": {
+   "en_us": "Salami Crown",
+   "de_de": "Salami-Krone"
+  },
+  "reward": "salami_crown",
+  "slot": "head",
+  "textures": {
+   "t1": {
+    "palette": {
+     "a": "#e8b33a",
+     "b": "#fff0a0",
+     "c": "#c48a1c",
+     "d": "#9a6512"
+    },
+    "rows": [
+     "b",
+     "a",
+     "a",
+     "a",
+     "c",
+     "d"
+    ],
+    "texel": 0.5
+   },
+   "t2": {
+    "palette": {
+     "a": "#9a6512"
+    },
+    "rows": [
+     "a"
+    ],
+    "texel": 0.5
+   },
+   "t3": {
+    "palette": {
+     "a": "#e8b33a",
+     "b": "#fff0a0"
+    },
+    "rows": [
+     "ab"
+    ],
+    "texel": 0.5
+   },
+   "t4": {
+    "palette": {
+     "a": "#fff0a0"
+    },
+    "rows": [
+     "a"
+    ],
+    "texel": 0.5
+   },
+   "t5": {
+    "palette": {
+     "a": "#e8b33a",
+     "b": "#fff0a0",
+     "c": "#c48a1c"
+    },
+    "rows": [
+     "abac"
+    ],
+    "texel": 0.5
+   },
+   "t6": {
+    "palette": {
+     "a": "#a43a33",
+     "b": "#b8564c",
+     "c": "#e8b33a",
+     "d": "#f1d9c8",
+     "e": "#2a1512"
+    },
+    "rows": [
+     "cccbbbbcc",
+     "ccbeadabc",
+     "cbdeaeaab",
+     "baadadeda",
+     "baaadeada",
+     "baaaaaaaa",
+     "bddaadaaa",
+     "cbaaaadab",
+     "ccbdaaabc"
+    ],
+    "texel": 0.25
+   },
+   "t7": {
+    "palette": {
+     "a": "#b8564c",
+     "b": "#a43a33",
+     "c": "#f1d9c8",
+     "d": "#e8b33a",
+     "e": "#2a1512"
+    },
+    "rows": [
+     "ddaaaad",
+     "daaebaa",
+     "aacbcea",
+     "abebbbb",
+     "acbcecb",
+     "aabbbca",
+     "daaebaa"
+    ],
+    "texel": 0.25
+   },
+   "t8": {
+    "palette": {
+     "a": "#a43a33",
+     "b": "#b8564c",
+     "c": "#f1d9c8",
+     "d": "#2a1512"
+    },
+    "rows": [
+     "bbbbbbbbbbbbbbbb",
+     "bbbbbbaacacbbbbb",
+     "bbbbaacaacaaabbb",
+     "bbbacdcaaaaaacbb",
+     "bbaaaacadaacaacb",
+     "bbaacaacacaadccb",
+     "baccaaaaacacaaca",
+     "bacaaacaadacaaaa",
+     "bcaaaaaaacaaadaa",
+     "bcacacaaaadaadaa",
+     "baaaacadcacaaacc",
+     "bbdaaaacaccaacab",
+     "bbaaaacaaaaccacb",
+     "bbbacadccaaacabb",
+     "bbbbaaacaaaaabbb",
+     "bbbbbbacaaabbbbb"
+    ],
+    "texel": 0.5
+   }
+  },
+  "parts": [
+   {
+    "color": "#e8b33a",
+    "texture": {
+     "front": "t1",
+     "back": "t1",
+     "right": "t1",
+     "left": "t1",
+     "bottom": "t2"
+    },
+    "boxes": [
+     [
+      -4.7,
+      -10,
+      -4.7,
+      9.4,
+      3,
+      0.6
+     ],
+     [
+      -4.7,
+      -10,
+      4.1,
+      9.4,
+      3,
+      0.6
+     ],
+     [
+      -4.7,
+      -10,
+      -4.1,
+      0.6,
+      3,
+      8.2
+     ],
+     [
+      4.1,
+      -10,
+      -4.1,
+      0.6,
+      3,
+      8.2
+     ]
+    ]
+   },
+   {
+    "color": "#e8b33a",
+    "texture": {
+     "front": "t3",
+     "back": "t3",
+     "right": "t3",
+     "left": "t3",
+     "top": "t4",
+     "bottom": "t3"
+    },
+    "boxes": [
+     [
+      3.5,
+      -11.8,
+      -4.7,
+      1.2,
+      1.8,
+      1.2
+     ],
+     [
+      -4.7,
+      -11.8,
+      -4.7,
+      1.2,
+      1.8,
+      1.2
+     ],
+     [
+      3.5,
+      -11.8,
+      3.5,
+      1.2,
+      1.8,
+      1.2
+     ],
+     [
+      -4.7,
+      -11.8,
+      3.5,
+      1.2,
+      1.8,
+      1.2
+     ]
+    ]
+   },
+   {
+    "color": "#fff0a0",
+    "boxes": [
+     [
+      3.8,
+      -12.4,
+      -4.4,
+      0.6,
+      0.6,
+      0.6
+     ],
+     [
+      -4.4,
+      -12.4,
+      -4.4,
+      0.6,
+      0.6,
+      0.6
+     ],
+     [
+      3.8,
+      -12.4,
+      3.8,
+      0.6,
+      0.6,
+      0.6
+     ],
+     [
+      -4.4,
+      -12.4,
+      3.8,
+      0.6,
+      0.6,
+      0.6
+     ],
+     [
+      -0.4,
+      -13.8,
+      -4.8,
+      0.8,
+      0.8,
+      0.8
+     ],
+     [
+      -0.4,
+      -13.8,
+      4,
+      0.8,
+      0.8,
+      0.8
+     ],
+     [
+      -4.8,
+      -13.8,
+      -0.4,
+      0.8,
+      0.8,
+      0.8
+     ],
+     [
+      4,
+      -13.8,
+      -0.4,
+      0.8,
+      0.8,
+      0.8
+     ]
+    ]
+   },
+   {
+    "color": "#e8b33a",
+    "texture": {
+     "front": "t5",
+     "back": "t5",
+     "right": "t3",
+     "left": "t3",
+     "top": "t4",
+     "bottom": "t5"
+    },
+    "boxes": [
+     [
+      -1,
+      -13,
+      -4.7,
+      2,
+      3,
+      0.6
+     ],
+     [
+      -1,
+      -13,
+      4.1,
+      2,
+      3,
+      0.6
+     ]
+    ]
+   },
+   {
+    "color": "#e8b33a",
+    "texture": {
+     "front": "t3",
+     "back": "t3",
+     "right": "t5",
+     "left": "t5",
+     "top": "t4",
+     "bottom": "t3"
+    },
+    "boxes": [
+     [
+      -4.7,
+      -13,
+      -1,
+      0.6,
+      3,
+      2
+     ],
+     [
+      4.1,
+      -13,
+      -1,
+      0.6,
+      3,
+      2
+     ]
+    ]
+   },
+   {
+    "color": "#b8564c",
+    "texture": {
+     "front": "t6"
+    },
+    "boxes": [
+     [
+      -1.25,
+      -9.8,
+      -5,
+      2.5,
+      2.5,
+      0.4
+     ]
+    ]
+   },
+   {
+    "color": "#b8564c",
+    "texture": {
+     "back": "t7"
+    },
+    "boxes": [
+     [
+      -1,
+      -9.5,
+      4.6,
+      2,
+      2,
+      0.4
+     ]
+    ]
+   },
+   {
+    "color": "#b8564c",
+    "texture": {
+     "right": "t7"
+    },
+    "boxes": [
+     [
+      -5,
+      -9.5,
+      -1,
+      0.4,
+      2,
+      2
+     ]
+    ]
+   },
+   {
+    "color": "#b8564c",
+    "texture": {
+     "left": "t7"
+    },
+    "boxes": [
+     [
+      4.6,
+      -9.5,
+      -1,
+      0.4,
+      2,
+      2
+     ]
+    ]
+   },
+   {
+    "color": "#b8564c",
+    "texture": {
+     "top": "t8"
+    },
+    "boxes": [
+     [
+      -4.1,
+      -9.4,
+      -4.1,
+      8.2,
+      1.8,
+      8.2
+     ]
+    ]
+   }
+  ]
+ }
+}

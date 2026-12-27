@@ -117,8 +117,8 @@
         "de_de": "Salami-Bundle"
       },
       "texts": {
-        "en_us": "The house set: always here, no rush. Every minute of playtime counts.",
-        "de_de": "Das Haus-Set: immer da, ganz ohne Eile. Jede Minute Spielzeit zählt."
+        "en_us": "The house set: always here, no rush. From cap to crown – every minute of playtime counts.",
+        "de_de": "Das Haus-Set: immer da, ganz ohne Eile. Von der Cap bis zur Krone – jede Minute Spielzeit zählt."
       },
       "colors": [ "#2a0f0f", "#c8453a" ],
       "from": "2026-12-23",
@@ -128,7 +128,11 @@
         { "type": "belt", "id": "salami_sword", "minutes": 180, "points": 50 },
         { "type": "hat", "id": "pizza_hat", "minutes": 360, "points": 75 },
         { "type": "buddy", "id": "salami_pal", "minutes": 720, "points": 100 },
-        { "type": "wings", "id": "salami_wings", "minutes": 1200, "points": 150 }
+        { "type": "wings", "id": "salami_wings", "minutes": 1200, "points": 150 },
+        { "type": "hat", "id": "chef_hat", "minutes": 1800, "points": 150 },
+        { "type": "belt", "id": "salami_chain", "minutes": 2700, "points": 175 },
+        { "type": "buddy", "id": "pizza_buddy", "minutes": 3600, "points": 200 },
+        { "type": "hat", "id": "salami_crown", "minutes": 4800, "points": 250 }
       ]
     }
   ]
