@@ -810,6 +810,7 @@
 	"salami.cosmetics.bundle.progress": "%s of %s claimed",
 	"salami.cosmetics.count_one": "%s item",
 	"salami.cosmetics.count": "%s items",
+	"salami.cosmetics.slot.trying": "Trying",
 	"salami.cosmetics.title": "Cosmetics",
 	"salami.cosmetics.tab.capes": "Capes",
 	"salami.cosmetics.none": "No cape",

@@ -66,6 +66,7 @@ public final class WornSlots {
 
 	public static void draw(GuiGraphics g, Font font, int mx, int my) {
 		head(g, font, I18n.get("salami.cosmetics.equipped_badge"), I18n.get("salami.cosmetics.take_all_off"), HEAD_Y, mx, my);
+		Slot tried = tried();
 		for (Slot slot : Slot.values()) {
 			int[] r = rect(slot.ordinal());
 			GuiDraw.rounded(g, r[0], r[1], 28, 28, Schnitt.R_FIELD,
@@ -81,18 +82,30 @@ public final class WornSlots {
 			} else {
 				ModIcons.draw(g, "menu_plus", r[0] + 10, r[1] + 10, 8, 0xFFC77468);
 			}
-			Archivo.centered(g, font, Archivo.Face.TEXT, I18n.get("salami.cosmetics.slot." + slot.name().toLowerCase(Locale.ROOT)),
-				r[0] + 14, r[3] + 7, 5.7F, 30, FigureStage.ON_RED);
+			boolean trying = slot == tried;
+			if (trying) {
+				GuiDraw.roundedOutline(g, r[0], r[1], 28, 28, Schnitt.R_FIELD, Schnitt.CREAM);
+			}
+			Archivo.centered(g, font, trying ? Archivo.Face.BOLD : Archivo.Face.TEXT,
+				I18n.get("salami.cosmetics.slot." + (trying ? "trying" : slot.name().toLowerCase(Locale.ROOT))),
+				r[0] + 14, r[3] + 7, 5.7F, 30, trying ? Schnitt.WHITE : FigureStage.ON_RED);
 		}
+	}
+
+	/** Der Platz des Teils, das die Figur nur anprobiert. */
+	private static @Nullable Slot tried() {
+		String key = MenuFigure.tried();
+		return key == null ? null : key.startsWith("hat:") ? Slot.HAT : key.startsWith("belt:") ? Slot.BODY : key.startsWith("wings:") ? Slot.WINGS
+			: key.startsWith("buddy:") ? Slot.BUDDY : Slot.CAPE;
 	}
 
 	private static @Nullable Object worn(Slot slot) {
 		return switch (slot) {
 			case CAPE -> MenuFigure.skin().cape();
-			case HAT -> MenuFigure.hats().stream().findFirst().orElse(null);
-			case BODY -> MenuFigure.belts().stream().findFirst().orElse(null);
+			case HAT -> MenuFigure.hats().stream().reduce((a, b) -> tried() == Slot.HAT ? b : a).orElse(null);
+			case BODY -> MenuFigure.belts().stream().reduce((a, b) -> tried() == Slot.BODY ? b : a).orElse(null);
 			case WINGS -> MenuFigure.wings();
-			case BUDDY -> MenuFigure.buddies().stream().map(BuddyModule.Wish::buddy).findFirst().orElse(null);
+			case BUDDY -> MenuFigure.buddies().stream().map(BuddyModule.Wish::buddy).reduce((a, b) -> tried() == Slot.BUDDY ? b : a).orElse(null);
 		};
 	}
 

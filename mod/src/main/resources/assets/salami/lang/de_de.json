@@ -810,6 +810,7 @@
 	"salami.cosmetics.bundle.progress": "%s von %s abgeholt",
 	"salami.cosmetics.count_one": "%s Teil",
 	"salami.cosmetics.count": "%s Teile",
+	"salami.cosmetics.slot.trying": "Probe",
 	"salami.cosmetics.title": "Cosmetics",
 	"salami.cosmetics.tab.capes": "Capes",
 	"salami.cosmetics.none": "Kein Cape",
