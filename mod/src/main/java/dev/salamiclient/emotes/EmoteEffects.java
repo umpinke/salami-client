@@ -1,5 +1,8 @@
 package dev.salamiclient.emotes;
 
+import dev.salamiclient.cosmetics.BoxModel;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import java.util.function.Consumer;
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.salamiclient.modules.social.EmotesModule;
 import dev.salamiclient.render.BoxRender;
@@ -369,25 +372,44 @@ public final class EmoteEffects {
 		Vec3 at = player.getPosition(partial);
 		float bodyYaw = Mth.rotLerp(partial, player.yBodyRotO, player.yBodyRot);
 		float headYaw = Mth.wrapDegrees(Mth.rotLerp(partial, player.yHeadRotO, player.yHeadRot) - bodyYaw);
-		float headPitch = player.getXRot(partial);
-		float t = active.seconds();
-		// wächst beim Verwandeln aus dem Rauch und schrumpft am Ende wieder hinein
-		float scale = costume.scale() * player.getScale() * (0.35f + 0.65f * active.weight()) / 16f;
-		float hop = costume.hop() <= 0f ? 0f : (float) Math.abs(Math.sin(Math.PI * t / costume.hopCycle())) * costume.hop() * active.weight();
 		int light = BoxRender.lightAt(mc.level, at.x, at.y + 1.0, at.z);
-
 		PoseStack poseStack = context.matrices();
 		poseStack.pushPose();
 		poseStack.translate(at.x - cam.x, at.y - cam.y, at.z - cam.z);
 		// wie bei Minecrafts Wesen: drehen, umklappen, auf die Füße stellen (der Boden liegt im Modell bei y 24)
 		poseStack.mulPose(new Quaternionf().rotationY((float) Math.toRadians(180f - bodyYaw)));
-		poseStack.scale(-scale, -scale, scale);
+		poseStack.scale(-player.getScale(), -player.getScale(), player.getScale());
+		costume(poseStack, costume, active, headYaw, player.getXRot(partial), model -> BoxRender.world(context, model, light));
+		poseStack.popPose();
+	}
+
+	/** Die Verwandlung an der Figur im Menü; {@code poseStack} steht wie beim Spielermodell (Boden 24 Pixel unter dem Nullpunkt). */
+	public static void menuCostume(PoseStack poseStack, SubmitNodeCollector collector, Emotes.Active active) {
+		Emote.Costume costume = active.emote().costume();
+		if (costume == null) {
+			return;
+		}
+		poseStack.pushPose();
+		poseStack.translate(0f, 24.016f / 16f, 0f);
+		costume(poseStack, costume, active, 0f, 0f, model -> BoxRender.submit(collector, poseStack, model, false, BoxRender.FULL_BRIGHT));
+		poseStack.popPose();
+	}
+
+	/** Zeichnet die Teile einer Verwandlung; in {@code poseStack} (Blöcke, oben ist negativ) liegt der Boden bei 0. */
+	private static void costume(PoseStack poseStack, Emote.Costume costume, Emotes.Active active, float headYaw, float headPitch,
+			Consumer<BoxModel> draw) {
+		float t = active.seconds();
+		// wächst beim Verwandeln aus dem Rauch und schrumpft am Ende wieder hinein
+		float scale = costume.scale() * (0.35f + 0.65f * active.weight()) / 16f;
+		float hop = costume.hop() <= 0f ? 0f : (float) Math.abs(Math.sin(Math.PI * t / costume.hopCycle())) * costume.hop() * active.weight();
+		poseStack.pushPose();
+		poseStack.scale(scale, scale, scale);
 		poseStack.translate(0f, -24.016f - hop, 0f);
 		if (active.emote().body() != null) {
 			EmotePoses.applyBody(poseStack, active.emote().body(), t, active.weight(), 1f);
 		}
 		if (costume.body() != null) {
-			BoxRender.world(context, costume.body(), light);
+			draw.accept(costume.body());
 		}
 		for (Emote.Piece piece : costume.pieces()) {
 			float x = 0f;
@@ -409,7 +431,7 @@ public final class EmoteEffects {
 			// wie ein Modellteil in Minecraft: um z, y, x drehen – erst die Bewegung, dann die eigene Grundhaltung
 			poseStack.mulPose(new Quaternionf().rotationZYX(z, y, x));
 			poseStack.mulPose(new Quaternionf().rotationZYX(piece.rot()[2], piece.rot()[1], piece.rot()[0]));
-			BoxRender.world(context, piece.model(), light);
+			draw.accept(piece.model());
 			poseStack.popPose();
 		}
 		poseStack.popPose();

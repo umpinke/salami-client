@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import dev.salamiclient.capes.EmoteSync;
 import dev.salamiclient.capes.Rewards;
 import dev.salamiclient.cosmetics.BundleCatalog;
+import dev.salamiclient.gui.figure.MenuFigure;
 import dev.salamiclient.modules.social.EmotesModule;
 import dev.salamiclient.util.Chat;
 //? if >=1.21.11 {
@@ -186,8 +187,15 @@ public final class Emotes {
 		return active != null && active.emote().costume() != null;
 	}
 
-	private static @Nullable Active activeOf(LivingEntityRenderState state) {
-		if ((own == null && others.isEmpty()) || !(state instanceof AvatarRenderState avatar)) {
+	/** Das Emote dieser Figur beim Zeichnen; die Figur im Menü zeigt ihres nur zur Probe ({@link MenuFigure}). */
+	public static @Nullable Active activeOf(LivingEntityRenderState state) {
+		if (!(state instanceof AvatarRenderState avatar)) {
+			return null;
+		}
+		if (avatar.id == MenuFigure.ID) {
+			return MenuFigure.activeEmote();
+		}
+		if (own == null && others.isEmpty()) {
 			return null;
 		}
 		Minecraft mc = Minecraft.getInstance();

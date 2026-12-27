@@ -1,5 +1,6 @@
 package dev.salamiclient.minime;
 
+import dev.salamiclient.gui.figure.SkinPixels;
 import dev.salamiclient.render.Textures;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -197,28 +198,38 @@ public final class MiniMeSkins {
 		}
 	}
 
+	/** Liest einen Skin als 64x64-Bild, so wie Minecraft ihn zeigt; {@code null}, wenn die Größe nicht stimmt. */
+	public static @Nullable NativeImage read(byte[] data) throws IOException {
+		NativeImage image = NativeImage.read(data);
+		if (image.getWidth() != 64 || (image.getHeight() != 64 && image.getHeight() != 32)) {
+			image.close();
+			return null;
+		}
+		boolean legacy = image.getHeight() == 32;
+		if (legacy) {
+			image = legacy(image);
+		}
+		// wie Minecraft: Grundschicht deckend, bei alten Skins eine ganz deckende
+		// Hutschicht durchsichtig (sonst trägt z. B. Notch einen schwarzen Kasten)
+		setNoAlpha(image, 0, 0, 32, 16);
+		if (legacy) {
+			notchTransparency(image, 32, 0, 64, 32);
+		}
+		setNoAlpha(image, 0, 16, 64, 32);
+		setNoAlpha(image, 16, 48, 48, 64);
+		return image;
+	}
+
 	private static void register(String key, Entry entry, byte[] data, boolean slim) {
 		NativeImage image = null;
 		try {
-			image = NativeImage.read(data);
-			if (image.getWidth() != 64 || (image.getHeight() != 64 && image.getHeight() != 32)) {
-				image.close();
+			image = read(data);
+			if (image == null) {
 				fail(entry);
 				return;
 			}
-			boolean legacy = image.getHeight() == 32;
-			if (legacy) {
-				image = legacy(image);
-			}
-			// wie Minecraft: Grundschicht deckend, bei alten Skins eine ganz deckende
-			// Hutschicht durchsichtig (sonst trägt z. B. Notch einen schwarzen Kasten)
-			setNoAlpha(image, 0, 0, 32, 16);
-			if (legacy) {
-				notchTransparency(image, 32, 0, 64, 32);
-			}
-			setNoAlpha(image, 0, 16, 64, 32);
-			setNoAlpha(image, 16, 48, 48, 64);
 			Identifier id = Identifier.fromNamespaceAndPath(SalamiClient.MOD_ID, "minime/" + key);
+			SkinPixels.remember(id, image.getPixels());
 			Textures.register(id, () -> "salami mini me " + key, image);
 			image = null; // gehört jetzt der Textur
 			entry.skin = new Skin(id, slim);

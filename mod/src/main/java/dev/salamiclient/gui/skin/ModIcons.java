@@ -38,6 +38,11 @@ public final class ModIcons {
 			TEXTURE, TEXTURE, TEXTURE, TEXTURE, color);
 	}
 
+	/** Die liegende Salamischeibe, auf der die Figur im Menü steht (430 × 120 Pixel). */
+	public static void stage(GuiGraphics g, int x, int y, int w, int h) {
+		g.blit(GuiDraw.TEXTURED, texture("stage_slice"), x, y, 0f, 0f, w, h, 430, 120, 430, 120, 0xFFFFFFFF);
+	}
+
 	public static void star(GuiGraphics g, boolean filled, int x, int y, int size, int color) {
 		draw(g, filled ? "star_filled" : "star", x, y, size, color);
 	}

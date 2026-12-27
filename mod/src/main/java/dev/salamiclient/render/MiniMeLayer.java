@@ -1,5 +1,7 @@
 package dev.salamiclient.render;
 
+import dev.salamiclient.gui.figure.MenuFigure;
+import java.util.UUID;
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.salamiclient.minime.MiniMeFollowers;
 import dev.salamiclient.minime.MiniMeModel;
@@ -40,13 +42,27 @@ public final class MiniMeLayer extends RenderLayer<AvatarRenderState, PlayerMode
 		if (state.isInvisible || BoxRender.tooFar(state.distanceToCameraSq, BoxRender.FAR_SMALL)) {
 			return;
 		}
+		if (state.id == MenuFigure.ID) {
+			MiniMeModule.Wish own = MiniMeModule.own();
+			if (own != null) {
+				submit(poseStack, collector, light, state, MenuFigure.player(), own);
+			}
+			return;
+		}
 		Minecraft mc = Minecraft.getInstance();
 		Entity entity = mc.level == null ? null : mc.level.getEntity(state.id);
 		if (!(entity instanceof Player player)) {
 			return;
 		}
 		MiniMeModule.Wish wish = MiniMeModule.of(player);
-		if (wish == null || wish.place() == MiniMeModule.Place.FOLLOW || wish.place() == MiniMeModule.Place.NONE) {
+		if (wish == null || wish.place() == MiniMeModule.Place.FOLLOW) {
+			return;
+		}
+		submit(poseStack, collector, light, state, player.getUUID(), wish);
+	}
+
+	private void submit(PoseStack poseStack, SubmitNodeCollector collector, int light, AvatarRenderState state, UUID player, MiniMeModule.Wish wish) {
+		if (wish.place() == MiniMeModule.Place.NONE) {
 			return;
 		}
 		if (wish.place() == MiniMeModule.Place.SHOULDER && state.parrotOnRightShoulder != null) {
@@ -55,7 +71,7 @@ public final class MiniMeLayer extends RenderLayer<AvatarRenderState, PlayerMode
 		MiniMeSkins.Skin skin = MiniMeSkins.get(wish.name());
 		Identifier texture = skin != null ? skin.texture() : DefaultPlayerSkin.getDefaultTexture();
 		boolean slim = skin != null && skin.slim();
-		MiniMeModel model = MiniMeFollowers.model(player.getUUID(), slim);
+		MiniMeModel model = MiniMeFollowers.model(player, slim);
 		PlayerModel parent = getParentModel();
 
 		poseStack.pushPose();
@@ -85,8 +101,11 @@ public final class MiniMeLayer extends RenderLayer<AvatarRenderState, PlayerMode
 				model.pose(MiniMeModel.Pose.SIT, 0f, 0f, state.ageInTicks);
 			}
 			default -> {
-				poseStack.popPose();
-				return;
+				// „folgt dir“ an der Figur im Menü: steht neben ihr auf dem Boden (in der Welt zeichnet es MiniMeFollowers)
+				poseStack.translate(-13f / 16f, 24f / 16f, -3f / 16f);
+				poseStack.scale(SCALE * 1.4f, SCALE * 1.4f, SCALE * 1.4f);
+				poseStack.translate(0f, -24f / 16f, 0f);
+				model.pose(MiniMeModel.Pose.WALK, 0f, 0f, state.ageInTicks);
 			}
 		}
 		collector.submitModelPart(model.root, poseStack, WorldModels.entityType(texture), light, OverlayTexture.NO_OVERLAY, null);

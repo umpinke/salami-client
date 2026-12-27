@@ -43,7 +43,7 @@ public final class LookChoiceScreen extends Screen {
 	public LookChoiceScreen(Screen back, MenuView.Model model) {
 		super(Component.translatable("salami.lookchoice.title"));
 		this.back = back;
-		this.model = new MenuView.Model(model.title(), model.status(), model.entries(), null, model.quick());
+		this.model = new MenuView.Model(model.title(), model.status(), model.entries(), null, model.quick(), model.stage());
 		for (String id : ids) {
 			previews.add(Skins.preview(id));
 		}

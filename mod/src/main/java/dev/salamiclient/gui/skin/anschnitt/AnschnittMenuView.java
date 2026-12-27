@@ -1,6 +1,13 @@
 package dev.salamiclient.gui.skin.anschnitt;
 
+import dev.salamiclient.cosmetics.Wings;
+import dev.salamiclient.cosmetics.WingsCatalog;
+import dev.salamiclient.emotes.Emote;
+import dev.salamiclient.emotes.EmoteCatalog;
 import dev.salamiclient.gui.Anim;
+import dev.salamiclient.gui.figure.FigureIcons;
+import dev.salamiclient.gui.figure.FigureStage;
+import dev.salamiclient.gui.figure.MenuFigure;
 import dev.salamiclient.gui.skin.MenuView;
 import dev.salamiclient.gui.skin.ModIcons;
 import dev.salamiclient.render.GuiDraw;
@@ -8,33 +15,34 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
 /**
- * Startmenü im Look „Anschnitt“: kleines durchscheinendes Fenster – Scheibe und „Salami“, der cremefarbene Mods-Knopf,
- * sechs ruhige Kacheln und die Schnellschalter mit echten Schaltern und der Taste im Kästchen. Gerechnet wird in der
- * natürlichen Größe {@link #W} × {@link #H}; ist die Fläche kleiner, wird alles zusammen verkleinert.
- * Zeichnen und Klicken nutzen dieselbe {@link #layout}.
+ * Startmenü im Look „Anschnitt“: das breite Fenster mit deiner Figur ({@link FigureStage}, zeichnet der Bildschirm). Rechts
+ * zwei große Kacheln für Mods (creme) und Cosmetics (rot), darunter die übrigen Menüs und sechs Schnellschalter; beim Suchen
+ * stehen dort die Treffer. Zeichnen und Klicken nutzen dieselbe {@link #layout}.
  */
 final class AnschnittMenuView implements MenuView {
-	static final int W = 364;
-	static final int H = 228;
-	private static final int PAD = 12;
-	private static final int COLS = 3;
-	private static final int TILE_H = 27;
-	private static final int QUICK_H = 16;
-	/** Abstand der Kacheln; die Schnellschalter liegen auf demselben Raster. */
-	private static final int GAP = 4;
-	/** Einzug in den Kacheln, für die Schnellschalter genauso. */
-	private static final int INSET = 8;
+	private static final int LEFT = FigureStage.LEFT;
+	private static final int WIDTH = FigureStage.RIGHT - LEFT;
+	private static final int TOP = 35;
+	private static final int GAP = 5;
+	private static final int BIG_H = 96;
+	private static final int TILE_H = 46;
+	private static final int QUICK_Y = TOP + BIG_H + 2 * (TILE_H + GAP) + GAP;
+	private static final int QUICK_H = 17;
+	private static final int QUICKS = 6;
+	private static final int FOUND_H = 21;
+	private static final List<Kind> SMALL = List.of(Kind.EMOTES, Kind.FRIENDS, Kind.MINIGAMES, Kind.HUD, Kind.CONFIGS, Kind.MUSIC);
+	private static final int TILE = 0xFF3B2724;
+	private static final int TILE_HI = 0xFF4A332F;
 
 	private final Anim anim = new Anim();
-	/** Wann zuletzt gezeichnet wurde – nach einer Pause gilt das Menü als neu geöffnet. */
-	private long lastRender;
-	private float open = 1F;
 	private float[] hover = new float[0];
 
 	private record Rect(int x, int y, int w, int h) {
@@ -43,159 +51,213 @@ final class AnschnittMenuView implements MenuView {
 		}
 	}
 
-	private record Layout(float ox, float oy, float scale, int height, List<Rect> entries, List<Rect> quick, int quickLabelY, int hintY) {
-		double lx(double x) {
-			return (x - ox) / scale;
-		}
+	private record Place(Entry entry, Rect at) {}
 
-		double ly(double y) {
-			return (y - oy) / scale;
-		}
+	private record Layout(List<Place> entries, List<Rect> quick) {}
+
+	@Override
+	public boolean stage() {
+		return true;
 	}
 
-	/** Spalte {@code col} über die volle Breite – die letzte schließt mit dem Mods-Knopf ab. */
-	private static Rect column(int col, int y, int h) {
-		int span = W - PAD * 2 + GAP;
-		int x0 = col * span / COLS;
-		return new Rect(PAD + x0, y, (col + 1) * span / COLS - GAP - x0, h);
+	private static Rect column(int col, int columns, int y, int h) {
+		int span = WIDTH + GAP;
+		int x0 = col * span / columns;
+		return new Rect(LEFT + x0, y, (col + 1) * span / columns - GAP - x0, h);
 	}
 
-	private Layout layout(Model model, int uiW, int uiH) {
-		List<Rect> entries = new ArrayList<>();
+	/** Die Schnellschalter stehen weiter auseinander: ihr Rahmen erscheint erst unter der Maus. */
+	private static Rect quickColumn(int col, int y) {
+		Rect r = column(col, 3, y, QUICK_H);
+		return new Rect(r.x() + col * 4, y, r.w() - 8, QUICK_H);
+	}
+
+	private static Layout layout(Model model) {
+		List<Place> entries = new ArrayList<>();
 		List<Rect> quick = new ArrayList<>();
-		int inner = W - PAD * 2;
-		int y = 42;
-		entries.add(new Rect(PAD, y, inner, 30));
-		y += 30 + 5;
-		int others = Math.max(0, model.entries().size() - 1);
-		for (int i = 0; i < others; i++) {
-			entries.add(column(i % COLS, y + (i / COLS) * (TILE_H + GAP), TILE_H));
-		}
-		y += ((others + COLS - 1) / COLS) * (TILE_H + GAP);
-		int quickLabelY = -1;
-		if (!model.quick().isEmpty()) {
-			quickLabelY = y + 9;
-			y += 17;
-			for (int i = 0; i < model.quick().size(); i++) {
-				quick.add(column(i % COLS, y + (i / COLS) * QUICK_H, QUICK_H));
+		if (model.stage().searching()) {
+			int i = 0;
+			for (Entry entry : model.entries()) {
+				entries.add(new Place(entry, found(i++)));
 			}
-			y += ((model.quick().size() + COLS - 1) / COLS) * QUICK_H;
+			for (int k = 0; k < model.quick().size(); k++) {
+				quick.add(found(i++));
+			}
+			return new Layout(entries, quick);
 		}
-		int hintY = -1;
-		if (model.hint() != null && !model.hint().isEmpty()) {
-			hintY = y + 10;
-			y += 16;
+		place(entries, model.entry(Kind.MODS), column(0, 2, TOP, BIG_H));
+		place(entries, model.entry(Kind.COSMETICS), column(1, 2, TOP, BIG_H));
+		for (int i = 0; i < SMALL.size(); i++) {
+			place(entries, model.entry(SMALL.get(i)), column(i % 3, 3, TOP + BIG_H + GAP + i / 3 * (TILE_H + GAP), TILE_H));
 		}
-		int height = y + 4;
-		float scale = Math.min(1F, Math.min(uiW / (float) W, uiH / (float) height));
-		return new Layout((uiW - W * scale) / 2F, (uiH - height * scale) / 2F, scale, height, entries, quick, quickLabelY, hintY);
+		place(entries, model.entry(Kind.PANELS), new Rect(LEFT + WIDTH - 62, QUICK_Y, 62, 13));
+		for (int i = 0; i < Math.min(QUICKS, model.quick().size()); i++) {
+			quick.add(quickColumn(i % 3, QUICK_Y + 15 + i / 3 * QUICK_H));
+		}
+		return new Layout(entries, quick);
+	}
+
+	private static void place(List<Place> entries, @Nullable Entry entry, Rect at) {
+		if (entry != null) {
+			entries.add(new Place(entry, at));
+		}
+	}
+
+	/** Treffer der Suche: zwei Spalten. */
+	private static Rect found(int index) {
+		return column(index % 2, 2, TOP + index / 2 * (FOUND_H + 4), FOUND_H);
 	}
 
 	// ------------------------------------------------------------------ Zeichnen
 
 	@Override
 	public void render(GuiGraphics g, Font font, Model model, int uiW, int uiH, int mouseX, int mouseY) {
-		Layout l = layout(model, uiW, uiH);
-		double mx = l.lx(mouseX);
-		double my = l.ly(mouseY);
-		boolean preview = mouseX <= -1000; // Vorschau in der Auswahl des Designs: ohne Bewegung
-
-		long now = System.currentTimeMillis();
+		boolean preview = mouseX <= -1000; // Vorschau in der Auswahl des Designs: verkleinert und ohne Bewegung
 		if (!preview) {
 			anim.frame();
-			if (now - lastRender > 250) {
-				open = Anim.enabled() ? 0F : 1F;
-			}
-			lastRender = now;
-			open = anim.toward(open, 1F);
+			content(g, font, model, mouseX, mouseY, false);
+			return;
 		}
-		float in = preview ? 1F : Anim.easeOut(open);
-		int count = model.entries().size() + model.quick().size();
-		if (hover.length != count) {
-			hover = new float[count];
-		}
-
+		float scale = Math.min(uiW / (float) FigureStage.W, uiH / (float) FigureStage.H);
 		g.pose().pushMatrix();
-		g.pose().translate(l.ox(), l.oy() + (1F - in) * 10F * l.scale());
-		g.pose().scale(l.scale(), l.scale());
-
-		AnschnittSkin.window(g, 0, 0, W, l.height());
-		header(g, font, model);
-
-		for (int i = 0; i < model.entries().size() && i < l.entries().size(); i++) {
-			Rect r = l.entries().get(i);
-			boolean over = !preview && r.contains(mx, my);
-			hover[i] = preview ? 0F : anim.toward(hover[i], over ? 1F : 0F);
-			if (i == 0) {
-				mods(g, font, model.entries().get(i), r, hover[i]);
-			} else {
-				tile(g, font, model.entries().get(i), r, hover[i]);
-			}
-		}
-		if (!l.quick().isEmpty()) {
-			Archivo.fitted(g, font, Archivo.Face.BOLD, Component.translatable("salami.clean.quick").getString(), PAD + INSET, l.quickLabelY(), 8F, W - PAD * 2 - INSET, Schnitt.CREAM);
-			for (int i = 0; i < l.quick().size(); i++) {
-				Rect r = l.quick().get(i);
-				int h = model.entries().size() + i;
-				boolean over = !preview && r.contains(mx, my);
-				hover[h] = preview ? 0F : anim.toward(hover[h], over ? 1F : 0F);
-				quick(g, font, model.quick().get(i), r, over);
-			}
-		}
-		if (l.hintY() >= 0) {
-			Archivo.centered(g, font, Archivo.Face.TEXT, model.hint(), W / 2F, l.hintY(), 7F, W - 24, Schnitt.MUTED);
-		}
+		g.pose().translate((uiW - FigureStage.W * scale) / 2F, (uiH - FigureStage.H * scale) / 2F);
+		g.pose().scale(scale, scale);
+		FigureStage.preview(g, font);
+		Archivo.fitted(g, font, Archivo.Face.WIDE, model.title(), LEFT, 18, 13, 200, Schnitt.CREAM);
+		content(g, font, model, mouseX, mouseY, true);
 		g.pose().popMatrix();
 	}
 
-	private void header(GuiGraphics g, Font font, Model model) {
-		Schnitt.slice(g, PAD, 10, 24);
-		Archivo.fitted(g, font, Archivo.Face.WIDE, model.title(), PAD + 31, 22, 17F, 200, Schnitt.CREAM);
+	private void content(GuiGraphics g, Font font, Model model, int mx, int my, boolean preview) {
+		Layout l = layout(model);
+		boolean searching = model.stage().searching();
+		if (hover.length != l.entries().size()) {
+			hover = new float[l.entries().size()];
+		}
+		for (int i = 0; i < l.entries().size(); i++) {
+			Entry entry = l.entries().get(i).entry();
+			Rect r = l.entries().get(i).at();
+			boolean over = !preview && r.contains(mx, my);
+			float t = preview ? 0F : anim.toward(hover[i], over ? 1F : 0F);
+			hover[i] = t;
+			if (searching) {
+				foundEntry(g, font, entry, r, over);
+			} else {
+				switch (entry.kind()) {
+					case MODS -> mods(g, font, model, entry, r, t);
+					case COSMETICS -> cosmetics(g, font, model, entry, r, t);
+					case PANELS -> Archivo.right(g, font, Archivo.Face.TEXT, entry.label(), r.x() + r.w(), r.y() + r.h() / 2F, 6.5F, r.w(),
+						over ? Schnitt.CREAM : 0xFFCDB3A4);
+					default -> tile(g, font, entry, r, t);
+				}
+			}
+		}
+		if (searching) {
+			for (int i = 0; i < l.quick().size(); i++) {
+				foundMod(g, font, model.quick().get(i), l.quick().get(i), !preview && l.quick().get(i).contains(mx, my));
+			}
+			if (l.entries().isEmpty() && l.quick().isEmpty()) {
+				Archivo.centered(g, font, Archivo.Face.TEXT, Component.translatable("salami.cosmetics.nothing_found").getString(), LEFT + WIDTH / 2F,
+					TOP + 60, 8F, WIDTH, 0xFFCDB3A4);
+			}
+			return;
+		}
+		Archivo.fitted(g, font, Archivo.Face.BOLD, Component.translatable("salami.menu.quick").getString(), LEFT, QUICK_Y + 6.5F, 8F, WIDTH - 70, Schnitt.CREAM);
+		for (int i = 0; i < l.quick().size(); i++) {
+			quick(g, font, model.quick().get(i), l.quick().get(i), !preview && l.quick().get(i).contains(mx, my));
+		}
 	}
 
-	/** Der Mods-Knopf: die eine Hauptaktion, cremefarben gefüllt. */
-	private void mods(GuiGraphics g, Font font, Entry entry, Rect r, float t) {
+	/** Große Kachel links: die Hauptaktion, cremefarben, mit Symbolen von neun Mods (rot = an). */
+	private static void mods(GuiGraphics g, Font font, Model model, Entry entry, Rect r, float t) {
 		GuiDraw.rounded(g, r.x(), r.y(), r.w(), r.h(), Schnitt.R_CARD, Schnitt.mix(Schnitt.CREAM, Schnitt.CREAM_HI, t));
-		float centerY = r.y() + r.h() / 2F;
-		Archivo.fitted(g, font, Archivo.Face.WIDE, entry.label(), r.x() + 12, centerY, 13F, r.w() / 2F, Schnitt.ON_CREAM);
-		int right = r.x() + r.w() - 11 + Math.round(t * 2);
-		ModIcons.draw(g, "menu_open", right - 12, r.y() + r.h() / 2 - 6, 12, Schnitt.ON_CREAM);
-		if (entry.detail() != null) {
-			Archivo.right(g, font, Archivo.Face.BOLD, entry.detail(), right - 16, centerY, 9F, r.w() / 3F, Schnitt.ON_CREAM);
+		ModIcons.draw(g, "menu_mods", r.x() + 8, r.y() + 8, 11, Schnitt.ON_CREAM);
+		Archivo.fitted(g, font, Archivo.Face.BOLD, entry.label(), r.x() + 8, r.y() + r.h() - 23, 11F, r.w() - 90, Schnitt.ON_CREAM);
+		Archivo.fitted(g, font, Archivo.Face.TEXT, model.stage().enabled(), r.x() + 8, r.y() + r.h() - 11, 6.7F, r.w() - 90, Schnitt.ON_CREAM);
+		for (int i = 0; i < Math.min(9, model.stage().grid().size()); i++) {
+			Quick mod = model.stage().grid().get(i);
+			int x = r.x() + r.w() - 82 + i % 3 * 25;
+			int y = r.y() + 12 + i / 3 * 25;
+			GuiDraw.rounded(g, x, y, 22, 22, Schnitt.R_FIELD, mod.on() ? 0xFFD2352F : 0xFFEAD4C1);
+			ModIcons.draw(g, mod.id(), x + 6, y + 6, 10, mod.on() ? Schnitt.WHITE : Schnitt.ON_CREAM);
 		}
+	}
+
+	/** Große Kachel rechts: deine Figur von hinten mit ihren Flügeln – oder, zum Lustmachen, mit den ersten im Katalog. */
+	private static void cosmetics(GuiGraphics g, Font font, Model model, Entry entry, Rect r, float t) {
+		GuiDraw.rounded(g, r.x(), r.y(), r.w(), r.h(), Schnitt.R_CARD, Schnitt.mix(0xFFB52B27, 0xFFC2322D, t));
+		Wings wings = MenuFigure.wings() != null ? MenuFigure.wings() : WingsCatalog.get("neon_wings");
+		if (wings == null && !WingsCatalog.all().isEmpty()) {
+			wings = WingsCatalog.all().get(0);
+		}
+		Identifier picture = wings == null ? null : FigureIcons.wings(wings);
+		if (picture != null) {
+			FigureIcons.blit(g, picture, r.x() + r.w() - 97, r.y() + 5, 92, 87, 0xFFFFFFFF);
+		}
+		ModIcons.draw(g, "menu_cosmetics", r.x() + 8, r.y() + 8, 11, Schnitt.CREAM);
+		Archivo.fitted(g, font, Archivo.Face.BOLD, entry.label(), r.x() + 8, r.y() + r.h() - 23, 11F, 74, Schnitt.CREAM);
+		Archivo.fitted(g, font, Archivo.Face.TEXT, model.stage().worn(), r.x() + 8, r.y() + r.h() - 11, 6.7F, 74, Schnitt.CREAM);
 	}
 
 	private static String icon(Kind kind) {
-		return "menu_" + kind.name().toLowerCase(Locale.ROOT);
+		return kind == Kind.EMOTES ? "tab_emotes" : "menu_" + kind.name().toLowerCase(Locale.ROOT);
 	}
 
-	private void tile(GuiGraphics g, Font font, Entry entry, Rect r, float t) {
-		GuiDraw.rounded(g, r.x(), r.y(), r.w(), r.h(), Schnitt.R_CARD, Schnitt.mix(Schnitt.S2, Schnitt.S4, t));
-		ModIcons.draw(g, icon(entry.kind()), r.x() + INSET, r.y() + 7, 13, Schnitt.CREAM);
-		int right = r.x() + r.w() - INSET;
-		if (entry.badge() > 0) {
-			String text = String.valueOf(entry.badge());
-			int w = Math.max(11, (int) Math.ceil(Archivo.width(font, Archivo.Face.BOLD, text, 7.5F)) + 6);
-			GuiDraw.rounded(g, right - w, r.y() + 8, w, 11, 5, Schnitt.MEAT);
-			Archivo.centered(g, font, Archivo.Face.BOLD, text, right - w / 2F, r.y() + 13.5F, 7.5F, w, Schnitt.WHITE);
-			right -= w + 4;
+	private static void tile(GuiGraphics g, Font font, Entry entry, Rect r, float t) {
+		GuiDraw.rounded(g, r.x(), r.y(), r.w(), r.h(), Schnitt.R_CARD, Schnitt.mix(TILE, TILE_HI, t));
+		if (entry.kind() == Kind.EMOTES) {
+			Emote emote = EmoteCatalog.get("cheer");
+			if (emote == null && !EmoteCatalog.all().isEmpty()) {
+				emote = EmoteCatalog.all().get(0);
+			}
+			Identifier picture = emote == null ? null : FigureIcons.emote(emote);
+			if (picture != null) {
+				FigureIcons.blit(g, picture, r.x() + r.w() - 48, r.y() + 1, 46, 44, 0xFFFFFFFF);
+			}
 		}
-		int x = r.x() + 28;
-		boolean two = entry.detail() != null;
-		Archivo.fitted(g, font, Archivo.Face.BOLD, entry.label(), x, r.y() + (two ? 9.5F : r.h() / 2F), 9F, right - x, Schnitt.CREAM);
-		if (two) {
-			Archivo.fitted(g, font, Archivo.Face.TEXT, entry.detail(), x, r.y() + 19, 7F, right - x, Schnitt.MUTED);
+		ModIcons.draw(g, icon(entry.kind()), r.x() + 8, r.y() + 8, 11, Schnitt.CREAM);
+		badge(g, font, entry, r.x() + r.w() - 8, r.y() + 8);
+		float middle = r.y() + r.h() - 12F;
+		float w = Archivo.fitted(g, font, Archivo.Face.BOLD, entry.label(), r.x() + 8, middle, 8.5F, r.w() - (entry.kind() == Kind.EMOTES ? 56 : 16), Schnitt.CREAM);
+		if (entry.detail() != null) {
+			Archivo.right(g, font, Archivo.Face.TEXT, entry.detail(), r.x() + r.w() - 8, middle, 6.5F, r.w() - 22 - w, 0xFFCDB3A4);
 		}
+	}
+
+	/** Rote Marke (ungelesene Nachrichten, Anfragen), rechtsbündig bei {@code right}; Rückgabe: ihre Breite. */
+	private static int badge(GuiGraphics g, Font font, Entry entry, int right, int y) {
+		if (entry.badge() <= 0) {
+			return 0;
+		}
+		String text = String.valueOf(entry.badge());
+		int w = Math.max(11, (int) Math.ceil(Archivo.width(font, Archivo.Face.BOLD, text, 7.5F)) + 6);
+		GuiDraw.rounded(g, right - w, y, w, 11, 5, 0xFFD2352F);
+		Archivo.centered(g, font, Archivo.Face.BOLD, text, right - w / 2F, y + 5.5F, 7.5F, w, Schnitt.WHITE);
+		return w;
+	}
+
+	private static void foundEntry(GuiGraphics g, Font font, Entry entry, Rect r, boolean over) {
+		GuiDraw.rounded(g, r.x(), r.y(), r.w(), r.h(), Schnitt.R_FIELD, over ? Schnitt.CREAM_HI : Schnitt.CREAM);
+		ModIcons.draw(g, icon(entry.kind()), r.x() + 7, r.y() + 6, 9, Schnitt.ON_CREAM);
+		Archivo.fitted(g, font, Archivo.Face.BOLD, entry.label(), r.x() + 21, r.y() + r.h() / 2F, 7.5F, r.w() - 40, Schnitt.ON_CREAM);
+		ModIcons.draw(g, "menu_open", r.x() + r.w() - 16, r.y() + 6, 9, Schnitt.ON_CREAM);
+	}
+
+	private static void foundMod(GuiGraphics g, Font font, Quick q, Rect r, boolean over) {
+		GuiDraw.rounded(g, r.x(), r.y(), r.w(), r.h(), Schnitt.R_FIELD, over ? TILE_HI : TILE);
+		ModIcons.draw(g, q.id(), r.x() + 7, r.y() + 6, 9, Schnitt.CREAM);
+		Archivo.fitted(g, font, Archivo.Face.BOLD, q.label(), r.x() + 21, r.y() + r.h() / 2F, 7.5F, r.w() - 50, Schnitt.CREAM);
+		Schnitt.toggle(g, r.x() + r.w() - 25, r.y() + 6, 18, 9, q.on(), over);
 	}
 
 	/** Schnellschalter: Name, Taste im Kästchen, Schalter rechts. */
 	private void quick(GuiGraphics g, Font font, Quick q, Rect r, boolean over) {
 		if (over) {
-			GuiDraw.rounded(g, r.x(), r.y(), r.w(), r.h(), Schnitt.R_FIELD, Schnitt.S2);
+			GuiDraw.rounded(g, r.x() - 4, r.y(), r.w() + 8, r.h(), Schnitt.R_FIELD, TILE);
 		}
 		float centerY = r.y() + r.h() / 2F;
-		int x = r.x() + INSET;
-		int toggleX = r.x() + r.w() - INSET - 18;
+		int x = r.x();
+		int toggleX = r.x() + r.w() - 18;
 		int keyW = q.key() == null ? 0 : Math.max(11, (int) Math.ceil(Archivo.width(font, Archivo.Face.BOLD, q.key(), 7F)) + 6);
 		int room = toggleX - 5 - x - (keyW == 0 ? 0 : keyW + 5);
 		float w = Archivo.fitted(g, font, q.on() ? Archivo.Face.BOLD : Archivo.Face.TEXT, q.label(), x, centerY, 8F, room,
@@ -212,12 +274,9 @@ final class AnschnittMenuView implements MenuView {
 
 	@Override
 	public Entry hit(Model model, int uiW, int uiH, double x, double y) {
-		Layout l = layout(model, uiW, uiH);
-		double lx = l.lx(x);
-		double ly = l.ly(y);
-		for (int i = 0; i < model.entries().size() && i < l.entries().size(); i++) {
-			if (l.entries().get(i).contains(lx, ly)) {
-				return model.entries().get(i);
+		for (Place place : layout(model).entries()) {
+			if (place.at().contains(x, y)) {
+				return place.entry();
 			}
 		}
 		return null;
@@ -225,11 +284,9 @@ final class AnschnittMenuView implements MenuView {
 
 	@Override
 	public int hitQuick(Model model, int uiW, int uiH, double x, double y) {
-		Layout l = layout(model, uiW, uiH);
-		double lx = l.lx(x);
-		double ly = l.ly(y);
-		for (int i = 0; i < l.quick().size(); i++) {
-			if (l.quick().get(i).contains(lx, ly)) {
+		List<Rect> quick = layout(model).quick();
+		for (int i = 0; i < quick.size(); i++) {
+			if (quick.get(i).contains(x, y)) {
 				return i;
 			}
 		}

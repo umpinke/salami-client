@@ -453,6 +453,7 @@ public final class SalamiClient implements ClientModInitializer {
 			|| (screen instanceof ClickGuiScreen gui && gui.wasCapturingKey())
 			// Mods-Menü: Tippen geht immer in die Suche
 			|| screen instanceof ModsScreen
+			|| (screen instanceof SalamiMenuScreen menu && menu.isTyping())
 			|| (screen instanceof ModSettingsScreen settings && settings.wasCapturingKey())
 			|| (screen instanceof FriendsScreen friends && friends.isTyping())
 			|| (screen instanceof CosmeticsScreen cosmetics && cosmetics.isTyping())

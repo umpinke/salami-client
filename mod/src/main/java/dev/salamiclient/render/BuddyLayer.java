@@ -1,5 +1,7 @@
 package dev.salamiclient.render;
 
+import dev.salamiclient.gui.figure.MenuFigure;
+import org.jetbrains.annotations.Nullable;
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.salamiclient.cosmetics.BuddyFollowers;
 import dev.salamiclient.cosmetics.Hat;
@@ -47,6 +49,12 @@ public final class BuddyLayer extends RenderLayer<AvatarRenderState, PlayerModel
 		if (state.isInvisible || BoxRender.tooFar(state.distanceToCameraSq, BoxRender.FAR_SMALL)) {
 			return;
 		}
+		if (state.id == MenuFigure.ID) {
+			for (BuddyModule.Wish wish : MenuFigure.buddies()) {
+				submit(poseStack, collector, light, state, MiniMeModule.own(), wish);
+			}
+			return;
+		}
 		Minecraft mc = Minecraft.getInstance();
 		Entity entity = mc.level == null ? null : mc.level.getEntity(state.id);
 		if (!(entity instanceof Player player)) {
@@ -54,12 +62,12 @@ public final class BuddyLayer extends RenderLayer<AvatarRenderState, PlayerModel
 		}
 		for (BuddyModule.Wish wish : BuddyModule.allOf(player)) {
 			if (wish.place() != BuddyModule.Place.FOLLOW) {
-				submit(poseStack, collector, light, state, player, wish);
+				submit(poseStack, collector, light, state, MiniMeModule.of(player), wish);
 			}
 		}
 	}
 
-	private void submit(PoseStack poseStack, SubmitNodeCollector collector, int light, AvatarRenderState state, Player player, BuddyModule.Wish wish) {
+	private void submit(PoseStack poseStack, SubmitNodeCollector collector, int light, AvatarRenderState state, MiniMeModule.@Nullable Wish mini, BuddyModule.Wish wish) {
 		Hat buddy = wish.buddy();
 		PlayerModel parent = getParentModel();
 		boolean mirror = false;
@@ -88,17 +96,14 @@ public final class BuddyLayer extends RenderLayer<AvatarRenderState, PlayerModel
 			case HAND -> {
 				// hängt unter dem Handende (10 Pixel unter der Schulter) – aufrecht, statt jeden Armschwung
 				// mitzumachen – und baumelt leicht hin und her
-				MiniMeModule.Wish mini = MiniMeModule.of(player);
 				boolean left = mini == null || mini.place() != MiniMeModule.Place.HAND;
 				ModelAnchor.upright(poseStack, parent, left ? parent.leftArm : parent.rightArm, left ? 1f : -1f, 10.3f, 0f, parent.body, 0f);
 				poseStack.mulPose(new Quaternionf().rotationZ((float) Math.sin(state.ageInTicks * 0.1f) * 0.12f));
 				// der Nullpunkt des Buddys ist unten: um seine Höhe nach unten, dann hängt er an seinem Scheitel
 				poseStack.translate(0f, -buddy.model().top() * buddy.scale() / 16f, 0f);
 			}
-			default -> {
-				poseStack.popPose();
-				return;
-			}
+			// nur an der Figur im Menü: steht neben ihr auf dem Boden (in der Welt zeichnet ihn BuddyFollowers)
+			case FOLLOW -> poseStack.translate(13f / 16f, 24f / 16f, -3f / 16f);
 		}
 		// die Flächen stehen in Spieler-Pixeln
 		float scale = buddy.scale() / 16f;

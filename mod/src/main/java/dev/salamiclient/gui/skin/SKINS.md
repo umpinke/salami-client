@@ -25,6 +25,11 @@ Die Größe ist keine Look-Frage. Alle Menüs rechnen in UI-Pixeln = Minecrafts 
   (364 × 228) mittig (`SalamiWindow.canvas`); der View rechnet nur darin (0,0 … w,h). Passt sie nicht ins
   Fenster, wird sie als Ganzes verkleinert. Looks ohne eigenes Fenster (`Skin.ownWindow() == false`, die alten)
   bekommen ihren `backdrop` als Grund in diese Fläche.
+- Ausnahme, von Leo so gewünscht: Cosmetics (alle Looks) und das Startmenü von „Anschnitt“ sind das breite Fenster mit der
+  drehbaren Figur, `gui/figure/FigureStage` (540 × 307, sonst dieselben Regeln). `MenuFigure` = was die Figur trägt oder
+  anprobiert (feste Entity-ID, die Module und Layer erkennen), `FigureIcons` = die Bilder auf den Kacheln, aus Skin und Modell
+  gerechnet. Es kann nur eine echte 3D-Figur pro Bild geben (Minecraft hat dafür eine Textur); sie nimmt rohe
+  GUI-Koordinaten und ignoriert `g.pose()`. Bilder: `-PsalamiTests=Wardrobe`.
 - Unterseiten: `SalamiWindow.frame` ist nie größer als diese Fläche (`frameUpTo` für Ausnahmen: Minispiele im Spiel).
 - Hintergrund: in der Welt keine Unschärfe und keine Abdunklung von Minecraft (`SalamiWindow.seeThrough()`),
   nur ein leichter Schleier (`SalamiWindow.backdrop`); ohne Welt das Panorama mit etwas dichterem Schleier.
@@ -49,11 +54,12 @@ Kein Gold, kein Verlauf, kein rotes Band, keine schrägen Ecken.
 - `AnschnittSkin.java`: Bausteine. Kopfzeile ohne Band, nur eine feine Linie; Fokus im Feld = Creme. `titleLeft`: „Zurück“ ist
   ein Pfeil, der Titel steht links daneben (`SalamiWindow.drawBack`/`drawLeftTitle`). `lineIcons`: alle `Icons.*` werden an
   derselben Stelle als Linien-Symbol gezeichnet.
-- `AnschnittMenuView.java`: Scheibe + „Salami“, cremefarbener Mods-Knopf, 3 × 2 Kacheln, Schnellschalter auf demselben
-  Raster mit echten Schaltern und der Taste im Kästchen.
+- `AnschnittMenuView.java`: rechts neben der Figur zwei große Kacheln (Mods creme mit neun Mod-Symbolen, Cosmetics rot),
+  sechs kleine und sechs Schnellschalter; beim Tippen die Treffer der Suche (Menüs creme, Mods mit Schalter).
 - `AnschnittModsView.java`: Kopfzeile, Kategorien, Kacheln (Symbol, kleiner Schalter, Name); Stern und Zahnrad stehen beim
   Hover zwischen Symbol und Schalter. Klick schaltet, Zahnrad/Rechtsklick → Einstellungen, Beschreibung im Tooltip.
-- Symbole (`menu_*`): Lucide, erzeugt von `scripts/render_mod_icons.py`.
+- Symbole (`menu_*`): Lucide, erzeugt von `scripts/render_mod_icons.py`; `tab_*`, Herz, Drehen, Mods, Musik und die Scheibe von
+  `mod/tools/skin-textures/garderobe.py`.
 - Bewegung: Fenster gleitet beim Öffnen herein, Hover blendet weich (`gui/Anim`).
 - Lesbarkeit prüfen: `-PsalamiTests=MenuShots` macht auch Bilder vor weißer Wand und bei Nacht
   (`menue-hell-…`, `menue-dunkel-…`).

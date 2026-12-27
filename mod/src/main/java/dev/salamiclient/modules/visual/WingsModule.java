@@ -85,6 +85,9 @@ public final class WingsModule extends Module {
 	 * andere Salami-Spieler laut Cape-Server. Nur im Render-Thread aufrufen.
 	 */
 	public static @Nullable Wings wingsOf(int entityId) {
+		if (entityId == dev.salamiclient.gui.figure.MenuFigure.ID) {
+			return dev.salamiclient.gui.figure.MenuFigure.wings();
+		}
 		WingsModule module = instance;
 		Minecraft mc = Minecraft.getInstance();
 		if (module == null || !module.isEnabled() || mc.level == null) {
