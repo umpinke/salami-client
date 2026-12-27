@@ -50,36 +50,36 @@
       }
     },
     {
-      "id": "salami_holzofen",
+      "id": "salami_runenschwert",
       "names": {
-        "en_us": "Wood Oven",
-        "de_de": "Holzofen"
+        "en_us": "Rune Blade",
+        "de_de": "Runenschwert"
       },
       "anim": { "frames": 48, "ms": 70 }
     },
     {
-      "id": "salami_polarnacht",
+      "id": "salami_phoenix",
       "names": {
-        "en_us": "Polar Night",
-        "de_de": "Polarnacht"
-      },
-      "anim": { "frames": 64, "ms": 80 }
-    },
-    {
-      "id": "salami_neon_sign",
-      "names": {
-        "en_us": "Neon Salami",
-        "de_de": "Neon-Salami"
+        "en_us": "Phoenix",
+        "de_de": "Phönix"
       },
       "anim": { "frames": 48, "ms": 70 }
     },
     {
-      "id": "salami_tiefsee",
+      "id": "salami_kristallschaedel",
       "names": {
-        "en_us": "Deep Sea",
-        "de_de": "Tiefsee"
+        "en_us": "Crystal Skull",
+        "de_de": "Kristallschädel"
       },
-      "anim": { "frames": 64, "ms": 80 }
+      "anim": { "frames": 48, "ms": 70 }
+    },
+    {
+      "id": "salami_wappen",
+      "names": {
+        "en_us": "Salami Crest",
+        "de_de": "Salami-Wappen"
+      },
+      "anim": { "frames": 48, "ms": 70 }
     }
   ]
 }
