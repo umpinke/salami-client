@@ -134,7 +134,8 @@
  *   POST /v1/friends/call/decline {"callId"}        → {"ok":true}
  *   GET  /v1/friends/events?calls=1                 → zusätzlich {"type":"call", …} und "callable" in presence
  *   GET  /v1/friends/events?client=app              → Handy-App: liest mit, gilt aber nicht als online
- *   POST /v1/app/friends/session {"uuid","name"}    → {"token","uuid","name"}   nur der App-Server (APP_SUBMIT_TOKEN)
+ *   POST /v1/app/friends/session {"uuid","name","deviceId"?} → {"token","uuid","name"}   nur der App-Server (APP_SUBMIT_TOKEN)
+ *   POST /v1/app/friends/revoke {"uuid","deviceId"?} → {"revoked":n}   nur der App-Server: Handy entfernt oder Konto gelöscht
  * Admins (Authorization: Bearer <token>, siehe ADMIN_TOKENS):
  *   GET  /admin/                                    → Prüf-Webseite
  *   GET  /v1/admin/me                               → {"name":"…"}
@@ -965,7 +966,28 @@ async function handleAppFriendsSession(req, res, ip) {
   const uuid = typeof body.uuid === "string" ? body.uuid.toLowerCase() : "";
   if (!UUID.test(uuid)) throw new HttpError(400, "uuid fehlt oder ist ungültig");
   if (typeof body.name !== "string" || !PLAYER_NAME.test(body.name)) throw new HttpError(400, "name fehlt oder ist ungültig");
-  send(res, 200, friends.appSession(uuid, body.name));
+  send(res, 200, friends.appSession(uuid, body.name, appDevice(body)));
+}
+
+/** Gerätekennung vom App-Server (darf fehlen, z. B. solange er noch die alte Fassung ist). */
+function appDevice(body) {
+  if (body.deviceId === undefined) return undefined;
+  if (typeof body.deviceId !== "string" || !/^[A-Za-z0-9_-]{1,40}$/.test(body.deviceId)) throw new HttpError(400, "deviceId ist ungültig");
+  return body.deviceId;
+}
+
+/** Salami-App: Handy entfernt oder Konto gelöscht – die Freunde-Anmeldungen enden sofort. */
+async function handleAppFriendsRevoke(req, res, ip) {
+  try {
+    authenticateApp(req, ip);
+  } catch (e) {
+    req.resume();
+    throw e;
+  }
+  const body = await readJson(req, MAX_SMALL_BODY);
+  const uuid = typeof body.uuid === "string" ? body.uuid.toLowerCase() : "";
+  if (!UUID.test(uuid)) throw new HttpError(400, "uuid fehlt oder ist ungültig");
+  send(res, 200, { revoked: friends.revokeApp(uuid, appDevice(body)) });
 }
 
 /** Salami-App: der App-Server reicht ein Cape für einen gekoppelten Spieler ein (uuid/name verbürgt er). */
@@ -1891,6 +1913,12 @@ async function route(req, res) {
   if (req.method === "POST" && path === "/v1/app/friends/session" && APP_SUBMIT_DIGEST) {
     if (rateLimited("app", ip, APP_RATE_PER_MINUTE)) throw new HttpError(429, "zu viele Anfragen");
     return handleAppFriendsSession(req, res, ip);
+  }
+
+  if (req.method === "POST" && path === "/v1/app/friends/revoke" && APP_SUBMIT_DIGEST) {
+    // eigene Grenze: Widerrufen darf nicht an vielen Anmeldungen scheitern
+    if (rateLimited("apprevoke", ip, APP_RATE_PER_MINUTE)) throw new HttpError(429, "zu viele Anfragen");
+    return handleAppFriendsRevoke(req, res, ip);
   }
 
   if (req.method === "POST" && path === "/v1/app/capes/submit" && APP_SUBMIT_DIGEST) {

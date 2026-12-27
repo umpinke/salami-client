@@ -15,6 +15,7 @@ const APP_KEY = "test-app-submit-token-1234567890";
 /** Gnadenfrist bis „offline“, im Test kurz. */
 const GRACE_MS = 400;
 const PLAYERS = {
+  Senf: "5e5e5e5e5e5e4e5e8e5e5e5e5e5e5e5e",
   Salamander: "0f1e2d3c4b5a69788796a5b4c3d2e1f0",
   Pepper_99: "11111111222233334444555555555555",
   Brotzeit: "22222222333344445555666666666666",
@@ -809,4 +810,26 @@ test("Handy-App: Anmeldung über den App-Server; ohne calls=1 liest sie nur mit,
     brotLive.close();
     appLive.close();
   }
+});
+
+test("Handy-App: Widerrufen beendet nur dieses Handy, samt Live-Verbindung und Anruf-Ticket", async () => {
+  const login = (deviceId) => call("POST", "/v1/app/friends/session", { uuid: senf.uuid, name: "Senf", deviceId }, APP_KEY);
+  const revoke = (body, key = APP_KEY) => call("POST", "/v1/app/friends/revoke", body, key);
+  const works = async (token) => (await call("GET", "/v1/friends", undefined, token)).status;
+  const senf = await player("Senf");
+  const lost = (await login("verloren")).body.token;
+  const kept = (await login("bleibt")).body.token;
+  const old = (await login(undefined)).body.token; // ohne Kennung: nicht zuzuordnen, geht deshalb mit
+  assert.equal((await login("../böse")).status, 400);
+
+  const live = await openEvents(lost, "?client=app");
+  await live.next(ofType("ready"));
+  assert.equal((await revoke({ uuid: senf.uuid, deviceId: "verloren" }, "falscher-schluessel-0123456789")).status, 401);
+  assert.equal(await works(lost), 200);
+  assert.deepEqual((await revoke({ uuid: senf.uuid, deviceId: "verloren" })).body, { revoked: 2 });
+  assert.deepEqual([await works(lost), await works(old), await works(kept), await works(senf.token)], [401, 401, 200, 200]);
+  live.close();
+
+  assert.deepEqual((await revoke({ uuid: senf.uuid })).body, { revoked: 1 });
+  assert.deepEqual([await works(kept), await works(senf.token)], [401, 200], "die Anmeldung am PC bleibt");
 });
