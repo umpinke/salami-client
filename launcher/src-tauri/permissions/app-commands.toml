@@ -197,6 +197,7 @@ permissions = [
   "allow-salami-app-pair-code",
   "allow-salami-app-devices",
   "allow-salami-app-remove-device",
+  "allow-salami-app-sign-out-everywhere",
   "allow-salami-app-delete-data",
   "allow-salami-quests",
   "allow-salami-quest-claim",

@@ -233,6 +233,10 @@ const previewClaimed = new Set<string>((bundleParams.get("claimed") ?? "").split
 let appDevices = [
   { id: "d_galaxy", name: "Galaxy S24", pairedAt: "2026-11-05T18:12:00Z", lastSeen: now },
 ];
+let appLaunchers = [
+  { id: "pc_dieser", signedInAt: "2026-12-20T15:02:00Z", lastSeen: now, thisLauncher: true },
+  { id: "pc_schule", signedInAt: "2026-12-11T09:40:00Z", lastSeen: "2026-12-22T17:25:00Z", thisLauncher: false },
+];
 let appDeviceCalls = 0;
 /** Platzhalter-QR (nur fürs Layout, der echte kommt aus dem Rust-Backend). */
 function previewQr(): string {
@@ -437,9 +441,14 @@ mockIPC((cmd, args) => {
       if (appDeviceCalls === 3) {
         appDevices = [...appDevices, { id: "d_pixel", name: "Pixel 8", pairedAt: new Date().toISOString(), lastSeen: new Date().toISOString() }];
       }
-      return structuredClone(appDevices);
+      return structuredClone({ devices: appDevices, launchers: appLaunchers });
     case "salami_app_remove_device":
       appDevices = appDevices.filter((d) => d.id !== a.id);
+      appLaunchers = appLaunchers.filter((l) => l.id !== a.id);
+      return null;
+    case "salami_app_sign_out_everywhere":
+      appDevices = [];
+      appLaunchers = appLaunchers.filter((l) => l.thisLauncher);
       return null;
     case "salami_app_delete_data":
       launcherConfig.salami_app_sync = false;

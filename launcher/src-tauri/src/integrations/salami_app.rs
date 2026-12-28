@@ -1590,9 +1590,25 @@ pub struct Device {
     pub last_seen: Option<String>,
 }
 
-#[derive(Deserialize)]
-struct DevicesResponse {
-    devices: Vec<Device>,
+/// Ein PC, auf dem dieses Konto mit dem Sync-Server verbunden ist.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SignedInLauncher {
+    pub id: String,
+    #[serde(default)]
+    pub signed_in_at: Option<String>,
+    #[serde(default)]
+    pub last_seen: Option<String>,
+    #[serde(default)]
+    pub this_launcher: bool,
+}
+
+/// Handys und PCs getrennt: Nur `devices` entscheidet, ob etwas hochgeladen wird.
+#[derive(Debug, Serialize, Deserialize)]
+pub struct DeviceList {
+    pub devices: Vec<Device>,
+    #[serde(default)]
+    pub launchers: Vec<SignedInLauncher>,
 }
 
 /// QR-Code als SVG (schwarz auf weiß, 4 Module Ruhezone wie im Standard).
@@ -1634,9 +1650,9 @@ pub async fn pair_code(account: Uuid) -> Result<PairCode> {
     Ok(code)
 }
 
-pub async fn devices(account: Uuid) -> Result<Vec<Device>> {
+pub async fn devices(account: Uuid) -> Result<DeviceList> {
     let base = base()?;
-    let response: DevicesResponse = with_token(account, |token| {
+    let response: DeviceList = with_token(account, |token| {
         let request = HTTP_CLIENT
             .get(format!("{base}/v1/devices"))
             .timeout(Duration::from_secs(10))
@@ -1649,7 +1665,7 @@ pub async fn devices(account: Uuid) -> Result<Vec<Device>> {
         log::info!("[Salami-App] phone paired, syncing now");
         tokio::spawn(sync_everything());
     }
-    Ok(response.devices)
+    Ok(response)
 }
 
 /// Salami: Geräteliste vom Server merken. → `true`, wenn das Konto damit gerade erst gekoppelt
@@ -1674,7 +1690,7 @@ async fn refresh_pairing(account: Uuid) -> bool {
         .get(format!("{base}/v1/devices"))
         .timeout(Duration::from_secs(10))
         .bearer_auth(token);
-    match read_json::<DevicesResponse>(request.send().await).await {
+    match read_json::<DeviceList>(request.send().await).await {
         Ok(response) => note_devices(account, response.devices.len()),
         // Token abgelaufen: nur wer schon gekoppelt ist, meldet sich dafür neu an (wie beim
         // Hochladen); sonst bleibt das Konto ungekoppelt, bis der Nutzer selbst koppelt
@@ -1691,6 +1707,11 @@ async fn refresh_pairing(account: Uuid) -> bool {
             false
         }
     }
+}
+
+/// Kennungen von PCs beginnen so, die von Handys nie.
+fn is_launcher_id(id: &str) -> bool {
+    id.starts_with("pc_")
 }
 
 fn is_valid_device_id(id: &str) -> bool {
@@ -1710,6 +1731,9 @@ pub async fn remove_device(account: Uuid, id: &str) -> Result<()> {
         async move { read_json::<serde_json::Value>(request.send().await).await }
     })
     .await?;
+    if is_launcher_id(id) {
+        return Ok(()); // An den gekoppelten Handys ändert sich nichts
+    }
     // Salami: ein Gerät weniger; war es das letzte, hört der Upload sofort auf. Danach den
     // genauen Stand vom Server holen.
     let left = paired_devices(account).saturating_sub(1);
@@ -1717,6 +1741,21 @@ pub async fn remove_device(account: Uuid, id: &str) -> Result<()> {
     if let Err(e) = devices(account).await {
         log::debug!("[Salami-App] device list after removal not available: {}", e);
     }
+    Ok(())
+}
+
+/// „Überall abmelden“: alle Handys und alle anderen PCs. Dieser Launcher bleibt verbunden.
+pub async fn sign_out_everywhere(account: Uuid) -> Result<()> {
+    let base = base()?;
+    with_token(account, |token| {
+        let request = HTTP_CLIENT
+            .delete(format!("{base}/v1/devices"))
+            .timeout(Duration::from_secs(10))
+            .bearer_auth(token);
+        async move { read_json::<serde_json::Value>(request.send().await).await }
+    })
+    .await?;
+    note_devices(account, 0);
     Ok(())
 }
 
@@ -2260,6 +2299,21 @@ mod tests {
         for bad in ["", "a/b", "../x", "ä"] {
             assert!(!is_valid_quest_id(bad), "{bad}");
         }
+    }
+
+    /// PCs stehen in einer eigenen Liste und zählen nie als Handy; ältere Server schicken sie nicht.
+    #[test]
+    fn launchers_are_not_phones() {
+        let list: DeviceList = serde_json::from_str(
+            r#"{"devices":[],"launchers":[{"id":"pc_0a","signedInAt":"2026-12-28T10:00:00.000Z","lastSeen":null,"thisLauncher":true},{"id":"pc_0b"}]}"#,
+        )
+        .unwrap();
+        assert!(list.devices.is_empty());
+        assert_eq!(list.launchers.iter().map(|l| l.this_launcher).collect::<Vec<_>>(), [true, false]);
+        assert!(list.launchers.iter().all(|l| is_launcher_id(&l.id) && is_valid_device_id(&l.id)));
+        assert!(!is_launcher_id("d_pixel"));
+        let old: DeviceList = serde_json::from_str(r#"{"devices":[{"id":"d_1","name":"Pixel"}]}"#).unwrap();
+        assert!(old.devices.len() == 1 && old.launchers.is_empty());
     }
 
     #[test]

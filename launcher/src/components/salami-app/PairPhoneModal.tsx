@@ -14,6 +14,7 @@ import {
   type SalamiAppStatus,
   type SalamiDevice,
   type SalamiPairCode,
+  type SalamiSignedInLauncher,
 } from "./salami-app-service";
 import "./i18n";
 
@@ -44,6 +45,7 @@ export function PairPhoneModal({ status, onClose }: PairPhoneModalProps) {
   const [codeError, setCodeError] = useState<string | null>(null);
   const [loadingCode, setLoadingCode] = useState(false);
   const [devices, setDevices] = useState<SalamiDevice[] | null>(null);
+  const [launchers, setLaunchers] = useState<SalamiSignedInLauncher[]>([]);
   const [devicesError, setDevicesError] = useState<string | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const knownDevices = useRef<Set<string> | null>(null);
@@ -73,9 +75,10 @@ export function PairPhoneModal({ status, onClose }: PairPhoneModalProps) {
 
   const loadDevices = useCallback(async () => {
     try {
-      const list = await SalamiAppService.devices();
+      const { devices: list, launchers: pcs } = await SalamiAppService.devices();
       setDevicesError(null);
       setDevices(list);
+      setLaunchers(pcs);
       const known = knownDevices.current;
       const fresh = known ? list.filter((device) => !known.has(device.id)) : [];
       knownDevices.current = new Set(list.map((device) => device.id));
@@ -126,6 +129,28 @@ export function PairPhoneModal({ status, onClose }: PairPhoneModalProps) {
     try {
       await SalamiAppService.removeDevice(device.id);
       toast.success(t("salami.app.devices.removed"));
+      await loadDevices();
+    } catch (error) {
+      toast.error(errorText(error));
+    }
+  };
+
+  const signOut = async (launcher: SalamiSignedInLauncher | null) => {
+    const ok = await confirm({
+      title: launcher ? t("salami.app.pcs.sign_out_title") : `${t("salami.app.pcs.everywhere")}?`,
+      message: launcher
+        ? t("salami.app.pcs.sign_out_confirm", { date: formatDate(launcher.lastSeen) })
+        : t("salami.app.pcs.everywhere_confirm"),
+      confirmText: launcher ? t("salami.app.pcs.sign_out") : t("salami.app.pcs.everywhere"),
+      type: "danger",
+    });
+    if (!ok) return;
+    try {
+      if (launcher) await SalamiAppService.removeDevice(launcher.id);
+      else await SalamiAppService.signOutEverywhere();
+      toast.success(launcher ? t("salami.app.pcs.signed_out") : t("salami.app.pcs.everywhere_done"));
+      // Der Server verwirft dabei auch den offenen Code
+      await newCode();
       await loadDevices();
     } catch (error) {
       toast.error(errorText(error));
@@ -207,6 +232,40 @@ export function PairPhoneModal({ status, onClose }: PairPhoneModalProps) {
               </li>
             ))}
           </ul>
+        )}
+
+        {!devicesError && launchers.length > 0 && (
+          <>
+            <h3>{t("salami.app.pcs.title")}</h3>
+            <ul>
+              {launchers.map((launcher) => (
+                <li key={launcher.id}>
+                  <Icon icon="solar:monitor-linear" aria-hidden="true" />
+                  <span>
+                    <b>{t(launcher.thisLauncher ? "salami.app.pcs.this" : "salami.app.pcs.other")}</b>
+                    <span>
+                      {[
+                        launcher.signedInAt && t("salami.app.pcs.signed_in_at", { date: formatDate(launcher.signedInAt) }),
+                        launcher.lastSeen && t("salami.app.devices.last_seen", { date: formatDate(launcher.lastSeen) }),
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </span>
+                  </span>
+                  {!launcher.thisLauncher && (
+                    <Button size="sm" variant="ghost" onClick={() => void signOut(launcher)}>
+                      {t("salami.app.pcs.sign_out")}
+                    </Button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+        {!devicesError && (launchers.some((l) => !l.thisLauncher) || (devices?.length ?? 0) > 0) && (
+          <button type="button" className="schnitt-pill" onClick={() => void signOut(null)}>
+            {t("salami.app.pcs.everywhere")}
+          </button>
         )}
       </div>
       {confirmDialog}

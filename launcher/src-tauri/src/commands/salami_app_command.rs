@@ -1,7 +1,7 @@
 //! Befehle für die Kopplung mit der Salami-App fürs Handy (siehe `integrations::salami_app`).
 
 use crate::error::{AppError, CommandError};
-use crate::integrations::salami_app::{self, AppStatus, Device, PairCode, QuestBoard, QuestOverview};
+use crate::integrations::salami_app::{self, AppStatus, DeviceList, PairCode, QuestBoard, QuestOverview};
 use crate::integrations::salami_capes;
 use crate::state::state_manager::State;
 use log::info;
@@ -37,7 +37,7 @@ pub async fn salami_app_pair_code() -> CommandResult<PairCode> {
 }
 
 #[tauri::command]
-pub async fn salami_app_devices() -> CommandResult<Vec<Device>> {
+pub async fn salami_app_devices() -> CommandResult<DeviceList> {
     let (account, _) = active_account().await?;
     Ok(salami_app::devices(account).await?)
 }
@@ -47,6 +47,15 @@ pub async fn salami_app_remove_device(id: String) -> CommandResult<()> {
     let (account, _) = active_account().await?;
     salami_app::remove_device(account, &id).await?;
     info!("[Salami-App] device removed");
+    Ok(())
+}
+
+/// Alle Handys und alle anderen PCs vom aktiven Konto abmelden.
+#[tauri::command]
+pub async fn salami_app_sign_out_everywhere() -> CommandResult<()> {
+    let (account, _) = active_account().await?;
+    salami_app::sign_out_everywhere(account).await?;
+    info!("[Salami-App] signed out everywhere else");
     Ok(())
 }
 
