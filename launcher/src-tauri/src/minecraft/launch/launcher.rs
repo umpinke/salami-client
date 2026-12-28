@@ -415,6 +415,15 @@ impl MinecraftLauncher {
         for arg in params.additional_jvm_args {
             command.arg(arg);
         }
+        // Salami: schützt auch selbst gewähltes, älteres Java vor der Base64-Lücke (CVE-2026-114938)
+        let java_version =
+            crate::minecraft::downloads::java_download::installed_java_version(&self.java_path).await;
+        if let Some(guard) = crate::minecraft::downloads::java_download::base64_guard(
+            java_version.as_deref(),
+            piston_meta.java_version.major_version as u32,
+        ) {
+            command.arg(guard);
+        }
 
         // Add classpath if not already set
         if !has_classpath {

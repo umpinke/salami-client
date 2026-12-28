@@ -98,8 +98,8 @@ public final class FileDialog {
 
 	/**
 	 * tinyfd baut auf Linux (zenity/kdialog) eine Shell-Befehlszeile aus Titel und Filternamen und prüft
-	 * dabei nur Anführungszeichen – Backticks oder {@code $(…)} würden ausgeführt (CVE-2023-47104, in der
-	 * mit 1.21.10/1.21.11 ausgelieferten tinyfd-Version noch offen). Die Texte kommen aus den Sprachdateien,
+	 * dabei nur Anführungszeichen – Backticks oder {@code $(…)} würden ausgeführt (CVE-2023-47104, in den
+	 * mit Minecraft vor 26.3 ausgelieferten tinyfd-Versionen noch offen). Die Texte kommen aus den Sprachdateien,
 	 * die ein Server-Ressourcenpaket überschreiben kann. Deshalb bleiben nur Buchstaben, Ziffern und
 	 * harmlose Satzzeichen übrig.
 	 */
@@ -116,7 +116,7 @@ public final class FileDialog {
 	}
 
 	/** Vorgeschlagener Pfad nur, wenn er auf Linux/macOS keine Shell-Sonderzeichen enthält. */
-	private static @Nullable String safeSuggestion(@Nullable Path suggested) {
+	static @Nullable String safeSuggestion(@Nullable Path suggested) {
 		if (suggested == null) {
 			return null;
 		}

@@ -333,8 +333,9 @@ public final class ConfigsScreen extends Screen {
 		if (!DIALOG_OPEN.compareAndSet(false, true)) {
 			return;
 		}
-		String dialogTitle = I18n.get(save ? "salami.configs.export" : "salami.configs.import");
-		String suggested = defaultFile().toString();
+		// Nur entschärfte Texte: tinyfd baut daraus auf Linux und macOS eine Befehlszeile (siehe FileDialog.shellSafe)
+		String dialogTitle = FileDialog.shellSafe(I18n.get(save ? "salami.configs.export" : "salami.configs.import"));
+		String suggested = FileDialog.safeSuggestion(defaultFile());
 		Thread thread = new Thread(() -> {
 			Path path = null;
 			try (MemoryStack stack = MemoryStack.stackPush()) {

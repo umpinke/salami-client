@@ -9,7 +9,7 @@ use flate2::read::GzDecoder;
 use futures::future::try_join_all;
 use log::{debug, error, info};
 use std::io::Cursor;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use tar::Archive;
 use tokio::fs;
 use tokio::io::BufReader;
@@ -19,6 +19,53 @@ const JAVA_DIR: &str = "java";
 
 // Legacy Java component that requires x86_64 Java on ARM64 Macs
 const LEGACY_JAVA_COMPONENT: &str = "jre-legacy";
+
+/// Salami: erste Versionen mit behobener Base64-Lücke (CVE-2026-114938). Ältere lädt der Launcher neu.
+fn first_safe_version(major: u32) -> Option<&'static [u32]> {
+    match major {
+        17 => Some(&[17, 0, 21, 1]),
+        21 => Some(&[21, 0, 13, 1]),
+        25 => Some(&[25, 0, 5, 1]),
+        _ => None,
+    }
+}
+
+/// „21.0.13.1“ → [21, 0, 13, 1]; das alte „1.8.0_292“ → [8, 0, 292]. Zusätze wie „-ea“ oder „+7“ zählen nicht.
+fn parse_version(text: &str) -> Option<Vec<u32>> {
+    let numbers = text.split(['-', '+']).next()?;
+    let mut parts = numbers
+        .split(['.', '_'])
+        .map(|part| part.parse::<u32>().ok())
+        .collect::<Option<Vec<_>>>()?;
+    if parts.len() > 1 && parts[0] == 1 {
+        parts.remove(0);
+    }
+    Some(parts)
+}
+
+/// Version aus der Datei `release`, die jedes Java neben seinem `bin`-Ordner hat.
+pub async fn installed_java_version(java_binary: &Path) -> Option<Vec<u32>> {
+    let home = java_binary.parent()?.parent()?;
+    let release = fs::read_to_string(home.join("release")).await.ok()?;
+    let line = release.lines().find_map(|l| l.trim().strip_prefix("JAVA_VERSION="))?;
+    parse_version(line.trim().trim_matches('"'))
+}
+
+/// Bekannt und zu alt? Lässt sich die Version nicht lesen, bleibt es beim vorhandenen Java (der Schutzschalter gilt trotzdem).
+fn is_outdated(version: Option<&[u32]>) -> bool {
+    let Some(version) = version else { return false };
+    version
+        .first()
+        .and_then(|major| first_safe_version(*major))
+        .is_some_and(|safe| version < safe)
+}
+
+/// Schaltet den betroffenen Code in jedem Java ab 11 ab, auch in einem selbst gewählten. Java 8 kennt die Option nicht und
+/// würde damit nicht starten.
+pub fn base64_guard(version: Option<&[u32]>, required_major: u32) -> Option<&'static str> {
+    let major = version.and_then(|v| v.first().copied()).unwrap_or(required_major);
+    (major >= 11).then_some("-XX:-UseBASE64Intrinsics")
+}
 
 pub struct JavaDownloadService {
     base_path: PathBuf,
@@ -65,8 +112,20 @@ impl JavaDownloadService {
             .find_java_binary(distribution, &version, force_x86_64)
             .await
         {
-            info!("Found existing Java installation at: {:?}", java_binary);
-            return Ok(java_binary);
+            let installed = installed_java_version(&java_binary).await;
+            if !is_outdated(installed.as_deref()) {
+                info!("Found existing Java installation at: {:?}", java_binary);
+                return Ok(java_binary);
+            }
+            // Salami: Das alte Java bleibt liegen – ein laufendes Spiel könnte es noch benutzen
+            info!("Java {:?} has a known security issue, updating", installed);
+            return match self.update_java(version, distribution, force_x86_64).await {
+                Ok(updated) => Ok(updated),
+                Err(e) => {
+                    log::warn!("Java update failed, using the existing one this time: {}", e);
+                    Ok(java_binary)
+                }
+            };
         }
 
         // Download and setup Java
@@ -79,12 +138,74 @@ impl JavaDownloadService {
             .await
     }
 
+    fn runtime_dir(&self, distribution: &JavaDistribution, version: u32, force_x86_64: bool) -> PathBuf {
+        let arch_suffix = if force_x86_64 { "_x86_64" } else { "" };
+        self.base_path
+            .join(format!("{}_{}{}", distribution.get_name(), version, arch_suffix))
+    }
+
+    /// Ordner fürs erneuerte Java, z. B. `zulu_21-21.0.13.1`. Er entsteht erst durch Umbenennen, ist also immer vollständig.
+    fn updated_dir(&self, distribution: &JavaDistribution, version: u32, force_x86_64: bool) -> Option<PathBuf> {
+        let safe = first_safe_version(version)?;
+        let safe = safe.iter().map(u32::to_string).collect::<Vec<_>>().join(".");
+        let mut name = self
+            .runtime_dir(distribution, version, force_x86_64)
+            .into_os_string();
+        name.push(format!("-{safe}"));
+        Some(name.into())
+    }
+
+    async fn update_java(
+        &self,
+        version: u32,
+        distribution: &JavaDistribution,
+        force_x86_64: bool,
+    ) -> Result<PathBuf> {
+        let target = self
+            .updated_dir(distribution, version, force_x86_64)
+            .ok_or_else(|| AppError::JavaDownload(format!("No update known for Java {}", version)))?;
+        if !target.exists() {
+            let staging = self.base_path.join(format!("update-{}", uuid::Uuid::new_v4()));
+            let result = async {
+                self.download_java_to(version, distribution, force_x86_64, &staging).await?;
+                let binary = self.find_java_binary_in(&staging).await?;
+                let fresh = installed_java_version(&binary).await;
+                if fresh.is_none() || is_outdated(fresh.as_deref()) {
+                    return Err(AppError::JavaDownload(format!("Downloaded Java is not newer: {:?}", fresh)));
+                }
+                // Zwei Starts gleichzeitig: Der erste gewinnt, der zweite nimmt dessen Ordner
+                if let Err(e) = fs::rename(&staging, &target).await {
+                    if !target.exists() {
+                        return Err(e.into());
+                    }
+                }
+                Ok(())
+            }
+            .await;
+            let _ = fs::remove_dir_all(&staging).await;
+            result?;
+        }
+        self.find_java_binary_in(&target).await
+    }
+
     pub async fn download_java(
         &self,
         version: u32,
         distribution: &JavaDistribution,
         force_x86_64: bool,
     ) -> Result<PathBuf> {
+        let version_dir = self.runtime_dir(distribution, version, force_x86_64);
+        self.download_java_to(version, distribution, force_x86_64, &version_dir).await?;
+        Ok(version_dir)
+    }
+
+    async fn download_java_to(
+        &self,
+        version: u32,
+        distribution: &JavaDistribution,
+        force_x86_64: bool,
+        version_dir: &PathBuf,
+    ) -> Result<()> {
         let arch_suffix = if force_x86_64 { "_x86_64" } else { "" };
         info!(
             "Downloading Java {} for distribution: {}{}",
@@ -141,15 +262,7 @@ impl JavaDownloadService {
             initial_url
         };
 
-        // Create version-specific directory with architecture suffix for legacy support
-        let dir_name = format!(
-            "{}_{}{}",
-            distribution.get_name(),
-            version,
-            if force_x86_64 { "_x86_64" } else { "" }
-        );
-        let version_dir = self.base_path.join(dir_name);
-        fs::create_dir_all(&version_dir).await?;
+        fs::create_dir_all(version_dir).await?;
 
         // Save the downloaded file
         let archive_path = version_dir.join(format!("java.{}", OS.get_archive_type()?));
@@ -168,13 +281,13 @@ impl JavaDownloadService {
             .map_err(|e| AppError::JavaDownload(format!("Failed to download Java archive: {}", e)))?;
 
         // Extract the archive
-        self.extract_java_archive(&archive_path, &version_dir)
+        self.extract_java_archive(&archive_path, version_dir)
             .await?;
 
         // Clean up the archive
         fs::remove_file(&archive_path).await?;
 
-        Ok(version_dir)
+        Ok(())
     }
 
     async fn extract_java_archive(
@@ -539,14 +652,10 @@ impl JavaDownloadService {
             version,
             force_x86_64
         );
-        let arch_suffix = if force_x86_64 { "_x86_64" } else { "" };
-        let runtime_path = self.base_path.join(format!(
-            "{}_{}{}",
-            distribution.get_name(),
-            version,
-            arch_suffix
-        ));
+        self.find_java_binary_in(&self.runtime_dir(distribution, *version, force_x86_64)).await
+    }
 
+    async fn find_java_binary_in(&self, runtime_path: &PathBuf) -> Result<PathBuf> {
         // Now that we extract directly to the target directory without the root folder,
         // we should look for the Java binary directly in standard locations
         let java_binary_paths = match OS {
@@ -594,12 +703,11 @@ impl JavaDownloadService {
         }
 
         debug!(
-            "Java binary not found in standard locations for distribution: {}, version: {}. Attempting recursive search.",
-            distribution.get_name(),
-            version
+            "Java binary not found in standard locations in {:?}. Attempting recursive search.",
+            runtime_path
         );
         // If we couldn't find a binary in the expected locations, let's scan the directory recursively
-        self.find_java_binary_recursive(&runtime_path).await
+        self.find_java_binary_recursive(runtime_path).await
     }
 
     // Helper method to recursively find Java binary
@@ -649,5 +757,73 @@ impl JavaDownloadService {
         Err(AppError::JavaDownload(
             "Failed to find Java binary".to_string(),
         ))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn versions() {
+        assert_eq!(parse_version("21.0.13.1"), Some(vec![21, 0, 13, 1]));
+        assert_eq!(parse_version("1.8.0_292"), Some(vec![8, 0, 292]));
+        assert_eq!(parse_version("26-ea"), Some(vec![26]));
+        assert_eq!(parse_version("abc"), None);
+        for old in ["17.0.21", "17.0.9", "21.0.13", "21", "25.0.5", "25"] {
+            assert!(is_outdated(parse_version(old).as_deref()), "{old}");
+        }
+        for fine in ["17.0.21.1", "17.0.22", "21.0.13.1", "21.0.14", "25.0.5.1", "25.1", "26.0.1", "1.8.0_292"] {
+            assert!(!is_outdated(parse_version(fine).as_deref()), "{fine}");
+        }
+        assert!(!is_outdated(None));
+    }
+
+    #[test]
+    fn guard_never_reaches_java_8() {
+        assert_eq!(base64_guard(Some(&[8, 0, 292]), 8), None);
+        assert_eq!(base64_guard(None, 8), None);
+        assert!(base64_guard(Some(&[21, 0, 13, 1]), 21).is_some());
+        assert!(base64_guard(Some(&[17, 0, 9]), 8).is_some());
+        assert!(base64_guard(None, 25).is_some());
+    }
+
+    fn fake_java(dir: &Path, version: &str) {
+        let name = if OS == OperatingSystem::WINDOWS { "javaw.exe" } else { "java" };
+        std::fs::create_dir_all(dir.join("bin")).unwrap();
+        std::fs::write(dir.join("bin").join(name), "").unwrap();
+        std::fs::write(dir.join("release"), format!("JAVA_VERSION=\"{version}\"\n")).unwrap();
+    }
+
+    #[tokio::test]
+    async fn finished_update_is_used_instead_of_the_old_one() {
+        let base = std::env::temp_dir().join(format!("salami-java-{}", uuid::Uuid::new_v4()));
+        let service = JavaDownloadService { base_path: base.clone() };
+        let zulu = JavaDistribution::Zulu;
+        fake_java(&service.runtime_dir(&zulu, 21, false), "21.0.5");
+        let updated = service.updated_dir(&zulu, 21, false).unwrap();
+        fake_java(&updated, "21.0.13.1");
+        let java = service.get_or_download_java(21, &zulu, None).await.unwrap();
+        assert!(java.starts_with(&updated), "{java:?}");
+        assert_eq!(installed_java_version(&java).await, Some(vec![21, 0, 13, 1]));
+
+        fake_java(&service.runtime_dir(&zulu, 17, false), "17.0.21.1");
+        let java = service.get_or_download_java(17, &zulu, None).await.unwrap();
+        assert!(java.starts_with(service.runtime_dir(&zulu, 17, false)));
+        std::fs::remove_dir_all(base).unwrap();
+    }
+
+    /// Lädt wirklich herunter: `cargo test java_update_online -- --ignored`
+    #[tokio::test]
+    #[ignore]
+    async fn java_update_online() {
+        let base = std::env::temp_dir().join(format!("salami-java-{}", uuid::Uuid::new_v4()));
+        let service = JavaDownloadService { base_path: base.clone() };
+        fake_java(&service.runtime_dir(&JavaDistribution::Zulu, 21, false), "21.0.5");
+        let java = service.get_or_download_java(21, &JavaDistribution::Zulu, None).await.unwrap();
+        assert!(java.starts_with(service.updated_dir(&JavaDistribution::Zulu, 21, false).unwrap()), "{java:?}");
+        assert!(!is_outdated(installed_java_version(&java).await.as_deref()));
+        assert_eq!(std::fs::read_dir(&base).unwrap().count(), 2);
+        std::fs::remove_dir_all(base).unwrap();
     }
 }
