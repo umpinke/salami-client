@@ -28,6 +28,30 @@ const NEVER_EXPORTABLE_PREFIXES: &[&str] = &[
     "__MACOSX/",
 ];
 const NEVER_EXPORTABLE_SUFFIXES: &[&str] = &[".DS_Store"];
+/// Salami: Dateien mit Anmeldungen oder Spielkonten anderer Launcher und Mods – nie in einem Pack, egal in
+/// welchem Ordner und auch dann nicht, wenn der ganze Ordner ausgewählt ist.
+const ACCOUNT_FILE_NAMES: &[&str] = &[
+    "microsoft_accounts.json", // Essential
+    "ias.json",                // In-Game Account Switcher
+    "launcher_accounts.json",
+    "launcher_accounts_microsoft_store.json",
+    "launcher_msa_credentials.bin",
+    "launcher_msa_credentials_microsoft_store.bin",
+];
+
+/// Darf diese Datei nie in ein Pack (Protokolle, Absturzberichte, Konten, Systemreste)? `rel_path` relativ
+/// zum Profil mit `/`.
+fn never_exportable(rel_path: &str) -> bool {
+    let lower = rel_path.to_lowercase();
+    let name = lower.rsplit('/').next().unwrap_or(&lower);
+    NEVER_EXPORTABLE_PREFIXES.iter().any(|prefix| lower.starts_with(&prefix.to_lowercase()))
+        || NEVER_EXPORTABLE_SUFFIXES.iter().any(|suffix| lower.ends_with(&suffix.to_lowercase()))
+        || ACCOUNT_FILE_NAMES.contains(&name)
+        // Konten-Ordner des In-Game Account Switchers
+        || lower.starts_with("config/ias/")
+        || lower.starts_with(".ias/")
+        || crate::utils::path_guard::is_protected(Path::new(name))
+}
 
 /// Determines the optimal compression type for a file based on its extension and size.
 /// Already-compressed files and large files use Stored (no compression) for speed.
@@ -134,10 +158,12 @@ pub async fn select_export_files(
 
     all_files.retain(|file_path| {
         relative_zip_path(instance_path, file_path).is_some_and(|rel_path| {
-            include_paths_str
-                .iter()
-                // Salami: ganze Ordnernamen vergleichen – „saves/Welt“ darf „saves/Welt 2“ nicht mitnehmen
-                .any(|include_str| Path::new(&rel_path).starts_with(include_str))
+            // Salami: hier statt je Format, damit es für .salamipack, .mrpack und CurseForge gleich gilt
+            !never_exportable(&rel_path)
+                && include_paths_str
+                    .iter()
+                    // Salami: ganze Ordnernamen vergleichen – „saves/Welt“ darf „saves/Welt 2“ nicht mitnehmen
+                    .any(|include_str| Path::new(&rel_path).starts_with(include_str))
         })
     });
 
@@ -356,13 +382,7 @@ fn collect_files_guarded<'a>(
 }
 
 pub fn override_zip_path(rel_path: &str) -> Option<String> {
-    let is_excluded = NEVER_EXPORTABLE_PREFIXES
-        .iter()
-        .any(|prefix| rel_path.starts_with(prefix))
-        || NEVER_EXPORTABLE_SUFFIXES
-            .iter()
-            .any(|suffix| rel_path.ends_with(suffix));
-    if is_excluded {
+    if never_exportable(rel_path) {
         return None;
     }
 
@@ -473,4 +493,36 @@ pub(crate) async fn collect_export_entries(
     }
 
     Ok(entries)
+}
+
+#[cfg(test)]
+mod export_selection_tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn logs_and_accounts_never_leave_with_a_pack() {
+        let dir = tempfile::tempdir().unwrap();
+        for file in [
+            "config/sodium.json", "config/ias.json", "config/ias/accounts.dat", "config/accountant.json", "mods/a.jar",
+            "logs/latest.log", "Crash-Reports/x.txt", "essential/microsoft_accounts.json", "essential/config.toml",
+            "accounts.json", "saves/Welt/level.dat", "saves/Welt 2/level.dat", "profile.json",
+        ] {
+            let path = dir.path().join(file);
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(path, "x").unwrap();
+        }
+        let chosen = |names: &[&str]| names.iter().map(|n| dir.path().join(n)).collect::<Vec<_>>();
+        let everything = chosen(&["config", "mods", "logs", "Crash-Reports", "essential", "accounts.json", "saves/Welt", "profile.json"]);
+        let mut selected: Vec<String> = select_export_files(dir.path(), Some(&everything))
+            .await
+            .unwrap()
+            .iter()
+            .filter_map(|p| relative_zip_path(dir.path(), p))
+            .collect();
+        selected.sort();
+        assert_eq!(
+            selected,
+            ["config/accountant.json", "config/sodium.json", "essential/config.toml", "mods/a.jar", "saves/Welt/level.dat"]
+        );
+    }
 }
