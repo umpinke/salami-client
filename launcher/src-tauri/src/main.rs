@@ -166,6 +166,8 @@ async fn main() {
     tauri::Builder::default()
         // Salami: Fenster nur auf die eigene Oberfläche (bzw. Microsoft-Login) navigieren lassen
         .plugin(salami_client_lib::nav_guard::init())
+        // Salami: ersetzt Tauris eigenes Asset-Protokoll – Netzwerkpfade fallen vor jedem Zugriff heraus
+        .register_uri_scheme_protocol(utils::asset_protocol::SCHEME, utils::asset_protocol::handle)
         .plugin(tauri_plugin_process::init())
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_updater::Builder::new().build())

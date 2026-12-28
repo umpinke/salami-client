@@ -40,6 +40,7 @@ pub mod legacy_cleanup; // Salami: NoRisk-Reste (Caches) beim Start entfernen
 pub mod nbt_guard; // Salami: NBT aus fremden Dateien mit begrenzter Verschachtelung lesen
 pub mod path_guard; // Salami: Datei-Befehle der Oberfläche auf Launcher-Ordner begrenzen
 pub mod user_paths; // Salami: vom Nutzer gewählte Pfade (Datei-Dialog, Drag & Drop) oder native Rückfrage
+pub mod asset_protocol; // Salami: Asset-Protokoll ohne Netzwerkpfade
 pub mod asset_scope; // Salami: Asset-Protokoll nur für Launcher-Ordner freigeben
 pub mod user_media; // Salami: eigene Hintergründe/Icons außerhalb der Launcher-Ordner
 pub mod launch_guard; // Salami: Hooks/Java/JVM-Agenten nur nach nativer Bestätigung

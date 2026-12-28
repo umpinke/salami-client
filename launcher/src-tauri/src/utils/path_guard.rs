@@ -23,8 +23,8 @@ pub fn is_network_path(path: &Path) -> bool {
     }
 }
 
-#[cfg_attr(not(windows), allow(dead_code))]
-fn is_network_text(text: &str) -> bool {
+/// Reiner Textvergleich, auf jedem System gleich (siehe [`is_network_path`]).
+pub fn is_network_text(text: &str) -> bool {
     let text = text.replace('/', "\\");
     // `\\?\C:\…` und die NT-Schreibweise `\??\C:\…` sind nur mit Laufwerk lokal
     for prefix in [r"\\?\", r"\??\"] {
