@@ -1805,7 +1805,7 @@ test("Admin-Sperre nach 10 falschen Schlüsseln", async () => {
     await call("GET", "/v1/admin/me", undefined, { Authorization: `Bearer falsch-${i}` });
   }
   assert.equal((await call("GET", "/v1/admin/me", undefined, { Authorization: "Bearer falsch" })).status, 429);
-  assert.equal((await admin("GET", "/v1/admin/me")).status, 429);
+  assert.equal((await admin("GET", "/v1/admin/me")).status, 200); // richtiger Schlüssel geht trotz Sperre
 });
 
 test("Beta-Tester: nur wer in beta-testers.json steht, Owner extra, Änderungen wirken ohne Neustart", async () => {

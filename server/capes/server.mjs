@@ -1198,13 +1198,13 @@ function handleImage(res, id, admin) {
 
 /**
  * Bild für die Prüfung: Minecraft zeichnet Capes ohne Durchsichtigkeit, unter „durchsichtigen“ Pixeln kann also
- * ein zweites Bild stecken. Steht dort mehr als eine einfarbige Fläche, sieht der Prüfer alles deckend.
+ * ein zweites Bild stecken. Steht dort mehr als eine Farbe, sieht der Prüfer alles deckend.
  */
 function reviewImage(png) {
   const { width, height, rgba } = decodeCape(png);
   const hidden = new Set();
-  for (let o = 0; o < rgba.length && hidden.size <= 3; o += 4) if (rgba[o + 3] < 255) hidden.add(rgba.readUIntBE(o, 3));
-  if (hidden.size <= 3) return png;
+  for (let o = 0; o < rgba.length && hidden.size <= 1; o += 4) if (rgba[o + 3] < 255) hidden.add(rgba.readUIntBE(o, 3));
+  if (hidden.size <= 1) return png;
   const opaque = Buffer.from(rgba);
   for (let o = 3; o < opaque.length; o += 4) opaque[o] = 255;
   return encodeRgba(width, height, opaque);
@@ -1212,19 +1212,21 @@ function reviewImage(png) {
 
 // ------------------------------------------------------------------ Admin-API
 
-/** ip → { since, count }: nach 10 falschen Schlüsseln ist die IP 10 Minuten gesperrt. */
+/**
+ * ip → { since, count }: nach 10 falschen Schlüsseln ist die IP 10 Minuten gesperrt. Ein richtiger, langer Schlüssel
+ * gilt trotzdem: App-Server und Push-Dienst fragen von 127.0.0.1, fremde Fehlversuche dürfen sie nicht aussperren.
+ */
 const adminFailures = new Map();
 
 function authenticateAdmin(req, ip, now = Date.now()) {
   const failures = adminFailures.get(ip);
-  if (failures && now - failures.since < ADMIN_LOCK_MS && failures.count >= 10) {
-    throw new HttpError(429, "zu viele Fehlversuche, bitte 10 Minuten warten");
-  }
+  const locked = failures && now - failures.since < ADMIN_LOCK_MS && failures.count >= 10;
   const header = req.headers.authorization ?? "";
   const token = header.startsWith("Bearer ") ? header.slice(7).trim() : "";
   if (!token || ADMINS.length === 0) throw new HttpError(401, "nicht angemeldet");
   const digest = createHash("sha256").update(token).digest();
   const admin = ADMINS.find((a) => timingSafeEqual(a.digest, digest));
+  if (locked && (!admin || admin.weak)) throw new HttpError(429, "zu viele Fehlversuche, bitte 10 Minuten warten");
   if (!admin) {
     if (!failures || now - failures.since >= ADMIN_LOCK_MS) adminFailures.set(ip, { since: now, count: 1 });
     else failures.count += 1;

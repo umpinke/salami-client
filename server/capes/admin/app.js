@@ -9,6 +9,7 @@ const PARTS = {
   outside: [1, 1, 10, 16],
   inside: [12, 1, 10, 16],
   elytra: [36, 2, 10, 20],
+  elytraInside: [24, 2, 10, 20],
 };
 const PREVIEW_SCALE = 6;
 const HINTS = {
