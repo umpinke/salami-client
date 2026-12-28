@@ -33,6 +33,10 @@
  *        Anmeldung wie beim Betreten eines Minecraft-Servers: das Spiel meldet die
  *        serverId bei Mojang an (joinServer), dieser Server fragt Mojang (hasJoined).
  *        Das Zugangstoken des Spielers bekommt der Cape-Server nie zu sehen.
+ *   POST /v1/salami/users {"uuids":[…]}             → {"users":["<uuid>", …]}
+ *        wer davon in den letzten 60 Tagen mit dem Salami Client gespielt hat (Live-Verbindung der Freunde aus dem
+ *        Spiel) – die Tab-Liste zeigt bei ihnen das Salami-Logo. Kein Online-Stand, höchstens 200 UUIDs; Offline-UUIDs
+ *        von Cracked-Servern kommen so zurück, wie sie gefragt wurden.
  *   POST /v1/capes/lookup {"uuids":[…]}             → {"capes":{"<uuid>":{"builtin":"neon"}|{"id":"<capeId>"}}}
  *        nur sichtbare Capes: mitgelieferte und freigegebene; trägt der Spieler einen Hut,
  *        steht zusätzlich "hat":"beanie" darin (auch ohne Cape: {"hat":"beanie"}), ebenso sein Gürtel als "belt":"<id>",
@@ -1087,6 +1091,32 @@ async function handleLookup(req, res) {
   send(res, 200, { capes });
 }
 
+let salamiOfflineCache = { at: 0, map: new Map() };
+/** Wie offlineIndex, aber für alle, die sich je beim Freunde-Server angemeldet haben. */
+function salamiOfflineIndex() {
+  const now = Date.now();
+  if (now - salamiOfflineCache.at > 30_000) {
+    const map = new Map();
+    for (const [uuid, name] of friends.userNames()) if (typeof name === "string" && name) map.set(offlineUuid(name), uuid);
+    salamiOfflineCache = { at: now, map };
+  }
+  return salamiOfflineCache.map;
+}
+
+async function handleSalamiUsers(req, res) {
+  const body = await readJson(req, MAX_SMALL_BODY);
+  if (!Array.isArray(body.uuids) || body.uuids.length > MAX_LOOKUP) throw new HttpError(400, "uuids fehlt oder zu lang");
+  const now = Date.now(), users = [];
+  for (const raw of body.uuids) {
+    if (typeof raw !== "string") continue;
+    const uuid = raw.toLowerCase();
+    if (!UUID.test(uuid)) continue;
+    const real = friends.isSalamiPlayer(uuid, now) ? uuid : salamiOfflineIndex().get(uuid);
+    if (real && friends.isSalamiPlayer(real, now)) users.push(uuid);
+  }
+  send(res, 200, { users });
+}
+
 /** UUID, die ein Offline-Server für diesen Namen vergibt (wie Java UUID.nameUUIDFromBytes). */
 function offlineUuid(name) {
   const b = createHash("md5").update("OfflinePlayer:" + name, "utf8").digest();
@@ -1844,6 +1874,11 @@ async function route(req, res) {
   if (req.method === "POST" && path === "/v1/capes/lookup") {
     if (rateLimited("lookup", ip, LOOKUP_RATE_PER_MINUTE)) throw new HttpError(429, "zu viele Anfragen");
     return handleLookup(req, res);
+  }
+
+  if (req.method === "POST" && path === "/v1/salami/users") {
+    if (rateLimited("lookup", ip, LOOKUP_RATE_PER_MINUTE)) throw new HttpError(429, "zu viele Anfragen");
+    return handleSalamiUsers(req, res);
   }
 
   if (req.method === "GET" && path === "/v1/capes/gallery") {

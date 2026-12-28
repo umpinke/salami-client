@@ -20,6 +20,7 @@ const PLAYERS = {
   Pepper_99: "11111111222233334444555555555555",
   Brotzeit: "22222222333344445555666666666666",
   Kaese: "33333333444455556666777777777777",
+  Wurst: "44444444555566667777888888888888",
 };
 
 // ------------------------------------------------------------------ Schein-Mojang
@@ -832,4 +833,33 @@ test("Handy-App: Widerrufen beendet nur dieses Handy, samt Live-Verbindung und A
 
   assert.deepEqual((await revoke({ uuid: senf.uuid })).body, { revoked: 1 });
   assert.deepEqual([await works(kept), await works(senf.token)], [401, 200], "die Anmeldung am PC bleibt");
+});
+
+test("Salami-Logo in der Tab-Liste: nur wer im Spiel war (nicht nur im Launcher), auch unter Offline-UUID", async () => {
+  const wurst = await player("Wurst");
+  const offline = (() => {
+    const b = createHash("md5").update("OfflinePlayer:Wurst", "utf8").digest();
+    b[6] = (b[6] & 0x0f) | 0x30;
+    b[8] = (b[8] & 0x3f) | 0x80;
+    return b.toString("hex").replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, "$1-$2-$3-$4-$5");
+  })();
+  const fremd = "99999999-8888-4777-8666-555555555555";
+  const frage = async () => (await call("POST", "/v1/salami/users", { uuids: [wurst.uuid.toUpperCase(), offline, fremd, "kaputt", 7] })).body.users;
+  assert.deepEqual(await frage(), []);
+  const launcher = await openEvents(wurst.token, "?client=launcher");
+  await launcher.next(ofType("ready"));
+  assert.deepEqual(await frage(), []);
+  const spiel = await openEvents(wurst.token);
+  try {
+    await spiel.next(ofType("ready"));
+    assert.deepEqual(await frage(), [wurst.uuid, offline]);
+  } finally {
+    launcher.close();
+    spiel.close();
+  }
+  assert.equal((await call("POST", "/v1/salami/users", { uuids: Array(201).fill(fremd) })).status, 400);
+  // neu anmelden vergisst das Spielen nicht
+  await login("Wurst");
+  assert.deepEqual(await frage(), [wurst.uuid, offline]);
+  await sleep(GRACE_MS + 300);
 });

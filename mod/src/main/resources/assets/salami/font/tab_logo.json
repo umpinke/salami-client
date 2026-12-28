@@ -1,0 +1,5 @@
+{
+	"providers": [
+		{ "type": "bitmap", "file": "salami:font/tab_logo.png", "height": 8, "ascent": 7, "chars": ["\uE000"] }
+	]
+}

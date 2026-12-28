@@ -417,6 +417,7 @@ public final class SalamiClient implements ClientModInitializer {
 		}
 		modules.tick(client);
 		SharedCapes.tick(client);
+		dev.salamiclient.capes.SalamiUsers.tick(client);
 		Catalogs.tick(client);
 		Friends.tick(client);
 		AnimatedCapes.tick();

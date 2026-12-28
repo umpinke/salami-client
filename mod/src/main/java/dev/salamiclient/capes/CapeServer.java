@@ -31,9 +31,11 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
@@ -198,6 +200,25 @@ final class CapeServer {
 					result.put(UUID.fromString(entry.getKey()), remote(cape));
 				} catch (IllegalArgumentException ignored) {
 					// kaputte UUID überspringen
+				}
+			}
+			return result;
+		});
+	}
+
+	/** Wer von diesen Spielern mit dem Salami Client spielt ({@code POST v1/salami/users}, für das Logo in der Tab-Liste). */
+	CompletableFuture<Set<UUID>> salamiUsers(Collection<UUID> players) {
+		JsonObject body = new JsonObject();
+		body.add("uuids", GSON.toJsonTree(players.stream().map(UUID::toString).toList()));
+		return send(post("v1/salami/users", body)).thenApply(json -> {
+			Set<UUID> result = new HashSet<>();
+			if (json.get("users") instanceof JsonArray users) {
+				for (JsonElement raw : users) {
+					try {
+						result.add(UUID.fromString(raw.getAsString()));
+					} catch (RuntimeException ignored) {
+						// kaputte UUID überspringen
+					}
 				}
 			}
 			return result;
