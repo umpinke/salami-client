@@ -994,6 +994,24 @@ if [ -e absturz ]; then mkdir -p crash-reports; echo Bericht > crash-reports/c.t
         fs::write(java.join("eigenes"), "").unwrap();
         a.java_aktualisieren(&v()).await.unwrap();
         assert!(java.join("eigenes").exists());
+        // Auch das Java von Adoptium wird nachgesehen, selbst wenn Mojang gerade ausfällt.
+        let neben = java.with_file_name("adoptium-21").join(format!(
+            "{}-{}/bin/java",
+            std::env::consts::OS,
+            if cfg!(target_arch = "aarch64") {
+                "aarch64"
+            } else {
+                "x64"
+            }
+        ));
+        fs::create_dir_all(neben.parent().unwrap()).unwrap();
+        fs::write(&neben, "").unwrap();
+        fs::remove_file(f.wurzel().join("meta/java/mojang.json")).unwrap();
+        f.s.datei("/java", b"defekt");
+        assert!(a.java_aktualisieren(&v()).await.is_err());
+        assert!(!f.s.gefragt("/adoptium/assets/latest/21/").is_empty());
+        assert!(neben.exists());
+        f.java("neu");
         spielen(&a, id).await;
 
         fs::rename(&platte, f.o.path().join("woanders")).unwrap();

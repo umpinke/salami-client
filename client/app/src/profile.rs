@@ -102,7 +102,8 @@ impl App {
         .await
     }
 
-    /// Bringt die Java-Fassungen von Mojang auf den neuesten Stand. Scheitert eine, bleibt ihre alte.
+    /// Bringt die geladenen Java-Fassungen auf den neuesten Stand. Scheitert eine, bleibt ihre alte, und die
+    /// anderen kommen trotzdem dran: Adoptium wird gerade dann gebraucht, wenn Mojang ausfällt.
     pub async fn java_aktualisieren(&self, v: &Vorgang) -> Ergebnis<()> {
         let _allein = self.java.write().await;
         self.nichts_laeuft()?;
@@ -111,13 +112,22 @@ impl App {
             return Ok(());
         };
         let kern = self.kern(v);
+        let mut ergebnis = Ok(());
         for e in eintraege.flatten() {
-            let ordner = e.path();
-            if let Some((teil, haupt)) = java_angabe(&e.file_name().to_string_lossy(), &ordner) {
-                kern.java_erneuern(&ordner, &teil, haupt).await?;
-            }
+            let (ordner, name) = (e.path(), e.file_name());
+            let name = name.to_string_lossy();
+            let adoptium = name.strip_prefix("adoptium-").and_then(|h| h.parse().ok());
+            let r = if let Some(haupt) = adoptium {
+                kern.adoptium_erneuern(haupt).await
+            } else if let Some((teil, haupt)) = java_angabe(&name, &ordner) {
+                kern.java_erneuern(&ordner, &teil, haupt).await
+            } else {
+                continue;
+            };
+            v.weiter()?;
+            ergebnis = ergebnis.and(r);
         }
-        Ok(())
+        Ok(ergebnis?)
     }
 }
 

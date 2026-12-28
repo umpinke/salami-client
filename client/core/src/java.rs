@@ -20,6 +20,8 @@ pub struct Java {
     pub programm: PathBuf,
     pub haupt: u32,
     pub bauart: Bauart,
+    /// Genaue Fassung, z. B. `21.0.13.1`; fehlt, wenn sie nirgends steht.
+    pub version: Option<String>,
 }
 
 type Laufzeiten = BTreeMap<String, BTreeMap<String, Vec<Laufzeit>>>;
@@ -63,6 +65,12 @@ struct Fassungen {
 #[derive(Deserialize)]
 struct Temurin {
     binary: TemurinDatei,
+    version: TemurinVersion,
+}
+
+#[derive(Deserialize)]
+struct TemurinVersion {
+    openjdk_version: String,
 }
 
 #[derive(Deserialize)]
@@ -192,8 +200,10 @@ impl Kern {
         let fertig = |name: &str, bauart| -> Option<Java> {
             let ordner = ziel(name);
             ordner.join(".fertig").exists().then_some(())?;
+            let programm = programm_in(&ordner)?;
             Some(Java {
-                programm: programm_in(&ordner)?,
+                version: version_in(&programm),
+                programm,
                 haupt: angabe.major_version,
                 bauart,
             })
@@ -263,19 +273,7 @@ impl Kern {
         self.laufzeit_laden(&neu, ziel, liste).await?;
         datei::schreiben(&neu.join(".fertig"), link.sha1.as_bytes())?;
         let ziel = ziel.to_owned();
-        im_hintergrund(move || {
-            let _ = fs::remove_dir_all(&alt);
-            if ziel.exists() {
-                fs::rename(&ziel, &alt).map_err(|e| Fehler::datei(&ziel, e))?;
-            }
-            fs::rename(&neu, &ziel).map_err(|e| {
-                let _ = fs::rename(&alt, &ziel);
-                Fehler::datei(&ziel, e)
-            })?;
-            let _ = fs::remove_dir_all(&alt);
-            Ok(())
-        })
-        .await
+        im_hintergrund(move || tauschen(&neu, &ziel, &alt)).await
     }
 
     /// Dateien aus `alt` werden kopiert statt geladen; ob sie noch stimmen, prüft danach der Lader.
@@ -344,65 +342,188 @@ impl Kern {
     }
 
     async fn java_adoptium(&self, haupt: u32, p: &Plattform) -> Ergebnis<Java> {
-        let ordner = self.ordner.java().join(format!("adoptium-{haupt}"));
-        let java = |ordner: &Path, bauart| {
-            programm_in(ordner).map(|programm| Java {
-                programm,
-                haupt,
-                bauart,
-            })
-        };
-        for bauart in [p.bauart, Bauart::X64] {
-            // Emulation gibt es unter macOS und Windows, nicht unter Linux.
-            if bauart != p.bauart
-                && (p.bauart != Bauart::Arm64 || p.system == Betriebssystem::Linux)
-            {
-                continue;
-            }
-            let frueher = ordner.join(p_kurz(bauart));
-            // Je System ein eigener Ordner, damit sich ein Stick an verschiedenen Rechnern verträgt.
-            let ordner = ordner.join(format!("{}-{}", std::env::consts::OS, p_kurz(bauart)));
-            if let Some(j) = java(&ordner, bauart).or_else(|| java(&frueher, bauart)) {
+        let oben = self.ordner.java().join(format!("adoptium-{haupt}"));
+        for bauart in adoptium_bauarten(p) {
+            if let Some(j) = adoptium_vorhanden(&oben, haupt, bauart) {
                 return Ok(j);
             }
-            let system = match p.system {
-                Betriebssystem::Linux => "linux",
-                Betriebssystem::Mac => "mac",
-                Betriebssystem::Windows => "windows",
-            };
-            let url = format!(
-                "{}/assets/latest/{haupt}/hotspot?architecture={}&image_type=jre&os={system}&vendor=eclipse",
-                self.adressen.adoptium,
-                p_kurz(bauart),
-            );
-            let liste: Vec<Temurin> = match self.lader.bytes(&url).await {
-                Ok(d) => json_lesen(&url, &d)?,
-                Err(Fehler::NichtGefunden { .. }) => vec![],
-                Err(e) => return Err(e),
-            };
-            let Some(paket) = liste.into_iter().next().map(|t| t.binary.package) else {
+            let Some(angebot) = self.adoptium_angebot(haupt, bauart, p).await? else {
                 continue;
             };
-            let archiv = self.ordner.java().join(relativ(&paket.name)?);
-            let auftrag = Auftrag {
-                url: paket.link,
-                ziel: archiv.clone(),
-                summe: Some(Pruefsumme::Sha256(paket.checksum)),
-                groesse: Some(paket.size),
-                gruendlich: true,
-            };
-            self.lader.alle(Schritt::Java, vec![auftrag]).await?;
-            let ziel = ordner.clone();
-            im_hintergrund(move || {
-                let r = archiv_auspacken(&archiv, &ziel);
-                let _ = fs::remove_file(&archiv);
-                r
-            })
-            .await?;
-            return java(&ordner, bauart).ok_or(Fehler::JavaFehlt { haupt });
+            let ziel = adoptium_ordner(&oben, bauart);
+            self.adoptium_einrichten(angebot, ziel, haupt, None).await?;
+            return adoptium_vorhanden(&oben, haupt, bauart).ok_or(Fehler::JavaFehlt { haupt });
         }
         Err(Fehler::JavaFehlt { haupt })
     }
+
+    /// Bringt ein geladenes Java von Adoptium auf den neuesten Stand. Bis die neue Fassung ausgepackt ist und
+    /// nachweislich startet, bleibt die alte. Darf nur laufen, wenn kein Spiel sie benutzt.
+    pub async fn adoptium_erneuern(&self, haupt: u32) -> Ergebnis<()> {
+        let p = Plattform::dieser_rechner();
+        let oben = self.ordner.java().join(format!("adoptium-{haupt}"));
+        for bauart in adoptium_bauarten(&p) {
+            let Some(da) = adoptium_vorhanden(&oben, haupt, bauart) else {
+                continue;
+            };
+            let Some(angebot) = self.adoptium_angebot(haupt, bauart, &p).await? else {
+                continue;
+            };
+            let bisher = da.version.as_deref().map(nummern).unwrap_or_default();
+            if nummern(&angebot.version.openjdk_version) > bisher {
+                let ziel = adoptium_ordner(&oben, bauart);
+                self.adoptium_einrichten(angebot, ziel, haupt, Some(bisher))
+                    .await?;
+            }
+        }
+        Ok(())
+    }
+
+    async fn adoptium_angebot(
+        &self,
+        haupt: u32,
+        bauart: Bauart,
+        p: &Plattform,
+    ) -> Ergebnis<Option<Temurin>> {
+        let system = match p.system {
+            Betriebssystem::Linux => "linux",
+            Betriebssystem::Mac => "mac",
+            Betriebssystem::Windows => "windows",
+        };
+        let url = format!(
+            "{}/assets/latest/{haupt}/hotspot?architecture={}&image_type=jre&os={system}&vendor=eclipse",
+            self.adressen.adoptium,
+            p_kurz(bauart),
+        );
+        let liste: Vec<Temurin> = match self.lader.bytes(&url).await {
+            Ok(d) => json_lesen(&url, &d)?,
+            Err(Fehler::NichtGefunden { .. }) => vec![],
+            Err(e) => return Err(e),
+        };
+        Ok(liste.into_iter().next())
+    }
+
+    /// Mit `bisher` muss die neue Fassung erst zeigen, dass sie startet und neuer ist.
+    async fn adoptium_einrichten(
+        &self,
+        angebot: Temurin,
+        ziel: PathBuf,
+        haupt: u32,
+        bisher: Option<Vec<u32>>,
+    ) -> Ergebnis<()> {
+        let paket = angebot.binary.package;
+        let archiv = self.ordner.java().join(relativ(&paket.name)?);
+        let auftrag = Auftrag {
+            url: paket.link,
+            ziel: archiv.clone(),
+            summe: Some(Pruefsumme::Sha256(paket.checksum)),
+            groesse: Some(paket.size),
+            gruendlich: true,
+        };
+        self.lader.alle(Schritt::Java, vec![auftrag]).await?;
+        let roh = ziel.with_extension("neu");
+        let (von, nach) = (archiv.clone(), roh.clone());
+        let ausgepackt = im_hintergrund(move || {
+            let r = archiv_auspacken(&von, &nach);
+            let _ = fs::remove_file(&von);
+            r
+        })
+        .await;
+        let ergebnis = async {
+            let neu = ausgepackt?;
+            if let Some(bisher) = bisher {
+                let programm = programm_in(&neu).ok_or(Fehler::JavaFehlt { haupt })?;
+                let frage = befragen(&programm, Duration::from_secs(30));
+                let a = self.lader.abbrechbar(frage).await?;
+                if a.haupt != haupt || nummern(&a.version) <= bisher {
+                    return Err(Fehler::Beschaedigt {
+                        datei: format!("Java {haupt}"),
+                    });
+                }
+            }
+            let alt = ziel.with_extension("alt");
+            im_hintergrund(move || tauschen(&neu, &ziel, &alt)).await
+        }
+        .await;
+        let _ = im_hintergrund(move || Ok(fs::remove_dir_all(roh))).await;
+        ergebnis
+    }
+}
+
+/// Emulation gibt es unter macOS und Windows, nicht unter Linux.
+fn adoptium_bauarten(p: &Plattform) -> Vec<Bauart> {
+    match (p.bauart, p.system) {
+        (Bauart::Arm64, Betriebssystem::Mac | Betriebssystem::Windows) => {
+            vec![Bauart::Arm64, Bauart::X64]
+        }
+        (b, _) => vec![b],
+    }
+}
+
+/// Je System ein eigener Ordner, damit sich ein Stick an verschiedenen Rechnern verträgt.
+fn adoptium_ordner(oben: &Path, bauart: Bauart) -> PathBuf {
+    oben.join(format!("{}-{}", std::env::consts::OS, p_kurz(bauart)))
+}
+
+fn adoptium_vorhanden(oben: &Path, haupt: u32, bauart: Bauart) -> Option<Java> {
+    let ordner = adoptium_ordner(oben, bauart);
+    // `.alt` ist nur da, wenn das Programm mitten im Umschalten endete.
+    let orte = [ordner.with_extension("alt"), oben.join(p_kurz(bauart))];
+    let programm = programm_in(&ordner).or_else(|| orte.iter().find_map(|o| programm_in(o)))?;
+    Some(Java {
+        version: version_in(&programm),
+        programm,
+        haupt,
+        bauart,
+    })
+}
+
+/// Setzt `neu` an die Stelle von `ziel`. Scheitert das, bleibt die bisherige Fassung.
+fn tauschen(neu: &Path, ziel: &Path, alt: &Path) -> Ergebnis<()> {
+    if ziel.exists() {
+        let _ = fs::remove_dir_all(alt);
+        fs::rename(ziel, alt).map_err(|e| Fehler::datei(ziel, e))?;
+    }
+    fs::rename(neu, ziel).map_err(|e| {
+        let _ = fs::rename(alt, ziel);
+        Fehler::datei(ziel, e)
+    })?;
+    let _ = fs::remove_dir_all(alt);
+    Ok(())
+}
+
+/// Fassung aus der Datei `release`, die jedem Java beiliegt.
+fn version_in(programm: &Path) -> Option<String> {
+    let text = fs::read_to_string(programm.parent()?.parent()?.join("release")).ok()?;
+    let wert = text.lines().find_map(|z| z.strip_prefix("JAVA_VERSION="))?;
+    Some(wert.trim().trim_matches('"').into())
+}
+
+/// `21.0.13.1+2-LTS` → 21, 0, 13, 1; `1.8.0_202` → 8, 0, 202
+fn nummern(version: &str) -> Vec<u32> {
+    let kern = version.split(['+', '-']).next().unwrap_or_default();
+    let mut n: Vec<u32> = kern
+        .split(|c: char| !c.is_ascii_digit())
+        .filter_map(|z| z.parse().ok())
+        .collect();
+    if n.len() > 1 && n[0] == 1 {
+        n.remove(0);
+    }
+    n
+}
+
+/// Erste Fassungen ohne den Speicherfehler beim Lesen von Base64 (CVE-2026-114938)
+const REPARIERT: [[u32; 4]; 4] = [[17, 0, 21, 1], [21, 0, 13, 1], [25, 0, 5, 1], [27, 0, 1, 1]];
+
+/// Muss das schnelle Lesen von Base64 aus bleiben? Im Zweifel ja, es kostet nur etwas Tempo. Vor Java 17 gibt es
+/// den Fehler nicht, und Java 8 startet mit dem Schalter gar nicht.
+pub(crate) fn base64_schuetzen(j: &Java) -> bool {
+    if j.haupt < 17 || j.haupt > 27 {
+        return false;
+    }
+    let n = j.version.as_deref().map(nummern).unwrap_or_default();
+    // Für die übrigen Hauptversionen gab es keine Korrektur mehr.
+    !REPARIERT.iter().any(|r| r[0] == j.haupt && n[..] >= r[..])
 }
 
 fn p_kurz(b: Bauart) -> &'static str {
@@ -455,31 +576,27 @@ fn verknuepfen(_: &str, _: &Path) -> Ergebnis<()> {
     Ok(())
 }
 
-/// Packt ein Temurin-Archiv ohne dessen obersten Ordner aus; erst fertig kommt es ans Ziel.
-fn archiv_auspacken(archiv: &Path, ziel: &Path) -> Ergebnis<()> {
+/// Packt ein Temurin-Archiv nach `roh` aus und nennt dessen obersten Ordner.
+fn archiv_auspacken(archiv: &Path, roh: &Path) -> Ergebnis<PathBuf> {
     let kaputt = |e: &dyn std::fmt::Display| Fehler::archiv(archiv, e);
-    let roh = ziel.with_extension("neu");
-    let _ = fs::remove_dir_all(&roh);
-    fs::create_dir_all(&roh).map_err(|e| Fehler::datei(&roh, e))?;
+    let _ = fs::remove_dir_all(roh);
+    fs::create_dir_all(roh).map_err(|e| Fehler::datei(roh, e))?;
     let datei = fs::File::open(archiv).map_err(|e| kaputt(&e))?;
     // Beide Bibliotheken verweigern Pfade, die aus dem Zielordner führen.
     if archiv.extension().is_some_and(|e| e == "zip") {
         let mut z = zip::ZipArchive::new(datei).map_err(|e| kaputt(&e))?;
-        z.extract(&roh).map_err(|e| kaputt(&e))?;
+        z.extract(roh).map_err(|e| kaputt(&e))?;
     } else {
         let mut t = tar::Archive::new(flate2::read::GzDecoder::new(datei));
         t.set_preserve_mtime(false);
-        tar_auspacken(&mut t, &roh).map_err(|e| kaputt(&e))?;
+        tar_auspacken(&mut t, roh).map_err(|e| kaputt(&e))?;
     }
-    let oben = fs::read_dir(&roh)
-        .map_err(|e| Fehler::datei(&roh, e))?
+    let oben = fs::read_dir(roh)
+        .map_err(|e| Fehler::datei(roh, e))?
         .flatten()
         .find(|e| e.path().is_dir())
         .ok_or_else(|| kaputt(&"leeres Archiv"))?;
-    let _ = fs::remove_dir_all(ziel);
-    fs::rename(oben.path(), ziel).map_err(|e| Fehler::datei(ziel, e))?;
-    let _ = fs::remove_dir_all(&roh);
-    Ok(())
+    Ok(oben.path())
 }
 
 /// Wie `unpack`, nur kommen Verweise zuletzt und werden zur Kopie, wo das Dateisystem keine kennt.
@@ -540,6 +657,7 @@ pub async fn pruefen(pfad: &Path) -> Ergebnis<Java> {
         programm,
         haupt: a.haupt,
         bauart: a.bauart,
+        version: Some(a.version),
     })
 }
 
@@ -644,6 +762,45 @@ mod tests {
     }
 
     #[test]
+    fn base64_schutz_nach_fassung() {
+        let schutz = |haupt, version: Option<&str>| {
+            base64_schuetzen(&Java {
+                programm: "/java".into(),
+                haupt,
+                bauart: Bauart::X64,
+                version: version.map(Into::into),
+            })
+        };
+        for (haupt, v) in [
+            (17, "17.0.21"),
+            (18, "18.0.2.1"),
+            (21, "21.0.7"),
+            (21, "21"),
+            (24, "24.0.2"),
+            (25, "25.0.5"),
+            (25, "unklar"),
+            (26, "26.0.2"),
+            (27, "27.0.1"),
+        ] {
+            assert!(schutz(haupt, Some(v)), "{v}");
+        }
+        for (haupt, v) in [
+            (8, "1.8.0_202"),
+            (11, "11.0.2"),
+            (16, "16.0.1"),
+            (17, "17.0.21.1"),
+            (21, "21.0.13.1+2-LTS"),
+            (21, "21.0.14"),
+            (25, "25.0.10"),
+            (27, "27.0.1.1"),
+            (28, "28"),
+        ] {
+            assert!(!schutz(haupt, Some(v)), "{v}");
+        }
+        assert!(schutz(21, None) && !schutz(8, None));
+    }
+
+    #[test]
     fn verweise_bleiben_im_ordner() {
         let ok = |n, z| verweis_bleibt_drin(Path::new(n), Path::new(z));
         assert!(ok("legal/a/LICENSE", "../java.base/LICENSE"));
@@ -682,8 +839,14 @@ mod tests {
         t.append_data(&mut kopf, format!("jdk-21-jre/bin/{java}"), &b"x"[..])
             .unwrap();
         t.into_inner().unwrap().finish().unwrap();
-        let ziel = o.path().join("adoptium-21");
-        archiv_auspacken(&archiv, &ziel).unwrap();
-        assert!(programm_in(&ziel).is_some());
+        let neu = archiv_auspacken(&archiv, &o.path().join("roh")).unwrap();
+        assert!(programm_in(&neu).is_some());
+        // Umschalten: Die neue Fassung ersetzt die alte, ohne neue bleibt die alte.
+        let (ziel, alt) = (o.path().join("ziel"), o.path().join("ziel.alt"));
+        datei::schreiben(&ziel.join("bisher"), b"").unwrap();
+        assert!(tauschen(&o.path().join("fehlt"), &ziel, &alt).is_err());
+        assert!(ziel.join("bisher").exists());
+        tauschen(&neu, &ziel, &alt).unwrap();
+        assert!(programm_in(&ziel).is_some() && !ziel.join("bisher").exists() && !alt.exists());
     }
 }

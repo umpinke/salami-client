@@ -36,6 +36,7 @@ fn aufbau(o: &Path, skript: &str) -> (Kern, Installation, Startauftrag) {
             programm: java,
             haupt: 21,
             bauart: Plattform::dieser_rechner().bauart,
+            version: None,
         },
         klassenpfad: vec![],
         natives: o.join("n"),

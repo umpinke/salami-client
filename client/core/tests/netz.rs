@@ -875,6 +875,93 @@ async fn neoforge_versionen_je_minecraft() {
     ));
 }
 
+/// Legt Java 21 in dieser Fassung bei Adoptium aus. `sagt` ist, was das Programm selbst meldet.
+#[cfg(unix)]
+fn adoptium_anbieten(s: &Server, fassung: &str, sagt: &str) {
+    let (system, bauart) = match (std::env::consts::OS, std::env::consts::ARCH) {
+        ("macos", a) => ("mac", if a == "aarch64" { a } else { "x64" }),
+        (o, a) => (o, if a == "aarch64" { a } else { "x64" }),
+    };
+    let programm = format!(
+        "#!/bin/sh\necho '  java.version = {sagt}' >&2\necho '  os.arch = {}' >&2\n",
+        std::env::consts::ARCH
+    );
+    let gz = flate2::write::GzEncoder::new(vec![], Default::default());
+    let mut t = tar::Builder::new(gz);
+    for (name, inhalt) in [
+        ("bin/java", programm),
+        ("release", format!("JAVA_VERSION=\"{fassung}\"\n")),
+    ] {
+        let mut kopf = tar::Header::new_gnu();
+        kopf.set_size(inhalt.len() as u64);
+        kopf.set_mode(0o755);
+        t.append_data(&mut kopf, format!("jdk-jre/{name}"), inhalt.as_bytes())
+            .unwrap();
+    }
+    let archiv = t.into_inner().unwrap().finish().unwrap();
+    let summe: String = <sha2::Sha256 as sha2::Digest>::digest(&archiv)
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect();
+    s.gut("/jre.tar.gz", &archiv);
+    let j = serde_json::json!([{
+        "binary": {"package": {"checksum": summe, "link": format!("{}/jre.tar.gz", s.basis),
+            "name": "jre.tar.gz", "size": archiv.len()}},
+        "version": {"openjdk_version": format!("{fassung}+2-LTS")},
+    }]);
+    let weg = format!("/adoptium/assets/latest/21/hotspot?architecture={bauart}&image_type=jre&os={system}&vendor=eclipse");
+    s.gut(&weg, j.to_string());
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn adoptium_wird_erneuert_und_bleibt_bei_pannen() {
+    let s = Server::neu().await;
+    let o = tempfile::tempdir().unwrap();
+    let (k, _) = kern(o.path(), &s);
+    let angabe = salami_core::manifest::JavaAngabe {
+        component: "java-runtime-delta".into(),
+        major_version: 21,
+    };
+    adoptium_anbieten(&s, "21.0.7", "21.0.7");
+    let java = k.java(Some(&angabe), None).await.unwrap();
+    assert_eq!(java.version.as_deref(), Some("21.0.7"));
+    let ordner = java.programm.ancestors().nth(3).unwrap().to_owned();
+    let jetzt = || async { k.java(Some(&angabe), None).await.unwrap().version.unwrap() };
+
+    // Aktuell: nichts wird geladen.
+    k.adoptium_erneuern(21).await.unwrap();
+    assert_eq!(s.zahl("/jre.tar.gz"), 1);
+
+    // Startet nicht, meldet etwas Altes, kommt beschädigt an: Die alte Fassung bleibt.
+    for sagt in ["kaputt", "21.0.7"] {
+        adoptium_anbieten(&s, "21.0.13.1", sagt);
+        assert!(k.adoptium_erneuern(21).await.is_err());
+        assert_eq!(jetzt().await, "21.0.7");
+    }
+    adoptium_anbieten(&s, "21.0.13.1", "21.0.13.1");
+    s.gut("/jre.tar.gz", b"defekt");
+    assert!(k.adoptium_erneuern(21).await.is_err());
+    assert_eq!(jetzt().await, "21.0.7");
+    assert_eq!(dateien(&ordner).len(), 1, "keine Reste");
+
+    // Offline
+    s.antworten.lock().unwrap().clear();
+    let _ = k.adoptium_erneuern(21).await;
+    assert_eq!(jetzt().await, "21.0.7");
+
+    adoptium_anbieten(&s, "21.0.13.1", "21.0.13.1");
+    k.adoptium_erneuern(21).await.unwrap();
+    assert_eq!(jetzt().await, "21.0.13.1");
+    assert_eq!(dateien(&ordner).len(), 1, "alte Fassung ist weg");
+
+    // Programm endete mitten im Umschalten: Die beiseitegelegte Fassung springt ein.
+    let da = ordner.join(&dateien(&ordner)[0]);
+    fs::rename(&da, da.with_extension("alt")).unwrap();
+    s.antworten.lock().unwrap().clear();
+    assert_eq!(jetzt().await, "21.0.13.1");
+}
+
 /// Braucht Internet: `./bauen.sh test -p salami-core -- --ignored adoptium`
 #[tokio::test]
 #[ignore]

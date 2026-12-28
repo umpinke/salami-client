@@ -1,6 +1,7 @@
 //! Baut aus Installation und Wünschen die Java- und Spielargumente.
 
 use crate::installieren::Installation;
+use crate::java::base64_schuetzen;
 use crate::konto::Konto;
 use crate::lader::Laderart;
 use crate::manifest::{auswerten, vergleichen, Merkmale};
@@ -308,6 +309,10 @@ pub fn bauen(
         jvm.extend(o.mod_eigenschaften.argumente());
         jvm.extend(modliste.map(|l| format!("-D{name}=@{}", l.display())));
     }
+    // Hinter den Argumenten des Spielers, denn bei Java gilt das letzte.
+    if base64_schuetzen(&i.java) {
+        jvm.push("-XX:-UseBASE64Intrinsics".into());
+    }
 
     werte.extend(id.map(|id| ("version_name", id)));
     let mut spiel = match (&m.minecraft_arguments, &m.arguments) {
@@ -402,6 +407,7 @@ mod tests {
                 programm: "/java".into(),
                 haupt: 21,
                 bauart: Bauart::X64,
+                version: Some("21.0.13.1".into()),
             },
             klassenpfad: vec!["/ä b/a.jar".into(), "/c.jar".into()],
             bibliotheken: "/lib".into(),
@@ -583,6 +589,25 @@ mod tests {
             None
         )
         .is_err());
+    }
+
+    #[test]
+    fn base64_schutz_hinter_den_eigenen_argumenten() {
+        const AUS: &str = "-XX:-UseBASE64Intrinsics";
+        let o = Spieloptionen {
+            eigene_jvm: vec!["-XX:+UseBASE64Intrinsics".into()],
+            ..Default::default()
+        };
+        let mut i = installation(NEU, Linux);
+        assert!(!bau(&i, &o).jvm.iter().any(|a| a == AUS));
+        for version in [Some("21.0.7".into()), None] {
+            i.java.version = version;
+            let jvm = bau(&i, &o).jvm;
+            let ort = |t: &str| jvm.iter().position(|a| a == t).unwrap();
+            assert!(ort(AUS) > ort(&o.eigene_jvm[0]));
+        }
+        i.java.haupt = 8;
+        assert!(!bau(&i, &o).jvm.iter().any(|a| a == AUS));
     }
 
     #[test]

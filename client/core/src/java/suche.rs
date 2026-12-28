@@ -167,7 +167,7 @@ fn kandidaten(o: &Orte) -> Vec<(PathBuf, Herkunft)> {
             da.extend(
                 unterordner(&ordner)
                     .iter()
-                    .filter(|u| u.extension().is_none_or(|e| e != "neu"))
+                    .filter(|u| u.extension().is_none_or(|e| e != "neu" && e != "alt"))
                     .filter_map(|u| programm_in(u)),
             );
             l.extend(da.into_iter().map(|p| (p, Herkunft::Launcher)));
