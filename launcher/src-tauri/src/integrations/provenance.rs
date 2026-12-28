@@ -11,8 +11,23 @@ const SCRIPT_EXTENSIONS: &[&str] = &["js", "zs", "groovy", "lua", "py", "rhai", 
 const NATIVE_EXTENSIONS: &[&str] = &[
     "exe", "bat", "cmd", "com", "scr", "msi", "ps1", "psm1", "vbs", "vbe", "wsf", "wsh",
     "jse", "hta", "lnk", "url", "reg", "cpl", "msc", "pif", "scf", "sh", "bash", "command", "dll",
-    "so", "dylib", "app", "jar", "jnlp",
+    "so", "dylib", "app", "jar", "jnlp", "desktop", "appimage",
+    // Salami: Java-Code ohne .jar – alte Forge-Versionen laden Ordner unter `mods/` mit losen
+    // .class-Dateien als Mod, LiteLoader lädt .litemod
+    "class", "litemod", "jmod",
 ];
+
+/// Salami: Weitere Wege zu Java-Code, die nicht an der Endung zu erkennen sind. `lower` ist der
+/// kanonische Pfad unterhalb des Spielordners.
+/// - `mods/…/mod_list.json`: Forge bis 1.12 lädt die dort genannten Dateien, egal wo sie liegen und
+///   wie sie heißen.
+/// - `coremods/*.zip`: eigener Code-Ordner sehr alter Forge-Versionen (.zip unter `mods/` wird
+///   stattdessen per Hash geprüft).
+fn is_loader_side_door(lower: &str) -> bool {
+    let plain = without_disabled(lower);
+    (plain.starts_with("mods/") && plain.ends_with("/mod_list.json"))
+        || (plain.starts_with("coremods/") && plain.ends_with(".zip"))
+}
 
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
@@ -120,6 +135,11 @@ where
             continue;
         };
 
+        if is_loader_side_door(&lower[prefix.len()..]) {
+            report.natives.push(name);
+            continue;
+        }
+
         let Some(extension) = without_disabled(&lower).rsplit_once('.').map(|(_, ext)| ext) else {
             continue;
         };
@@ -182,6 +202,21 @@ pub async fn classify_by_modrinth_hash(
     }
 }
 
+/// Salami: Warum ein CurseForge-Eintrag nicht als geprüft gilt (`None` = geprüft). Der Fingerabdruck hat
+/// nur 32 Bit und lässt sich nachbauen – er beweist allein nichts. Das Pack muss eine SHA1 nennen (gegen
+/// die auch der Download geprüft wird), und CurseForge muss genau diese SHA1 zum Fingerabdruck kennen.
+/// `platform`: SHA1-Summen von CurseForge zu diesem Fingerabdruck, `None` = dort unbekannt.
+fn curseforge_doubt(platform: Option<&[String]>, claimed: Option<&str>) -> Option<UnknownReason> {
+    let Some(platform) = platform else {
+        return Some(UnknownReason::NotOnPlatform);
+    };
+    let Some(claimed) = claimed.map(str::trim).filter(|sha1| !sha1.is_empty()) else {
+        return Some(UnknownReason::NoHash);
+    };
+    let known = platform.iter().any(|real| real.eq_ignore_ascii_case(claimed));
+    (!known).then_some(UnknownReason::NotOnPlatform)
+}
+
 pub async fn classify_by_curseforge_fingerprint(
     items: Vec<(String, u64, Option<String>)>,
     report: &mut ProvenanceReport,
@@ -195,18 +230,9 @@ pub async fn classify_by_curseforge_fingerprint(
         match crate::integrations::curseforge::fingerprints_known(prints).await {
             Ok(known) => {
                 for (name, print, sha1) in chunk {
-                    // Salami: Der Fingerabdruck hat nur 32 Bit und lässt sich nachbauen. Nennt das Pack
-                    // eine SHA1 (gegen die der Download geprüft wird), muss sie zu CurseForge passen.
-                    let matches = known.get(print).is_some_and(|platform| match sha1 {
-                        Some(claimed) if !platform.is_empty() => {
-                            platform.iter().any(|real| real.eq_ignore_ascii_case(claimed))
-                        }
-                        _ => true,
-                    });
-                    if matches {
-                        report.verified_count += 1;
-                    } else {
-                        report.push_unknown(name.clone(), UnknownReason::NotOnPlatform);
+                    match curseforge_doubt(known.get(print).map(Vec::as_slice), sha1.as_deref()) {
+                        None => report.verified_count += 1,
+                        Some(reason) => report.push_unknown(name.clone(), reason),
                     }
                 }
             }
@@ -235,5 +261,45 @@ mod hidden_content_tests {
         let scripts = classify_executable_entries(["overrides/kubejs/server_scripts/a.ts".to_string()], &["overrides/"]);
         assert_eq!(scripts.script_count, 1);
         assert!(is_program_file("start.BAT.disabled") && !is_program_file("options.txt"));
+    }
+
+    #[test]
+    fn code_without_a_jar_is_reported() {
+        for name in [
+            "overrides/mods/x/Evil.class",
+            "overrides/Mods/evil.jar/Evil.CLASS",
+            "overrides/mods/Evil.class.disabled",
+            "overrides/config/a/Evil.class",
+            "overrides/mods/x.litemod",
+            "overrides/mods/mod_list.json",
+            "overrides/mods/1.12.2/mod_list.json",
+            "overrides/coremods/x.zip",
+        ] {
+            assert_eq!(natives(&[name]), 1, "{name}");
+        }
+        // Gewöhnlicher Inhalt bleibt ohne Rückfrage
+        assert_eq!(
+            natives(&[
+                "overrides/mods/a.jar",
+                "overrides/mods/1.12.2/a.zip",
+                "overrides/mods/x/readme.txt",
+                "overrides/config/mod_list.json",
+                "overrides/config/classes.json",
+                "overrides/resourcepacks/a.zip",
+            ]),
+            0
+        );
+    }
+
+    #[test]
+    fn a_curseforge_fingerprint_alone_proves_nothing() {
+        let real = vec!["da39a3ee5e6b4b0d3255bfef95601890afd80709".to_string()];
+        assert_eq!(curseforge_doubt(Some(&real), Some("DA39A3EE5E6B4B0D3255BFEF95601890AFD80709")), None);
+        assert_eq!(curseforge_doubt(Some(&real), None), Some(UnknownReason::NoHash));
+        assert_eq!(curseforge_doubt(Some(&real), Some(" ")), Some(UnknownReason::NoHash));
+        assert_eq!(curseforge_doubt(Some(&real), Some(&"0".repeat(40))), Some(UnknownReason::NotOnPlatform));
+        // CurseForge kennt den Fingerabdruck, nennt aber keine SHA1
+        assert_eq!(curseforge_doubt(Some(&[]), Some(&real[0])), Some(UnknownReason::NotOnPlatform));
+        assert_eq!(curseforge_doubt(None, Some(&real[0])), Some(UnknownReason::NotOnPlatform));
     }
 }

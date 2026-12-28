@@ -276,7 +276,7 @@ fn consent_findings(provenance: &ProvenanceReport, exec: &ExecutableContentRepor
         .map(|item| {
             let reason = match item.reason {
                 UnknownReason::NoHash => "ohne Prüfsumme / no checksum",
-                UnknownReason::NotOnPlatform => "nicht auf Modrinth / not on Modrinth",
+                UnknownReason::NotOnPlatform => "nicht auf Modrinth/CurseForge gefunden / not found on Modrinth/CurseForge",
                 UnknownReason::BundledFile => "mitgeliefert, unbekannt / bundled, unknown",
                 UnknownReason::LocalSource => "lokal oder Direkt-Download / local or direct download",
             };
