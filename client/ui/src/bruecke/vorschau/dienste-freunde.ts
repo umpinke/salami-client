@@ -358,6 +358,7 @@ export function freunde(umfeld: Umfeld): Nachbau<Freundebefehl> {
           groesse_entpackt: 24_000_000,
           programme: [],
           unbekannte_mods: [],
+          skript_mods: [],
           fremde_quellen: [],
           ignoriert: [],
           fehlt: [],

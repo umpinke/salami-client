@@ -531,6 +531,7 @@ export function modsEinhaengen(nachbau: Nachbau, u: Umfeld) {
           groesse_entpackt: 540_000_000,
           programme: heikel ? ["start-hilfe.bat"] : [],
           unbekannte_mods: heikel ? ["mods/dunkelwald-kern-3.2.jar", "mods/bossmusik.jar"] : [],
+          skript_mods: heikel ? ["Minescript"] : [],
           fremde_quellen: heikel ? ["dateien.example.com"] : [],
           ignoriert: heikel ? ["../autostart.lnk"] : [],
           fehlt: [],

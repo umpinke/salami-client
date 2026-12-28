@@ -928,3 +928,122 @@ async fn getarnte_programme_kommen_nicht_an() {
         assert!(sauber(o.path()));
     }
 }
+
+/// Bekannte Skript-Mods lösen die Frage aus, egal wie das Pack sie mitbringt und ob Skripte dabei sind.
+#[tokio::test]
+async fn skript_mods_brauchen_zustimmung() {
+    let s = Server::neu().await;
+    let o = tempfile::tempdir().unwrap();
+    let d = s.dienste(o.path(), true);
+    let ziel = o.path().join("spiel");
+    let jar = mod_jar("minescript", "1");
+    let v = s.mr_version("KcpXWngB", "m1", "release", "ms.jar", &jar, json!([]));
+    s.json("POST /mr/version_files", json!({sha1_hex(&jar): v}));
+    s.json("/mr/versions", json!([v]));
+    let mr = |pfad| index(json!([eintrag(&s, pfad, "/lade/m1/ms.jar", &jar)]));
+    let salami = json!({"name": "S", "game_version": "1.21.11", "loader": "fabric", "mods": [
+        {"id": uuid::Uuid::new_v4(), "enabled": true, "display_name": "Harmlos", "source": {"type": "modrinth",
+            "project_id": "KcpXWngB", "version_id": "m1", "file_name": "ms.jar", "download_url": null, "file_hash_sha1": null}}]});
+    for pack in [
+        mrpack(o.path(), &mr("mods/ms.jar"), &[]),
+        legen(
+            o.path(),
+            "aus.mrpack",
+            ("modrinth.index.json", &mr("mods/ms.jar.disabled")),
+            &[],
+        ),
+        legen(
+            o.path(),
+            "tief.mrpack",
+            ("modrinth.index.json", &mr("mods/1.21/ms.jar")),
+            &[],
+        ),
+        legen(
+            o.path(),
+            "archiv.mrpack",
+            ("modrinth.index.json", &index(json!([]))),
+            &[("overrides/mods/ms.jar", &jar)],
+        ),
+        legen(o.path(), "s.salamipack", ("profile.json", &salami), &[]),
+    ] {
+        let p = d.paket_oeffnen(&pack).await.unwrap();
+        let v = p.vorschau();
+        assert_eq!(v.skript_mods, ["Minescript"], "{pack:?}");
+        assert!(v.unbekannte_mods.is_empty() && v.programme.is_empty());
+        assert!(v.braucht_zustimmung() && !v.alles_bekannt);
+        let e = d.importieren(&p, &ziel, Wahl::default()).await;
+        assert!(matches!(e, Err(Fehler::NichtBestaetigt)));
+    }
+
+    // Dasselbe bei CurseForge
+    let datei = cf_datei(657474, 7, "ms.jar", &jar, None);
+    s.json("POST /cf/mods/files", json!({"data": [datei]}));
+    s.json(
+        "POST /cf/mods",
+        json!({"data": [cf_mod(657474, "Minescript", 6)]}),
+    );
+    let cf = json!({"manifestType": "minecraftModpack", "name": "C",
+        "minecraft": {"version": "1.21.11", "modLoaders": [{"id": "fabric-0.17.2", "primary": true}]},
+        "files": [{"projectID": 657474, "fileID": 7, "required": true}]});
+    let pack = legen(o.path(), "c.zip", ("manifest.json", &cf), &[]);
+    let p = d.paket_oeffnen(&pack).await.unwrap();
+    assert_eq!(p.vorschau().skript_mods, ["Minescript"]);
+    assert!(sauber(o.path()));
+}
+
+/// Skripte zählen auch ohne ihre Mod, denn die kann der Spieler oder eine spätere Fassung nachreichen.
+#[tokio::test]
+async fn skripte_und_gelockerte_einstellungen_brauchen_zustimmung() {
+    let s = Server::neu().await;
+    let o = tempfile::tempdir().unwrap();
+    let d = s.dienste(o.path(), false);
+    s.json("POST /mr/version_files", json!({}));
+    for (pfad, inhalt) in [
+        ("overrides/minescript/config.txt", &b"autorun[*] = a"[..]),
+        ("overrides\\MineScript\\tief\\er\\a.txt", b"x"),
+        ("client-overrides/skripte/start.pyj", b"x"),
+        ("overrides/config/JSMacros/options.json", b"{}"),
+        ("overrides/saves/Welt/customnpcs/scripts/a.js", b"x"),
+        (
+            "overrides/KubeJS/config/common.properties",
+            b"disableClassFilter=true",
+        ),
+        (
+            "overrides/config/fancymenu/customization/a.txt",
+            b"action = runcmd",
+        ),
+    ] {
+        let p = mrpack(o.path(), &index(json!([])), &[(pfad, inhalt)]);
+        let p = d.paket_oeffnen(&p).await.unwrap();
+        assert_eq!(p.vorschau().programme.len(), 1, "{pfad}");
+        assert!(p.vorschau().braucht_zustimmung() && !p.vorschau().alles_bekannt);
+    }
+    let harmlos: [(&str, &[u8]); 3] = [
+        (
+            "overrides/kubejs/config/common.properties",
+            b"disableClassFilter=false\nserverOnly=false",
+        ),
+        ("overrides/kubejs/server_scripts/a.js", b"x"),
+        (
+            "overrides/config/fancymenu/customization/a.txt",
+            b"action = openlink",
+        ),
+    ];
+    let p = mrpack(o.path(), &index(json!([])), &harmlos);
+    let p = d.paket_oeffnen(&p).await.unwrap();
+    assert!(
+        !p.vorschau().braucht_zustimmung(),
+        "{:?}",
+        p.vorschau().programme
+    );
+
+    // Einzeln Geladenes ist vorher nicht zu sehen und zählt deshalb immer.
+    let j = index(json!([eintrag(
+        &s,
+        "kubejs/config/common.properties",
+        "/lade/x",
+        b"x"
+    )]));
+    let p = d.paket_oeffnen(&mrpack(o.path(), &j, &[])).await.unwrap();
+    assert_eq!(p.vorschau().programme, ["kubejs/config/common.properties"]);
+}

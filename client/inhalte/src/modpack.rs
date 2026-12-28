@@ -8,6 +8,9 @@ use crate::beschaffen::Zwischen;
 use crate::bestand::{ordner_fuer, AUS, EIGENE_MODS, VERWALTET};
 use crate::plan::herkunft;
 use crate::plattform::*;
+use crate::skripte::{
+    hebt_schranken_auf, im_skriptordner, inhalt_zaehlt, skriptmod, EINSTELLUNG_HOECHSTENS,
+};
 use crate::{Ergebnis, Fehler};
 use reqwest::Url;
 use salami_core::datei::{self, Pruefsumme};
@@ -61,6 +64,8 @@ pub struct Vorschau {
     pub programme: Vec<String>,
     /// Mods, die keine Plattform kennt
     pub unbekannte_mods: Vec<String>,
+    /// Bekannte Mods, die Skripte ohne Schranken oder Befehle des Systems ausführen
+    pub skript_mods: Vec<String>,
     /// Rechner, von denen etwas kommt, das keine Plattform bestätigt. Auch `cdn.modrinth.com`: Dort liegt, was
     /// irgendwer hochgeladen hat, erst die Prüfsumme sagt, ob Modrinth die Datei kennt.
     pub fremde_quellen: Vec<String>,
@@ -74,7 +79,17 @@ pub struct Vorschau {
 
 impl Vorschau {
     pub fn braucht_zustimmung(&self) -> bool {
-        !self.programme.is_empty() || !self.unbekannte_mods.is_empty()
+        !self.programme.is_empty()
+            || !self.unbekannte_mods.is_empty()
+            || !self.skript_mods.is_empty()
+    }
+
+    fn skriptmod_merken(&mut self, v: &Version) {
+        if let Some(name) = skriptmod(v) {
+            if !self.skript_mods.iter().any(|n| n == name) {
+                self.skript_mods.push(name.into());
+            }
+        }
     }
 }
 
@@ -215,7 +230,8 @@ impl Dienste {
         for z in &mut p.zusaetze {
             quellen.extend(z.adressen.first().map(|a| (a, z.geklaert)));
             v.dateien.push(z.pfad.clone());
-            if ist_programm(&z.pfad, None) {
+            // Einstellungen, deren Inhalt zählt, sind vor dem Laden nicht zu beurteilen.
+            if ist_programm(&z.pfad, None) || inhalt_zaehlt(&falten(&z.pfad)) {
                 v.programme.push(z.pfad.clone());
                 z.geklaert = true;
             } else if !z.geklaert && ist_mod(&z.pfad, None) {
@@ -273,6 +289,9 @@ impl Dienste {
         for (d, v) in l.into_iter().zip(erkannt) {
             // Ein Treffer zählt nur, wenn auch die starke Prüfsumme stimmt.
             let v = v.filter(|v| v.datei.sha512.as_ref() == Some(&d.sha512));
+            if let Some(v) = &v {
+                p.vorschau.skriptmod_merken(v);
+            }
             let Some((art, name, an)) = einordnen(&d.pfad) else {
                 p.zusaetze.push(Zusatz {
                     pfad: d.pfad,
@@ -351,6 +370,7 @@ impl Dienste {
                     .push(name.unwrap_or_else(|| format!("CurseForge {}", d.datei)));
                 continue;
             };
+            p.vorschau.skriptmod_merken(v);
             let i = v.inhalt(art, name.as_ref().unwrap_or(&v.datei.name))?;
             p.groessen.insert(i.id, v.datei.groesse.unwrap_or(0));
             if !d.required {
@@ -432,6 +452,7 @@ impl Dienste {
                         .or_else(|| versionen.iter().find(passt));
                     match (v, q) {
                         (Some(v), _) => {
+                            p.vorschau.skriptmod_merken(v);
                             let i = v.inhalt(e.kind, &titel)?;
                             if let Some(g) = v.datei.groesse {
                                 p.groessen.insert(i.id, g);
@@ -527,6 +548,9 @@ impl Dienste {
         let spuren: Vec<Spur> = mit.iter().filter_map(|(_, s)| s.clone()).collect();
         // Fällt eine Plattform aus, bleibt die Mod unbekannt und braucht die Zustimmung.
         let erkannt = self.erkennen(&spuren).await.versionen;
+        for v in erkannt.iter().flatten() {
+            p.vorschau.skriptmod_merken(v);
+        }
         let fremd = mit
             .into_iter()
             .zip(erkannt)
@@ -591,14 +615,14 @@ fn falten(pfad: &str) -> String {
     sichtbar.to_uppercase().to_lowercase()
 }
 
-fn endung(name: &str) -> &str {
+pub(crate) fn endung(name: &str) -> &str {
     let name = name.rsplit('/').next().unwrap_or(name);
     name.rsplit_once('.').map_or("", |(_, e)| e)
 }
 
 /// Programm oder Skript; der Anfang fehlt, solange die Datei nicht geladen ist.
 fn ist_programm(pfad: &str, anfang: Option<[u8; 4]>) -> bool {
-    const ENDUNGEN: [&str; 51] = [
+    const ENDUNGEN: [&str; 54] = [
         "app",
         "appimage",
         "application",
@@ -621,6 +645,7 @@ fn ist_programm(pfad: &str, anfang: Option<[u8; 4]>) -> bool {
         "jnlp",
         "jse",
         "ksh",
+        "kts",
         "lnk",
         "msc",
         "msi",
@@ -632,7 +657,9 @@ fn ist_programm(pfad: &str, anfang: Option<[u8; 4]>) -> bool {
         "ps1",
         "psm1",
         "py",
+        "pyj",
         "pyw",
+        "pyz",
         "rb",
         "reg",
         "run",
@@ -653,10 +680,7 @@ fn ist_programm(pfad: &str, anfang: Option<[u8; 4]>) -> bool {
     ];
     let name = falten(pfad);
     let name = name.trim_end_matches(AUS);
-    ENDUNGEN.contains(&endung(name))
-        // Die Mod JsMacros führt von hier beliebige Skripte ohne Schranken aus.
-        || name.starts_with("config/jsmacros/")
-        || anfang.is_some_and(programmanfang)
+    ENDUNGEN.contains(&endung(name)) || im_skriptordner(name) || anfang.is_some_and(programmanfang)
 }
 
 /// Datei, aus der das Spiel oder der Launcher Code laden kann
@@ -799,7 +823,12 @@ fn lesen(pfad: &Path, rechner: &[String]) -> Ergebnis<Roh> {
     let mut jars = vec![];
     for (ziel, e) in &beilagen {
         let anfang = archiv.anfang(e)?;
-        if ist_programm(ziel, Some(anfang)) {
+        let gefaltet = falten(ziel);
+        if ist_programm(ziel, Some(anfang))
+            || inhalt_zaehlt(&gefaltet)
+                && (e.groesse > EINSTELLUNG_HOECHSTENS
+                    || hebt_schranken_auf(&gefaltet, &archiv.lesen(e, EINSTELLUNG_HOECHSTENS)?))
+        {
             vorschau.programme.push(ziel.clone());
         }
         if ist_mod(ziel, Some(anfang)) {
@@ -841,6 +870,7 @@ fn leer(format: Format, minecraft: String) -> Vorschau {
         groesse_entpackt: 0,
         programme: vec![],
         unbekannte_mods: vec![],
+        skript_mods: vec![],
         fremde_quellen: vec![],
         ignoriert: vec![],
         fehlt: vec![],
@@ -1162,6 +1192,10 @@ mod tests {
             "kubejs/startup_scripts/a.js",
             "config/fabric_loader_dependencies.json",
             "modsammlung/x.zip",
+            "minescript.txt",
+            "config/minescript-farben.json",
+            "data/computercraft/lua/a.lua",
+            "config/hollowengine/keymap.json",
         ] {
             assert!(!ist_mod(p, Some(*b"abcd")), "{p:?}");
             assert!(!ist_programm(p, Some(*b"abcd")), "{p:?}");
@@ -1173,6 +1207,15 @@ mod tests {
             "x/a.exe.disabled",
             "SDL3.dll",
             "config/jsMacros/Macros/a.js",
+            "minescript/config.txt",
+            "Mineſcript/tief/er/a.txt",
+            "mine\u{200d}script/system/a.json",
+            "skripte/start.PYJ",
+            "minescript/a.txt.disabled",
+            "config/ChatTriggers/modules/a/index.js",
+            "hollowengine/scripts/a.kts",
+            "saves/Neue Welt/customnpcs/scripts/ecmascript/a.js",
+            "config/worldedit/craftscripts/a.js",
         ] {
             assert!(ist_programm(p, None), "{p:?}");
         }

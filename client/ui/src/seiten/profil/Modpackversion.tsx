@@ -127,6 +127,8 @@ export default function Modpackversion({ profil, zu }: { profil: Profil; zu: () 
             </div>
           </dl>
           <Punkte titel={m.fehlt} liste={v.fehlt} warnung />
+          <Punkte titel={m.programme} liste={v.programme} warnung />
+          <Punkte titel={m.skriptmods} liste={v.skript_mods} warnung />
           <Punkte titel={m.unbekannt} liste={v.unbekannte_mods} warnung />
           <p className="leise">{m.eigenes}</p>
         </div>

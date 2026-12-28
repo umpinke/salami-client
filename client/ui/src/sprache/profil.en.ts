@@ -258,6 +258,8 @@ export const profilTexte: typeof Vorlage = {
     text: (name, version) => `${name} ${version} comes with:`,
     inhalte: "Content",
     fehlt: "Missing in this modpack",
+    programme: "Programs and scripts",
+    skriptmods: "Mods that can run scripts or commands on your computer",
     unbekannt: "Mods from an unknown source",
     eigenes: "Your worlds, settings and the mods you added yourself stay.",
     laedt: "Loading modpack",

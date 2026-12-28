@@ -1,4 +1,4 @@
-import { ShieldCheck, TriangleAlert } from "lucide-react";
+import { Info, ShieldCheck, TriangleAlert } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Fehlerkasten } from "../../anmeldung/Anmeldestand";
 import { useAbbruch } from "../../bausteine/Abbruch";
@@ -90,7 +90,7 @@ export function Packvorschau({ paket, titel, bild = null, von, zu }: { paket: Pa
   };
 
   const wahlfrei = v.inhalte.filter((i) => v.optional.includes(i.id));
-  const heikel = v.programme.length + v.unbekannte_mods.length + v.fremde_quellen.length > 0;
+  const heikel = v.programme.length + v.unbekannte_mods.length + v.skript_mods.length + v.fremde_quellen.length > 0;
   return (
     <Dialog
       titel={von ? t.gemein.teilen.vonTitel(von) : m.packTitel}
@@ -134,13 +134,14 @@ export function Packvorschau({ paket, titel, bild = null, von, zu }: { paket: Pa
             <h3>{m.packVorsicht}</h3>
             <p>{m.packVorsichtText}</p>
             <Aufzaehlung titel={m.packProgramme(v.programme.length)} liste={v.programme} />
+            <Aufzaehlung titel={m.packSkripte(v.skript_mods.length)} liste={v.skript_mods} />
             <Aufzaehlung titel={m.packUnbekannt(v.unbekannte_mods.length)} liste={v.unbekannte_mods} />
             <Aufzaehlung titel={m.packQuellen(v.fremde_quellen.length)} liste={v.fremde_quellen} />
           </div>
         </section>
       ) : (
-        <p className="packsicher">
-          <ShieldCheck aria-hidden />
+        <p className="packsicher" data-offen={!v.alles_bekannt || undefined}>
+          {v.alles_bekannt ? <ShieldCheck aria-hidden /> : <Info aria-hidden />}
           {v.alles_bekannt ? m.packSicher : m.packGeprueft}
         </p>
       )}

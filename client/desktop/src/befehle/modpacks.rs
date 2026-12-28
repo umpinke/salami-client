@@ -71,10 +71,11 @@ fn packtext(v: &Vorschau) -> String {
     let name = zeigbar(&v.name).chars().take(90).collect::<String>();
     let teile = [
         Some(t(
-            format!("„{name}“ enthält Dateien, die niemand geprüft hat. Sie können alles auf deinem Rechner tun. Mach nur weiter, wenn du der Quelle vertraust."),
-            format!("“{name}” contains files that nobody has checked. They can do anything on your computer. Only continue if you trust the source."),
+            format!("„{name}“ enthält Programme, Skripte oder Mods, die niemand für dich geprüft hat. Sie können alles auf deinem Rechner tun. Mach nur weiter, wenn du der Quelle vertraust."),
+            format!("“{name}” contains programs, scripts or mods that nobody has checked for you. They can do anything on your computer. Only continue if you trust the source."),
         )),
-        aufzaehlen(t("Programme", "Programs"), &v.programme),
+        aufzaehlen(t("Programme und Skripte", "Programs and scripts"), &v.programme),
+        aufzaehlen(t("Mods, die Skripte oder Befehle ausführen", "Mods that run scripts or commands"), &v.skript_mods),
         aufzaehlen(t("Unbekannte Mods", "Unknown mods"), &v.unbekannte_mods),
         aufzaehlen(t("Fremde Quellen", "Other sources"), &v.fremde_quellen),
     ];

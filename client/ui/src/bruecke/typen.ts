@@ -780,6 +780,8 @@ export interface Paketvorschau {
   groesse_entpackt: number;
   programme: string[];
   unbekannte_mods: string[];
+  /** Bekannte Mods, die Skripte ohne Schranken oder Befehle des Systems ausführen */
+  skript_mods: string[];
   fremde_quellen: string[];
   ignoriert: string[];
   fehlt: string[];

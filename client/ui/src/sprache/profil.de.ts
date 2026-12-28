@@ -256,6 +256,8 @@ export const profilTexte = {
     text: (name: string, version: string) => `${name} ${version} bringt mit:`,
     inhalte: "Inhalte",
     fehlt: "Fehlt in diesem Modpack",
+    programme: "Programme und Skripte",
+    skriptmods: "Mods, die Skripte oder Befehle auf deinem Rechner ausführen können",
     unbekannt: "Mods aus unbekannter Quelle",
     eigenes: "Deine Welten, Einstellungen und selbst hinzugefügten Mods bleiben.",
     laedt: "Modpack wird geladen",
