@@ -1,4 +1,5 @@
 /** Emotes aus dem Salami-Bundle: Liegestütz, Twerk und Handherz. Alle brauchen `reward`, sonst hat sie jeder gratis. */
+import { readFileSync } from "node:fs";
 import { figur, teil, zeig } from "./werkzeug.mjs";
 
 const RAD = Math.PI / 180;
@@ -7,23 +8,22 @@ const rund = (v) => Math.round(v * 10) / 10;
 // ------------------------------------------------------------------ Liegestütz
 
 /**
- * Die Figur kippt um die Füße nach vorn ins Brett, die Hände stehen breit auf dem Boden. Arme knicken im Modell nicht,
- * also kommt die Bewegung aus dem Rumpf: oben steiler, unten fast flach, und die Arme spreizen sich dabei zur Seite.
- * Schulter 22 px über den Füßen, Arm 10 px lang.
+ * Die Figur kippt um die Füße nach vorn ins Brett, die Hände stehen schulterbreit unter der Brust. Arme knicken im Modell
+ * nicht: oben stehen sie senkrecht, beim Absenken zeigen sie etwas nach hinten zu den Füßen und tauchen ein wenig in den
+ * Boden – das sieht wie ein gebeugter Ellbogen aus, ohne dass die Hände zur Seite wandern. Schulter 22 px über den Füßen.
  */
-const SCHULTER = 22, ARM = 10;
-/** Brett-Winkel und Arm, so dass die Hand `seite` Pixel neben der Schulter am Boden steht. */
+const SCHULTER = 22, BREIT = 1.2, OBEN_W = 64, UNTEN_W = 77;
 function stuetz(winkel) {
   const hoehe = SCHULTER * Math.cos(winkel * RAD);
-  const seite = Math.sqrt(Math.max(0, ARM * ARM - hoehe * hoehe));
-  // Richtung in der Welt (y+ unten), zurück in den gekippten Rumpf
-  const [x, y, z] = [seite, hoehe, 0];
+  const f = Math.max(0, Math.min(1, (winkel - OBEN_W) / (UNTEN_W - OBEN_W)));
+  // Richtung in der Welt (y+ unten, z+ zu den Füßen), zurück in den gekippten Rumpf
+  const [x, y, z] = [BREIT, hoehe, 3.2 * f];
   const c = Math.cos(winkel * RAD), s = Math.sin(winkel * RAD);
   const imRumpf = [x, y * c + z * s, -y * s + z * c];
   const r = zeig(-imRumpf[0], imRumpf[1], imRumpf[2]).map(rund), l = zeig(imRumpf[0], imRumpf[1], imRumpf[2]).map(rund);
   return { r, l };
 }
-const OBEN = 72, UNTEN = 83, KLATSCH = 58;
+const OBEN = OBEN_W, UNTEN = UNTEN_W, KLATSCH = 54;
 const so = stuetz(OBEN), su = stuetz(UNTEN);
 const r1 = (t) => [[t, OBEN, "in"], [t + 0.5, UNTEN], [t + 0.65, UNTEN, "out"], [t + 1.1, OBEN]];
 /** Wie bei Fitness-Emotes üblich einmal durch (gut 8 s): hinlegen, drei Wiederholungen, eine mit Klatschen, eine einarmig, aufstehen. */
@@ -60,28 +60,51 @@ const pushups = {
 
 // ------------------------------------------------------------------ Twerk
 
-/** Rücken zum Gegenüber, breit in der Hocke, tief vorgebeugt, Hände auf den Knien; die Hüfte pumpt schnell, schwingt hin und her, der Blick geht über die Schulter. */
-const KNIE_R = zeig(-0.5, 9, -7), KNIE_L = zeig(0.5, 9, -7);
-const twerk = {
-  id: "twerk", names: { en_us: "Twerk", de_de: "Twerk" }, loop: true, icon: 0.12, reward: "salami_twerk",
-  ...figur({
-    takt: 1.44, kopfBasis: "none",
-    rumpf: [
-      [0.0, 0, -3.2, -2.4, 56, 180, 0, "out"], [0.09, 0, -2, -3.4, 40, 188, 10, "in"],
-      [0.18, 0, -3.2, -2.4, 56, 180, 0, "out"], [0.27, 0, -2, -3.4, 40, 188, 10, "in"],
-      [0.36, 0, -3.2, -2.4, 56, 180, 0, "out"], [0.45, 0, -2, -3.4, 40, 172, -10, "in"],
-      [0.54, 0, -3.2, -2.4, 56, 180, 0, "out"], [0.63, 0, -2, -3.4, 40, 172, -10, "in"],
-      [0.72, 0, -3.2, -2.4, 56, 180, 0, "out"], [0.81, 0, -2, -3.4, 40, 188, 10, "in"],
-      [0.9, 0, -3.2, -2.4, 56, 180, 0, "out"], [0.99, 0, -2, -3.4, 40, 188, 10, "in"],
-      [1.08, 0, -3.2, -2.4, 56, 180, 0, "out"], [1.17, 0, -2, -3.4, 40, 172, -10, "in"],
-      [1.26, 0, -3.2, -2.4, 56, 180, 0, "out"], [1.35, 0, -2, -3.4, 40, 172, -10, "in"],
-    ],
-    fr: [[0, 3, -0.5]], fl: [[0, -3, -0.5]],
-    ra: [[0, ...KNIE_R]], la: [[0, ...KNIE_L]],
-    kopf: [[0, -38, 55, 0], [0.72, -38, 55, 0], [0.9, -40, -55, 0], [1.26, -40, -55, 0]],
-    feder: { rumpf: [12, 0.6], ra: [8, 0.45], la: [8, 0.45], kopf: [6, 0.7] },
-  }),
-};
+/**
+ * Echter Twerk aus der Player Animation Library (MIT, © 2025 ZigyTheBird, Datei vorlagen/twerk.pal.json, Lizenz in
+ * vorlagen/LIZENZEN.md). Dort bewegen sich Rumpf und Glieder frei (Emotecraft-Format, Bogenmaß, Teile mit eigener Lage);
+ * hier hängt alles am Rumpf. Also: Rumpf → `body`, Arme und Kopf relativ zum Rumpf, die Beine zeigen von der Hüfte zum Fuß
+ * der Vorlage und spreizen sich nach außen, wo das Bein sonst zu kurz wäre (die Vorlage drückt die Hüfte tiefer als die Beine).
+ */
+const VORLAGE = JSON.parse(readFileSync(new URL("./vorlagen/twerk.pal.json", import.meta.url), "utf8")).emote;
+const GRAD = 180 / Math.PI;
+function dreh([x, y, z]) {
+  const [sa, ca, sb, cb, sc, cc] = [Math.sin(x), Math.cos(x), Math.sin(y), Math.cos(y), Math.sin(z), Math.cos(z)];
+  return [cc * cb, cc * sb * sa - sc * ca, cc * sb * ca + sc * sa, sc * cb, sc * sb * sa + cc * ca, sc * sb * ca - cc * sa, -sb, cb * sa, cb * ca];
+}
+const malV = (m, [x, y, z]) => [m[0] * x + m[1] * y + m[2] * z, m[3] * x + m[4] * y + m[5] * z, m[6] * x + m[7] * y + m[8] * z];
+const zurueckV = (m, [x, y, z]) => [m[0] * x + m[3] * y + m[6] * z, m[1] * x + m[4] * y + m[7] * z, m[2] * x + m[5] * y + m[8] * z];
+/** R_rumpfᵀ · R_teil als Winkel in Grad (Reihenfolge wie im Spiel: x, dann y, dann z). */
+function relativ(rumpf, teil) {
+  const a = dreh(rumpf), b = dreh(teil), m = [];
+  for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) m[i * 3 + j] = a[i] * b[j] + a[3 + i] * b[3 + j] + a[6 + i] * b[6 + j];
+  return [Math.atan2(m[7], m[8]) * GRAD, Math.asin(-Math.max(-1, Math.min(1, m[6]))) * GRAD, Math.atan2(m[3], m[0]) * GRAD].map(rund);
+}
+const winkel = (teil) => [teil.pitch ?? 0, teil.yaw ?? 0, teil.roll ?? 0];
+const lage = (teil) => [teil.x ?? 0, teil.y ?? 0, teil.z ?? 0];
+/** Schleife der Vorlage: von returnTick bis endTick, danach zurück zum Anfang der Schleife. */
+function ausVorlage(vorlage) {
+  const von = vorlage.returnTick, bis = vorlage.endTick, zyklus = (bis - von) / 20;
+  const bilder = vorlage.moves.filter((m) => m.tick >= von && m.tick <= bis);
+  const spuren = { head: [], right_arm: [], left_arm: [], right_leg: [], left_leg: [] }, body = [];
+  for (const m of bilder) {
+    const t = rund((m.tick - von) / 20 * 100) / 100, r = winkel(m.torso), R = dreh(r), pos = lage(m.torso);
+    body.push({ t, pos: pos.map(rund), rot: r.map((w) => rund(w * GRAD)), curve: "linear" });
+    spuren.head.push({ t, rot: relativ(r, winkel(m.head)), curve: "linear" });
+    spuren.right_arm.push({ t, rot: relativ(r, winkel(m.rightArm)), curve: "linear" });
+    spuren.left_arm.push({ t, rot: relativ(r, winkel(m.leftArm)), curve: "linear" });
+    for (const [spur, quelle, seite] of [["right_leg", m.rightLeg, -1], ["left_leg", m.leftLeg, 1]]) {
+      const fuss = lage(quelle).map((v, i) => v + malV(dreh(winkel(quelle)), [0, 12, 0])[i]);
+      const huefte = pos.map((v, i) => v + malV(R, [seite * 1.9, 12, 0])[i]);
+      const d = fuss.map((v, i) => v - huefte[i]);
+      const quer = 144 - d[1] * d[1] - d[2] * d[2];
+      if (Math.hypot(...d) < 12 && quer > 0) d[0] = seite * Math.max(Math.abs(d[0]), Math.sqrt(quer));
+      spuren[spur].push({ t, rot: zeig(...zurueckV(R, d)).map(rund), curve: "linear" });
+    }
+  }
+  return { tracks: Object.fromEntries(Object.entries(spuren).map(([k, keys]) => [k, { cycle: zyklus, keys }])), body: { pivot: 0, cycle: zyklus, keys: body } };
+}
+const twerk = { id: "twerk", names: { en_us: "Twerk", de_de: "Twerk" }, loop: true, icon: 0.1, reward: "salami_twerk", ...ausVorlage(VORLAGE) };
 
 // ------------------------------------------------------------------ Handherz
 
