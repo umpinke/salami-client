@@ -80,6 +80,11 @@ public final class Belt {
 		return reward;
 	}
 
+	/** Platz am Körper. */
+	public Slot slot() {
+		return slot;
+	}
+
 	/** Geht nur eines von beiden? */
 	public static boolean clash(Belt a, Belt b) {
 		return a.slot == b.slot;

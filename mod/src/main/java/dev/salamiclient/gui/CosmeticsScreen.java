@@ -6,8 +6,15 @@ import com.mojang.blaze3d.platform.NativeImage;
 import dev.salamiclient.SalamiClient;
 import dev.salamiclient.emotes.Emote;
 import dev.salamiclient.emotes.EmoteCatalog;
-import dev.salamiclient.emotes.EmoteIcons;
 import dev.salamiclient.emotes.Emotes;
+import dev.salamiclient.emotes.EmoteWheel;
+import dev.salamiclient.gui.figure.FigureIcons;
+import dev.salamiclient.gui.figure.FigureStage;
+import dev.salamiclient.gui.figure.MenuFigure;
+import dev.salamiclient.gui.figure.WornSlots;
+import dev.salamiclient.gui.skin.ModIcons;
+import dev.salamiclient.gui.skin.anschnitt.Archivo;
+import dev.salamiclient.gui.skin.anschnitt.Schnitt;
 import dev.salamiclient.modules.social.EmotesModule;
 import dev.salamiclient.capes.AnimatedCapes;
 import dev.salamiclient.capes.CapeLibrary;
@@ -23,8 +30,6 @@ import dev.salamiclient.cosmetics.BuddyCatalog;
 import dev.salamiclient.cosmetics.BundleCatalog;
 import dev.salamiclient.cosmetics.Hat;
 import dev.salamiclient.cosmetics.HatCatalog;
-import dev.salamiclient.cosmetics.HatIcons;
-import dev.salamiclient.modules.client.GuiScaleModule;
 import dev.salamiclient.modules.visual.BeltsModule;
 import dev.salamiclient.modules.visual.WingsModule;
 import dev.salamiclient.modules.visual.ShieldsModule;
@@ -33,23 +38,18 @@ import dev.salamiclient.modules.visual.HatsModule;
 import dev.salamiclient.modules.visual.BuddyModule;
 import dev.salamiclient.modules.visual.MiniMeModule;
 import dev.salamiclient.minime.MiniMeSkins;
-import dev.salamiclient.gui.skin.Icons;
-import dev.salamiclient.gui.skin.Skin;
-import dev.salamiclient.gui.skin.TextFit;
 import dev.salamiclient.render.GuiDraw;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.resources.DefaultPlayerSkin;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.core.ClientAsset;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.FormattedCharSequence;
 import org.jetbrains.annotations.Nullable;
 
 import java.io.IOException;
@@ -74,19 +74,30 @@ import java.util.concurrent.CompletableFuture;
  * darauf sagt, woher es kommt.
  */
 public final class CosmeticsScreen extends Screen {
-	private static final int TABS = 18;
-	private static final int PAD = SalamiWindow.PAD;
-	/** Platz unten im Fenster für Hinweis bzw. Meldung (zwei Zeilen, verkleinert drei). */
-	private static final int NOTICE_H = 24;
-	private static final int CARD_W = 78;
-	private static final int CARD_H = 60;
-	private static final int GAP = 6;
-	private static final int PREVIEW_W = 20;
-	private static final int PREVIEW_H = 32;
-	/** Abstand der Vorschau vom oberen Kartenrand; darunter Name (bis zwei Zeilen) und Kennzeichen. */
-	private static final int PREVIEW_Y = 4;
-	/** Höhe der Zeile zum laufenden Bundle über dem Hinweis. */
-	private static final int BUNDLE_H = 10;
+	private static final String FAVORITES = "cosmeticFavorites";
+	private static final int CARD = 0xFF3B2724;
+	private static final int CARD_HI = 0xFF4A332F;
+	private static final int WORN = 0xFFB52B27;
+	private static final int WORN_HI = 0xFFC2322D;
+	private static final int DIM = 0xFFCDB3A4;
+	private static final int BUNDLE = 0xFFE0A894;
+	private static final int HEART = 0xFFFF6B5F;
+	private static final int ERROR_ON_CREAM = 0xFFA8201C;
+	/** Inhalt rechts neben der Bühne: linke und rechte Kante. */
+	private static final int LEFT = FigureStage.LEFT;
+	private static final int RIGHT = FigureStage.RIGHT;
+	private static final int TAB_Y = 33;
+	private static final int TAB_H = 18;
+	private static final int FILTER_Y = 57;
+	private static final int FILTER_H = 13;
+	private static final int GRID_Y = 75;
+	private static final int COLUMNS = 4;
+	private static final int ROWS = 2;
+	private static final int CARD_H = 94;
+	private static final int GAP = 5;
+	private static final int[] BAR = {LEFT, 277, RIGHT, 299};
+	/** So lange steht eine Meldung in der unteren Leiste. */
+	private static final long NOTICE_MS = 7_000L;
 	/** Breite der festen Cape-Bilder in der Jar (Peperoni, Schneidebrett). */
 	private static final int STATIC_SIZE = 256;
 
@@ -119,15 +130,28 @@ public final class CosmeticsScreen extends Screen {
 		}
 	}
 
-	/** Höhe der Zeile über den Kacheln: das Namensfeld im Reiter Mini Me, die Plätze im Reiter Buddys. */
-	private static final int NAME_ROW = 26;
+	private enum Filter {
+		ALL, FAVORITES, MINE, LOCKED;
+
+		String label() {
+			return I18n.get("salami.cosmetics.filter." + name().toLowerCase(Locale.ROOT));
+		}
+	}
 
 	private final Screen parent;
 	private Tab tab;
 	/** Eingabe im Namensfeld (Mini Me) und ob es gerade die Tastatur hat. */
 	private String nameBuffer = "";
 	private boolean nameFocused;
-	private float uiScale = 1f;
+	private SalamiWindow.Canvas canvas = new SalamiWindow.Canvas(1F, 0F, 0F, FigureStage.W, FigureStage.H);
+	private final FigureStage stage = new FigureStage();
+	private final Anim anim = new Anim();
+	private Filter filter = Filter.ALL;
+	private String query = "";
+	private boolean searchFocused;
+	/** Im Reiter Emotes: ein Klick legt ins Rad, statt das Emote vorzuspielen. */
+	private boolean editingWheel;
+	private long noticeAt;
 	/** Erste sichtbare Kartenreihe – es wird immer um ganze Reihen gescrollt, nichts ist halb abgeschnitten. */
 	private int scrollRow;
 	private final List<Card> cards = new ArrayList<>();
@@ -159,11 +183,17 @@ public final class CosmeticsScreen extends Screen {
 		super(Component.translatable("salami.cosmetics.title"));
 		this.parent = parent;
 		this.tab = tab;
+		stage.face(fromBehind(tab));
+	}
+
+	/** Capes und Flügel sieht man nur von hinten. */
+	private static boolean fromBehind(Tab tab) {
+		return tab == Tab.CAPES || tab == Tab.WINGS;
 	}
 
 	@Override
 	protected void init() {
-		uiScale = GuiScaleModule.clickGuiScale();
+		canvas = FigureStage.canvas(width, height);
 		reload();
 		currentReadAt = 0;
 		Rewards.refresh(true); // gerade eine Special Quest abgeholt? Dann ist sie hier gleich frei
@@ -197,7 +227,7 @@ public final class CosmeticsScreen extends Screen {
 			return;
 		}
 		if (tab == Tab.HATS) {
-			// Symbole zeichnet HatIcons aus dem Modell – die Liste kommt vom Server und kann wachsen
+			// Bilder zeichnet FigureIcons aus dem Modell – die Liste kommt vom Server und kann wachsen
 			hatRevision = HatCatalog.revision();
 			buddyRevision = BuddyCatalog.revision();
 			cards.add(new Card("hat:none", I18n.get("salami.cosmetics.hat.none"), null, 0));
@@ -240,7 +270,7 @@ public final class CosmeticsScreen extends Screen {
 			return;
 		}
 		if (tab == Tab.BUDDIES) {
-			// Symbole zeichnet HatIcons aus dem Modell – die Liste kommt vom Server und kann wachsen
+			// Bilder zeichnet FigureIcons aus dem Modell – die Liste kommt vom Server und kann wachsen
 			buddyRevision = BuddyCatalog.revision();
 			cards.add(new Card("buddy:none", I18n.get("salami.cosmetics.buddy.none"), null, 0));
 			for (Hat buddy : BuddyCatalog.all()) {
@@ -250,7 +280,7 @@ public final class CosmeticsScreen extends Screen {
 			return;
 		}
 		if (tab == Tab.EMOTES) {
-			// Symbole zeichnet EmoteIcons aus der Haltung – die Liste kommt vom Server und kann wachsen
+			// Bilder zeichnet FigureIcons aus der Haltung – die Liste kommt vom Server und kann wachsen
 			emoteRevision = EmoteCatalog.revision();
 			for (Emote emote : EmoteCatalog.all()) {
 				cards.add(new Card("emote:" + emote.id(), emote.displayName(), null, 0));
@@ -353,8 +383,7 @@ public final class CosmeticsScreen extends Screen {
 			return mini == null || !mini.isEnabled() ? "minime:none" : "minime:" + mini.place().name().toLowerCase(Locale.ROOT);
 		}
 		if (tab == Tab.EMOTES) {
-			Emote playing = Emotes.current();
-			return playing == null ? "" : "emote:" + playing.id();
+			return "";
 		}
 		CapesModule module = CapesModule.instance();
 		if (module == null || !module.isEnabled()) {
@@ -421,9 +450,9 @@ public final class CosmeticsScreen extends Screen {
 		}
 	}
 
-	/** Für {@link SalamiClient#isTyping}: das Namensfeld hat die Tastatur. */
+	/** Für {@link SalamiClient#isTyping}: Suche oder Namensfeld hat die Tastatur. */
 	public boolean isTyping() {
-		return tab == Tab.MINIME && nameFocused;
+		return tab == Tab.MINIME && nameFocused || searchFocused;
 	}
 
 	/** Buddy dazu mitnehmen ({@code buddy:drone_buddy}), beim zweiten Klick wegpacken, oder alle ({@code buddy:none}). */
@@ -617,15 +646,59 @@ public final class CosmeticsScreen extends Screen {
 		return !Rewards.has(reward(key));
 	}
 
-	/** Gesperrt: sagt, woher es das Teil gibt, und sieht nach, ob es gerade abgeholt wurde. */
+	/** Gesperrt: zieht es der Figur im Menü zur Probe an und sagt, woher es das Teil gibt. */
 	private boolean refused(String key) {
 		String reward = reward(key);
 		if (Rewards.has(reward)) {
+			MenuFigure.takeOffTried();
 			return false;
 		}
-		Rewards.refresh(true);
+		Rewards.refresh(true); // vielleicht gerade abgeholt
+		if (key.equals(MenuFigure.tried())) {
+			MenuFigure.takeOffTried();
+			notice = null;
+			return true;
+		}
+		tryOn(key);
 		setNotice(BundleCatalog.lockedHint(reward), true);
 		return true;
+	}
+
+	private static void tryOn(String key) {
+		String id = key.substring(key.indexOf(':') + 1);
+		if (key.startsWith("hat:")) {
+			MenuFigure.tryHat(key, HatCatalog.get(id));
+		} else if (key.startsWith("belt:")) {
+			MenuFigure.tryBelt(key, BeltCatalog.get(id));
+		} else if (key.startsWith("wings:")) {
+			MenuFigure.tryWings(key, WingsCatalog.get(id));
+		} else if (key.startsWith("buddy:")) {
+			MenuFigure.tryBuddy(key, BuddyCatalog.get(id));
+		} else if (key.startsWith("builtin:")) {
+			MenuFigure.tryCape(key, CapesModule.preview(CapesModule.Cape.valueOf(id.toUpperCase(Locale.ROOT))));
+		}
+	}
+
+	private void takeAllOff() {
+		boolean saved = WornSlots.takeAllOff();
+		currentReadAt = 0;
+		setNotice(Component.translatable(saved ? "salami.cosmetics.all_off" : "salami.cosmetics.error.save"), !saved);
+	}
+
+	/** Emote angeklickt: an der Figur im Menü vorspielen oder, beim Bearbeiten, ins Rad legen bzw. herausnehmen. */
+	private void pickEmote(String key) {
+		Emote emote = EmoteCatalog.get(key.substring("emote:".length()));
+		if (emote == null) {
+			return;
+		}
+		if (editingWheel) {
+			if (!EmoteWheel.toggle(emote)) {
+				setNotice(Component.translatable("salami.cosmetics.wheel.full"), true);
+			}
+			return;
+		}
+		notice = null;
+		MenuFigure.showEmote(emote == MenuFigure.shownEmote() ? null : emote);
 	}
 
 	/** Cape anlegen. Mit Launcher wird dessen Auswahl geändert, damit beide dasselbe zeigen. */
@@ -727,32 +800,13 @@ public final class CosmeticsScreen extends Screen {
 	}
 
 	private void setNotice(Component text, boolean error) {
+		noticeAt = System.currentTimeMillis();
 		notice = text;
 		noticeError = error;
 	}
 
-	// ------------------------------------------------------------------ Layout
+	// ------------------------------------------------------------------ Layout (UI-Pixel im Fenster)
 
-	private int[] frame() {
-		int uiW = Math.round(width / uiScale);
-		int uiH = Math.round(height / uiScale);
-		return SalamiWindow.frame(uiW, uiH, 460, 320);
-	}
-
-	private int[] backButton() {
-		return SalamiWindow.backButton(font, frame());
-	}
-
-	/** Oberkante der Reiter. */
-	private int tabsTop() {
-		return SalamiWindow.contentTop(frame());
-	}
-
-	/**
-	 * Reiter oben, nebeneinander: {x0, y0, x1, y1}. Wird das Fenster dafür zu schmal (großes Menü in
-	 * kleinem Fenster), rücken sie erst zusammen und werden dann alle im selben Maß schmaler – der Look
-	 * passt die Schrift ein.
-	 */
 	/** Reiter, die es gerade gibt: Schilde nur, wenn du mindestens eins wählen kannst. */
 	private List<Tab> tabs() {
 		List<Tab> tabs = new ArrayList<>(List.of(Tab.values()));
@@ -762,112 +816,136 @@ public final class CosmeticsScreen extends Screen {
 		return tabs;
 	}
 
+	/** Reiter nebeneinander über die ganze Breite: {x0, y0, x1, y1}; wer mehr Text hat, bekommt mehr Platz. */
 	private int[] tabRect(Tab which) {
-		int[] f = frame();
 		List<Tab> tabs = tabs();
-		int room = f[2] - f[0] - 2 * PAD;
-		int text = 0;
+		int gap = 2;
+		float text = 0;
 		for (Tab t : tabs) {
-			text += font.width(I18n.get(t.key));
+			text += textWidth(I18n.get(t.key));
 		}
-		int gap = 4;
-		int padding = 14;
-		if (text + tabs.size() * padding + (tabs.size() - 1) * gap > room) {
-			gap = 2;
-			padding = Math.max(6, Math.min(14, (room - text - (tabs.size() - 1) * gap) / tabs.size()));
-		}
-		int wanted = text + tabs.size() * padding;
-		float shrink = Math.min(1f, (room - (tabs.size() - 1) * gap) / (float) wanted);
-		int before = 0;
-		int y = tabsTop();
+		float extra = (RIGHT - LEFT - (tabs.size() - 1) * gap - text) / tabs.size();
+		float x = LEFT;
 		for (Tab t : tabs) {
-			int w = font.width(I18n.get(t.key)) + padding;
+			float w = textWidth(I18n.get(t.key)) + extra;
 			if (t == which) {
-				int x = f[0] + PAD + tabs.indexOf(t) * gap;
-				return new int[] {x + (int) (before * shrink), y, x + (int) ((before + w) * shrink), y + TABS - 2};
+				return new int[] {Math.round(x), TAB_Y, Math.round(x + w), TAB_Y + TAB_H};
 			}
-			before += w;
+			x += w + gap;
 		}
 		throw new IllegalArgumentException(String.valueOf(which));
 	}
 
-	private int[] content() {
-		int[] f = frame();
-		int top = tabsTop() + TABS + 4 + (tab == Tab.MINIME || tab == Tab.BUDDIES ? NAME_ROW : 0);
-		return new int[] {f[0] + PAD, top, f[2] - PAD - 6, f[3] - PAD - NOTICE_H};
+	private float textWidth(String text) {
+		return Archivo.width(font, Archivo.Face.BOLD, text, 7F);
 	}
 
-	private int columns() {
-		int[] c = content();
-		return Math.max(1, (c[2] - c[0] + GAP) / (CARD_W + GAP));
+	private int[] filterRect(Filter which) {
+		int x = LEFT;
+		for (Filter f : Filter.values()) {
+			int w = Math.round(Archivo.width(font, Archivo.Face.TEXT, f.label(), 6.3F)) + (f == Filter.FAVORITES ? 21 : 12);
+			if (f == which) {
+				return new int[] {x, FILTER_Y, x + w, FILTER_Y + FILTER_H};
+			}
+			x += w + 3;
+		}
+		throw new IllegalArgumentException(String.valueOf(which));
 	}
 
-	private int rows() {
-		return (cards.size() + columns() - 1) / columns();
+	/** Was Suche und Filter übrig lassen. */
+	private List<Card> shown() {
+		if (tab == Tab.MINIME) {
+			return cards;
+		}
+		String search = query.trim().toLowerCase(Locale.ROOT);
+		List<String> favorites = Favorites.list(FAVORITES);
+		return cards.stream().filter(card -> {
+			boolean item = isItem(card.key());
+			if (!search.isEmpty() && (!item || !card.label().toLowerCase(Locale.ROOT).contains(search))) {
+				return false;
+			}
+			return switch (filter) {
+				case ALL -> true;
+				case FAVORITES -> item && favorites.contains(card.key());
+				case MINE -> item && !locked(card.key());
+				case LOCKED -> item && locked(card.key());
+			};
+		}).toList();
 	}
 
-	/** So viele Reihen passen ganz in den Inhalt (mindestens eine). */
-	private int visibleRows() {
-		int[] c = content();
-		return Math.max(1, (c[3] - c[1] + GAP) / (CARD_H + GAP));
+	/** Ein richtiges Teil, nicht „Kein Hut“ oder „Hochladen“. */
+	private static boolean isItem(String key) {
+		return !key.equals("none") && !key.endsWith(":none") && !key.equals("upload") && !key.startsWith("minime:");
 	}
 
-	/** Ob die Kachel {@code index} in einer gerade sichtbaren Reihe liegt. */
-	private boolean visible(int index) {
-		int row = index / columns() - scrollRow;
-		return row >= 0 && row < visibleRows();
+	private static int rows(List<Card> shown) {
+		return (shown.size() + COLUMNS - 1) / COLUMNS;
 	}
 
-	/** Oberkante der sichtbaren Reihen: bei Platz für mehr als die ganzen Reihen mittig. */
-	private int gridTop() {
-		int[] c = content();
-		int used = Math.min(rows(), visibleRows()) * (CARD_H + GAP) - GAP;
-		return c[1] + Math.max(0, (c[3] - c[1] - used) / 2);
+	private void clampScroll(List<Card> shown) {
+		scrollRow = Math.max(0, Math.min(scrollRow, rows(shown) - ROWS));
 	}
 
-	/** Linke obere Ecke der Kachel {@code index}, Raster zentriert. */
-	private int[] cardPos(int index) {
-		int[] c = content();
-		int cols = columns();
-		int gridW = cols * CARD_W + (cols - 1) * GAP;
-		int left = c[0] + (c[2] - c[0] - gridW) / 2;
-		return new int[] {left + (index % cols) * (CARD_W + GAP), gridTop() + (index / cols - scrollRow) * (CARD_H + GAP)};
+	/** Rechteck der Kachel {@code index} oder {@code null}, wenn ihre Reihe gerade nicht zu sehen ist. */
+	private int @Nullable [] cardRect(int index) {
+		int row = index / COLUMNS - scrollRow;
+		if (row < 0 || row >= ROWS) {
+			return null;
+		}
+		float w = (RIGHT - LEFT - (COLUMNS - 1) * GAP) / (float) COLUMNS;
+		int x = Math.round(LEFT + index % COLUMNS * (w + GAP));
+		int y = GRID_Y + row * (CARD_H + GAP);
+		return new int[] {x, y, x + (int) w, y + CARD_H};
 	}
 
-	private void clampScroll() {
-		scrollRow = Math.max(0, Math.min(scrollRow, rows() - visibleRows()));
+	private static int[] heart(int[] card) {
+		return new int[] {card[2] - 15, card[1], card[2], card[1] + 15};
 	}
 
 	/** Namensfeld im Reiter Mini Me: {x0, y0, x1, y1}. */
-	private int[] nameField() {
-		int[] f = frame();
-		int y = tabsTop() + TABS + 4;
-		return new int[] {f[0] + PAD + 22, y, f[0] + PAD + 22 + 120, y + 16};
+	private static int[] nameField() {
+		return new int[] {LEFT + 17, FILTER_Y - 1, LEFT + 127, FILTER_Y + 14};
 	}
 
 	private int[] nameButton() {
 		int[] field = nameField();
-		int w = font.width(I18n.get("salami.cosmetics.minime.apply")) + 12;
-		return new int[] {field[2] + 4, field[1], field[2] + 4 + w, field[3]};
+		return new int[] {field[2] + 4, field[1], field[2] + 16 + Math.round(textWidth(I18n.get("salami.cosmetics.minime.apply"))), field[3]};
 	}
 
-	/** Knopf für einen Platz im Reiter Buddys: {x0, y0, x1, y1}. */
+	/** Knopf für einen Platz im Reiter Buddys, rechts in der unteren Leiste. */
 	private int[] placeButton(BuddyModule.Place which) {
-		int[] f = frame();
-		int y = tabsTop() + TABS + 4;
-		int x = f[0] + PAD;
-		for (BuddyModule.Place place : BuddyModule.Place.values()) {
-			int w = font.width(placeLabel(place)) + 12;
-			if (place == which) {
-				return new int[] {x, y, x + w, y + 16};
+		int x = BAR[2] - 4;
+		BuddyModule.Place[] places = BuddyModule.Place.values();
+		for (int i = places.length - 1; i >= 0; i--) {
+			int w = Math.round(textWidth(placeLabel(places[i]))) + 12;
+			x -= w;
+			if (places[i] == which) {
+				return new int[] {x, BAR[1] + 4, x + w, BAR[3] - 4};
 			}
-			x += w + 4;
+			x -= 2;
 		}
 		throw new IllegalArgumentException(String.valueOf(which));
 	}
 
+	private int[] playButton() {
+		int w = Math.round(textWidth(I18n.get("salami.cosmetics.emote.show"))) + 16;
+		return new int[] {BAR[2] - 5 - w, BAR[1] + 4, BAR[2] - 5, BAR[3] - 4};
+	}
+
+	private static final int WHEEL_HEAD_Y = 243;
+
+	private String wheelAction() {
+		return I18n.get(editingWheel ? "salami.cosmetics.wheel.done" : "salami.cosmetics.wheel.edit");
+	}
+
+	private static int[] wheelRect(int index) {
+		int x = 8 + Math.round(index % 4 * 38.5F);
+		int y = 255 + index / 4 * 23;
+		return new int[] {x, y, x + 35, y + 21};
+	}
+
 	private static boolean inside(int[] r, double x, double y) {
-		return x >= r[0] && x < r[2] && y >= r[1] && y < r[3];
+		return SalamiWindow.inside(r, x, y);
 	}
 
 	// ------------------------------------------------------------------ Zeichnen
@@ -880,7 +958,7 @@ public final class CosmeticsScreen extends Screen {
 	public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
 		if (!SalamiWindow.seeThrough()) super.renderBackground(graphics, mouseX, mouseY, partialTick);
 	//?}
-		SalamiWindow.backdrop(graphics, width, height, uiScale);
+		SalamiWindow.backdrop(graphics, width, height, 1F);
 	}
 
 	@Override
@@ -892,30 +970,47 @@ public final class CosmeticsScreen extends Screen {
 		super.render(g, mouseX, mouseY, partialTick);
 	//?}
 		TextInput.sync(this, isTyping());
-		Skin skin = SalamiWindow.skin();
-		Skin.Ink ink = skin.ink(Skin.Surface.WINDOW);
-		int mx = (int) (mouseX / uiScale);
-		int my = (int) (mouseY / uiScale);
-		clampScroll();
+		anim.frame();
+		canvas = FigureStage.canvas(width, height);
+		int mx = (int) Math.floor(canvas.x(mouseX));
+		int my = (int) Math.floor(canvas.y(mouseY));
+		refresh();
+		List<Card> shown = shown();
+		clampScroll(shown);
 
 		g.pose().pushMatrix();
-		g.pose().scale(uiScale, uiScale);
-		int[] f = frame();
-		SalamiWindow.draw(g, font, f, I18n.get("salami.cosmetics.title"), mx, my, 0);
-
-		// Reiter: Capes, Hüte, Gürtel, Flügel, Schilde, Buddys, Mini Me, Emotes
-		for (Tab t : tabs()) {
-			int[] r = tabRect(t);
-			skin.tab(g, font, r[0], r[1], r[2] - r[0], r[3] - r[1], I18n.get(t.key), null, t == tab, false,
-				Skin.UiState.of(t != tab && inside(r, mx, my)));
+		g.pose().translate(canvas.ox(), canvas.oy());
+		g.pose().scale(canvas.scale(), canvas.scale());
+		stage.draw(g, font, canvas, anim, mx, my);
+		if (tab == Tab.EMOTES) {
+			renderWheel(g, mx, my);
+		} else {
+			WornSlots.draw(g, font, mx, my);
 		}
-
+		FigureStage.head(g, font, I18n.get("salami.cosmetics.title"), query, I18n.get("salami.cosmetics.search"), searchFocused, mx, my);
+		renderTabs(g, mx, my);
 		if (tab == Tab.MINIME) {
-			renderNameRow(g, skin, mx, my);
+			renderNameRow(g, mx, my);
+		} else {
+			renderFilters(g, shown, mx, my);
 		}
-		if (tab == Tab.BUDDIES) {
-			renderPlaceRow(g, skin, mx, my);
+		for (int i = 0; i < shown.size(); i++) {
+			int[] r = cardRect(i);
+			if (r != null) {
+				renderCard(g, shown.get(i), r, mx, my);
+			}
 		}
+		if (shown.isEmpty()) {
+			Archivo.centered(g, font, Archivo.Face.TEXT, I18n.get(filter == Filter.FAVORITES && query.isBlank()
+				? "salami.cosmetics.no_favorites" : "salami.cosmetics.nothing_found"), (LEFT + RIGHT) / 2F, GRID_Y + 60, 8F, RIGHT - LEFT - 20, DIM);
+		}
+		renderScrollbar(g, rows(shown));
+		renderBar(g, mx, my);
+		g.pose().popMatrix();
+	}
+
+	/** Neues vom Server, während das Menü offen ist; dazu einmal pro Sekunde, was angelegt ist. */
+	private void refresh() {
 		if (tab == Tab.EMOTES && emoteRevision != EmoteCatalog.revision()
 			|| tab == Tab.HATS && (hatRevision != HatCatalog.revision() || buddyRevision != BuddyCatalog.revision())
 			|| tab == Tab.BELTS && beltRevision != BeltCatalog.revision()
@@ -924,57 +1019,59 @@ public final class CosmeticsScreen extends Screen {
 			|| tab == Tab.BUDDIES && buddyRevision != BuddyCatalog.revision()
 			|| tab == Tab.CAPES && capeRevision != OfficialCapes.revision()
 			|| rewardRevision != Rewards.revision()) {
-			if (rewardRevision != Rewards.revision() && noticeError) {
-				notice = null; // „gesperrt“ stimmt vielleicht nicht mehr
+			if (rewardRevision != Rewards.revision()) {
+				MenuFigure.takeOffTried();
+				if (noticeError) {
+					notice = null; // „gesperrt“ stimmt vielleicht nicht mehr
+				}
 			}
-			reload(); // Neues vom Server, während das Menü offen ist
+			reload();
 		}
-		int[] c = content();
 		long now = System.currentTimeMillis();
 		if (now - currentReadAt > 1_000L) {
 			currentKeys = current();
 			currentReadAt = now;
 		}
-		g.enableScissor(c[0], c[1], c[2], c[3]);
-		for (int i = 0; i < cards.size(); i++) {
-			if (!visible(i)) {
-				continue;
-			}
-			int[] pos = cardPos(i);
-			boolean hovered = mx >= pos[0] && mx < pos[0] + CARD_W && my >= pos[1] && my < pos[1] + CARD_H && inside(c, mx, my);
-			renderCard(g, skin, cards.get(i), pos[0], pos[1], hovered, currentKeys.contains(cards.get(i).key()));
+		if (notice != null && now - noticeAt > NOTICE_MS) {
+			notice = null;
 		}
-		g.disableScissor();
-		renderScrollbar(g, skin, c);
+	}
 
-		Component line = notice != null ? notice : Component.translatable(switch (tab) {
-			case HATS -> "salami.cosmetics.hat.info";
-			case BELTS -> "salami.cosmetics.belt.info";
-			case WINGS -> "salami.cosmetics.wings.info";
-			case SHIELDS -> "salami.cosmetics.shield.info";
-			case BUDDIES -> "salami.cosmetics.buddy.info";
-			case EMOTES -> "salami.cosmetics.emote.info";
-			case MINIME -> "salami.cosmetics.minime.info";
-			default -> "salami.cosmetics.info";
-		}, emoteKey());
-		// ganz zeigen: zwei Zeilen, sonst kleiner; was dann noch fehlt, steht im Tooltip
-		int noticeTop = f[3] - PAD - NOTICE_H + 3;
-		int noticeH = NOTICE_H + 2;
-		BundleCatalog.Bundle bundle = notice == null && (tab == Tab.HATS || tab == Tab.BELTS || tab == Tab.WINGS || tab == Tab.BUDDIES)
-			? BundleCatalog.running() : null;
-		if (bundle != null) {
-			// läuft gerade ein Bundle, steht es in der ersten Zeile; der Hinweis rückt darunter zusammen
-			TextFit.draw(g, font, I18n.get("salami.cosmetics.bundle.running", bundle.displayName(), bundle.remaining().getString()),
-				f[0] + PAD, noticeTop, f[2] - f[0] - 2 * PAD, ink.text());
-			noticeTop += BUNDLE_H;
-			noticeH -= BUNDLE_H;
+	private void renderTabs(GuiGraphics g, int mx, int my) {
+		for (Tab t : tabs()) {
+			int[] r = tabRect(t);
+			boolean active = t == tab;
+			boolean hover = !active && inside(r, mx, my);
+			if (active || hover) {
+				GuiDraw.rounded(g, r[0], r[1], r[2] - r[0], r[3] - r[1], Schnitt.R_FIELD, active ? 0xFFD2352F : CARD);
+			}
+			int color = active ? Schnitt.WHITE : hover ? Schnitt.CREAM : 0xFFE2CBBD;
+			String label = I18n.get(t.key);
+			Archivo.Face face = active ? Archivo.Face.BOLD : Archivo.Face.TEXT;
+			float room = r[2] - r[0] - 16;
+			float w = Math.min(room, Archivo.width(font, face, label, 7F));
+			float x = (r[0] + r[2] - w - 11) / 2F;
+			ModIcons.draw(g, "tab_" + t.name().toLowerCase(Locale.ROOT), Math.round(x), r[1] + 5, 8, color);
+			Archivo.fitted(g, font, face, label, Math.round(x) + 11, r[1] + TAB_H / 2F, 7F, room, color);
 		}
-		TextFit.Wrapped wrapped = TextFit.wrapBlock(font, line, f[2] - f[0] - 2 * PAD, noticeH);
-		wrapped.draw(g, font, f[0] + PAD, noticeTop, notice != null && noticeError ? ink.warning() : ink.dim());
-		g.pose().popMatrix();
-		if (wrapped.cut() && my >= noticeTop && my < f[3] - 4 && mx >= f[0] && mx < f[2]) {
-			g.setTooltipForNextFrame(font.split(line, 240), mouseX, mouseY);
+	}
+
+	private void renderFilters(GuiGraphics g, List<Card> shown, int mx, int my) {
+		for (Filter f : Filter.values()) {
+			int[] r = filterRect(f);
+			boolean active = f == filter;
+			boolean hover = !active && inside(r, mx, my);
+			GuiDraw.rounded(g, r[0], r[1], r[2] - r[0], r[3] - r[1], 6, active ? Schnitt.CREAM : hover ? CARD_HI : CARD);
+			int color = active ? 0xFF2A1614 : Schnitt.CREAM;
+			int x = r[0] + 6;
+			if (f == Filter.FAVORITES) {
+				ModIcons.draw(g, "heart", x, r[1] + 3, 7, color);
+				x += 9;
+			}
+			Archivo.fitted(g, font, active ? Archivo.Face.BOLD : Archivo.Face.TEXT, f.label(), x, r[1] + FILTER_H / 2F, 6.3F, r[2] - x - 4, color);
 		}
+		long items = shown.stream().filter(card -> isItem(card.key())).count();
+		Archivo.right(g, font, Archivo.Face.TEXT, I18n.get(items == 1 ? "salami.cosmetics.count_one" : "salami.cosmetics.count", items), RIGHT, FILTER_Y + FILTER_H / 2F, 6.3F, 90, DIM);
 	}
 
 	/** Tatsächlich belegte Taste für das Emote-Rad (für Hinweistexte). */
@@ -989,142 +1086,141 @@ public final class CosmeticsScreen extends Screen {
 		return key.isUnbound() ? Component.translatable("salami.setting.unbound") : key.getTranslatedKeyMessage();
 	}
 
-	private void renderCard(GuiGraphics g, Skin skin, Card card, int x, int y, boolean hovered, boolean equipped) {
-		Skin.Ink ink = skin.ink(Skin.Surface.CARD);
-		skin.row(g, x, y, CARD_W, CARD_H, equipped, Skin.UiState.of(hovered));
-		int px = x + (CARD_W - PREVIEW_W) / 2;
-		int py = y + PREVIEW_Y;
-		switch (card.key()) {
-			case "none", "hat:none", "belt:none", "wings:none", "shield:none", "buddy:none", "minime:none" -> {
-				GuiDraw.outline(g, px, py, PREVIEW_W, PREVIEW_H, ink.line());
-				Icons.cross(g, px + PREVIEW_W / 2 - 2, py + PREVIEW_H / 2 - 2, ink.dim());
+	private void renderCard(GuiGraphics g, Card card, int[] r, int mx, int my) {
+		String key = card.key();
+		int w = r[2] - r[0];
+		boolean hover = inside(r, mx, my);
+		Emote emote = key.startsWith("emote:") ? EmoteCatalog.get(key.substring("emote:".length())) : null;
+		int wheelAt = editingWheel && emote != null ? EmoteWheel.firstPage().indexOf(emote) : -1;
+		boolean worn = editingWheel ? wheelAt >= 0 : currentKeys.contains(key) || emote != null && emote == MenuFigure.shownEmote();
+		boolean trying = key.equals(MenuFigure.tried());
+		boolean locked = locked(key);
+		GuiDraw.rounded(g, r[0], r[1], w, CARD_H, Schnitt.R_CARD, worn ? hover ? WORN_HI : WORN : hover || trying ? CARD_HI : CARD);
+		renderPicture(g, card, r, locked && !trying ? 0x70FFFFFF : 0xFFFFFFFF);
+		if (worn || trying) {
+			frame(g, r, worn ? Schnitt.CREAM : BUNDLE);
+		}
+
+		String place = worn && key.startsWith("buddy:") ? wornPlace(key.substring("buddy:".length())) : null;
+		String badge = key.startsWith("own:") || key.equals("custom") ? I18n.get("salami.cosmetics.own_badge")
+			: key.startsWith("official:") ? I18n.get("salami.cosmetics.official_badge")
+			: locked ? BundleCatalog.lockedBadge(reward(key)) : place;
+		boolean mark = worn || locked;
+		int room = w - 10 - (mark ? 13 : 0);
+		List<String> lines = badge != null ? List.of(card.label()) : Archivo.twoLines(font, Archivo.Face.BOLD, card.label(), 7F, room);
+		float base = r[3] - (badge != null || lines.size() > 1 ? 16.5F : 9F);
+		for (String line : lines) {
+			Archivo.fitted(g, font, Archivo.Face.BOLD, line, r[0] + 5, base, 7F, badge != null && lines.size() == 1 ? w - 10 : room, Schnitt.CREAM);
+			base += 8.5F;
+		}
+		if (badge != null) {
+			Archivo.fitted(g, font, Archivo.Face.TEXT, badge, r[0] + 5, r[3] - 7.5F, 5.7F, room, worn ? Schnitt.CREAM : BUNDLE);
+		}
+		if (worn) {
+			GuiDraw.rounded(g, r[2] - 15, r[3] - 15, 11, 11, 5, Schnitt.CREAM);
+			if (wheelAt >= 0) {
+				Archivo.centered(g, font, Archivo.Face.BOLD, String.valueOf(wheelAt + 1), r[2] - 9.5F, r[3] - 9.5F, 7F, 10, WORN);
+			} else {
+				ModIcons.draw(g, "menu_check", r[2] - 13, r[3] - 13, 7, WORN);
 			}
-			case "upload" -> {
-				int color = hovered ? ink.accent() : ink.dim();
-				GuiDraw.outline(g, px, py, PREVIEW_W, PREVIEW_H, color);
-				g.fill(px + PREVIEW_W / 2 - 1, py + 10, px + PREVIEW_W / 2 + 1, py + PREVIEW_H - 10, color);
-				g.fill(px + 4, py + PREVIEW_H / 2 - 1, px + PREVIEW_W - 4, py + PREVIEW_H / 2 + 1, color);
+		} else if (locked) {
+			ModIcons.draw(g, "menu_lock", r[2] - 13, r[3] - 13, 8, DIM);
+		}
+		if (isItem(key)) {
+			boolean loved = Favorites.list(FAVORITES).contains(key);
+			boolean over = inside(heart(r), mx, my);
+			ModIcons.draw(g, loved ? "heart_filled" : "heart", r[2] - 13, r[1] + 5, 8, loved ? HEART : over ? Schnitt.CREAM : DIM);
+		}
+	}
+
+	/** Kräftiger Rahmen innen an der Karte. */
+	private static void frame(GuiGraphics g, int[] r, int color) {
+		GuiDraw.roundedOutline(g, r[0], r[1], r[2] - r[0], r[3] - r[1], Schnitt.R_CARD, color);
+		GuiDraw.roundedOutline(g, r[0] + 1, r[1] + 1, r[2] - r[0] - 2, r[3] - r[1] - 2, Schnitt.R_CARD - 1, color);
+	}
+
+	/** Bild einer Kachel: das Teil an deiner Figur, ein Cape von vorn, ein Gesicht (Mini Me) oder ein Zeichen. */
+	private void renderPicture(GuiGraphics g, Card card, int[] r, int tint) {
+		String key = card.key();
+		int cx = (r[0] + r[2]) / 2;
+		if (key.equals("none") || key.endsWith(":none")) {
+			ModIcons.draw(g, "menu_close", cx - 9, r[1] + 30, 18, currentKeys.contains(key) ? Schnitt.CREAM : 0xFF7A5A52);
+			return;
+		}
+		if (key.equals("upload")) {
+			ModIcons.draw(g, "menu_plus", cx - 11, r[1] + 28, 22, Schnitt.CREAM);
+			return;
+		}
+		if (key.startsWith("minime:")) {
+			renderFace(g, miniMeTexture(), cx - 18, r[1] + 20, 36);
+			return;
+		}
+		String id = key.substring(key.indexOf(':') + 1);
+		if (key.startsWith("shield:")) {
+			ShieldCatalog.Shield shield = ShieldCatalog.get(id);
+			Identifier front = shield == null ? null : ShieldTextures.texture(shield, ShieldsModule.animationsOn());
+			if (front != null) {
+				// Vorderseite des Schildes: im 64x64-Layout bei (1,1), 12x22 Pixel
+				int size = ShieldTextures.size(shield);
+				int k = size / 64;
+				g.blit(GuiDraw.TEXTURED, front, cx - 18, r[1] + 7, k, k, 36, 66, 12 * k, 22 * k, size, size, tint);
 			}
-			case "minime:hand", "minime:shoulder", "minime:head", "minime:follow" -> {
-				int size = PREVIEW_W;
-				renderFace(g, miniMeTexture(), x + (CARD_W - size) / 2, py + (PREVIEW_H - size) / 2, size);
-			}
-			default -> {
-				Emote emote = card.key().startsWith("emote:") ? EmoteCatalog.get(card.key().substring("emote:".length())) : null;
-				if (emote != null) {
-					// Strichfigur in der Haltung des Emotes – in der Schriftfarbe der Karte
-					int size = PREVIEW_H - 2;
-					int ix = x + (CARD_W - size) / 2;
-					g.blit(GuiDraw.TEXTURED, EmoteIcons.texture(emote), ix, py + 1, 0f, 0f, size, size,
-						EmoteIcons.SIZE, EmoteIcons.SIZE, EmoteIcons.SIZE, EmoteIcons.SIZE, ink.text());
-					break;
-				}
-				Hat hat = card.key().startsWith("hat:") ? HatCatalog.get(card.key().substring("hat:".length())) : null;
-				if (hat != null) {
-					// das Modell des Hutes, quadratisch in der Mitte der Vorschau
-					int size = PREVIEW_H - 2;
-					int ix = x + (CARD_W - size) / 2;
-					g.blit(GuiDraw.TEXTURED, HatIcons.texture(hat), ix, py + 1, 0f, 0f, size, size,
-						HatIcons.SIZE, HatIcons.SIZE, HatIcons.SIZE, HatIcons.SIZE);
-					break;
-				}
-				Belt belt = card.key().startsWith("belt:") ? BeltCatalog.get(card.key().substring("belt:".length())) : null;
-				if (belt != null) {
-					int size = PREVIEW_H - 2;
-					int ix = x + (CARD_W - size) / 2;
-					g.blit(GuiDraw.TEXTURED, HatIcons.texture(belt), ix, py + 1, 0f, 0f, size, size,
-						HatIcons.SIZE, HatIcons.SIZE, HatIcons.SIZE, HatIcons.SIZE);
-					break;
-				}
-				Wings wings = card.key().startsWith("wings:") ? WingsCatalog.get(card.key().substring("wings:".length())) : null;
-				if (wings != null) {
-					int size = PREVIEW_H - 2;
-					int ix = x + (CARD_W - size) / 2;
-					g.blit(GuiDraw.TEXTURED, HatIcons.texture(wings), ix, py + 1, 0f, 0f, size, size,
-						HatIcons.SIZE, HatIcons.SIZE, HatIcons.SIZE, HatIcons.SIZE);
-					break;
-				}
-				ShieldCatalog.Shield shield = card.key().startsWith("shield:") ? ShieldCatalog.get(card.key().substring("shield:".length())) : null;
-				if (shield != null) {
-					// Vorderseite des Schildes: im 64x64-Layout bei (1,1), 12x22 Pixel
-					Identifier front = ShieldTextures.texture(shield, ShieldsModule.animationsOn());
-					int w = PREVIEW_H * 12 / 22;
-					int ix = x + (CARD_W - w) / 2;
-					if (front == null) {
-						GuiDraw.outline(g, ix, py, w, PREVIEW_H, ink.line());
-						GuiDraw.centeredText(g, font, "…", ix + w / 2, py + PREVIEW_H / 2 - 4, ink.dim());
-						break;
-					}
-					int size = ShieldTextures.size(shield);
-					int k = size / 64;
-					g.blit(GuiDraw.TEXTURED, front, ix, py, k, k, w, PREVIEW_H, 12 * k, 22 * k, size, size);
-					break;
-				}
-				Hat buddy = card.key().startsWith("buddy:") ? BuddyCatalog.get(card.key().substring("buddy:".length())) : null;
-				if (buddy != null) {
-					int size = PREVIEW_H - 2;
-					int ix = x + (CARD_W - size) / 2;
-					g.blit(GuiDraw.TEXTURED, HatIcons.texture("buddy", buddy), ix, py + 1, 0f, 0f, size, size,
-						HatIcons.SIZE, HatIcons.SIZE, HatIcons.SIZE, HatIcons.SIZE);
-					break;
-				}
-				Identifier texture = card.texture();
-				int textureWidth = card.textureWidth();
-				OfficialCapes.Cape official = card.key().startsWith("official:")
-					? OfficialCapes.get(card.key().substring("official:".length())) : null;
-				if (official != null) {
-					texture = OfficialCapes.preview(official);
-					textureWidth = official.width();
-				}
-				if (card.builtin() != null) {
-					ClientAsset.Texture painted = CapesModule.preview(card.builtin());
-					String name = card.builtin().name().toLowerCase(Locale.ROOT);
-					int scale = AnimatedCapes.shownScale(name);
-					texture = painted != null ? painted.texturePath() : null;
-					textureWidth = scale > 0 ? 64 * scale : STATIC_SIZE;
-				}
-				if (texture != null) {
-					// Vorderseite des Capes: im 64x32-Layout bei (1,1), 10x16 Pixel – bei HD entsprechend größer
-					int k = textureWidth / 64;
-					g.fill(px - 1, py - 1, px + PREVIEW_W + 1, py + PREVIEW_H + 1, 0x30000000);
-					g.blit(GuiDraw.TEXTURED, texture, px, py, k, k, PREVIEW_W, PREVIEW_H,
-						10 * k, 16 * k, textureWidth, textureWidth / 2);
-				} else if (card.builtin() != null || official != null) {
-					// wird gerade gemalt (wenige Zehntelsekunden) oder vom Server geladen
-					GuiDraw.outline(g, px, py, PREVIEW_W, PREVIEW_H, ink.line());
-					GuiDraw.centeredText(g, font, "…", px + PREVIEW_W / 2, py + PREVIEW_H / 2 - 4, ink.dim());
-				} else {
-					GuiDraw.outline(g, px, py, PREVIEW_W, PREVIEW_H, ink.warning());
-					GuiDraw.text(g, font, "?", px + (PREVIEW_W - font.width("?")) / 2, py + PREVIEW_H / 2 - 4, ink.warning(), false);
-				}
-			}
+			return;
 		}
-		if (equipped) {
-			// angelegt: Stempel oben rechts
-			int[] size = skin.toggleSize();
-			skin.toggle(g, x + CARD_W - size[0] - 3, y + 3, true, Skin.UiState.NORMAL);
+		Identifier figure = figurePicture(key, id);
+		if (figure != null) {
+			int w = Math.min(r[2] - r[0] - 4, 76);
+			int h = w * FigureIcons.H / FigureIcons.W;
+			FigureIcons.blit(g, figure, cx - w / 2, r[1] + 3, w, h, tint);
+			return;
 		}
-		boolean locked = locked(card.key());
-		if (locked && !equipped) {
-			Icons.lock(g, x + CARD_W - 12, y + 5, ink.dim());
+		if (!key.startsWith("builtin:") && !key.startsWith("official:") && !key.startsWith("own:") && !key.equals("custom")) {
+			return; // wird gerade gezeichnet
 		}
-		// Name in bis zu zwei Zeilen; passt er in eine, steht darunter „Eigenes“, „Offiziell“ oder woher Gesperrtes kommt
-		int labelY = py + PREVIEW_H + 3;
-		// ein Buddy, der dabei ist, hat seinen Namen immer in einer Zeile: darunter steht sein Platz
-		String place = equipped && card.key().startsWith("buddy:") ? wornPlace(card.key().substring("buddy:".length())) : null;
-		List<String> lines = place != null ? List.of(card.label()) : TextFit.wrap(font, card.label(), CARD_W - 6, 2);
-		if (lines.size() == 1) {
-			lines = List.of(card.label()); // ein langes Wort wird beim Zeichnen kleiner statt abgeschnitten
+		Identifier texture = card.texture();
+		int size = card.textureWidth();
+		OfficialCapes.Cape official = key.startsWith("official:") ? OfficialCapes.get(id) : null;
+		if (official != null) {
+			texture = OfficialCapes.preview(official);
+			size = official.width();
 		}
-		String badge = card.key().startsWith("own:") || card.key().equals("custom") ? I18n.get("salami.cosmetics.own_badge")
-			: card.key().startsWith("official:") ? I18n.get("salami.cosmetics.official_badge")
-			: locked ? BundleCatalog.lockedBadge(reward(card.key())) : place;
-		for (int i = 0; i < lines.size(); i++) {
-			TextFit.drawCentered(g, font, lines.get(i), x + CARD_W / 2, labelY + i * 9, CARD_W - 6, equipped ? ink.accent() : ink.text());
+		if (card.builtin() != null) {
+			ClientAsset.Texture painted = CapesModule.preview(card.builtin());
+			int scale = AnimatedCapes.shownScale(card.builtin().name().toLowerCase(Locale.ROOT));
+			texture = painted != null ? painted.texturePath() : null;
+			size = scale > 0 ? 64 * scale : STATIC_SIZE;
 		}
-		if (lines.size() == 1 && badge != null) {
-			TextFit.drawCentered(g, font, badge, x + CARD_W / 2, labelY + 9, CARD_W - 6, ink.dim());
+		if (texture != null) {
+			FigureIcons.cape(g, texture, size, cx - 20, r[1] + 7, 40, 64, tint);
+		} else {
+			boolean loading = card.builtin() != null || official != null; // wird gerade gemalt oder geladen
+			Archivo.centered(g, font, Archivo.Face.BOLD, loading ? "…" : "?", cx, r[1] + 38, 12F, 40, loading ? DIM : HEART);
 		}
+	}
+
+	/** Teil oder Emote an der eigenen Figur; {@code null}, solange es gezeichnet wird oder es kein solches Bild gibt. */
+	private static @Nullable Identifier figurePicture(String key, String id) {
+		if (key.startsWith("hat:")) {
+			Hat hat = HatCatalog.get(id);
+			return hat == null ? null : FigureIcons.hat(hat);
+		}
+		if (key.startsWith("belt:")) {
+			Belt belt = BeltCatalog.get(id);
+			return belt == null ? null : FigureIcons.belt(belt);
+		}
+		if (key.startsWith("wings:")) {
+			Wings wings = WingsCatalog.get(id);
+			return wings == null ? null : FigureIcons.wings(wings);
+		}
+		if (key.startsWith("buddy:")) {
+			Hat buddy = BuddyCatalog.get(id);
+			return buddy == null ? null : FigureIcons.buddy(buddy);
+		}
+		if (key.startsWith("emote:")) {
+			Emote emote = EmoteCatalog.get(id);
+			return emote == null ? null : FigureIcons.emote(emote);
+		}
+		return null;
 	}
 
 	/** Wo dieser Buddy gerade ist, für die Zeile unter seinem Namen; {@code null}, wenn er nicht dabei ist. */
@@ -1145,26 +1241,31 @@ public final class CosmeticsScreen extends Screen {
 		return skin != null ? skin.texture() : DefaultPlayerSkin.getDefaultTexture();
 	}
 
+	/** Die erste Seite des Emote-Rads unter der Figur. */
+	private void renderWheel(GuiGraphics g, int mx, int my) {
+		WornSlots.head(g, font, I18n.get("key.salami.emotes"), wheelAction(), WHEEL_HEAD_Y, mx, my);
+		List<@Nullable Emote> wheel = EmoteWheel.firstPage();
+		for (int i = 0; i < EmoteWheel.SLOTS; i++) {
+			int[] r = wheelRect(i);
+			Emote emote = i < wheel.size() ? wheel.get(i) : null;
+			boolean hover = emote != null && inside(r, mx, my);
+			GuiDraw.rounded(g, r[0], r[1], 35, 21, Schnitt.R_FIELD, hover ? FigureStage.RED_DARK_HI : FigureStage.RED_DARK);
+			Identifier texture = emote == null ? null : FigureIcons.emote(emote);
+			if (texture != null) {
+				FigureIcons.blit(g, texture, r[0] + 9, r[1] + 1, 20, 19, 0xFFFFFFFF);
+			}
+			Archivo.fitted(g, font, Archivo.Face.TEXT, String.valueOf(i + 1), r[0] + 3, r[1] + 6, 5.7F, 8, FigureStage.ON_RED);
+		}
+	}
+
 	/** Gesicht, Namensfeld, Übernehmen und der Ladezustand des Skins. */
-	private void renderNameRow(GuiGraphics g, Skin skin, int mx, int my) {
-		Skin.Ink ink = skin.ink(Skin.Surface.WINDOW);
-		Skin.Ink inputInk = skin.ink(Skin.Surface.INPUT);
+	private void renderNameRow(GuiGraphics g, int mx, int my) {
 		int[] field = nameField();
-		renderFace(g, miniMeTexture(), field[0] - 20, field[1], 16);
-		skin.input(g, field[0], field[1], field[2] - field[0], field[3] - field[1], nameFocused);
-		if (nameBuffer.isEmpty() && !nameFocused) {
-			TextFit.draw(g, font, I18n.get("salami.cosmetics.minime.placeholder"), field[0] + 4, field[1] + 4, field[2] - field[0] - 8,
-				inputInk.dim());
-		} else {
-			GuiDraw.text(g, font, nameBuffer, field[0] + 4, field[1] + 4, inputInk.text(), false);
-		}
-		if (nameFocused && (System.currentTimeMillis() / 500) % 2 == 0) {
-			int cx = field[0] + 4 + font.width(nameBuffer);
-			g.fill(cx, field[1] + 3, cx + 1, field[3] - 3, inputInk.text());
-		}
+		renderFace(g, miniMeTexture(), LEFT, field[1] + 1, 13);
+		Schnitt.box(g, field[0], field[1], field[2] - field[0], field[3] - field[1], Schnitt.R_FIELD, 0xFF140B0A, nameFocused ? Schnitt.CREAM : 0);
+		FigureStage.field(g, font, nameBuffer, I18n.get("salami.cosmetics.minime.placeholder"), field[0] + 5, field, nameFocused);
 		int[] b = nameButton();
-		skin.button(g, font, b[0], b[1], b[2] - b[0], b[3] - b[1], I18n.get("salami.cosmetics.minime.apply"), Skin.ButtonKind.PRIMARY,
-			Skin.UiState.of(inside(b, mx, my)));
+		button(g, b, I18n.get("salami.cosmetics.minime.apply"), inside(b, mx, my));
 		MiniMeModule mini = MiniMeModule.instance();
 		String name = mini == null ? "" : mini.name();
 		if (!name.isEmpty()) {
@@ -1175,61 +1276,175 @@ public final class CosmeticsScreen extends Screen {
 				case NOT_FOUND -> "salami.cosmetics.minime.not_found";
 				case UNREACHABLE -> "salami.cosmetics.minime.unreachable";
 			};
-			int color = state == MiniMeSkins.State.NOT_FOUND || state == MiniMeSkins.State.UNREACHABLE ? ink.warning() : ink.dim();
-			int[] f = frame();
-			TextFit.draw(g, font, I18n.get(key, name), b[2] + 8, b[1] + 4, f[2] - PAD - b[2] - 8, color);
+			boolean bad = state == MiniMeSkins.State.NOT_FOUND || state == MiniMeSkins.State.UNREACHABLE;
+			Archivo.fitted(g, font, Archivo.Face.TEXT, I18n.get(key, name), b[2] + 8, (b[1] + b[3]) / 2F, 6.3F, RIGHT - b[2] - 8,
+				bad ? Schnitt.WARNING : DIM);
 		}
 	}
 
-	/** Die Plätze der Buddys als Reiter; hervorgehoben ist, wohin der nächste kommt. */
-	private void renderPlaceRow(GuiGraphics g, Skin skin, int mx, int my) {
-		BuddyModule.Place next = nextPlace();
-		for (BuddyModule.Place place : BuddyModule.Place.values()) {
-			int[] r = placeButton(place);
-			boolean active = next == place;
-			skin.tab(g, font, r[0], r[1], r[2] - r[0], r[3] - r[1], placeLabel(place), null, active, false,
-				Skin.UiState.of(!active && inside(r, mx, my)));
+	private void button(GuiGraphics g, int[] r, String label, boolean hover) {
+		GuiDraw.rounded(g, r[0], r[1], r[2] - r[0], r[3] - r[1], Schnitt.R_FIELD, hover ? Schnitt.MEAT_HI : 0xFFD2352F);
+		Archivo.centered(g, font, Archivo.Face.BOLD, label, (r[0] + r[2]) / 2F, (r[1] + r[3]) / 2F, 7F, r[2] - r[0] - 6, Schnitt.WHITE);
+	}
+
+	/** Die helle Leiste unten: Meldung, Emote-Probe, Platz des nächsten Buddys oder das laufende Bundle. */
+	private void renderBar(GuiGraphics g, int mx, int my) {
+		GuiDraw.rounded(g, BAR[0], BAR[1], BAR[2] - BAR[0], BAR[3] - BAR[1], Schnitt.R_CARD, Schnitt.CREAM);
+		int right = BAR[2] - 7;
+		if (tab == Tab.BUDDIES) {
+			BuddyModule.Place next = nextPlace();
+			for (BuddyModule.Place place : BuddyModule.Place.values()) {
+				int[] r = placeButton(place);
+				right = Math.min(right, r[0] - 6);
+				boolean active = next == place;
+				if (active || inside(r, mx, my)) {
+					GuiDraw.rounded(g, r[0], r[1], r[2] - r[0], r[3] - r[1], Schnitt.R_FIELD, active ? 0xFFD2352F : 0xFFE6D2C1);
+				}
+				Archivo.centered(g, font, active ? Archivo.Face.BOLD : Archivo.Face.TEXT, placeLabel(place), (r[0] + r[2]) / 2F,
+					(r[1] + r[3]) / 2F, 6.7F, r[2] - r[0] - 4, active ? Schnitt.WHITE : Schnitt.ON_CREAM);
+			}
+			barText(g, notice != null ? notice.getString() : I18n.get("salami.cosmetics.buddy.next"), right, notice != null && noticeError);
+			return;
+		}
+		if (notice != null) {
+			barText(g, notice.getString(), right, noticeError);
+			return;
+		}
+		if (tab == Tab.EMOTES && editingWheel) {
+			barText(g, I18n.get("salami.cosmetics.wheel.help"), right, false);
+			return;
+		}
+		Emote emote = MenuFigure.shownEmote();
+		if (tab == Tab.EMOTES && emote != null) {
+			float middle = (BAR[1] + BAR[3]) / 2F;
+			boolean locked = !Rewards.has(emote.reward());
+			if (!locked) {
+				int[] r = playButton();
+				button(g, r, I18n.get("salami.cosmetics.emote.show"), inside(r, mx, my));
+				right = r[0] - 6;
+			}
+			float x = BAR[0] + 7 + Archivo.fitted(g, font, Archivo.Face.BOLD, emote.displayName(), BAR[0] + 7, middle, 7F, 110, Schnitt.ON_CREAM) + 6;
+			Archivo.fitted(g, font, Archivo.Face.TEXT, locked ? BundleCatalog.lockedHint(emote.reward()).getString()
+				: I18n.get("salami.cosmetics.emote.trying"), x, middle, 6.7F, right - x, Schnitt.ON_CREAM);
+			return;
+		}
+		BundleCatalog.Bundle bundle = tab == Tab.HATS || tab == Tab.BELTS || tab == Tab.WINGS ? BundleCatalog.running() : null;
+		if (bundle != null && !bundle.items().isEmpty()) {
+			float middle = (BAR[1] + BAR[3]) / 2F;
+			int total = bundle.items().size();
+			int have = (int) bundle.items().stream().filter(item -> Rewards.has(item.reward())).count();
+			float x = BAR[0] + 7 + Archivo.fitted(g, font, Archivo.Face.BOLD, bundle.displayName(), BAR[0] + 7, middle, 7F, 100, Schnitt.ON_CREAM) + 7;
+			String text = I18n.get("salami.cosmetics.bundle.progress", have, total) + " · " + bundle.remaining().getString();
+			float w = Archivo.right(g, font, Archivo.Face.TEXT, text, right, middle, 6.7F, 150, Schnitt.ON_CREAM);
+			int barX = Math.round(x);
+			int barW = Math.round(right - w - 7) - barX;
+			GuiDraw.rounded(g, barX, Math.round(middle) - 2, barW, 5, 2, 0xFFDCC3B0);
+			if (have > 0) {
+				GuiDraw.rounded(g, barX, Math.round(middle) - 2, Math.max(5, barW * have / total), 5, 2, 0xFFD2352F);
+			}
+			return;
+		}
+		barText(g, I18n.get(switch (tab) {
+			case HATS -> "salami.cosmetics.hat.info";
+			case BELTS -> "salami.cosmetics.belt.info";
+			case WINGS -> "salami.cosmetics.wings.info";
+			case SHIELDS -> "salami.cosmetics.shield.info";
+			case EMOTES -> "salami.cosmetics.emote.info";
+			case MINIME -> "salami.cosmetics.minime.info";
+			default -> "salami.cosmetics.info";
+		}, emoteKey().getString()), right, false);
+	}
+
+	/** Text in der hellen Leiste: eine Zeile, längerer in zwei etwas kleineren. */
+	private void barText(GuiGraphics g, String text, int right, boolean error) {
+		int color = error ? ERROR_ON_CREAM : Schnitt.ON_CREAM;
+		int x = BAR[0] + 7;
+		int room = right - x;
+		float middle = (BAR[1] + BAR[3]) / 2F;
+		if (Archivo.width(font, Archivo.Face.TEXT, text, 7F) <= room) {
+			Archivo.fitted(g, font, Archivo.Face.TEXT, text, x, middle, 7F, room, color);
+			return;
+		}
+		List<String> lines = Archivo.twoLines(font, Archivo.Face.TEXT, text, 6F, room);
+		for (int i = 0; i < lines.size(); i++) {
+			Archivo.fitted(g, font, Archivo.Face.TEXT, lines.get(i), x, middle + (i * 2 - lines.size() + 1) * 4F, 6F, room, color);
 		}
 	}
 
 	/** Schmale Leiste rechts neben den Karten, nur wenn nicht alle Reihen passen. */
-	private void renderScrollbar(GuiGraphics g, Skin skin, int[] c) {
-		int rows = rows();
-		int shown = visibleRows();
-		if (rows <= shown) {
+	private void renderScrollbar(GuiGraphics g, int rows) {
+		if (rows <= ROWS) {
 			return;
 		}
-		int top = gridTop();
-		int height = shown * (CARD_H + GAP) - GAP;
-		int thumb = Math.max(12, height * shown / rows);
-		int offset = (height - thumb) * scrollRow / Math.max(1, rows - shown);
-		skin.scrollbar(g, c[2] + 2, top, 3, height, offset, thumb, Skin.UiState.NORMAL);
+		int height = ROWS * (CARD_H + GAP) - GAP;
+		int thumb = Math.max(14, height * ROWS / rows);
+		int offset = (height - thumb) * scrollRow / Math.max(1, rows - ROWS);
+		GuiDraw.rounded(g, RIGHT + 4, GRID_Y, 3, height, 1, 0xFF140B0A);
+		GuiDraw.rounded(g, RIGHT + 4, GRID_Y + offset, 3, thumb, 1, DIM);
 	}
 
 	// ------------------------------------------------------------------ Eingabe
 
+	/** Reiter wechseln; Suche und Filter fangen neu an. */
+	private void open(Tab next) {
+		if (nameFocused) {
+			applyName();
+			nameFocused = false;
+		}
+		tab = next;
+		scrollRow = 0;
+		notice = null;
+		filter = Filter.ALL;
+		query = "";
+		editingWheel = false;
+		MenuFigure.reset();
+		stage.face(fromBehind(next));
+		reload();
+		currentReadAt = 0;
+	}
+
 	@Override
 	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-		double x = event.x() / uiScale;
-		double y = event.y() / uiScale;
+		double x = canvas.x(event.x());
+		double y = canvas.y(event.y());
 		if (event.button() != InputConstants.MOUSE_BUTTON_LEFT) {
 			return super.mouseClicked(event, doubleClick);
 		}
-		if (inside(backButton(), x, y)) {
+		searchFocused = inside(FigureStage.SEARCH, x, y);
+		if (searchFocused) {
+			nameFocused = false;
+			return true;
+		}
+		if (inside(FigureStage.CLOSE, x, y)) {
 			onClose();
 			return true;
 		}
+		if (stage.pressed(x, y) || clickStage(x, y)) {
+			return true;
+		}
 		if (tab == Tab.MINIME) {
-			if (inside(nameField(), x, y)) {
-				nameFocused = true;
-				return true;
-			}
-			if (inside(nameButton(), x, y)) {
+			boolean apply = inside(nameButton(), x, y);
+			nameFocused = inside(nameField(), x, y);
+			if (apply) {
 				applyName();
-				nameFocused = false;
+			}
+			if (apply || nameFocused) {
 				return true;
 			}
-			nameFocused = false;
+		} else {
+			for (Filter f : Filter.values()) {
+				if (inside(filterRect(f), x, y)) {
+					filter = f;
+					scrollRow = 0;
+					return true;
+				}
+			}
+		}
+		for (Tab t : tabs()) {
+			if (t != tab && inside(tabRect(t), x, y)) {
+				open(t);
+				return true;
+			}
 		}
 		if (tab == Tab.BUDDIES) {
 			for (BuddyModule.Place place : BuddyModule.Place.values()) {
@@ -1239,37 +1454,71 @@ public final class CosmeticsScreen extends Screen {
 				}
 			}
 		}
-		for (Tab t : tabs()) {
-			if (t != tab && inside(tabRect(t), x, y)) {
-				tab = t;
-				scrollRow = 0;
-				notice = null;
-				reload();
-				currentReadAt = 0;
+		Emote emote = MenuFigure.shownEmote();
+		if (tab == Tab.EMOTES && emote != null && notice == null && !editingWheel && Rewards.has(emote.reward()) && inside(playButton(), x, y)) {
+			playEmote("emote:" + emote.id());
+			return true;
+		}
+		List<Card> shown = shown();
+		for (int i = 0; i < shown.size(); i++) {
+			int[] r = cardRect(i);
+			if (r != null && inside(r, x, y)) {
+				String key = shown.get(i).key();
+				if (isItem(key) && inside(heart(r), x, y)) {
+					Favorites.toggle(FAVORITES, key);
+				} else {
+					pick(key);
+				}
 				return true;
 			}
 		}
-		int[] c = content();
-		if (!inside(c, x, y)) {
-			return super.mouseClicked(event, doubleClick);
-		}
-		for (int i = 0; i < cards.size(); i++) {
-			if (!visible(i)) {
-				continue;
+		return super.mouseClicked(event, doubleClick);
+	}
+
+	/** Klick unter der Figur: Plätze führen zu ihrem Reiter, das Rad spielt vor oder wird bearbeitet. */
+	private boolean clickStage(double x, double y) {
+		if (tab != Tab.EMOTES) {
+			Tab slot = WornSlots.hit(x, y);
+			if (WornSlots.hitTakeOff(font, x, y)) {
+				takeAllOff();
+			} else if (slot == null) {
+				return false;
+			} else if (slot != tab) {
+				open(slot);
 			}
-			int[] pos = cardPos(i);
-			if (x >= pos[0] && x < pos[0] + CARD_W && y >= pos[1] && y < pos[1] + CARD_H) {
-				pick(cards.get(i).key());
+			return true;
+		}
+		if (inside(WornSlots.action(font, wheelAction(), WHEEL_HEAD_Y), x, y)) {
+			editingWheel = !editingWheel;
+			notice = null;
+			return true;
+		}
+		List<@Nullable Emote> wheel = EmoteWheel.firstPage();
+		for (int i = 0; i < wheel.size(); i++) {
+			if (wheel.get(i) != null && inside(wheelRect(i), x, y)) {
+				pickEmote("emote:" + wheel.get(i).id());
 				return true;
 			}
 		}
-		return true;
+		return false;
+	}
+
+	@Override
+	public boolean mouseDragged(MouseButtonEvent event, double dragX, double dragY) {
+		return stage.dragged(dragX / canvas.scale()) || super.mouseDragged(event, dragX, dragY);
+	}
+
+	@Override
+	public boolean mouseReleased(MouseButtonEvent event) {
+		stage.released();
+		return super.mouseReleased(event);
 	}
 
 	/**
 	 * Kachel wählen, als hätte man sie angeklickt: {@code builtin:prism}, {@code official:frost},
 	 * {@code own:<id>}, {@code hat:beanie}, {@code belt:katana}, {@code wings:cloud_wings}, {@code shield:frost},
-	 * {@code buddy:drone_buddy}, {@code buddyplace:follow}, {@code emote:wave}, {@code minime:head}, {@code upload} …
+	 * {@code buddy:drone_buddy}, {@code buddyplace:follow}, {@code emote:wave} (spielt es an der Figur vor),
+	 * {@code minime:head}, {@code upload} …
 	 */
 	public void pick(String key) {
 		if (key.equals("upload")) {
@@ -1289,7 +1538,7 @@ public final class CosmeticsScreen extends Screen {
 		} else if (key.startsWith("buddy:")) {
 			chooseBuddy(key);
 		} else if (key.startsWith("emote:")) {
-			playEmote(key);
+			pickEmote(key);
 		} else if (key.startsWith("minime:")) {
 			chooseMiniMe(key);
 		} else {
@@ -1302,38 +1551,52 @@ public final class CosmeticsScreen extends Screen {
 		if (SalamiMenuScreen.closeOnMenuKey(minecraft, event, isTyping())) {
 			return true;
 		}
-		if (isTyping()) {
-			switch (event.key()) {
-				case InputConstants.KEY_RETURN, InputConstants.KEY_NUMPADENTER -> {
+		if (!isTyping()) {
+			return super.keyPressed(event);
+		}
+		switch (event.key()) {
+			case InputConstants.KEY_RETURN, InputConstants.KEY_NUMPADENTER -> {
+				if (nameFocused) {
 					applyName();
-					nameFocused = false;
 				}
-				case InputConstants.KEY_ESCAPE -> nameFocused = false;
-				case InputConstants.KEY_BACKSPACE -> {
-					if (!nameBuffer.isEmpty()) {
-						nameBuffer = nameBuffer.substring(0, nameBuffer.length() - 1);
-					}
-				}
-				default -> {
-					// Zeichen kommen über charTyped
+				nameFocused = false;
+				searchFocused = false;
+			}
+			case InputConstants.KEY_ESCAPE -> {
+				nameFocused = false;
+				searchFocused = false;
+				query = "";
+			}
+			case InputConstants.KEY_BACKSPACE -> {
+				if (searchFocused && !query.isEmpty()) {
+					query = query.substring(0, query.length() - 1);
+				} else if (nameFocused && !nameBuffer.isEmpty()) {
+					nameBuffer = nameBuffer.substring(0, nameBuffer.length() - 1);
 				}
 			}
-			return true;
+			default -> {
+				// Zeichen kommen über charTyped
+			}
 		}
-		return super.keyPressed(event);
+		return true;
 	}
 
 	@Override
 	public boolean charTyped(CharacterEvent event) {
-		if (isTyping()) {
-			String typed = event.codepointAsString();
-			// Minecraft-Namen: nur Buchstaben, Ziffern, _ und höchstens 16 Zeichen
-			if (typed.matches("[A-Za-z0-9_]") && nameBuffer.length() < 16) {
-				nameBuffer += typed;
-			}
-			return true;
+		if (!isTyping()) {
+			return super.charTyped(event);
 		}
-		return super.charTyped(event);
+		String typed = event.codepointAsString();
+		if (searchFocused) {
+			if (event.isAllowedChatCharacter() && query.length() < 32) {
+				query += typed;
+				scrollRow = 0;
+			}
+		} else if (typed.matches("[A-Za-z0-9_]") && nameBuffer.length() < 16) {
+			// Minecraft-Namen: nur Buchstaben, Ziffern, _ und höchstens 16 Zeichen
+			nameBuffer += typed;
+		}
+		return true;
 	}
 
 	@Override
@@ -1342,6 +1605,8 @@ public final class CosmeticsScreen extends Screen {
 			applyName();
 		}
 		releasePreviews();
+		MenuFigure.reset();
+		FigureIcons.clear();
 		super.removed();
 	}
 
@@ -1349,7 +1614,7 @@ public final class CosmeticsScreen extends Screen {
 	public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
 		if (scrollY != 0) {
 			scrollRow -= (int) Math.signum(scrollY);
-			clampScroll();
+			clampScroll(shown());
 		}
 		return true;
 	}

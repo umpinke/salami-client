@@ -1,5 +1,8 @@
 package dev.salamiclient.mixin;
 
+import dev.salamiclient.emotes.EmoteEffects;
+import dev.salamiclient.gui.figure.MenuFigure;
+import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import dev.salamiclient.emotes.Emotes;
@@ -38,6 +41,9 @@ public abstract class LivingEntityRendererMixin {
 	@Inject(method = "submit(Lnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/state/CameraRenderState;)V",
 		at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/entity/LivingEntityRenderer;isBodyVisible(Lnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;)Z"))
 	private void salami$moveBody(LivingEntityRenderState state, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera, CallbackInfo ci) {
+		if (state instanceof AvatarRenderState avatar && avatar.id == MenuFigure.ID && Emotes.transformed(state)) {
+			EmoteEffects.menuCostume(poseStack, collector, Emotes.activeOf(state));
+		}
 		Emotes.moveBody(state, poseStack);
 	}
 

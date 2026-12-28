@@ -229,6 +229,8 @@ test("ipBucket: IPv4 bleibt, IPv6 zählt pro /64, IPv4 in IPv6 zählt als IPv4",
   assert.notEqual(ipBucket("2001:db8:1:2::1"), ipBucket("2001:db8:1:3::1"));
   assert.equal(ipBucket(undefined), "unknown");
   assert.equal(ipBucket("unknown"), "unknown");
+  assert.equal(ipBucket("x".repeat(7000)), "unknown");
+  assert.equal(ipBucket("203.0.113.7.evil"), "unknown");
 });
 
 test("Slots: insgesamt und pro Schlüssel begrenzt, Freigabe zählt nur einmal", () => {
@@ -536,6 +538,26 @@ test("Prüfansicht zeigt ein Bild, das unter durchsichtigen Pixeln steckt; öffe
     }
     await call(s, "POST", `/v1/admin/capes/${id}/approve`, {}, auth);
     assert.deepEqual(await image(`/v1/capes/img/${id}.png`), rgba);
+  } finally {
+    await s.stop();
+  }
+});
+
+test("Prüfansicht: schon zwei versteckte Farben werden gezeigt, eine einfarbige Fläche bleibt durchsichtig", async () => {
+  const token = "pruef-token-1234567890";
+  const s = await start({ ADMIN_TOKENS: `test:${token}` });
+  try {
+    const auth = { Authorization: `Bearer ${token}` };
+    for (const [name, second, alpha] of [["Brotzeit", 0xffffff, 255], ["Kaese", 0x000000, 0]]) {
+      const rgba = Buffer.alloc(64 * 32 * 4);
+      rgba.set([200, 30, 40, name.length, 200, 30, 40, 255].slice(4), 0); // ein sichtbares Pixel
+      for (let o = 400; o < 800; o += 4) rgba.writeUIntBE(second, o, 3);
+      assert.equal((await setCapeWithHeaders(s, name, encodeRgba(64, 32, rgba).toString("base64"))).status, 200);
+      const { capes } = (await call(s, "GET", "/v1/admin/capes?status=pending", undefined, auth)).body;
+      const { id } = capes.find((c) => c.submittedName === name);
+      const png = Buffer.from(await (await fetch(`${s.base}/v1/admin/img/${id}.png`, { headers: auth })).arrayBuffer());
+      assert.equal(decodeCape(png).rgba[403], alpha);
+    }
   } finally {
     await s.stop();
   }

@@ -1,5 +1,6 @@
 package dev.salamiclient.render;
 
+import dev.salamiclient.gui.figure.MenuFigure;
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.salamiclient.emotes.Emote;
 import dev.salamiclient.emotes.Emotes;
@@ -30,15 +31,10 @@ public final class EmotePropLayer extends RenderLayer<AvatarRenderState, PlayerM
 
 	@Override
 	public void submit(PoseStack poseStack, SubmitNodeCollector collector, int light, AvatarRenderState state, float yRot, float xRot) {
-		if (state.isInvisible || !Emotes.anyPlaying() || BoxRender.tooFar(state.distanceToCameraSq, BoxRender.FAR_SMALL)) {
+		if (state.isInvisible || !(Emotes.anyPlaying() || state.id == MenuFigure.ID) || BoxRender.tooFar(state.distanceToCameraSq, BoxRender.FAR_SMALL)) {
 			return;
 		}
-		Minecraft mc = Minecraft.getInstance();
-		Entity entity = mc.level == null ? null : mc.level.getEntity(state.id);
-		if (!(entity instanceof Player player)) {
-			return;
-		}
-		Emotes.Active active = Emotes.activeOf(player);
+		Emotes.Active active = Emotes.activeOf(state);
 		if (active == null || active.emote().props().isEmpty()) {
 			return;
 		}

@@ -120,6 +120,9 @@ public final class BeltsModule extends Module {
 	 * andere Salami-Spieler laut Cape-Server. Nur im Render-Thread aufrufen.
 	 */
 	public static List<Belt> beltsOf(int entityId) {
+		if (entityId == dev.salamiclient.gui.figure.MenuFigure.ID) {
+			return dev.salamiclient.gui.figure.MenuFigure.belts();
+		}
 		BeltsModule module = instance;
 		Minecraft mc = Minecraft.getInstance();
 		if (module == null || !module.isEnabled() || mc.level == null) {

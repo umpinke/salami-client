@@ -89,10 +89,15 @@ public final class SalamiWindow {
 
 	/** {@link Canvas} in der kompakten Größe für einen Bildschirm von {@code width × height} GUI-Pixeln. */
 	public static Canvas canvas(int width, int height) {
+		return canvas(width, height, COMPACT_W, COMPACT_H);
+	}
+
+	/** {@link Canvas} für ein Fenster von {@code w × h} UI-Pixeln. */
+	public static Canvas canvas(int width, int height, int w, int h) {
 		float wanted = dev.salamiclient.modules.client.GuiScaleModule.clickGuiScale();
-		float fit = Math.min((width - 8) / (float) COMPACT_W, (height - 8) / (float) COMPACT_H);
+		float fit = Math.min((width - 8) / (float) w, (height - 8) / (float) h);
 		float scale = Math.max(0.4F, Math.min(wanted, fit));
-		return new Canvas(scale, (width - COMPACT_W * scale) / 2F, (height - COMPACT_H * scale) / 2F, COMPACT_W, COMPACT_H);
+		return new Canvas(scale, (width - w * scale) / 2F, (height - h * scale) / 2F, w, h);
 	}
 
 	/**
@@ -166,7 +171,8 @@ public final class SalamiWindow {
 		if (!compactOpen(screen)) {
 			return false;
 		}
-		Canvas window = canvas(guiWidth, guiHeight);
+		Canvas window = screen instanceof CosmeticsScreen || screen instanceof SalamiMenuScreen && Skins.current().menuView().stage() ? dev.salamiclient.gui.figure.FigureStage.canvas(guiWidth, guiHeight)
+			: canvas(guiWidth, guiHeight);
 		float left = hud.screenX(guiWidth);
 		float top = hud.screenY(guiHeight);
 		return left < window.guiX(window.w()) && left + hud.boxWidth() * hud.effectiveScale() > window.ox()

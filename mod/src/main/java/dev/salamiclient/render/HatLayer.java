@@ -31,9 +31,9 @@ import org.joml.Quaternionf;
  */
 public final class HatLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
 	/** Abstand von der Körpermitte (in Spieler-Pixeln): über der Außenkante der Schulter, frei vom Kopf. */
-	static final float SHOULDER_X = 6.5f;
+	public static final float SHOULDER_X = 6.5f;
 	/** So weit (in Spieler-Pixeln) schwebt ein Schulter-Hut über der Schulter. */
-	static final float SHOULDER_FLOAT = 1f;
+	public static final float SHOULDER_FLOAT = 1f;
 
 	public HatLayer(RenderLayerParent<AvatarRenderState, PlayerModel> parent) {
 		super(parent);

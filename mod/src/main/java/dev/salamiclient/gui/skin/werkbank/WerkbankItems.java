@@ -42,6 +42,8 @@ final class WerkbankItems {
 			case FRIENDS -> Items.PLAYER_HEAD;
 			case COSMETICS -> Items.LEATHER_CHESTPLATE;
 			case MINIGAMES -> Items.CAKE;
+			case EMOTES -> Items.ARMOR_STAND;
+			case MUSIC -> Items.JUKEBOX;
 		};
 	}
 

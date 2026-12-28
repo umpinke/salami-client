@@ -12,12 +12,12 @@
  *     "from": "2026-12-25", "to": "2027-01-07",    Tage, an denen Spielzeit zählt (Berlin, beide einschließlich)
  *     "claimUntil": "2027-01-14",                  letzter Tag zum Abholen
  *     "always": true,                              optional: Bundle ohne Ende – "to" und "claimUntil" entfallen dann
- *     "items": [                                   Etappen, 1 bis 8, "minutes" aufsteigend
+ *     "items": [                                   Etappen, 1 bis 12, "minutes" aufsteigend
  *       { "type": "hat", "id": "kasa_hat", "minutes": 60, "points": 25 }
  *     ]
  *   }
  *
- * type ist hat, belt, wings, buddy oder emote. Welche Belohnung ein Teil freischaltet, steht nur beim Teil selbst
+ * type ist hat, belt, wings, buddy, emote oder cape (offizielles Cape). Welche Belohnung ein Teil freischaltet, steht nur beim Teil selbst
  * ("reward" im jeweiligen Katalog); der Server trägt sie beim Ausliefern ein. Die Spielzeit zählt der
  * App-Server: Er liest die Bundles von hier und macht aus jeder Etappe eine Quest ("quest").
  *
@@ -27,9 +27,9 @@
 import { CatalogError, number, object, parseId, parseList, parseNames } from "./catalog.mjs";
 
 export const MAX_BUNDLES = 32;
-const MAX_ITEMS = 8;
+const MAX_ITEMS = 12;
 const MAX_TEXT = 160;
-const TYPES = new Set(["hat", "belt", "wings", "buddy", "emote"]);
+const TYPES = new Set(["hat", "belt", "wings", "buddy", "emote", "cape"]);
 /** Ende eines Bundles mit "always". */
 const FOREVER = "2099-12-31";
 const COLOR = /^#[0-9a-f]{6}$/i;
@@ -101,7 +101,7 @@ export function parseBundle(raw) {
   let before = 0;
   bundle.items = raw.items.map((entry) => {
     object(entry, "items");
-    if (!TYPES.has(entry.type)) throw new CatalogError("items: type muss hat, belt, wings, buddy oder emote sein");
+    if (!TYPES.has(entry.type)) throw new CatalogError("items: type muss hat, belt, wings, buddy, emote oder cape sein");
     const id = parseId(entry.id);
     const minutes = Math.round(number(entry.minutes, 1, 6000, "minutes"));
     if (minutes < before) throw new CatalogError("items: minutes müssen aufsteigen");
@@ -133,7 +133,9 @@ export function publishBundles(bundles, find) {
       claimEndsAt: new Date(berlinMidnight(bundle.claimUntil, 1)).toISOString(),
       items: bundle.items.flatMap((item) => {
         const found = find(item.type, item.id);
-        return found?.reward ? [{ ...item, reward: found.reward, names: found.names }] : [];
+        if (!found?.reward) return [];
+        // Bei Capes zusätzlich die Bild-ID, damit Launcher und App das Bild zeigen können (/v1/capes/img/<cape>.png)
+        return [{ ...item, reward: found.reward, names: found.names, ...(found.cape ? { cape: found.cape } : {}) }];
       }),
     }))
     .filter((bundle) => bundle.items.length > 0);

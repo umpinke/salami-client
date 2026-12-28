@@ -105,7 +105,7 @@ export function createCalls({ env, authToken, areFriends, nameOf, isOnline, isCa
   const calls = new Map();
   /** uuid → sein Anruf (als Anrufer oder Angerufener) – höchstens einer */
   const callOf = new Map();
-  /** sha256(ticket) → { uuid, expires } */
+  /** sha256(ticket) → { uuid, session, expires } */
   const tickets = new Map();
   /** uuid → Zeitpunkte seiner Anrufe in der letzten Minute */
   const dialed = new Map();
@@ -126,7 +126,7 @@ export function createCalls({ env, authToken, areFriends, nameOf, isOnline, isCa
     // Map behält die Reihenfolge des Einfügens: die ältesten zuerst
     for (const hash of mine.slice(0, Math.max(0, mine.length - MAX_USER_TICKETS + 1))) tickets.delete(hash);
     const ticket = randomBytes(24).toString("base64url");
-    tickets.set(hashOf(ticket), { uuid: me.uuid, expires: now + TICKET_TTL_MS });
+    tickets.set(hashOf(ticket), { uuid: me.uuid, session: me.session, expires: now + TICKET_TTL_MS });
     return ticket;
   }
 
@@ -136,7 +136,13 @@ export function createCalls({ env, authToken, areFriends, nameOf, isOnline, isCa
     if (!entry) return null;
     tickets.delete(hash);
     if (entry.expires <= Date.now()) return null;
-    return { uuid: entry.uuid, name: nameOf(entry.uuid) };
+    return { uuid: entry.uuid, name: nameOf(entry.uuid), session: entry.session };
+  }
+
+  /** Anmeldung widerrufen (Handy entfernt): ihre Tickets verfallen, ihre Anruf-Verbindungen gehen zu. */
+  function endSession(session) {
+    for (const [hash, entry] of tickets) if (entry.session === session) tickets.delete(hash);
+    for (const conn of [...conns]) if (conn.me?.session === session) close(conn, 1008, "abgemeldet");
   }
 
   // ---------------------------------------------------------------- Verbindung
@@ -493,5 +499,5 @@ export function createCalls({ env, authToken, areFriends, nameOf, isOnline, isCa
     for (const conn of conns) close(conn, 1001, "Server startet neu");
   }
 
-  return { upgrade, createTicket, decline, friendshipEnded, ringingFor, sweep, closeAll, CALL_ID };
+  return { upgrade, createTicket, decline, friendshipEnded, ringingFor, endSession, sweep, closeAll, CALL_ID };
 }

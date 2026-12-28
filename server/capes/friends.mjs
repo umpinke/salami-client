@@ -14,7 +14,8 @@
  *   messages:    "<a>|<b>" → [{ id, from, to, text, at, media? }]  älteste zuerst, höchstens 100;
  *                media = { id, kind: "image"|"clip", mime, size, name, expired? }
  *   unread:      uuid → { vonUuid: Anzahl }
- *   sessions:    sha256(token) → { uuid, expires, app? }    expires in ms seit 1970; app = Handy-App
+ *   sessions:    sha256(token) → { uuid, expires, app?, device? }    expires in ms seit 1970; app = Handy-App,
+ *                device = Gerätekennung des App-Servers
  * Bilder und Clips liegen als Dateien in DATA_DIR/friends-media/<id>.<Endung>.
  *
  * Anrufe (calls.mjs, Vertrag in docs/CALLS.md) hängen hier nur an: Token-Prüfung, Freundschaft,
@@ -44,6 +45,8 @@ const SESSION_TTL_MS = 30 * DAY_MS;
 const MAX_SESSIONS = 5;
 /** Anmeldungen der Handy-App zählen getrennt (appSession): höchstens so viele pro Spieler. */
 const MAX_APP_SESSIONS = 3;
+/** So lange gilt eine Anmeldung der Handy-App; danach holt sie sich von selbst eine neue beim App-Server. */
+const APP_SESSION_TTL_MS = 24 * 3600_000;
 const MAX_FRIENDS = 100;
 const MAX_OUTGOING = 50;
 const MAX_INCOMING = 100;
@@ -180,6 +183,8 @@ export function createFriends({ dataDir, env, verifyPlayer, HttpError, send, rea
       unread: parsed.unread ?? {},
       sessions: parsed.sessions ?? {},
     };
+    // Alte App-Anmeldungen ohne Gerätekennung ließen sich nicht widerrufen; die App meldet sich von selbst neu an
+    for (const [hash, session] of Object.entries(data.sessions)) if (session.app && !session.device) delete data.sessions[hash];
   }
 
   let saveTimer = null;
@@ -476,15 +481,29 @@ export function createFriends({ dataDir, env, verifyPlayer, HttpError, send, rea
    * Schlüssel, bevor es hier ankommt): das Handy ist über den Launcher gekoppelt und kann sich nicht selbst
    * bei Mojang ausweisen. Solche Tokens zählen nicht zu den fünf des PCs.
    */
-  function appSession(uuid, name) {
+  function appSession(uuid, name, device) {
     const token = randomBytes(32).toString("base64url");
     const now = Date.now();
-    data.sessions[hashToken(token)] = { uuid, expires: now + SESSION_TTL_MS, app: true };
+    data.sessions[hashToken(token)] = { uuid, expires: now + APP_SESSION_TTL_MS, app: true, ...(device ? { device } : {}) };
     trimSessions(uuid, true, MAX_APP_SESSIONS);
     // Den Namen kennt der Launcher aktueller; die App legt den Spieler nur an, falls es ihn hier noch nicht gibt.
     if (!data.users[uuid]) data.users[uuid] = { name, lastSeen: new Date(now).toISOString() };
     scheduleSave();
     return { token, uuid, name: data.users[uuid].name };
+  }
+
+  /**
+   * App-Anmeldungen eines Spielers widerrufen: nur die eines Handys (`device`) oder ohne Angabe alle. Anmeldungen
+   * ohne Gerätekennung gehen immer mit. Offene Live- und Anruf-Verbindungen enden sofort. → Anzahl
+   */
+  function revokeApp(uuid, device) {
+    const mine = Object.entries(data.sessions).filter(([, s]) => s.uuid === uuid && s.app && (!device || !s.device || s.device === device));
+    for (const [hash] of mine) {
+      endSession(hash);
+      calls.endSession(hash);
+    }
+    if (mine.length) scheduleSave();
+    return mine.length;
   }
 
   /** Token → { uuid, name } oder null (auch für die Anmeldung am Anruf-WebSocket) */
@@ -1044,5 +1063,5 @@ export function createFriends({ dataDir, env, verifyPlayer, HttpError, send, rea
     calls.closeAll();
   }
 
-  return { route, upgrade, sweep, flush, close, appSession, authenticate, areFriends, findUser, nameOf };
+  return { route, upgrade, sweep, flush, close, appSession, revokeApp, authenticate, areFriends, findUser, nameOf };
 }

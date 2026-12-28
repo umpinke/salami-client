@@ -3,7 +3,7 @@ package dev.salamiclient.gui;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.salamiclient.SalamiClient;
 import dev.salamiclient.emotes.Emote;
-import dev.salamiclient.emotes.EmoteCatalog;
+import dev.salamiclient.emotes.EmoteWheel;
 import dev.salamiclient.emotes.EmoteIcons;
 import dev.salamiclient.emotes.Emotes;
 import dev.salamiclient.gui.skin.Skin;
@@ -28,7 +28,7 @@ import java.util.List;
  * Emotes, blättert das Mausrad (oder Tab) zur nächsten Seite.
  */
 public final class EmoteWheelScreen extends Screen {
-	private static final int SLOTS = 8;
+	private static final int SLOTS = EmoteWheel.SLOTS;
 	private static final int CHIP_H = 22;
 	private static final int ICON = 16;
 	/** So weit ragt ein seitliches Feld von seinem Platz auf dem Kreis zur Mitte hin. */
@@ -52,12 +52,12 @@ public final class EmoteWheelScreen extends Screen {
 	}
 
 	private static int pages() {
-		return Math.max(1, (EmoteCatalog.all().size() + SLOTS - 1) / SLOTS);
+		return Math.max(1, (EmoteWheel.order().size() + SLOTS - 1) / SLOTS);
 	}
 
 	/** Emote im Feld {@code slot} der aktuellen Seite oder {@code null} (leeres Feld auf der letzten Seite). */
 	private @Nullable Emote emoteAt(int slot) {
-		List<Emote> all = EmoteCatalog.all();
+		List<@Nullable Emote> all = EmoteWheel.order();
 		int index = page * SLOTS + slot;
 		return slot >= 0 && index < all.size() ? all.get(index) : null;
 	}

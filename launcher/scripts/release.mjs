@@ -22,7 +22,8 @@
 // mit --windows-from-ci, baut derselbe Workflow auch Windows; --skip-build ist dann bedeutungslos.
 // Danach lädt das Skript die Pakete herunter und signiert die Update-Dateien dort, wo es läuft:
 // Der Updater-Schlüssel kommt nie zu GitHub. Ein Lauf für denselben Commit wird wiederverwendet,
-// ein erneuter Aufruf nach einem Fehler baut also nicht alles neu.
+// ein erneuter Aufruf nach einem Fehler baut also nicht alles neu. Signiert wird nur ein Lauf, der
+// nachweislich vom eigenen gh-Konto auf main gestartet (und ggf. wiederholt) wurde (release-ci.mjs).
 //
 // Kanäle: Normale Releases sind „latest“ → .../releases/latest/download/latest.json.
 // Betas sind Vorab-Versionen; ihre Updatedatei liegt zusätzlich im festen Release `beta`
@@ -46,6 +47,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSyn
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { CI_BRANCH, CI_WORKFLOW, ciRunHistoryProblems, ciRunProblems, findReusableRun, ownRuns, spawnPlain } from "./release-ci.mjs";
 import { checkSigning, signUpdateFiles, takeSigningVars, verifyUpdateSignature } from "./release-signing.mjs";
 
 // Updater-Schlüssel und Passwort aus der eigenen Shell: sofort aus der Umgebung nehmen, damit sie kein
@@ -62,17 +64,20 @@ const option = (name) => {
 };
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-function run(command, commandArgs, options = {}) {
-  const line = [command, ...commandArgs].map((a) => (/\s/.test(a) ? `"${a}"` : a)).join(" ");
-  const result = spawnSync(line, { stdio: "inherit", shell: true, cwd: root, ...options });
+// Nie über eine Shell: Tag-, Zweig- und Repo-Namen oder Notizen sind keine Befehle.
+function finish(result, line) {
   if (result.status !== 0) {
-    console.error(`Fehlgeschlagen (${result.status}): ${line}`);
+    console.error(`Fehlgeschlagen (${result.error?.message ?? result.status}): ${line}`);
     process.exit(result.status || 1);
   }
 }
 
-function capture(command) {
-  const result = spawnSync(command, { shell: true, cwd: root, encoding: "utf8" });
+function run(command, commandArgs) {
+  finish(spawnPlain(command, commandArgs, { stdio: "inherit", cwd: root }), [command, ...commandArgs].join(" "));
+}
+
+function capture(command, commandArgs) {
+  const result = spawnPlain(command, commandArgs, { cwd: root, encoding: "utf8", maxBuffer: 64 << 20 });
   return result.status === 0 ? result.stdout.trim() : null;
 }
 
@@ -85,17 +90,14 @@ const secretsDir = join(homedir(), ".salami-client");
 const curseforgeKeyFile = join(secretsDir, "curseforge.key");
 const readSecret = (file) => (existsSync(file) ? readFileSync(file, "utf8").trim() : "");
 
-const CI_WORKFLOW = "launcher-mac-linux.yml";
 const CI_SECRET = "SALAMI_CURSEFORGE_API_KEY";
-// Artefakte eines Workflow-Laufs hält GitHub 7 Tage (retention-days im Workflow)
-const CI_RUN_MAX_AGE_MS = 6 * 24 * 60 * 60 * 1000;
 const CI_TIMEOUT_MS = 150 * 60 * 1000;
 
 if (flag("--setup-ci")) {
   const key = process.env.SALAMI_CURSEFORGE_API_KEY?.trim() || readSecret(curseforgeKeyFile);
   if (!key) fail(`CurseForge-API-Key fehlt: ${curseforgeKeyFile} (oder SALAMI_CURSEFORGE_API_KEY)`);
   // Über stdin, damit der Key in keiner Befehlszeile auftaucht
-  const result = spawnSync("gh", ["secret", "set", CI_SECRET], { cwd: root, input: key, stdio: ["pipe", "inherit", "inherit"] });
+  const result = spawnPlain("gh", ["secret", "set", CI_SECRET], { cwd: root, input: key, stdio: ["pipe", "inherit", "inherit"] });
   if (result.status !== 0) fail("GitHub-Secret konnte nicht gesetzt werden.");
   console.log(`GitHub-Secret ${CI_SECRET} gesetzt – macOS/Linux-Builds haben jetzt CurseForge.`);
   process.exit(0);
@@ -179,39 +181,59 @@ function ciLabel(commit) {
   return `Release-Build ${commit} (${crossPlatform ? "macOS/Linux + Windows" : "nur Windows"})`;
 }
 
-function ciRuns() {
-  const json = capture(
-    `gh run list --workflow ${CI_WORKFLOW} --event workflow_dispatch --limit 30 --json databaseId,displayTitle,status,conclusion,createdAt,url`,
-  );
-  return json ? JSON.parse(json) : [];
+function ciRuns(repo) {
+  const json = capture("gh", ["api", `repos/${repo}/actions/workflows/${CI_WORKFLOW}/runs?event=workflow_dispatch&per_page=50`]);
+  return json ? JSON.parse(json).workflow_runs : [];
 }
 
-/** Startet den Build auf GitHub für `commit` – oder nimmt einen laufenden/fertigen dafür. */
-async function startCiRun(repo, commit) {
-  const label = ciLabel(commit);
-  const reusable = ciRuns().find(
-    (r) =>
-      r.displayTitle === label &&
-      (r.status !== "completed" || r.conclusion === "success") &&
-      Date.now() - Date.parse(r.createdAt) < CI_RUN_MAX_AGE_MS,
-  );
-  if (reusable) {
-    console.log(`GitHub-Build: vorhandener Lauf für ${commit.slice(0, 7)} – ${reusable.url}`);
-    return reusable.databaseId;
+/**
+ * Bricht ab, wenn der Lauf nicht nachweislich der eigene ist (Repo, Workflow, Zweig, Konto, Stand).
+ * Vor dem Warten und noch einmal nach dem Herunterladen: Dazwischen könnte ihn jemand wiederholt haben.
+ */
+function assertOwnRun(repo, runId, commit, login) {
+  const json = capture("gh", ["api", `repos/${repo}/actions/runs/${runId}`]);
+  if (!json) fail(`GitHub-Lauf ${runId} ließ sich nicht prüfen – nichts signiert.`);
+  const info = JSON.parse(json);
+  let problems = ciRunProblems(info, { repo, login });
+  if (problems.length === 0) {
+    problems = ciRunHistoryProblems(info, {
+      commit,
+      mainSha: capture("gh", ["api", `repos/${repo}/git/ref/heads/${CI_BRANCH}`, "--jq", ".object.sha"]),
+      compare: (base, head) => capture("gh", ["api", `repos/${repo}/compare/${base}...${head}?per_page=1`, "--jq", ".status"]),
+    });
   }
-  const branch = capture("gh repo view --json defaultBranchRef --jq .defaultBranchRef.name") || "main";
+  if (problems.length > 0) {
+    fail(`GitHub-Lauf ${runId} ist nicht der eigene Release-Build – nichts signiert:\n  ${problems.join("\n  ")}\n  ${info.html_url}`);
+  }
+  return info;
+}
+
+/** Startet den Build auf GitHub für `commit` – oder nimmt einen eigenen laufenden/fertigen dafür. */
+async function startCiRun(repo, commit, login) {
+  const label = ciLabel(commit);
+  const expected = { repo, login };
+  const before = ciRuns(repo);
+  for (const r of ownRuns(before, label, expected).foreign) {
+    console.warn(`ACHTUNG: fremder Lauf mit dem Namen dieses Releases (wird nicht benutzt): ${r.html_url}\n  ${ciRunProblems(r, expected).join("\n  ")}`);
+  }
+  const reusable = findReusableRun(before, label, expected);
+  if (reusable) {
+    console.log(`GitHub-Build: vorhandener Lauf für ${commit.slice(0, 7)} – ${reusable.html_url}`);
+    return reusable.id;
+  }
   // Die Eingaben nur setzen, wenn sie vom Standard abweichen (mac_linux an, windows aus)
   const inputs = [
     ...(windowsFromCi ? ["-f", "windows=true"] : []),
     ...(crossPlatform ? [] : ["-f", "mac_linux=false"]),
   ];
-  run("gh", ["workflow", "run", CI_WORKFLOW, "--repo", repo, "--ref", branch, "-f", `commit=${commit}`, "-f", `label=${label}`, ...inputs]);
+  run("gh", ["workflow", "run", CI_WORKFLOW, "--repo", repo, "--ref", CI_BRANCH, "-f", `commit=${commit}`, "-f", `label=${label}`, ...inputs]);
+  const known = new Set(before.map((r) => r.id));
   for (let i = 0; i < 30; i++) {
     await sleep(3000);
-    const started = ciRuns().find((r) => r.displayTitle === label && r.status !== "completed");
+    const started = ownRuns(ciRuns(repo), label, expected).own.find((r) => r.status !== "completed" && !known.has(r.id));
     if (started) {
-      console.log(`GitHub-Build gestartet – ${started.url}`);
-      return started.databaseId;
+      console.log(`GitHub-Build gestartet – ${started.html_url}`);
+      return started.id;
     }
   }
   fail(`Der gestartete Workflow-Lauf „${label}“ ist nicht aufgetaucht – auf GitHub unter Actions nachsehen.`);
@@ -221,7 +243,7 @@ async function waitForCiRun(runId) {
   const started = Date.now();
   let last = "";
   for (;;) {
-    const json = capture(`gh run view ${runId} --json status,conclusion,url,jobs`);
+    const json = capture("gh", ["run", "view", String(runId), "--json", "status,conclusion,url,jobs"]);
     if (json) {
       const info = JSON.parse(json);
       const jobs = info.jobs.map((j) => `${j.name}: ${j.conclusion || j.status}`).join(", ");
@@ -263,12 +285,12 @@ const guard = (message) => {
   console.warn(`Hinweis (Dry Run, kein Abbruch): ${message}`);
 };
 
-const repo = capture("gh repo view --json nameWithOwner --jq .nameWithOwner");
+const repo = capture("gh", ["repo", "view", "--json", "nameWithOwner", "--jq", ".nameWithOwner"]);
 if (!repo && !dryRun) {
   console.error("Kein GitHub-Repo gefunden – `gh auth login` und `git remote add origin …` erledigt?");
   process.exit(1);
 }
-if (repo && capture(`gh release view ${tag} --json tagName`)) {
+if (repo && capture("gh", ["release", "view", tag, "--json", "tagName"])) {
   guard(`Release ${tag} gibt es schon – Version in src-tauri/tauri.conf.json erhöhen.`);
 }
 
@@ -276,7 +298,7 @@ if (repo && capture(`gh release view ${tag} --json tagName`)) {
 // (Betas davon: z. B. 1.8.2-beta.1 nach 1.8.1). Größere Sprünge nur, wenn der Nutzer es
 // ausdrücklich sagt – dann mit --allow-version-jump.
 if (repo) {
-  const releases = JSON.parse(capture("gh release list --limit 300 --json tagName") || "[]");
+  const releases = JSON.parse(capture("gh", ["release", "list", "--limit", "300", "--json", "tagName"]) || "[]");
   const stable = releases
     .map((r) => r.tagName.replace(/^v/, ""))
     .filter((v) => /^\d+\.\d+\.\d+$/.test(v))
@@ -300,10 +322,12 @@ if (repo) {
 let ciRunId = null;
 // Der gepushte Release-Commit – das Tag kommt genau darauf, auch wenn main inzwischen weiter ist
 let releaseCommit = null;
+// Das eigene gh-Konto: nur dessen Läufe werden signiert
+let ciLogin = null;
 if (useCi) {
   const ciWhat = windowsFromCi ? "Windows" : "macOS/Linux";
   if (!repo) fail(`${ciWhat} baut GitHub – dafür braucht es das GitHub-Repo.`);
-  if (capture("git status --porcelain --untracked-files=no -- . ../client ../mod")) {
+  if (capture("git", ["status", "--porcelain", "--untracked-files=no", "--", ".", "../client", "../mod"])) {
     fail(
       windowsFromCi
         ? "Nicht committete Änderungen in launcher/, client/ oder mod/. GitHub baut aus dem Commit –\n" +
@@ -312,12 +336,12 @@ if (useCi) {
             "Commit, Windows enthielte sie aber – erst committen und pushen (oder --windows-only).",
     );
   }
-  const commit = capture("git rev-parse HEAD");
-  if (!commit || !capture(`gh api repos/${repo}/commits/${commit} --jq .sha`)) {
+  const commit = capture("git", ["rev-parse", "HEAD"]);
+  if (!commit || !capture("gh", ["api", `repos/${repo}/commits/${commit}`, "--jq", ".sha"])) {
     fail(`Commit ${commit?.slice(0, 7)} ist nicht auf GitHub – erst pushen${windowsFromCi ? "" : " (oder --windows-only)"}.`);
   }
   releaseCommit = commit;
-  const secrets = capture("gh secret list --json name --jq .[].name");
+  const secrets = capture("gh", ["secret", "list", "--json", "name", "--jq", ".[].name"]);
   if (secrets === null) {
     // Nur Admins dürfen Secrets auflisten – der Workflow warnt selbst, falls der Key fehlt
     console.warn(`Hinweis: GitHub-Secrets ließen sich nicht abfragen – ${CI_SECRET} wird nicht vorab geprüft.`);
@@ -327,7 +351,10 @@ if (useCi) {
         "Einmalig setzen: node scripts/release.mjs --setup-ci",
     );
   }
-  ciRunId = await startCiRun(repo, commit);
+  ciLogin = capture("gh", ["api", "user", "--jq", ".login"]);
+  if (!ciLogin) fail("Das eigene GitHub-Konto ließ sich nicht abfragen (gh auth status) – ohne lässt sich der Build nicht zuordnen.");
+  ciRunId = await startCiRun(repo, commit, ciLogin);
+  assertOwnRun(repo, ciRunId, commit, ciLogin);
 }
 
 // Der Schlüssel wird erst beim Signieren gelesen – hier nur früh prüfen, dass es ihn gibt
@@ -357,11 +384,10 @@ if (!windowsFromCi) {
     }
     // Ohne Updater-Schlüssel bauen (release-local.json: createUpdaterArtifacts aus, wie die macOS/Linux-Builds);
     // signiert wird unten in einem eigenen Schritt
-    run("npx", [
-      "yarn@1.22.22", "tauri", "build",
-      "--config", "src-tauri/tauri.release-local.json",
-      "--config", "src-tauri/tauri.release-windows.json",
-    ]);
+    // npx ist unter Windows eine .cmd-Datei und startet nur über die Shell – die Zeile ist fest, ohne fremde Werte.
+    const build =
+      "npx yarn@1.22.22 tauri build --config src-tauri/tauri.release-local.json --config src-tauri/tauri.release-windows.json";
+    finish(spawnSync(build, { stdio: "inherit", shell: true, cwd: root }), build);
   }
 
   const bundleDir = join(tauriDir, "target", "release", "bundle", "nsis");
@@ -382,6 +408,7 @@ if (ciRunId) {
   const ciDir = join(outDir, "ci");
   rmSync(ciDir, { recursive: true, force: true });
   run("gh", ["run", "download", String(ciRunId), "--repo", repo, "--dir", ciDir]);
+  assertOwnRun(repo, ciRunId, releaseCommit, ciLogin);
   const fromCi = [
     ...(windowsFromCi ? [{ name: assetName, platform: "windows-x86_64", artifact: "launcher-Windows" }] : []),
     ...(crossPlatform ? ciAssets : []),
@@ -441,7 +468,7 @@ if (dryRun) {
   process.exit(0);
 }
 
-// Notizen über eine Datei – so übersteht jeder Text das Shell-Quoting
+// Notizen über eine Datei: mehrzeilig und beliebig lang
 const notesFile = join(outDir, "notes.md");
 writeFileSync(notesFile, `${notes}\n`);
 run("gh", [
@@ -466,12 +493,12 @@ const CHANNELS = {
 };
 for (const channel of flag("--owner-only") ? ["owner"] : [BETA_CHANNEL_TAG, "owner"]) {
   const [title, text] = CHANNELS[channel];
-  if (!capture(`gh release view ${channel} --json tagName`)) {
+  if (!capture("gh", ["release", "view", channel, "--json", "tagName"])) {
     const channelNotes = join(outDir, `${channel}-channel.md`);
     writeFileSync(channelNotes, text);
     run("gh", ["release", "create", channel, "--prerelease", "--target", "main", "--title", title, "--notes-file", channelNotes]);
   }
-  const channelManifest = capture(`gh release download ${channel} --pattern latest.json --output -`);
+  const channelManifest = capture("gh", ["release", "download", channel, "--pattern", "latest.json", "--output", "-"]);
   const channelVersion = (() => {
     try {
       return channelManifest ? JSON.parse(channelManifest).version : null;

@@ -74,6 +74,11 @@ public final class BoxModel {
 		this.top = highest;
 	}
 
+	/** Ein fertig gerechnetes Modell, z. B. ein Körperteil aus den Bildpunkten eines Skins. */
+	public static BoxModel of(float[] quads, int[] colors) {
+		return new BoxModel(quads, colors, null);
+	}
+
 	/** Flächen des Modells: je {@link #QUAD} Werte, siehe dort. Nicht verändern. */
 	public float[] quads() {
 		return quads;

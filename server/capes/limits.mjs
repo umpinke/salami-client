@@ -35,7 +35,7 @@ export function ipBucket(ip) {
   const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i.exec(address);
   if (mapped && isIPv4(mapped[1])) return mapped[1];
   if (isIPv4(address)) return address;
-  if (!isIPv6(address)) return address || "unknown";
+  if (!isIPv6(address)) return "unknown"; // nie fremden Text als Schlüssel merken
   return `${ipv6Groups(address).slice(0, 4).join(":")}::/64`;
 }
 

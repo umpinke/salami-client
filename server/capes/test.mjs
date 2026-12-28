@@ -15,6 +15,7 @@ import { berlinMidnight, parseBundle, parseBundleCatalog, publishBundles } from 
 import { CatalogError } from "./catalog.mjs";
 import { parseCatalog as parseEmoteCatalog, parseEmote } from "./emotes.mjs";
 import { parseHat, parseHatCatalog } from "./hats.mjs";
+import { parseOfficialCatalog } from "./official.mjs";
 import { capeId, decodeCape, encodeRgba } from "./png.mjs";
 import { parseShield, parseShieldCatalog } from "./shields.mjs";
 import { parseWings, parseWingsCatalog } from "./wings.mjs";
@@ -968,6 +969,46 @@ test("Offizielle Capes: Animation als Streifen neben dem Bild, kaputte Streifen 
   }
 });
 
+test("Offizielle Capes mit Belohnung: nur wer sie verdient hat, sieht und trägt sie", async () => {
+  const catalog = async (name) => (await call("GET", `/v1/capes/catalog${name ? `?uuid=${uuidOf(name)}` : ""}`)).body.capes;
+  const gallery = async (name) => (await call("GET", `/v1/capes/gallery?uuid=${uuidOf(name)}`)).body.capes;
+  const pixels = capePixels(64, 120);
+  const id = capeId(64, 32, pixels.rgba);
+  const png = encodeRgba(64, 32, pixels.rgba);
+  const names = { en_us: "Enso" };
+  const uuid = uuidOf("Salamander");
+  const live = await openEvents();
+  try {
+    writeFileSync(join(officialDir, "enso.png"), png);
+    writeFileSync(officialFile, JSON.stringify({ capes: [{ id: "enso", names, reward: "salami_enso" }] }));
+    await live.next((e) => e.kind === "capes");
+    // ohne Belohnung: weder im Katalog noch in der Galerie, Anziehen und Hochladen gehen nicht
+    assert.deepEqual(await catalog(), []);
+    assert.deepEqual(await catalog("Salamander"), []);
+    assert.equal((await gallery("Salamander")).some((c) => c.id === id), false);
+    const refused = await setCape("Salamander", { png: png.toString("base64") });
+    assert.equal(refused.status, 403);
+    assert.match(refused.body.error, /Belohnung/);
+    // Bundle nennt Belohnung und Bild-ID
+    const [item] = publishBundles([{ id: "b", from: "2026-01-01", to: "2026-01-02", claimUntil: "2026-01-03", items: [{ type: "cape", id: "enso", minutes: 60, points: 0, quest: "b-b-enso" }] }],
+      (type, cape) => (type === "cape" && cape === "enso" ? { id: "enso", names, reward: "salami_enso", cape: id } : undefined))[0].items;
+    assert.deepEqual(item, { type: "cape", id: "enso", minutes: 60, points: 0, quest: "b-b-enso", reward: "salami_enso", names, cape: id });
+    // verdient: im Katalog, in der Galerie und tragbar
+    const granted = await call("POST", "/v1/app/rewards", { uuid, reward: "salami_enso" }, { Authorization: `Bearer ${APP_TOKEN}` });
+    assert.equal(granted.status, 200);
+    assert.deepEqual((await catalog("Salamander")).map((c) => c.id), ["enso"]);
+    assert.equal((await gallery("Salamander")).some((c) => c.id === id), true);
+    assert.deepEqual(await catalog("Pepper_99"), []);
+    assert.deepEqual((await setCape("Salamander", { png: png.toString("base64") })).body, { status: "approved", id });
+    assert.deepEqual((await call("POST", "/v1/capes/lookup", { uuids: [uuid] })).body.capes[uuid], { id });
+    assert.equal((await setCape("Pepper_99", { png: png.toString("base64") })).status, 403);
+  } finally {
+    live.close();
+    writeFileSync(officialFile, JSON.stringify({ capes: [] }));
+    await setCape("Salamander", null);
+  }
+});
+
 test("Mini Me: Name und Platz werden mit dem Cape geteilt, Ungültiges ignoriert", async () => {
   const live = await openEvents();
   try {
@@ -1348,6 +1389,7 @@ test("Bundles im Repo: gültig, jedes Teil hat genau eine eigene Belohnung", () 
     wings: parseWingsCatalog(read("wings")).wings,
     buddy: parseBuddyCatalog(read("buddies")).buddies,
     emote: parseEmoteCatalog(read("emotes")).emotes,
+    cape: parseOfficialCatalog(read("official-capes")).capes,
   };
   assert.equal(items.emote.length, read("emotes").emotes.length, "ein Emote ist ungültig");
   const { bundles, skipped } = parseBundleCatalog(read("bundles"));
@@ -1763,7 +1805,7 @@ test("Admin-Sperre nach 10 falschen Schlüsseln", async () => {
     await call("GET", "/v1/admin/me", undefined, { Authorization: `Bearer falsch-${i}` });
   }
   assert.equal((await call("GET", "/v1/admin/me", undefined, { Authorization: "Bearer falsch" })).status, 429);
-  assert.equal((await admin("GET", "/v1/admin/me")).status, 429);
+  assert.equal((await admin("GET", "/v1/admin/me")).status, 200); // richtiger Schlüssel geht trotz Sperre
 });
 
 test("Beta-Tester: nur wer in beta-testers.json steht, Owner extra, Änderungen wirken ohne Neustart", async () => {

@@ -134,7 +134,8 @@
  *   POST /v1/friends/call/decline {"callId"}        → {"ok":true}
  *   GET  /v1/friends/events?calls=1                 → zusätzlich {"type":"call", …} und "callable" in presence
  *   GET  /v1/friends/events?client=app              → Handy-App: liest mit, gilt aber nicht als online
- *   POST /v1/app/friends/session {"uuid","name"}    → {"token","uuid","name"}   nur der App-Server (APP_SUBMIT_TOKEN)
+ *   POST /v1/app/friends/session {"uuid","name","deviceId"?} → {"token","uuid","name"}   nur der App-Server (APP_SUBMIT_TOKEN)
+ *   POST /v1/app/friends/revoke {"uuid","deviceId"?} → {"revoked":n}   nur der App-Server: Handy entfernt oder Konto gelöscht
  * Admins (Authorization: Bearer <token>, siehe ADMIN_TOKENS):
  *   GET  /admin/                                    → Prüf-Webseite
  *   GET  /v1/admin/me                               → {"name":"…"}
@@ -394,6 +395,8 @@ function dropIfOrphanedPending(id) {
  * Wird bei jedem Laden des Cape-Katalogs neu gebaut (applyOfficialCapes).
  */
 let exclusiveOwners = new Map();
+/** Bild-ID → Belohnung: offizielle Capes mit "reward" (aus einem Bundle). Wie exklusive nur für, wer sie hat. */
+let rewardCapes = new Map();
 
 /**
  * Bild-ID → { frames, ms, v, file }: Animationen offizieller Capes (official.mjs, "anim"). `file` ist der
@@ -427,6 +430,8 @@ function checkAnimStrip(file, anim, width, height) {
 
 /** Darf dieser Spieler dieses Cape (Bild-ID) tragen? Nein nur bei exklusiven Capes ohne ihn als Besitzer. */
 function mayWear(uuid, id) {
+  const reward = rewardCapes.get(id);
+  if (reward) return hasReward(uuid, reward) && (!exclusiveOwners.has(id) || exclusiveOwners.get(id).has(uuid));
   const owners = exclusiveOwners.get(id);
   // Als exklusiv gemerkt, aber die Besitzerliste ist (noch) nicht lesbar: lieber niemand als alle
   if (!owners) return !db.capes[id]?.exclusive;
@@ -795,7 +800,7 @@ function storeCape(pngBase64, uuid, name, now) {
   }
   const id = capeId(decoded.width, decoded.height, decoded.rgba);
   // Exklusives offizielles Cape: dasselbe Bild hat dieselbe ID, also darf es auch hochgeladen nur der Besitzer
-  if (!mayWear(uuid, id)) throw new HttpError(403, "Dieses Cape gehört anderen Spielern");
+  if (!mayWear(uuid, id)) throw new HttpError(403, rewardCapes.has(id) ? "Dieses Cape gibt es nur als Belohnung aus einem Bundle" : "Dieses Cape gehört anderen Spielern");
   if (!db.capes[id]) {
     if (!uploadAllowed(uuid)) throw new HttpError(429, "heute schon zu viele neue Capes eingereicht");
     const pending = Object.values(db.capes).filter((c) => c.status === "pending").length;
@@ -949,6 +954,9 @@ async function handleAppReward(req, res, ip) {
     list.push(body.reward);
     scheduleSave();
     console.log(`[salami-capes] Belohnung ${body.reward} für ${uuid} freigeschaltet`);
+    // Trägt er schon ein Cape, das erst diese Belohnung freischaltet, sehen die anderen es jetzt
+    const player = db.players[uuid];
+    if (player?.cape?.id && rewardCapes.get(player.cape.id) === body.reward) broadcast(uuid, visibleCape(player, uuid));
   }
   send(res, 200, { rewards: list });
 }
@@ -965,7 +973,28 @@ async function handleAppFriendsSession(req, res, ip) {
   const uuid = typeof body.uuid === "string" ? body.uuid.toLowerCase() : "";
   if (!UUID.test(uuid)) throw new HttpError(400, "uuid fehlt oder ist ungültig");
   if (typeof body.name !== "string" || !PLAYER_NAME.test(body.name)) throw new HttpError(400, "name fehlt oder ist ungültig");
-  send(res, 200, friends.appSession(uuid, body.name));
+  send(res, 200, friends.appSession(uuid, body.name, appDevice(body)));
+}
+
+/** Gerätekennung vom App-Server (darf fehlen, z. B. solange er noch die alte Fassung ist). */
+function appDevice(body) {
+  if (body.deviceId === undefined) return undefined;
+  if (typeof body.deviceId !== "string" || !/^[A-Za-z0-9_-]{1,40}$/.test(body.deviceId)) throw new HttpError(400, "deviceId ist ungültig");
+  return body.deviceId;
+}
+
+/** Salami-App: Handy entfernt oder Konto gelöscht – die Freunde-Anmeldungen enden sofort. */
+async function handleAppFriendsRevoke(req, res, ip) {
+  try {
+    authenticateApp(req, ip);
+  } catch (e) {
+    req.resume();
+    throw e;
+  }
+  const body = await readJson(req, MAX_SMALL_BODY);
+  const uuid = typeof body.uuid === "string" ? body.uuid.toLowerCase() : "";
+  if (!UUID.test(uuid)) throw new HttpError(400, "uuid fehlt oder ist ungültig");
+  send(res, 200, { revoked: friends.revokeApp(uuid, appDevice(body)) });
 }
 
 /** Salami-App: der App-Server reicht ein Cape für einen gekoppelten Spieler ein (uuid/name verbürgt er). */
@@ -1169,13 +1198,13 @@ function handleImage(res, id, admin) {
 
 /**
  * Bild für die Prüfung: Minecraft zeichnet Capes ohne Durchsichtigkeit, unter „durchsichtigen“ Pixeln kann also
- * ein zweites Bild stecken. Steht dort mehr als eine einfarbige Fläche, sieht der Prüfer alles deckend.
+ * ein zweites Bild stecken. Steht dort mehr als eine Farbe, sieht der Prüfer alles deckend.
  */
 function reviewImage(png) {
   const { width, height, rgba } = decodeCape(png);
   const hidden = new Set();
-  for (let o = 0; o < rgba.length && hidden.size <= 3; o += 4) if (rgba[o + 3] < 255) hidden.add(rgba.readUIntBE(o, 3));
-  if (hidden.size <= 3) return png;
+  for (let o = 0; o < rgba.length && hidden.size <= 1; o += 4) if (rgba[o + 3] < 255) hidden.add(rgba.readUIntBE(o, 3));
+  if (hidden.size <= 1) return png;
   const opaque = Buffer.from(rgba);
   for (let o = 3; o < opaque.length; o += 4) opaque[o] = 255;
   return encodeRgba(width, height, opaque);
@@ -1183,19 +1212,21 @@ function reviewImage(png) {
 
 // ------------------------------------------------------------------ Admin-API
 
-/** ip → { since, count }: nach 10 falschen Schlüsseln ist die IP 10 Minuten gesperrt. */
+/**
+ * ip → { since, count }: nach 10 falschen Schlüsseln ist die IP 10 Minuten gesperrt. Ein richtiger, langer Schlüssel
+ * gilt trotzdem: App-Server und Push-Dienst fragen von 127.0.0.1, fremde Fehlversuche dürfen sie nicht aussperren.
+ */
 const adminFailures = new Map();
 
 function authenticateAdmin(req, ip, now = Date.now()) {
   const failures = adminFailures.get(ip);
-  if (failures && now - failures.since < ADMIN_LOCK_MS && failures.count >= 10) {
-    throw new HttpError(429, "zu viele Fehlversuche, bitte 10 Minuten warten");
-  }
+  const locked = failures && now - failures.since < ADMIN_LOCK_MS && failures.count >= 10;
   const header = req.headers.authorization ?? "";
   const token = header.startsWith("Bearer ") ? header.slice(7).trim() : "";
   if (!token || ADMINS.length === 0) throw new HttpError(401, "nicht angemeldet");
   const digest = createHash("sha256").update(token).digest();
   const admin = ADMINS.find((a) => timingSafeEqual(a.digest, digest));
+  if (locked && (!admin || admin.weak)) throw new HttpError(429, "zu viele Fehlversuche, bitte 10 Minuten warten");
   if (!admin) {
     if (!failures || now - failures.since >= ADMIN_LOCK_MS) adminFailures.set(ip, { since: now, count: 1 });
     else failures.count += 1;
@@ -1536,13 +1567,19 @@ function applyOfficialCapes(items) {
   const wanted = new Map();
   const owners = new Map();
   const open = new Set();
+  const rewards = new Map();
+  const free = new Set();
   for (const item of items) {
     wanted.set(item.cape, item);
     if (!item.owners) open.add(item.cape);
     else owners.set(item.cape, new Set([...(owners.get(item.cape) ?? []), ...item.owners]));
+    if (item.reward) rewards.set(item.cape, item.reward);
+    else free.add(item.cape);
   }
   for (const id of open) owners.delete(id);
+  for (const id of free) rewards.delete(id);
   exclusiveOwners = owners;
+  rewardCapes = rewards;
   const anims = new Map();
   for (const item of items) {
     if (item.anim && !anims.has(item.cape)) anims.set(item.cape, { ...item.anim, file: animStripPath(item.id) });
@@ -1570,7 +1607,7 @@ function applyOfficialCapes(items) {
     cape.status = "approved";
     cape.official = item.id;
     cape.approvedAt ??= now;
-    if (owners.has(id)) cape.exclusive = true;
+    if (owners.has(id) || rewards.has(id)) cape.exclusive = true;
     else delete cape.exclusive;
     delete cape.reason;
     delete cape.reports;
@@ -1642,7 +1679,7 @@ const bundleCatalog = fileCatalog({
   },
 });
 
-const BUNDLE_SOURCES = { hat: hatCatalog, belt: beltCatalog, wings: wingsCatalog, buddy: buddyCatalog, emote: emoteCatalog };
+const BUNDLE_SOURCES = { hat: hatCatalog, belt: beltCatalog, wings: wingsCatalog, buddy: buddyCatalog, emote: emoteCatalog, cape: officialCatalog };
 
 const CATALOGS = [emoteCatalog, hatCatalog, buddyCatalog, beltCatalog, wingsCatalog, shieldCatalog, bundleCatalog, officialCatalog];
 
@@ -1891,6 +1928,12 @@ async function route(req, res) {
   if (req.method === "POST" && path === "/v1/app/friends/session" && APP_SUBMIT_DIGEST) {
     if (rateLimited("app", ip, APP_RATE_PER_MINUTE)) throw new HttpError(429, "zu viele Anfragen");
     return handleAppFriendsSession(req, res, ip);
+  }
+
+  if (req.method === "POST" && path === "/v1/app/friends/revoke" && APP_SUBMIT_DIGEST) {
+    // eigene Grenze: Widerrufen darf nicht an vielen Anmeldungen scheitern
+    if (rateLimited("apprevoke", ip, APP_RATE_PER_MINUTE)) throw new HttpError(429, "zu viele Anfragen");
+    return handleAppFriendsRevoke(req, res, ip);
   }
 
   if (req.method === "POST" && path === "/v1/app/capes/submit" && APP_SUBMIT_DIGEST) {

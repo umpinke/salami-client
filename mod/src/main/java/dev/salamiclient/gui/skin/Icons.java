@@ -87,6 +87,8 @@ public final class Icons {
 				g.fill(x + 4, y + 3, x + 8, y + 9, color);
 				g.fill(x + 3, y + 4, x + 9, y + 8, color);
 			}
+			case EMOTES -> ModIcons.draw(g, "tab_emotes", x, y, 12, color);
+			case MUSIC -> ModIcons.draw(g, "menu_music", x, y, 12, color);
 		}
 	}
 

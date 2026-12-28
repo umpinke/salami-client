@@ -19,14 +19,14 @@ import java.util.List;
  * Hier wird die nächste gewählt, 1:1 gezeichnet und auf ganze Bildschirmpixel gerückt – so ist sie bei jeder GUI- und
  * Menügröße scharf. Texte mit Zeichen außerhalb von Latin-1 erscheinen in Minecrafts Schrift.
  */
-final class Archivo {
+public final class Archivo {
 	private static final int[] SMALL = {7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20, 22, 24, 27, 30, 33, 36, 40};
 	private static final int[] BIG = {9, 11, 13, 15, 17, 19, 21, 24, 26, 28, 30, 34, 39, 45, 51, 60, 68};
 	/** Versalhöhe als Anteil der Schriftgröße. */
 	private static final float CAP = 0.686F;
 	private static final float MIN_FIT = 0.78F;
 
-	enum Face {
+	public enum Face {
 		/** Breit und sehr fett: Titel, „Mods“. */
 		WIDE("wide", BIG),
 		/** Halbfett: Namen, Knöpfe, Gewähltes. */
@@ -88,7 +88,7 @@ final class Archivo {
 	}
 
 	/** Breite in UI-Pixeln bei Schriftgröße {@code size} (UI-Pixel). */
-	static float width(Font font, Face face, String text, float size) {
+	public static float width(Font font, Face face, String text, float size) {
 		if (text == null || text.isEmpty()) {
 			return 0F;
 		}
@@ -104,7 +104,7 @@ final class Archivo {
 	}
 
 	/** Zeichnet mit der Grundlinie bei {@code baseline}; liefert die Breite in UI-Pixeln. */
-	static float draw(GuiGraphics g, Font font, Face face, String text, float x, float baseline, float size, int color) {
+	public static float draw(GuiGraphics g, Font font, Face face, String text, float x, float baseline, float size, int color) {
 		return draw(g, font, face, text, x, baseline, size, color, 0F);
 	}
 
@@ -143,7 +143,7 @@ final class Archivo {
 	}
 
 	/** Grundlinie, bei der Versalien der Größe {@code size} mittig um {@code centerY} stehen. */
-	static float middle(float centerY, float size) {
+	public static float middle(float centerY, float size) {
 		return centerY + size * CAP / 2F;
 	}
 
@@ -166,29 +166,29 @@ final class Archivo {
 		return new Fit(text.substring(0, end).stripTrailing() + "…", small);
 	}
 
-	static float fitted(GuiGraphics g, Font font, Face face, String text, float x, float centerY, float size, float maxWidth, int color) {
+	public static float fitted(GuiGraphics g, Font font, Face face, String text, float x, float centerY, float size, float maxWidth, int color) {
 		Fit f = fit(font, face, text, size, maxWidth);
 		return draw(g, font, face, f.text(), x, middle(centerY, f.size()), f.size(), color, 0F);
 	}
 
 	/** Fließtext auf fester Grundlinie; {@code maxWidth} 0 = ohne Grenze. */
-	static float line(GuiGraphics g, Font font, String text, float x, float baseline, float size, float maxWidth, int color, float anchor) {
+	public static float line(GuiGraphics g, Font font, String text, float x, float baseline, float size, float maxWidth, int color, float anchor) {
 		Fit f = fit(font, Face.TEXT, text, size, maxWidth);
 		return draw(g, font, Face.TEXT, f.text(), x, baseline, f.size(), color, anchor);
 	}
 
-	static void centered(GuiGraphics g, Font font, Face face, String text, float centerX, float centerY, float size, float maxWidth, int color) {
+	public static void centered(GuiGraphics g, Font font, Face face, String text, float centerX, float centerY, float size, float maxWidth, int color) {
 		Fit f = fit(font, face, text, size, maxWidth);
 		draw(g, font, face, f.text(), centerX, middle(centerY, f.size()), f.size(), color, 0.5F);
 	}
 
-	static float right(GuiGraphics g, Font font, Face face, String text, float right, float centerY, float size, float maxWidth, int color) {
+	public static float right(GuiGraphics g, Font font, Face face, String text, float right, float centerY, float size, float maxWidth, int color) {
 		Fit f = fit(font, face, text, size, maxWidth);
 		return draw(g, font, face, f.text(), right, middle(centerY, f.size()), f.size(), color, 1F);
 	}
 
 	/** Höchstens zwei Zeilen, Umbruch an Leerzeichen und nach Bindestrichen; der Rest bleibt in der zweiten Zeile. */
-	static List<String> twoLines(Font font, Face face, String text, float size, float maxWidth) {
+	public static List<String> twoLines(Font font, Face face, String text, float size, float maxWidth) {
 		if (width(font, face, text, size) <= maxWidth) {
 			return List.of(text);
 		}

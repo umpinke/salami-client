@@ -10,10 +10,11 @@ import gesten from "./gesten.mjs";
 import bewegung from "./bewegung.mjs";
 import requisiten from "./requisiten.mjs";
 import besonders from "./besonders.mjs";
+import salamiBundle from "./salami-bundle.mjs";
 
 /** Die bisherigen Weihnachts-Emotes blieben auf Wunsch unverändert, als alle anderen neu gemacht wurden. */
 const weihnachten = JSON.parse(readFileSync(new URL("./weihnachten.json", import.meta.url), "utf8"));
-const emotes = [...gesten, ...bewegung, ...requisiten, ...besonders];
+const emotes = [...gesten, ...bewegung, ...requisiten, ...besonders, ...salamiBundle];
 // neben „Frohe Weihnachten“ einreihen
 emotes.splice(emotes.findIndex((emote) => emote.id === "merry_christmas"), 0, ...weihnachten);
 const { emotes: gut, skipped } = parseCatalog({ emotes });

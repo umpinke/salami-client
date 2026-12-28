@@ -44,27 +44,53 @@ public interface MenuView {
 	}
 
 	/**
+	 * Zeichnet der Look das breite Fenster mit der Figur ({@link dev.salamiclient.gui.figure.FigureStage})? Dann übernimmt der
+	 * Bildschirm Bühne, Kopfzeile und Suche und füllt {@link Model#stage()}.
+	 */
+	default boolean stage() {
+		return false;
+	}
+
+	/**
 	 * Alles, was das Menü zeigt.
 	 *
 	 * @param title   „Salami“
 	 * @param status  z. B. „10 von 69 Mods an“
 	 * @param entries Einträge in dieser Reihenfolge: zuerst {@link Kind#MODS}, danach die übrigen
 	 * @param hint    z. B. „Esc: schließen · Enter: Mods“
+	 * @param stage   Zusätze fürs breite Fenster mit der Figur ({@link MenuView#stage})
 	 * @param quick   häufig genutzte Module zum direkten An-/Ausschalten (Werkbank: Hotbar); ein Look darf sie weglassen
 	 */
-	record Model(String title, String status, List<Entry> entries, String hint, List<Quick> quick) {
+	record Model(String title, String status, List<Entry> entries, String hint, List<Quick> quick, Stage stage) {
 		/** Ohne Schnellschalter. */
 		public Model(String title, String status, List<Entry> entries, String hint) {
-			this(title, status, entries, hint, List.of());
+			this(title, status, entries, hint, List.of(), Stage.NONE);
 		}
 
 		public Entry entry(Kind kind) {
-			for (Entry entry : entries) {
+			for (Entry entry : kind == Kind.EMOTES || kind == Kind.MUSIC ? stage.more() : entries) {
 				if (entry.kind() == kind) {
 					return entry;
 				}
 			}
 			return null;
+		}
+	}
+
+	/**
+	 * Zusätze fürs breite Fenster.
+	 *
+	 * @param query     Suchtext; nicht leer = {@code entries} und {@code quick} sind die Treffer
+	 * @param more      Einträge, die nur dieses Fenster zeigt (Emotes, Musik)
+	 * @param grid      Mods für das kleine Symbolbild auf dem Mods-Knopf
+	 * @param enabled   z. B. „13 von 78 an“
+	 * @param worn      z. B. „3 angelegt“
+	 */
+	record Stage(String query, List<Entry> more, List<Quick> grid, String enabled, String worn) {
+		public static final Stage NONE = new Stage("", List.of(), List.of(), "", "");
+
+		public boolean searching() {
+			return !query.isBlank();
 		}
 	}
 
@@ -98,6 +124,10 @@ public interface MenuView {
 		PANELS,
 		FRIENDS,
 		COSMETICS,
-		MINIGAMES
+		MINIGAMES,
+		/** Nur im breiten Fenster ({@link Stage#more}). */
+		EMOTES,
+		/** Nur im breiten Fenster ({@link Stage#more}). */
+		MUSIC
 	}
 }

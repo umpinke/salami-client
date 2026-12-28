@@ -1,7 +1,15 @@
 pluginManagement {
 	repositories {
-		maven("https://maven.fabricmc.net/") { name = "Fabric" }
-		maven("https://maven.kikugie.dev/releases") { name = "KikuGie Releases" }
+		// Beide Server liefern nur ihre eigenen Pakete – für alles andere werden sie nicht gefragt.
+		// Zusätzlich prüft Gradle jede Datei gegen gradle/verification-metadata.xml (siehe README).
+		maven("https://maven.fabricmc.net/") {
+			name = "Fabric"
+			content { includeGroupAndSubgroups("net.fabricmc") }
+		}
+		maven("https://maven.kikugie.dev/releases") {
+			name = "KikuGie Releases"
+			content { includeGroupAndSubgroups("dev.kikugie") }
+		}
 		mavenCentral()
 		gradlePluginPortal()
 	}
