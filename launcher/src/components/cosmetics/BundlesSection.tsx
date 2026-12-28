@@ -4,6 +4,7 @@ import { toast } from "react-hot-toast";
 import { errorText } from "../../utils/error-text";
 import { useCosmeticSnapshot, type CosmeticSnapshotRequest } from "../../lib/skin3d/cosmetic-snapshot";
 import { bundleOrder, bundlePhase, type Bundle, type BundleItem } from "../../services/salami-bundle-service";
+import { getGalleryCapeImage } from "../../services/salami-cape-service";
 import { getEmoteCatalog, type CatalogEmote } from "../../services/salami-cosmetics-service";
 import { placeFor, putOn, samePiece, type Piece } from "../../services/salami-outfit";
 import { REWARDS_CHANGED, claimQuest, enableQuests } from "../../services/salami-quest-service";
@@ -31,7 +32,7 @@ function useModels() {
     /** Das Teil zum Tragen; `null` bei Emotes und bei allem, was nicht im Katalog steht. */
     const pieceOf = ({ type, id }: BundleItem): Piece | null => {
       const find = <T extends { id: string }>(items: T[] | undefined) => items?.find((item) => item.id === id);
-      if (type === "emote") return null;
+      if (type === "emote" || type === "cape") return null;
       if (type === "hat") return wrap(find(wardrobe?.hats), (item) => ({ type, item }));
       if (type === "belt") return wrap(find(wardrobe?.belts), (item) => ({ type, item }));
       if (type === "wings") return wrap(find(wardrobe?.wings), (item) => ({ type, item }));
@@ -44,6 +45,41 @@ function useModels() {
     };
     return { ready: Boolean(wardrobe && emotes), pieceOf, emoteOf, dress };
   }, [wardrobe, emotes]);
+}
+
+/** Bilder der Capes in den Bundles (Bild-ID → data-URL), vom Cape-Server geholt und zwischengespeichert. */
+function useCapeImages(bundles: Bundle[] | null) {
+  const [images, setImages] = useState<Record<string, string>>({});
+  const ids = useMemo(() => [...new Set((bundles ?? []).flatMap((b) => b.items.flatMap((i) => (i.cape ? [i.cape] : []))))], [bundles]);
+  useEffect(() => {
+    let alive = true;
+    for (const id of ids) {
+      if (images[id]) continue;
+      getGalleryCapeImage(id)
+        .then((url) => alive && setImages((all) => ({ ...all, [id]: url })))
+        .catch(() => {});
+    }
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ids]);
+  return images;
+}
+
+/** Außenseite eines Capes (64×32-Layout: Einheiten 1–11 × 1–17) als Bild für die Karte. */
+function CapeFront({ image }: { image?: string }) {
+  if (!image) return <Icon icon="solar:gift-bold" />;
+  return (
+    <span
+      aria-hidden
+      style={{
+        display: "block", height: "88%", aspectRatio: "10 / 16", imageRendering: "pixelated",
+        backgroundImage: `url(${image})`, backgroundSize: "640% 200%", backgroundPosition: "1.852% 6.25%",
+        borderRadius: 4, boxShadow: "0 6px 16px rgba(0,0,0,.35)",
+      }}
+    />
+  );
 }
 
 const wrap = <T,>(item: T | undefined, piece: (item: T) => Piece): Piece | null => (item ? piece(item) : null);
@@ -113,6 +149,7 @@ export function BundlesSection({ selected, onSelect }: BundlesSectionProps) {
   const offline = useShopStore((s) => s.offline);
   const loadShop = useShopStore((s) => s.load);
   const models = useModels();
+  const capeImages = useCapeImages(all);
   const account = useMinecraftAuthStore((s) => s.activeAccount?.id);
   const board = useQuestStore((s) => s.board);
   const loadBoard = useQuestStore((s) => s.load);
@@ -155,8 +192,11 @@ export function BundlesSection({ selected, onSelect }: BundlesSectionProps) {
   const model = shown && models.pieceOf(shown);
   const piece: Piece | null = model?.type === "buddy" ? { ...model, place: placeFor(outfit, model.item.id) } : model;
   const wears = (item: Piece | null) => item !== null && outfit.some((other) => samePiece(other, item));
+  const shownCape = shown?.cape ? capeImages[shown.cape] : undefined;
   const viewer = shown
-    ? { pieces: piece ? putOn(outfit, piece) : outfit, focus: piece, emote: models.emoteOf(shown) }
+    ? shownCape
+      ? { pieces: outfit, cape: shownCape, back: "cape" as const }
+      : { pieces: piece ? putOn(outfit, piece) : outfit, focus: piece, emote: models.emoteOf(shown) }
     : { pieces: wholeSet(bundle, models) };
 
   const claim = async (item: BundleItem) => {
@@ -261,7 +301,7 @@ export function BundlesSection({ selected, onSelect }: BundlesSectionProps) {
               )
             }
           >
-            <Picture dress={models.dress(item)} icon="solar:gift-bold" />
+            {item.type === "cape" ? <CapeFront image={item.cape && capeImages[item.cape]} /> : <Picture dress={models.dress(item)} icon="solar:gift-bold" />}
           </ShopCard>
         ))}
       </div>

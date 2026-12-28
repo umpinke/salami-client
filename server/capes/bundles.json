@@ -128,7 +128,8 @@
         { "type": "belt", "id": "salami_sword", "minutes": 180, "points": 50 },
         { "type": "hat", "id": "pizza_hat", "minutes": 360, "points": 75 },
         { "type": "buddy", "id": "salami_pal", "minutes": 720, "points": 100 },
-        { "type": "wings", "id": "salami_wings", "minutes": 1200, "points": 150 }
+        { "type": "wings", "id": "salami_wings", "minutes": 1200, "points": 150 },
+        { "type": "cape", "id": "salami_enso", "minutes": 6000, "points": 300 }
       ]
     }
   ]

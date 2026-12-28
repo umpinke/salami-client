@@ -48,6 +48,12 @@
         "frames": 48,
         "ms": 70
       }
+    },
+    {
+      "id": "salami_enso",
+      "names": { "en_us": "Ensō", "de_de": "Ensō" },
+      "reward": "salami_enso",
+      "anim": { "frames": 48, "ms": 70 }
     }
   ]
 }

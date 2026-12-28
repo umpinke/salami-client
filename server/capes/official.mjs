@@ -12,6 +12,7 @@
  *     "owners": ["0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0"], optional: nur diese Spieler (Minecraft-UUID mit
  *                                                      Bindestrichen, 1–50, keine doppelten) dürfen es tragen
  *     "anim": { "frames": 16, "ms": 90 }               optional: Animation aus official-capes/<id>.anim.png
+ *     "reward": "salami_enso"                          optional: erst verdienen (Bundle, type "cape"), wie bei einem Hut
  *   }
  *
  * Animation: <id>.anim.png ist ein Streifen aus "frames" Bildern untereinander (2–64), jedes zeigt nur den
@@ -28,6 +29,9 @@
  * ohne Cape. Katalog und Galerie zeigen es nur mit ?uuid=<Besitzer>. Ein ungültiges "owners" überspringt
  * den ganzen Eintrag (wie jeder andere Fehler). War das Cape vorher exklusiv, wird es dann (wie beim
  * Herausnehmen aus der Liste) versteckt und wartet auf der Prüf-Webseite, statt für alle offen zu sein.
+ *
+ * Capes mit "reward" behandelt der Server wie exklusive: Katalog und Galerie zeigen sie nur Spielern, die die
+ * Belohnung haben, tragen darf es auch nur, wer sie hat. Ältere Spiele brauchen dafür nichts Neues.
  */
 import { CatalogError, object, parseId, parseList, parseNames } from "./catalog.mjs";
 
@@ -70,6 +74,7 @@ export function parseOfficialCape(raw) {
   const cape = { id: parseId(raw.id), names: parseNames(raw.names) };
   if (raw.owners !== undefined) cape.owners = parseOwners(raw.owners);
   if (raw.anim !== undefined) cape.anim = parseAnim(raw.anim);
+  if (raw.reward !== undefined) cape.reward = parseId(raw.reward);
   return cape;
 }
 
