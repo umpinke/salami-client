@@ -1,4 +1,5 @@
 import DOMPurify, { type Config } from "dompurify";
+import { isSafeLoadingAttribute } from "./safe-image-url";
 
 /**
  * Shared HTML sanitization for anything that ends up in `dangerouslySetInnerHTML`.
@@ -53,6 +54,8 @@ export function sanitizeMotdHtml(html: string): string {
 }
 
 const RICH_SANITIZE_CONFIG: Config = {
+  // Ohne SVG/MathML: deren <image href> lädt ebenfalls Dateien nach
+  USE_PROFILES: { html: true },
   ALLOW_UNKNOWN_PROTOCOLS: false,
   ADD_ATTR: ["target", "rel"],
   // Formulare/Styles könnten das Fenster wegnavigieren oder die ganze Oberfläche überdecken
@@ -63,13 +66,17 @@ const RICH_SANITIZE_CONFIG: Config = {
 /**
  * Sanitize rich HTML content (CurseForge changelogs / mod descriptions) before it is
  * rendered. Keeps DOMPurify's safe default tag set, drops scripts/event handlers/
- * dangerous protocols, and forces external links to open safely.
+ * dangerous protocols, forces external links to open safely, and loads images only via https
+ * from the internet (safe-image-url.ts).
  */
 export function sanitizeRichHtml(html: string): string {
   const hook = (node: Element) => {
     if (node.tagName === "A" && node.hasAttribute("href")) {
       node.setAttribute("target", "_blank");
       node.setAttribute("rel", "noopener noreferrer");
+    }
+    for (const { name, value } of Array.from(node.attributes ?? [])) {
+      if (!isSafeLoadingAttribute(name, value)) node.removeAttribute(name);
     }
   };
   DOMPurify.addHook("afterSanitizeAttributes", hook);
@@ -82,6 +89,8 @@ export function sanitizeRichHtml(html: string): string {
 
 const SVG_ICON_SANITIZE_CONFIG: Config = {
   USE_PROFILES: { svg: true, svgFilters: true },
+  // Symbole bestehen aus Formen – nachgeladene Bilder gehören nicht hinein
+  FORBID_TAGS: ["image", "feimage"],
   ALLOW_UNKNOWN_PROTOCOLS: false,
 };
 

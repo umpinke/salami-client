@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
 import ReactMarkdown from "react-markdown";
+import rehypeRaw from "rehype-raw";
 import remarkGfm from "remark-gfm";
 import { Modal } from "../ui/Modal";
 import { Icon } from "@iconify/react";
@@ -14,6 +15,7 @@ import * as ProfileService from "../../services/profile-service";
 import { toast } from "react-hot-toast";
 import { parseErrorMessage } from "../../utils/error-utils";
 import { sanitizeRichHtml } from "../../utils/html-sanitize";
+import { rehypeStrictSanitize } from "../../utils/rehype-strict-sanitize";
 
 interface ModpackVersionsModalProps {
   isOpen: boolean;
@@ -146,6 +148,7 @@ function VersionItem({
                 <div className="prose prose-invert prose-sm max-w-none font-minecraft">
                   <ReactMarkdown
                     remarkPlugins={[remarkGfm]}
+                    rehypePlugins={[rehypeRaw, rehypeStrictSanitize]}
                     components={{
                       h1: ({ children }) => <h1 className="text-lg font-bold text-white mb-2 mt-4 first:mt-0">{children}</h1>,
                       h2: ({ children }) => <h2 className="text-base font-bold text-white mb-2 mt-3">{children}</h2>,

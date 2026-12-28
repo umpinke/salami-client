@@ -7,7 +7,9 @@
  *   `object`/`embed`, Bild-Maps, Skripte).
  * - Entfernt Inline-Styles (unsichtbare Vollbild-Overlays), Event-Handler und Formular-Ziele.
  * - Erlaubt `iframe` nur für YouTube/Vimeo-Einbettungen und ohne `srcdoc`.
+ * - Lädt Bilder und Medien nur per https aus dem Internet (safe-image-url.ts).
  */
+import { isSafeLoadingAttribute } from "./safe-image-url.ts";
 
 interface HastNode {
   type: string;
@@ -40,7 +42,8 @@ function cleanProperties(props: Record<string, unknown>) {
     const k = key.toLowerCase();
     if (
       k === "style" || k.startsWith("on") || k === "action" || k === "formaction" ||
-      k === "srcdoc" || k === "ping" || k === "form" || k === "http-equiv" || k === "httpequiv"
+      k === "srcdoc" || k === "ping" || k === "form" || k === "http-equiv" || k === "httpequiv" ||
+      !isSafeLoadingAttribute(k, props[key])
     ) {
       delete props[key];
     }

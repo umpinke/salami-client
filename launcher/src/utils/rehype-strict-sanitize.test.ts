@@ -56,3 +56,33 @@ test("entfernt gefährliche Attribute, behält normalen Inhalt", () => {
   assert.equal(link.properties!.ping, undefined);
   assert.deepEqual(tags(tree), ["div", "a", "img", "iframe"]);
 });
+
+test("Bilder nur per https aus dem Internet", () => {
+  const bad = [
+    "http://asset.localhost/%5C%5Cevil.example%5Cs%5Cx.png",
+    "https://asset.localhost/%5C%5Cevil.example%5Cs%5Cx.png",
+    "https:\\\\asset.localhost\\x",
+    "https://asset.localhost./x",
+    "asset://localhost/%5C%5Cevil.example%5Cs%5Cx.png",
+    "file://evil.example/s/x.png",
+    "\\\\evil.example\\s\\x.png",
+    "//evil.example/s/x.png",
+    "http://evil.example/x.png",
+    "http://ipc.localhost/x",
+    "https://localhost/x",
+    "data:image/png;base64,AAAA",
+    "x.png",
+    "",
+  ];
+  for (const src of bad) {
+    const tree = run([
+      el("img", { src }), el("img", { srcSet: `https://cdn.modrinth.com/a.png 1x, ${src || "x"} 2x` }), el("video", { src, poster: src }),
+      el("picture", {}, [el("source", { srcSet: [src] })]), el("table", { background: src }),
+    ]);
+    const left = JSON.stringify(tree).match(/"(src|srcSet|poster|background)":/g);
+    assert.equal(left, null, src);
+  }
+  const good = "https://cdn.modrinth.com/data/x/a%20b.png?x=1,2";
+  const tree = run([el("img", { src: ` ${good}`, srcSet: "https://i.imgur.com/a.png 1x, https://i.imgur.com/b.png 1.5x", width: 10 })]);
+  assert.deepEqual(Object.keys(tree.children![0].properties!), ["src", "srcSet", "width"]);
+});
