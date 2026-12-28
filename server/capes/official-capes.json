@@ -50,35 +50,9 @@
       }
     },
     {
-      "id": "salami_runenschwert",
-      "names": {
-        "en_us": "Rune Blade",
-        "de_de": "Runenschwert"
-      },
-      "anim": { "frames": 48, "ms": 70 }
-    },
-    {
-      "id": "salami_phoenix",
-      "names": {
-        "en_us": "Phoenix",
-        "de_de": "Phönix"
-      },
-      "anim": { "frames": 48, "ms": 70 }
-    },
-    {
-      "id": "salami_kristallschaedel",
-      "names": {
-        "en_us": "Crystal Skull",
-        "de_de": "Kristallschädel"
-      },
-      "anim": { "frames": 48, "ms": 70 }
-    },
-    {
-      "id": "salami_wappen",
-      "names": {
-        "en_us": "Salami Crest",
-        "de_de": "Salami-Wappen"
-      },
+      "id": "salami_enso",
+      "names": { "en_us": "Ensō", "de_de": "Ensō" },
+      "reward": "salami_enso",
       "anim": { "frames": 48, "ms": 70 }
     }
   ]

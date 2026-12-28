@@ -389,7 +389,7 @@ Ein Schild-Cosmetic ist ein Bild, das beim Träger statt des normalen Schildes i
 Ein Bundle ist ein Set, das es nur eine Zeit lang zu verdienen gibt (oder mit `"always": true` immer). Es steht in [`bundles.json`](bundles.json) (Format in `bundles.mjs`): Zeitraum, Farben, ein Satz und die Etappen – nach so vielen Minuten Spielzeit im Zeitraum darf das jeweilige Teil abgeholt werden, danach gehört es dem Spieler für immer.
 
 1. Jedes Teil bekommt in seinem Katalog eine eigene Belohnung, z. B. `"reward": "japan_kabuto"`. Damit ist es überall gesperrt, bis es jemand abholt. Buddys brauchen sie auch bei ihrem Schulter-Hut in `hats.json`, sonst kommt man in alten Spielversionen daran vorbei.
-2. Das Bundle in `bundles.json` eintragen (`type` ist `hat`, `belt`, `wings`, `buddy` oder `emote`). Teile ohne `reward` lässt der Server weg.
+2. Das Bundle in `bundles.json` eintragen (`type` ist `hat`, `belt`, `wings`, `buddy`, `emote` oder `cape`, höchstens 12 Etappen). Teile ohne `reward` lässt der Server weg. Ein `cape` ist ein offizielles Cape mit `"reward"` in `official-capes.json`: Katalog und Galerie zeigen es nur, wer die Belohnung hat, tragen darf es auch nur der (Spiele brauchen dafür kein Update; im Spiel taucht es nach dem Abholen beim nächsten Laden des Katalogs auf).
 3. `node --test test.mjs` prüft, dass jedes gesperrte Teil in einem Bundle steckt und jede Belohnung nur einmal vorkommt.
 
 Ein Bundle ohne Ende bekommt `"always": true`. `from` bleibt Pflicht (ab da zählt die Spielzeit), `to` und `claimUntil` lässt man weg: Der Server liefert sie als `2099-12-31` aus, damit ältere Clients und der App-Server es verstehen. Neuere zeigen „Immer verfügbar“ statt einer Restzeit.

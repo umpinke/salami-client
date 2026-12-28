@@ -395,6 +395,8 @@ function dropIfOrphanedPending(id) {
  * Wird bei jedem Laden des Cape-Katalogs neu gebaut (applyOfficialCapes).
  */
 let exclusiveOwners = new Map();
+/** Bild-ID → Belohnung: offizielle Capes mit "reward" (aus einem Bundle). Wie exklusive nur für, wer sie hat. */
+let rewardCapes = new Map();
 
 /**
  * Bild-ID → { frames, ms, v, file }: Animationen offizieller Capes (official.mjs, "anim"). `file` ist der
@@ -428,6 +430,8 @@ function checkAnimStrip(file, anim, width, height) {
 
 /** Darf dieser Spieler dieses Cape (Bild-ID) tragen? Nein nur bei exklusiven Capes ohne ihn als Besitzer. */
 function mayWear(uuid, id) {
+  const reward = rewardCapes.get(id);
+  if (reward) return hasReward(uuid, reward) && (!exclusiveOwners.has(id) || exclusiveOwners.get(id).has(uuid));
   const owners = exclusiveOwners.get(id);
   // Als exklusiv gemerkt, aber die Besitzerliste ist (noch) nicht lesbar: lieber niemand als alle
   if (!owners) return !db.capes[id]?.exclusive;
@@ -796,7 +800,7 @@ function storeCape(pngBase64, uuid, name, now) {
   }
   const id = capeId(decoded.width, decoded.height, decoded.rgba);
   // Exklusives offizielles Cape: dasselbe Bild hat dieselbe ID, also darf es auch hochgeladen nur der Besitzer
-  if (!mayWear(uuid, id)) throw new HttpError(403, "Dieses Cape gehört anderen Spielern");
+  if (!mayWear(uuid, id)) throw new HttpError(403, rewardCapes.has(id) ? "Dieses Cape gibt es nur als Belohnung aus einem Bundle" : "Dieses Cape gehört anderen Spielern");
   if (!db.capes[id]) {
     if (!uploadAllowed(uuid)) throw new HttpError(429, "heute schon zu viele neue Capes eingereicht");
     const pending = Object.values(db.capes).filter((c) => c.status === "pending").length;
@@ -950,6 +954,9 @@ async function handleAppReward(req, res, ip) {
     list.push(body.reward);
     scheduleSave();
     console.log(`[salami-capes] Belohnung ${body.reward} für ${uuid} freigeschaltet`);
+    // Trägt er schon ein Cape, das erst diese Belohnung freischaltet, sehen die anderen es jetzt
+    const player = db.players[uuid];
+    if (player?.cape?.id && rewardCapes.get(player.cape.id) === body.reward) broadcast(uuid, visibleCape(player, uuid));
   }
   send(res, 200, { rewards: list });
 }
@@ -1558,13 +1565,19 @@ function applyOfficialCapes(items) {
   const wanted = new Map();
   const owners = new Map();
   const open = new Set();
+  const rewards = new Map();
+  const free = new Set();
   for (const item of items) {
     wanted.set(item.cape, item);
     if (!item.owners) open.add(item.cape);
     else owners.set(item.cape, new Set([...(owners.get(item.cape) ?? []), ...item.owners]));
+    if (item.reward) rewards.set(item.cape, item.reward);
+    else free.add(item.cape);
   }
   for (const id of open) owners.delete(id);
+  for (const id of free) rewards.delete(id);
   exclusiveOwners = owners;
+  rewardCapes = rewards;
   const anims = new Map();
   for (const item of items) {
     if (item.anim && !anims.has(item.cape)) anims.set(item.cape, { ...item.anim, file: animStripPath(item.id) });
@@ -1592,7 +1605,7 @@ function applyOfficialCapes(items) {
     cape.status = "approved";
     cape.official = item.id;
     cape.approvedAt ??= now;
-    if (owners.has(id)) cape.exclusive = true;
+    if (owners.has(id) || rewards.has(id)) cape.exclusive = true;
     else delete cape.exclusive;
     delete cape.reason;
     delete cape.reports;
@@ -1664,7 +1677,7 @@ const bundleCatalog = fileCatalog({
   },
 });
 
-const BUNDLE_SOURCES = { hat: hatCatalog, belt: beltCatalog, wings: wingsCatalog, buddy: buddyCatalog, emote: emoteCatalog };
+const BUNDLE_SOURCES = { hat: hatCatalog, belt: beltCatalog, wings: wingsCatalog, buddy: buddyCatalog, emote: emoteCatalog, cape: officialCatalog };
 
 const CATALOGS = [emoteCatalog, hatCatalog, buddyCatalog, beltCatalog, wingsCatalog, shieldCatalog, bundleCatalog, officialCatalog];
 

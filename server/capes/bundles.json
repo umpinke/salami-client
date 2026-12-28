@@ -132,7 +132,8 @@
         { "type": "hat", "id": "chef_hat", "minutes": 1800, "points": 150 },
         { "type": "belt", "id": "salami_chain", "minutes": 2700, "points": 175 },
         { "type": "buddy", "id": "pizza_buddy", "minutes": 3600, "points": 200 },
-        { "type": "hat", "id": "salami_crown", "minutes": 4800, "points": 250 }
+        { "type": "hat", "id": "salami_crown", "minutes": 4800, "points": 250 },
+        { "type": "cape", "id": "salami_enso", "minutes": 6000, "points": 300 }
       ]
     }
   ]

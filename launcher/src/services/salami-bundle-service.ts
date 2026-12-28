@@ -5,7 +5,7 @@
  */
 import { invoke } from "@tauri-apps/api/core";
 
-export type BundleItemType = "hat" | "belt" | "wings" | "buddy" | "emote";
+export type BundleItemType = "hat" | "belt" | "wings" | "buddy" | "emote" | "cape";
 
 export interface BundleItem {
   type: BundleItemType;
@@ -16,6 +16,8 @@ export interface BundleItem {
   points: number;
   quest: string;
   reward: string;
+  /** Nur bei Capes: Bild-ID (64 Hex) für das Bild vom Cape-Server. */
+  cape?: string;
 }
 
 export interface Bundle {
@@ -52,7 +54,7 @@ export function bundleOrder(bundles: Bundle[], now = Date.now()): Bundle[] {
 
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
 const ID = /^[a-z0-9_]{1,24}$/;
-const TYPES: readonly string[] = ["hat", "belt", "wings", "buddy", "emote"];
+const TYPES: readonly string[] = ["hat", "belt", "wings", "buddy", "emote", "cape"];
 
 function texts(value: unknown): Record<string, string> | null {
   if (!isObject(value) || typeof value.en_us !== "string") return null;
@@ -66,7 +68,9 @@ function parseItem(json: unknown): BundleItem | null {
   if (typeof type !== "string" || !TYPES.includes(type) || typeof id !== "string" || !ID.test(id) || !names) return null;
   if (typeof reward !== "string" || !ID.test(reward) || typeof quest !== "string" || !/^[a-z0-9-]{1,40}$/.test(quest)) return null;
   if (typeof minutes !== "number" || !(minutes > 0)) return null;
-  return { type: type as BundleItemType, id, names, minutes, points: typeof points === "number" ? points : 0, quest, reward };
+  const cape = typeof json.cape === "string" && /^[0-9a-f]{64}$/.test(json.cape) ? json.cape : undefined;
+  if (type === "cape" && !cape) return null;
+  return { type: type as BundleItemType, id, names, minutes, points: typeof points === "number" ? points : 0, quest, reward, ...(cape ? { cape } : {}) };
 }
 
 function parseBundle(json: unknown): Bundle | null {
