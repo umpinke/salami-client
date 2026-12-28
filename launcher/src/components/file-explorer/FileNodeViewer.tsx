@@ -8,6 +8,7 @@ import { cn } from '../../lib/utils';
 import type { FileNode } from '../../types/fileSystem'; // Adjust path as necessary
 import { Checkbox } from '../ui/Checkbox'; // Adjust path as necessary
 import { formatBytes } from '../../utils/format-file-size';
+import { preselectedPaths, toggledSelection } from '../../utils/file-tree-selection';
 import { useThemeStore } from '../../store/useThemeStore'; // For styling consistency if needed
 
 // Helper to format date
@@ -160,8 +161,8 @@ export interface FileNodeViewerProps {
   selectedFiles: Set<string>;
   onSelectionChange: (newSelectedFiles: Set<string>) => void;
   checkboxesEnabled?: boolean;
-  preSelectPaths?: string[];
-  selectChildrenWithParent?: boolean;
+  /** Namen direkt im Wurzelordner, die am Anfang ausgewählt sind (siehe file-tree-selection). */
+  preSelectNames?: readonly string[];
   hideRootNode?: boolean;
   defaultRootCollapsed?: boolean;
   className?: string;
@@ -174,8 +175,7 @@ export const FileNodeViewer: React.FC<FileNodeViewerProps> = ({
   selectedFiles,
   onSelectionChange,
   checkboxesEnabled = true,
-  preSelectPaths = [],
-  selectChildrenWithParent = true,
+  preSelectNames = [],
   hideRootNode = false,
   defaultRootCollapsed = false,
   className,
@@ -186,82 +186,23 @@ export const FileNodeViewer: React.FC<FileNodeViewerProps> = ({
   const isBackgroundAnimationEnabled = useThemeStore((state) => state.isBackgroundAnimationEnabled);
 
 
-  const addNodeAndChildren = useCallback((node: FileNode, selectedSet: Set<string>) => {
-    selectedSet.add(node.path);
-    if (node.is_dir && node.children) {
-      for (const child of node.children) {
-        addNodeAndChildren(child, selectedSet);
-      }
-    }
-  }, []);
-
-  const removeNodeAndChildren = useCallback((node: FileNode, selectedSet: Set<string>) => {
-    selectedSet.delete(node.path);
-    if (node.is_dir && node.children) {
-      for (const child of node.children) {
-        removeNodeAndChildren(child, selectedSet);
-      }
-    }
-  }, []);
-
   useEffect(() => {
-    if (rootNode && !initialSetupDone) {
-      const newExpanded = new Set<string>();
-      const newSelected = new Set(selectedFiles); // Start with current selectedFiles from props
-      let fireSelectionChange = false;
+    if (!rootNode || initialSetupDone) return;
 
-      const applyPreSelectionRecursive = (node: FileNode) => {
-        let nodeMatchedByPreselect = false;
-        if (preSelectPaths.length > 0) {
-          for (const pattern of preSelectPaths) {
-            if (node.path.includes(pattern)) {
-              nodeMatchedByPreselect = true;
-              if (selectChildrenWithParent && node.is_dir) {
-                addNodeAndChildren(node, newSelected);
-              } else {
-                newSelected.add(node.path);
-              }
-              break;
-            }
-          }
-        }
-
-        if (node.is_dir && node.children) {
-          if (!nodeMatchedByPreselect || !selectChildrenWithParent) {
-            node.children.forEach(applyPreSelectionRecursive);
-          }
-        }
-      };
-
-      if (!hideRootNode && rootNode.path && !defaultRootCollapsed) {
-        newExpanded.add(rootNode.path);
-      }
-
-      const nodesForPreselection = hideRootNode
-        ? rootNode.children || []
-        : [rootNode];
-      nodesForPreselection.forEach(applyPreSelectionRecursive);
-
-      if (
-        newSelected.size !== selectedFiles.size ||
-        ![...newSelected].every((path) => selectedFiles.has(path))
-      ) {
-        fireSelectionChange = true;
-      }
-
-      setExpandedNodes(newExpanded);
-      if (fireSelectionChange) {
-        onSelectionChange(newSelected);
-      }
-      setInitialSetupDone(true);
+    if (!hideRootNode && rootNode.path && !defaultRootCollapsed) {
+      setExpandedNodes(new Set([rootNode.path]));
     }
+
+    const missing = [...preselectedPaths(rootNode, preSelectNames)].filter((path) => !selectedFiles.has(path));
+    if (missing.length > 0) {
+      onSelectionChange(new Set([...selectedFiles, ...missing]));
+    }
+    setInitialSetupDone(true);
   }, [
     rootNode,
-    preSelectPaths,
-    selectChildrenWithParent,
+    preSelectNames,
     defaultRootCollapsed,
     hideRootNode,
-    addNodeAndChildren,
     onSelectionChange,
     initialSetupDone,
     selectedFiles,
@@ -283,8 +224,8 @@ export const FileNodeViewer: React.FC<FileNodeViewerProps> = ({
     if (event.stopPropagation) {
       event.stopPropagation();
     }
-    const newSelectedFiles = new Set(selectedFiles);
-    
+    if (!rootNode) return;
+
     let targetNodeIsNowSelected: boolean;
 
     if ('target' in event && event.target && 'checked' in event.target) {
@@ -294,21 +235,8 @@ export const FileNodeViewer: React.FC<FileNodeViewerProps> = ({
         targetNodeIsNowSelected = !isCurrentlySelected;
     }
 
-    if (targetNodeIsNowSelected) {
-        if (node.is_dir && selectChildrenWithParent) {
-            addNodeAndChildren(node, newSelectedFiles);
-        } else {
-            newSelectedFiles.add(node.path);
-        }
-    } else {
-        if (node.is_dir && selectChildrenWithParent) {
-            removeNodeAndChildren(node, newSelectedFiles);
-        } else {
-            newSelectedFiles.delete(node.path);
-        }
-    }
-    onSelectionChange(newSelectedFiles);
-  }, [selectedFiles, onSelectionChange, selectChildrenWithParent, addNodeAndChildren, removeNodeAndChildren]);
+    onSelectionChange(toggledSelection(rootNode, selectedFiles, node, targetNodeIsNowSelected));
+  }, [rootNode, selectedFiles, onSelectionChange]);
 
 
   const renderNodeRecursive = (node: FileNode, depth: number): JSX.Element => {

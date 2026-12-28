@@ -58,6 +58,18 @@ const EXPORT_FORMATS: {
   },
 ];
 
+/** Was ein Pack braucht. Welten, Bildschirmfotos und Protokolle nur, wenn der Spieler sie selbst anhakt. */
+const EXPORT_PRESELECTED = [
+  "resourcepacks",
+  "shaderpacks",
+  "options.txt",
+  "SalamiClient",
+  "config",
+  "defaultconfigs",
+  "custom_mods",
+  "mods",
+] as const;
+
 interface ExportSettingsTabProps {
   profile: Profile;
   // Removed onExport, isExporting, onClone, isCloning as they are handled internally or via ProfileService
@@ -164,7 +176,6 @@ export function ExportSettingsTab({
         const structure = await ProfileService.getProfileDirectoryStructure(
           profile.id
         );
-        console.log(structure);
         setDirectoryStructure(structure);
       } catch (err) {
         console.error("Failed to fetch directory structure:", err);
@@ -415,16 +426,7 @@ export function ExportSettingsTab({
               onSelectionChange={handleFileSelectionChange}
               checkboxesEnabled={true}
               hideRootNode={true}
-              preSelectPaths={[
-                "resourcepacks",
-                "shaderpacks",
-                "options.txt",
-                "SalamiClient",
-                "config",
-                "custom_mods",
-                "mods",
-              ]}
-              selectChildrenWithParent={true}
+              preSelectNames={EXPORT_PRESELECTED}
               defaultRootCollapsed={false}
               className="text-sm"
             />
