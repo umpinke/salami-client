@@ -4,16 +4,13 @@ use crate::integrations::curseforge;
 use crate::integrations::mod_lookup;
 use crate::integrations::provenance::{ProvenanceReport, UnknownReason};
 use crate::state::profile_state::{get_profile_mod_filename, Mod, ModLoader, ModSource};
-use crate::utils::import_safety::{
-    check_content_file_name, require_host, CURSEFORGE_HOSTS, MODRINTH_HOSTS,
-};
+use crate::utils::import_safety::check_content_file_name;
 use dashmap::DashMap;
 use log::{debug, warn};
 use once_cell::sync::Lazy;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use uuid::Uuid;
 
 const MAX_JARS: usize = 5000;
 const SKIPPED_DIRS: &[&str] = &[".connector", ".index", ".cache", ".fabric", ".mixin.out"];
@@ -135,57 +132,32 @@ pub fn pin_to_profile(entry: &mut Mod, loader: ModLoader, game_version: &str) {
     }
 }
 
-fn trusted_url(url: Option<&String>, hosts: &[&str], platform: &str) -> Option<String> {
-    let url = url?;
-    require_host(url, hosts, platform).ok().map(|_| url.clone())
+/// Salami: Wonach die Plattform zu einer Datei gefragt wird. Die Metadaten der Instanz (Adresse, Name,
+/// Prüfsumme) hat derselbe geschrieben wie die Datei – sie beweisen nichts und werden nie übernommen.
+/// Ins Profil kommen nur Angaben, die Modrinth/CurseForge selbst liefern; der Rest bleibt als lokale
+/// Datei liegen und steht in der Sicherheitsfrage.
+#[derive(Debug, PartialEq)]
+enum Lookup {
+    /// Inhalt der lokalen Datei
+    Content,
+    /// Datei-ID bei CurseForge: der Launcher lädt die Datei von dort
+    CurseForgeFile(u32),
+    /// SHA1 bei Modrinth: ebenso
+    Sha1(String),
 }
 
-fn mod_from_declared(declared: &DeclaredMod) -> Option<Mod> {
-    let file_name = declared.file_name.clone();
-
-    let source = if let Some((project_id, file_id)) = declared.curseforge {
-        let download_url = trusted_url(
-            declared.download_url.as_ref(),
-            CURSEFORGE_HOSTS,
-            "CurseForge",
-        )?;
-
-        ModSource::CurseForge {
-            project_id: project_id.to_string(),
-            file_id: file_id.to_string(),
-            file_name,
-            download_url,
-            file_hash_sha1: declared.sha1.clone(),
-            file_fingerprint: declared.fingerprint,
+async fn lookup_for(declared: &DeclaredMod, jar: &Path) -> Lookup {
+    match (declared.curseforge, declared.sha1.clone()) {
+        (Some((_, file_id)), sha1) => {
+            if file_matches(sha1, declared.fingerprint, jar).await {
+                Lookup::Content
+            } else {
+                Lookup::CurseForgeFile(file_id)
+            }
         }
-    } else if let Some((project_id, version_id)) = declared.modrinth.clone() {
-        let download_url = trusted_url(declared.download_url.as_ref(), MODRINTH_HOSTS, "Modrinth")?;
-
-        ModSource::Modrinth {
-            project_id,
-            version_id,
-            file_name,
-            download_url,
-            file_hash_sha1: declared.sha1.clone(),
-        }
-    } else {
-        return None;
-    };
-
-    Some(Mod {
-        id: Uuid::new_v4(),
-        source,
-        enabled: declared.enabled,
-        display_name: declared.display_name.clone(),
-        version: None,
-        game_versions: declared.game_versions.clone(),
-        file_name_override: None,
-        associated_loader: None,
-        modpack_origin: None,
-        updates_enabled: true,
-        extra: Default::default(),
-        force_include_versions: Vec::new(),
-    })
+        (None, Some(sha1)) => Lookup::Sha1(sha1),
+        (None, None) => Lookup::Content,
+    }
 }
 
 async fn backfill_curseforge(file_ids: Vec<u32>) -> HashMap<u32, Mod> {
@@ -303,24 +275,10 @@ async fn resolve_uncached(
             continue;
         };
 
-        match mod_from_declared(declared) {
-            Some(mut entry) => {
-                entry.enabled = jar.enabled;
-                pin_to_profile(&mut entry, instance.loader(), game_version);
-                // Salami: Die Prüfsumme in den Metadaten hat derselbe geschrieben wie die Datei – sie
-                // beweist nichts. Passt sie, Modrinth/CurseForge nach genau dieser Datei fragen;
-                // passt sie nicht, lädt der Launcher die Datei später frisch von der Plattform.
-                if local_jar_matches(&entry, &jar.path).await {
-                    unresolved.push(jar);
-                } else {
-                    resolved.managed.push(entry);
-                }
-            }
-            None => match (declared.curseforge, declared.sha1.clone()) {
-                (Some((_, file_id)), _) => pending_curseforge.push((jar, file_id)),
-                (None, Some(sha1)) => pending_sha1.push((jar, sha1)),
-                (None, None) => unresolved.push(jar),
-            },
+        match lookup_for(declared, &jar.path).await {
+            Lookup::Content => unresolved.push(jar),
+            Lookup::CurseForgeFile(file_id) => pending_curseforge.push((jar, file_id)),
+            Lookup::Sha1(sha1) => pending_sha1.push((jar, sha1)),
         }
     }
 
@@ -410,6 +368,10 @@ async fn local_jar_matches(entry: &Mod, path: &Path) -> bool {
         } => (file_hash_sha1.clone(), *file_fingerprint),
         _ => (None, None),
     };
+    file_matches(sha1, fingerprint, path).await
+}
+
+async fn file_matches(sha1: Option<String>, fingerprint: Option<u64>, path: &Path) -> bool {
     if let Some(expected) = sha1.filter(|h| h.len() == 40) {
         return crate::utils::hash_utils::calculate_sha1_from_file(path)
             .await
@@ -466,4 +428,32 @@ pub async fn seed_mod_cache(managed: &[Mod], jars: &[DiscoveredJar]) -> usize {
     }
 
     seeded
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Adresse, Name und Prüfsumme aus fremden Metadaten landen nie ungeprüft im Profil.
+    #[tokio::test]
+    async fn declared_downloads_are_looked_up_on_the_platform() {
+        let dir = tempfile::tempdir().unwrap();
+        let jar = dir.path().join("sodium.jar");
+        std::fs::write(&jar, b"harmlos").unwrap();
+        let real_sha1 = crate::utils::hash_utils::calculate_sha1_from_file(&jar).await.unwrap();
+        let declared = |sha1: Option<String>| DeclaredMod {
+            file_name: "sodium.jar".into(),
+            curseforge: Some((394468, 42)),
+            download_url: Some("https://edge.forgecdn.net/files/1/2/fremd.jar".into()),
+            sha1,
+            ..Default::default()
+        };
+
+        assert_eq!(lookup_for(&declared(Some("0".repeat(40))), &jar).await, Lookup::CurseForgeFile(42));
+        assert_eq!(lookup_for(&declared(None), &jar).await, Lookup::CurseForgeFile(42));
+        assert_eq!(lookup_for(&declared(Some(real_sha1)), &jar).await, Lookup::Content);
+
+        let modrinth = DeclaredMod { curseforge: None, ..declared(Some("0".repeat(40))) };
+        assert_eq!(lookup_for(&modrinth, &jar).await, Lookup::Sha1("0".repeat(40)));
+    }
 }
