@@ -31,7 +31,7 @@ const DAILY_HOUR = 15; // ab dieser Stunde (Ortszeit des Servers) kommt das norm
 const RELEASE_PATHS = ["launcher", "mod", "packs"];
 /** Die Versionsstellen ändert das Skript selbst – sie zählen nicht als Änderung. */
 const VERSION_FILES = ["launcher/src-tauri/tauri.conf.json", "launcher/src-tauri/Cargo.toml", "launcher/src-tauri/Cargo.lock"];
-const WEBSITE = "/mnt/ssd/webapps/salami-client/Salami.html";
+const WEBSITE = "/srv/salami-client/Salami.html";
 const outDir = join(homedir(), ".salami-client", "auto-release");
 mkdirSync(outDir, { recursive: true });
 
