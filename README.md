@@ -41,6 +41,21 @@ Der Code in `src/` steht immer für 1.21.11. Wer in der IDE auf eine andere Vers
 Neue Minecraft-Version: Eintrag in `settings.gradle.kts` und `stonecutter.properties.toml`, dann
 `node launcher/scripts/update-salami-pack.mjs` (trägt salami-core und die Pack-Mods ins Pack ein).
 
+Gradle prüft jede heruntergeladene Datei (Bau-Plugins und Bibliotheken) gegen die SHA-256-Summen in
+`mod/gradle/verification-metadata.xml` und bricht bei Abweichung ab. Nach jeder gewollten Änderung an
+Plugins, Fabric API, Fabric Loader oder Minecraft-Versionen die Summen ergänzen und die neuen Zeilen vor
+dem Commit durchsehen – geänderte Summen bei gleicher Version sind ein Warnzeichen:
+
+```bash
+cd mod
+./gradlew --write-verification-metadata sha256 launcherBundle compileGametestJava
+```
+
+Ausgenommen sind nur, was Loom selbst erzeugt, die Pack-Mods von Modrinth (zum Kompilieren und Testen)
+sowie Quelltext-Jars für die IDE; die Gründe stehen in der Datei.
+Bei neuen Minecraft-Versionen auch prüfen, ob die LWJGL-Dateien (`natives-…`) für Windows und macOS alle
+in der Datei stehen: Gradle trägt nur ein, was es auf dem eigenen System lädt.
+
 Im Spiel:
 
 - **Rechte Umschalttaste** öffnet das Salami-Menü (änderbar unter *Optionen → Steuerung → Salami Client*): Mods, Kacheln für HUD, Configs und Panels, darunter **Freunde** (Chat) und **Cosmetics** (Capes anlegen und hochladen).
