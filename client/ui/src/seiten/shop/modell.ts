@@ -5,6 +5,7 @@ import type {
   Belohnungen,
   Buddyplatz,
   Bundle,
+  Bundleteil,
   Emote,
   Hut,
   Katalog,
@@ -65,9 +66,12 @@ export type Etappe =
   /** Fortschritt unbekannt oder das Bundle läuft nicht */
   | { art: "zu"; ziel: number };
 
+/** Gehört einem, auch wenn die Belohnungen das noch nicht sagen */
+export const meinTeil = (i: Bundleteil, b: Belohnungen | null, q: Queststand | null): boolean => frei(i.reward, b) || !!questVon(q, i.quest)?.abgeholt;
+
 export function etappe(i: Bundle["items"][number], b: Belohnungen | null, q: Queststand | null): Etappe {
   const quest = questVon(q, i.quest);
-  if (frei(i.reward, b) || quest?.abgeholt) return { art: "meins" };
+  if (meinTeil(i, b, q)) return { art: "meins" };
   if (!quest) return { art: "zu", ziel: i.minutes };
   return quest.geschafft ? { art: "abholbar" } : { art: "laeuft", minuten: quest.fortschritt, ziel: quest.ziel };
 }
@@ -131,6 +135,7 @@ export function anprobieren(davor: Stueck[], neu: Stueck): Stueck[] {
 export function setAnprobe(k: Katalog, b: Bundle): Stueck[] {
   let raus: Stueck[] = [];
   for (const i of b.items) {
+    if (i.type === "cape") continue;
     const s = stueckVon(k, i.type, i.id);
     if (s) raus = anprobieren(raus, s);
   }

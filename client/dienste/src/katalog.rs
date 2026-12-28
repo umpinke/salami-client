@@ -39,6 +39,9 @@ pub struct Bundleteil {
     pub quest: String,
     pub reward: String,
     pub names: Namen,
+    /// Nur bei Capes: Bild-ID; fehlt in der mitgelieferten Kopie.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cape: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -68,7 +71,7 @@ struct Rohbundle {
     ende: String,
     #[serde(rename = "claimEndsAt")]
     abholbar_bis: String,
-    items: Vec<Bundleteil>,
+    items: Vec<Value>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -214,22 +217,35 @@ fn liste<T: DeserializeOwned>(
     raus
 }
 
+/// So viele erlaubt auch der Server.
+const HOECHSTENS_TEILE: usize = 12;
+const TEILARTEN: [&str; 6] = ["hat", "belt", "wings", "buddy", "emote", "cape"];
+
 fn bundle(b: Rohbundle) -> Pruefung<Bundle> {
+    // Arten, die erst ein neuerer Launcher kennt, fehlen einfach; der Rest des Bundles bleibt.
+    let items = b.items.into_iter();
+    let items = items.filter(|t| t["type"].as_str().is_none_or(|a| TEILARTEN.contains(&a)));
+    let items: Vec<Bundleteil> = items
+        .map(|t| serde_json::from_value(t).map_err(|_| "Teil nicht lesbar"))
+        .collect::<Result<_, _>>()?;
     namen(&b.names, 24)?;
     namen(&b.texts, 160)?;
-    if !kennung(&b.id) || !b.colors.iter().all(|f| farbe(f)) || !(1..=8).contains(&b.items.len()) {
+    if !kennung(&b.id)
+        || !b.colors.iter().all(|f| farbe(f))
+        || !(1..=HOECHSTENS_TEILE).contains(&items.len())
+    {
         return Err("Bundle");
     }
     let mut davor = 0;
-    for t in &b.items {
+    for t in &items {
         let quest = t.quest.len() <= 40
             && !t.quest.is_empty()
             && t.quest
                 .bytes()
                 .all(|b| matches!(b, b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_'));
-        let art = ["hat", "belt", "wings", "buddy", "emote"].contains(&t.art.as_str());
+        let bild = t.cape.as_deref();
         if !quest
-            || !art
+            || bild.is_some_and(|b| t.art != "cape" || !crate::capebild::bild_id_erlaubt(b))
             || !kennung(&t.id)
             || !kennung(&t.reward)
             || t.minutes < davor
@@ -253,7 +269,7 @@ fn bundle(b: Rohbundle) -> Pruefung<Bundle> {
         beginn,
         ende: (!b.always).then_some(ende),
         abholbar_bis: (!b.always).then_some(bis),
-        items: b.items,
+        items,
     })
 }
 
@@ -308,7 +324,7 @@ fn zusammensetzen(roh: &BTreeMap<String, Value>, stand: Listenstand) -> Katalog 
 
 /// Die Dateien, aus denen auch der Server seine Kataloge macht
 fn mitgeliefert() -> BTreeMap<String, Value> {
-    const DATEIEN: [(&str, &str); 6] = [
+    const DATEIEN: [(&str, &str); 7] = [
         ("hats", include_str!("../../../server/capes/hats.json")),
         (
             "buddies",
@@ -320,6 +336,10 @@ fn mitgeliefert() -> BTreeMap<String, Value> {
         (
             "bundles",
             include_str!("../../../server/capes/bundles.json"),
+        ),
+        (
+            "capes",
+            include_str!("../../../server/capes/official-capes.json"),
         ),
     ];
     let mut raus: BTreeMap<String, Value> = DATEIEN
@@ -339,6 +359,7 @@ fn veroeffentlichen(roh: &BTreeMap<String, Value>) -> Value {
             "buddy" => "buddies",
             "belt" => "belts",
             "wings" => "wings",
+            "cape" => "capes",
             _ => "emotes",
         };
         let l = roh.get(name)?.get(name)?.as_array()?;
@@ -558,6 +579,28 @@ mod tests {
         assert_eq!(k.emotes.len(), zahl("emotes"));
         assert_eq!(k.bundles.len(), zahl("bundles"));
         assert!(k.hats.len() > 10 && !k.bundles.is_empty());
+    }
+
+    #[test]
+    fn neue_teilarten_kosten_nicht_das_ganze_bundle() {
+        let roh = mitgeliefert();
+        let alle = roh["bundles"]["bundles"].as_array().unwrap();
+        let mut b = alle.iter().find(|b| b["id"] == "salami").unwrap().clone();
+        let vorher = b["items"].as_array().unwrap().len();
+        assert!(vorher > 8, "auch große Bundles");
+        let teile = |b: &Value| {
+            let roh = BTreeMap::from([("bundles".to_owned(), json!({ "bundles": [b] }))]);
+            let k = zusammensetzen(&roh, Listenstand::Frisch);
+            k.bundles.first().map(|b| b.items.clone())
+        };
+        let i = b["items"].as_array().unwrap().iter();
+        let i = i.clone().position(|t| t["type"] == "cape").unwrap();
+        b["items"][i]["cape"] = json!("a".repeat(64));
+        assert_eq!(teile(&b).unwrap()[i].cape, Some("a".repeat(64)));
+        b["items"][i]["cape"] = json!("../x");
+        assert_eq!(teile(&b), None);
+        b["items"][i] = json!({ "type": "rakete", "id": "x" });
+        assert_eq!(teile(&b).unwrap().len(), vorher - 1);
     }
 
     #[test]

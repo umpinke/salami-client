@@ -129,6 +129,18 @@ export interface Emote extends Katalogeintrag {
 
 export type Teilart = 'hat' | 'belt' | 'wings' | 'buddy' | 'emote';
 
+export interface Bundleteil {
+  type: Teilart | 'cape';
+  id: string;
+  minutes: number;
+  points: number;
+  quest: string;
+  reward: string;
+  names: Namen;
+  /** Nur bei Capes: Bild für `bildVomGaleriecape`. Fehlt ohne Verbindung. */
+  cape?: string;
+}
+
 export interface Bundle {
   id: string;
   names: Namen;
@@ -141,7 +153,7 @@ export interface Bundle {
   ende: number | null;
   abholbar_bis: number | null;
   /** Nach Minuten aufsteigend. Fortschritt und Abholen über die Quest mit der ID `quest`. */
-  items: { type: Teilart; id: string; minutes: number; points: number; quest: string; reward: string; names: Namen }[];
+  items: Bundleteil[];
 }
 
 export interface Katalog {

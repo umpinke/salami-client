@@ -456,7 +456,15 @@ async fn katalog_frisch_gespeichert_mitgeliefert() {
     };
     assert_eq!(ids(&erster), ids(&frisch));
     assert_eq!(erster.emotes, frisch.emotes);
-    assert_eq!(erster.bundles, frisch.bundles);
+    // Nur die Bilder der Capes kennt allein der Server.
+    let mut ohne_bild = frisch.bundles.clone();
+    let capes = ohne_bild.iter_mut().flat_map(|b| &mut b.items);
+    let capes: Vec<_> = capes.filter(|t| t.art == "cape").collect();
+    assert!(!capes.is_empty());
+    for t in capes {
+        assert!(t.cape.take().is_some(), "{} ohne Bild", t.id);
+    }
+    assert_eq!(erster.bundles, ohne_bild);
 
     let l = l.neustart(&p, None).await;
     p.stoeren(json!({ "weg": "/capes", "trennen": true })).await;

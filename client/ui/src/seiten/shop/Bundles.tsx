@@ -8,9 +8,11 @@ import { melden } from "../../speicher/meldungen";
 import { texte, useT } from "../../sprache";
 import { ausruesten, datum } from "./Anprobe";
 import type { Aussehen3d } from "./drei/bilder";
-import { Motivbild, Raster, type Karte } from "./Karte";
+import { bundleCape } from "./capeliste";
+import { Capebild, Motivbild, Raster, type Karte } from "./Karte";
 import { bundlelage, bundlesSortiert, etappe, nameVon, setAnprobe, tageBis, teilVon } from "./modell";
 import { motivVon } from "./motive";
+import { anziehen } from "./Capes";
 import { anmelden, hin, neuLaden, setzen, tun, useAngemeldet, useShop } from "./useShop";
 
 /** Kurz, wie lange es das Bundle noch gibt */
@@ -34,16 +36,18 @@ export function gezeigtesBundle(k: Katalog | undefined, wunsch: string | null, j
 async function abholen(i: Bundle["items"][number], name: string) {
   await tun(`abholen:${i.quest}`, async () => {
     setzen("quests", await befehle.quest_abholen({ quest: i.quest }));
+    // Erst jetzt nennt der Server Name und Bewegung des Capes.
+    if (i.type === "cape") void neuLaden("galerie");
     const t = texte().shopSeite.bundles;
     const { type } = i;
-    melden("gut", t.abgeholt(name), t.abgeholtMehr, type === "emote" ? undefined : { text: t.anziehen, tun: () => void ausruesten(type, i.id, name) });
+    melden("gut", t.abgeholt(name), t.abgeholtMehr, type === "emote" ? undefined : type === "cape" ? i.cape ? { text: t.anziehen, tun: () => void anziehen(bundleCape(i, name, true, undefined, undefined)) } : undefined : { text: t.anziehen, tun: () => void ausruesten(type, i.id, name) });
   });
 }
 
 export function Bundles({ katalog, bundle, aussehen, jetzt }: { katalog: Katalog; bundle: Bundle | null; aussehen: Aussehen3d | null; jetzt: number }) {
   const { shopSeite: t, gemein } = useT();
   const sprache = useAnsicht((s) => s.sprache);
-  const { quests, belohnungen } = useShop((s) => s.werte);
+  const { quests, belohnungen, sammlung, galerie } = useShop((s) => s.werte);
   const questfehler = useShop((s) => s.fehler.quests);
   const { wahl, arbeitet } = useShop();
   const zeit = useBundlezeit();
@@ -72,12 +76,17 @@ export function Bundles({ katalog, bundle, aussehen, jetzt }: { katalog: Katalog
               : null;
 
   const karten = etappen.map(({ i, e, name }): Karte => {
-    const teil = teilVon(katalog, i.type, i.id);
+    const teil = i.type === "cape" ? undefined : teilVon(katalog, i.type, i.id);
     return {
       id: `${i.type}/${i.id}`,
       name,
       farben: bundle.colors,
-      bild: teil && <Motivbild motiv={motivVon(i.type, teil)} aussehen={aussehen} />,
+      bild:
+        i.type === "cape" ? (
+          <Capebild cape={bundleCape(i, name, e.art === "meins", sammlung, galerie)} />
+        ) : (
+          teil && <Motivbild motiv={motivVon(i.type, teil)} aussehen={aussehen} />
+        ),
       gesperrt: e.art === "zu" || (e.art === "laeuft" && lage !== "laeuft"),
       notiz: e.art === "meins" ? t.gehoertDir : e.art === "zu" ? t.bundles.nach(e.ziel) : undefined,
       extra:

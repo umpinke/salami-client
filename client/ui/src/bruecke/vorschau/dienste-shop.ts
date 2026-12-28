@@ -28,22 +28,23 @@ type Rohbundle = Pick<Bundle, "id" | "names" | "texts" | "colors"> & {
   to?: string;
   claimUntil?: string;
   always?: boolean;
-  items: { type: Teilart; id: string; minutes: number; points: number }[];
+  items: { type: Teilart | "cape"; id: string; minutes: number; points: number }[];
 };
 const TAG = 86_400_000;
 /** Beginn des Tages in Berlin; Bundles liegen im Winter, das genügt hier. */
 const tag = (t: string) => Date.parse(`${t}T00:00:00+01:00`);
 
 async function bauen(): Promise<Katalog> {
-  const [{ hats }, { buddies }, { belts }, { wings }, { emotes }, { bundles }] = await Promise.all([
+  const [{ hats }, { buddies }, { belts }, { wings }, { emotes }, { bundles }, { capes }] = await Promise.all([
     datei<Pick<Katalog, "hats">>("hats"),
     datei<Pick<Katalog, "buddies">>("buddies"),
     datei<Pick<Katalog, "belts">>("belts"),
     datei<Pick<Katalog, "wings">>("wings"),
     datei<Pick<Katalog, "emotes">>("emotes"),
     datei<{ bundles: Rohbundle[] }>("bundles"),
+    datei<{ capes: (Offiziell & { reward?: string })[] }>("official-capes"),
   ]);
-  const alle = { hat: hats, belt: belts, wings, buddy: buddies, emote: emotes };
+  const alle = { hat: hats, belt: belts, wings, buddy: buddies, emote: emotes, cape: capes };
   return {
     stand: "frisch",
     hats: hats.filter((h) => !buddies.some((b) => b.id === h.id)),
@@ -58,7 +59,7 @@ async function bauen(): Promise<Katalog> {
       abholbar_bis: always || !claimUntil ? null : tag(claimUntil) + TAG,
       items: items.flatMap((i) => {
         const teil = alle[i.type].find((x) => x.id === i.id);
-        return teil?.reward ? [{ ...i, quest: `b-${rest.id}-${i.id}`.replaceAll("_", "-"), reward: teil.reward, names: teil.names }] : [];
+        return teil?.reward ? [{ ...i, quest: `b-${rest.id}-${i.id}`.replaceAll("_", "-"), reward: teil.reward, names: teil.names, ...(i.type === "cape" ? { cape: i.id } : {}) }] : [];
       }),
     })),
   };
@@ -202,7 +203,7 @@ export function shop(umfeld: Umfeld, quests?: Pick<Nachbau<"quests_lesen">, "que
     const q = await quests?.quests_lesen({ neu: false });
     const abgeholt = new Set(q?.lage === "an" ? q.quests.liste.flatMap((x) => (x.abgeholt ? x.belohnung.teile.map((t) => t.id) : [])) : []);
     const alle = [...k.hats, ...k.belts, ...k.wings, ...k.buddies, ...k.emotes];
-    const da = zustand === "alles" ? alle.flatMap((x) => x.reward ?? []) : alle.flatMap((x) => (x.reward && abgeholt.has(x.id) ? [x.reward] : []));
+    const da = zustand === "alles" ? [...alle.flatMap((x) => x.reward ?? []), ...k.bundles.flatMap((b) => b.items.map((i) => i.reward))] : alle.flatMap((x) => (x.reward && abgeholt.has(x.id) ? [x.reward] : []));
     belohnungen = { ...belohnungen, rewards: [...new Set([...belohnungen.rewards, ...da])], capes: zustand === "leer" ? { prism: "test_prism" } : {} };
     return belohnungen;
   };

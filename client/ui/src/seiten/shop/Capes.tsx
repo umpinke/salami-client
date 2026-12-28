@@ -121,7 +121,7 @@ export function Capes({ capes, gewaehlt, oeffnen }: { capes: Capewahl[]; gewaehl
   );
 }
 
-async function anziehen(c: Capewahl) {
+export async function anziehen(c: Capewahl) {
   await tun("cape", async () => {
     const t = texte().shopSeite;
     if (c.galerie) await befehle.galerie_uebernehmen({ bild: c.galerie.bild, waehlen: true });

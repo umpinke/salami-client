@@ -1,5 +1,6 @@
 /** Alles, was man als Cape wählen kann, in einer Form */
 import {
+  type Bundleteil,
   bildVomCapestreifen,
   bildVomEigenenCape,
   bildVomGaleriecape,
@@ -61,6 +62,16 @@ const ausGalerie = (c: Galeriecape, name: string, s: Capesammlung | undefined): 
   gesperrt: null,
   galerie: c,
 });
+
+/** Ein Cape, das es in einem Bundle zu verdienen gibt. In der Galerie steht es erst, wenn es einem gehört. */
+export function bundleCape(i: Bundleteil, name: string, meins: boolean, s: Capesammlung | undefined, g: Galerie | undefined): Capewahl {
+  const gesperrt = meins ? null : i.reward;
+  if (!i.cape) return { id: `bundle:${i.id}`, name, umhang: null, bewegt: false, an: null, gesperrt: gesperrt ?? i.reward };
+  const da = g?.capes.find((c) => c.bild === i.cape);
+  const eigenes = s?.capes.find((c) => c.bild === i.cape)?.id ?? null;
+  const c: Galeriecape = da ?? { bild: i.cape, offiziell: true, names: i.names, seit: 0, traeger: 0, bewegung: null, eigenes };
+  return { ...ausGalerie(c, name, s), gesperrt };
+}
 
 /** Namen gibt es dort nicht; das älteste ist die Nummer 1, damit neue die Nummern nicht verschieben. */
 export function galerieCapes(t: Texte["shopSeite"]["capes"], s: Capesammlung | undefined, g: Galerie | undefined): Capewahl[] {

@@ -15,11 +15,11 @@ import { useEreignis } from "../profil/arbeit";
 import { buddyplatz, Emoteschild, Minischild, Outfitschild, Schild, Setschild, Teilschild } from "./Anprobe";
 import { Bundles, gezeigtesBundle, useBundlezeit } from "./Bundles";
 import { Capedialoge, type Capedialog } from "./Capedialoge";
-import { eigeneCapes, galerieCapes, getragenesCape, salamiCapes } from "./capeliste";
+import { bundleCape, eigeneCapes, galerieCapes, getragenesCape, salamiCapes } from "./capeliste";
 import { Capes, Capeschild } from "./Capes";
 import { Buehne, type Aufstellung } from "./drei/Buehne";
 import type { Aussehen3d } from "./drei/bilder";
-import { anprobieren, BEREICHE, nameVon, outfit, PLAETZE, setAnprobe, stueckVon, teilVon, type Bereich } from "./modell";
+import { anprobieren, BEREICHE, meinTeil, nameVon, outfit, PLAETZE, setAnprobe, stueckVon, teilVon, type Bereich } from "./modell";
 import { Mini, Teile } from "./Teile";
 import { capeAusDatei, hin, neuLaden, ortZeigen, tun, useAngemeldet, useLange, useShop, useShopladen, type Capereiter } from "./useShop";
 import "../../stil/shop.css";
@@ -88,17 +88,21 @@ export default function Shop() {
   let aufstellung = basis;
   let schild = <Schild titel={t.laedt} />;
   const [artImBundle, idImBundle = ""] = bereich === "bundles" && wahl ? wahl.split("/") : [];
-  const art = bereich === "bundles" ? (bundle?.items.find((i) => i.type === artImBundle && i.id === idImBundle)?.type ?? null) : bereich === "capes" || bereich === "mini" ? null : bereich;
+  const imBundle = bereich === "bundles" ? bundle?.items.find((i) => i.type === artImBundle && i.id === idImBundle) : undefined;
+  const capeImBundle =
+    imBundle?.type === "cape" ? bundleCape(imBundle, nameVon(imBundle.names, sprache), meinTeil(imBundle, belohnungen ?? null, s.werte.quests ?? null), sammlung, galerie) : null;
+  const art = bereich === "bundles" ? (imBundle && imBundle.type !== "cape" ? imBundle.type : null) : bereich === "capes" || bereich === "mini" ? null : bereich;
   const id = bereich === "bundles" ? idImBundle : (wahl ?? "");
   const teil = katalog && art && id ? teilVon(katalog, art, id) : undefined;
 
   if (katalog) {
-    if (bereich === "capes") {
-      if (cape) {
+    if (bereich === "capes" || capeImBundle) {
+      const gewaehlt = cape ?? capeImBundle;
+      if (gewaehlt) {
         // Flügel und Rucksäcke verdecken sonst das Cape.
         const frei = traegt.filter((x) => x.art !== "wings" && !(x.art === "belt" && x.teil.slot === "back"));
-        aufstellung = { ...basis, stuecke: frei, umhang: cape.umhang ?? minecraft, ruecken: s.ruecken, blick: { art: "cape" } };
-        schild = <Capeschild cape={cape} oeffnen={setOffen} />;
+        aufstellung = { ...basis, stuecke: frei, umhang: gewaehlt.umhang ?? minecraft, ruecken: s.ruecken, blick: { art: "cape" } };
+        schild = <Capeschild cape={gewaehlt} oeffnen={setOffen} />;
       } else {
         schild = <Outfitschild katalog={katalog} cape={null} />;
       }
@@ -125,7 +129,7 @@ export default function Shop() {
   }
 
   const titel = bereich === "bundles" && bundle ? nameVon(bundle.names, sprache) : t.bereich[bereich];
-  const gezeigt = bereich === "capes" ? cape?.name : teil ? nameVon(teil.names, sprache) : bereich === "bundles" && bundle ? titel : t.duTraegst;
+  const gezeigt = capeImBundle ? capeImBundle.name : bereich === "capes" ? cape?.name : teil ? nameVon(teil.names, sprache) : bereich === "bundles" && bundle ? titel : t.duTraegst;
 
   return (
     <div className="shopseite">
