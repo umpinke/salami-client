@@ -185,6 +185,53 @@ fn liste_und_angaben() {
 }
 
 #[test]
+fn titelbild_fuer_alte_clips() {
+    let mut p = Platz::neu();
+    let d = p.clip(5, false);
+    let id = p.b.liste().unwrap()[0].id.clone();
+    let eigenes = p.b.titelbild(&id).unwrap();
+    let alt = fs::read(&eigenes).unwrap();
+    let neu = crate::vorschau::jpeg(&image::RgbImage::new(320, 180));
+    // Ein vorhandenes bleibt.
+    assert!(p.b.titelbild_nachreichen(&id, &neu).unwrap().titelbild);
+    assert_eq!(fs::read(&eigenes).unwrap(), alt);
+
+    // Ohne Angaben und ohne Bild, wie aus dem früheren Launcher
+    fs::remove_dir_all(&p.b.angaben).unwrap();
+    assert!(!p.b.liste().unwrap()[0].titelbild);
+    assert!(matches!(
+        p.b.titelbild_nachreichen(&id, b"kein Bild"),
+        Err(Fehler::Unlesbar)
+    ));
+    let c = p.b.titelbild_nachreichen(&id, &neu).unwrap();
+    assert!(
+        c.titelbild && !c.eigen,
+        "das Bild allein macht ihn nicht zu unserem"
+    );
+    // Zieht beim Umbenennen mit und gilt nur für dieses Video.
+    let c = p.b.umbenennen(&id, "Neuer Name").unwrap();
+    assert!(c.titelbild);
+    fs::copy(
+        p.b.finden(&c.id).unwrap(),
+        d.with_file_name("Neuer Name.mov"),
+    )
+    .unwrap();
+    let l = p.b.liste().unwrap();
+    assert_eq!(l.iter().filter(|c| c.titelbild).count(), 1);
+
+    // Derselbe Dateiname in beiden Ordnern: lieber keins als das falsche
+    fs::remove_dir_all(&p.b.angaben).unwrap();
+    let zweiter = p._t.path().join("alt");
+    fs::create_dir(&zweiter).unwrap();
+    fs::copy(p.b.finden(&c.id).unwrap(), zweiter.join("Neuer Name.mp4")).unwrap();
+    p.b.weiterer = Some(zweiter);
+    assert!(matches!(
+        p.b.titelbild_nachreichen(&c.id, &neu),
+        Err(Fehler::NameBelegt)
+    ));
+}
+
+#[test]
 fn schneiden_ist_genau_und_laesst_nichts_uebrig() {
     let p = Platz::neu();
     p.clip(8, true);

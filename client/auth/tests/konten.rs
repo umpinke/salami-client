@@ -442,6 +442,28 @@ fn uebernahme_vom_stick_und_geschuetzt() {
 }
 
 #[test]
+fn unlesbare_alte_konten_melden_sich_nicht_bei_jedem_start() {
+    for alt in [
+        r#"{"format":"salami-dpapi-v1","data":"AAAA"}"#,
+        "{\"accounts\": [",
+    ] {
+        let (o, n) = (Ordner::neu(), Nachbau::neu());
+        let q = quelle(&o, alt);
+        // Ohne Konto: Es erklärt, warum man sich anmelden soll.
+        assert!(verwaltung(&o, &n).alte_uebernehmen(&q).is_err());
+        let v = mit_konto(&o, &n, TAG);
+        let vorher = v.konten().unwrap();
+        for _ in 0..2 {
+            let v = verwaltung(&o, &n);
+            assert_eq!(v.alte_uebernehmen(&q), Ok(0));
+            assert_eq!(v.konten().unwrap(), vorher);
+            assert!(!v.neuanmeldung_noetig(id(ID)).unwrap());
+        }
+        assert_eq!(fs::read_to_string(&q.pfad).unwrap(), alt);
+    }
+}
+
+#[test]
 fn zwei_programme_verlieren_keine_konten() {
     let (o, n) = (Ordner::neu(), Nachbau::neu());
     let (a, b) = (verwaltung(&o, &n), verwaltung(&o, &n));

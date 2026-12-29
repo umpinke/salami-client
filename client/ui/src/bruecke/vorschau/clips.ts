@@ -92,6 +92,7 @@ export function clips(u: Umfeld): Nachbau<keyof Clipbefehle> {
           clip(NAMEN[2] ?? "", TAG * 1.3, 62, { sekunden: 45 }),
           clip(NAMEN[3] ?? "", TAG * 1.5, 52),
           clip(NAMEN[4] ?? "", TAG * 2.4, 62, { sekunden: 92.4 }),
+          clip("Aus dem alten Launcher", TAG * 9, 28, { titelbild: false, streifen: null }),
           clip("Urlaub", TAG * 40, 18, { eigen: false, spiel: null, sekunden: null, titelbild: false, streifen: null }),
           ...(art === "viele" ? Array.from({ length: 400 }, (_, i) => clip(`${NAMEN[i % NAMEN.length]} ${i + 2}`, TAG * (3 + i / 4), 30 + (i % 30))) : []),
         ];
@@ -181,6 +182,11 @@ export function clips(u: Umfeld): Nachbau<keyof Clipbefehle> {
       liste = [...liste, c];
       u.sende("clips_geaendert", null);
       return c;
+    },
+    // Mit `clips=ohnebild` lässt es sich nie speichern.
+    clip_titelbild({ clip: id }) {
+      if (art === "ohnebild") throw fehler("system", "Nicht gespeichert.");
+      return finden(id);
     },
     async clip_schneiden({ clip: id, ab, bis, vorgang }) {
       const alt = finden(id);

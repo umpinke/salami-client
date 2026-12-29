@@ -3,7 +3,7 @@ import { memo, useCallback, useEffect, useRef, useState } from "react";
 import { linkOeffnen } from "../../anmeldung/Anmeldestand";
 import { Rueckfrage } from "../../bausteine/Dialog";
 import { Symbolknopf } from "../../bausteine/Knopf";
-import { Video } from "../../bausteine/Video";
+import { Spieler } from "../../bausteine/Spieler";
 import { Balken } from "../../bausteine/Zustand";
 import { befehle, neuerVorgang } from "../../bruecke/befehle";
 import { bildVomAnhang, clipVomAnhang, type Anhang, type Nachricht as Daten } from "../../bruecke/dienste";
@@ -131,7 +131,7 @@ function Datei({ anhang, spieler }: { anhang: Anhang; spieler: Id }) {
           {c.abspielenFehlt}
         </p>
       ) : art === "clip" ? (
-        <Video url={clipVomAnhang(id)} name={name} kaputt={nichtAbspielbar} />
+        <Spieler url={clipVomAnhang(id)} name={name} kaputt={nichtAbspielbar} />
       ) : (
         <button type="button" className="datei-bild" aria-label={c.ansehen(name)} onClick={() => setGross(true)}>
           <img src={bildVomAnhang(id, 1024)} alt="" draggable={false} onError={() => setKaputt(true)} />

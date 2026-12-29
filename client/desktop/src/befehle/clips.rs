@@ -6,6 +6,7 @@ use crate::bild::ordner_oeffnen;
 use crate::clips::Clipstand;
 use crate::fehler::{t, Fehler, R};
 use crate::programm::dateiname;
+use base64::{engine::general_purpose::STANDARD, Engine};
 use salami_clips::bibliothek::{Bibliothek, Clip, Einzelheiten};
 use salami_clips::mikrofone::{self, Mikrofon};
 use salami_clips::protokoll::Befehl;
@@ -214,6 +215,17 @@ pub async fn clip_wiederherstellen(p: P<'_>, marke: Uuid) -> R<Clip> {
     let c = mit(&p, move |b| b.zurueckholen(&g)).await?;
     p.senden("clips_geaendert", ());
     Ok(c)
+}
+
+/// `bild`: JPEG in Base64. Meldet nichts: Die Oberfläche hat das Bild schon.
+#[tauri::command]
+pub async fn clip_titelbild(p: P<'_>, clip: String, bild: String) -> R<Clip> {
+    const HOECHSTENS: usize = 2 << 20;
+    let bild = (bild.len() <= HOECHSTENS)
+        .then(|| STANDARD.decode(bild).ok())
+        .flatten()
+        .unwrap_or_default();
+    mit(&p, move |b| b.titelbild_nachreichen(&clip, &bild)).await
 }
 
 /// `ton`: Nummern der Tonspuren, die bleiben; leer heißt ohne Ton.

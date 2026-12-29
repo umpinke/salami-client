@@ -1,5 +1,5 @@
 import { Ellipsis, Film, FolderOpen, Pencil, Play, Scissors, SendHorizontal, Star, Trash2 } from "lucide-react";
-import { memo, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import type { Stelle } from "../../bausteine/ebene";
 import { stelleVon } from "../../bausteine/ebene";
 import { Menue } from "../../bausteine/Menue";
@@ -9,18 +9,47 @@ import { useAnsicht } from "../../speicher/ansicht";
 import { fehlerMelden } from "../../speicher/daten";
 import { useT } from "../../sprache";
 import { groesse } from "../profil/teile";
+import { titelbildHolen, useFilmbilder } from "./filmbilder";
 import { uhr } from "./modell";
 import { favorit, useClips } from "./speicher";
 import { Loeschen, Senden, Umbenennen, zeitpunkt } from "./teile";
 
 export const ordnerOeffnen = () => void befehle.clips_ordner_oeffnen().catch(fehlerMelden);
 
+/** Fehlt das Bild, kommt es aus dem Film, sobald die Karte zu sehen ist. */
+function Titelbild({ clip }: { clip: Clip }) {
+  const gemalt = useFilmbilder((s) => s.titel[clip.id]);
+  const [kaputt, setKaputt] = useState(false);
+  const platz = useRef<HTMLSpanElement>(null);
+  const da = clip.titelbild && !kaputt;
+  useEffect(() => {
+    const p = platz.current;
+    if (da || gemalt || !p) return;
+    let absagen = () => {};
+    const waechter = new IntersectionObserver((e) => {
+      absagen();
+      absagen = e.at(-1)?.isIntersecting ? titelbildHolen(clip) : () => {};
+    });
+    waechter.observe(p);
+    return () => {
+      waechter.disconnect();
+      absagen();
+    };
+  }, [clip, da, gemalt]);
+  if (gemalt) return <img src={gemalt} alt="" draggable={false} />;
+  if (da) return <img src={bildVomClip(clip.id)} alt="" loading="lazy" draggable={false} onError={() => setKaputt(true)} />;
+  return (
+    <span ref={platz} className="clipohnebild">
+      <Film aria-hidden />
+    </span>
+  );
+}
+
 export const Karte = memo(function Karte({ clip }: { clip: Clip }) {
   const t = useT().clips;
   const sprache = useAnsicht((s) => s.sprache);
   const [menue, setMenue] = useState<Stelle | null>(null);
   const [dialog, setDialog] = useState<"name" | "weg" | "senden" | null>(null);
-  const [ohneBild, setOhneBild] = useState(false);
   const zu = () => setDialog(null);
   const oeffnen = (schneiden: boolean) => useClips.setState({ offen: { clip: clip.id, schneiden } });
   return (
@@ -32,7 +61,7 @@ export const Karte = memo(function Karte({ clip }: { clip: Clip }) {
       }}
     >
       <button type="button" className="clipbild" aria-label={t.ansehen(clip.name)} onClick={() => oeffnen(false)}>
-        {clip.titelbild && !ohneBild ? <img src={bildVomClip(clip.id)} alt="" loading="lazy" draggable={false} onError={() => setOhneBild(true)} /> : <Film aria-hidden />}
+        <Titelbild clip={clip} />
         <span className="clipstart" aria-hidden>
           <Play />
         </span>

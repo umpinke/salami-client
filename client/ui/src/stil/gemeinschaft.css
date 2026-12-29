@@ -625,6 +625,24 @@
   border-radius: var(--r-feld);
 }
 
+.datei .spieler {
+  width: min(360px, 60vw);
+  max-width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--r-feld);
+  container-type: inline-size;
+}
+
+.datei .spieler[data-gross] {
+  max-width: none;
+}
+
+.datei .spieler video {
+  max-width: none;
+  max-height: none;
+  border-radius: 0;
+}
+
 .datei-bild {
   justify-self: start;
   cursor: zoom-in;
@@ -1509,7 +1527,7 @@ p.questapp {
   border-radius: 6px;
 }
 
-.sendebild video {
+.sendebild .spieler {
   width: 100%;
   height: 100%;
 }

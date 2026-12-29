@@ -111,6 +111,8 @@ export interface Clipbefehle {
   /** Kann eine neue `id` liefern. */
   clip_umbenennen(a: { clip: Id; name: string }): Clip;
   clip_favorit(a: { clip: Id; an: boolean }): Clip;
+  /** Vorschaubild für einen Clip ohne eines, JPEG in Base64. Ein vorhandenes bleibt. */
+  clip_titelbild(a: { clip: Id; bild: string }): Clip;
   /** In den Papierkorb des Launchers */
   clip_loeschen(a: { clip: Id }): Marke;
   /** Holt einen eben gelöschten Clip samt Angaben an seine alte Stelle zurück; die Marke gilt bis zum Beenden. */

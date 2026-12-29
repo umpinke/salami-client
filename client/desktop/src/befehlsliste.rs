@@ -209,6 +209,7 @@ macro_rules! alle_befehle {
             clips::clip_einzelheiten,
             clips::clip_umbenennen,
             clips::clip_favorit,
+            clips::clip_titelbild,
             clips::clip_loeschen,
             clips::clip_wiederherstellen,
             clips::clip_schneiden,

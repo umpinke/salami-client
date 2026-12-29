@@ -249,6 +249,25 @@ impl Bibliothek {
         d.titelbild().ok_or(Fehler::GibtEsNicht)
     }
 
+    /// Vorschaubild für einen Clip, der keins hat, etwa aus einem anderen Programm. Ein vorhandenes bleibt.
+    pub fn titelbild_nachreichen(&self, id: &str, jpeg: &[u8]) -> Ergebnis<Clip> {
+        let f = self.fund(id)?;
+        let nebenan = Nebenan::lesen(&self.angaben);
+        let d = self.dazu(&nebenan, &f);
+        if d.titelbild().is_some() {
+            return self.einer(&f.pfad);
+        }
+        // Mit Endung, damit es nicht auch bei einem gleichnamigen Video anderer Art erscheint
+        let ganz = f.pfad.file_name().unwrap_or_default().to_string_lossy();
+        let doppelt = self.ordner().filter(|o| o.join(&*ganz).is_file()).count() > 1;
+        if doppelt || !d.namen.iter().any(|(n, _)| *n == ganz) {
+            return Err(Fehler::NameBelegt);
+        }
+        let bild = vorschau::nachgereicht(jpeg).ok_or(Fehler::Unlesbar)?;
+        angaben::datei_schreiben(&self.angaben.join(format!("{ganz}.jpg")), &bild)?;
+        self.einer(&f.pfad)
+    }
+
     pub fn streifen(&self, id: &str) -> Ergebnis<PathBuf> {
         let nebenan = Nebenan::lesen(&self.angaben);
         let d = self.dazu(&nebenan, &self.fund(id)?);

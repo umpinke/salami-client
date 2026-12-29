@@ -285,7 +285,11 @@
   object-fit: cover;
 }
 
-.clipbild > svg {
+.clipohnebild {
+  display: grid;
+}
+
+.clipohnebild svg {
   width: 30px;
   height: 30px;
 }
@@ -398,51 +402,237 @@
   font-weight: 700;
 }
 
+/* ───── Spieler: Film mit eigener Bedienung ───── */
+
+.spieler {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: var(--r-karte);
+  background: #000;
+  color: #fff;
+}
+
+.spieler:focus-visible {
+  outline-offset: -2px;
+}
+
+.spieler video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  cursor: pointer;
+}
+
+.spieler[data-gross] {
+  border-radius: 0;
+}
+
+.spieler[data-gross] video {
+  max-height: none;
+}
+
+.spieler[data-ruht],
+.spieler[data-ruht] video {
+  cursor: none;
+}
+
+.spieler-mitte {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  background: var(--creme);
+  color: var(--auf-creme);
+}
+
+.spieler-mitte svg {
+  width: 28px;
+  height: 28px;
+  margin-left: 4px;
+  fill: currentcolor;
+}
+
+.spieler-leiste {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  padding: 34px 14px 8px;
+  background: linear-gradient(to top, rgba(10, 6, 6, 0.86), transparent);
+  transition: opacity 180ms ease;
+}
+
+.spieler[data-ruht] .spieler-leiste {
+  opacity: 0;
+}
+
+.spieler-bahn {
+  position: relative;
+  height: 20px;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.spieler-bahn::before,
+.spieler-bahn > i {
+  position: absolute;
+  top: 8px;
+  left: 0;
+  width: 100%;
+  height: 5px;
+  border-radius: 3px;
+  background: rgba(255, 244, 234, 0.26);
+  content: "";
+}
+
+.spieler-bahn > i {
+  background: var(--akzent);
+}
+
+.spieler-bahn > b {
+  position: absolute;
+  top: 3px;
+  width: 15px;
+  height: 15px;
+  margin-left: -7.5px;
+  border-radius: 50%;
+  background: var(--creme);
+}
+
+.spieler-knoepfe {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.spieler-knoepfe button {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  min-width: 38px;
+  height: 38px;
+  border-radius: 19px;
+  color: var(--creme);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.spieler-knoepfe button:hover:not(:disabled) {
+  background: rgba(255, 244, 234, 0.16);
+}
+
+.spieler-knoepfe button:disabled {
+  opacity: 0.45;
+}
+
+.spieler-knoepfe svg {
+  width: 19px;
+  height: 19px;
+}
+
+.spieler-knoepfe svg[data-voll] {
+  fill: currentcolor;
+}
+
+.spieler-knoepfe time {
+  margin: 0 auto 0 8px;
+  color: var(--creme);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.spieler-knoepfe time span {
+  color: rgba(255, 244, 234, 0.7);
+}
+
+.spieler-knoepfe input {
+  width: 84px;
+  height: 24px;
+  margin: 0 8px 0 2px;
+  background: none;
+  appearance: none;
+  cursor: pointer;
+}
+
+.spieler-knoepfe input::-webkit-slider-runnable-track {
+  height: 5px;
+  border-radius: 3px;
+  background: linear-gradient(to right, var(--creme) var(--voll, 0%), rgba(255, 244, 234, 0.26) var(--voll, 0%));
+}
+
+.spieler-knoepfe input::-webkit-slider-thumb {
+  width: 13px;
+  height: 13px;
+  margin-top: -4px;
+  border-radius: 50%;
+  background: var(--creme);
+  appearance: none;
+}
+
+/* Im Chat ist wenig Platz. */
+@container (max-width: 400px) {
+  .spieler-knoepfe input,
+  .spieler-knoepfe button:nth-of-type(2),
+  .spieler-knoepfe button:nth-of-type(3) {
+    display: none;
+  }
+}
+
 /* ───── Ansehen und Schneiden ───── */
 
 .dialog:has(.clipschau) {
-  width: min(900px, calc(100% - 48px));
+  width: min(960px, calc(100% - 48px));
+}
+
+.dialog-inhalt:has(> .clipschau) {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
 }
 
 .clipschau {
   display: flex;
   flex-direction: column;
+  min-height: 0;
+}
+
+.clipschau > .spieler {
+  flex-shrink: 1;
+  min-height: 120px;
+  height: min(calc(100vh - 290px), calc((min(960px, 100vw - 48px) - 56px) * 9 / 16));
+  margin: 0 28px;
+}
+
+.clipschau[data-schneidet] > .spieler {
+  height: max(150px, min(calc(100vh - 470px), calc((min(960px, 100vw - 48px) - 56px) * 9 / 16)));
+}
+
+.clipschau > .dialog-fuss,
+.clipschau:not([data-schneidet]) > .clipteil {
+  flex-shrink: 0;
+}
+
+.clipteil {
+  display: flex;
+  flex-direction: column;
   gap: 12px;
-}
-
-.clipfilm {
-  display: grid;
-  place-items: center;
-  overflow: hidden;
-  border-radius: var(--r-karte);
-  background: #000;
-}
-
-.clipfilm video {
-  display: block;
-  width: 100%;
-  max-height: calc(100vh - 330px);
-  aspect-ratio: 16 / 9;
+  min-height: 0;
+  padding: 14px 28px 4px;
+  overflow-y: auto;
 }
 
 .clipleiste {
   display: flex;
   gap: 4px;
-}
-
-.dialog-inhalt:has(> .clipschnitt) {
-  gap: 0;
-  padding: 0;
-  overflow: hidden;
-}
-
-.clipschnitt .clipfilm video {
-  max-height: max(140px, calc(100vh - 480px));
-  cursor: pointer;
-}
-
-.clipohne {
-  padding: 40px 20px;
 }
 
 .clipschnitt-kopf {
@@ -461,7 +651,14 @@
   line-height: 1;
 }
 
+.clipschnitt-kopf > div {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+
 .clipbahn {
+  flex-shrink: 0;
   position: relative;
   margin: 0 12px;
   cursor: pointer;

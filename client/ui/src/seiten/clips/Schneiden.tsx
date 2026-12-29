@@ -1,13 +1,11 @@
-import { Pause, Play } from "lucide-react";
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type RefObject } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type RefObject } from "react";
 import { useAbbruch } from "../../bausteine/Abbruch";
-import { Dialog } from "../../bausteine/Dialog";
-import { Knopf, Symbolknopf } from "../../bausteine/Knopf";
+import { Knopf } from "../../bausteine/Knopf";
 import { Umschalter } from "../../bausteine/Schalter";
-import { Video } from "../../bausteine/Video";
+import { gehZu, useFilmstelle } from "../../bausteine/Spieler";
 import { Balken, Zustand } from "../../bausteine/Zustand";
 import { befehle, neuerVorgang } from "../../bruecke/befehle";
-import { filmVomClip, streifenVomClip, type Clip, type Clipeinzelheiten } from "../../bruecke/clips";
+import { streifenVomClip, type Clip, type Clipeinzelheiten } from "../../bruecke/clips";
 import type { Id } from "../../bruecke/typen";
 import { useBeschaeftigt } from "../../speicher/beschaeftigt";
 import { fehlerMelden } from "../../speicher/daten";
@@ -15,19 +13,29 @@ import { melden } from "../../speicher/meldungen";
 import { useT } from "../../sprache";
 import { useLaden } from "../profil/arbeit";
 import { Kaputt, Laedt } from "../profil/teile";
+import { streifenanzahl, streifenHolen, useFilmbilder } from "./filmbilder";
 import { anfangAuf, endeAuf, griffTaste, KUERZESTE, uhr, type Schnitt } from "./modell";
 import { clipsLaden, useClips } from "./speicher";
 
-const OHNE = "ohne";
+export const OHNE = "ohne";
+
+/** Was gerade gewählt ist. `null`: noch nichts geändert */
+export interface Wahl {
+  schnitt: Schnitt;
+  ton: string;
+}
 
 /** Bilder des Clips nebeneinander, so viele, wie der Platz ohne Verzerren zeigt */
 function Streifen({ clip }: { clip: Clip }) {
-  const s = clip.streifen;
-  if (!s) return null;
+  const gemalt = useFilmbilder((x) => x.streifen[clip.id]);
+  useEffect(() => (clip.streifen ? undefined : streifenHolen(clip)), [clip]);
+  const s = clip.streifen ?? { count: streifenanzahl };
+  const bild = clip.streifen ? streifenVomClip(clip.id) : gemalt;
+  if (!bild) return <div className="clipstreifen-bilder" aria-hidden />;
   return (
     <div className="clipstreifen-bilder" aria-hidden>
       {Array.from({ length: s.count }, (_, i) => (
-        <i key={i} style={{ backgroundImage: `url("${streifenVomClip(clip.id)}")`, backgroundSize: `${s.count * 100}% 100%`, backgroundPosition: `${s.count > 1 ? (i / (s.count - 1)) * 100 : 0}% 0` }} />
+        <i key={i} style={{ backgroundImage: `url("${bild}")`, backgroundSize: `${s.count * 100}% 100%`, backgroundPosition: `${s.count > 1 ? (i / (s.count - 1)) * 100 : 0}% 0` }} />
       ))}
     </div>
   );
@@ -44,24 +52,29 @@ function Pegel({ werte }: { werte: number[] }) {
   );
 }
 
-function Werkbank({ clip, e, zurueck, schliessenRef }: { clip: Clip; e: Clipeinzelheiten; zurueck: () => void; schliessenRef: RefObject<() => void> }) {
+interface TischProps {
+  clip: Clip;
+  film: RefObject<HTMLVideoElement | null>;
+  wahl: Wahl | null;
+  waehlen: (w: Wahl) => void;
+  zurueck: () => void;
+  schliessenRef: RefObject<() => void>;
+}
+
+function Werkbank({ clip, e, film, wahl, waehlen, zurueck, schliessenRef }: TischProps & { e: Clipeinzelheiten }) {
   const t = useT();
   const c = t.clips;
   const s = c.schnitt;
   const { komma } = s;
-  const [schnitt, setSchnitt] = useState<Schnitt>({ ab: e.schnittstellen[0] ?? 0, bis: e.sekunden });
-  const [ton, setTon] = useState(e.ton.length ? "0" : OHNE);
-  const [stelle, setStelle] = useState(schnitt.ab);
-  const [spielt, setSpielt] = useState(false);
-  const [kaputt, setKaputt] = useState(false);
+  const ganz: Wahl = { schnitt: { ab: e.schnittstellen[0] ?? 0, bis: e.sekunden }, ton: e.ton.length ? "0" : OHNE };
+  const { schnitt, ton } = wahl ?? ganz;
+  const stelle = useFilmstelle(film);
   const [vorgang, setVorgang] = useState<Id | null>(null);
-  const film = useRef<HTMLVideoElement>(null);
   const bahn = useRef<HTMLDivElement>(null);
   const zieht = useRef<"ab" | "bis" | "stelle" | null>(null);
-  const nichtLesbar = useCallback(() => setKaputt(true), []);
   const { ab, bis } = schnitt;
 
-  const unveraendert = ab === (e.schnittstellen[0] ?? 0) && bis === e.sekunden && ton === (e.ton.length ? "0" : OHNE);
+  const unveraendert = ab === ganz.schnitt.ab && bis === ganz.schnitt.bis && ton === ganz.ton;
   useBeschaeftigt("schnitt", !unveraendert || vorgang !== null);
   const [abbrechen, abbruchfrage] = useAbbruch(vorgang !== null, () => (vorgang ? void befehle.vorgang_abbrechen({ vorgang }).catch(fehlerMelden) : zurueck()));
   // Esc und das Kreuz gehören dem Dialog außen herum.
@@ -72,13 +85,10 @@ function Werkbank({ clip, e, zurueck, schliessenRef }: { clip: Clip; e: Clipeinz
     return () => void (schliessenRef.current = alt);
   });
 
-  const springen = (z: number) => {
-    setStelle(z);
-    if (film.current) film.current.currentTime = z;
-  };
+  const springen = (z: number) => gehZu(film.current, z);
   const setzen = (neu: Schnitt, griff: "ab" | "bis") => {
     film.current?.pause();
-    setSchnitt(neu);
+    waehlen({ schnitt: neu, ton });
     springen(griff === "ab" ? neu.ab : Math.max(neu.ab, neu.bis - 0.05));
   };
   const ziehen = (p: PointerEvent) => {
@@ -88,13 +98,6 @@ function Werkbank({ clip, e, zurueck, schliessenRef }: { clip: Clip; e: Clipeinz
     if (zieht.current === "ab") setzen({ ab: anfangAuf(e.schnittstellen, wo, bis), bis }, "ab");
     else if (zieht.current === "bis") setzen({ ab, bis: endeAuf(wo, ab, e.sekunden) }, "bis");
     else springen(Math.min(bis, Math.max(ab, wo)));
-  };
-  const spielen = () => {
-    const f = film.current;
-    if (!f) return;
-    if (!f.paused) return f.pause();
-    if (f.currentTime < ab - 0.05 || f.currentTime >= bis - 0.1) f.currentTime = ab;
-    void f.play().catch(() => {});
   };
   const sichern = async () => {
     const v = neuerVorgang();
@@ -151,37 +154,18 @@ function Werkbank({ clip, e, zurueck, schliessenRef }: { clip: Clip; e: Clipeinz
 
   return (
     <>
-      <div className="dialog-inhalt clipschau clipschnitt">
-        <div className="clipfilm">
-          {kaputt ? (
-            <p className="clipohne">{c.kaputt}</p>
-          ) : (
-            <Video
-              url={filmVomClip(clip.id)}
-              name={clip.name}
-              kaputt={nichtLesbar}
-              ref={film}
-              controls={false}
-              preload="auto"
-              muted={ton === OHNE}
-              onClick={spielen}
-              onPlay={() => setSpielt(true)}
-              onPause={() => setSpielt(false)}
-              onTimeUpdate={(v) => {
-                const z = v.currentTarget.currentTime;
-                if (zieht.current || v.currentTarget.paused) return;
-                setStelle(Math.min(z, bis));
-                if (z >= bis) v.currentTarget.pause();
-              }}
-            />
-          )}
-        </div>
+      <div className="clipteil clipschnitt">
         <div className="clipschnitt-kopf">
-          <Symbolknopf name={spielt ? s.anhalten : s.abspielen} disabled={kaputt} onClick={spielen} data-fokus>
-            {spielt ? <Pause /> : <Play />}
-          </Symbolknopf>
           <strong>{uhr(bis - ab, komma)}</strong>
           <span>{s.bleibt(uhr(ab, komma), uhr(bis, komma))}</span>
+          <div>
+            <Knopf disabled={stelle > bis - KUERZESTE} onClick={() => setzen({ ab: anfangAuf(e.schnittstellen, stelle, bis), bis }, "ab")}>
+              {s.anfangHier}
+            </Knopf>
+            <Knopf disabled={stelle < ab + KUERZESTE} onClick={() => setzen({ ab, bis: endeAuf(stelle, ab, e.sekunden) }, "bis")}>
+              {s.endeHier}
+            </Knopf>
+          </div>
         </div>
         <div
           className="clipbahn"
@@ -203,7 +187,7 @@ function Werkbank({ clip, e, zurueck, schliessenRef }: { clip: Clip; e: Clipeinz
             <i className="clipweg" style={{ left: prozent(bis), right: 0 }} />
             <i className="clipauswahl" style={{ left: prozent(ab), right: `${100 - (bis / e.sekunden) * 100}%` }} />
           </div>
-          <i className="clipnadel" style={{ left: prozent(stelle) }} aria-hidden />
+          <i className="clipnadel" style={{ left: prozent(Math.min(e.sekunden, stelle)) }} aria-hidden />
           {griff("ab")}
           {griff("bis")}
         </div>
@@ -211,7 +195,7 @@ function Werkbank({ clip, e, zurueck, schliessenRef }: { clip: Clip; e: Clipeinz
         {e.ton.length > 0 && (
           <div className="clipton">
             <b>{s.ton}</b>
-            <Umschalter name={s.ton} wert={ton} liste={spuren} aendern={setTon} />
+            <Umschalter name={s.ton} wert={ton} liste={spuren} aendern={(neu) => waehlen({ schnitt, ton: neu })} />
           </div>
         )}
       </div>
@@ -233,13 +217,17 @@ function Werkbank({ clip, e, zurueck, schliessenRef }: { clip: Clip; e: Clipeinz
   );
 }
 
-export function Schneiden({ clip, zurueck, zu }: { clip: Clip; zurueck: () => void; zu: () => void }) {
+/** Der Tisch unter dem Film. Der Film selbst läuft dabei weiter, wo er war. */
+export function Schneiden(p: TischProps) {
   const t = useT().clips.schnitt;
-  const e = useLaden(`clip/${clip.id}`, () => befehle.clip_einzelheiten({ clip: clip.id }));
-  const schliessen = useRef(zu);
+  const e = useLaden(`clip/${p.clip.id}`, () => befehle.clip_einzelheiten({ clip: p.clip.id }));
+  if (e.daten?.schnittstellen.length) return <Werkbank {...p} e={e.daten} />;
   return (
-    <Dialog titel={t.titel(clip.name)} zu={() => schliessen.current()}>
-      {e.fehler ? <Kaputt titel={t.geht} fehler={e.fehler} nochmal={e.nochmal} /> : !e.daten ? <Laedt titel={t.laedt} /> : !e.daten.schnittstellen.length ? <Zustand titel={t.geht} /> : <Werkbank clip={clip} e={e.daten} zurueck={zurueck} schliessenRef={schliessen} />}
-    </Dialog>
+    <>
+      <div className="clipteil">{e.fehler ? <Kaputt titel={t.geht} fehler={e.fehler} nochmal={e.nochmal} /> : !e.daten ? <Laedt titel={t.laedt} /> : <Zustand titel={t.geht} />}</div>
+      <div className="dialog-fuss">
+        <Knopf onClick={p.zurueck}>{t.zurueck}</Knopf>
+      </div>
+    </>
   );
 }

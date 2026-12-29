@@ -290,8 +290,20 @@ impl Kontenverwaltung {
         if self.mit_bestand(|b| (b.uebernahme_erledigt, false))? {
             return Ok(0);
         }
-        let Some(alte) = uebernahme::lesen(quelle)? else {
-            return Ok(0);
+        let alte = match uebernahme::lesen(quelle) {
+            Ok(Some(alte)) => alte,
+            Ok(None) => return Ok(0),
+            // Daran ändert auch der nächste Start nichts. Wer schon angemeldet ist, soll das nicht jedes Mal lesen.
+            Err(f @ (Fehler::AlteDateiGeschuetzt | Fehler::KontodateiKaputt)) => {
+                return self.mit_bestand(|b| {
+                    if b.konten.is_empty() {
+                        return (Err(f), false);
+                    }
+                    b.uebernahme_erledigt = true;
+                    (Ok(0), true)
+                })?;
+            }
+            Err(f) => return Err(f),
         };
         self.mit_bestand(|b| {
             let war_leer = b.konten.is_empty();

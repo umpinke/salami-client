@@ -35,6 +35,9 @@ export function uhr(sekunden: number, komma?: string): string {
 /** Arbeitsspeicher während der Aufnahme, in Bytes: Bild und höchstens zwei Tonspuren */
 export const ringgroesse = (e: Pick<Clipeinstellungen, "bitrate_kbps" | "pre_roll_seconds" | "post_roll_seconds">) => ((e.bitrate_kbps + 400) * 125 * (e.pre_roll_seconds + e.post_roll_seconds + 2) * 11) / 10;
 
+/** Hier entsteht das Vorschaubild: kurz vor dem Ende, dort ist meist das passiert, weswegen gespeichert wurde. */
+export const titelstelle = (laenge: number) => (laenge > 6 ? laenge - 3 : laenge / 2);
+
 // ---- Schneiden
 
 export const KUERZESTE = 1;

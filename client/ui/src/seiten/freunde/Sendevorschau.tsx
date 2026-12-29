@@ -3,7 +3,7 @@ import { useCallback, useState } from "react";
 import { create } from "zustand";
 import { Dialog } from "../../bausteine/Dialog";
 import { Knopf } from "../../bausteine/Knopf";
-import { Video } from "../../bausteine/Video";
+import { Spieler as Filmspieler } from "../../bausteine/Spieler";
 import { bildVomScreenshot } from "../../bruecke/befehle";
 import { filmVomClip, type Clip } from "../../bruecke/clips";
 import { bildVonDatei, type Anhangquelle, type Spieler } from "../../bruecke/dienste";
@@ -44,7 +44,7 @@ function Schau({ ware }: { ware: Ware }) {
       </p>
     );
   }
-  return ware.film ? <Video url={ware.url} name={ware.name} kaputt={nichtLesbar} /> : <img src={ware.url} alt={ware.name} draggable={false} onError={nichtLesbar} />;
+  return ware.film ? <Filmspieler url={ware.url} name={ware.name} kaputt={nichtLesbar} /> : <img src={ware.url} alt={ware.name} draggable={false} onError={nichtLesbar} />;
 }
 
 function Fenster({ an, waren }: { an: Spieler; waren: Ware[] }) {

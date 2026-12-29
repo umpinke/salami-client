@@ -4,7 +4,8 @@ use crate::angaben::Streifen;
 use crate::strom::{Kleinbild, Zeit};
 use image::codecs::jpeg::JpegEncoder;
 use image::imageops::{self, FilterType};
-use image::{ImageFormat, RgbImage};
+use image::{ImageFormat, ImageReader, Limits, RgbImage};
+use std::io::Cursor;
 
 const BREITE: u32 = 160;
 const HOEHE: u32 = 90;
@@ -70,6 +71,20 @@ pub fn titelbild(kleine: &[Kleinbild], bis: Zeit) -> Option<&Kleinbild> {
     kleine.get(naechstes(kleine, bis - 3_000_000)?)
 }
 
+/// Ein Bild, das die Oberfläche aus dem Film geholt hat, neu verpackt und in der Größe der eigenen
+pub fn nachgereicht(b: &[u8]) -> Option<Vec<u8>> {
+    let mut leser = ImageReader::with_format(Cursor::new(b), ImageFormat::Jpeg);
+    let mut grenzen = Limits::default();
+    (grenzen.max_image_width, grenzen.max_image_height) = (Some(4096), Some(4096));
+    leser.limits(grenzen);
+    let bild = leser.decode().ok()?;
+    let klein = match bild.width() > BREITE * 4 || bild.height() > HOEHE * 4 {
+        true => bild.resize(BREITE * 4, HOEHE * 4, FilterType::Triangle),
+        false => bild,
+    };
+    Some(jpeg(&klein.into_rgb8()))
+}
+
 /// Vorschaubild und Streifen für den Teil von `ab` bis `bis`, beide von 0 bis 1
 pub fn ausschnitt(
     b: &[u8],
@@ -122,6 +137,19 @@ mod tests {
         assert!((rot(&b, 80) - 80).abs() < 6 && (rot(&b, 240) - 100).abs() < 6);
         assert!((rot(&titel, 200) - 100).abs() < 6);
         assert_eq!(titelbild(&k, 9_500_000).unwrap().zeit, 6_000_000);
+    }
+
+    #[test]
+    fn nachgereicht_wird_klein_und_neu_verpackt() {
+        let gross = jpeg(&RgbImage::from_pixel(1920, 1080, Rgb([200, 0, 0])));
+        let b = oeffnen(&nachgereicht(&gross).unwrap()).unwrap();
+        assert_eq!(b.dimensions(), (640, 360));
+        let klein = jpeg(&RgbImage::from_pixel(100, 200, Rgb([200, 0, 0])));
+        let b = oeffnen(&nachgereicht(&klein).unwrap()).unwrap();
+        assert_eq!(b.dimensions(), (100, 200));
+        assert!(nachgereicht(b"<svg/>").is_none());
+        let riesig = jpeg(&RgbImage::new(5000, 10));
+        assert!(nachgereicht(&riesig).is_none());
     }
 
     #[test]

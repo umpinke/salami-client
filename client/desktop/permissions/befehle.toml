@@ -209,6 +209,7 @@ commands.allow = [
     "clip_einzelheiten",
     "clip_umbenennen",
     "clip_favorit",
+    "clip_titelbild",
     "clip_loeschen",
     "clip_wiederherstellen",
     "clip_schneiden",
