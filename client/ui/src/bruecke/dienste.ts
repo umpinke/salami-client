@@ -259,6 +259,8 @@ export interface Galerie {
   stand: Exclude<Listenstand, 'mitgeliefert'>;
   /** Offizielle zuerst, danach neueste zuerst; höchstens 500 */
   capes: Galeriecape[];
+  /** Bewegung je Bild-ID, auch für Capes, die noch nicht in der Galerie stehen (gesperrt in einem Bundle) */
+  bewegungen: Record<string, Bewegung>;
 }
 
 export type Meldegrund = 'logo' | 'hate' | 'sexual' | 'person' | 'other';

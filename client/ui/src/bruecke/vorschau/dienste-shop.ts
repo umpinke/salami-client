@@ -289,7 +289,9 @@ export function shop(umfeld: Umfeld, quests?: Pick<Nachbau<"quests_lesen">, "que
       if (wahl("galerie") === "laedt") return nie();
       galerieDa ||= neu;
       if (!galerieDa) throw WEG;
-      return { stand: wahl("galerie") === "gespeichert" ? "gespeichert" : "frisch", capes: await galerie() };
+      const capes = await galerie();
+      const bewegungen = Object.fromEntries(capes.flatMap((c) => (c.bewegung ? [[c.bild, c.bewegung]] : [])));
+      return { stand: wahl("galerie") === "gespeichert" ? "gespeichert" : "frisch", capes, bewegungen };
     },
     async galerie_uebernehmen({ bild, waehlen }) {
       await warten(200);

@@ -69,7 +69,7 @@ export function bundleCape(i: Bundleteil, name: string, meins: boolean, s: Capes
   if (!i.cape) return { id: `bundle:${i.id}`, name, umhang: null, bewegt: false, an: null, gesperrt: gesperrt ?? i.reward };
   const da = g?.capes.find((c) => c.bild === i.cape);
   const eigenes = s?.capes.find((c) => c.bild === i.cape)?.id ?? null;
-  const c: Galeriecape = da ?? { bild: i.cape, offiziell: true, names: i.names, seit: 0, traeger: 0, bewegung: null, eigenes };
+  const c: Galeriecape = da ?? { bild: i.cape, offiziell: true, names: i.names, seit: 0, traeger: 0, bewegung: g?.bewegungen?.[i.cape] ?? null, eigenes };
   return { ...ausGalerie(c, name, s), gesperrt };
 }
 
