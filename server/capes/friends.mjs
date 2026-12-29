@@ -8,7 +8,7 @@
  * Tokens. Antworten, Ereignisse und Grenzen: README.md („Freunde und Chat“).
  *
  * Gespeichert in DATA_DIR/friends.json:
- *   users:       uuid → { name, lastSeen }                  wer sich je angemeldet hat, letzter Name
+ *   users:       uuid → { name, lastSeen, playedAt? }       wer sich je angemeldet hat, letzter Name; playedAt: zuletzt im Spiel
  *   friendships: "<a>|<b>" (sortiert) → { since }
  *   requests:    [{ from, to, at }]                         offene Anfragen, älteste zuerst
  *   messages:    "<a>|<b>" → [{ id, from, to, text, at, media? }]  älteste zuerst, höchstens 100;
@@ -62,6 +62,8 @@ const MESSAGE_BURST = 8;
 const MESSAGE_WINDOW_MS = 10_000;
 /** Nachrichten und offene Anfragen verschwinden nach 30 Tagen. */
 const KEEP_MS = 30 * DAY_MS;
+/** So lange nach dem letzten Spielen zeigt die Tab-Liste das Salami-Logo. */
+const SALAMI_USER_DAYS = 60;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const PLAYER_NAME = /^[A-Za-z0-9_]{1,16}$/;
@@ -235,6 +237,8 @@ export function createFriends({ dataDir, env, verifyPlayer, HttpError, send, rea
   const friendsOf = (uuid) => friendIndex.get(uuid) ?? NOBODY;
   const areFriends = (a, b) => friendsOf(a).has(b);
   const nameOf = (uuid) => data.users[uuid]?.name ?? "?";
+  /** uuid → Name aller bekannten Spieler (für die Offline-UUIDs von Cracked-Servern). */
+  const userNames = () => Object.entries(data.users).map(([uuid, user]) => [uuid, user?.name]);
   const findRequest = (from, to) => data.requests.findIndex((r) => r.from === from && r.to === to);
 
   function dropRequest(from, to) {
@@ -396,6 +400,7 @@ export function createFriends({ dataDir, env, verifyPlayer, HttpError, send, rea
     openStream(req, res, ip, "friends", () => closed(me.uuid, res));
     // ?client=launcher kommt vom Launcher, ?client=app vom Handy; alles andere ist das Spiel (auch ältere Versionen ohne Angabe)
     clientOf.set(res, client === "launcher" || client === "app" ? client : "game");
+    if (clientOf.get(res) === "game") markPlaying(me.uuid);
     if (client === "app" || url.searchParams.get("app") === "1") knowsApp.add(res);
     if (withCalls) takesCalls.add(res);
     set.add(res);
@@ -423,6 +428,24 @@ export function createFriends({ dataDir, env, verifyPlayer, HttpError, send, rea
     } else if (shownCallable.has(me.uuid) !== isCallable(me.uuid)) {
       announce(me.uuid, true);
     }
+  }
+
+  /**
+   * Wer mit dem Salami Client spielt, steht in der Tab-Liste mit Logo (POST /v1/salami/users). Gezählt wird das Spiel, nicht
+   * der Launcher; `playedAt` wird höchstens alle 12 h neu geschrieben und nur auf den Tag genau verraten.
+   */
+  function markPlaying(uuid) {
+    const user = data.users[uuid];
+    if (!user) return;
+    const now = Date.now();
+    if (user.playedAt && now - Date.parse(user.playedAt) < 12 * 3600_000) return;
+    user.playedAt = new Date(now).toISOString();
+    scheduleSave();
+  }
+  /** Hat in den letzten SALAMI_USER_DAYS Tagen mit dem Salami Client gespielt (Spiel, nicht nur Launcher). */
+  function isSalamiPlayer(uuid, now = Date.now()) {
+    const played = data.users[uuid]?.playedAt;
+    return typeof played === "string" && now - Date.parse(played) < SALAMI_USER_DAYS * 86400_000;
   }
 
   function closed(uuid, res) {
@@ -462,7 +485,7 @@ export function createFriends({ dataDir, env, verifyPlayer, HttpError, send, rea
     const now = Date.now();
     data.sessions[hashToken(token)] = { uuid, expires: now + SESSION_TTL_MS };
     trimSessions(uuid, false, MAX_SESSIONS);
-    data.users[uuid] = { name, lastSeen: new Date(now).toISOString() };
+    data.users[uuid] = { ...data.users[uuid], name, lastSeen: new Date(now).toISOString() };
     scheduleSave();
     send(res, 200, { token, uuid, name });
   }
@@ -1063,5 +1086,5 @@ export function createFriends({ dataDir, env, verifyPlayer, HttpError, send, rea
     calls.closeAll();
   }
 
-  return { route, upgrade, sweep, flush, close, appSession, revokeApp, authenticate, areFriends, findUser, nameOf };
+  return { route, upgrade, sweep, flush, close, appSession, revokeApp, authenticate, areFriends, findUser, nameOf, isSalamiPlayer, userNames };
 }
