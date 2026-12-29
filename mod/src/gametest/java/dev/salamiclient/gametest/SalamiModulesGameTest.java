@@ -1,5 +1,9 @@
 package dev.salamiclient.gametest;
 
+import net.minecraft.world.entity.player.PlayerSkin;
+import net.minecraft.core.ClientAsset;
+import dev.salamiclient.config.SettingsProfiles;
+import dev.salamiclient.capes.CapeShare;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.salamiclient.SalamiClient;
 import dev.salamiclient.capes.SharedCapes;
@@ -384,6 +388,13 @@ public final class SalamiModulesGameTest implements FabricClientGameTest {
 			&& SharedCapes.buddiesOf(otherPlayer).equals(List.of(new SharedCapes.SharedBuddy("drone_buddy", "head")))),
 			"Catalogs: single fields of an older game not received");
 
+		// nur ein Hut: das Mojang-Cape bleibt. Mit Salami-Cape geht dieses vor, auch wenn sein Bild (noch) fehlt
+		check(waitFor(context, 1, c -> mojangShown(c, otherPlayer)), "Catalogs: Mojang cape of another player is missing");
+		String missing = "{\"id\":\"" + "f".repeat(64) + "\"}";
+		visible.put(otherPlayer, missing);
+		events.add("{\"uuid\":\"" + otherPlayer + "\",\"cape\":" + missing + "}");
+		check(waitFor(context, 20, c -> !mojangShown(c, otherPlayer)), "Catalogs: the Mojang cape covers the Salami cape of another player");
+
 		// der Server meldet eine Änderung: der Katalog wird neu geholt, ohne Neustart
 		hats.set("{\"version\":\"h2\",\"hats\":[" + snapback + "," + wizard + "," + ghost + "]}");
 		events.add("{\"catalog\":\"h2\",\"kind\":\"hats\"}");
@@ -475,6 +486,27 @@ public final class SalamiModulesGameTest implements FabricClientGameTest {
 			try {
 				check(waitFor(context, 20, c -> !ownCape(c).getNamespace().equals("salami")),
 					"Launcher live: own cape is shown before it was approved (" + context.computeOnClient(SalamiModulesGameTest::ownCape) + ")");
+				check(waitFor(context, 1, c -> !mojangShown(c, c.player.getUUID())), "Launcher live: the Mojang cape shows while the own cape is checked");
+				// früher schon freigegeben: gilt ab dem Spielstart, auch ohne Antwort vom Server
+				String oldProfiles = System.getProperty(SettingsProfiles.DIR_PROPERTY);
+				java.nio.file.Path profiles = Files.createDirectory(dir.resolve("profiles"));
+				UUID account = context.computeOnClient(c -> c.getUser().getProfileId());
+				Files.writeString(profiles.resolve("approved-capes"), account + " " + CapeShare.png(Files.readAllBytes(dir.resolve("meins.png"))).key() + " " + "a".repeat(64) + "\n");
+				System.setProperty(SettingsProfiles.DIR_PROPERTY, profiles.toString());
+				try {
+					check(waitFor(context, 20, c -> ownCape(c).equals(Identifier.fromNamespaceAndPath("salami", "cape/custom"))),
+						"Launcher live: a cape approved earlier is missing without an answer from the server");
+				} finally {
+					if (oldProfiles == null) {
+						System.clearProperty(SettingsProfiles.DIR_PROPERTY);
+					} else {
+						System.setProperty(SettingsProfiles.DIR_PROPERTY, oldProfiles);
+					}
+					Files.deleteIfExists(profiles.resolve("approved-capes"));
+					Files.deleteIfExists(profiles);
+				}
+			} catch (IOException e) {
+				throw new UncheckedIOException(e);
 			} finally {
 				System.clearProperty(SharedCapes.REQUIRE_APPROVAL_PROPERTY);
 			}
@@ -483,6 +515,7 @@ public final class SalamiModulesGameTest implements FabricClientGameTest {
 			writeCapeStore(dir, "null", 4);
 			check(waitFor(context, 40, c -> !ownCape(c).getNamespace().equals("salami")),
 				"Launcher live: 'no cape' still shows a salami cape");
+			check(waitFor(context, 1, c -> mojangShown(c, c.player.getUUID())), "Launcher live: 'no cape' hides the Mojang cape");
 
 			// Cosmetics im Spiel: anlegen und hochladen landen in derselben capes.json wie im Launcher
 			try {
@@ -533,12 +566,25 @@ public final class SalamiModulesGameTest implements FabricClientGameTest {
 		}
 	}
 
-	/** capes.json wie der Launcher sie schreibt; Änderungszeit ausdrücklich weiterzählen. */
-	// Cape-Vorlage aus dem Launcher; build.gradle.kts übergibt den Repo-Ordner als salami.repoDir.
+	/** Ein gültiges Cape-Bild, 512 x 256. */
 	private static java.nio.file.Path capeTemplate() {
-		return java.nio.file.Path.of(System.getProperty("salami.repoDir"), "launcher/src-tauri/assets/salami_cape_template.png");
+		var image = new java.awt.image.BufferedImage(512, 256, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+		for (int y = 0; y < image.getHeight(); y++) {
+			for (int x = 0; x < image.getWidth(); x++) {
+				image.setRGB(x, y, 0xFF8A1018 | x / 4 << 8);
+			}
+		}
+		try {
+			java.nio.file.Path file = Files.createTempFile("salami-cape", ".png");
+			file.toFile().deleteOnExit();
+			javax.imageio.ImageIO.write(image, "png", file.toFile());
+			return file;
+		} catch (IOException e) {
+			throw new UncheckedIOException(e);
+		}
 	}
 
+	/** capes.json wie der Launcher sie schreibt; Änderungszeit ausdrücklich weiterzählen. */
 	private static void writeCapeStore(java.nio.file.Path dir, String selected, int step) {
 		java.nio.file.Path store = dir.resolve("capes.json");
 		String json = "{\"selected\":" + selected + ",\"capes\":[{\"id\":\"meins\",\"name\":\"Meins\",\"created\":\"2026-10-25T00:00:00Z\"}]}";
@@ -548,6 +594,15 @@ public final class SalamiModulesGameTest implements FabricClientGameTest {
 		} catch (IOException e) {
 			throw new UncheckedIOException(e);
 		}
+	}
+
+	private static final ClientAsset.Texture MOJANG_CAPE = new ClientAsset.ResourceTexture(Identifier.withDefaultNamespace("test/mojang_cape"));
+
+	/** Ob von einem Spieler, der auch ein Cape von Mojang hat, dieses zu sehen ist. */
+	private static boolean mojangShown(Minecraft c, UUID player) {
+		PlayerSkin skin = c.player.getSkin();
+		PlayerSkin shown = CapesModule.apply(player, new PlayerSkin(skin.body(), MOJANG_CAPE, null, skin.model(), skin.secure()));
+		return MOJANG_CAPE.equals(shown.cape());
 	}
 
 	/** Cape-Textur des eigenen Spielers; ohne Cape {@code minecraft:none}. */

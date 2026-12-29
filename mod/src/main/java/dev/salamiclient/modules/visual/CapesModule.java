@@ -31,6 +31,7 @@ import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 import net.minecraft.client.Minecraft;
 import java.util.function.Supplier;
@@ -186,21 +187,25 @@ public final class CapesModule extends Module {
 			return skin;
 		}
 		ClientAsset.Texture texture;
+		// Ein Salami-Cape geht vor: Solange es noch lädt oder geprüft wird, bleibt das Mojang-Cape weg
+		boolean chosen;
 		if (isSelf(player)) {
 			texture = module.texture(selfDrawn());
+			chosen = module.share != CapeShare.NONE && !SharedCapes.ownRefused(module.share);
 		} else if (module.others.isOn()) {
 			// Andere Salami-Spieler: Cape vom Cape-Server (nur mitgelieferte und freigegebene)
 			texture = SharedCapes.capeOf(player, module::builtInNamed);
+			chosen = SharedCapes.wearsCape(player);
 		} else {
-			texture = null;
+			return skin;
 		}
-		if (texture == null) {
+		if (texture == null && (!chosen || skin.cape() == null && skin.elytra() == null)) {
 			return skin;
 		}
 		// getSkin() läuft jedes Frame – Ergebnis wiederverwenden, solange sich nichts ändert
 		ClientAsset.Texture elytraTexture = module.elytra.isOn() ? texture : skin.elytra();
 		SkinCache cached = module.skins.get(player);
-		if (cached == null || cached.base() != skin || !cached.result().cape().equals(texture) || cached.result().elytra() != elytraTexture) {
+		if (cached == null || cached.base() != skin || !Objects.equals(cached.result().cape(), texture) || cached.result().elytra() != elytraTexture) {
 			if (module.skins.size() > 512) {
 				module.skins.clear();
 			}

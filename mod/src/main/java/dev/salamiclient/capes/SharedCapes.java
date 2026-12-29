@@ -5,6 +5,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.mojang.blaze3d.platform.NativeImage;
 import dev.salamiclient.SalamiClient;
+import dev.salamiclient.capes.art.CapeDesigns;
 import dev.salamiclient.cosmetics.Catalogs;
 import dev.salamiclient.emotes.Emotes;
 import dev.salamiclient.modules.visual.BeltsModule;
@@ -113,6 +114,8 @@ public final class SharedCapes {
 	 * unbekannt. Wird live nachgeführt (Freigabe, Sperre, Verstecken nach Meldungen).
 	 */
 	private static volatile @Nullable String ownStatus;
+	/** Schlüssel des eigenen Bildes, das der Server abgelehnt hat. */
+	private static volatile @Nullable String refusedKey;
 	/** Schlüssel ({@link CapeShare#key()}) des Bildes, zu dem {@link #ownStatus} gehört. */
 	private static volatile @Nullable String ownKey;
 
@@ -163,6 +166,22 @@ public final class SharedCapes {
 		}
 		String id = entry.remote().id();
 		return id != null && CAPE_ID.matcher(id).matches() ? CapeAnimations.animate(id, image(cs, id, now)) : null;
+	}
+
+	/**
+	 * Ob ein anderer Spieler ein Salami-Cape trägt, auch wenn dessen Bild noch lädt. Ein mitgeliefertes, das
+	 * dieses Spiel nicht kennt, zählt nicht.
+	 */
+	public static boolean wearsCape(UUID player) {
+		if (!Minecraft.getInstance().isSameThread()) {
+			return false;
+		}
+		Entry entry = entry(server(), player);
+		if (entry == null || entry.remote() == null) {
+			return false;
+		}
+		String builtin = entry.remote().builtin();
+		return builtin != null ? AnimatedCapes.has(CapeDesigns.current(builtin)) : entry.remote().id() != null;
 	}
 
 	/**
@@ -259,7 +278,8 @@ public final class SharedCapes {
 
 	/**
 	 * Darf der Spieler sein eigenes Bild selbst tragen? Erst, wenn ein Admin es freigegeben hat –
-	 * bis dahin (und ohne erreichbaren Cape-Server) zeigt das Spiel es auch bei ihm nicht.
+	 * bis dahin zeigt das Spiel es auch bei ihm nicht. War es schon einmal freigegeben, gilt das weiter,
+	 * bis der Server etwas anderes sagt ({@link ApprovedCapes}).
 	 * In der Entwicklungsumgebung (kein echter Account, keine Prüfung möglich) gilt das nicht.
 	 */
 	public static boolean ownApproved(CapeShare share) {
@@ -269,7 +289,12 @@ public final class SharedCapes {
 		if (FabricLoader.getInstance().isDevelopmentEnvironment() && !Boolean.getBoolean(REQUIRE_APPROVAL_PROPERTY)) {
 			return true;
 		}
-		return share.key().equals(ownKey) && "approved".equals(ownStatus);
+		return ownApprovedId(share) != null;
+	}
+
+	/** Der Server hat dieses eigene Bild abgelehnt: Darauf zu warten lohnt sich nicht. */
+	public static boolean ownRefused(CapeShare share) {
+		return share.key().equals(refusedKey);
 	}
 
 	/**
@@ -277,13 +302,30 @@ public final class SharedCapes {
 	 * geteilt oder nicht freigegeben ist. Daran hängt eine Animation ({@link CapeAnimations}).
 	 */
 	public static @Nullable String ownApprovedId(CapeShare share) {
-		return share.png() != null && share.key().equals(ownKey) && "approved".equals(ownStatus) ? ownId : null;
+		if (share.png() == null || ownRefused(share)) {
+			return null;
+		}
+		if (share.key().equals(ownKey)) {
+			return "approved".equals(ownStatus) ? ownId : null;
+		}
+		return ApprovedCapes.id(share);
 	}
 
 	private static void forgetOwn() {
 		ownId = null;
 		ownKey = null;
 		ownStatus = null;
+		refusedKey = null;
+	}
+
+	/** Urteil des Servers über das eigene Bild auch für den nächsten Spielstart merken. */
+	private static void judged(CapeShare share, @Nullable String approvedId, boolean refused) {
+		refusedKey = refused ? share.key() : null;
+		if (approvedId != null) {
+			ApprovedCapes.remember(share, approvedId);
+		} else {
+			ApprovedCapes.forget(share);
+		}
 	}
 
 	/** Jeden Client-Tick: Mitspieler-Capes abfragen und das eigene Cape teilen. */
@@ -594,6 +636,7 @@ public final class SharedCapes {
 					ownId = result.id();
 					ownKey = wanted.key();
 					ownStatus = result.status();
+					judged(wanted, "approved".equals(result.status()) ? result.id() : null, "rejected".equals(result.status()));
 				} else {
 					forgetOwn();
 				}
@@ -606,6 +649,7 @@ public final class SharedCapes {
 				publishedKey = key;
 				forgetOwn();
 				if (wanted.png() != null) {
+					judged(wanted, null, true);
 					Chat.warn("salami.capes.shared.failed", server.getMessage());
 				} else {
 					// mitgeliefertes Cape, das der Cape-Server (noch) nicht kennt: du trägst es trotzdem
