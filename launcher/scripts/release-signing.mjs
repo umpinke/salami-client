@@ -48,8 +48,11 @@ export function withoutSigningVars(env = process.env) {
  * Prüft eine Updater-Signatur (minisign, wie `tauri signer sign` sie schreibt) gegen den
  * öffentlichen Schlüssel aus tauri.conf.json – genau das, was installierte Launcher vor einem
  * Update tun. So geht nie ein Release raus, das sie ablehnen würden.
+ *
+ * Mit `version` muss die Signatur auch genau diese Version nennen: Der Launcher ab 2.1.9 nimmt ein
+ * Update sonst nicht an (`requireSignedVersion`). Gesetzt wird sie mit `--app-version` in runSigner.
  */
-export function verifyUpdateSignature(file, signature, pubkey) {
+export function verifyUpdateSignature(file, signature, pubkey, version) {
   const decode = (b64) => Buffer.from(b64, "base64").toString("utf8").trim().split(/\r?\n/);
   const keyBytes = Buffer.from(decode(pubkey)[1] ?? "", "base64");
   const [, sigLine = "", trustedLine = "", globalLine = ""] = decode(signature);
@@ -64,7 +67,9 @@ export function verifyUpdateSignature(file, signature, pubkey) {
   const data = readFileSync(file);
   // „ED“ = vorab gehasht (BLAKE2b-512), „Ed“ = Datei direkt signiert
   const message = sigBytes.subarray(0, 2).toString() === "ED" ? createHash("blake2b512").update(data).digest() : data;
-  const trusted = Buffer.from(trustedLine.replace(/^trusted comment: /, ""));
+  const comment = trustedLine.replace(/^trusted comment: /, "");
+  if (version !== undefined && !comment.split("\t").includes(`version:${version}`)) return false;
+  const trusted = Buffer.from(comment);
   return (
     verify(null, message, key, sigBytes.subarray(10)) &&
     verify(null, Buffer.concat([sigBytes.subarray(10), trusted]), key, Buffer.from(globalLine, "base64"))
@@ -120,9 +125,9 @@ export function askHidden(prompt, { input = process.stdin, output = process.stde
  * Ein `tauri signer sign <file>`: Schlüssel und Passwort nur in der Umgebung dieses einen Prozesses,
  * nie in einer Befehlszeile. Ohne Eingabe (stdin zu), damit er nie selbst nachfragt.
  */
-function runSigner(cli, file, key, password) {
+function runSigner(cli, file, key, password, version) {
   rmSync(`${file}.sig`, { force: true });
-  const result = spawnSync(process.execPath, [cli, "signer", "sign", file], {
+  const result = spawnSync(process.execPath, [cli, "signer", "sign", "--app-version", version, file], {
     env: { ...withoutSigningVars(process.env), TAURI_PRIVATE_KEY: key, TAURI_PRIVATE_KEY_PASSWORD: password },
     stdio: ["ignore", "pipe", "pipe"],
     encoding: "utf8",
@@ -144,9 +149,9 @@ function probe(cli, key, password, pubkey) {
   try {
     const file = join(dir, "probe.bin");
     writeFileSync(file, randomBytes(64));
-    const result = runSigner(cli, file, key, password);
+    const result = runSigner(cli, file, key, password, "0.0.0");
     if (!result.ok) return result;
-    if (!verifyUpdateSignature(file, readFileSync(`${file}.sig`, "utf8").trim(), pubkey)) {
+    if (!verifyUpdateSignature(file, readFileSync(`${file}.sig`, "utf8").trim(), pubkey, "0.0.0")) {
       return {
         ok: false,
         message:
@@ -214,14 +219,15 @@ export async function checkSigning(options) {
 }
 
 /**
- * Signiert alle `files` (→ <datei>.sig) mit dem Updater-Schlüssel. Vorher werden Schlüssel und
+ * Signiert alle `files` (→ <datei>.sig) für `version` mit dem Updater-Schlüssel. Vorher werden Schlüssel und
  * Passwort an einer Probedatei geprüft (siehe unlock) – bei einem Fehler ist nichts signiert.
  */
-export async function signUpdateFiles({ files, ...options }) {
+export async function signUpdateFiles({ files, version, ...options }) {
+  if (!version) throw new Error("signUpdateFiles: version fehlt – ohne sie lehnt der Launcher das Update ab.");
   const { cli, log = console.log } = options;
   const { key, password } = await unlock(options);
   for (const file of files) {
-    const result = runSigner(cli, file, key, password);
+    const result = runSigner(cli, file, key, password, version);
     if (!result.ok) throw new Error(`Signieren fehlgeschlagen: ${file}\n${result.message}`);
     log(`Signiert: ${file}`);
   }

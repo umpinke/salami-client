@@ -114,9 +114,16 @@ fn text(a: &IMFActivate, was: &GUID) -> String {
     }
 }
 
+pub struct Angebot {
+    pub name: String,
+    pub activate: IMFActivate,
+    /// Rechnet auf dem Prozessor, also dort, wo auch das Spiel seine Zeit braucht.
+    pub prozessor: bool,
+}
+
 /// Kodierer in der Reihenfolge, in der sie versucht werden. Hinter dem Gewünschten kommen die übrigen, zuletzt der
 /// von Windows, der auf dem Prozessor rechnet.
-pub fn angebot(wahl: &str) -> Vec<(String, IMFActivate)> {
+pub fn angebot(wahl: &str) -> Vec<Angebot> {
     let art = MFT_REGISTER_TYPE_INFO {
         guidMajorType: MFMediaType_Video,
         guidSubtype: MFVideoFormat_H264,
@@ -155,8 +162,15 @@ pub fn angebot(wahl: &str) -> Vec<(String, IMFActivate)> {
     if let Some(h) = hersteller(wahl) {
         raus.sort_by_key(|(name, _)| !name.contains(h));
     }
+    let grafik = raus.len();
     raus.extend(suchen(MFT_ENUM_FLAG_SYNCMFT));
-    raus
+    let raus = raus.into_iter().enumerate();
+    raus.map(|(i, (name, activate))| Angebot {
+        name,
+        activate,
+        prozessor: i >= grafik,
+    })
+    .collect()
 }
 
 pub struct Bildkodierer {

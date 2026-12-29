@@ -3,6 +3,7 @@
 
 use super::kodierer::{angebot, probe_aus, typ, Bildkodierer};
 use super::{innen, spielfenster, Gemeinsam};
+use crate::einstellungen::Bildwerte;
 use crate::fehler::Grund;
 use crate::quelle::Zugang;
 use crate::spiel;
@@ -15,7 +16,7 @@ use std::sync::mpsc::{sync_channel, Receiver, Sender};
 use std::thread;
 use std::time::{Duration, Instant};
 use windows::core::{Interface, Result};
-use windows::Foundation::TypedEventHandler;
+use windows::Foundation::{TimeSpan, TypedEventHandler};
 use windows::Graphics::Capture::{
     Direct3D11CaptureFrame, Direct3D11CaptureFramePool, GraphicsCaptureAccess,
     GraphicsCaptureAccessKind, GraphicsCaptureItem, GraphicsCaptureSession,
@@ -431,7 +432,7 @@ struct Aufnahme {
 const FARBEN: DirectXPixelFormat = DirectXPixelFormat::B8G8R8A8UIntNormalized;
 
 impl Aufnahme {
-    fn neu(g: &Grafik, f: HWND) -> Result<Self> {
+    fn neu(g: &Grafik, f: HWND, bilder: u32) -> Result<Self> {
         let dxgi: IDXGIDevice = g.geraet.cast()?;
         let grafik: IDirect3DDevice =
             unsafe { CreateDirect3D11DeviceFromDXGIDevice(&dxgi)? }.cast()?;
@@ -452,6 +453,10 @@ impl Aufnahme {
             let _ = frage.join();
             let _ = sitzung.SetIsBorderRequired(false);
         }
+        // Sonst kopiert Windows jedes Bild des Spiels, auch wenn der Clip nur jedes dritte braucht.
+        // Etwas kürzer als der Takt, damit keines fehlt. Vor Windows 11 24H2 gibt es das nicht.
+        let abstand = 10_000_000 / i64::from(bilder.max(1)) * 3 / 4;
+        let _ = sitzung.SetMinUpdateInterval(TimeSpan { Duration: abstand });
         sitzung.StartCapture()?;
         Ok(Self {
             becken,
@@ -491,31 +496,36 @@ impl Drop for Aufnahme {
 fn kodierer_finden(
     g: &Grafik,
     wahl: &str,
-    w: crate::einstellungen::Bildwerte,
-) -> Option<(String, Bildkodierer)> {
-    angebot(wahl)
-        .into_iter()
-        .find_map(|(name, a)| match Bildkodierer::neu(&a, w, &g.verwalter) {
-            Ok(k) => Some((name, k)),
+    w: Bildwerte,
+) -> Option<(String, Bildkodierer, Bildwerte)> {
+    angebot(wahl).into_iter().find_map(|a| {
+        // Wer den Prozessor nicht selbst gewählt hat, soll dadurch nicht die Bilder des Spiels verlieren.
+        let w = match a.prozessor && wahl != "software" {
+            true => w.sparsam(),
+            false => w,
+        };
+        match Bildkodierer::neu(&a.activate, w, &g.verwalter) {
+            Ok(k) => Some((a.name, k, w)),
             Err(e) => {
-                eprintln!("{name}: {e}");
+                eprintln!("{}: {e}", a.name);
                 None
             }
-        })
+        }
+    })
 }
 
 /// Läuft, bis das Fenster zu ist, jemand pausiert oder Schluss macht.
 fn aufnehmen(g: &Gemeinsam, an: &Sender<Zugang>, f: HWND) -> std::result::Result<(), Scheitern> {
-    let w = g.auftrag.bild;
-    let ziel = (w.breite, w.hoehe);
     let grafik = Grafik::neu()?;
-    let mut gewaehlt = kodierer_finden(&grafik, &g.auftrag.kodierer, w);
-    let (name, kodierer) = gewaehlt.as_mut().ok_or(Scheitern::KeinKodierer)?;
+    let mut gewaehlt = kodierer_finden(&grafik, &g.auftrag.kodierer, g.auftrag.bild);
+    let (name, kodierer, w) = gewaehlt.as_mut().ok_or(Scheitern::KeinKodierer)?;
+    let w = *w;
+    let ziel = (w.breite, w.hoehe);
     let vorrat = Vorrat::neu(&grafik, &typ(&MFVideoFormat_NV12, w)?)?;
     let lager = grafik.textur(ziel, DXGI_FORMAT_NV12, true)?;
     let klein = grafik.textur(KLEIN, DXGI_FORMAT_B8G8R8A8_UNORM, false)?;
     let klein_lager = grafik.textur(KLEIN, DXGI_FORMAT_B8G8R8A8_UNORM, true)?;
-    let mut aufnahme = Aufnahme::neu(&grafik, f)?;
+    let mut aufnahme = Aufnahme::neu(&grafik, f, w.bilder)?;
     let mut umwandler: Option<(SizeInt32, Umwandler, Umwandler)> = None;
     let mut takt = Bildtakt::neu(w.bilder);
     let mut letztes_klein: Option<Zeit> = None;

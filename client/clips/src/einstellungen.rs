@@ -24,6 +24,25 @@ pub struct Bildwerte {
     pub kbits: u32,
 }
 
+impl Bildwerte {
+    /// Für Rechner, auf denen der Prozessor kodieren muss: höchstens 720p mit 30 Bildern, das Verhältnis bleibt.
+    pub fn sparsam(self) -> Self {
+        let (b, h) = (u64::from(self.breite.max(1)), u64::from(self.hoehe.max(1)));
+        // Als Bruch, damit nichts größer wird als verlangt.
+        let (z, n) = [(1, 1), (1280, b), (720, h)]
+            .into_iter()
+            .min_by(|x, y| (x.0 * y.1).cmp(&(y.0 * x.1)))
+            .unwrap_or((1, 1));
+        let gerade = |wert: u64| ((wert * z / n) as u32 / 2 * 2).max(2);
+        Self {
+            breite: gerade(b),
+            hoehe: gerade(h),
+            bilder: self.bilder.min(30),
+            kbits: self.kbits.min(5_000),
+        }
+    }
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct Einstellungen {
     pub enabled: bool,
@@ -257,6 +276,20 @@ mod tests {
 
     fn m(v: Value) -> Map<String, Value> {
         v.as_object().cloned().unwrap()
+    }
+
+    #[test]
+    fn sparsam_verkleinert_nur() {
+        let w = |breite, hoehe, bilder, kbits| Bildwerte {
+            breite,
+            hoehe,
+            bilder,
+            kbits,
+        };
+        assert_eq!(w(1920, 1080, 60, 14_000).sparsam(), w(1280, 720, 30, 5_000));
+        assert_eq!(w(3440, 1440, 60, 14_000).sparsam(), w(1280, 534, 30, 5_000));
+        assert_eq!(w(1080, 1920, 60, 8_000).sparsam(), w(404, 720, 30, 5_000));
+        assert_eq!(w(640, 360, 24, 1_500).sparsam(), w(640, 360, 24, 1_500));
     }
 
     #[test]

@@ -429,6 +429,7 @@ console.log(`Signiere ${Object.keys(toSign).join(", ")} …`);
 try {
   await signUpdateFiles({
     files: Object.values(toSign).map(([, signed]) => signed),
+    version,
     cli: tauriCli,
     keyFile: updaterKeyFile,
     fromShell: signingFromShell,
@@ -442,7 +443,7 @@ const updates = Object.fromEntries(
   Object.entries(toSign).map(([platform, [file, signed]]) => [platform, [file, readFileSync(`${signed}.sig`, "utf8").trim()]]),
 );
 for (const [platform, [file, signature]] of Object.entries(updates)) {
-  if (!verifyUpdateSignature(file, signature, pubkey)) {
+  if (!verifyUpdateSignature(file, signature, pubkey, version)) {
     fail(`Signatur passt nicht zum Updater-Schlüssel in tauri.conf.json: ${platform} (${file})`);
   }
 }

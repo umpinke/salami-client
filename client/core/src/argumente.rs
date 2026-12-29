@@ -147,6 +147,24 @@ const VORGABEN: [&str; 6] = [
     "-XX:G1HeapRegionSize=32M",
 ];
 
+/// Mojangs Vorgaben ohne deren Speichergrenzen: Sie stünden hinter denen des Spielers und würden bei Java gewinnen.
+/// Statt ZGC gilt G1 wie vor 26.1, denn ZGC arbeitet neben dem Spiel weiter und kostet dort Bilder.
+fn schonend(mut v: Vec<String>) -> Vec<String> {
+    const SPEICHER: [&str; 4] = [
+        "-Xms",
+        "-Xmx",
+        "-XX:ErgoHeapSizeLimit",
+        "-XX:MaxRAMPercentage",
+    ];
+    v.retain(|a| !SPEICHER.iter().any(|s| a.starts_with(s)));
+    let vorher = v.len();
+    v.retain(|a| a != "-XX:+UseZGC");
+    if v.len() < vorher {
+        v.extend(VORGABEN.map(Into::into));
+    }
+    v
+}
+
 pub fn welt_direkt_moeglich(i: &Installation) -> bool {
     kennt(i, "--quickPlaySingleplayer")
 }
@@ -265,7 +283,7 @@ pub fn bauen(
         .map(|a| auswerten(&a.vorgaben, p, &merkmale));
     match vorgaben {
         _ if !o.eigene_jvm.is_empty() => jvm.extend(o.eigene_jvm.iter().cloned()),
-        Some(v) if !v.is_empty() => jvm.extend(v),
+        Some(v) if !v.is_empty() => jvm.extend(schonend(v)),
         _ => jvm.extend(VORGABEN.map(Into::into)),
     }
 
@@ -563,6 +581,23 @@ mod tests {
         }
         assert!(!b.jvm.iter().any(|a| a.contains("addMods")));
         assert_eq!(b.spiel, ["1.20.1-forge-47"]);
+    }
+
+    #[test]
+    fn mojangs_vorgaben_lassen_dem_spieler_den_speicher() {
+        let json = r#"{"id":"26.3","mainClass":"M","arguments":{"game":[],"jvm":["-cp","${classpath}"],
+          "default-user-jvm":[{"value":["-Xms2G","-Xmx4G","-XX:+UseCompactObjectHeaders"]},{"value":["-XX:+UseZGC"]}]}}"#;
+        let o = Spieloptionen {
+            speicher_min: Some(1024),
+            speicher_max: 6000,
+            ..Default::default()
+        };
+        let jvm = bau(&installation(json, Windows), &o).jvm;
+        let speicher: Vec<_> = jvm.iter().filter(|a| a.starts_with("-Xm")).collect();
+        assert_eq!(speicher, ["-Xms1024M", "-Xmx6000M"]);
+        let da = |t: &str| jvm.iter().filter(|a| *a == t).count();
+        assert_eq!(da("-XX:+UseCompactObjectHeaders"), 1);
+        assert_eq!((da("-XX:+UseZGC"), da("-XX:+UseG1GC")), (0, 1));
     }
 
     #[test]
