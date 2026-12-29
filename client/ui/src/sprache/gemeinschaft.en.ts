@@ -13,6 +13,7 @@ export const gemeinschaftTexte: Gemeinschaft = {
   leiste: {
     neues: (n) => (n === 1 ? "1 new message or request" : `${n} new messages and requests`),
     abholbar: (n) => (n === 1 ? "1 quest to claim" : `${n} quests to claim`),
+    imShopAbholbar: (n) => (n === 1 ? "1 item to claim" : `${n} items to claim`),
   },
   freunde: {
     titel: "Friends",
@@ -202,7 +203,7 @@ export const gemeinschaftTexte: Gemeinschaft = {
     ausschalten: "Turn off quests",
     ausTitel: "Turn off quests?",
     ausText: "No more playtime goes to the server, and nothing keeps counting. You keep your points and rewards.",
-    abschnitt: { sonder: "Special quests", taeglich: "Today", woechentlich: "This week", erfolg: "Achievements" },
+    abschnitt: { bereit: "Ready to claim", sonder: "Special quests", taeglich: "Today", woechentlich: "This week", erfolg: "Achievements" },
     neuIn: (inZeit) => `new ${inZeit}`,
     nochBis: (dauer) => `${dauer} left`,
     abholenBis: (dauer) => `over, ${dauer} left to claim`,
@@ -215,8 +216,6 @@ export const gemeinschaftTexte: Gemeinschaft = {
     von: (a, b) => `${a} of ${b}`,
     alles: "All done! New quests are coming soon.",
     leer: "No quests right now",
-    imShop: "View in shop",
-    imShopName: (name) => `View ${name} in shop`,
     leerText: "Check back tomorrow.",
     brauchtHandy: "You need the phone app for this",
     handyText: "With the phone app, screenshots and clips count too.",

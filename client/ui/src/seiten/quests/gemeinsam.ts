@@ -28,6 +28,9 @@ const inMinuten = (q: Quest) => q.art === "sonder" || q.art === "bundle";
 
 /** Unbekannte Quests zeigt der Launcher nicht: Er wüsste nicht, was zu tun ist. */
 export const bekannt = (q: Quest): boolean => (inMinuten(q) ? !!q.names || q.id in texte().gemein.quests.texte : q.id in ANGABEN);
+/** Bundles stehen mit ihren Etappen im Shop, nicht bei den Quests. */
+export const aufQuestseite = (q: Quest): boolean => q.art !== "bundle" && bekannt(q);
+export const bereit = (q: Quest): boolean => q.geschafft && !q.abgeholt;
 export const brauchtHandy = (q: Quest): boolean => ANGABEN[q.id]?.handy === true;
 
 const eigenerName = (q: Quest, sprache: Sprache) => (q.names ? ((sprache === "de" ? q.names.de_de : undefined) ?? q.names.en_us) : null);
@@ -89,10 +92,21 @@ export function sonderquest(liste: Quest[], jetzt: number): Quest | null {
   return offen.sort((a, b) => (a.ende ?? Infinity) - (b.ende ?? Infinity))[0] ?? null;
 }
 
-/** Abholbereites zuerst, dann Laufendes nach Fortschritt, Erledigtes ans Ende */
-export function sortiert(liste: Quest[]): Quest[] {
-  const rang = (q: Quest) => (q.abgeholt ? 2 : q.geschafft ? 0 : 1);
-  return [...liste].sort((a, b) => rang(a) - rang(b) || (rang(a) === 1 ? anteil(b) - anteil(a) : 0));
+export type Abschnittsart = "bereit" | Exclude<Quest["art"], "bundle">;
+
+/** Alles Abholbare steht gemeinsam ganz oben, der Rest darunter nach Art. */
+export function aufgeteilt(liste: Quest[]): [Abschnittsart, Quest[]][] {
+  const alle = liste.filter(aufQuestseite);
+  const arten = ["sonder", "taeglich", "woechentlich", "erfolg"] as const;
+  const raus: [Abschnittsart, Quest[]][] = [["bereit", arten.flatMap((a) => alle.filter((q) => q.art === a && bereit(q)))]];
+  for (const a of arten) raus.push([a, sortiert(alle.filter((q) => q.art === a && !bereit(q)))]);
+  return raus.filter(([, quests]) => quests.length);
+}
+
+/** Laufendes nach Fortschritt, Erledigtes ans Ende */
+function sortiert(liste: Quest[]): Quest[] {
+  const rang = (q: Quest) => (q.abgeholt ? 1 : 0);
+  return [...liste].sort((a, b) => rang(a) - rang(b) || (a.abgeholt ? 0 : anteil(b) - anteil(a)));
 }
 
 /** Was es außer Punkten gibt */

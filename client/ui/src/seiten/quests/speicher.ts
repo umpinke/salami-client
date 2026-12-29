@@ -1,7 +1,7 @@
 /** Quests, Stand der Handy-App und Online-Zahl; die Leiste und die Startseite brauchen sie auch ohne die Questseite. */
 import { create } from "zustand";
 import { befehle } from "../../bruecke/befehle";
-import type { Appstand, Queststand } from "../../bruecke/dienste";
+import type { Appstand, Quest, Queststand } from "../../bruecke/dienste";
 import { hoere } from "../../bruecke/ereignisse";
 import type { Fehler } from "../../bruecke/typen";
 import { alsFehler, fehlerMelden } from "../../speicher/daten";
@@ -9,7 +9,7 @@ import { beiKontowechsel } from "../../speicher/konto";
 import { melden } from "../../speicher/meldungen";
 import { texte } from "../../sprache";
 import { useAnsicht } from "../../speicher/ansicht";
-import { bekannt, questname } from "./gemeinsam";
+import { aufQuestseite, bereit, questname } from "./gemeinsam";
 
 interface Quests {
   stand: Queststand | null;
@@ -88,8 +88,11 @@ export async function abholen(quest: string) {
   }
 }
 
+const zaehlen = (stand: Queststand | null, welche: (q: Quest) => boolean): number => (stand?.lage === "an" ? stand.quests.liste.filter((q) => bereit(q) && welche(q)).length : 0);
 /** Nur, was die Seite auch zeigt: Unbekannte Quests lassen sich hier nicht abholen. */
-export const abholbar = (stand: Queststand | null): number => (stand?.lage === "an" ? stand.quests.liste.filter((q) => bekannt(q) && q.geschafft && !q.abgeholt).length : 0);
+export const abholbar = (stand: Queststand | null): number => zaehlen(stand, aufQuestseite);
+/** Etappen der Bundles holt man im Shop ab. */
+export const imShopAbholbar = (stand: Queststand | null): number => zaehlen(stand, (q) => q.art === "bundle");
 
 export function questsVerbinden() {
   void hoere("quests_geaendert", () => void questsLaden());

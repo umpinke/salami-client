@@ -52,7 +52,11 @@ export function Bundles({ katalog, bundle, aussehen, jetzt }: { katalog: Katalog
   const { wahl, arbeitet } = useShop();
   const zeit = useBundlezeit();
   const angemeldet = useAngemeldet();
-  const andere = useMemo(() => bundlesSortiert(katalog.bundles, jetzt).filter((b) => b.id !== bundle?.id), [katalog.bundles, bundle, jetzt]);
+  const andere = useMemo(() => {
+    const abholbar = (b: Bundle) => b.items.filter((i) => etappe(i, belohnungen ?? null, quests ?? null).art === "abholbar").length;
+    const liste = bundlesSortiert(katalog.bundles, jetzt).filter((b) => b.id !== bundle?.id);
+    return liste.map((b) => ({ b, bereit: abholbar(b) })).sort((x, y) => Number(y.bereit > 0) - Number(x.bereit > 0));
+  }, [katalog.bundles, bundle, jetzt, belohnungen, quests]);
 
   if (!bundle) return <Zustand titel={t.bundles.keine} text={t.bundles.keineText} />;
 
@@ -75,7 +79,8 @@ export function Bundles({ katalog, bundle, aussehen, jetzt }: { katalog: Katalog
               ? t.bundles.weiter(naechste.name, naechste.e.ziel - naechste.e.minuten)
               : null;
 
-  const karten = etappen.map(({ i, e, name }): Karte => {
+  const abholbaresZuerst = [...etappen].sort((x, y) => Number(y.e.art === "abholbar") - Number(x.e.art === "abholbar"));
+  const karten = abholbaresZuerst.map(({ i, e, name }): Karte => {
     const teil = i.type === "cape" ? undefined : teilVon(katalog, i.type, i.id);
     return {
       id: `${i.type}/${i.id}`,
@@ -143,10 +148,10 @@ export function Bundles({ katalog, bundle, aussehen, jetzt }: { katalog: Katalog
           <Raster
             name={t.bundles.weitere}
             art="etappen"
-            karten={andere.map((b) => ({
+            karten={andere.map(({ b, bereit }) => ({
               id: b.id,
               name: nameVon(b.names, sprache),
-              notiz: `${t.bundles.teile(b.items.length)}, ${zeit(b, jetzt)}`,
+              notiz: bereit ? gemein.leiste.imShopAbholbar(bereit) : `${t.bundles.teile(b.items.length)}, ${zeit(b, jetzt)}`,
               farben: b.colors,
               bild: <Motivbild motiv={{ kennung: `set/${b.id}`, stuecke: setAnprobe(katalog, b) }} aussehen={aussehen} />,
             }))}

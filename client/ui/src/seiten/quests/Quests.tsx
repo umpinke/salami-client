@@ -9,11 +9,9 @@ import { useJetzt } from "../../rahmen/Laeufe";
 import { useAnsicht } from "../../speicher/ansicht";
 import { fehlerMelden } from "../../speicher/daten";
 import { oeffnen } from "../../speicher/fenster";
-import { gehen } from "../../speicher/seiten";
-import { useT, wann, type Sprache } from "../../sprache";
-import type { Texte } from "../../sprache/de";
+import { useT, wann } from "../../sprache";
 import { Einschalten } from "../Einschalten";
-import { anteil, bekannt, belohnungen, brauchtHandy, fortschritt, frist, inZeit, questname, questtext, sortiert } from "./gemeinsam";
+import { anteil, aufgeteilt, belohnungen, bereit, brauchtHandy, fortschritt, frist, inZeit, questname, questtext } from "./gemeinsam";
 import { abholen, questsLaden, schalten, useQuests } from "./speicher";
 import { Punkt, Torte } from "./Torte";
 
@@ -26,20 +24,18 @@ function Zeile({ q, jetzt }: { q: Quest; jetzt: number }) {
   const holt = useQuests((s) => s.holt.includes(q.id));
   const gekoppelt = useQuests((s) => s.app?.lage === "gekoppelt");
   const name = questname(q, t, sprache);
-  const bereit = q.geschafft && !q.abgeholt;
   const ohneHandy = brauchtHandy(q) && !gekoppelt && !q.geschafft;
   const extras = belohnungen(q, t);
-  // Im Bundle steht die Frist schon in der Überschrift.
   const ende = q.art === "sonder" && !q.abgeholt ? frist(q, t, sprache, jetzt) : null;
   return (
-    <li className="quest" data-stand={q.abgeholt ? "abgeholt" : bereit ? "bereit" : ohneHandy ? "handy" : undefined}>
+    <li className="quest" data-stand={q.abgeholt ? "abgeholt" : bereit(q) ? "bereit" : ohneHandy ? "handy" : undefined}>
       <span className="questbild">
         <Torte anteil={anteil(q)} saat={q.id} />
         {ohneHandy && <Smartphone aria-hidden />}
       </span>
       <div className="questtext">
         <h3>{name}</h3>
-        {q.art !== "bundle" && <p>{questtext(q, t, sprache)}</p>}
+        <p>{questtext(q, t, sprache)}</p>
         {extras.length > 0 && <p>{extras.join(", ")}</p>}
         {ende && <p>{ende}</p>}
         {ohneHandy && <p className="questhandy">{x.brauchtHandy}</p>}
@@ -48,7 +44,7 @@ function Zeile({ q, jetzt }: { q: Quest; jetzt: number }) {
       <div className="questende">
         {q.abgeholt ? (
           x.abgeholt
-        ) : bereit ? (
+        ) : bereit(q) ? (
           <Knopf stufe="haupt" laedt={holt} aria-label={x.abholenName(name, q.belohnung.punkte)} onClick={() => void abholen(q.id)}>
             {x.abholen}
             <Punkt />+{q.belohnung.punkte}
@@ -62,38 +58,6 @@ function Zeile({ q, jetzt }: { q: Quest; jetzt: number }) {
       </div>
     </li>
   );
-}
-
-interface Abschnitt {
-  id: string;
-  titel: string;
-  dazu: string | null;
-  /** Gibt es im Shop zu sehen */
-  bundle?: string;
-  liste: Quest[];
-}
-
-function abschnitte(alle: Quest[], t: Texte, sprache: Sprache, jetzt: number): Abschnitt[] {
-  const x = t.gemein.quests;
-  const raus: Abschnitt[] = [];
-  const dazu = (id: string, titel: string, liste: Quest[], text: string | null, bundle?: string) => {
-    if (liste.length) raus.push({ id, titel, dazu: text, liste: sortiert(liste), bundle });
-  };
-  const art = (a: Quest["art"]) => alle.filter((q) => q.art === a);
-  const wechsel = (liste: Quest[]) => {
-    const w = liste[0]?.wechsel;
-    return w && w > jetzt ? x.neuIn(inZeit(w - jetzt, sprache)) : null;
-  };
-  dazu("sonder", x.abschnitt.sonder, art("sonder"), null);
-  for (const b of new Map(art("bundle").flatMap((q) => (q.bundle ? [[q.bundle.id, q.bundle] as const] : []))).values()) {
-    const liste = alle.filter((q) => q.bundle?.id === b.id);
-    const eine = liste[0];
-    dazu(b.id, (sprache === "de" ? b.names.de_de : undefined) ?? b.names.en_us, liste, eine ? frist(eine, t, sprache, jetzt) : null, b.id);
-  }
-  dazu("taeglich", x.abschnitt.taeglich, art("taeglich"), wechsel(art("taeglich")));
-  dazu("woechentlich", x.abschnitt.woechentlich, art("woechentlich"), wechsel(art("woechentlich")));
-  dazu("erfolg", x.abschnitt.erfolg, art("erfolg"), null);
-  return raus;
 }
 
 function Stufe({ stand }: { stand: An }) {
@@ -150,7 +114,11 @@ function Uebersicht({ stand }: { stand: An }) {
   const x = t.gemein.quests;
   const sprache = useAnsicht((s) => s.sprache);
   const jetzt = useJetzt(true);
-  const alle = stand.quests.liste.filter(bekannt);
+  const teile = aufgeteilt(stand.quests.liste);
+  const neuIn = (liste: Quest[]) => {
+    const w = liste[0]?.wechsel;
+    return w && w > jetzt ? x.neuIn(inZeit(w - jetzt, sprache)) : null;
+  };
   return (
     <div className="quests">
       <Stufe stand={stand} />
@@ -160,26 +128,24 @@ function Uebersicht({ stand }: { stand: An }) {
             {x.alt(wann(stand.geholt, sprache, jetzt))}
           </p>
         )}
-        {!alle.length && <Zustand titel={x.leer} text={x.leerText} />}
-        {alle.length > 0 && alle.every((q) => q.abgeholt) && <p className="questalles">{x.alles}</p>}
-        {abschnitte(alle, t, sprache, jetzt).map((a) => (
-          <section key={a.id} aria-labelledby={`q-${a.id}`}>
-            <div className="questkopf">
-              <h2 id={`q-${a.id}`}>{a.titel}</h2>
-              {a.dazu && <span>{a.dazu}</span>}
-              {a.bundle && (
-                <button type="button" className="textknopf" aria-label={x.imShopName(a.titel)} onClick={() => gehen({ seite: "shop", bereich: "bundles", bundle: a.bundle })}>
-                  {x.imShop}
-                </button>
-              )}
-            </div>
-            <ul>
-              {a.liste.map((q) => (
-                <Zeile key={q.id} q={q} jetzt={jetzt} />
-              ))}
-            </ul>
-          </section>
-        ))}
+        {!teile.length && <Zustand titel={x.leer} text={x.leerText} />}
+        {teile.length > 0 && teile.every(([, liste]) => liste.every((q) => q.abgeholt)) && <p className="questalles">{x.alles}</p>}
+        {teile.map(([art, liste]) => {
+          const dazu = art === "bereit" ? null : neuIn(liste);
+          return (
+            <section key={art} aria-labelledby={`q-${art}`}>
+              <div className="questkopf">
+                <h2 id={`q-${art}`}>{x.abschnitt[art]}</h2>
+                {dazu && <span>{dazu}</span>}
+              </div>
+              <ul>
+                {liste.map((q) => (
+                  <Zeile key={q.id} q={q} jetzt={jetzt} />
+                ))}
+              </ul>
+            </section>
+          );
+        })}
       </div>
     </div>
   );

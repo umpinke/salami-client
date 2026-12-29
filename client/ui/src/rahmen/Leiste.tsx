@@ -3,7 +3,7 @@ import { lazy, Suspense, useRef } from "react";
 import { Aufnahmeanzeige } from "../seiten/clips/Aufnahmeanzeige";
 import { useClips } from "../seiten/clips/speicher";
 import { neues, useFreunde } from "../seiten/freunde/speicher";
-import { abholbar, useQuests } from "../seiten/quests/speicher";
+import { abholbar, imShopAbholbar, useQuests } from "../seiten/quests/speicher";
 import { useAnsicht } from "../speicher/ansicht";
 import { useDaten } from "../speicher/daten";
 import { oeffnen, useFenster } from "../speicher/fenster";
@@ -30,7 +30,7 @@ export function Leiste() {
   const einstellungen = useFenster((s) => s.einstellungen);
   // Nur mit eingeschalteter Aufnahme; steht man gerade dort, verschwindet der Reiter nicht unter den Füßen.
   const clips = useClips((s) => !!s.stand?.verfuegbar && !!s.einstellungen?.enabled) || seite === "clips";
-  const zahlen: Partial<Record<Seite, number>> = { freunde: useFreunde((s) => neues(s.stand)), quests: useQuests((s) => abholbar(s.stand)) };
+  const zahlen: Partial<Record<Seite, number>> = { freunde: useFreunde((s) => neues(s.stand)), quests: useQuests((s) => abholbar(s.stand)), shop: useQuests((s) => imShopAbholbar(s.stand)) };
 
   const leiste = useRef<HTMLElement>(null);
   useEinpassen(leiste);
@@ -44,7 +44,7 @@ export function Leiste() {
             {t[s]}
             {s === "clips" && <Aufnahmeanzeige />}
             {!!zahlen[s] && (
-              <span className="zahl" aria-label={(s === "quests" ? gemein.leiste.abholbar : gemein.leiste.neues)(zahlen[s])}>
+              <span className="zahl" aria-label={(s === "quests" ? gemein.leiste.abholbar : s === "shop" ? gemein.leiste.imShopAbholbar : gemein.leiste.neues)(zahlen[s])}>
                 {zahlen[s] > 99 ? "99+" : zahlen[s]}
               </span>
             )}

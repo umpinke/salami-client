@@ -45,7 +45,7 @@ export default function Shop() {
   useShopladen();
   const s = useShop();
   const ort = useOrt();
-  // Zurück und Vor gehen durch die Bereiche; von den Quests aus geht es gleich zum passenden Bundle.
+  // Zurück und Vor gehen durch die Bereiche.
   useLayoutEffect(() => ortZeigen(ort), [ort]);
   // Was hier sonst abgelegt wird, erklärt `Ablage`.
   useEreignis("ablage", ({ art, dateien }) => {

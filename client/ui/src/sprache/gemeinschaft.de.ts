@@ -12,6 +12,7 @@ export const gemeinschaftTexte = {
   leiste: {
     neues: (n: number) => (n === 1 ? "1 neue Nachricht oder Anfrage" : `${n} neue Nachrichten und Anfragen`),
     abholbar: (n: number) => (n === 1 ? "1 Quest zum Abholen" : `${n} Quests zum Abholen`),
+    imShopAbholbar: (n: number) => (n === 1 ? "1 Teil zum Abholen" : `${n} Teile zum Abholen`),
   },
   freunde: {
     titel: "Freunde",
@@ -202,7 +203,7 @@ export const gemeinschaftTexte = {
     ausschalten: "Quests ausschalten",
     ausTitel: "Quests ausschalten?",
     ausText: "Dann geht keine Spielzeit mehr an den Server, und nichts zählt weiter. Punkte und Belohnungen behältst du.",
-    abschnitt: { sonder: "Besondere Quests", taeglich: "Heute", woechentlich: "Diese Woche", erfolg: "Erfolge" },
+    abschnitt: { bereit: "Zum Abholen", sonder: "Besondere Quests", taeglich: "Heute", woechentlich: "Diese Woche", erfolg: "Erfolge" },
     neuIn: (inZeit: string) => `neu ${inZeit}`,
     nochBis: (dauer: string) => `noch ${dauer}`,
     abholenBis: (dauer: string) => `vorbei, abholen geht noch ${dauer}`,
@@ -215,8 +216,6 @@ export const gemeinschaftTexte = {
     von: (a: string, b: string) => `${a} von ${b}`,
     alles: "Alles geschafft! Bald gibt es Neues.",
     leer: "Gerade gibt es keine Quests",
-    imShop: "Im Shop ansehen",
-    imShopName: (name: string) => `${name} im Shop ansehen`,
     leerText: "Schau morgen wieder vorbei.",
     brauchtHandy: "Dafür brauchst du die Handy-App",
     handyText: "Mit der Handy-App zählen auch Screenshots und Clips.",

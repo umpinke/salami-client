@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
-import type { Quest } from "../../bruecke/dienste";
+import type { Quest, Queststand } from "../../bruecke/dienste";
 import { de } from "../../sprache/de";
 import { en } from "../../sprache/en";
-import { anteil, bekannt, belohnungen, fortschritt, frist, sonderquest, sortiert } from "./gemeinsam";
+import { anteil, aufgeteilt, bekannt, belohnungen, fortschritt, frist, sonderquest } from "./gemeinsam";
+import { abholbar, imShopAbholbar } from "./speicher";
 import { tageBis } from "../shop/modell";
 
 const q = (rest: Partial<Quest>): Quest => ({
@@ -34,9 +35,22 @@ describe("Quests", () => {
     expect(bekannt(q({ id: "neu-2030" }))).toBe(false);
     expect(bekannt(q({ id: "b-1", art: "bundle", names: { en_us: "Hat" } }))).toBe(true);
   });
-  it("Abholbares zuerst, Abgeholtes zuletzt", () => {
-    const liste = [q({ id: "1", abgeholt: true, geschafft: true }), q({ id: "2", fortschritt: 3 }), q({ id: "3", fortschritt: 20 }), q({ id: "4", geschafft: true })];
-    expect(sortiert(liste).map((x) => x.id)).toEqual(["4", "3", "2", "1"]);
+  it("Abholbares steht ganz oben, Abgeholtes zuletzt, Bundles fehlen", () => {
+    const liste = [
+      q({ id: "d-play5", abgeholt: true, geschafft: true }),
+      q({ id: "d-shot", fortschritt: 3 }),
+      q({ id: "d-play30", fortschritt: 20 }),
+      q({ id: "b-1", art: "bundle", geschafft: true, names: { en_us: "Hat" } }),
+      q({ id: "a-clip1", art: "erfolg", geschafft: true }),
+      q({ id: "w-clip", art: "woechentlich", geschafft: true }),
+      q({ id: "neu-2030", geschafft: true }),
+    ];
+    expect(aufgeteilt(liste).map(([art, quests]) => [art, quests.map((x) => x.id)])).toEqual([
+      ["bereit", ["w-clip", "a-clip1"]],
+      ["taeglich", ["d-play30", "d-shot", "d-play5"]],
+    ]);
+    const stand = { lage: "an", quests: { liste } } as unknown as Queststand;
+    expect([abholbar(stand), imShopAbholbar(stand)]).toEqual([2, 1]);
   });
   it("Anteil bleibt zwischen 0 und 1", () => {
     expect([anteil(q({ fortschritt: 99 })), anteil(q({ fortschritt: -1 })), anteil(q({ ziel: 0 }))]).toEqual([1, 0, 0]);
