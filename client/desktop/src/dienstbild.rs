@@ -10,6 +10,7 @@ use std::path::PathBuf;
 pub enum Dienstbild {
     Cape(String),
     Galerie(String),
+    Pruefen(String),
     Streifen { bild: String, fassung: String },
     Anhang(String),
     Klein { anhang: String, kante: u32 },
@@ -34,6 +35,7 @@ pub fn lesen(pfad: &str, frage: Option<&str>) -> Option<Dienstbild> {
     Some(match teile[..] {
         ["cape", id] => Dienstbild::Cape(kennung(id)?),
         ["galerie", id] => Dienstbild::Galerie(kennung(id)?),
+        ["pruefen", id] => Dienstbild::Pruefen(kennung(id)?),
         ["capestreifen", id] => Dienstbild::Streifen {
             bild: kennung(id)?,
             fassung: kennung(frage?)?,
@@ -55,6 +57,7 @@ pub async fn holen(app: &App, was: Dienstbild) -> Option<Gefunden> {
     };
     match was {
         Dienstbild::Galerie(bild) => s.galerie_bild(&bild).await.ok().map(png),
+        Dienstbild::Pruefen(bild) => s.pruefbild(&bild).await.ok().map(png),
         Dienstbild::Streifen { bild, fassung } => {
             s.capestreifen(&bild, &fassung).await.ok().map(png)
         }

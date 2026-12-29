@@ -263,6 +263,14 @@ export interface Galerie {
   bewegungen: Record<string, Bewegung>;
 }
 
+/** Eingereichtes Cape, über das noch niemand entschieden hat. Bild: `bildZumPruefen` */
+export interface Wartend {
+  bild: string;
+  /** Minecraft-Name; `null`: unbekannt */
+  von: string | null;
+  seit: number;
+}
+
 export type Meldegrund = 'logo' | 'hate' | 'sexual' | 'person' | 'other';
 
 // ---------------------------------------------------------------- Freunde
@@ -509,6 +517,12 @@ export interface Dienstbefehle {
   galerie_uebernehmen(a: { bild: string; waehlen: boolean }): EigenesCape;
   /** `notiz` höchstens 200 Zeichen */
   galerie_melden(a: { bild: string; grund: Meldegrund; notiz: string | null }): 'gemeldet' | 'schon_gemeldet';
+  /** Älteste zuerst. `null`: Dieses Konto darf keine Capes prüfen. */
+  pruefliste_lesen(): Wartend[] | null;
+  /** Danach sehen es alle. `schon_erledigt`: Jemand anders war schneller. */
+  cape_annehmen(a: { bild: string }): null;
+  /** `grund` liest, wer es eingereicht hat; höchstens 200 Zeichen */
+  cape_ablehnen(a: { bild: string; grund: string }): null;
 
   // Freunde. Außer `freunde_stand` und den Schaltern scheitert alles mit `dienst_aus`, solange sie aus sind.
   /** Nur der Stand im Programm, keine Anfrage */
@@ -630,6 +644,9 @@ export const bildVomEigenenCape = (cape: string): string => verbindungLesen().bi
 
 /** Lädt das Programm bei Bedarf und drosselt dabei; nur für sichtbare Karten verwenden. */
 export const bildVomGaleriecape = (bild: string): string => verbindungLesen().bild(`galerie/${bild}`);
+
+/** Bild eines wartenden Capes, nur für Prüfer */
+export const bildZumPruefen = (bild: string): string => verbindungLesen().bild(`pruefen/${bild}`);
 
 /** Jedes Einzelbild zeigt die linken oberen 22 × 17 von 64 × 32 Einheiten. Bis 8 MiB, also nur für die Vorschau an der Figur. */
 export const bildVomCapestreifen = (bild: string, bewegung: Bewegung): string =>

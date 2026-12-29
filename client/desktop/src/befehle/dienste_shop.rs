@@ -11,6 +11,7 @@ use salami_dienste::capebild::vorlage;
 use salami_dienste::capes::{Capesammlung, EigenesCape, Pruefstand, Quelle};
 use salami_dienste::galerie::{Galerie, Gemeldet, Meldegrund};
 use salami_dienste::katalog::{Belohnungen, Katalog};
+use salami_dienste::pruefen::Wartend;
 use salami_dienste::Code;
 use serde::Deserialize;
 use std::sync::Arc;
@@ -139,4 +140,19 @@ pub async fn galerie_melden(
 ) -> R<Gemeldet> {
     let s = p.app().await?.salami;
     Ok(s.galerie_melden(bild, grund, notiz).await?)
+}
+
+#[tauri::command]
+pub async fn pruefliste_lesen(p: P<'_>) -> R<Option<Vec<Wartend>>> {
+    Ok(p.app().await?.salami.pruefliste().await?)
+}
+
+#[tauri::command]
+pub async fn cape_annehmen(p: P<'_>, bild: String) -> R<()> {
+    Ok(p.app().await?.salami.cape_annehmen(&bild).await?)
+}
+
+#[tauri::command]
+pub async fn cape_ablehnen(p: P<'_>, bild: String, grund: String) -> R<()> {
+    Ok(p.app().await?.salami.cape_ablehnen(&bild, &grund).await?)
 }

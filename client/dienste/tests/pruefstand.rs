@@ -712,6 +712,70 @@ async fn cape_einreichen_bis_in_die_galerie() {
     assert!(b.salami.cape_png("../salami_dienste/stand").is_none());
 }
 
+#[tokio::test(flavor = "multi_thread")]
+async fn capes_pruefen() {
+    let p = Pruefstand::neu().await;
+    let (anna, ben) = (
+        Launcher::neu(&p, Some("Anna")),
+        Launcher::neu(&p, Some("Ben")),
+    );
+    let mut bilder = vec![];
+    for farbe in [[1, 2, 3, 255], [4, 5, 6, 255], [7, 8, 9, 255]] {
+        let q = Quelle::Png(cape(farbe));
+        let c = ben.salami.salamicape_hinzufuegen(q, None, None).await;
+        let c = c.unwrap();
+        ben.salami.salamicape_einreichen(c.id).await.unwrap();
+        bilder.push(c.bild.unwrap());
+    }
+
+    // Wer nicht auf der Liste steht, merkt nichts davon, und Mojang wird gar nicht erst gefragt.
+    p.anfragen().await;
+    assert_eq!(anna.salami.pruefliste().await.unwrap(), None);
+    assert_eq!(p.anfragen().await.len(), 1);
+    let f = anna.salami.cape_annehmen(&bilder[0]).await.unwrap_err();
+    assert_eq!(f.code(), "nicht_erlaubt");
+    let niemand = Launcher::neu(&p, None);
+    assert_eq!(niemand.salami.pruefliste().await.unwrap(), None);
+
+    // Nach dem Fehlversuch gilt kurz dieselbe Antwort; ein frischer Launcher meldet sich gleich an.
+    p.steuern("pruefer", json!({ "uuids": [uuid("Anna")] }))
+        .await;
+    let anna = anna.neustart(&p, Some("Anna")).await;
+    let s = &anna.salami;
+    let liste = s.pruefliste().await.unwrap().unwrap();
+    let ids: Vec<_> = liste.iter().map(|c| c.bild.clone()).collect();
+    assert_eq!(ids.len(), 3);
+    assert!(bilder.iter().all(|b| ids.contains(b)));
+    assert!(liste
+        .iter()
+        .all(|c| c.von.as_deref() == Some("Ben") && c.seit > 0));
+    assert!(s
+        .pruefbild(&bilder[0])
+        .await
+        .unwrap()
+        .starts_with(b"\x89PNG"));
+    assert!(s.pruefbild("../capes").await.is_err());
+
+    s.cape_annehmen(&bilder[0]).await.unwrap();
+    s.cape_ablehnen(&bilder[1], " Fremdes Logo ").await.unwrap();
+    assert_eq!(s.pruefliste().await.unwrap().unwrap().len(), 1);
+    let f = s.cape_annehmen(&bilder[1]).await.unwrap_err();
+    assert_eq!(f.code(), "schon_erledigt");
+    let g = s.galerie_lesen(true).await.unwrap();
+    assert!(g.capes.iter().any(|c| c.bild == bilder[0]));
+
+    // Kennt der Server die Sitzung nicht mehr, geht es mit einer neuen einfach weiter.
+    p.steuern("neustart", json!({ "dienst": "capes" })).await;
+    s.cape_annehmen(&bilder[2]).await.unwrap();
+    assert_eq!(s.pruefliste().await.unwrap(), Some(vec![]));
+
+    // Auf der Platte steht vom Prüfen nichts.
+    let bild = anna.pfad("salami_capes/gallery");
+    assert!(!bild.join(format!("{}.png", bilder[1])).exists());
+    p.steuern("pruefer", json!({ "uuids": [] })).await;
+    assert_eq!(s.pruefliste().await.unwrap(), None);
+}
+
 // ---------------------------------------------------------------- Freunde und Chat
 
 #[tokio::test(flavor = "multi_thread")]

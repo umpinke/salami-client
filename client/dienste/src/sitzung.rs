@@ -75,6 +75,10 @@ impl Innen {
         verbraucht: Option<&Geheim>,
     ) -> Ergebnis<Geheim> {
         let da = |i: &Self| {
+            if dienst == Dienst::Pruefen {
+                let t = sperren(&i.pruefer).get(&wer.uuid).cloned();
+                return t.filter(|t| Some(t) != verbraucht);
+            }
             let t = sperren(&i.token);
             let t = t.get(&wer.uuid)?;
             let t = match dienst {
@@ -132,6 +136,7 @@ impl Innen {
                         inhalt["installId"] = json!(install);
                         "/v1/auth/launcher"
                     }
+                    Dienst::Pruefen => "/v1/review/session",
                     _ => "/v1/friends/session",
                 };
                 self.netz.an(Method::POST, dienst, weg).inhalt(&inhalt)
@@ -190,6 +195,15 @@ impl Innen {
     }
 
     pub(crate) async fn token_merken(&self, spieler: Uuid, dienst: Dienst, token: Option<Geheim>) {
+        if dienst == Dienst::Pruefen {
+            // Nur bis zum Beenden: Mit diesem Token entscheidet man über fremde Capes.
+            let mut alle = sperren(&self.pruefer);
+            match token {
+                Some(t) => alle.insert(spieler, t),
+                None => alle.remove(&spieler),
+            };
+            return;
+        }
         {
             let mut alle = sperren(&self.token);
             let t: &mut Token = alle.entry(spieler).or_default();
@@ -203,6 +217,7 @@ impl Innen {
 
     /// Vergisst die Sitzungen dieses Spielers und meldet sie ab. Ohne Netz bleibt es beim Vergessen.
     pub(crate) async fn sitzungen_beenden(self: &Arc<Self>, spieler: Uuid) {
+        sperren(&self.pruefer).remove(&spieler);
         let t = sperren(&self.token).remove(&spieler).unwrap_or_default();
         self.token_sichern().await;
         let wege = [

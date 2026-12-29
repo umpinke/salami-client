@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { create } from "zustand";
 import { befehle } from "../../bruecke/befehle";
-import type { Angelegtes, Belohnungen, Buddyplatz, Capesammlung, Galerie, Katalog, Queststand } from "../../bruecke/dienste";
+import type { Angelegtes, Belohnungen, Buddyplatz, Capesammlung, Galerie, Katalog, Queststand, Wartend } from "../../bruecke/dienste";
 import { hoere, type Ereignisse } from "../../bruecke/ereignisse";
 import type { Aussehen, Fehler, Konto } from "../../bruecke/typen";
 import { alsFehler, useDaten } from "../../speicher/daten";
@@ -22,10 +22,12 @@ interface Stand {
   quests: Queststand;
   aussehen: Aussehen;
   mini: Buddyplatz | null;
+  /** `null`: Dieses Konto prüft keine Capes. */
+  pruefliste: Wartend[] | null;
 }
 type Was = keyof Stand;
 
-export type Capereiter = "salami" | "eigene" | "galerie";
+export type Capereiter = "salami" | "eigene" | "galerie" | "pruefen";
 
 interface Shopspeicher {
   werte: Partial<Stand>;
@@ -82,6 +84,7 @@ const LADEN = {
   galerie: (neu: boolean) => laden("galerie", () => befehle.galerie_lesen({ neu })),
   mini: () => laden("mini", () => befehle.mini_me_lesen()),
   quests: (neu: boolean) => laden("quests", () => befehle.quests_lesen({ neu })),
+  pruefliste: () => laden("pruefliste", () => befehle.pruefliste_lesen()),
 };
 export const neuLaden = (was: keyof typeof LADEN) => LADEN[was](true);
 
@@ -130,6 +133,17 @@ export function useShopladen() {
   useEffect(() => {
     if (galerie) void LADEN.galerie(false);
   }, [galerie, konto]);
+
+  // Neue Einreichungen sollen Prüfern auffallen, solange der Shop offen ist.
+  const prueft = useShop((s) => !!s.werte.pruefliste);
+  useEffect(() => {
+    if (gilt) void LADEN.pruefliste();
+  }, [konto, gilt]);
+  useEffect(() => {
+    if (!prueft) return;
+    const uhr = setInterval(() => document.visibilityState === "visible" && void LADEN.pruefliste(), 60_000);
+    return () => clearInterval(uhr);
+  }, [prueft]);
 
   // Den Prüfstand fragt das Programm nur nach, wenn jemand die Liste liest.
   const wartet = useShop((s) => s.bereich === "capes" && (s.werte.sammlung?.capes.some((c) => c.pruefung.stand === "wird_geprueft") ?? false));

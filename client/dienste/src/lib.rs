@@ -20,6 +20,7 @@ pub mod medien;
 mod modell;
 mod netz;
 mod online;
+pub mod pruefen;
 pub mod quests;
 mod sitzung;
 pub mod spielzeit;
@@ -35,6 +36,7 @@ pub use stand::AlteHuellen;
 use salami_auth::Schutz;
 use salami_core::Abbruch;
 use serde::Serialize;
+use std::collections::HashMap;
 use std::future::Future;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, MutexGuard};
@@ -103,6 +105,8 @@ pub(crate) struct Innen {
     /// Ließ sich die Datei beim Öffnen nicht lesen, darf sie niemand überschreiben.
     schalter_lesbar: bool,
     token: Mutex<stand::Alletoken>,
+    /// Sitzungen zum Prüfen von Capes, nie auf der Platte
+    pruefer: Mutex<HashMap<Uuid, salami_auth::Geheim>>,
     token_lesbar: bool,
     token_schreiben: tokio::sync::Mutex<()>,
     tore: Mutex<sitzung::Tore>,
@@ -214,6 +218,7 @@ impl Salami {
             token_lesbar,
             token_schreiben: Default::default(),
             tore: Default::default(),
+            pruefer: Default::default(),
             spielzeit,
         }))
     }

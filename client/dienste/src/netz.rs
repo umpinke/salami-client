@@ -60,6 +60,8 @@ pub(crate) enum Dienst {
     Online,
     Capes,
     App,
+    /// Cape-Server mit der Sitzung eines Prüfers
+    Pruefen,
 }
 
 pub(crate) struct Antwort {
@@ -89,7 +91,7 @@ impl Netz {
     pub fn an(&self, methode: Method, dienst: Dienst, weg: &str) -> RequestBuilder {
         let teil = match dienst {
             Dienst::Online => "",
-            Dienst::Capes => "/capes",
+            Dienst::Capes | Dienst::Pruefen => "/capes",
             Dienst::App => "/app",
         };
         self.client

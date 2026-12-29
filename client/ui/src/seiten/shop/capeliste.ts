@@ -9,6 +9,8 @@ import {
   type EigenesCape,
   type Galerie,
   type Galeriecape,
+  bildZumPruefen,
+  type Wartend,
 } from "../../bruecke/dienste";
 import type { Sprache } from "../../sprache";
 import type { Texte } from "../../sprache/de";
@@ -28,6 +30,7 @@ export interface Capewahl {
   mitgeliefert?: Mitgeliefert;
   eigen?: EigenesCape;
   galerie?: Galeriecape;
+  wartend?: Wartend;
 }
 
 const eigenerUmhang = (c: EigenesCape): Umhang | null =>
@@ -78,6 +81,17 @@ export function galerieCapes(t: Texte["shopSeite"]["capes"], s: Capesammlung | u
   const l = (g?.capes ?? []).filter((c) => !c.offiziell);
   return l.map((c, i) => ausGalerie(c, t.galerieName(l.length - i), s));
 }
+
+export const wartendeCapes = (t: Texte["shopSeite"]["capes"], l: Wartend[]): Capewahl[] =>
+  l.map((c) => ({
+    id: `pruefen:${c.bild}`,
+    name: c.von ? t.pruefen.von(c.von) : t.pruefen.unbekannt,
+    umhang: { kennung: `pruefen:${c.bild}`, bild: bildZumPruefen(c.bild) },
+    bewegt: false,
+    an: null,
+    gesperrt: null,
+    wartend: c,
+  }));
 
 export const eigeneCapes = (s: Capesammlung | undefined): Capewahl[] =>
   (s?.capes ?? []).map((c) => ({ id: `eigen:${c.id}`, name: c.name, umhang: eigenerUmhang(c), bewegt: !!c.bewegung, an: s?.selected === c.id, gesperrt: null, eigen: c }));

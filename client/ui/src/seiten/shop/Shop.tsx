@@ -15,7 +15,7 @@ import { useEreignis } from "../profil/arbeit";
 import { buddyplatz, Emoteschild, Minischild, Outfitschild, Schild, Setschild, Teilschild } from "./Anprobe";
 import { Bundles, gezeigtesBundle, useBundlezeit } from "./Bundles";
 import { Capedialoge, type Capedialog } from "./Capedialoge";
-import { bundleCape, eigeneCapes, galerieCapes, getragenesCape, salamiCapes } from "./capeliste";
+import { bundleCape, eigeneCapes, galerieCapes, getragenesCape, salamiCapes, wartendeCapes } from "./capeliste";
 import { Capes, Capeschild } from "./Capes";
 import { Buehne, type Aufstellung } from "./drei/Buehne";
 import type { Aussehen3d } from "./drei/bilder";
@@ -72,11 +72,14 @@ export default function Shop() {
   const { bereich, wahl } = s;
   const bundle = gezeigtesBundle(katalog, s.bundle, jetzt);
 
-  const capes = useMemo(
-    () =>
-      s.capes === "salami" ? salamiCapes(t.capes, sprache, sammlung, galerie, belohnungen) : s.capes === "eigene" ? eigeneCapes(sammlung) : galerieCapes(t.capes, sammlung, galerie),
-    [s.capes, t, sprache, sammlung, galerie, belohnungen],
-  );
+  // Nach einem Kontowechsel darf man vielleicht nicht mehr prüfen.
+  const pruefliste = s.werte.pruefliste ?? null;
+  const reiter: Capereiter = s.capes === "pruefen" && !pruefliste ? "salami" : s.capes;
+  const capes = useMemo(() => {
+    if (reiter === "salami") return salamiCapes(t.capes, sprache, sammlung, galerie, belohnungen);
+    if (reiter === "eigene") return eigeneCapes(sammlung);
+    return reiter === "pruefen" ? wartendeCapes(t.capes, pruefliste ?? []) : galerieCapes(t.capes, sammlung, galerie);
+  }, [reiter, t, sprache, sammlung, galerie, belohnungen, pruefliste]);
   const cape = bereich === "capes" ? (capes.find((c) => c.id === wahl) ?? capes.find((c) => c.an) ?? capes[0] ?? null) : null;
   const getragen = getragenesCape(sammlung);
   const mojang = aussehen?.capes.find((c) => c.aktiv);
@@ -146,11 +149,12 @@ export default function Shop() {
         {katalog && bereich === "capes" && (
           <Umschalter<Capereiter>
             name={t.capes.reiter}
-            wert={s.capes}
+            wert={reiter}
             liste={[
               { wert: "salami", text: t.capes.salami },
               { wert: "eigene", text: t.capes.eigene },
               { wert: "galerie", text: t.capes.galerie },
+              ...(pruefliste ? [{ wert: "pruefen" as const, text: t.capes.pruefen.reiter, anzahl: pruefliste.length || undefined }] : []),
             ]}
             aendern={(r) => hin({ capes: r })}
           />
@@ -175,13 +179,18 @@ export default function Shop() {
             <button key={b} type="button" aria-current={b === bereich ? "true" : undefined} onClick={() => hin({ bereich: b, bundle: null })}>
               <Symbol aria-hidden />
               {t.bereich[b]}
+              {b === "capes" && !!pruefliste?.length && (
+                <span className="zahl" aria-label={t.capes.pruefen.warten(pruefliste.length)}>
+                  {pruefliste.length}
+                </span>
+              )}
             </button>
           );
         })}
       </nav>
 
       {/* Neuer Bereich, neue Liste: Sie beginnt oben. */}
-      <main className="shopliste" key={`${bereich}/${s.capes}`}>
+      <main className="shopliste" key={`${bereich}/${reiter}`}>
         {veraltet && (
           <p className="shopstand" role="status">
             <CloudOff aria-hidden />
@@ -202,7 +211,7 @@ export default function Shop() {
         ) : bereich === "bundles" ? (
           <Bundles katalog={katalog} bundle={bundle} aussehen={aussehen3d} jetzt={jetzt} />
         ) : bereich === "capes" ? (
-          <Capes capes={capes} gewaehlt={cape?.id ?? null} oeffnen={setOffen} />
+          <Capes reiter={reiter} capes={capes} gewaehlt={cape?.id ?? null} oeffnen={setOffen} />
         ) : bereich === "mini" ? (
           <Mini platz={(wahl as Buddyplatz | null) ?? "shoulder"} aussehen={aussehen3d} />
         ) : (

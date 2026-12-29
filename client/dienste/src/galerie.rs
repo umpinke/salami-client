@@ -172,7 +172,9 @@ fn lesen(roh: &Roh, stand: Listenstand, eigene: &HashMap<String, String>) -> Gal
     Galerie {
         stand,
         capes: capes.collect(),
-        bewegungen: bewegungen.filter_map(|(id, a)| Some((id.clone(), a.bewegung()?))).collect(),
+        bewegungen: bewegungen
+            .filter_map(|(id, a)| Some((id.clone(), a.bewegung()?)))
+            .collect(),
     }
 }
 
@@ -435,15 +437,29 @@ mod tests {
     fn bewegung_auch_fuer_capes_ausserhalb_der_galerie() {
         let a = "a".repeat(64);
         let gesperrt = "b".repeat(64);
-        let anim = |v: &str| Anim { frames: 48, ms: 70, v: Value::String(v.into()) };
+        let anim = |v: &str| Anim {
+            frames: 48,
+            ms: 70,
+            v: Value::String(v.into()),
+        };
         let roh = Roh {
             galerie: json!({ "capes": [{ "id": a, "approvedAt": "2026-12-28T11:36:42.872Z", "official": true }] }),
-            anims: BTreeMap::from([(a.clone(), anim("eins")), (gesperrt.clone(), anim("zwei")), ("kaputt".into(), anim("drei"))]),
+            anims: BTreeMap::from([
+                (a.clone(), anim("eins")),
+                (gesperrt.clone(), anim("zwei")),
+                ("kaputt".into(), anim("drei")),
+            ]),
         };
         let g = lesen(&roh, Listenstand::Frisch, &HashMap::new());
         assert_eq!(g.capes.len(), 1);
-        assert_eq!(g.capes[0].bewegung.as_ref().map(|b| b.fassung.as_str()), Some("eins"));
-        assert_eq!(g.bewegungen.get(&gesperrt).map(|b| (b.bilder, b.ms)), Some((48, 70)));
+        assert_eq!(
+            g.capes[0].bewegung.as_ref().map(|b| b.fassung.as_str()),
+            Some("eins")
+        );
+        assert_eq!(
+            g.bewegungen.get(&gesperrt).map(|b| (b.bilder, b.ms)),
+            Some((48, 70))
+        );
         assert!(!g.bewegungen.contains_key("kaputt"));
     }
 }

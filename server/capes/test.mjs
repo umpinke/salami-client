@@ -1825,3 +1825,41 @@ test("Beta-Tester: nur wer in beta-testers.json steht, Owner extra, Änderungen 
   writeFileSync(join(dataDir, "beta-testers.json"), "kaputt");
   assert.deepEqual(await get(a), { beta: false, owner: false }, "kaputte Datei = niemand");
 });
+
+test("Prüfen im Launcher: nur wer auf der Liste steht, mit Mojang-Anmeldung, und sofort vorbei, wenn er herunterfällt", async () => {
+  const file = join(dataDir, "cape-reviewers.json");
+  const session = async (name, { join: join_ = true } = {}) => {
+    const { body } = await call("POST", "/v1/auth/challenge");
+    if (join_) joined.add(`${name}|${body.serverId}`);
+    return call("POST", "/v1/review/session", { name, serverId: body.serverId });
+  };
+  const beta = async (name) => (await call("GET", `/v1/beta/${uuidOf(name)}`)).body.reviewer;
+  assert.equal((await session("Salamander")).status, 403); // noch keine Liste
+  writeFileSync(file, JSON.stringify({ reviewers: { [uuidOf("Salamander").toUpperCase()]: "Salamander" } }));
+  assert.deepEqual([await beta("Salamander"), await beta("Brotzeit")], [true, undefined]);
+  assert.equal((await session("Salamander", { join: false })).status, 401);
+  assert.equal((await session("Brotzeit")).status, 403);
+
+  const { status, body } = await session("Salamander");
+  assert.equal(status, 200);
+  const auth = { Authorization: `Bearer ${body.token}` };
+  const png = (seed) => encodeRgba(64, 32, capePixels(64, seed).rgba).toString("base64");
+  const [gut, schlecht] = [(await submitCape("Brotzeit", png(9001))).body.id, (await submitCape("Brotzeit", png(9002))).body.id];
+  const list = await call("GET", "/v1/admin/capes?status=pending", undefined, auth);
+  assert.ok([gut, schlecht].every((id) => list.body.capes.some((c) => c.id === id && c.submittedName === "Brotzeit")));
+  assert.equal((await fetch(`${base}/v1/admin/img/${gut}.png`, { headers: auth })).status, 200);
+  assert.equal((await fetch(`${base}/v1/admin/img/${gut}.png`)).status, 401);
+  assert.equal((await call("POST", `/v1/admin/capes/${gut}/approve`, undefined, auth)).body.status, "approved");
+  assert.equal((await call("POST", `/v1/admin/capes/${schlecht}/reject`, { reason: "Logo" }, auth)).body.status, "rejected");
+  // Hat inzwischen jemand anders entschieden, gilt dessen Urteil
+  assert.equal((await call("POST", `/v1/admin/capes/${schlecht}/approve?if=pending`, undefined, auth)).status, 409);
+  const done = (await admin("GET", "/v1/admin/capes?status=approved")).body.capes.find((c) => c.id === gut);
+  assert.equal(done.reviewedBy, "Salamander (Launcher)");
+  // Ein Token für Emotes ist keins zum Prüfen
+  const emote = await emoteSession("Salamander");
+  const fremd = await call("GET", "/v1/admin/me", undefined, { Authorization: `Bearer ${emote.body.token}` });
+  assert.ok([401, 429].includes(fremd.status)); // 429: ein früherer Test hat diese IP schon gesperrt
+
+  writeFileSync(file, JSON.stringify({ reviewers: {} }));
+  assert.equal((await call("GET", "/v1/admin/capes", undefined, auth)).status, 401);
+});

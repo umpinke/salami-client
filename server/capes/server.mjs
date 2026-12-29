@@ -148,6 +148,11 @@
  *   GET  /v1/admin/img/<capeId>.png                 → Bild, egal welcher Status
  *   POST /v1/admin/capes/<capeId>/approve
  *   POST /v1/admin/capes/<capeId>/reject {"reason":"…"}
+ *        beide mit ?if=pending: 409, wenn inzwischen jemand anders entschieden hat
+ *   POST /v1/review/session {"name","serverId"}     → {"token","uuid","name"}
+ *        Prüfen im Launcher: Anmeldung wie bei PUT /v1/capes/me, nur für Konten aus cape-reviewers.json (sonst 403).
+ *        Das Token gilt für /v1/admin/capes und die Bilder, 12 h und nur im Speicher; wer von der Liste fällt, ist
+ *        sofort draußen. GET /v1/beta/<uuid> nennt Prüfern zusätzlich "reviewer": true.
  *   GET  /health                                    → ok
  *
  * Node 18+, keine Abhängigkeiten. Einstellungen per Umgebungsvariable (siehe README.md).
@@ -629,6 +634,59 @@ function betaAccess(uuid) {
   }
   const owner = betaTesters.owners.has(uuid);
   return { beta: owner || betaTesters.uuids.has(uuid), owner };
+}
+
+// ------------------------------------------------------------------ Prüfer
+// Wer Capes im Launcher prüfen darf: DATA_DIR/cape-reviewers.json, {"reviewers": {"<uuid>": "Name"}}. Die Datei
+// pflegt der Betreiber (cape-reviewers.mjs); sie wird bei Änderung neu gelesen.
+const REVIEWER_FILE = join(DATA_DIR, "cape-reviewers.json");
+const REVIEW_SESSION_MS = 12 * 3_600_000;
+const MAX_REVIEW_SESSIONS_PER_PLAYER = 5;
+let reviewers = { mtime: -1, names: new Map() };
+function reviewerName(uuid) {
+  const mtime = statSync(REVIEWER_FILE, { throwIfNoEntry: false })?.mtimeMs;
+  if (mtime === undefined) return null; // keine Datei = niemand
+  if (mtime !== reviewers.mtime) {
+    const names = new Map();
+    try {
+      const list = JSON.parse(readFileSync(REVIEWER_FILE, "utf8")).reviewers;
+      for (const [key, name] of Object.entries(list && typeof list === "object" ? list : {})) {
+        if (UUID.test(key.toLowerCase())) names.set(key.toLowerCase(), String(name).slice(0, 40));
+      }
+    } catch (e) {
+      console.error(`[salami-capes] cape-reviewers.json unlesbar: ${e.message}`);
+    }
+    reviewers = { mtime, names };
+  }
+  return reviewers.names.get(uuid) ?? null;
+}
+
+/** Vorsatz der Prüfer-Token: Ein abgelaufenes zählt damit nicht als Rateversuch am Admin-Schlüssel. */
+const REVIEW_TOKEN = "review-";
+/** Hash des Tokens → { uuid, expires }, älteste zuerst */
+const reviewSessions = new Map();
+
+async function handleReviewSession(req, res) {
+  const body = await readJson(req, MAX_SMALL_BODY);
+  const { uuid, name } = await verifyPlayer(body.name, body.serverId);
+  if (reviewerName(uuid) === null) throw new HttpError(403, "Dieses Konto prüft keine Capes");
+  const mine = [];
+  for (const [hash, session] of reviewSessions) {
+    if (session.expires < Date.now()) reviewSessions.delete(hash);
+    else if (session.uuid === uuid) mine.push(hash);
+  }
+  for (const hash of mine.slice(0, Math.max(0, mine.length - MAX_REVIEW_SESSIONS_PER_PLAYER + 1))) reviewSessions.delete(hash);
+  const token = REVIEW_TOKEN + randomBytes(24).toString("base64url");
+  reviewSessions.set(tokenHash(token), { uuid, expires: Date.now() + REVIEW_SESSION_MS });
+  send(res, 200, { token, uuid, name });
+}
+
+/** Name des Prüfers zu einem Token aus dem Launcher oder null */
+function sessionReviewer(token) {
+  const session = reviewSessions.get(tokenHash(token));
+  if (!session || session.expires < Date.now()) return null;
+  const name = reviewerName(session.uuid);
+  return name === null ? null : `${name} (Launcher)`;
 }
 
 function send(res, status, body) {
@@ -1253,7 +1311,13 @@ function authenticateAdmin(req, ip, now = Date.now()) {
   const locked = failures && now - failures.since < ADMIN_LOCK_MS && failures.count >= 10;
   const header = req.headers.authorization ?? "";
   const token = header.startsWith("Bearer ") ? header.slice(7).trim() : "";
-  if (!token || ADMINS.length === 0) throw new HttpError(401, "nicht angemeldet");
+  if (!token) throw new HttpError(401, "nicht angemeldet");
+  if (token.startsWith(REVIEW_TOKEN)) {
+    const reviewer = sessionReviewer(token);
+    if (reviewer) return reviewer;
+    throw new HttpError(401, "nicht angemeldet");
+  }
+  if (ADMINS.length === 0) throw new HttpError(401, "nicht angemeldet");
   const digest = createHash("sha256").update(token).digest();
   const admin = ADMINS.find((a) => timingSafeEqual(a.digest, digest));
   if (locked && (!admin || admin.weak)) throw new HttpError(429, "zu viele Fehlversuche, bitte 10 Minuten warten");
@@ -1865,7 +1929,7 @@ async function route(req, res) {
   if (req.method === "GET" && beta) {
     if (rateLimited("lookup", ip, LOOKUP_RATE_PER_MINUTE)) throw new HttpError(429, "zu viele Anfragen");
     const uuid = beta[1].toLowerCase();
-    return send(res, 200, UUID.test(uuid) ? betaAccess(uuid) : { beta: false, owner: false });
+    return send(res, 200, UUID.test(uuid) ? { ...betaAccess(uuid), ...(reviewerName(uuid) !== null && { reviewer: true }) } : { beta: false, owner: false });
   }
 
   if (path === "/v1/friends" || path.startsWith("/v1/friends/")) return friends.route(req, res, url, ip);
@@ -1895,6 +1959,10 @@ async function route(req, res) {
       return send(res, 200, adminList(status));
     }
     const review = /^\/v1\/admin\/capes\/([0-9a-f]{64})\/(approve|reject)$/.exec(path);
+    const only = url.searchParams.get("if");
+    if (req.method === "POST" && review && only && db.capes[review[1]] && db.capes[review[1]].status !== only) {
+      throw new HttpError(409, "Darüber hat schon jemand entschieden");
+    }
     if (req.method === "POST" && review) return handleReview(req, res, admin, review[1], review[2]);
     return send(res, 404, { error: "nicht gefunden" });
   }
@@ -1985,6 +2053,7 @@ async function route(req, res) {
   if (rateLimited("api", ip, RATE_PER_MINUTE)) throw new HttpError(429, "zu viele Anfragen");
   if (req.method === "POST" && path === "/v1/auth/challenge") return send(res, 200, { serverId: newChallenge(ip) });
   if (req.method === "POST" && path === "/v1/emotes/session") return handleEmoteSession(req, res);
+  if (req.method === "POST" && path === "/v1/review/session") return handleReviewSession(req, res);
   if (req.method === "PUT" && path === "/v1/capes/me") return handleSetCape(req, res, ip);
   if (req.method === "POST" && path === "/v1/capes/submit") return handleSubmit(req, res, ip);
   if (req.method === "POST" && path === "/v1/capes/status") return handleStatus(req, res);

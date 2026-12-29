@@ -4,9 +4,9 @@
  * (Bundles: `hat/kabuto`, Capes: `eigen:c1`), `bundle` = Kennung, `capes` = salami | eigene | galerie;
  * `shop` = laedt | fehler | leer | gespeichert | unbekannt | alles | outfit | voll | weg (jede Änderung scheitert) |
  * abgelehnt | keinebundles | vorbei; `galerie` = leer | weg | laedt | gespeichert | 300; `eigene` = leer | kaputt | laedt;
- * `konto=abgelaufen`.
+ * `pruefen` = an | leer | weg (dieses Konto prüft Capes); `konto=abgelaufen`.
  */
-import type { Angelegtes, Belohnungen, Bewegung, Bundle, Capesammlung, EigenesCape, Galeriecape, Hut, Katalog, Namen, Teilart } from "../dienste";
+import type { Angelegtes, Belohnungen, Bewegung, Bundle, Capesammlung, EigenesCape, Galeriecape, Hut, Katalog, Namen, Teilart, Wartend } from "../dienste";
 import { ablaufend, angemeldet, fehler, wahl, warten, type Nachbau, type Umfeld } from "./umfeld";
 
 // Lädt nur die Vorschau; in das fertige Programm kommt nichts davon (die Notfallkopie steckt im Rust-Teil).
@@ -123,7 +123,7 @@ const cape = (id: string, name: string, stand: EigenesCape["pruefung"]["stand"],
 export function shopbild(pfad: string): string | null {
   const [art, id = ""] = pfad.split("/");
   if (art === "cape") return eigeneBilder.get(id) ?? "";
-  if (art === "galerie") return adresse(id) || gemalt(...(GALERIEFARBEN[Number(id.replace(/\D/g, "")) % GALERIEFARBEN.length] ?? GALERIEFARBEN[0]));
+  if (art === "galerie" || art === "pruefen") return adresse(id) || gemalt(...(GALERIEFARBEN[Number(id.replace(/\D/g, "")) % GALERIEFARBEN.length] ?? GALERIEFARBEN[0]));
   if (art === "capestreifen") return adresse(`${id}.anim`);
   return null;
 }
@@ -138,13 +138,23 @@ type Shopbefehl =
   | `salamicape${string}` & keyof import("../dienste").Dienstbefehle
   | "galerie_lesen"
   | "galerie_uebernehmen"
-  | "galerie_melden";
+  | "galerie_melden"
+  | "pruefliste_lesen"
+  | "cape_annehmen"
+  | "cape_ablehnen";
 
 /** `quests`: Abgeholtes gehört dem Spieler dann auch hier. */
 export function shop(umfeld: Umfeld, quests?: Pick<Nachbau<"quests_lesen">, "quests_lesen">): Nachbau<Shopbefehl> {
   const u = ablaufend(umfeld);
   const zustand = wahl("shop");
   const eigene = wahl("eigene");
+  let wartende: Wartend[] = wahl("pruefen") === "leer" ? [] : ["Wurstfinger", "PepperKing", null, "Brotzeit_09"].map((von, i) => ({ bild: `wartet-${i + 1}`, von, seit: Date.now() - (5 - i) * 7_200_000 }));
+  const entscheiden = async (bild: string) => {
+    await warten(300);
+    if (wahl("pruefen") === "weg") throw WEG;
+    wartende = wartende.filter((c) => c.bild !== bild);
+    return null;
+  };
   let belohnungen: Belohnungen = { stand: "frisch", rewards: [], capes: {} };
   let traegt: Angelegtes =
     zustand === "unbekannt"
@@ -309,5 +319,8 @@ export function shop(umfeld: Umfeld, quests?: Pick<Nachbau<"quests_lesen">, "que
       await warten(300);
       return "gemeldet" as const;
     },
+    pruefliste_lesen: () => (wahl("pruefen") ? wartende : null),
+    cape_annehmen: ({ bild }) => entscheiden(bild),
+    cape_ablehnen: ({ bild }) => entscheiden(bild),
   };
 }

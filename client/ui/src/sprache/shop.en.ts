@@ -217,6 +217,24 @@ export const shopTexte: typeof Vorlage = {
     meldenJa: "Report",
     gemeldet: "Thanks! We'll take a look at the cape.",
     schonGemeldet: "You've already reported this. We're on it.",
+
+    pruefen: {
+      reiter: "Review",
+      warten: (n) => (n === 1 ? "1 cape is waiting for you" : `${n} capes are waiting for you`),
+      text: "Someone submitted these capes. Everyone with the Salami Client sees what you accept.",
+      leer: "All reviewed",
+      leerText: "No capes are waiting right now. New ones show up here on their own.",
+      von: (name) => `Cape by ${name}`,
+      unbekannt: "Submitted cape",
+      seit: (wann) => `Submitted ${wann}. Does it follow the rules?`,
+      annehmen: "Accept",
+      angenommen: "Accepted. Everyone can see it now.",
+      ablehnen: "Reject",
+      abgelehnt: "Rejected.",
+      ablehnenTitel: "Reject cape",
+      ablehnenText: "What's wrong with it? Whoever made the cape will read the reason.",
+      notiz: "Want to explain it in more detail?",
+    },
   },
 
   editor: {

@@ -19,12 +19,13 @@
  *                            für Wege, die so beginnen; {weg:"…", aus:true} oder {} (alle) beendet sie
  *   POST /steuer/trennen     {weg:"/capes/v1/friends/events"}: offene Antworten dieses Wegs abreißen lassen
  *   POST /steuer/cape        {id, entscheidung:"approve"|"reject", grund?}
+ *   POST /steuer/pruefer     {uuids:[…]}: wer im Launcher Capes prüfen darf
  *   POST /steuer/koppeln     {code, geraet}: spielt das Handy, liefert {token,uuid,name}
  *   POST /steuer/belohnung   {uuid, reward}
  *   POST /steuer/neustart    {dienst:"capes"|"app"|"online"}: beenden und mit demselben Ordner neu starten
  */
 import { spawn } from "node:child_process";
-import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { createServer, request } from "node:http";
 import { connect } from "node:net";
 import { homedir, tmpdir } from "node:os";
@@ -242,6 +243,9 @@ async function steuern(req, res, was, url) {
     }
     case "cape":
       return json(res, ...(await anDienst("capes", "POST", `/v1/admin/capes/${a.id}/${a.entscheidung}`, { reason: a.grund }, ADMIN)));
+    case "pruefer":
+      writeFileSync(join(daten, "capes/cape-reviewers.json"), JSON.stringify({ reviewers: Object.fromEntries(a.uuids.map((id) => [id, "Test"])) }));
+      return json(res, 200, { ok: true });
     case "koppeln":
       return json(res, ...(await anDienst("app", "POST", "/v1/pair/claim", { code: a.code, deviceName: a.geraet })));
     case "belohnung":

@@ -1,4 +1,4 @@
-import { Brush, ChevronDown, FileDown, Flag, FolderOpen, FolderPlus, Pencil, Trash2, Type } from "lucide-react";
+import { Brush, Check, ChevronDown, FileDown, Flag, FolderOpen, FolderPlus, Pencil, Trash2, Type, X } from "lucide-react";
 import { useState } from "react";
 import { Knopf } from "../../bausteine/Knopf";
 import { stelleVon, type Stelle } from "../../bausteine/ebene";
@@ -6,15 +6,16 @@ import { Menue } from "../../bausteine/Menue";
 import { Umschalter } from "../../bausteine/Schalter";
 import { Zustand } from "../../bausteine/Zustand";
 import { befehle } from "../../bruecke/befehle";
-import type { EigenesCape } from "../../bruecke/dienste";
+import type { EigenesCape, Wartend } from "../../bruecke/dienste";
 import { useDaten } from "../../speicher/daten";
 import { melden } from "../../speicher/meldungen";
+import { useAnsicht } from "../../speicher/ansicht";
 import { texte, useT } from "../../sprache";
 import { Schild } from "./Anprobe";
 import type { Capewahl } from "./capeliste";
 import type { Capedialog } from "./Capedialoge";
 import { Capebild, Raster } from "./Karte";
-import { anmelden, capeAusDatei, hin, neuLaden, tun, useAngemeldet, useShop } from "./useShop";
+import { anmelden, capeAusDatei, hin, neuLaden, tun, useAngemeldet, useShop, type Capereiter } from "./useShop";
 
 type Oeffnen = (d: Capedialog) => void;
 
@@ -33,10 +34,10 @@ async function vorlage() {
 }
 
 /** Karten des gewählten Reiters samt dem, was man dort tun kann */
-export function Capes({ capes, gewaehlt, oeffnen }: { capes: Capewahl[]; gewaehlt: string | null; oeffnen: Oeffnen }) {
+export function Capes({ reiter, capes, gewaehlt, oeffnen }: { reiter: Capereiter; capes: Capewahl[]; gewaehlt: string | null; oeffnen: Oeffnen }) {
   const alles = useT().shopSeite;
   const t = alles.capes;
-  const { capes: reiter, arbeitet, werte, fehler } = useShop();
+  const { arbeitet, werte, fehler } = useShop();
   const waehlen = (id: string) => hin({ wahl: id });
   const karten = capes.map((c) => ({
     id: c.id,
@@ -73,6 +74,16 @@ export function Capes({ capes, gewaehlt, oeffnen }: { capes: Capewahl[]; gewaehl
           </Knopf>
         </div>
       </>
+    );
+  }
+  if (reiter === "pruefen") {
+    return capes.length ? (
+      <>
+        <p className="shopsatz">{t.pruefen.text}</p>
+        <Raster name={t.pruefen.reiter} art="capes" karten={karten} gewaehlt={gewaehlt} waehlen={waehlen} />
+      </>
+    ) : (
+      <Zustand titel={t.pruefen.leer} text={t.pruefen.leerText} />
     );
   }
   if (!werte[quelle]) return problem ? <Zustand fehler titel={problem.titel} text={problem.text} knoepfe={nochmal} /> : <Zustand laedt titel={t.laedt} />;
@@ -146,6 +157,7 @@ export function Capeschild({ cape: c, oeffnen }: { cape: Capewahl; oeffnen: Oeff
   const angemeldet = useAngemeldet();
   const { eigen, galerie: g } = c;
   const kaputt = !!eigen && !eigen.bild;
+  if (c.wartend) return <Pruefschild cape={c} wartend={c.wartend} oeffnen={oeffnen} />;
   const einzureichen = eigen && !kaputt && ["nicht_eingereicht", "abgelehnt"].includes(eigen.pruefung.stand);
   return (
     <Schild titel={c.name}>
@@ -207,6 +219,53 @@ export function Capeschild({ cape: c, oeffnen }: { cape: Capewahl; oeffnen: Oeff
             </Knopf>
           </>
         )}
+      </div>
+    </Schild>
+  );
+}
+
+async function annehmen(bild: string) {
+  await tun("annehmen", async () => {
+    try {
+      await befehle.cape_annehmen({ bild });
+      melden("gut", texte().shopSeite.capes.pruefen.angenommen);
+    } finally {
+      // Auch nach einem Fehler: Vielleicht hat schon jemand anders entschieden.
+      await neuLaden("pruefliste");
+    }
+  });
+}
+
+/** Was ein Prüfer über ein eingereichtes Cape entscheidet */
+function Pruefschild({ cape, wartend, oeffnen }: { cape: Capewahl; wartend: Wartend; oeffnen: Oeffnen }) {
+  const t = useT().shopSeite.capes;
+  const { ruecken, arbeitet } = useShop();
+  const sprache = useAnsicht((a) => a.sprache);
+  const wann = new Intl.DateTimeFormat(sprache, { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }).format(wartend.seit);
+  return (
+    <Schild titel={cape.name}>
+      <Umschalter
+        name={t.ansicht}
+        wert={ruecken}
+        liste={[
+          { wert: "umhang", text: t.umhang },
+          { wert: "elytra", text: t.elytra },
+        ]}
+        aendern={(r) => useShop.setState({ ruecken: r })}
+      />
+      <p>
+        {t.pruefen.seit(wann)}{" "}
+        <button type="button" className="textknopf" onClick={() => oeffnen({ art: "regeln" })}>
+          {t.regeln}
+        </button>
+      </p>
+      <div className="schild-knoepfe">
+        <Knopf stufe="haupt" className="schild-knopf" symbol={<Check aria-hidden />} laedt={arbeitet === "annehmen"} onClick={() => void annehmen(wartend.bild)}>
+          {t.pruefen.annehmen}
+        </Knopf>
+        <Knopf className="schild-knopf" symbol={<X aria-hidden />} onClick={() => oeffnen({ art: "ablehnen", cape: wartend })}>
+          {t.pruefen.ablehnen}
+        </Knopf>
       </div>
     </Schild>
   );

@@ -215,6 +215,24 @@ export const shopTexte = {
     meldenJa: "Melden",
     gemeldet: "Danke! Wir schauen uns das Cape an.",
     schonGemeldet: "Das hast du schon gemeldet. Wir kümmern uns darum.",
+
+    pruefen: {
+      reiter: "Prüfen",
+      warten: (n: number) => (n === 1 ? "1 Cape wartet auf dich" : `${n} Capes warten auf dich`),
+      text: "Diese Capes hat jemand eingereicht. Was du annimmst, sehen alle mit dem Salami Client.",
+      leer: "Alles geprüft",
+      leerText: "Gerade wartet kein Cape. Neue tauchen hier von selbst auf.",
+      von: (name: string) => `Cape von ${name}`,
+      unbekannt: "Eingereichtes Cape",
+      seit: (wann: string) => `Eingereicht am ${wann}. Passt es zu den Regeln?`,
+      annehmen: "Annehmen",
+      angenommen: "Angenommen. Jetzt sehen es alle.",
+      ablehnen: "Ablehnen",
+      abgelehnt: "Abgelehnt.",
+      ablehnenTitel: "Cape ablehnen",
+      ablehnenText: "Was stimmt damit nicht? Den Grund liest, wer das Cape gemacht hat.",
+      notiz: "Willst du es genauer erklären?",
+    },
   },
 
   editor: {

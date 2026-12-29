@@ -86,6 +86,10 @@
   height: 20px;
 }
 
+.shopnav .zahl {
+  margin-left: auto;
+}
+
 .shopnav button:hover {
   color: var(--creme);
 }

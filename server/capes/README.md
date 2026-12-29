@@ -173,6 +173,14 @@ Logs: `journalctl -u salami-capes -f`. Nach einem Update der Dateien: `sudo syst
 - Unter „Freigegeben“ lassen sich Capes wieder **sperren**, unter „Abgelehnt“ **doch freigeben**.
 - Unter **„Gemeldet“** stehen alle Capes mit offenen Meldungen: Grund, wer gemeldet hat, Notiz und Datum. **Behalten** verwirft die Meldungen (ein verstecktes Cape ist danach wieder für alle sichtbar, an seinem alten Platz in der Galerie), **Sperren** nimmt das Cape zurück. Beides wird im Log festgehalten (`journalctl -u salami-capes`).
 
+**Im Launcher prüfen**: Wer in `/var/lib/salami-capes/cape-reviewers.json` steht, sieht im Shop unter Capes den Reiter „Prüfen“ und kann wartende Capes annehmen oder ablehnen. Einen Admin-Schlüssel braucht man dafür nicht, der Launcher meldet sich über Mojang an. Änderungen gelten sofort:
+
+```bash
+sudo -u salami node /opt/salami-capes/cape-reviewers.mjs list
+sudo -u salami node /opt/salami-capes/cape-reviewers.mjs add <uuid> <Name>
+sudo -u salami node /opt/salami-capes/cape-reviewers.mjs remove <uuid|Name>
+```
+
 Die Seite lässt sich als App aufs Handy legen (PWA: `manifest.webmanifest`, Service Worker `sw.js`, der nur die Oberfläche zwischenspeichert, nie `/v1/`). Der Admin-Schlüssel bleibt im Browser gespeichert. Die Glocke abonniert Web-Push für neue Capes. Das Backend dafür ist **nicht** Teil dieses Servers, sondern der Host-Dienst `salami-cape-mail` (nginx `/capes/push/`). Er prüft Admin-Schlüssel über `/v1/admin/me` und liest die Log-Zeile „neues Cape … wartet auf Prüfung“, also diese Zeile in `server.mjs` nicht umformulieren.
 
 ## Emotes hinzufügen
