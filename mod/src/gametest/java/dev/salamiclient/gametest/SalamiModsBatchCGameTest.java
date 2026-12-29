@@ -54,7 +54,7 @@ public final class SalamiModsBatchCGameTest implements FabricClientGameTest {
 			server.runCommand("tp @p 300.5 " + FEET_Y + " 0.5 0 10");
 			context.waitTicks(20);
 
-			testHudInfos(context, modules);
+			testHudInfos(context, server, modules);
 			testChat(context, server, modules);
 			testConnectionScreens(context, modules);
 		}
@@ -62,7 +62,7 @@ public final class SalamiModsBatchCGameTest implements FabricClientGameTest {
 
 	// ------------------------------------------------------------------ HUD-Infos
 
-	private static void testHudInfos(ClientGameTestContext context, ModuleManager modules) {
+	private static void testHudInfos(ClientGameTestContext context, TestServerContext server, ModuleManager modules) {
 		List<Class<? extends Module>> infos = List.of(ClockModule.class, SpeedometerModule.class, UptimeModule.class,
 			DayCounterModule.class, TpsModule.class, ResourcePackDisplayModule.class, JumpResetModule.class, TabTweaksModule.class);
 		for (Class<? extends Module> type : infos) {
@@ -70,10 +70,15 @@ public final class SalamiModsBatchCGameTest implements FabricClientGameTest {
 		}
 		context.getInput().holdKey(options -> options.keyUp);
 		context.waitTicks(70); // Zeit-Pakete kommen jede Sekunde – genug für eine TPS-Messung
+		// allein zeigt Minecraft die Tab-Liste nur, wenn dort eine Punktzahl steht
+		server.runCommand("scoreboard objectives add salami_tab dummy");
+		server.runCommand("scoreboard objectives setdisplay list salami_tab");
+		context.waitTicks(3);
 		context.getInput().holdKey(options -> options.keyPlayerList);
 		context.waitTicks(3);
 		context.takeScreenshot("salami-40-hud-infos-tab");
 		context.getInput().releaseKey(options -> options.keyPlayerList);
+		server.runCommand("scoreboard objectives remove salami_tab");
 		context.getInput().releaseKey(options -> options.keyUp);
 		for (Class<? extends Module> type : infos) {
 			check(context.computeOnClient(c -> modules.get(type).isEnabled()), type.getSimpleName() + " crashed and was disabled");
