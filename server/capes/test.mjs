@@ -120,6 +120,8 @@ async function startServer(port, mojangPort) {
       DATA_DIR: dataDir,
       ADMIN_TOKENS: `leo:${ADMIN}`,
       APP_SUBMIT_TOKEN: APP_TOKEN,
+      ARENA_TOKEN: APP_TOKEN + "-arena",
+      DISGUISE_MS: "1500",
       MOJANG_SESSION_URL: `http://127.0.0.1:${mojangPort}`,
       RATE_PER_MINUTE: "1000",
       LOOKUP_RATE_PER_MINUTE: "1000",
@@ -1862,4 +1864,55 @@ test("Prüfen im Launcher: nur wer auf der Liste steht, mit Mojang-Anmeldung, un
 
   writeFileSync(file, JSON.stringify({ reviewers: {} }));
   assert.equal((await call("GET", "/v1/admin/capes", undefined, auth)).status, 401);
+});
+
+test("Verkleidung: Deckname zeigt anderen zufällige freie Cosmetics und läuft ab", async () => {
+  const uuid = "00000000-0000-4000-8000-00000000d15e";
+  const arena = (body, token = APP_TOKEN + "-arena") => call("POST", "/v1/arena/disguise", body, { Authorization: `Bearer ${token}` });
+  const seen = async () => (await call("POST", "/v1/capes/lookup", { uuids: [uuid] })).body.capes[uuid] ?? null;
+  assert.equal((await arena({ uuid, seed: "a" }, "falsch")).status, 401);
+  assert.equal((await arena({ uuid, seed: "a" }, APP_TOKEN)).status, 401);
+  assert.equal((await arena({ uuid: "x", seed: "a" })).status, 400);
+  assert.equal((await arena({ uuid, seed: 5 })).status, 400);
+  assert.equal(await seen(), null);
+  const looks = new Set();
+  const free = new Set();
+  for (const kind of ["hats", "belts", "wings", "buddies"]) {
+    for (const item of (await call("GET", `/v1/${kind}/catalog`)).body[kind]) if (!item.reward && !item.owners) free.add(item.id);
+  }
+  for (let i = 0; i < 24; i++) {
+    const { status, body } = await arena({ uuid, seed: `nick${i}` });
+    assert.equal(status, 200);
+    assert.deepEqual(await seen(), body.look);
+    for (const id of [body.look.hat, body.look.belt, body.look.wings, body.look.buddy?.id]) assert.ok(id === undefined || free.has(id), id);
+    looks.add(JSON.stringify(body.look));
+  }
+  assert.ok(looks.size > 3, `nur ${looks.size} verschiedene`);
+  const first = (await arena({ uuid, seed: "gleich" })).body.look;
+  await arena({ uuid, seed: "anders" });
+  assert.deepEqual((await arena({ uuid, seed: "gleich" })).body.look, first);
+  assert.equal((await arena({ uuid, seed: null })).status, 200);
+  assert.equal(await seen(), null);
+  await arena({ uuid, seed: "ablauf" });
+  assert.ok(await seen());
+  for (let i = 0; i < 60 && (await seen()); i++) await new Promise((r) => setTimeout(r, 100));
+  assert.equal(await seen(), null);
+});
+
+test("Verkleidung ersetzt die eigenen Cosmetics nur nach außen und meldet sich live", async () => {
+  const set = await setCape("Brotzeit", { builtin: "neon" }, { hats: [] });
+  assert.equal(set.status, 200);
+  const uuid = uuidOf("Brotzeit");
+  const seen = async () => (await call("POST", "/v1/capes/lookup", { uuids: [uuid] })).body.capes[uuid] ?? null;
+  const real = await seen();
+  const stream = await openEvents();
+  const { body } = await call("POST", "/v1/arena/disguise", { uuid, seed: "s" }, { Authorization: `Bearer ${APP_TOKEN}-arena` });
+  assert.notEqual(body.look.builtin, "neon");
+  assert.deepEqual((await stream.next((e) => e.uuid === uuid)).cape, body.look);
+  await setCape("Brotzeit", { builtin: "prism" });
+  assert.deepEqual(await seen(), body.look, "neue Auswahl bleibt verdeckt");
+  await call("POST", "/v1/arena/disguise", { uuid, seed: null }, { Authorization: `Bearer ${APP_TOKEN}-arena` });
+  const shown = (await stream.next((e) => e.uuid === uuid)).cape;
+  assert.deepEqual(shown, { ...real, builtin: "prism" });
+  stream.close();
 });

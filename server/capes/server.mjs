@@ -310,6 +310,9 @@ const MAX_GALLERY = 500;
  * jede UUID einreichen – deshalb nur dem App-Server geben und lang wählen (openssl rand -base64 32).
  */
 const APP_SUBMIT_TOKEN = (process.env.APP_SUBMIT_TOKEN || "").trim();
+/** Schlüssel des Spielservers für Verkleidungen; ohne ihn gibt es die Route nicht. */
+const ARENA_TOKEN = (process.env.ARENA_TOKEN || "").trim();
+const ARENA_DIGEST = ARENA_TOKEN.length >= 24 ? createHash("sha256").update(ARENA_TOKEN).digest() : null;
 const APP_SUBMIT_DIGEST = APP_SUBMIT_TOKEN ? createHash("sha256").update(APP_SUBMIT_TOKEN).digest() : null;
 /** Einreichungen aus der App pro Minute (alle kommen vom App-Server, also von einer IP). */
 const APP_RATE_PER_MINUTE = env("APP_RATE_PER_MINUTE", 60);
@@ -453,8 +456,78 @@ function mayCarry(uuid, id) {
   return !!shield && (!shield.owners || shield.owners.includes(uuid)) && hasReward(uuid, shield.reward);
 }
 
+/**
+ * Verkleidungen: Wer auf dem Salami-Server einen Decknamen trägt, zeigt allen anderen zufällige frei verfügbare
+ * Cosmetics statt der eigenen, sonst verrieten die ihn. UUID → { look, seed, until }. Nur im Speicher; der
+ * Spielserver erneuert sie laufend, bleibt er weg, laufen sie ab. Gespeicherte Cosmetics ändern sich dabei nie.
+ */
+const disguises = new Map();
+const DISGUISE_MS = env("DISGUISE_MS", 5 * 60_000);
+const MAX_DISGUISES = 500;
+
+/** Würfelt aus dem seed (gleicher seed = gleiches Aussehen) Teile, die jeder tragen darf und die der Spieler gerade nicht trägt. */
+function drawDisguise(uuid, seed) {
+  const own = JSON.stringify(db.players[uuid] ?? {});
+  const bytes = createHash("sha256").update(`${uuid}:${seed}`).digest();
+  let at = 0;
+  const pick = (list) => (list.length ? list[bytes.readUInt16BE((at++ * 2) % 30) % list.length] : undefined);
+  const free = (catalog) => catalog.items.filter((item) => !item.reward && !item.owners && !own.includes(`"${item.id}"`)).map((item) => item.id);
+  const capes = [
+    ...[...BUILTIN].filter((id) => !BUILTIN_REWARDS[id] && db.players[uuid]?.cape?.builtin !== id).map((builtin) => ({ builtin })),
+    ...officialCatalog.items.filter((item) => !item.reward && !item.owners && mayWear(null, item.cape) && db.capes[item.cape]?.status === "approved" && db.players[uuid]?.cape?.id !== item.cape).map((item) => ({ id: item.cape })),
+  ];
+  const hat = pick(free(hatCatalog).filter((id) => !buddyCatalog.ids.has(id)));
+  const belt = pick(free(beltCatalog));
+  const wings = pick(free(wingsCatalog));
+  const buddy = pick(free(buddyCatalog));
+  const cape = pick(capes);
+  const dice = bytes[31];
+  return {
+    ...cape,
+    ...(hat ? { hat, hats: [hat] } : {}),
+    ...(belt && dice & 1 ? { belt, belts: [belt] } : {}),
+    ...(wings && dice & 2 ? { wings } : {}),
+    ...(buddy && dice & 4 ? { buddy: { id: buddy, place: "shoulder" }, buddies: [{ id: buddy, place: "shoulder" }] } : {}),
+  };
+}
+
+function dropDisguise(uuid) {
+  if (disguises.delete(uuid)) broadcast(uuid, visibleCape(db.players[uuid], uuid));
+}
+
+setInterval(() => {
+  const now = Date.now();
+  for (const [uuid, { until }] of disguises) if (until < now) dropDisguise(uuid);
+}, Math.min(DISGUISE_MS, 10_000)).unref();
+
+/** POST /v1/arena/disguise {"uuid","seed"}: verkleiden oder verlängern, seed null = ablegen. Nur der Spielserver (ARENA_TOKEN). */
+async function handleDisguise(req, res) {
+  const header = req.headers.authorization ?? "";
+  const digest = createHash("sha256").update(header.startsWith("Bearer ") ? header.slice(7).trim() : "").digest();
+  if (!timingSafeEqual(digest, ARENA_DIGEST)) {
+    req.resume();
+    throw new HttpError(401, "falscher Schlüssel");
+  }
+  const body = await readJson(req, MAX_SMALL_BODY);
+  const uuid = typeof body.uuid === "string" ? body.uuid.toLowerCase() : "";
+  if (!UUID.test(uuid)) throw new HttpError(400, "uuid fehlt oder ist ungültig");
+  if (body.seed === null) {
+    dropDisguise(uuid);
+    return send(res, 200, { look: null });
+  }
+  if (typeof body.seed !== "string" || !body.seed || body.seed.length > 64) throw new HttpError(400, "seed fehlt oder ist ungültig");
+  const old = disguises.get(uuid);
+  if (!old && disguises.size >= MAX_DISGUISES) throw new HttpError(503, "zu viele Verkleidungen");
+  const look = old?.seed === body.seed ? old.look : drawDisguise(uuid, body.seed);
+  disguises.set(uuid, { look, seed: body.seed, until: Date.now() + DISGUISE_MS });
+  if (old?.look !== look) broadcast(uuid, look);
+  send(res, 200, { look });
+}
+
 /** Was andere Spieler von diesem Spieler (uuid) sehen (oder null). */
 function visibleCape(player, uuid) {
+  const disguise = disguises.get(uuid);
+  if (disguise) return disguise.look;
   if (!player) return null;
   let cape = null;
   if (player.cape?.builtin) cape = { builtin: currentBuiltin(player.cape.builtin) };
@@ -1143,7 +1216,7 @@ async function handleLookup(req, res) {
     if (!UUID.test(uuid)) continue;
     // Cracked-Server (Offline-Modus): dort trägt jeder die aus dem Namen berechnete UUID
     const real = db.players[uuid] ? uuid : offlineIndex().get(uuid);
-    const cape = real ? visibleCape(db.players[real], real) : undefined;
+    const cape = real || disguises.has(uuid) ? visibleCape(db.players[real], real ?? uuid) : undefined;
     if (cape) capes[uuid] = cape;
   }
   send(res, 200, { capes });
@@ -1938,6 +2011,11 @@ async function route(req, res) {
   if (req.method === "POST" && path === "/v1/capes/lookup") {
     if (rateLimited("lookup", ip, LOOKUP_RATE_PER_MINUTE)) throw new HttpError(429, "zu viele Anfragen");
     return handleLookup(req, res);
+  }
+
+  if (ARENA_DIGEST && req.method === "POST" && path === "/v1/arena/disguise") {
+    if (rateLimited("arena", ip, 600)) throw new HttpError(429, "zu viele Anfragen");
+    return handleDisguise(req, res);
   }
 
   if (req.method === "POST" && path === "/v1/salami/users") {

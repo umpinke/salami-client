@@ -445,6 +445,7 @@ Verstößt ein freigegebenes Cape doch dagegen und jemand meldet es: schnell pr�
 | `HOST` | `0.0.0.0` | Adresse, auf der gelauscht wird (`127.0.0.1` hinter einem Proxy) |
 | `TRUST_PROXY` | `0` | `1`: echte IP aus `X-Forwarded-For` lesen (nur hinter einem Proxy!) |
 | `DATA_DIR` | `./data` | Datenordner (`capes.json`, `images/`) |
+| `ARENA_TOKEN` | leer | Schlüssel des Spielservers (mind. 24 Zeichen) für `POST /v1/arena/disguise {"uuid","seed"}`: Wer dort einen Decknamen trägt, zeigt anderen ausgeloste freie Cosmetics; `seed: null` legt sie ab, ohne Erneuern laufen sie nach `DISGUISE_MS` (5 Minuten) aus. Ohne Schlüssel gibt es die Route nicht |
 | `ADMIN_TOKENS` | leer | `name:schlüssel,name2:schlüssel2` |
 | `RATE_PER_MINUTE` | `30` | Anmeldungen/Cape-Änderungen pro IP und Minute |
 | `LOOKUP_RATE_PER_MINUTE` | `120` | Mitspieler-Abfragen und Bilder pro IP und Minute |
