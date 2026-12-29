@@ -119,4 +119,9 @@ public final class MiniMeModule extends Module implements WorldRenderListener {
 	public void renderWorld(WorldContext context) {
 		MiniMeFollowers.render(context);
 	}
+	@Override
+	public boolean solid() {
+		return true;
+	}
+
 }

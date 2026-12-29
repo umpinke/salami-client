@@ -284,4 +284,9 @@ public final class BuddyModule extends Module implements WorldRenderListener {
 	public void renderWorld(WorldContext context) {
 		BuddyFollowers.render(context);
 	}
+	@Override
+	public boolean solid() {
+		return true;
+	}
+
 }

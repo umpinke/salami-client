@@ -180,15 +180,22 @@ public final class ModuleManager {
 	/** Weltrendering (siehe {@link WorldRenderListener}). */
 	public void renderWorld(WorldContext context) {
 		long start = System.nanoTime();
-		renderWorldListeners(context);
-		BoxRender.flush(context);
+		renderWorldListeners(context, false);
 		worldNanos += System.nanoTime() - start;
 		worldFrames++;
 	}
 
-	private void renderWorldListeners(WorldContext context) {
+	/** Feste Figuren, früher im selben Bild als {@link #renderWorld} (siehe {@link WorldRenderListener#solid}). */
+	public void renderSolids(WorldContext context) {
+		long start = System.nanoTime();
+		renderWorldListeners(context, true);
+		BoxRender.flush(context);
+		worldNanos += System.nanoTime() - start;
+	}
+
+	private void renderWorldListeners(WorldContext context, boolean solid) {
 		for (Module module : active) {
-			if (module instanceof WorldRenderListener listener) {
+			if (module instanceof WorldRenderListener listener && listener.solid() == solid) {
 				long moduleStart = profile != null ? System.nanoTime() : 0L;
 				try {
 					listener.renderWorld(context);

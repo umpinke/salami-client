@@ -83,6 +83,11 @@ public final class EmotesModule extends Module implements WorldRenderListener {
 	public void renderWorld(WorldContext context) {
 		EmoteEffects.render(context);
 	}
+	@Override
+	public boolean solid() {
+		return true;
+	}
+
 
 	@Override
 	protected void onDisable() {

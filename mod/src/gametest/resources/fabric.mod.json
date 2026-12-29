@@ -32,7 +32,9 @@
 			"dev.salamiclient.gametest.SalamiCapeInvisibleGameTest",
 			"dev.salamiclient.gametest.SalamiCrosshairCenterGameTest",
 			"dev.salamiclient.gametest.SalamiSharesGameTest",
-			"dev.salamiclient.gametest.SalamiShieldsGameTest"
+			"dev.salamiclient.gametest.SalamiShieldsGameTest",
+			"dev.salamiclient.gametest.SalamiServerListGameTest",
+			"dev.salamiclient.gametest.SalamiShaderGameTest"
 		]
 	},
 	"mixins": [

@@ -336,14 +336,20 @@ public final class SalamiClient implements ClientModInitializer {
 		//? if >=26.4 {
 		/*// ab 26.4 wird nur noch in den Einreich-Ereignissen gesammelt; BEFORE_GIZMOS ist das letzte davon
 		LevelRenderEvents.BEFORE_BLOCK_OUTLINE.register((context, state) -> modules.get(BlockOutlineModule.class).render(worldContext(context), state));
+		LevelRenderEvents.COLLECT_SUBMITS.register(context -> modules.renderSolids(worldContext(context)));
 		LevelRenderEvents.BEFORE_GIZMOS.register(context -> modules.renderWorld(worldContext(context)));
 		*///?} else if >=26.1 {
 		/*LevelRenderEvents.BEFORE_BLOCK_OUTLINE.register((context, state) -> modules.get(BlockOutlineModule.class).render(worldContext(context), state));
 		LevelRenderEvents.END_MAIN.register(context -> modules.renderWorld(worldContext(context)));
 		*///?} else {
 		WorldRenderEvents.BEFORE_BLOCK_OUTLINE.register((context, state) -> modules.get(BlockOutlineModule.class).render(worldContext(context), state));
+		WorldRenderEvents.AFTER_ENTITIES.register(context -> modules.renderSolids(worldContext(context)));
 		WorldRenderEvents.END_MAIN.register(context -> modules.renderWorld(worldContext(context)));
 		//?}
+		//? if >=26.2 && <26.4
+		/*LevelRenderEvents.COLLECT_SUBMITS.register(context -> modules.renderSolids(worldContext(context)));*/
+		//? if >=26.1 && <26.2
+		/*LevelRenderEvents.AFTER_SOLID_FEATURES.register(context -> modules.renderSolids(worldContext(context)));*/
 		WorldLines.init();
 		//? if >=26.2
 		/*LevelRenderEvents.START_MAIN.register(context -> WorldLines.frameStart());*/

@@ -45,6 +45,7 @@
 		"RecipeBookComponentAccessor",
 		"ScreenEffectRendererMixin",
 		"ScreenMixin",
+		"ServerListMixin",
 		"ShieldSpecialRendererMixin",
 		"SimpleTextureMixin",
 		"SkinTextureDownloaderMixin",
