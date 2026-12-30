@@ -1916,3 +1916,17 @@ test("Verkleidung ersetzt die eigenen Cosmetics nur nach außen und meldet sich 
   assert.deepEqual(shown, { ...real, builtin: "prism" });
   stream.close();
 });
+
+// Bleibt der letzte Test der Datei: danach ist 127.0.0.1 für falsche App-Schlüssel zehn Minuten gesperrt.
+test("App-Schlüssel: die Sperre nach Fehlversuchen trifft den richtigen Schlüssel nicht", async () => {
+  const uuid = uuidOf("Brotzeit");
+  const falsch = { Authorization: "Bearer falscher-app-schluessel-0000000000" };
+  const codes = [];
+  for (let i = 0; i < 12; i++) codes.push((await call("POST", "/v1/app/rewards", { uuid, reward: "xmas2026" }, falsch)).status);
+  assert.equal(codes[0], 401);
+  assert.equal(codes.at(-1), 429, "nach zehn falschen Schlüsseln ist der Absender gesperrt");
+  // Der App-Server ruft von derselben Adresse auf wie jedes andere Programm auf dem Rechner.
+  const richtig = await call("POST", "/v1/app/rewards", { uuid, reward: "xmas2026" }, { Authorization: `Bearer ${APP_TOKEN}` });
+  assert.equal(richtig.status, 200, "der richtige Schlüssel gilt trotz Sperre");
+  assert.equal((await call("POST", "/v1/app/rewards", { uuid, reward: "xmas2026" }, falsch)).status, 429);
+});

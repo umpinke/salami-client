@@ -1059,17 +1059,19 @@ const appBigBodies = new Slots(MAX_APP_BIG_BODIES, MAX_APP_BIG_BODIES);
 /** Prüft den Schlüssel des App-Servers (zeitkonstant über SHA-256-Hashes). */
 function authenticateApp(req, ip, now = Date.now()) {
   const failures = appFailures.get(ip);
-  if (failures && now - failures.since < ADMIN_LOCK_MS && failures.count >= 10) {
-    throw new HttpError(429, "zu viele Fehlversuche, bitte 10 Minuten warten");
-  }
+  const locked = failures && now - failures.since < ADMIN_LOCK_MS && failures.count >= 10;
   const header = req.headers.authorization ?? "";
   const token = header.startsWith("Bearer ") ? header.slice(7).trim() : "";
   const digest = createHash("sha256").update(token).digest();
-  if (!token || !timingSafeEqual(digest, APP_SUBMIT_DIGEST)) {
-    if (!failures || now - failures.since >= ADMIN_LOCK_MS) appFailures.set(ip, { since: now, count: 1 });
-    else failures.count += 1;
-    throw new HttpError(401, "falscher App-Schlüssel");
-  }
+  const richtig = Boolean(token && APP_SUBMIT_DIGEST && timingSafeEqual(digest, APP_SUBMIT_DIGEST));
+  // Wie bei authenticateAdmin: Ein richtiger, langer Schlüssel gilt auch während einer Sperre. Der App-Server
+  // ruft von 127.0.0.1 auf und teilt sich den Zähler mit jedem Programm auf diesem Rechner; ohne diese Ausnahme
+  // könnten zehn falsche Versuche von dort die App für alle aussperren. Erraten lässt sich ein solcher Schlüssel nicht.
+  if (richtig && (!locked || APP_SUBMIT_TOKEN.length >= 24)) return;
+  if (locked) throw new HttpError(429, "zu viele Fehlversuche, bitte 10 Minuten warten");
+  if (!failures || now - failures.since >= ADMIN_LOCK_MS) appFailures.set(ip, { since: now, count: 1 });
+  else failures.count += 1;
+  throw new HttpError(401, "falscher App-Schlüssel");
 }
 
 /** Salami-App: der App-Server schaltet eine Belohnung frei (Special Quest abgeholt). */
