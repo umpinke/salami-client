@@ -577,7 +577,8 @@ public final class SalamiCosmeticsGameTest implements FabricClientGameTest {
 		String bundles = "{\"version\":\"b1\",\"bundles\":["
 			// ohne Ende: steht vorn, trotzdem zählt für die Zeile im Menü das Bundle auf Zeit
 			+ bundle("immer", "Salami", now.minus(Duration.ofDays(1)), Instant.parse("2099-12-31T23:00:00Z"),
-				"{\"type\":\"wings\",\"id\":\"test_wings\",\"minutes\":1200,\"reward\":\"immer_wings\"}").replace("\"items\"", "\"always\":true,\"items\"") + ","
+				"{\"type\":\"wings\",\"id\":\"test_wings\",\"minutes\":1200,\"reward\":\"immer_wings\"}").replace("\"items\"", "\"always\":true,"
+					+ "\"more\":[{\"type\":\"hat\",\"id\":\"kabuto\",\"minutes\":18000,\"reward\":\"immer_kabuto\"}],\"items\"") + ","
 			+ bundle("japan", "Japan", now.minus(Duration.ofDays(4)), now.plus(Duration.ofHours(9 * 24 + 5)),
 				"{\"type\":\"hat\",\"id\":\"kasa_hat\",\"minutes\":60,\"reward\":\"japan_kasa_hat\"},{\"type\":\"hat\",\"id\":\"kitsune_mask\",\"minutes\":90,\"reward\":\"japan_kitsune_mask\"},"
 				+ "{\"type\":\"hat\",\"id\":\"kabuto\",\"minutes\":240,\"reward\":\"japan_kabuto\"},{\"type\":\"belt\",\"id\":\"katana\",\"minutes\":360,\"reward\":\"japan_katana\"}") + ","
@@ -620,6 +621,8 @@ public final class SalamiCosmeticsGameTest implements FabricClientGameTest {
 				check(hint("mystery_void_hood").equals("Mystery bundle: playtime no longer counts, claim only in the launcher shop (1 day left)"), "Locked: " + hint("mystery_void_hood"));
 				check(hint("china_lion_dance").equals("The China bundle is not available right now"), "Locked: " + hint("china_lion_dance"));
 				check(hint("immer_wings").equals("Salami bundle: claim it in the launcher shop after 20 hours of playtime (Always available)"), "Locked: " + hint("immer_wings"));
+				// mehr als 12 Teile stehen in "more"
+				check(BundleCatalog.all().get(0).items().size() == 2 && hint("immer_kabuto").contains("after 300 hours of playtime"), "Locked: " + hint("immer_kabuto"));
 				check(BundleCatalog.all().get(0).remaining().getString().equals("Always available") && !BundleCatalog.all().get(1).always(),
 					"Locked: bundle without an end read wrong");
 				check(BundleCatalog.running() != null && BundleCatalog.running().id().equals("japan"), "Locked: wrong bundle is running");

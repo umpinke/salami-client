@@ -11,6 +11,7 @@ import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -24,6 +25,7 @@ import java.util.Map;
 public final class BundleCatalog {
 	/** Wie auf dem Server ({@code MAX_BUNDLES}). */
 	private static final int MAX_BUNDLES = 32;
+	private static final float MAX_MINUTES = 60_000f;
 	private static final long DAY_MS = 24 * 60 * 60_000L;
 	/** Belohnung der Weihnachts-Quest: die gibt es nicht aus einem Bundle. */
 	private static final String XMAS = "xmas2026";
@@ -74,14 +76,24 @@ public final class BundleCatalog {
 		long claimEndsAt = time(json, "claimEndsAt", id);
 		boolean always = json.has("always") && json.get("always").isJsonPrimitive() && json.get("always").getAsBoolean();
 		List<Item> items = new ArrayList<>();
-		for (JsonElement element : json.getAsJsonArray("items")) {
-			JsonObject item = element.getAsJsonObject();
-			String reward = CatalogEntry.reward(item, id);
-			if (reward == null) {
-				throw new IllegalArgumentException(id + ": Teil ohne reward");
+		// "more": weitere Teile großer Bundles; ältere Launcher lesen nur die ersten 12 in "items"
+		for (String key : List.of("items", "more")) {
+			if (!json.has(key)) {
+				continue;
 			}
-			items.add(new Item(reward, Math.round(CatalogEntry.number(item.get("minutes"), 1f, 6000f, id + ": minutes"))));
+			for (JsonElement element : json.getAsJsonArray(key)) {
+				JsonObject item = element.getAsJsonObject();
+				String reward = CatalogEntry.reward(item, id);
+				if (reward == null) {
+					throw new IllegalArgumentException(id + ": Teil ohne reward");
+				}
+				items.add(new Item(reward, Math.round(CatalogEntry.number(item.get("minutes"), 1f, MAX_MINUTES, id + ": minutes"))));
+			}
 		}
+		if (items.isEmpty()) {
+			throw new IllegalArgumentException(id + ": items fehlt");
+		}
+		items.sort(Comparator.comparingInt(Item::minutes));
 		return new Bundle(id, names, startsAt, endsAt, claimEndsAt, always, List.copyOf(items));
 	}
 

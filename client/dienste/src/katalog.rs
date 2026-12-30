@@ -88,6 +88,9 @@ struct Rohbundle {
     #[serde(rename = "claimEndsAt")]
     abholbar_bis: String,
     items: Vec<Value>,
+    /// Weitere Teile großer Bundles. Stehen für sich, weil Launcher bis 2.1.11 mehr als 12 `items` ablehnen.
+    #[serde(default)]
+    more: Vec<Value>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -234,8 +237,11 @@ fn liste<T: DeserializeOwned>(
     raus
 }
 
-/// So viele erlaubt auch der Server.
-const HOECHSTENS_TEILE: usize = 12;
+/// So viele Einträge je Liste erlaubt auch der Server.
+const HOECHSTENS_EINTRAEGE: usize = 128;
+/// So viele und so lange Etappen erlaubt auch der Server (`items` und `more` zusammen).
+const HOECHSTENS_TEILE: usize = 64;
+const HOECHSTENS_MINUTEN: u32 = 60_000;
 const TEILARTEN: [&str; 6] = ["hat", "belt", "wings", "buddy", "emote", "cape"];
 
 fn bild_passt(art: &str, bild: Option<&str>) -> bool {
@@ -254,11 +260,12 @@ fn shopteil(t: &mut Shopteil) -> Pruefung {
 
 fn bundle(b: Rohbundle) -> Pruefung<Bundle> {
     // Arten, die erst ein neuerer Launcher kennt, fehlen einfach; der Rest des Bundles bleibt.
-    let items = b.items.into_iter();
+    let items = b.items.into_iter().chain(b.more);
     let items = items.filter(|t| t["type"].as_str().is_none_or(|a| TEILARTEN.contains(&a)));
-    let items: Vec<Bundleteil> = items
+    let mut items: Vec<Bundleteil> = items
         .map(|t| serde_json::from_value(t).map_err(|_| "Teil nicht lesbar"))
         .collect::<Result<_, _>>()?;
+    items.sort_by_key(|t| t.minutes);
     namen(&b.names, 24)?;
     namen(&b.texts, 160)?;
     if !kennung(&b.id)
@@ -267,7 +274,6 @@ fn bundle(b: Rohbundle) -> Pruefung<Bundle> {
     {
         return Err("Bundle");
     }
-    let mut davor = 0;
     for t in &items {
         let quest = t.quest.len() <= 40
             && !t.quest.is_empty()
@@ -278,12 +284,10 @@ fn bundle(b: Rohbundle) -> Pruefung<Bundle> {
             || !bild_passt(&t.art, t.cape.as_deref())
             || !kennung(&t.id)
             || !kennung(&t.reward)
-            || t.minutes < davor
-            || t.minutes > 6000
+            || t.minutes > HOECHSTENS_MINUTEN
         {
             return Err("Teil des Bundles");
         }
-        davor = t.minutes;
         namen(&t.names, 24)?;
     }
     let zeit = |t: &str| crate::zeit(t).ok_or("Zeit");
@@ -310,7 +314,7 @@ fn zusammensetzen(roh: &BTreeMap<String, Value>, stand: Listenstand) -> Katalog 
         liste(
             r(n),
             n,
-            64,
+            HOECHSTENS_EINTRAEGE,
             |t: &Teilmodell| t.id.clone(),
             move |t| t.pruefen(art),
         )
@@ -337,7 +341,7 @@ fn zusammensetzen(roh: &BTreeMap<String, Value>, stand: Listenstand) -> Katalog 
         emotes: liste(
             r("emotes"),
             "emotes",
-            64,
+            HOECHSTENS_EINTRAEGE,
             |e: &Emote| e.id.clone(),
             Emote::pruefen,
         ),
@@ -352,7 +356,7 @@ fn zusammensetzen(roh: &BTreeMap<String, Value>, stand: Listenstand) -> Katalog 
         shop: liste(
             r("shop"),
             "shop",
-            64,
+            HOECHSTENS_EINTRAEGE,
             |t: &Shopteil| format!("{}/{}", t.art, t.id),
             shopteil,
         ),
@@ -436,24 +440,28 @@ fn veroeffentlichen(roh: &BTreeMap<String, Value>) -> Value {
             ("claimEndsAt", tag("claimUntil", 1)),
         ];
         let bundle_id = b["id"].as_str().unwrap_or("").to_owned();
-        let items = b["items"].as_array().cloned().unwrap_or_default();
-        let items: Vec<Value> = items
-            .into_iter()
-            .filter_map(|t| {
-                let mut t = ergaenzen(roh, t)?;
-                let id = t["id"].as_str()?.to_owned();
-                t["quest"] = format!("b-{bundle_id}-{id}").replace('_', "-").into();
-                if t.get("points").is_none() {
-                    t["points"] = 0.into();
-                }
-                Some(t)
-            })
-            .collect();
+        let teile = |liste: &Value| -> Vec<Value> {
+            let liste = liste.as_array().cloned().unwrap_or_default();
+            liste
+                .into_iter()
+                .filter_map(|t| {
+                    let mut t = ergaenzen(roh, t)?;
+                    let id = t["id"].as_str()?.to_owned();
+                    t["quest"] = format!("b-{bundle_id}-{id}").replace('_', "-").into();
+                    if t.get("points").is_none() {
+                        t["points"] = 0.into();
+                    }
+                    Some(t)
+                })
+                .collect()
+        };
+        let (items, more) = (teile(&b["items"]), teile(&b["more"]));
         for (n, z) in zeiten {
             b[n] = z.into();
         }
         if !items.is_empty() {
             b["items"] = items.into();
+            b["more"] = more.into();
             raus.push(b);
         }
     }
@@ -656,6 +664,40 @@ mod tests {
         assert_eq!(teile(&b), None);
         b["items"][i] = json!({ "type": "rakete", "id": "x" });
         assert_eq!(teile(&b).unwrap().len(), vorher - 1);
+    }
+
+    #[test]
+    fn grosse_bundles_haben_mehr_als_zwoelf_teile() {
+        let teil = |id: &str, minuten: u32| {
+            json!({ "type": "hat", "id": id, "minutes": minuten, "points": 0, "quest": format!("b-x-{id}"),
+                "reward": format!("x_{id}"), "names": { "en_us": "X" } })
+        };
+        let bundle = |more: Value| {
+            let items: Vec<Value> = (1..=12).map(|n| teil(&format!("a{n}"), n * 60)).collect();
+            let b = json!({ "id": "x", "names": { "en_us": "X" }, "texts": { "en_us": "X" },
+                "colors": ["#000000", "#ffffff"], "always": true, "startsAt": "2026-01-01T00:00:00Z",
+                "endsAt": "2099-12-31T00:00:00Z", "claimEndsAt": "2099-12-31T00:00:00Z",
+                "items": items, "more": more });
+            let roh = BTreeMap::from([("bundles".to_owned(), json!({ "bundles": [b] }))]);
+            let k = zusammensetzen(&roh, Listenstand::Frisch);
+            k.bundles.first().map(|b| b.items.clone())
+        };
+        let alle = bundle(json!([teil("b", 90), teil("c", 18_000)])).unwrap();
+        assert_eq!(alle.len(), 14);
+        assert_eq!((alle[1].id.as_str(), alle[13].minutes), ("b", 18_000));
+        assert_eq!(bundle(json!([])).unwrap().len(), 12);
+        assert_eq!(bundle(json!([teil("c", 60_001)])), None);
+        let zuviel: Vec<Value> = (0..53).map(|n| teil(&format!("m{n}"), 60)).collect();
+        assert_eq!(bundle(zuviel.into()), None);
+        // Die mitgelieferte Kopie ergänzt auch dort Belohnung, Namen und Quest.
+        let mut roh = mitgeliefert();
+        let mut salami = json!({ "id": "x", "always": true, "from": "2026-01-01" });
+        salami["items"] = json!([{ "type": "hat", "id": "salami_cap", "minutes": 60 }]);
+        salami["more"] = json!([{ "type": "hat", "id": "pizza_hat", "minutes": 90 }]);
+        roh.insert("bundles".into(), json!({ "bundles": [salami] }));
+        let b = &veroeffentlichen(&roh)["bundles"][0];
+        assert_eq!(b["more"][0]["quest"], "b-x-pizza-hat");
+        assert_eq!(b["more"][0]["reward"], "salami_pizza_hat");
     }
 
     #[test]

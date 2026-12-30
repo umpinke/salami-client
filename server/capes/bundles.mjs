@@ -12,10 +12,15 @@
  *     "from": "2026-12-25", "to": "2027-01-07",    Tage, an denen Spielzeit zählt (Berlin, beide einschließlich)
  *     "claimUntil": "2027-01-14",                  letzter Tag zum Abholen
  *     "always": true,                              optional: Bundle ohne Ende – "to" und "claimUntil" entfallen dann
- *     "items": [                                   Etappen, 1 bis 12, "minutes" aufsteigend
+ *     "items": [                                   Etappen, 1 bis 12, "minutes" aufsteigend (höchstens 6000)
  *       { "type": "hat", "id": "kasa_hat", "minutes": 60, "points": 25 }
- *     ]
+ *     ],
+ *     "more": [ … ]                                optional: weitere Etappen im selben Format, höchstens 52 und bis 60000 Minuten
  *   }
+ *
+ * Launcher bis 2.1.11 und ältere Spiele verwerfen ein Bundle mit mehr als 12 "items" oder mehr als 6000 Minuten ganz.
+ * Was darüber hinausgeht, steht deshalb in "more": Die alten lesen es nicht und zeigen weiter die ersten 12, neuere
+ * reihen beide Listen nach Spielzeit ein.
  *
  * type ist hat, belt, wings, buddy, emote oder cape (offizielles Cape). Welche Belohnung ein Teil freischaltet, steht nur beim Teil selbst
  * ("reward" im jeweiligen Katalog); der Server trägt sie beim Ausliefern ein. Die Spielzeit zählt der
@@ -28,6 +33,10 @@ import { CatalogError, number, object, parseId, parseList, parseNames } from "./
 
 export const MAX_BUNDLES = 32;
 const MAX_ITEMS = 12;
+const MAX_MINUTES = 6000;
+/** "more": zusammen mit den 12 höchstens 64 Teile, bis 1000 Stunden Spielzeit. */
+const MAX_MORE = 52;
+const MAX_MORE_MINUTES = 60_000;
 const MAX_TEXT = 160;
 const TYPES = new Set(["hat", "belt", "wings", "buddy", "emote", "cape"]);
 /** Ende eines Bundles mit "always". */
@@ -96,21 +105,25 @@ export function parseBundle(raw) {
   bundle.to = parseDay(raw.always ? FOREVER : raw.to, "to");
   bundle.claimUntil = parseDay(raw.always ? FOREVER : raw.claimUntil, "claimUntil");
   if (bundle.to < bundle.from || bundle.claimUntil < bundle.to) throw new CatalogError("from, to und claimUntil müssen aufeinander folgen");
-  if (!Array.isArray(raw.items) || raw.items.length < 1 || raw.items.length > MAX_ITEMS) throw new CatalogError(`1 bis ${MAX_ITEMS} items nötig`);
   const quests = new Set();
-  let before = 0;
-  bundle.items = raw.items.map((entry) => {
-    object(entry, "items");
-    if (!TYPES.has(entry.type)) throw new CatalogError("items: type muss hat, belt, wings, buddy, emote oder cape sein");
-    const id = parseId(entry.id);
-    const minutes = Math.round(number(entry.minutes, 1, 6000, "minutes"));
-    if (minutes < before) throw new CatalogError("items: minutes müssen aufsteigen");
-    before = minutes;
-    const quest = questId(bundle.id, id);
-    if (quest.length > MAX_QUEST_ID || quests.has(quest)) throw new CatalogError(`items: ${id} doppelt oder id zu lang`);
-    quests.add(quest);
-    return { type: entry.type, id, minutes, points: Math.round(number(entry.points ?? 0, 0, 1000, "points")), quest };
-  });
+  const steps = (list, name, max, maxMinutes) => {
+    if (!Array.isArray(list) || list.length < 1 || list.length > max) throw new CatalogError(`1 bis ${max} ${name} nötig`);
+    let before = 0;
+    return list.map((entry) => {
+      object(entry, name);
+      if (!TYPES.has(entry.type)) throw new CatalogError(`${name}: type muss hat, belt, wings, buddy, emote oder cape sein`);
+      const id = parseId(entry.id);
+      const minutes = Math.round(number(entry.minutes, 1, maxMinutes, "minutes"));
+      if (minutes < before) throw new CatalogError(`${name}: minutes müssen aufsteigen`);
+      before = minutes;
+      const quest = questId(bundle.id, id);
+      if (quest.length > MAX_QUEST_ID || quests.has(quest)) throw new CatalogError(`${name}: ${id} doppelt oder id zu lang`);
+      quests.add(quest);
+      return { type: entry.type, id, minutes, points: Math.round(number(entry.points ?? 0, 0, 1000, "points")), quest };
+    });
+  };
+  bundle.items = steps(raw.items, "items", MAX_ITEMS, MAX_MINUTES);
+  if (raw.more !== undefined) bundle.more = steps(raw.more, "more", MAX_MORE, MAX_MORE_MINUTES);
   return bundle;
 }
 
@@ -125,18 +138,26 @@ export function parseBundleCatalog(root) {
  * haben (jeder dürfte sie schon tragen), fehlen.
  */
 export function publishBundles(bundles, find) {
+  const publish = (items) => items.flatMap((item) => {
+    const found = find(item.type, item.id);
+    if (!found?.reward) return [];
+    // Bei Capes zusätzlich die Bild-ID, damit Launcher und App das Bild zeigen können (/v1/capes/img/<cape>.png)
+    return [{ ...item, reward: found.reward, names: found.names, ...(found.cape ? { cape: found.cape } : {}) }];
+  });
   return bundles
-    .map((bundle) => ({
-      ...bundle,
-      startsAt: new Date(berlinMidnight(bundle.from)).toISOString(),
-      endsAt: new Date(berlinMidnight(bundle.to, 1)).toISOString(),
-      claimEndsAt: new Date(berlinMidnight(bundle.claimUntil, 1)).toISOString(),
-      items: bundle.items.flatMap((item) => {
-        const found = find(item.type, item.id);
-        if (!found?.reward) return [];
-        // Bei Capes zusätzlich die Bild-ID, damit Launcher und App das Bild zeigen können (/v1/capes/img/<cape>.png)
-        return [{ ...item, reward: found.reward, names: found.names, ...(found.cape ? { cape: found.cape } : {}) }];
-      }),
-    }))
+    .map(({ more, ...bundle }) => {
+      const rest = publish(more ?? []);
+      return {
+        ...bundle,
+        startsAt: new Date(berlinMidnight(bundle.from)).toISOString(),
+        endsAt: new Date(berlinMidnight(bundle.to, 1)).toISOString(),
+        claimEndsAt: new Date(berlinMidnight(bundle.claimUntil, 1)).toISOString(),
+        items: publish(bundle.items),
+        ...(rest.length ? { more: rest } : {}),
+      };
+    })
     .filter((bundle) => bundle.items.length > 0);
 }
+
+/** Alle Etappen eines Bundles, "items" und "more", nach Spielzeit. */
+export const bundleSteps = (bundle) => [...bundle.items, ...(bundle.more ?? [])].sort((a, b) => a.minutes - b.minutes);

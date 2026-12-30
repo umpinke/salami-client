@@ -28,7 +28,7 @@
 import { CatalogError, object, parseId, parseList, parseNames, parseReward } from "./catalog.mjs";
 import { parseLook, parseModel } from "./hats.mjs";
 
-export const MAX_BUDDIES = 64;
+export const MAX_BUDDIES = 128;
 /** Plätze eines Buddys in salami-core (dort `BuddyModule.Place`, ohne `none`) – wie beim Mini Me. */
 export const BUDDY_PLACES = new Set(["hand", "shoulder", "head", "follow"]);
 

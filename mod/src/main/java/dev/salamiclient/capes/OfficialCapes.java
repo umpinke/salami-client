@@ -34,7 +34,7 @@ public final class OfficialCapes {
 	}
 
 	/** Wie auf dem Server ({@code MAX_OFFICIAL_CAPES}). */
-	private static final int MAX_CAPES = 64;
+	private static final int MAX_CAPES = 128;
 	private static final Pattern CAPE_ID = Pattern.compile("[0-9a-f]{64}");
 	private static final long RETRY_MS = 60_000L;
 	/** Eigene Capes, die von hier geholt wurden, heißen so – daran erkennt das Menü sie wieder. */

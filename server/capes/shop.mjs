@@ -12,7 +12,7 @@
  */
 import { CatalogError, object, parseId, parseList } from "./catalog.mjs";
 
-export const MAX_SHOP = 64;
+export const MAX_SHOP = 128;
 export const MAX_PRICE = 1_000_000;
 const TYPES = new Set(["hat", "belt", "wings", "buddy", "emote", "cape"]);
 

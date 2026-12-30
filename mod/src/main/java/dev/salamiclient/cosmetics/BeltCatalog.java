@@ -14,7 +14,7 @@ import java.util.List;
  */
 public final class BeltCatalog {
 	/** Wie auf dem Server ({@code MAX_BELTS}). */
-	private static final int MAX_BELTS = 64;
+	private static final int MAX_BELTS = 128;
 	private static final RemoteCatalog<Belt> CATALOG =
 		new RemoteCatalog<>("belts", "Gürtel", MAX_BELTS, "/assets/salami/belts.json", false, Belt::parse, Belt::id);
 

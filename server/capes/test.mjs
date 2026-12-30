@@ -11,7 +11,7 @@ import { after, before, test } from "node:test";
 import zlib from "node:zlib";
 import { parseBelt, parseBeltCatalog } from "./belts.mjs";
 import { parseBuddy, parseBuddyCatalog } from "./buddies.mjs";
-import { berlinMidnight, parseBundle, parseBundleCatalog, publishBundles } from "./bundles.mjs";
+import { berlinMidnight, bundleSteps, parseBundle, parseBundleCatalog, publishBundles } from "./bundles.mjs";
 import { parseShopCatalog, publishShop } from "./shop.mjs";
 import { CatalogError } from "./catalog.mjs";
 import { parseCatalog as parseEmoteCatalog, parseEmote } from "./emotes.mjs";
@@ -1402,8 +1402,8 @@ test("Bundles und Punkte-Shop im Repo: gültig, jedes Teil hat genau eine eigene
   assert.deepEqual(shopSkipped, []);
   const sold = publishShop(shop, (type, id) => items[type].find((i) => i.id === id));
   assert.equal(sold.length, shop.length, "ein Teil im Punkte-Shop fehlt im Katalog oder hat keine Belohnung");
-  const rewards = [...published.flatMap((b) => b.items), ...sold].map((i) => i.reward);
-  assert.equal(rewards.length, bundles.flatMap((b) => b.items).length + shop.length);
+  const rewards = [...published.flatMap(bundleSteps), ...sold].map((i) => i.reward);
+  assert.equal(rewards.length, bundles.flatMap(bundleSteps).length + shop.length);
   assert.equal(new Set(rewards).size, rewards.length);
   // was eine Belohnung braucht, muss auch irgendwo zu verdienen sein – Buddys als Schulter-Hut mit derselben
   // einzige Ausnahme: Frohe Weihnachten gibt es für die Special Quest xmas2026 der Salami-App, nicht in einem Bundle
@@ -1471,6 +1471,30 @@ test("Bundles: Tage gelten in Berlin, Unsinn wird abgelehnt", () => {
   assert.throws(() => parseBundle({ ...open, always: true, from: undefined }), CatalogError);
   assert.throws(() => parseBundle(open), CatalogError);
   assert.equal("always" in parseBundle({ ...good, always: false }), false);
+});
+
+test("Bundles: mehr als 12 Teile stehen in more, alte Launcher sehen weiter die ersten 12", () => {
+  const step = (id, minutes) => ({ type: "hat", id, minutes, points: 0 });
+  const twelve = Array.from({ length: 12 }, (_, i) => step(`a${i}`, 60 * (i + 1)));
+  const good = {
+    id: "x", names: { en_us: "X" }, texts: { en_us: "X" }, colors: ["#000000", "#ffffff"], from: "2027-01-01", always: true, items: twelve,
+    more: [step("b", 90), step("c", 18_000)],
+  };
+  const bundle = parseBundle(good);
+  assert.deepEqual(parseBundle(bundle), bundle);
+  assert.equal(bundle.more[1].minutes, 18_000);
+  const names = { en_us: "N" };
+  const [out] = publishBundles([bundle], (type, id) => (id === "b" ? { names } : { names, reward: `r_${id}` }));
+  // ohne reward fehlt ein Teil auch hier
+  assert.deepEqual(out.more, [{ ...bundle.more[1], reward: "r_c", names }]);
+  assert.equal(out.items.length, 12);
+  assert.deepEqual(bundleSteps(bundle).map((i) => i.id).slice(0, 3), ["a0", "b", "a1"]);
+  const [plain] = publishBundles([parseBundle({ ...good, more: undefined })], () => ({ names, reward: "r" }));
+  assert.equal("more" in plain, false);
+  for (const bad of [
+    { items: [...twelve, step("z", 6000)] }, { items: [step("a", 6001)] }, { more: [] }, { more: [step("a0", 90)] }, { more: [step("c", 90), step("b", 60)] },
+    { more: [step("c", 60_001)] }, { more: Array.from({ length: 53 }, (_, i) => step(`m${i}`, 60)) },
+  ]) assert.throws(() => parseBundle({ ...good, ...bad }), CatalogError, JSON.stringify(bad).slice(0, 80));
 });
 
 test("Kataloge im Repo: Hüte, Buddys, Gürtel und Flügel sind gültig", () => {

@@ -14,7 +14,7 @@ import java.util.List;
  */
 public final class WingsCatalog {
 	/** Wie auf dem Server ({@code MAX_WINGS}). */
-	private static final int MAX_WINGS = 64;
+	private static final int MAX_WINGS = 128;
 	private static final RemoteCatalog<Wings> CATALOG =
 		new RemoteCatalog<>("wings", "Flügel", MAX_WINGS, "/assets/salami/wings.json", false, Wings::parse, Wings::id);
 

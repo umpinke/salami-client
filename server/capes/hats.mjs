@@ -52,7 +52,7 @@
  */
 import { CatalogError, number, object, parseId, parseList, parseNames, parseReward, parseSlot } from "./catalog.mjs";
 
-export const MAX_HATS = 64;
+export const MAX_HATS = 128;
 const ANCHORS = ["head", "shoulder"];
 /** Plätze am Kopf; der erste ist der übliche. */
 export const HAT_SLOTS = ["head", "face", "top"];

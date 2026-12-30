@@ -17,7 +17,7 @@ import java.util.List;
  */
 public final class EmoteCatalog {
 	/** Wie auf dem Server ({@code MAX_EMOTES}). */
-	private static final int MAX_EMOTES = 64;
+	private static final int MAX_EMOTES = 128;
 	private static final RemoteCatalog<Emote> CATALOG =
 		new RemoteCatalog<>("emotes", "Emote", MAX_EMOTES, "/assets/salami/emotes.json", false, Emote::parse, Emote::id);
 

@@ -48,7 +48,7 @@ So ist die Szene (``hats.blend``) aufgebaut:
 - Texturen stehen als Eigenschaft ``textures`` (JSON) an der Sammlung, welche ein Würfel trägt als Eigenschaft
   ``texture`` (JSON) am Würfel. Format: ``scripts/cosmetics/FORMAT.md``, gebaut mit ``scripts/cosmetics/werkstatt.py``.
 
-Grenzen wie im Spiel: 64 Würfel und 32 Teile je Hut, Maße bis 32 Pixel, 64 Hüte insgesamt.
+Grenzen wie im Spiel: 64 Würfel und 32 Teile je Hut, Maße bis 32 Pixel, 128 Hüte insgesamt.
 """
 
 import json
@@ -590,17 +590,17 @@ def write_hats_json(path, only=None):
     id werden ersetzt, neue hinten angehängt, alles andere bleibt, wie es ist. ``only``: nur diese ids,
     neue in dieser Reihenfolge (so stehen sie dann auch im Menü). Liefert die geschriebenen ids.
     """
-    return _write_catalog(path, "hats", export_hats(), only, 64)
+    return _write_catalog(path, "hats", export_hats(), only, 128)
 
 
 def write_buddies_json(path, only=None):
     """Schreibt die Buddys der Szene nach ``path`` (server/capes/buddies.json), sonst wie ``write_hats_json``."""
-    return _write_catalog(path, "buddies", export_buddies(), only, 64)
+    return _write_catalog(path, "buddies", export_buddies(), only, 128)
 
 
 def write_belts_json(path, only=None):
     """Schreibt die Gürtel der Szene nach ``path`` (server/capes/belts.json), sonst wie ``write_hats_json``."""
-    return _write_catalog(path, "belts", export_belts(), only, 64)
+    return _write_catalog(path, "belts", export_belts(), only, 128)
 
 
 # ------------------------------------------------------------------ Emote-Modelle in emotes.json
@@ -721,4 +721,5 @@ def _self_check():
     assert all(abs(expected[i][j] - got[i][j]) < 1e-6 for i in range(3) for j in range(3)), "Euler-Reihenfolge anders als erwartet"
 
 
-_self_check()
+if hasattr(bpy, "data"):  # ohne Blender (eintragen.py) gibt es nichts zu prüfen
+    _self_check()

@@ -31,7 +31,7 @@
 import { CatalogError, object, parseId, parseList, parseNames, parseReward, parseSlot } from "./catalog.mjs";
 import { parseLook, parseModel } from "./hats.mjs";
 
-export const MAX_BELTS = 64;
+export const MAX_BELTS = 128;
 /** Plätze am Körper. */
 export const BELT_SLOTS = ["neck", "back", "hip", "tail"];
 const USUAL_SLOT = "hip";

@@ -11,7 +11,7 @@
 import { CatalogError, object, parseId, parseList, parseNames, parseReward } from "./catalog.mjs";
 import { MAX_SWING, parseLook, parseModel } from "./hats.mjs";
 
-export const MAX_WINGS = 64;
+export const MAX_WINGS = 128;
 
 /** Prüft ein Paar Flügel und gibt es bereinigt zurück (unbekannte Felder fallen weg); wirft bei Fehlern. */
 export function parseWings(raw) {

@@ -63,7 +63,7 @@ Gürteln und Flügeln oder tiefer als Ebene 1 ist ein Fehler.
 
 Auf dem Server heißt die Auswahl `"belt": "<id>"` genau wie `hat` (PUT /v1/capes/me, lookup, Ereignisse),
 Katalog `GET /v1/belts/catalog` → `{"version","belts":[…]}`, Ereignis-`kind` `"belts"`, Datei `belts.json`
-(`BELTS_FILE`), höchstens 64. Launcher ↔ Mod (`LauncherCosmetics`): Feld `belt` neben `hat`; fehlt es (alte
+(`BELTS_FILE`), höchstens 128. Launcher ↔ Mod (`LauncherCosmetics`): Feld `belt` neben `hat`; fehlt es (alte
 Datei), bleibt der Gürtel, wie er ist. Anzeigename der Art: de „Gürtel“, en „Belt“.
 
 ## 3. Flügel (`wings.json`, `{"wings":[…]}`)
@@ -82,5 +82,5 @@ Beim echten Elytra-Tragen (Elytra im Brust-Platz) zeichnet die Mod keine Flügel
 
 Auf dem Server heißt die Auswahl `"wings": "<id>"` genau wie `belt` (PUT /v1/capes/me, lookup, Ereignisse), Katalog
 `GET /v1/wings/catalog` → `{"version","wings":[…]}`, Ereignis-`kind` `"wings"`, Datei `wings.json` (`WINGS_FILE`),
-höchstens 64. In Bundles heißt der Typ `"wings"`. Launcher ↔ Mod (`LauncherCosmetics`): Feld `wings` neben `belt`;
+höchstens 128. In Bundles heißt der Typ `"wings"`. Launcher ↔ Mod (`LauncherCosmetics`): Feld `wings` neben `belt`;
 fehlt es (alte Datei), bleiben die Flügel, wie sie sind. Anzeigename der Art: de „Flügel“, en „Wings“.

@@ -45,7 +45,7 @@ public final class CapeAnimations {
 	/** Wie auf dem Server ({@code MAX_ANIM_FRAMES}, {@code MAX_ANIM_BYTES}). */
 	private static final int MAX_FRAMES = 64;
 	static final int MAX_STRIP_BYTES = 8 * 1024 * 1024;
-	private static final int MAX_ANIMS = 64;
+	private static final int MAX_ANIMS = 128;
 	/** Höchstens so viel Arbeitsspeicher für die Einzelbilder eines Capes. */
 	private static final long MAX_FRAME_BYTES = 96L * 1024 * 1024;
 	/** Nicht mehr benutzte Animationen nach dieser Zeit wieder freigeben. */

@@ -35,7 +35,7 @@
  */
 import { CatalogError, object, parseId, parseList, parseNames } from "./catalog.mjs";
 
-export const MAX_OFFICIAL_CAPES = 64;
+export const MAX_OFFICIAL_CAPES = 128;
 export const MAX_OWNERS = 50;
 export const MAX_ANIM_FRAMES = 64;
 /** Cape-Teil des Layouts in Einheiten (das ganze Bild hat 64 × 32). */

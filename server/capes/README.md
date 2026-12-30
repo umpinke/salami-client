@@ -207,7 +207,7 @@ Die Seite lässt sich als App aufs Handy legen (PWA: `manifest.webmanifest`, Ser
    - `icon`: Zeitpunkt, dessen Haltung das Symbol im Menü zeigt. Das Symbol zeichnet das Spiel selbst, ein Bild ist nicht nötig.
    - Richtungen: x negativ = Arm nach vorn/oben, z positiv hebt den hängenden rechten Arm seitlich (links: negativ), y dreht den nach vorn gestreckten Arm zur Seite.
 2. Datei auf den Server neben `server.mjs` legen. Der Server lädt sie von selbst (Log: `Emote-Katalog geladen: 15 Einträge`); fehlerhafte Einträge nennt er im Log und lässt sie weg, eine kaputte Datei ändert nichts.
-3. Fertig – höchstens 64 Emotes. Mit dem nächsten Launcher-Release steckt die Liste zusätzlich als Notfall-Kopie in der Mod und im Launcher (für Starts ohne Verbindung zum Server); nötig ist das Release dafür nicht.
+3. Fertig – höchstens 128 Emotes (Launcher und Spiele bis 2.1.11 lesen nur die ersten 64, ebenso bei allen anderen Arten). Mit dem nächsten Launcher-Release steckt die Liste zusätzlich als Notfall-Kopie in der Mod und im Launcher (für Starts ohne Verbindung zum Server); nötig ist das Release dafür nicht.
 
 Entfernen geht genauso: Eintrag löschen, Datei hochladen.
 
@@ -279,7 +279,7 @@ Ein Hut ist ein kleines Modell aus farbigen Würfeln. Bild und Symbol braucht er
    - `slot`: der Platz – `head` (Mützen, Helme; Standard), `face` (Brillen, Visiere, Masken) oder `top` (Ringe, Ohren, Kopfhörer, Geweih). Man trägt je Platz einen Hut, verschiedene Plätze zugleich. Füllt ein Hut einen anderen Platz mit aus (Kapuze), nennt er ihn in `"covers": ["face"]`: Aufsetzen legt dann ab, was dort sitzt, und umgekehrt.
    - Optional: `scale` (Größe, 0.1–3), `glow` (`true` = leuchtet im Dunkeln), `bob` (schwebt so viele Pixel auf und ab), `sway` (pendelt so viele Grad).
    - `textures` und `texture`: Pixelbilder auf den Würfeln, siehe [Texturen](#texturen).
-   - Grenzen: höchstens 64 Hüte, je Hut 64 Würfel und 32 Teile.
+   - Grenzen: höchstens 128 Hüte, je Hut 64 Würfel und 32 Teile.
 
    Statt die Zahlen von Hand zu schreiben, kann man den Hut in Blender bauen: In [`scripts/hats/hats.blend`](../../scripts/hats/hats.blend) stehen alle Hüte als Würfel an einer Figur (1 Einheit = 1 Pixel). Jeder Hut ist eine Sammlung `hat:<id>`, die Farbe eines Würfels ist der Name seines Materials, ein Empty ist ein Drehpunkt. [`blender_hats.py`](../../scripts/hats/blender_hats.py) schreibt die Hüte der Szene in diese Datei (`write_hats_json`) – die Anleitung steht oben im Skript und in Blender im Text „Anleitung“.
 2. Datei auf den Server neben `server.mjs` legen. Der Server lädt sie von selbst (Log: `Hut-Katalog geladen: 10 Einträge`); fehlerhafte Einträge nennt er im Log und lässt sie weg, eine kaputte Datei ändert nichts.
@@ -327,7 +327,7 @@ Buddys sind kleine Begleiter (Drohne, Dino, Drache …). Wie beim Mini Me wählt
 
    - Der Nullpunkt liegt unten in der Mitte des Buddys: x 0 ist die Mitte, y 0 der Boden unter ihm, oben ist negativ, vorn ist −z. Ein Buddy ist etwa 4 Pixel breit und 7 hoch; beim Hinterherlaufen zeigt ihn das Spiel 1,6-mal so groß.
    - `bob` und `sway` gelten über der Schulter (Schweben und Pendeln), `glow` und `scale` überall.
-   - [Texturen](#texturen) und Grenzen wie bei Hüten: höchstens 64 Buddys, je Buddy 64 Würfel und 32 Teile.
+   - [Texturen](#texturen) und Grenzen wie bei Hüten: höchstens 128 Buddys, je Buddy 64 Würfel und 32 Teile.
 2. Denselben Eintrag mit `"anchor": "shoulder"` auch in `hats.json` aufnehmen. Spiele vor 1.8.5 kennen Buddys nur als Schulter-Hut; neuere zeigen solche Hüte nur noch unter Buddys. Der Server-Test prüft, dass beide Einträge zusammenpassen.
 3. Beide Dateien auf den Server legen. In Blender geht beides in einem Schritt: Ein Schulter-Hut mit der Eigenschaft `buddy` wird von `write_hats_json` und `write_buddies_json` geschrieben.
 
@@ -353,7 +353,7 @@ Gürtel sitzen am Oberkörper (z. B. ein Gürtel, an dem ein Schwert hängt) und
    - Der Nullpunkt liegt mitten im Hals: Der Körper reicht von x −4 bis 4 (x+ ist links vom Spieler), von y 0 (Schultern) bis 12 (Hüfte) und von z −2 (vorn) bis 2, die Beine darunter bis y 24.
    - `slot`: der Platz – `neck` (Schal, Kette), `back` (Rucksack), `hip` (Schwert, Tasche, Laterne; Standard) oder `tail` (Schwanz). Man trägt je Platz ein Teil, verschiedene Plätze zugleich.
    - `swing`: Das Teil schwingt beim Gehen um seinen Drehpunkt `at`, höchstens so viele Grad um x, y, z (je 0–45). Nur in der obersten Ebene und an höchstens 4 Teilen.
-   - Grenzen wie bei Hüten: höchstens 64 Gürtel, je Gürtel 64 Würfel und 32 Teile.
+   - Grenzen wie bei Hüten: höchstens 128 Gürtel, je Gürtel 64 Würfel und 32 Teile.
 2. Datei auf den Server legen, der Server lädt sie von selbst (Log: `Gürtel-Katalog geladen: 1 Einträge`).
 
 Ältere Spiele kennen Gürtel nicht und zeigen sie einfach nicht. Entfernt man einen Gürtel aus der Datei, ist er bei allen weg, die ihn tragen. Wie man Texturen und Gürtel baut, steht in [`scripts/cosmetics`](../../scripts/cosmetics).
@@ -397,10 +397,12 @@ Ein Schild-Cosmetic ist ein Bild, das beim Träger statt des normalen Schildes i
 Ein Bundle ist ein Set, das es nur eine Zeit lang zu verdienen gibt (oder mit `"always": true` immer). Es steht in [`bundles.json`](bundles.json) (Format in `bundles.mjs`): Zeitraum, Farben, ein Satz und die Etappen – nach so vielen Minuten Spielzeit im Zeitraum darf das jeweilige Teil abgeholt werden, danach gehört es dem Spieler für immer.
 
 1. Jedes Teil bekommt in seinem Katalog eine eigene Belohnung, z. B. `"reward": "japan_kabuto"`. Damit ist es überall gesperrt, bis es jemand abholt. Buddys brauchen sie auch bei ihrem Schulter-Hut in `hats.json`, sonst kommt man in alten Spielversionen daran vorbei.
-2. Das Bundle in `bundles.json` eintragen (`type` ist `hat`, `belt`, `wings`, `buddy`, `emote` oder `cape`, höchstens 12 Etappen). Teile ohne `reward` lässt der Server weg. Ein `cape` ist ein offizielles Cape mit `"reward"` in `official-capes.json`: Katalog und Galerie zeigen es nur, wer die Belohnung hat, tragen darf es auch nur der (Spiele brauchen dafür kein Update; im Spiel taucht es nach dem Abholen beim nächsten Laden des Katalogs auf).
+2. Das Bundle in `bundles.json` eintragen (`type` ist `hat`, `belt`, `wings`, `buddy`, `emote` oder `cape`, höchstens 12 Etappen; weitere kommen in `more`, siehe unten). Teile ohne `reward` lässt der Server weg. Ein `cape` ist ein offizielles Cape mit `"reward"` in `official-capes.json`: Katalog und Galerie zeigen es nur, wer die Belohnung hat, tragen darf es auch nur der (Spiele brauchen dafür kein Update; im Spiel taucht es nach dem Abholen beim nächsten Laden des Katalogs auf).
 3. `node --test test.mjs` prüft, dass jedes gesperrte Teil in einem Bundle steckt und jede Belohnung nur einmal vorkommt.
 
 Ein Bundle ohne Ende bekommt `"always": true`. `from` bleibt Pflicht (ab da zählt die Spielzeit), `to` und `claimUntil` lässt man weg: Der Server liefert sie als `2099-12-31` aus, damit ältere Clients und der App-Server es verstehen. Neuere zeigen „Immer verfügbar“ statt einer Restzeit.
+
+**Mehr als 12 Teile** (oder mehr als 100 Stunden): Launcher bis 2.1.11 und ältere Spiele verwerfen ein Bundle mit mehr als 12 `items` ganz. Deshalb bleiben die ersten 12 in `items`, alles Weitere steht im selben Format in `more` (höchstens 52 Teile, bis 60000 Minuten, `minutes` in sich aufsteigend). Alte Launcher zeigen weiter die 12, neuere, das Spiel und die App reihen beide Listen nach Spielzeit ein. Einem Teil in `items` keine anderen `minutes` geben, solange es Spieler gibt, die danach zählen.
 
 Die Spielzeit zählt der App-Server (Projekt salami-app): Er liest `/v1/bundles/catalog`, macht aus jeder Etappe eine Quest (`b-<bundle>-<teil>`) und meldet das Abholen per `POST /v1/app/rewards`. Soll ein Bundle zurückkommen, genügen neue Daten im selben Eintrag – wer ein Teil schon hat, behält es, die alte Spielzeit zählt nicht mit.
 
@@ -424,7 +426,7 @@ Ein offizielles Cape ist ein Bild, das der Server selbst mitbringt. Es ist ohne 
    { "capes": [{ "id": "frost", "names": { "en_us": "Frost", "de_de": "Frost" } }] }
    ```
 
-3. Fertig – höchstens 64. Der Server lädt beides von selbst (Log: `Cape-Katalog geladen: 1 Einträge`). Das Cape steht im Spiel unter Cosmetics → Capes mit dem Kennzeichen „Offiziell“ und im Launcher vorn in der Galerie. Ein Klick holt es zu den eigenen Capes und zieht es an; alle Salami-Spieler sehen es sofort.
+3. Fertig – höchstens 128. Der Server lädt beides von selbst (Log: `Cape-Katalog geladen: 1 Einträge`). Das Cape steht im Spiel unter Cosmetics → Capes mit dem Kennzeichen „Offiziell“ und im Launcher vorn in der Galerie. Ein Klick holt es zu den eigenen Capes und zieht es an; alle Salami-Spieler sehen es sofort.
 
 Gut zu wissen:
 
@@ -527,7 +529,7 @@ Startet den Server mit einem nachgebauten Mojang-Dienst und prüft Anmeldung, Wa
 | `GET /v1/shields/catalog[?uuid=<uuid>]` | `{"version":"<16 Hex-Zeichen>","shields":[{"id","names","v","glow"?,"reward"?,"anim"?,"exclusive"?}]}` – alle Schilde mit dem Stand ihrer Bilder; `"exclusive":true` bei denen, die der Anfragende nicht tragen darf |
 | `GET /v1/shields/img/<id>.png`, `/v1/shields/anim/<id>.png` | Bild und Animations-Streifen eines Schildes |
 | `GET /v1/shop/catalog` | `{"version":"…","shop":[{"type","id","price","reward","names","cape"?}]}` – Punkte-Shop aus `shop.json`; `reward` und `names` stammen aus dem Katalog des Teils, `cape` ist bei Capes die Bild-ID |
-| `GET /v1/bundles/catalog` | `{"version":"…","bundles":[{"id","names","texts","colors","from","to","claimUntil","always"?,"startsAt","endsAt","claimEndsAt","items":[{"type","id","minutes","points","quest","reward","names"}]}]}` – alle Bundles aus `bundles.json`; `endsAt` und `claimEndsAt` sind der erste Augenblick danach, `reward` und `names` stammen aus dem Katalog des Teils |
+| `GET /v1/bundles/catalog` | `{"version":"…","bundles":[{"id","names","texts","colors","from","to","claimUntil","always"?,"startsAt","endsAt","claimEndsAt","more"?,"items":[{"type","id","minutes","points","quest","reward","names"}]}]}` – alle Bundles aus `bundles.json`; `endsAt` und `claimEndsAt` sind der erste Augenblick danach, `reward` und `names` stammen aus dem Katalog des Teils |
 | `GET /v1/capes/events` | Server-Sent Events: `data: {"uuid":"…","cape":{…}\|null}` bei jeder sichtbaren Änderung, `data: {"emote":{"uuid":"…","id":"wave"}}` bei jedem Emote (ohne `uuid` oben, damit ältere Spiele die Zeile überspringen), `: ping` alle 20 s |
 | `POST /v1/emotes/session` mit `{"name","serverId"}` | `{"token","uuid","name"}` – Anmeldung wie bei `PUT /v1/capes/me`, Token 12 h gültig, nur im Speicher; höchstens 5 pro Spieler, bei der nächsten Anmeldung fällt seine älteste weg |
 | `POST /v1/emotes` mit `{"emote":"wave"}` und `Authorization: Bearer <token>` | `{"ok":true}` – erlaubt sind die Emotes aus dem Katalog; unbekannte → 400, ohne gültiges Token → 401, mehr als 20 pro Minute → 429 |
