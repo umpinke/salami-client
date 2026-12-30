@@ -7,8 +7,9 @@
  * anderen nicht mehr. Angemeldet wird mit demselben Token wie bei Freunde und Chat.
  *
  * Zwei Arten (`kind`): „profile“ (Launcher-Profil: Version, Loader, Liste der Mods – keine Dateien)
- * und „settings“ (Einstellungs-Profil aus dem Mod-Menü). Der Server prüft nur Größe und Form; was
- * davon übernommen wird, entscheiden Launcher und Mod beim Einlösen selbst.
+ * und „settings“ (Einstellungs-Profil aus dem Mod-Menü). Der Server prüft Größe und Form; was
+ * davon übernommen wird, entscheiden Launcher und Mod beim Einlösen selbst. Bei „profile“ dürfen die
+ * Einträge nur auf Mods bei Modrinth und CurseForge verweisen (siehe profileProblem).
  *
  * Gespeichert in DATA_DIR/shares.json: code → { id, kind, name, from, access, people, at, expires, uses }
  * und je Code der Inhalt in DATA_DIR/shares/<id>.json.
@@ -32,6 +33,28 @@ const GUESS_WINDOW_MS = 600_000;
 const STRIP = /[\u0000-\u001f\u007f-\u009f§]/g;
 
 /** „abcd efgh“, „ABCD-EFGH“ … → „ABCDEFGH“; null, wenn es kein Code sein kann. */
+/** Listen eines Launcher-Profils, aus denen der Launcher beim Einlösen Inhalte übernimmt. */
+const PROFILE_LISTS = ["mods", "contents"];
+const PROFILE_SOURCES = new Set(["modrinth", "curse_forge"]);
+
+/**
+ * Ein geteiltes Profil nennt nur Mods bei Modrinth und CurseForge; der Launcher schlägt sie dort neu nach.
+ * Alles andere (freie Adressen, eigene Dateien, Maven) gehört nicht in einen Code. Gibt den Grund zurück oder null.
+ */
+export function profileProblem(data) {
+  for (const key of PROFILE_LISTS) {
+    const list = data[key];
+    if (list === undefined || list === null) continue;
+    if (!Array.isArray(list)) return "Das Profil hat eine ungültige Mod-Liste";
+    for (const entry of list) {
+      const source = entry !== null && typeof entry === "object" ? entry.source : undefined;
+      const type = source !== null && typeof source === "object" ? source.type : undefined;
+      if (typeof type !== "string" || !PROFILE_SOURCES.has(type)) return "Über einen Code lassen sich nur Mods von Modrinth und CurseForge teilen";
+    }
+  }
+  return null;
+}
+
 export function parseCode(raw) {
   const code = typeof raw === "string" ? raw.toUpperCase().replace(/[\s-]/g, "") : "";
   return code.length === CODE_LENGTH && [...code].every((c) => ALPHABET.includes(c)) ? code : null;
@@ -155,6 +178,8 @@ export function createShares({ dataDir, env, HttpError, send, readJson, rateLimi
     const name = (typeof body.name === "string" ? body.name : "").replace(STRIP, "").trim().slice(0, MAX_NAME);
     if (!name) throw new HttpError(400, "name fehlt");
     if (!body.data || typeof body.data !== "object" || Array.isArray(body.data)) throw new HttpError(400, "data fehlt oder ungültig");
+    const problem = body.kind === "profile" ? profileProblem(body.data) : null;
+    if (problem) throw new HttpError(400, problem);
     const content = JSON.stringify(body.data);
     if (Buffer.byteLength(content) > MAX_BYTES) throw new HttpError(413, "Das Profil ist zu groß zum Teilen");
     const { access, people } = parseAccess(body, me);
@@ -213,6 +238,10 @@ export function createShares({ dataDir, env, HttpError, send, readJson, rateLimi
     try {
       data = JSON.parse(readFileSync(contentFile(share), "utf-8"));
     } catch {
+      drop(code);
+      throw new HttpError(404, "Diesen Code gibt es nicht (mehr)");
+    }
+    if (share.kind === "profile" && (!data || typeof data !== "object" || Array.isArray(data) || profileProblem(data))) {
       drop(code);
       throw new HttpError(404, "Diesen Code gibt es nicht (mehr)");
     }
