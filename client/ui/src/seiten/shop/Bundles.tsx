@@ -10,7 +10,7 @@ import { ausruesten, datum } from "./Anprobe";
 import type { Aussehen3d } from "./drei/bilder";
 import { bundleCape } from "./capeliste";
 import { Capebild, Motivbild, Raster, type Karte } from "./Karte";
-import { bundlelage, bundlesSortiert, etappe, nameVon, setAnprobe, tageBis, teilVon } from "./modell";
+import { bundlelage, bundlesSortiert, etappe, etappenSortiert, nameVon, setAnprobe, tageBis, teilVon } from "./modell";
 import { motivVon } from "./motive";
 import { anziehen } from "./Capes";
 import { anmelden, hin, neuLaden, setzen, tun, useAngemeldet, useShop } from "./useShop";
@@ -82,8 +82,7 @@ export function Bundles({ katalog, bundle, aussehen, jetzt }: { katalog: Katalog
               ? t.bundles.weiter(naechste.name, naechste.e.ziel - naechste.e.minuten)
               : null;
 
-  const abholbaresZuerst = [...etappen].sort((x, y) => Number(y.e.art === "abholbar") - Number(x.e.art === "abholbar"));
-  const karten = abholbaresZuerst.map(({ i, e, name }): Karte => {
+  const karten = etappenSortiert(etappen).map(({ i, e, name }): Karte => {
     const teil = i.type === "cape" ? undefined : teilVon(katalog, i.type, i.id);
     return {
       id: `${i.type}/${i.id}`,

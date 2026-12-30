@@ -46,7 +46,7 @@ def textur_bild(tex):
 class Flaeche:
     """Rechteck im Raum: Ecke, zwei Richtungen (Länge 1), Maße, Bild und Schrittweite je Bildpunkt."""
 
-    __slots__ = ("ecke", "u", "v", "n", "b", "h", "bild", "su", "sv", "glow", "wer")
+    __slots__ = ("ecke", "u", "v", "n", "b", "h", "bild", "su", "sv", "glow", "wer", "seite", "kiste", "textur")
 
     def __init__(self, m, w, seite, bild, schritt, glow, wer):
         ecke, u, v, b, h, n = baker._face(seite, w[0], w[1], w[2], w[0] + w[3], w[1] + w[4], w[2] + w[5])
@@ -56,6 +56,7 @@ class Flaeche:
         self.u, self.v, self.n = ((dreh @ np.array(k, float)) / mass * WELT for k in (u, v, n))
         self.b, self.h = b * mass, h * mass
         self.bild, self.glow, self.wer = bild, glow, wer
+        self.seite, self.kiste, self.textur = seite, None, None
         if schritt is None:  # einmal über die ganze Fläche
             self.su, self.sv = self.b / bild.shape[1], self.h / bild.shape[0]
         else:
@@ -86,9 +87,11 @@ def flaechen(teile, texturen, m, glow=False, wer="teil", zusatz=None):
                     if voll is None:
                         voll = np.array([[farbe(teil["color"])]], dtype=np.uint8)
                     raus.append(Flaeche(hier, w, seite, voll, None, glow, wer))
+                    raus[-1].kiste = w
                 else:
                     tex = texturen[name]
                     raus.append(Flaeche(hier, w, seite, bilder[name], None if tex.get("fit") else tex.get("texel", 1), glow, wer))
+                    raus[-1].kiste, raus[-1].textur = w, name
         for kind in teil.get("parts", ()):
             geh(kind, hier, tiefe + 1)
 
@@ -226,8 +229,9 @@ class Blick:
         self.tan = math.tan(math.radians(sicht) / 2)
 
 
-def zeichne(alle, blick, breite=400, hoehe=400, grund=("#8f97a3", "#6d7480"), nacht=False, fein=2, funken=()):
-    """→ RGB-Bild. ``nacht``: dunkel, nur Leuchtendes bleibt hell. ``funken``: (Ort im Spielmodell, Farbe, Größe in Pixeln des Modells)."""
+def zeichne(alle, blick, breite=400, hoehe=400, grund=("#8f97a3", "#6d7480"), nacht=False, fein=2, funken=(), nummern=None):
+    """→ RGB-Bild. ``nacht``: dunkel, nur Leuchtendes bleibt hell. ``funken``: (Ort im Spielmodell, Farbe, Größe in Pixeln des Modells).
+    ``nummern``: ganzzahliges Feld (Höhe × fein, Breite × fein) – bekommt je Bildpunkt die Nummer der sichtbaren Fläche."""
     b, h = breite * fein, hoehe * fein
     seite = b / h
     px = ((np.arange(b) + 0.5) / b * 2 - 1) * blick.tan * seite
@@ -235,7 +239,7 @@ def zeichne(alle, blick, breite=400, hoehe=400, grund=("#8f97a3", "#6d7480"), na
     oben, unten = (np.array(farbe(f)[:3], float) for f in (("#141726", "#0b0d16") if nacht else grund))
     bild = (oben + (unten - oben) * np.linspace(0, 1, h)[:, None])[:, None, :].repeat(b, 1).astype(np.float32)
     tiefe = np.full((h, b), np.inf, np.float32)
-    for f in alle:
+    for nummer, f in enumerate(alle):
         rel = f.ecke - blick.ort
         abstand = rel @ f.n
         if abstand >= 0 and not (f.bild[..., 3] == 0).any() and f.wer == "figur":
@@ -273,6 +277,8 @@ def zeichne(alle, blick, breite=400, hoehe=400, grund=("#8f97a3", "#6d7480"), na
             hell = 0.55 + 0.45 * hell
         bild[iy, ix] = punkte[voll, :3] * hell
         tiefe[iy, ix] = t[drin][voll]
+        if nummern is not None:
+            nummern[iy, ix] = nummer
     for ort, ton, gross in funken:
         rel = np.array(ort, float) * WELT - blick.ort
         z = float(rel @ blick.vor)

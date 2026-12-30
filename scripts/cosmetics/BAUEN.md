@@ -8,7 +8,10 @@ Für Hüte, Gürtel/Rücken, Flügel und Buddys. Das genaue Format steht in `FOR
 2. `python3 scripts/cosmetics/schnell.py <id> --ohne-textur` → `bild.png` ansehen: Stimmt der **Umriss**? Erst wenn der sitzt, malen.
 3. `python3 scripts/cosmetics/schnell.py <id>` (1–2 Sekunden) nach jeder Änderung, das Bild **wirklich ansehen** und verbessern.
    `--gross` schreibt dazu `nah.png` mit zwei großen Ansichten für Feinheiten, `--mit <id>,<id>` zieht weitere Teile an.
-4. Mindestens fünf Runden. Meldet das Skript `FLIMMERT`, liegen zwei Farben genau aufeinander: um 0,03 bis 0,05 versetzen.
+4. Mindestens fünf Runden. Was das Skript meldet:
+   - `FLIMMERT`: zwei Farben liegen genau aufeinander → um 0,03 bis 0,05 versetzen. Am Ende darf das nicht mehr dastehen.
+   - `EINFARBIG`: Anteil der sichtbaren Fläche ohne Zeichnung. Gute Teile liegen unter 10 %.
+   - `NIE ZU SEHEN`: Diese Seiten tragen Textur, obwohl sie niemand sieht (innen, unten) → Textur dort weglassen, spart Flächen.
 
 ## Raum
 

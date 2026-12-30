@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import type { Angelegtes, Belohnungen, Bundle, Guertel, Hut, Katalog, Quest, Queststand } from "../../bruecke/dienste";
-import { anprobieren, bundlelage, bundlesSortiert, etappe, frei, gehoert, gehtAb, herkunft, outfit, setAnprobe, streiten, tageBis, traegt } from "./modell";
+import { anprobieren, bundlelage, bundlesSortiert, etappe, etappenSortiert, frei, gehoert, gehtAb, herkunft, outfit, setAnprobe, streiten, tageBis, traegt } from "./modell";
 
 const TAG = 86_400_000;
 const hut = (id: string, rest: Partial<Hut> = {}): Hut => ({ id, names: { en_us: id }, parts: [], ...rest });
@@ -59,6 +59,12 @@ test("Etappen: ohne Queststand bleibt der Fortschritt offen statt null Minuten",
   expect(etappe(i, nichts, an(quest("b-a", { geschafft: true })))).toEqual({ art: "abholbar" });
   expect(etappe(i, nichts, an(quest("b-a", { geschafft: true, abgeholt: true })))).toEqual({ art: "meins" });
   expect(etappe(i, { ...nichts, rewards: ["r-a"] }, null)).toEqual({ art: "meins" });
+});
+
+test("Etappen: Abholbares vorn, dann das Nächste, Eigenes am Ende", () => {
+  const e = (name: string, etappe: ReturnType<typeof import("./modell").etappe>) => ({ name, e: etappe });
+  const liste = [e("alt", { art: "meins" }), e("fern", { art: "zu", ziel: 900 }), e("bald", { art: "laeuft", minuten: 10, ziel: 30 }), e("fertig", { art: "abholbar" }), e("später", { art: "laeuft", minuten: 10, ziel: 60 }), e("neu", { art: "meins" })];
+  expect(etappenSortiert(liste).map((x) => x.name)).toEqual(["fertig", "bald", "später", "fern", "alt", "neu"]);
 });
 
 test("Herkunft: erst das laufende Bundle, dann eine Sonder-Quest, sonst nichts", () => {

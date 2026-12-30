@@ -81,6 +81,11 @@ export function etappe(i: Bundle["items"][number], b: Belohnungen | null, q: Que
   return quest.geschafft ? { art: "abholbar" } : { art: "laeuft", minuten: quest.fortschritt, ziel: quest.ziel };
 }
 
+/** Reihenfolge auf der Seite: Abholbares zuerst, dann was gerade zählt (das Nächste vorn), Eigenes ans Ende –
+ *  große Bundles haben mehr Teile, als auf einen Blick passen. */
+const RANG: Record<Etappe["art"], number> = { abholbar: 0, laeuft: 1, zu: 2, meins: 3 };
+export const etappenSortiert = <T extends { e: Etappe }>(liste: T[]): T[] => [...liste].sort((x, y) => RANG[x.e.art] - RANG[y.e.art]);
+
 /** Woher ein gesperrtes Teil kommt; `null`: gerade gar nicht zu bekommen */
 export type Herkunft = { art: "bundle"; bundle: Bundle; minuten: number; lage: Bundlelage } | { art: "quest"; quest: Quest } | { art: "punkte"; teil: Shopteil };
 

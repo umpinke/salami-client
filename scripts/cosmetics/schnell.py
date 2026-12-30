@@ -275,6 +275,28 @@ def flimmern(flaechen, figur):
     return funde
 
 
+def guete(teile, leib):
+    """Was man im Spiel sieht: (Anteil einfarbiger Fläche, größte einfarbige Flächen, nie sichtbare texturierte Flächen).
+    Zwölf Blicke rundum; einfarbig heißt: höchstens zwei Töne auf mehr als 1,5 Pixeln Fläche."""
+    ecken = np.concatenate([f.ecken() for f in teile]) * z.WELT
+    unten, oben = ecken.min(0), ecken.max(0)
+    mitte, weit = (unten + oben) / 2, max(float(np.linalg.norm(oben - unten)), 5.0) * 2.35
+    alle, gesehen = teile + leib, np.zeros(len(teile))
+    for dreh, neigung in [(d, n) for d in (0, 60, 120, 180, 240, 300) for n in (12, -20)] + [(20, 75), (200, 75), (20, -75)]:
+        feld = np.full((220, 220), -1)
+        z.zeichne(alle, z.Blick(mitte, dreh, neigung, weit), 220, 220, fein=1, nummern=feld)
+        zahl = np.bincount(feld[(feld >= 0) & (feld < len(teile))], minlength=len(teile))
+        gesehen += zahl
+    flach = []
+    for f, zahl in zip(teile, gesehen):
+        toene = {tuple(p[:3]) for p in f.bild.reshape(-1, 4) if p[3] > 127}
+        if zahl and f.b * f.h > 1.5 and len(toene) <= 2:
+            flach.append((int(zahl), f))
+    flach.sort(key=lambda p: -p[0])
+    nie = [f for f, zahl in zip(teile, gesehen) if not zahl and f.textur and f.b * f.h > 0.3 and (f.bild[..., 3] > 127).any()]
+    return sum(n for n, _ in flach) / max(1, gesehen.sum()), flach, nie
+
+
 def ansichten(cosmetics, haupt, skin):
     """Blatt mit acht Ansichten. ``cosmetics``: Liste (Art, Eintrag); ``haupt``: Nummer des gezeigten."""
     leib = z.figur(skin)
@@ -376,6 +398,15 @@ def main():
     for wo, funde in flimmern(anlegen(eintrag, art), z.figur(skin)).items():
         funde.sort(reverse=True)
         print(f"FLIMMERT ({wo}): {len(funde)} Stellen, größte (Fläche, Ort im Spielmodell): {funde[:5]} – Würfel um mindestens 0,03 versetzen")
+    if "--ohne-textur" not in args:
+        anteil, flach, nie = guete(anlegen(eintrag, art), z.figur(skin))
+        wo = "; ".join(f"{f.seite} von Würfel {f.kiste} ({f.b:.1f}×{f.h:.1f})" for _, f in flach[:3])
+        print(f"EINFARBIG: {anteil:.0%} der sichtbaren Fläche{' – größte: ' + wo if anteil > 0.08 else ''}")
+        if len(nie) > 5:
+            je = {}
+            for f in nie:
+                je[f"{f.textur}/{f.seite}"] = je.get(f"{f.textur}/{f.seite}", 0) + 1
+            print(f"NIE ZU SEHEN: {len(nie)} texturierte Flächen (Textur weglassen spart Flächen): " + ", ".join(f"{k} ×{v}" for k, v in sorted(je.items(), key=lambda p: -p[1])[:8]))
     print("BILD", os.path.join(ordner, "bild.png"))
     if "--gross" in args:
         gross = Image.new("RGB", (1600, 800))
