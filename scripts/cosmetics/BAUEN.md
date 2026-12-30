@@ -19,7 +19,9 @@ Koordinaten in `model.py`: **x+ = links vom Spieler, y+ = hinten, z+ = oben** (v
 Nullpunkt = Hals. Kopf: x −4…4, y −4…4, z 0…8. Haare/Hutlage der Skins reichen 0,5 weiter (±4,5 und z 8,5): Was den Kopf
 umschließt, braucht innen mindestens 4,55, sonst stecken Haare heraus. Körper: x −4…4, y −2…2, z −12…0 (zweite Lage 0,25 weiter).
 Arme: x 4…8, z −12…0, schwingen beim Laufen nach vorn und hinten – dort nichts Festes hinbauen. Beine: z −24…−12, schwingen auch.
-Rücken: ab y 2,3.
+Rücken: ab y 2,3. Der Kopf dreht sich und nickt: Was an ihm hinten oder seitlich unter z 1 hängt, sticht dann in Schultern und Rücken.
+Über dem Kopf bleibt das Namensschild frei (höchstens etwa z 14, außer schmale Spitzen). Capes hängen von z 0 bis −16 bei y 2–3: Rückenteile
+liegen darüber (ab y 3,2), Kragen enden darüber. Flügel dürfen Arme und Beine nur von hinten überlappen.
 
 ```python
 def build(h):
