@@ -930,6 +930,16 @@ p.questapp {
   margin-left: auto;
 }
 
+.questgruppe + .questgruppe {
+  margin-top: 18px;
+}
+
+.questgruppe > h3 {
+  color: var(--matt);
+  font-size: 14px;
+  font-weight: 600;
+}
+
 .questkopf h2 {
   font-size: var(--t-abschnitt);
 }

@@ -2,36 +2,49 @@ import type { Quest } from "../../bruecke/dienste";
 import { dauer, texte, type Sprache } from "../../sprache";
 import type { Texte } from "../../sprache/de";
 
-type Einheit = "minuten" | "stunden" | "tage" | "fotos" | "clips" | "capes";
+type Einheit = "minuten" | "stunden" | "tage" | "fotos" | "clips" | "capes" | "wochenenden" | "versionen" | "quests" | "teile" | "stufe" | "erfolge" | "mal";
+type Angabe = { einheit: Einheit; handy?: true };
 /** Einheit und ob ein Handy nötig ist; der Server schickt beides nicht mit. */
-const ANGABEN: Record<string, { einheit: Einheit; handy?: true }> = {
+const ANGABEN: Record<string, Angabe> = {
   "d-play5": { einheit: "minuten" },
   "d-play30": { einheit: "minuten" },
   "d-shot": { einheit: "fotos", handy: true },
   "w-play5h": { einheit: "minuten" },
   "w-days3": { einheit: "tage" },
   "w-clip": { einheit: "clips", handy: true },
-  "a-shot1": { einheit: "fotos", handy: true },
-  "a-shot25": { einheit: "fotos", handy: true },
-  "a-shot100": { einheit: "fotos", handy: true },
-  "a-clip1": { einheit: "clips", handy: true },
-  "a-cape1": { einheit: "capes" },
-  "a-cape-ok": { einheit: "capes" },
-  "a-hours10": { einheit: "stunden" },
-  "a-hours50": { einheit: "stunden" },
-  "a-hours200": { einheit: "stunden" },
-  "a-streak7": { einheit: "tage" },
-  "a-streak30": { einheit: "tage" },
 };
+
+export type Erfolgsgruppe = "zeit" | "serie" | "aufnahmen" | "capes" | "quests" | "tage";
+/** Erfolge kommen in Reihen: `a-hours10` und `a-hours50` gehören zu `hours`. */
+const REIHEN: Record<string, Angabe & { gruppe: Erfolgsgruppe }> = {
+  hours: { gruppe: "zeit", einheit: "stunden" },
+  days: { gruppe: "zeit", einheit: "tage" },
+  weekends: { gruppe: "zeit", einheit: "wochenenden" },
+  version: { gruppe: "zeit", einheit: "versionen" },
+  comeback: { gruppe: "zeit", einheit: "mal" },
+  streak: { gruppe: "serie", einheit: "tage" },
+  shot: { gruppe: "aufnahmen", einheit: "fotos", handy: true },
+  clip: { gruppe: "aufnahmen", einheit: "clips", handy: true },
+  cape: { gruppe: "capes", einheit: "capes" },
+  daily: { gruppe: "quests", einheit: "quests" },
+  weekly: { gruppe: "quests", einheit: "quests" },
+  bundle: { gruppe: "quests", einheit: "teile" },
+  level: { gruppe: "quests", einheit: "stufe" },
+  ach: { gruppe: "quests", einheit: "erfolge" },
+  on: { gruppe: "tage", einheit: "mal" },
+};
+const GRUPPEN: Erfolgsgruppe[] = ["zeit", "serie", "aufnahmen", "capes", "quests", "tage"];
+const reihe = (q: Quest): string => /^a-(cape|[a-z]+)/.exec(q.id)?.[1] ?? "";
+const angabe = (q: Quest): Angabe | undefined => ANGABEN[q.id] ?? REIHEN[reihe(q)];
 
 const inMinuten = (q: Quest) => q.art === "sonder" || q.art === "bundle";
 
 /** Unbekannte Quests zeigt der Launcher nicht: Er wüsste nicht, was zu tun ist. */
-export const bekannt = (q: Quest): boolean => (inMinuten(q) ? !!q.names || q.id in texte().gemein.quests.texte : q.id in ANGABEN);
+export const bekannt = (q: Quest): boolean => (inMinuten(q) && !!q.names) || (q.id in texte().gemein.quests.texte && (inMinuten(q) || !!angabe(q)));
 /** Bundles stehen mit ihren Etappen im Shop, nicht bei den Quests. */
 export const aufQuestseite = (q: Quest): boolean => q.art !== "bundle" && bekannt(q);
 export const bereit = (q: Quest): boolean => q.geschafft && !q.abgeholt;
-export const brauchtHandy = (q: Quest): boolean => ANGABEN[q.id]?.handy === true;
+export const brauchtHandy = (q: Quest): boolean => angabe(q)?.handy === true;
 
 const eigenerName = (q: Quest, sprache: Sprache) => (q.names ? ((sprache === "de" ? q.names.de_de : undefined) ?? q.names.en_us) : null);
 const zeit = (minuten: number, sprache: Sprache) => dauer(minuten * 60, sprache);
@@ -49,7 +62,7 @@ export function questtext(q: Quest, t: Texte, sprache: Sprache): string {
 /** „3 Std. 25 Min. von 10 Std.“ oder „11 von 25 Bildern“ */
 export function fortschritt(q: Quest, t: Texte, sprache: Sprache): string {
   const x = t.gemein.quests;
-  const einheit = inMinuten(q) ? "minuten" : (ANGABEN[q.id]?.einheit ?? "minuten");
+  const einheit = inMinuten(q) ? "minuten" : (angabe(q)?.einheit ?? "minuten");
   if (einheit === "minuten" || einheit === "stunden") {
     const mal = einheit === "stunden" ? 60 : 1;
     const da = Math.floor(q.fortschritt * mal);
@@ -107,6 +120,31 @@ export function aufgeteilt(liste: Quest[]): [Abschnittsart, Quest[]][] {
 function sortiert(liste: Quest[]): Quest[] {
   const rang = (q: Quest) => (q.abgeholt ? 1 : 0);
   return [...liste].sort((a, b) => rang(a) - rang(b) || (a.abgeholt ? 0 : anteil(b) - anteil(a)));
+}
+
+/** Tage bis zum festen Tag eines Erfolgs (`a-on1231`: 31. Dezember) */
+function tageBisDatum(q: Quest, jetzt: number): number {
+  const d = new Date(jetzt);
+  const heute = Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
+  const im = (jahr: number) => Date.UTC(jahr, Number(q.id.slice(4, 6)) - 1, Number(q.id.slice(6, 8)));
+  const dieses = im(d.getFullYear());
+  return ((dieses < heute ? im(d.getFullYear() + 1) : dieses) - heute) / 86_400_000;
+}
+
+/** Aus jeder Reihe nur das nächste Ziel, damit die Liste kurz bleibt */
+export function naechste(erfolge: Quest[], jetzt: number): Quest[] {
+  const vorn = new Map<string, Quest>();
+  for (const q of erfolge) {
+    if (q.geschafft || q.abgeholt) continue;
+    const weit = (x: Quest) => (reihe(x) === "on" ? tageBisDatum(x, jetzt) : x.ziel);
+    const bisher = vorn.get(reihe(q));
+    if (!bisher || weit(q) < weit(bisher)) vorn.set(reihe(q), q);
+  }
+  return erfolge.filter((q) => vorn.get(reihe(q)) === q);
+}
+
+export function gruppiert(erfolge: Quest[]): [Erfolgsgruppe, Quest[]][] {
+  return GRUPPEN.map((g): [Erfolgsgruppe, Quest[]] => [g, erfolge.filter((q) => REIHEN[reihe(q)]?.gruppe === g)]).filter(([, liste]) => liste.length);
 }
 
 /** Was es außer Punkten gibt */

@@ -11,7 +11,7 @@ import { fehlerMelden } from "../../speicher/daten";
 import { oeffnen } from "../../speicher/fenster";
 import { useT, wann } from "../../sprache";
 import { Einschalten } from "../Einschalten";
-import { anteil, aufgeteilt, belohnungen, bereit, brauchtHandy, fortschritt, frist, inZeit, questname, questtext } from "./gemeinsam";
+import { anteil, aufgeteilt, aufQuestseite, belohnungen, bereit, brauchtHandy, fortschritt, frist, gruppiert, inZeit, naechste, questname, questtext } from "./gemeinsam";
 import { abholen, questsLaden, schalten, useQuests } from "./speicher";
 import { Punkt, Torte } from "./Torte";
 
@@ -109,6 +109,36 @@ function Stufe({ stand }: { stand: An }) {
   );
 }
 
+/** Kurz: aus jeder Reihe das nächste Ziel. Auf Wunsch alle. */
+function Erfolge({ liste, alle, jetzt }: { liste: Quest[]; alle: Quest[]; jetzt: number }) {
+  const x = useT().gemein.quests;
+  const [ganz, setGanz] = useState(false);
+  const kurz = naechste(liste, jetzt);
+  return (
+    <section aria-labelledby="q-erfolg">
+      <div className="questkopf">
+        <h2 id="q-erfolg">{x.abschnitt.erfolg}</h2>
+        <span>{x.von(String(alle.filter((q) => q.abgeholt).length), String(alle.length))}</span>
+        {kurz.length < liste.length && (
+          <button type="button" className="textknopf" aria-expanded={ganz} onClick={() => setGanz(!ganz)}>
+            {ganz ? x.weniger : x.alleZeigen}
+          </button>
+        )}
+      </div>
+      {gruppiert(ganz ? liste : kurz).map(([gruppe, quests]) => (
+        <div key={gruppe} className="questgruppe">
+          <h3>{x.gruppen[gruppe]}</h3>
+          <ul>
+            {quests.map((q) => (
+              <Zeile key={q.id} q={q} jetzt={jetzt} />
+            ))}
+          </ul>
+        </div>
+      ))}
+    </section>
+  );
+}
+
 function Uebersicht({ stand }: { stand: An }) {
   const t = useT();
   const x = t.gemein.quests;
@@ -131,6 +161,7 @@ function Uebersicht({ stand }: { stand: An }) {
         {!teile.length && <Zustand titel={x.leer} text={x.leerText} />}
         {teile.length > 0 && teile.every(([, liste]) => liste.every((q) => q.abgeholt)) && <p className="questalles">{x.alles}</p>}
         {teile.map(([art, liste]) => {
+          if (art === "erfolg") return <Erfolge key={art} liste={liste} alle={stand.quests.liste.filter((q) => q.art === "erfolg" && aufQuestseite(q))} jetzt={jetzt} />;
           const dazu = art === "bereit" ? null : neuIn(liste);
           return (
             <section key={art} aria-labelledby={`q-${art}`}>

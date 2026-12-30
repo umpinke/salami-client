@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Quest, Queststand } from "../../bruecke/dienste";
 import { de } from "../../sprache/de";
 import { en } from "../../sprache/en";
-import { anteil, aufgeteilt, bekannt, belohnungen, fortschritt, frist, sonderquest } from "./gemeinsam";
+import { anteil, aufgeteilt, bekannt, belohnungen, fortschritt, frist, gruppiert, naechste, sonderquest } from "./gemeinsam";
 import { abholbar, imShopAbholbar } from "./speicher";
 import { tageBis } from "../shop/modell";
 
@@ -51,6 +51,31 @@ describe("Quests", () => {
     ]);
     const stand = { lage: "an", quests: { liste } } as unknown as Queststand;
     expect([abholbar(stand), imShopAbholbar(stand)]).toEqual([2, 1]);
+  });
+  it("Kurze Erfolgsliste: aus jeder Reihe das nächste Ziel, bei festen Tagen der nächste Termin", () => {
+    const erfolg = (id: string, ziel: number, rest: Partial<Quest> = {}) => q({ id, art: "erfolg", ziel, ...rest });
+    const liste = [
+      erfolg("a-hours50", 50),
+      erfolg("a-hours25", 25),
+      erfolg("a-hours10", 10, { geschafft: true, abgeholt: true }),
+      erfolg("a-capeok3", 3),
+      erfolg("a-cape-ok", 1),
+      erfolg("a-on0517", 1),
+      erfolg("a-on1231", 1),
+    ];
+    const ids = (l: Quest[]) => l.map((x) => x.id);
+    expect(ids(naechste(liste, new Date(2026, 11, 30, 12).getTime()))).toEqual(["a-hours25", "a-cape-ok", "a-on1231"]);
+    expect(ids(naechste(liste, new Date(2027, 0, 1, 12).getTime()))).toEqual(["a-hours25", "a-cape-ok", "a-on0517"]);
+    expect(gruppiert(liste).map(([g, l]) => [g, l.length])).toEqual([["zeit", 3], ["capes", 2], ["tage", 2]]);
+  });
+  it("Jeder Erfolg mit Text ist bekannt, in beiden Sprachen", () => {
+    const ids = Object.keys(de.gemein.quests.texte).filter((id) => id.startsWith("a-"));
+    expect(ids.length).toBeGreaterThan(70);
+    for (const id of ids) {
+      expect(bekannt(q({ id, art: "erfolg" })), id).toBe(true);
+      expect(en.gemein.quests.texte[id], id).toBeTruthy();
+    }
+    expect(fortschritt(q({ id: "a-days25", art: "erfolg", ziel: 25, fortschritt: 12 }), de, "de")).toBe("12 von 25 Tagen");
   });
   it("Anteil bleibt zwischen 0 und 1", () => {
     expect([anteil(q({ fortschritt: 99 })), anteil(q({ fortschritt: -1 })), anteil(q({ ziel: 0 }))]).toEqual([1, 0, 0]);
