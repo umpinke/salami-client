@@ -8,6 +8,7 @@ Zusatz ist zum Beispiel der Preis („1200 Punkte“) oder die Etappe („nach 2
 ``bild:<datei.png>:<Name>[=Zusatz]``. Ohne Skin steht die neutrale Testfigur da.
 """
 
+import json
 import os
 import sys
 
@@ -32,7 +33,13 @@ def fett(groesse):
 
 def heldenbild(cosmetic, skin, gross, fein=3):
     """Die beste Ansicht je Art: Hüte und Buddys nah, Rücken und Flügel schräg von hinten."""
-    art, e, _ = schnell.bauen(schnell.ordner_von(cosmetic))
+    ordner = schnell.ordner_von(cosmetic)
+    try:
+        art, e, _ = schnell.bauen(ordner)
+    except ImportError:  # ältere Modelle rechnen mit mathutils: dann das fertige Ergebnis nehmen
+        with open(os.path.join(ordner, "entry.json"), encoding="utf-8") as datei:
+            fertig = json.load(datei)
+        art, e = fertig["kind"], fertig["entry"]
     teile = schnell.anlegen(e, art)
     ecken = np.concatenate([f.ecken() for f in teile]) * z.WELT
     unten, oben = ecken.min(0), ecken.max(0)
