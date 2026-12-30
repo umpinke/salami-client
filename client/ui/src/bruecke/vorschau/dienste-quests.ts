@@ -74,7 +74,7 @@ async function anfang(): Promise<Quest[]> {
   ];
 }
 
-type Questbefehl = Extract<keyof import("../dienste").Dienstbefehle, `quest${string}` | `app_${string}` | "online_zahl">;
+type Questbefehl = Extract<keyof import("../dienste").Dienstbefehle, "shopteil_kaufen" | `quest${string}` | `app_${string}` | "online_zahl">;
 
 const WEG = fehler("dienst_weg", "Der Salami-Server antwortet nicht.", "Prüfe dein Internet oder versuch es gleich noch einmal.");
 
@@ -85,6 +85,8 @@ export function quests(umfeld: Umfeld): Nachbau<Questbefehl> {
   let an = art !== "aus";
   let loeschenOffen = app === "loeschen";
   let punkte = art === "hoch" ? 19_240 : 385;
+  let ausgegeben = 0;
+  const gekauft: string[] = [];
   let liste: Promise<Quest[]> | undefined;
   let weg = art === "weg";
   let geraete: Geraet[] = ["gekoppelt", "laeuft", "voll", "weg"].includes(app)
@@ -99,7 +101,7 @@ export function quests(umfeld: Umfeld): Nachbau<Questbefehl> {
     const ab = (n: number) => (100 * (n - 1) * n) / 2;
     let n = 1;
     while (punkte >= ab(n + 1)) n++;
-    return { punkte, stufe: n, stufe_ab: ab(n), naechste_ab: ab(n + 1), titel: n >= 5 ? "feinschmecker" : n >= 3 ? "stammgast" : "neuling" };
+    return { punkte, guthaben: punkte - ausgegeben, gekauft: [...gekauft], stufe: n, stufe_ab: ab(n), naechste_ab: ab(n + 1), titel: n >= 5 ? "feinschmecker" : n >= 3 ? "stammgast" : "neuling" };
   };
   const zurecht = (l: Quest[]) => {
     if (art === "leer") return [];
@@ -142,6 +144,23 @@ export function quests(umfeld: Umfeld): Nachbau<Questbefehl> {
       if (!q.geschafft) throw fehler("nicht_erlaubt", "Diese Quest ist noch nicht geschafft.");
       q.abgeholt = true;
       punkte += q.belohnung.punkte;
+      u.sende("quests_geaendert", null);
+      u.sende("belohnungen_geaendert", null);
+      return stand();
+    },
+
+    async shopteil_kaufen({ teil, id, preis }) {
+      angemeldet(u);
+      if (!an) throw fehler("dienst_aus", "Quests sind ausgeschaltet.");
+      await warten(300);
+      if (art === "abholfehler") throw WEG;
+      const i = (await katalog()).shop.find((x) => x.type === teil && x.id === id);
+      if (!i) throw fehler("gibt_es_nicht", "Das gibt es im Punkte-Shop nicht mehr.");
+      if (gekauft.includes(i.reward)) throw fehler("schon_erledigt", "Das gehört dir schon.");
+      if (i.price !== preis) throw fehler("nicht_erlaubt", "Der Preis hat sich gerade geändert.");
+      if (punkte - ausgegeben < preis) throw fehler("nicht_erlaubt", "Dafür reichen deine Salami-Punkte noch nicht.");
+      gekauft.push(i.reward);
+      ausgegeben += preis;
       u.sende("quests_geaendert", null);
       u.sende("belohnungen_geaendert", null);
       return stand();

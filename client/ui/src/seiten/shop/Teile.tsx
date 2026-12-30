@@ -5,20 +5,21 @@ import { useAnsicht } from "../../speicher/ansicht";
 import { useT } from "../../sprache";
 import type { Aussehen3d } from "./drei/bilder";
 import { Motivbild, Raster, type Karte } from "./Karte";
-import { bundlesSortiert, frei, liste, nameVon, PLAETZE, platzVon, traegt } from "./modell";
+import { bundlesSortiert, gehoert, liste, nameVon, PLAETZE, platzVon, traegt } from "./modell";
 import { motivVon } from "./motive";
+import { Preis } from "./Punkte";
 import { hin, useShop } from "./useShop";
 
 /** Hüte, Körper, Flügel, Buddys und Emotes: erst, was allen gehört, dann das Gesperrte in der Reihenfolge des Katalogs */
 export function Teile({ katalog, art, aussehen, jetzt }: { katalog: Katalog; art: Teilart; aussehen: Aussehen3d | null; jetzt: number }) {
   const t = useT().shopSeite;
   const sprache = useAnsicht((s) => s.sprache);
-  const { angelegtes, belohnungen } = useShop((s) => s.werte);
+  const { angelegtes, belohnungen, quests } = useShop((s) => s.werte);
   const { wahl, nurMeine } = useShop();
   const bundles = bundlesSortiert(katalog.bundles, jetzt);
   const alle = liste(katalog, art);
   // Getragenes gehört dazu, auch wenn der Server gerade nicht sagt, ob es verdient ist.
-  const meins = (id: string, reward?: string) => frei(reward, belohnungen ?? null) || traegt(angelegtes ?? null, art, id) === true;
+  const meins = (id: string, reward?: string) => gehoert(reward, belohnungen ?? null, quests ?? null) || traegt(angelegtes ?? null, art, id) === true;
   const gezeigt = nurMeine ? alle.filter((x) => meins(x.id, x.reward)) : [...alle.filter((x) => !x.reward), ...alle.filter((x) => x.reward)];
 
   if (!alle.length) return <Zustand titel={t.leer} text={t.leerText} />;
@@ -28,8 +29,9 @@ export function Teile({ katalog, art, aussehen, jetzt }: { katalog: Katalog; art
   const etikett = (x: (typeof alle)[number]) => (art === "hat" ? t.platz[platzVon(x as Hut)] : art === "belt" ? t.platz[(x as Guertel).slot ?? "hip"] : undefined);
   const notiz = (x: (typeof alle)[number]) => {
     if (x.reward) {
+      const kaufbar = katalog.shop.find((i) => i.type === art && i.id === x.id);
       const b = bundles.find((y) => y.items.some((i) => i.type === art && i.id === x.id));
-      return meins(x.id, x.reward) ? t.gehoertDir : b ? nameVon(b.names, sprache) : undefined;
+      return meins(x.id, x.reward) ? t.gehoertDir : kaufbar ? <Preis punkte={kaufbar.price} /> : b ? nameVon(b.names, sprache) : undefined;
     }
     if (art !== "emote") return t.fuerAlle;
     const { duration } = x as Emote;

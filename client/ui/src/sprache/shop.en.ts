@@ -9,7 +9,7 @@ const uhrzeit = (minuten: number) => `${Math.floor(minuten / 60)}:${String(Math.
 export const shopTexte: typeof Vorlage = {
   titel: "Shop",
   auswahl: "Shop sections",
-  bereich: { bundles: "Bundles", capes: "Capes", hat: "Hats", belt: "Body", wings: "Wings", buddy: "Buddies", emote: "Emotes", mini: "Mini Me" },
+  bereich: { bundles: "Bundles", punkte: "Points shop", capes: "Capes", hat: "Hats", belt: "Body", wings: "Wings", buddy: "Buddies", emote: "Emotes", mini: "Mini Me" },
   laedt: "Loading the shop",
   nochmal: "Try again",
   alle: "All",
@@ -18,7 +18,7 @@ export const shopTexte: typeof Vorlage = {
   leer: "Nothing here right now",
   leerText: "Check back later.",
   keineMeinen: "You don't own anything here yet",
-  keineMeinenText: "You can find items under “All” and in the bundles.",
+  keineMeinenText: "You can find items under “All”, in the bundles and in the points shop.",
   gespeichert: "The Salami server can't be reached right now. This is the last saved state.",
 
   fuerAlle: "For everyone",
@@ -93,6 +93,23 @@ export const shopTexte: typeof Vorlage = {
     standFehlt: "Your playtime can't be loaded right now.",
     keine: "No bundles right now",
     keineText: "New sets arrive all year round. You'll find the other items on the left.",
+  },
+
+  punkte: {
+    text: "You can only get these here, for salami points from your quests. Your level and your place on the leaderboard stay the same.",
+    wort: "salami points",
+    guthaben: (n) => (n === "1" ? "1 point" : `${n} points`),
+    kostet: (preis) => `Costs ${preis} salami points.`,
+    fehlen: (n) => (n === "1" ? "You need 1 more point." : `You need ${n} more points.`),
+    nurHier: "Once you buy it, it's yours forever.",
+    kaufen: (preis) => `Buy for ${preis} points`,
+    frage: (name) => `Buy ${name}?`,
+    danach: (rest) => `You'll have ${rest === "1" ? "1 point" : `${rest} points`} left. You can't return it.`,
+    aus: "Collect salami points",
+    erstEinschalten: "You collect points as soon as your playtime counts.",
+    abgemeldet: "Sign in to see your points and buy things.",
+    abgelaufen: "Your sign-in has expired. Sign in again to buy things.",
+    standFehlt: "Your points can't be loaded right now.",
   },
 
   buddy: {

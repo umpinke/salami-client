@@ -1,9 +1,9 @@
-import { Cat, Clock, CloudOff, Crown, Feather, Gift, Hand, Shirt, UsersRound, type LucideIcon } from "lucide-react";
+import { Cat, Clock, CloudOff, Crown, Feather, Gift, Hand, Shirt, ShoppingBag, UsersRound, type LucideIcon } from "lucide-react";
 import { lazy, Suspense, useLayoutEffect, useMemo, useState } from "react";
 import { Knopf } from "../../bausteine/Knopf";
 import { Umschalter } from "../../bausteine/Schalter";
 import { Zustand } from "../../bausteine/Zustand";
-import type { Buddyplatz, Emote } from "../../bruecke/dienste";
+import type { Buddyplatz, Bundleteil, Emote, Shopteil } from "../../bruecke/dienste";
 import { useJetzt } from "../../rahmen/Laeufe";
 import { Scheibe } from "../../scheibe/Scheibe";
 import { METZGER, skinMalen } from "../../skin3d/beispiel";
@@ -12,6 +12,7 @@ import { melden } from "../../speicher/meldungen";
 import { useOrt } from "../../speicher/seiten";
 import { texte, useT } from "../../sprache";
 import { useEreignis } from "../profil/arbeit";
+import { Punkt } from "../quests/Torte";
 import { buddyplatz, Emoteschild, Minischild, Outfitschild, Schild, Setschild, Teilschild } from "./Anprobe";
 import { Bundles, gezeigtesBundle, useBundlezeit } from "./Bundles";
 import { Capedialoge, type Capedialog } from "./Capedialoge";
@@ -19,8 +20,9 @@ import { bundleCape, eigeneCapes, galerieCapes, getragenesCape, salamiCapes, war
 import { Capes, Capeschild } from "./Capes";
 import { Buehne, type Aufstellung } from "./drei/Buehne";
 import type { Aussehen3d } from "./drei/bilder";
-import { anprobieren, BEREICHE, meinTeil, nameVon, outfit, PLAETZE, setAnprobe, stueckVon, teilVon, type Bereich } from "./modell";
+import { anprobieren, BEREICHE, gehoert, meinTeil, nameVon, outfit, PLAETZE, setAnprobe, stueckVon, teilVon, type Bereich } from "./modell";
 import { Mini, Teile } from "./Teile";
+import { Punkte } from "./Punkte";
 import { capeAusDatei, hin, neuLaden, ortZeigen, tun, useAngemeldet, useLange, useShop, useShopladen, type Capereiter } from "./useShop";
 import "../../stil/shop.css";
 
@@ -37,7 +39,7 @@ function Buegel() {
   );
 }
 
-const SYMBOLE: Record<Bereich, LucideIcon | typeof Buegel> = { bundles: Gift, capes: Buegel, hat: Crown, belt: Shirt, wings: Feather, buddy: Cat, emote: Hand, mini: UsersRound };
+const SYMBOLE: Record<Bereich, LucideIcon | typeof Buegel> = { bundles: Gift, punkte: ShoppingBag, capes: Buegel, hat: Crown, belt: Shirt, wings: Feather, buddy: Cat, emote: Hand, mini: UsersRound };
 
 export default function Shop() {
   const alles = useT();
@@ -90,12 +92,16 @@ export default function Shop() {
   const basis: Aufstellung = { stuecke: traegt, umhang: getragen ?? minecraft, ruecken: "umhang", emote: null, mini: null, blick: { art: "ganz" } };
   let aufstellung = basis;
   let schild = <Schild titel={t.laedt} />;
-  const [artImBundle, idImBundle = ""] = bereich === "bundles" && wahl ? wahl.split("/") : [];
-  const imBundle = bereich === "bundles" ? bundle?.items.find((i) => i.type === artImBundle && i.id === idImBundle) : undefined;
+  // Hier stehen alle Arten in einer Liste; die Wahl nennt auch die Art.
+  const gemischt = bereich === "bundles" || bereich === "punkte";
+  const [artImBundle, idImBundle = ""] = gemischt && wahl ? wahl.split("/") : [];
+  const auswahl = bereich === "bundles" ? bundle?.items : bereich === "punkte" ? katalog?.shop : undefined;
+  const imBundle = (auswahl as (Bundleteil | Shopteil)[] | undefined)?.find((i) => i.type === artImBundle && i.id === idImBundle);
+  const meins = !!imBundle && ("quest" in imBundle ? meinTeil(imBundle, belohnungen ?? null, s.werte.quests ?? null) : gehoert(imBundle.reward, belohnungen ?? null, s.werte.quests ?? null));
   const capeImBundle =
-    imBundle?.type === "cape" ? bundleCape(imBundle, nameVon(imBundle.names, sprache), meinTeil(imBundle, belohnungen ?? null, s.werte.quests ?? null), sammlung, galerie) : null;
-  const art = bereich === "bundles" ? (imBundle && imBundle.type !== "cape" ? imBundle.type : null) : bereich === "capes" || bereich === "mini" ? null : bereich;
-  const id = bereich === "bundles" ? idImBundle : (wahl ?? "");
+    imBundle?.type === "cape" ? bundleCape(imBundle, nameVon(imBundle.names, sprache), meins, sammlung, galerie) : null;
+  const art = gemischt ? (imBundle && imBundle.type !== "cape" ? imBundle.type : null) : bereich === "capes" || bereich === "mini" ? null : bereich;
+  const id = gemischt ? idImBundle : (wahl ?? "");
   const teil = katalog && art && id ? teilVon(katalog, art, id) : undefined;
 
   if (katalog) {
@@ -146,6 +152,12 @@ export default function Shop() {
             {zeit(bundle, jetzt)}
           </p>
         )}
+        {bereich === "punkte" && s.werte.quests?.lage === "an" && (
+          <p className="shopzeit">
+            <Punkt />
+            {t.punkte.guthaben(s.werte.quests.quests.guthaben.toLocaleString(sprache))}
+          </p>
+        )}
         {katalog && bereich === "capes" && (
           <Umschalter<Capereiter>
             name={t.capes.reiter}
@@ -159,7 +171,7 @@ export default function Shop() {
             aendern={(r) => hin({ capes: r })}
           />
         )}
-        {katalog && !["bundles", "capes", "mini"].includes(bereich) && (
+        {katalog && !["bundles", "punkte", "capes", "mini"].includes(bereich) && (
           <Umschalter
             name={t.zeigen}
             wert={s.nurMeine ? "meine" : "alle"}
@@ -210,6 +222,8 @@ export default function Shop() {
           )
         ) : bereich === "bundles" ? (
           <Bundles katalog={katalog} bundle={bundle} aussehen={aussehen3d} jetzt={jetzt} />
+        ) : bereich === "punkte" ? (
+          <Punkte katalog={katalog} aussehen={aussehen3d} />
         ) : bereich === "capes" ? (
           <Capes reiter={reiter} capes={capes} gewaehlt={cape?.id ?? null} oeffnen={setOffen} />
         ) : bereich === "mini" ? (

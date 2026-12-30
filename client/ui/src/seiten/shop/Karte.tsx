@@ -10,7 +10,7 @@ import { bogenLaden } from "./drei/umhaenge";
 export interface Karte {
   id: string;
   name: string;
-  notiz?: string;
+  notiz?: ReactNode;
   bild: ReactNode;
   /** noch nicht verdient */
   gesperrt?: boolean;

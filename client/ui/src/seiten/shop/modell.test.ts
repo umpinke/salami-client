@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import type { Angelegtes, Belohnungen, Bundle, Guertel, Hut, Katalog, Quest, Queststand } from "../../bruecke/dienste";
-import { anprobieren, bundlelage, bundlesSortiert, etappe, frei, gehtAb, herkunft, outfit, setAnprobe, streiten, tageBis, traegt } from "./modell";
+import { anprobieren, bundlelage, bundlesSortiert, etappe, frei, gehoert, gehtAb, herkunft, outfit, setAnprobe, streiten, tageBis, traegt } from "./modell";
 
 const TAG = 86_400_000;
 const hut = (id: string, rest: Partial<Hut> = {}): Hut => ({ id, names: { en_us: id }, parts: [], ...rest });
@@ -32,8 +32,8 @@ const quest = (id: string, rest: Partial<Quest> = {}): Quest => ({
   names: null,
   ...rest,
 });
-const an = (...liste: Quest[]): Queststand => ({ lage: "an", geholt: 0, fehler: null, quests: { punkte: 0, stufe: 1, stufe_ab: 0, naechste_ab: 1, titel: "", abholbar: 0, liste } });
-const katalog = (rest: Partial<Katalog> = {}): Katalog => ({ stand: "frisch", hats: [], buddies: [], belts: [], wings: [], emotes: [], bundles: [], ...rest });
+const an = (...liste: Quest[]): Queststand => ({ lage: "an", geholt: 0, fehler: null, quests: { punkte: 0, guthaben: 0, gekauft: [], stufe: 1, stufe_ab: 0, naechste_ab: 1, titel: "", abholbar: 0, liste } });
+const katalog = (rest: Partial<Katalog> = {}): Katalog => ({ stand: "frisch", hats: [], buddies: [], belts: [], wings: [], emotes: [], bundles: [], shop: [], ...rest });
 const nichts: Belohnungen = { stand: "frisch", rewards: [], capes: {} };
 
 test("Bundles: läuft, nur noch abholen, vorbei, bald; was zuerst endet, steht vorn", () => {
@@ -69,6 +69,16 @@ test("Herkunft: erst das laufende Bundle, dann eine Sonder-Quest, sonst nichts",
   expect(herkunft(k, "emote", "e", an(sonder), jetzt)).toMatchObject({ art: "quest" });
   expect(herkunft(k, "emote", "e", null, jetzt)).toBeNull();
   expect([frei(undefined, null), frei("r", null), frei("r", nichts)]).toEqual([true, false, false]);
+});
+
+test("Punkte-Shop: Herkunft nennt den Preis; Gekauftes gehört einem sofort, nicht erst mit den Belohnungen", () => {
+  const k = katalog({ shop: [{ type: "hat", id: "a", price: 800, reward: "shop_a", names: { en_us: "a" } }] });
+  expect(herkunft(k, "hat", "a", null, 0)).toMatchObject({ art: "punkte", teil: { price: 800 } });
+  expect(herkunft(k, "belt", "a", null, 0)).toBeNull();
+  const q = an();
+  expect(gehoert("shop_a", nichts, q)).toBe(false);
+  if (q.lage === "an") q.quests.gekauft = ["shop_a"];
+  expect([gehoert("shop_a", nichts, q), gehoert("shop_b", nichts, q), gehoert(undefined, null, null)]).toEqual([true, false, true]);
 });
 
 test("Hüte streiten um denselben Platz und um mit ausgefüllte Plätze", () => {

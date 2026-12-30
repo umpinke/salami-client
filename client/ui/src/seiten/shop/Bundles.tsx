@@ -119,13 +119,7 @@ export function Bundles({ katalog, bundle, aussehen, jetzt }: { katalog: Katalog
           text={gemein.spielzeit}
           knopf={t.bundles.einschalten}
           laedt={arbeitet === "quests"}
-          tun={() =>
-            void tun("quests", async () => {
-              await befehle.quests_schalten({ an: true });
-              melden("gut", texte().shopSeite.bundles.eingeschaltet);
-              await neuLaden("quests");
-            })
-          }
+          tun={zaehlenEinschalten}
         />
       ) : questfehler && !quests ? (
         <p className="shopsatz" role="status">
@@ -167,7 +161,14 @@ export function Bundles({ katalog, bundle, aussehen, jetzt }: { katalog: Katalog
   );
 }
 
-function Zaehlen({ titel, text, knopf, laedt, tun: tunJetzt }: { titel?: string; text: string; knopf: string; laedt?: boolean; tun: () => void }) {
+export const zaehlenEinschalten = () =>
+  void tun("quests", async () => {
+    await befehle.quests_schalten({ an: true });
+    melden("gut", texte().shopSeite.bundles.eingeschaltet);
+    await neuLaden("quests");
+  });
+
+export function Zaehlen({ titel, text, knopf, laedt, tun: tunJetzt }: { titel?: string; text: string; knopf: string; laedt?: boolean; tun: () => void }) {
   return (
     <div className="shopkasten">
       <div>

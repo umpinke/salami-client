@@ -12,13 +12,14 @@ import type {
   Namen,
   Quest,
   Queststand,
+  Shopteil,
   Teilart,
   Tragbar,
 } from "../../bruecke/dienste";
 import type { Sprache } from "../../sprache";
 import type { Stueck } from "./drei/puppe";
 
-export const BEREICHE = ["bundles", "capes", "hat", "belt", "wings", "buddy", "emote", "mini"] as const;
+export const BEREICHE = ["bundles", "punkte", "capes", "hat", "belt", "wings", "buddy", "emote", "mini"] as const;
 export type Bereich = (typeof BEREICHE)[number];
 export type Teil = Katalog["hats"][number] | Katalog["belts"][number] | Katalog["wings"][number] | Katalog["buddies"][number] | Emote;
 export const PLAETZE: Buddyplatz[] = ["shoulder", "head", "hand", "follow"];
@@ -32,6 +33,10 @@ export const teilVon = (k: Katalog, art: Teilart, id: string): Teil | undefined 
 
 /** Auch wenn die Belohnungen unbekannt sind, gilt Gesperrtes als gesperrt. */
 export const frei = (reward: string | undefined, b: Belohnungen | null): boolean => !reward || !!b?.rewards.includes(reward);
+
+/** Gekauftes steht im Queststand, bevor die Belohnungen es sagen. */
+export const gehoert = (reward: string | undefined, b: Belohnungen | null, q: Queststand | null): boolean =>
+  frei(reward, b) || (q?.lage === "an" && !!reward && q.quests.gekauft.includes(reward));
 
 // ---------------------------------------------------------------- Bundles
 
@@ -67,7 +72,7 @@ export type Etappe =
   | { art: "zu"; ziel: number };
 
 /** Gehört einem, auch wenn die Belohnungen das noch nicht sagen */
-export const meinTeil = (i: Bundleteil, b: Belohnungen | null, q: Queststand | null): boolean => frei(i.reward, b) || !!questVon(q, i.quest)?.abgeholt;
+export const meinTeil = (i: Bundleteil, b: Belohnungen | null, q: Queststand | null): boolean => gehoert(i.reward, b, q) || !!questVon(q, i.quest)?.abgeholt;
 
 export function etappe(i: Bundle["items"][number], b: Belohnungen | null, q: Queststand | null): Etappe {
   const quest = questVon(q, i.quest);
@@ -77,9 +82,11 @@ export function etappe(i: Bundle["items"][number], b: Belohnungen | null, q: Que
 }
 
 /** Woher ein gesperrtes Teil kommt; `null`: gerade gar nicht zu bekommen */
-export type Herkunft = { art: "bundle"; bundle: Bundle; minuten: number; lage: Bundlelage } | { art: "quest"; quest: Quest };
+export type Herkunft = { art: "bundle"; bundle: Bundle; minuten: number; lage: Bundlelage } | { art: "quest"; quest: Quest } | { art: "punkte"; teil: Shopteil };
 
 export function herkunft(k: Katalog, art: Teilart, id: string, q: Queststand | null, jetzt: number): Herkunft | null {
+  const kaufbar = k.shop.find((x) => x.type === art && x.id === id);
+  if (kaufbar) return { art: "punkte", teil: kaufbar };
   for (const b of bundlesSortiert(k.bundles, jetzt)) {
     const i = b.items.find((x) => x.type === art && x.id === id);
     if (i) return { art: "bundle", bundle: b, minuten: i.minutes, lage: bundlelage(b, jetzt) };

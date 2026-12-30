@@ -198,6 +198,7 @@ commands.allow = [
     "quests_lesen",
     "quests_schalten",
     "quest_abholen",
+    "shopteil_kaufen",
     "online_zahl",
     "clips_stand",
     "clips_liste",

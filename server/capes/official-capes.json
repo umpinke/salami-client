@@ -54,6 +54,18 @@
       "names": { "en_us": "Ensō", "de_de": "Ensō" },
       "reward": "salami_enso",
       "anim": { "frames": 48, "ms": 70 }
+    },
+    {
+      "id": "salami_glitch",
+      "names": { "en_us": "Glitch", "de_de": "Glitch" },
+      "reward": "shop_salami_glitch",
+      "anim": { "frames": 48, "ms": 70 }
+    },
+    {
+      "id": "salami_galaxie",
+      "names": { "en_us": "Galaxy", "de_de": "Galaxie" },
+      "reward": "shop_salami_galaxie",
+      "anim": { "frames": 48, "ms": 70 }
     }
   ]
 }

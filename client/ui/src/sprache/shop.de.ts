@@ -7,7 +7,7 @@ const uhrzeit = (minuten: number) => `${Math.floor(minuten / 60)}:${String(Math.
 export const shopTexte = {
   titel: "Shop",
   auswahl: "Bereiche im Shop",
-  bereich: { bundles: "Bundles", capes: "Capes", hat: "Hüte", belt: "Körper", wings: "Flügel", buddy: "Buddys", emote: "Emotes", mini: "Mini Me" },
+  bereich: { bundles: "Bundles", punkte: "Punkte-Shop", capes: "Capes", hat: "Hüte", belt: "Körper", wings: "Flügel", buddy: "Buddys", emote: "Emotes", mini: "Mini Me" },
   laedt: "Shop wird geladen",
   nochmal: "Noch einmal versuchen",
   alle: "Alle",
@@ -16,7 +16,7 @@ export const shopTexte = {
   leer: "Hier ist gerade nichts",
   leerText: "Schau später noch einmal vorbei.",
   keineMeinen: "Hier gehört dir noch nichts",
-  keineMeinenText: "Teile für dich gibt es unter „Alle“ und in den Bundles.",
+  keineMeinenText: "Teile für dich gibt es unter „Alle“, in den Bundles und im Punkte-Shop.",
   gespeichert: "Der Salami-Server ist gerade nicht erreichbar. Du siehst den letzten Stand.",
 
   fuerAlle: "Für alle",
@@ -91,6 +91,23 @@ export const shopTexte = {
     standFehlt: "Deine Spielzeit lässt sich gerade nicht abrufen.",
     keine: "Gerade gibt es keine Bundles",
     keineText: "Neue Sets kommen das ganze Jahr über. Die anderen Teile findest du links.",
+  },
+
+  punkte: {
+    text: "Diese Teile gibt es nur hier, für Salami-Punkte aus deinen Quests. Deine Stufe und dein Platz in der Rangliste bleiben gleich.",
+    wort: "Salami-Punkte",
+    guthaben: (n: string) => (n === "1" ? "1 Punkt" : `${n} Punkte`),
+    kostet: (preis: string) => `Kostet ${preis} Salami-Punkte.`,
+    fehlen: (n: string) => (n === "1" ? "Dir fehlt noch 1 Punkt." : `Dir fehlen noch ${n} Punkte.`),
+    nurHier: "Einmal gekauft, gehört es dir für immer.",
+    kaufen: (preis: string) => `Für ${preis} Punkte kaufen`,
+    frage: (name: string) => `${name} kaufen?`,
+    danach: (rest: string) => `Danach hast du noch ${rest === "1" ? "1 Punkt" : `${rest} Punkte`}. Zurückgeben geht nicht.`,
+    aus: "Salami-Punkte sammeln",
+    erstEinschalten: "Punkte sammelst du, sobald deine Spielzeit zählt.",
+    abgemeldet: "Melde dich an, dann siehst du deine Punkte und kannst einkaufen.",
+    abgelaufen: "Deine Anmeldung ist abgelaufen. Melde dich neu an, dann kannst du einkaufen.",
+    standFehlt: "Deine Punkte lassen sich gerade nicht abrufen.",
   },
 
   buddy: {

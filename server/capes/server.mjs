@@ -73,6 +73,8 @@
  *        alle Schilde (shields.json, Format in shields.mjs) mit dem Stand ihrer Bilder ("v"). Exklusive stehen für
  *        alle drin, damit Mitspieler sie am Besitzer sehen; wer sie nicht tragen darf, bekommt "exclusive":true.
  *   GET  /v1/shields/img/<id>.png, /v1/shields/anim/<id>.png → Bild und Animations-Streifen
+ *   GET  /v1/shop/catalog                           → {"version":"…","shop":[{"type","id","price","reward","names","cape"?}]}
+ *        Cosmetics für Salami-Punkte (shop.json, Format in shop.mjs); verkauft werden sie vom App-Server.
  *   GET  /v1/bundles/catalog                        → {"version":"…","bundles":[…]}
  *        Sets, die es eine Zeit lang zu verdienen gibt (bundles.json, Format in bundles.mjs), mit Zeitpunkten
  *        und der Belohnung je Teil; "always":true heißt ohne Ende. Hüte, Gürtel, Flügel, Buddys und Emotes mit
@@ -92,7 +94,7 @@
  *        alle Emotes als Daten (emotes.json, Format in emotes.mjs). Das Spiel lädt sie beim Start.
  *        Ändert sich einer der acht Kataloge (Emotes, Hüte, Buddys, Gürtel, Flügel, Schilde, Bundles, offizielle Capes),
  *        lädt der Server ihn von selbst neu und meldet es auf /v1/capes/events als
- *        data: {"catalog":"<version>","kind":"emotes"|"hats"|"buddies"|"belts"|"wings"|"shields"|"bundles"|"capes"} – Neues braucht kein Update.
+ *        data: {"catalog":"<version>","kind":"emotes"|"hats"|"buddies"|"belts"|"wings"|"shields"|"bundles"|"shop"|"capes"} – Neues braucht kein Update.
  * Launcher:
  *   POST /v1/capes/status {"ids":[…]}               → {"status":{"<capeId>":{"status":"pending"|…,"reason"?}}}
  *   POST /v1/capes/submit {"name","serverId","png"} → {"status":"approved"|"pending"|"rejected","id","reason"?}
@@ -165,6 +167,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { beltsClash, parseBeltCatalog } from "./belts.mjs";
 import { parseBundleCatalog, publishBundles } from "./bundles.mjs";
+import { parseShopCatalog, publishShop } from "./shop.mjs";
 import { BUDDY_PLACES, parseBuddyCatalog } from "./buddies.mjs";
 import { parseCatalog } from "./emotes.mjs";
 import { refuseUpgrade } from "./calls.mjs";
@@ -232,6 +235,8 @@ const SHIELDS_FILE = process.env.SHIELDS_FILE || fileURLToPath(new URL("./shield
 const SHIELDS_DIR = process.env.SHIELDS_DIR || join(dirname(SHIELDS_FILE), "shields");
 /** Bundles (Format: bundles.mjs): welche Sets es wann zu verdienen gibt. */
 const BUNDLES_FILE = process.env.BUNDLES_FILE || fileURLToPath(new URL("./bundles.json", import.meta.url));
+/** Punkte-Shop (Format: shop.mjs): was es für Salami-Punkte gibt. */
+const SHOP_FILE = process.env.SHOP_FILE || fileURLToPath(new URL("./shop.json", import.meta.url));
 /** Offizielle Capes (Format: official.mjs): die Liste, die Bilder liegen als <id>.png im Ordner daneben. */
 const OFFICIAL_CAPES_FILE =
   process.env.OFFICIAL_CAPES_FILE || fileURLToPath(new URL("./official-capes.json", import.meta.url));
@@ -935,7 +940,7 @@ function storeCape(pngBase64, uuid, name, now) {
   }
   const id = capeId(decoded.width, decoded.height, decoded.rgba);
   // Exklusives offizielles Cape: dasselbe Bild hat dieselbe ID, also darf es auch hochgeladen nur der Besitzer
-  if (!mayWear(uuid, id)) throw new HttpError(403, rewardCapes.has(id) ? "Dieses Cape gibt es nur als Belohnung aus einem Bundle" : "Dieses Cape gehört anderen Spielern");
+  if (!mayWear(uuid, id)) throw new HttpError(403, rewardCapes.has(id) ? "Dieses Cape gibt es nur als Belohnung aus einem Bundle oder im Punkte-Shop" : "Dieses Cape gehört anderen Spielern");
   if (!db.capes[id]) {
     if (!uploadAllowed(uuid)) throw new HttpError(429, "heute schon zu viele neue Capes eingereicht");
     const pending = Object.values(db.capes).filter((c) => c.status === "pending").length;
@@ -1846,9 +1851,20 @@ const bundleCatalog = fileCatalog({
   },
 });
 
-const BUNDLE_SOURCES = { hat: hatCatalog, belt: beltCatalog, wings: wingsCatalog, buddy: buddyCatalog, emote: emoteCatalog, cape: officialCatalog };
+const shopCatalog = fileCatalog({
+  kind: "shop",
+  label: "Punkte-Shop",
+  file: SHOP_FILE,
+  parse: (root) => {
+    const { shop, skipped } = parseShopCatalog(root);
+    return { items: shop, skipped };
+  },
+});
 
-const CATALOGS = [emoteCatalog, hatCatalog, buddyCatalog, beltCatalog, wingsCatalog, shieldCatalog, bundleCatalog, officialCatalog];
+/** Teilart → Katalog: woher Bundles und Punkte-Shop Name und Belohnung nehmen. */
+const ITEM_SOURCES = { hat: hatCatalog, belt: beltCatalog, wings: wingsCatalog, buddy: buddyCatalog, emote: emoteCatalog, cape: officialCatalog };
+
+const CATALOGS = [emoteCatalog, hatCatalog, buddyCatalog, beltCatalog, wingsCatalog, shieldCatalog, bundleCatalog, shopCatalog, officialCatalog];
 
 // ------------------------------------------------------------------ Emotes
 
@@ -2083,8 +2099,13 @@ async function route(req, res) {
 
   if (req.method === "GET" && path === "/v1/bundles/catalog") {
     if (rateLimited("lookup", ip, LOOKUP_RATE_PER_MINUTE)) throw new HttpError(429, "zu viele Anfragen");
-    const bundles = publishBundles(bundleCatalog.items, (type, id) => BUNDLE_SOURCES[type].byId.get(id));
+    const bundles = publishBundles(bundleCatalog.items, (type, id) => ITEM_SOURCES[type].byId.get(id));
     return send(res, 200, { version: bundleCatalog.version, bundles });
+  }
+
+  if (req.method === "GET" && path === "/v1/shop/catalog") {
+    if (rateLimited("lookup", ip, LOOKUP_RATE_PER_MINUTE)) throw new HttpError(429, "zu viele Anfragen");
+    return send(res, 200, { version: shopCatalog.version, shop: publishShop(shopCatalog.items, (type, id) => ITEM_SOURCES[type].byId.get(id)) });
   }
 
   if (req.method === "GET" && path === "/v1/capes/catalog") {

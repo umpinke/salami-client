@@ -27,6 +27,8 @@ public final class BundleCatalog {
 	private static final long DAY_MS = 24 * 60 * 60_000L;
 	/** Belohnung der Weihnachts-Quest: die gibt es nicht aus einem Bundle. */
 	private static final String XMAS = "xmas2026";
+	/** So beginnen die Belohnungen aus dem Punkte-Shop. */
+	private static final String SHOP = "shop_";
 	private static final RemoteCatalog<Bundle> CATALOG =
 		new RemoteCatalog<>("bundles", "Bundle", MAX_BUNDLES, null, true, BundleCatalog::parse, Bundle::id);
 
@@ -127,7 +129,8 @@ public final class BundleCatalog {
 	public static Component lockedHint(String reward) {
 		Source source = source(reward);
 		if (source == null) {
-			return Component.translatable(reward.equals(XMAS) ? "salami.cosmetics.locked" : "salami.cosmetics.locked_bundle");
+			return Component.translatable(reward.equals(XMAS) ? "salami.cosmetics.locked"
+				: reward.startsWith(SHOP) ? "salami.cosmetics.locked_shop" : "salami.cosmetics.locked_bundle");
 		}
 		String name = source.bundle().displayName();
 		return switch (source.phase()) {
@@ -143,7 +146,8 @@ public final class BundleCatalog {
 	public static String lockedBadge(String reward) {
 		Source source = source(reward);
 		return source != null ? source.bundle().displayName()
-			: I18n.get(reward.equals(XMAS) ? "salami.cosmetics.locked_badge" : "salami.cosmetics.locked_badge_bundle");
+			: I18n.get(reward.equals(XMAS) ? "salami.cosmetics.locked_badge"
+				: reward.startsWith(SHOP) ? "salami.cosmetics.locked_badge_shop" : "salami.cosmetics.locked_badge_bundle");
 	}
 
 	/** „noch 9 Tage“, am letzten Tag „letzter Tag“. */

@@ -439,6 +439,7 @@ mod tests {
             wings: vec![t("eis", json!({}))],
             emotes: vec![],
             bundles: vec![],
+            shop: vec![],
         }
     }
 

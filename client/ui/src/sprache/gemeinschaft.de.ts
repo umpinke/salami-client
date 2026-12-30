@@ -199,6 +199,7 @@ export const gemeinschaftTexte = {
     stufenteil: (n: string, von: string) => `${n} von ${von} Punkten`,
     bisNaechste: (n: string, stufe: number) => (n === "1" ? `Noch 1 Punkt bis Stufe ${stufe}` : `Noch ${n} Punkte bis Stufe ${stufe}`),
     insgesamt: (n: string) => (n === "1" ? "1 Salami-Punkt insgesamt" : `${n} Salami-Punkte insgesamt`),
+    ausgeben: (n: string) => (n === "1" ? "1 Punkt ausgeben" : `${n} Punkte ausgeben`),
     neueStufe: (n: number) => `Du bist jetzt Stufe ${n}!`,
     ausschalten: "Quests ausschalten",
     ausTitel: "Quests ausschalten?",

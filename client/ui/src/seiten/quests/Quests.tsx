@@ -9,6 +9,7 @@ import { useJetzt } from "../../rahmen/Laeufe";
 import { useAnsicht } from "../../speicher/ansicht";
 import { fehlerMelden } from "../../speicher/daten";
 import { oeffnen } from "../../speicher/fenster";
+import { gehen } from "../../speicher/seiten";
 import { useT, wann } from "../../sprache";
 import { Einschalten } from "../Einschalten";
 import { anteil, aufgeteilt, aufQuestseite, belohnungen, bereit, brauchtHandy, fortschritt, frist, gruppiert, inZeit, naechste, questname, questtext } from "./gemeinsam";
@@ -65,7 +66,7 @@ function Stufe({ stand }: { stand: An }) {
   const sprache = useAnsicht((s) => s.sprache);
   const app = useQuests((s) => s.app);
   const [aus, setAus] = useState(false);
-  const { stufe, stufe_ab, naechste_ab, punkte, titel } = stand.quests;
+  const { stufe, stufe_ab, naechste_ab, punkte, guthaben, titel } = stand.quests;
   const zahl = (n: number) => n.toLocaleString(sprache);
   const da = Math.max(0, punkte - stufe_ab);
   const von = Math.max(1, naechste_ab - stufe_ab);
@@ -78,6 +79,7 @@ function Stufe({ stand }: { stand: An }) {
       <p className="questteil">{t.stufenteil(zahl(da), zahl(von))}</p>
       <p>{t.bisNaechste(zahl(Math.max(0, naechste_ab - punkte)), stufe + 1)}</p>
       <p className="questgesamt">{t.insgesamt(zahl(punkte))}</p>
+      <Knopf onClick={() => gehen({ seite: "shop", bereich: "punkte" })}>{t.ausgeben(zahl(guthaben))}</Knopf>
       {app?.lage === "gekoppelt" ? (
         <p className="questapp">
           <Smartphone aria-hidden />

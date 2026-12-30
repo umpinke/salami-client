@@ -66,8 +66,8 @@ const ausGalerie = (c: Galeriecape, name: string, s: Capesammlung | undefined): 
   galerie: c,
 });
 
-/** Ein Cape, das es in einem Bundle zu verdienen gibt. In der Galerie steht es erst, wenn es einem gehört. */
-export function bundleCape(i: Bundleteil, name: string, meins: boolean, s: Capesammlung | undefined, g: Galerie | undefined): Capewahl {
+/** Ein Cape, das es in einem Bundle oder im Punkte-Shop gibt. In der Galerie steht es erst, wenn es einem gehört. */
+export function bundleCape(i: Pick<Bundleteil, "id" | "names" | "reward" | "cape">, name: string, meins: boolean, s: Capesammlung | undefined, g: Galerie | undefined): Capewahl {
   const gesperrt = meins ? null : i.reward;
   if (!i.cape) return { id: `bundle:${i.id}`, name, umhang: null, bewegt: false, an: null, gesperrt: gesperrt ?? i.reward };
   const da = g?.capes.find((c) => c.bild === i.cape);

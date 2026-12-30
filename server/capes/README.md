@@ -99,7 +99,7 @@ Spieler können ein Profil per Code weitergeben: ein Launcher-Profil (Minecraft-
 
    ```bash
    sudo mkdir -p /opt/salami-capes
-   sudo cp -r /tmp/salami-capes/*.mjs /tmp/salami-capes/emotes.json /tmp/salami-capes/hats.json /tmp/salami-capes/buddies.json /tmp/salami-capes/belts.json /tmp/salami-capes/wings.json /tmp/salami-capes/bundles.json /tmp/salami-capes/shields.json /tmp/salami-capes/shields /tmp/salami-capes/official-capes.json /tmp/salami-capes/official-capes /tmp/salami-capes/admin /opt/salami-capes/
+   sudo cp -r /tmp/salami-capes/*.mjs /tmp/salami-capes/emotes.json /tmp/salami-capes/hats.json /tmp/salami-capes/buddies.json /tmp/salami-capes/belts.json /tmp/salami-capes/wings.json /tmp/salami-capes/bundles.json /tmp/salami-capes/shop.json /tmp/salami-capes/shields.json /tmp/salami-capes/shields /tmp/salami-capes/official-capes.json /tmp/salami-capes/official-capes /tmp/salami-capes/admin /opt/salami-capes/
    sudo cp /tmp/salami-capes/salami-capes.service /etc/systemd/system/
    ```
 
@@ -162,7 +162,7 @@ Spieler können ein Profil per Code weitergeben: ein Launcher-Profil (Minecraft-
 
 6. **Adresse in den Launcher eintragen**: `CAPE_SERVER_URL` in `launcher/src-tauri/src/branding.rs`. Der Launcher gibt sie beim Spielstart als `-Dsalami.capes.url` an salami-core weiter. Danach ein Update veröffentlichen.
 
-Logs: `journalctl -u salami-capes -f`. Nach einem Update der Dateien: `sudo systemctl restart salami-capes`. Zum Dienst gehören alle `.mjs`-Dateien aus `server/capes` (`server.mjs`, `friends.mjs`, `calls.mjs`, `limits.mjs`, `png.mjs`, `catalog.mjs`, `emotes.mjs`, `hats.mjs`, `buddies.mjs`, `belts.mjs`, `bundles.mjs`, `official.mjs`, `shares.mjs`, `shields.mjs`, `wings.mjs`) – fehlt eine, startet er nicht. Dazu kommen die Kataloge `emotes.json`, `hats.json`, `buddies.json`, `belts.json`, `wings.json`, `bundles.json`, `shields.json` mit dem Ordner `shields/`, `official-capes.json` und der Ordner `official-capes/` (Schritt 2); ohne einen Katalog gibt es die Emotes, Hüte, Buddys, Gürtel, Flügel oder offiziellen Capes einfach nicht. Die Daten liegen in `/var/lib/salami-capes` (`capes.json`, `friends.json`, `shares.json`, `shares/` und `images/`) – diesen Ordner ins Backup aufnehmen.
+Logs: `journalctl -u salami-capes -f`. Nach einem Update der Dateien: `sudo systemctl restart salami-capes`. Zum Dienst gehören alle `.mjs`-Dateien aus `server/capes` (`server.mjs`, `friends.mjs`, `calls.mjs`, `limits.mjs`, `png.mjs`, `catalog.mjs`, `emotes.mjs`, `hats.mjs`, `buddies.mjs`, `belts.mjs`, `bundles.mjs`, `official.mjs`, `shares.mjs`, `shields.mjs`, `shop.mjs`, `wings.mjs`) – fehlt eine, startet er nicht. Dazu kommen die Kataloge `emotes.json`, `hats.json`, `buddies.json`, `belts.json`, `wings.json`, `bundles.json`, `shop.json`, `shields.json` mit dem Ordner `shields/`, `official-capes.json` und der Ordner `official-capes/` (Schritt 2); ohne einen Katalog gibt es die Emotes, Hüte, Buddys, Gürtel, Flügel oder offiziellen Capes einfach nicht. Die Daten liegen in `/var/lib/salami-capes` (`capes.json`, `friends.json`, `shares.json`, `shares/` und `images/`) – diesen Ordner ins Backup aufnehmen.
 
 ## Capes prüfen
 
@@ -404,6 +404,15 @@ Ein Bundle ohne Ende bekommt `"always": true`. `from` bleibt Pflicht (ab da zäh
 
 Die Spielzeit zählt der App-Server (Projekt salami-app): Er liest `/v1/bundles/catalog`, macht aus jeder Etappe eine Quest (`b-<bundle>-<teil>`) und meldet das Abholen per `POST /v1/app/rewards`. Soll ein Bundle zurückkommen, genügen neue Daten im selben Eintrag – wer ein Teil schon hat, behält es, die alte Spielzeit zählt nicht mit.
 
+### Punkte-Shop
+
+Exklusive Teile, die man mit Salami-Punkten (aus Quests und Erfolgen) kauft. Sie stehen in [`shop.json`](shop.json) (Format in `shop.mjs`): Art, id und Preis.
+
+1. Das Cosmetic mit eigener `"reward": "shop_<id>"` in seinen Katalog eintragen (Buddys auch als Schulter-Hut in `hats.json`). **Ohne `reward` wäre es für alle gratis**; der Shop lässt es dann weg.
+2. In `shop.json` eintragen. Beim Einspielen den Dienst zuerst stoppen, damit nichts kurz ohne Belohnung dasteht.
+
+Guthaben und Käufe führt der App-Server (Projekt salami-app): `POST /v1/shop/<type>/<id>/buy` zieht die Punkte ab und schaltet die Belohnung per `POST /v1/app/rewards` frei. Preise dürfen sich ändern; Gekauftes bleibt.
+
 ## Offizielle Capes hinzufügen
 
 Ein offizielles Cape ist ein Bild, das der Server selbst mitbringt. Es ist ohne Prüfung freigegeben, jeder kann es tragen.
@@ -473,6 +482,7 @@ Verstößt ein freigegebenes Cape doch dagegen und jemand meldet es: schnell pr�
 | `WINGS_FILE` | `wings.json` neben `server.mjs` | Flügel-Katalog |
 | `SHIELDS_FILE`, `SHIELDS_DIR` | `shields.json` neben `server.mjs`, Ordner `shields` daneben | Schild-Katalog und Bilder |
 | `BUNDLES_FILE` | `bundles.json` neben `server.mjs` | Bundles (Sets auf Zeit) |
+| `SHOP_FILE` | `shop.json` neben `server.mjs` | Punkte-Shop (Cosmetics für Salami-Punkte) |
 | `OFFICIAL_CAPES_FILE` | `official-capes.json` neben `server.mjs` | Liste der offiziellen Capes |
 | `OFFICIAL_CAPES_DIR` | `official-capes` neben der Liste | Ordner mit den Bildern (`<id>.png`) |
 | `CATALOG_RELOAD_MS` | `30000` | So oft (ms) wird nachgesehen, ob sich ein Katalog geändert hat |
@@ -516,11 +526,12 @@ Startet den Server mit einem nachgebauten Mojang-Dienst und prüft Anmeldung, Wa
 | `GET /v1/wings/catalog` | `{"version":"<16 Hex-Zeichen>","wings":[…]}` – alle Flügel aus `wings.json`, geprüft und bereinigt |
 | `GET /v1/shields/catalog[?uuid=<uuid>]` | `{"version":"<16 Hex-Zeichen>","shields":[{"id","names","v","glow"?,"reward"?,"anim"?,"exclusive"?}]}` – alle Schilde mit dem Stand ihrer Bilder; `"exclusive":true` bei denen, die der Anfragende nicht tragen darf |
 | `GET /v1/shields/img/<id>.png`, `/v1/shields/anim/<id>.png` | Bild und Animations-Streifen eines Schildes |
+| `GET /v1/shop/catalog` | `{"version":"…","shop":[{"type","id","price","reward","names","cape"?}]}` – Punkte-Shop aus `shop.json`; `reward` und `names` stammen aus dem Katalog des Teils, `cape` ist bei Capes die Bild-ID |
 | `GET /v1/bundles/catalog` | `{"version":"…","bundles":[{"id","names","texts","colors","from","to","claimUntil","always"?,"startsAt","endsAt","claimEndsAt","items":[{"type","id","minutes","points","quest","reward","names"}]}]}` – alle Bundles aus `bundles.json`; `endsAt` und `claimEndsAt` sind der erste Augenblick danach, `reward` und `names` stammen aus dem Katalog des Teils |
 | `GET /v1/capes/events` | Server-Sent Events: `data: {"uuid":"…","cape":{…}\|null}` bei jeder sichtbaren Änderung, `data: {"emote":{"uuid":"…","id":"wave"}}` bei jedem Emote (ohne `uuid` oben, damit ältere Spiele die Zeile überspringen), `: ping` alle 20 s |
 | `POST /v1/emotes/session` mit `{"name","serverId"}` | `{"token","uuid","name"}` – Anmeldung wie bei `PUT /v1/capes/me`, Token 12 h gültig, nur im Speicher; höchstens 5 pro Spieler, bei der nächsten Anmeldung fällt seine älteste weg |
 | `POST /v1/emotes` mit `{"emote":"wave"}` und `Authorization: Bearer <token>` | `{"ok":true}` – erlaubt sind die Emotes aus dem Katalog; unbekannte → 400, ohne gültiges Token → 401, mehr als 20 pro Minute → 429 |
-| `GET /v1/emotes/catalog` | `{"version":"<16 Hex-Zeichen>","emotes":[…]}` – alle Emotes aus `emotes.json`, geprüft und bereinigt. Ändert sich einer der acht Kataloge, kommt auf `/v1/capes/events` zusätzlich `data: {"catalog":"<version>","kind":"emotes"\|"hats"\|"buddies"\|"belts"\|"wings"\|"shields"\|"bundles"\|"capes"}` |
+| `GET /v1/emotes/catalog` | `{"version":"<16 Hex-Zeichen>","emotes":[…]}` – alle Emotes aus `emotes.json`, geprüft und bereinigt. Ändert sich einer der neun Kataloge, kommt auf `/v1/capes/events` zusätzlich `data: {"catalog":"<version>","kind":"emotes"\|"hats"\|"buddies"\|"belts"\|"wings"\|"shields"\|"bundles"\|"shop"\|"capes"}` |
 | `POST /v1/capes/status` mit `{"ids":[…]}` (max. 100) | `{"status":{"<capeId>":{"status":"pending",…}}}` – für den Launcher |
 | `POST /v1/capes/submit` mit `{"name","serverId","png"}` | `{"status":"approved"\|"pending"\|"rejected","id","reason"?}` – Launcher reicht ein eigenes Cape zur Prüfung ein, das getragene Cape bleibt. Anmeldung zusätzlich als Kopfzeilen wie bei `PUT /v1/capes/me` |
 | `POST /v1/capes/report` mit `{"name","serverId","id","reason","note"?}` | `{"status":"reported"\|"already_reported"}` – freigegebenes Cape melden; `reason`: `logo`, `hate`, `sexual`, `person` oder `other`, `note` höchstens 200 Zeichen |

@@ -12,6 +12,7 @@ import zlib from "node:zlib";
 import { parseBelt, parseBeltCatalog } from "./belts.mjs";
 import { parseBuddy, parseBuddyCatalog } from "./buddies.mjs";
 import { berlinMidnight, parseBundle, parseBundleCatalog, publishBundles } from "./bundles.mjs";
+import { parseShopCatalog, publishShop } from "./shop.mjs";
 import { CatalogError } from "./catalog.mjs";
 import { parseCatalog as parseEmoteCatalog, parseEmote } from "./emotes.mjs";
 import { parseHat, parseHatCatalog } from "./hats.mjs";
@@ -1383,7 +1384,7 @@ test("Bundles: nur Verdientes lässt sich tragen, der Katalog nennt Zeiten und B
   assert.deepEqual(await wear({ hat: "kitsune_mask" }), { builtin: "neon" });
 });
 
-test("Bundles im Repo: gültig, jedes Teil hat genau eine eigene Belohnung", () => {
+test("Bundles und Punkte-Shop im Repo: gültig, jedes Teil hat genau eine eigene Belohnung", () => {
   const read = (file) => JSON.parse(readFileSync(fileURLToPath(new URL(`./${file}.json`, import.meta.url)), "utf8"));
   const items = {
     hat: parseHatCatalog(read("hats")).hats,
@@ -1397,8 +1398,12 @@ test("Bundles im Repo: gültig, jedes Teil hat genau eine eigene Belohnung", () 
   const { bundles, skipped } = parseBundleCatalog(read("bundles"));
   assert.deepEqual(skipped, []);
   const published = publishBundles(bundles, (type, id) => items[type].find((i) => i.id === id));
-  const rewards = published.flatMap((b) => b.items.map((i) => i.reward));
-  assert.equal(rewards.length, bundles.flatMap((b) => b.items).length);
+  const { shop, skipped: shopSkipped } = parseShopCatalog(read("shop"));
+  assert.deepEqual(shopSkipped, []);
+  const sold = publishShop(shop, (type, id) => items[type].find((i) => i.id === id));
+  assert.equal(sold.length, shop.length, "ein Teil im Punkte-Shop fehlt im Katalog oder hat keine Belohnung");
+  const rewards = [...published.flatMap((b) => b.items), ...sold].map((i) => i.reward);
+  assert.equal(rewards.length, bundles.flatMap((b) => b.items).length + shop.length);
   assert.equal(new Set(rewards).size, rewards.length);
   // was eine Belohnung braucht, muss auch irgendwo zu verdienen sein – Buddys als Schulter-Hut mit derselben
   // einzige Ausnahme: Frohe Weihnachten gibt es für die Special Quest xmas2026 der Salami-App, nicht in einem Bundle
@@ -1408,6 +1413,38 @@ test("Bundles im Repo: gültig, jedes Teil hat genau eine eigene Belohnung", () 
     const hat = items.hat.find((h) => h.id === buddy.id);
     if (hat) assert.equal(hat.reward, buddy.reward, buddy.id);
   }
+});
+
+test("Punkte-Shop: Katalog mit Preis und Belohnung, tragen erst nach dem Kauf", async () => {
+  const { status, body } = await call("GET", "/v1/shop/catalog");
+  assert.equal(status, 200);
+  assert.match(body.version, /^[0-9a-f]{16}$/);
+  // Gürtel, Flügel und offizielle Capes sind im Test leer: Solche Teile fehlen, statt ohne Belohnung dazustehen
+  assert.deepEqual(body.shop.map((i) => i.type).filter((t) => !["hat", "buddy"].includes(t)), []);
+  const horns = body.shop.find((i) => i.id === "demon_horns");
+  assert.deepEqual({ ...horns, names: undefined, price: undefined }, { type: "hat", id: "demon_horns", reward: "shop_demon_horns", names: undefined, price: undefined });
+  assert.ok(horns.price > 0 && horns.names.de_de);
+  const uuid = uuidOf("Pepper_99");
+  const worn = async () => {
+    assert.equal((await setCape("Pepper_99", { builtin: "neon" }, { hat: "demon_horns" })).status, 200);
+    return (await call("POST", "/v1/capes/lookup", { uuids: [uuid] })).body.capes[uuid];
+  };
+  assert.deepEqual(await worn(), { builtin: "neon" });
+  assert.equal((await call("POST", "/v1/app/rewards", { uuid, reward: "shop_demon_horns" }, { Authorization: `Bearer ${APP_TOKEN}` })).status, 200);
+  assert.deepEqual(await worn(), { builtin: "neon", hat: "demon_horns" });
+});
+
+test("Punkte-Shop: Unsinn wird übersprungen, Freies und Exklusives nie verkauft", () => {
+  const good = { type: "hat", id: "a", price: 5 };
+  const bad = [{ ...good, id: "b", price: 0 }, { ...good, id: "c", price: 1.5 }, { ...good, id: "d", price: "5" }, { ...good, id: "e", type: "shield" }, { ...good, id: "../f" }, good];
+  const { shop, skipped } = parseShopCatalog({ shop: [good, ...bad] });
+  assert.deepEqual(shop, [good]);
+  assert.equal(skipped.length, bad.length);
+  const names = { en_us: "A" };
+  assert.deepEqual(publishShop([good], () => ({ names })), []);
+  assert.deepEqual(publishShop([good], () => undefined), []);
+  assert.deepEqual(publishShop([good], () => ({ names, reward: "r", owners: ["x"] })), []);
+  assert.deepEqual(publishShop([good], () => ({ names, reward: "r", cape: "f0" })), [{ ...good, reward: "r", names, cape: "f0" }]);
 });
 
 test("Bundles: Tage gelten in Berlin, Unsinn wird abgelehnt", () => {

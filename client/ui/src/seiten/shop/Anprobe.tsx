@@ -10,7 +10,8 @@ import { melden } from "../../speicher/meldungen";
 import { gehen } from "../../speicher/seiten";
 import { texte, useT } from "../../sprache";
 import type { Stueck } from "./drei/puppe";
-import { anlegen, frei, gehtAb, HOECHSTENS_BUDDYS, herkunft, nameVon, outfit, PLAETZE, setAnprobe, traegt, type Teil } from "./modell";
+import { anlegen, gehoert, gehtAb, HOECHSTENS_BUDDYS, herkunft, meinTeil, nameVon, outfit, PLAETZE, setAnprobe, traegt, type Teil } from "./modell";
+import { Kauf } from "./Punkte";
 import { anmelden, hin, setzen, tun, useAngemeldet, useShop } from "./useShop";
 
 export const datum = (zeit: number, sprache: string) => new Intl.DateTimeFormat(sprache, { day: "numeric", month: "long" }).format(zeit);
@@ -52,6 +53,7 @@ export function Sperre({ katalog, art, id, jetzt }: { katalog: Katalog; art: Par
   const { quests, belohnungen } = useShop((s) => s.werte);
   const imBundle = useShop((s) => s.bereich === "bundles");
   const h = herkunft(katalog, art, id, quests ?? null, jetzt);
+  if (h?.art === "punkte") return <Kauf teil={h.teil} />;
   const text = !h
     ? t.sperre.nichts
     : h.art === "quest"
@@ -93,12 +95,12 @@ export function buddyplatz(a: { buddies: { id: string; place: Buddyplatz }[] | n
 export function Teilschild({ katalog, art, teil, stueck, jetzt }: { katalog: Katalog; art: Tragbar; teil: Teil; stueck: Stueck; jetzt: number }) {
   const t = useT().shopSeite;
   const sprache = useAnsicht((s) => s.sprache);
-  const { angelegtes, belohnungen } = useShop((s) => s.werte);
+  const { angelegtes, belohnungen, quests } = useShop((s) => s.werte);
   const arbeitet = useShop((s) => s.arbeitet);
   const angemeldet = useAngemeldet();
   const name = nameVon(teil.names, sprache);
   const an = traegt(angelegtes ?? null, art, teil.id) === true;
-  const offen = frei(teil.reward, belohnungen ?? null);
+  const offen = gehoert(teil.reward, belohnungen ?? null, quests ?? null);
   const alles = outfit(katalog, angelegtes ?? null);
   const ab = gehtAb(alles, stueck).map((s) => nameVon(s.teil.names, sprache));
   const platz = stueck.art === "buddy" ? stueck.platz : null;
@@ -145,7 +147,7 @@ export function Teilschild({ katalog, art, teil, stueck, jetzt }: { katalog: Kat
 export function Emoteschild({ katalog, emote, jetzt }: { katalog: Katalog; emote: Emote; jetzt: number }) {
   const t = useT().shopSeite;
   const sprache = useAnsicht((s) => s.sprache);
-  const belohnungen = useShop((s) => s.werte.belohnungen);
+  const { belohnungen, quests } = useShop((s) => s.werte);
   const befehl = `/salami emote ${emote.id}`;
   const kopieren = () =>
     befehle
@@ -154,7 +156,7 @@ export function Emoteschild({ katalog, emote, jetzt }: { katalog: Katalog; emote
       .catch(fehlerMelden);
   return (
     <Schild titel={nameVon(emote.names, sprache)} outfit>
-      {frei(emote.reward, belohnungen ?? null) ? (
+      {gehoert(emote.reward, belohnungen ?? null, quests ?? null) ? (
         <>
           <p>{t.emote.text}</p>
           <div className="schild-befehl">
@@ -201,8 +203,7 @@ export function Setschild({ katalog, bundle }: { katalog: Katalog; bundle: Bundl
   const { angelegtes, belohnungen, quests } = useShop((s) => s.werte);
   const arbeitet = useShop((s) => s.arbeitet);
   const angemeldet = useAngemeldet();
-  const abgeholt = quests?.lage === "an" ? quests.quests.liste : [];
-  const meine = bundle.items.filter((i) => frei(i.reward, belohnungen ?? null) || abgeholt.some((q) => q.id === i.quest && q.abgeholt));
+  const meine = bundle.items.filter((i) => meinTeil(i, belohnungen ?? null, quests ?? null));
   const anzuziehen = setAnprobe(katalog, { ...bundle, items: meine });
   const alleAn = anzuziehen.every((s) => traegt(angelegtes ?? null, s.art, s.teil.id));
   return (

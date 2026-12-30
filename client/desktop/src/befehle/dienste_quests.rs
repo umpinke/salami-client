@@ -54,6 +54,18 @@ pub async fn quest_abholen(p: P<'_>, quest: String) -> R<Queststand<Fehler>> {
 }
 
 #[tauri::command]
+pub async fn shopteil_kaufen(
+    p: P<'_>,
+    teil: String,
+    id: String,
+    preis: u32,
+) -> R<Queststand<Fehler>> {
+    let app = p.app().await?;
+    let q = app.salami.shopteil_kaufen(teil, id, preis).await?;
+    Ok(q.mit_fehler(Fehler::from))
+}
+
+#[tauri::command]
 pub async fn online_zahl(p: P<'_>) -> R<Option<u32>> {
     Ok(p.app().await?.salami.online_zahl())
 }

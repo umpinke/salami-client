@@ -1,0 +1,12 @@
+{
+  "shop": [
+    { "type": "hat", "id": "demon_horns", "price": 800 },
+    { "type": "buddy", "id": "axolotl_buddy", "price": 1200 },
+    { "type": "hat", "id": "ruby_crown", "price": 1500 },
+    { "type": "buddy", "id": "ufo_buddy", "price": 2000 },
+    { "type": "belt", "id": "soul_scythe", "price": 2500 },
+    { "type": "cape", "id": "salami_glitch", "price": 3000 },
+    { "type": "cape", "id": "salami_galaxie", "price": 3500 },
+    { "type": "wings", "id": "phoenix_wings", "price": 5000 }
+  ]
+}

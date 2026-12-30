@@ -40,3 +40,18 @@ test("Quests: abholen geht einmal; abgemeldet ist etwas anderes als ausgeschalte
   expect(await q.quests_lesen({ neu: false })).toEqual({ lage: "aus" });
   expect(await quests(umfeld(null)).quests_lesen({ neu: false })).toEqual({ lage: "abgemeldet" });
 });
+
+test("Punkte-Shop: Kaufen kostet Guthaben, nicht Punkte, und schaltet das Teil frei", async () => {
+  const u = umfeld();
+  const q = quests(u);
+  const s = shop(u, q);
+  const k = await s.katalog_lesen({ neu: false });
+  expect(k.shop.length).toBeGreaterThan(0);
+  const teuer = k.shop.find((t) => t.price > 385);
+  if (!teuer) throw new Error("Katalog passt nicht zum Test");
+  await expect(q.shopteil_kaufen({ teil: teuer.type, id: teuer.id, preis: teuer.price })).rejects.toMatchObject({ code: "nicht_erlaubt" });
+  await expect(q.shopteil_kaufen({ teil: "hat", id: "gibtesnicht", preis: 1 })).rejects.toMatchObject({ code: "gibt_es_nicht" });
+  await expect(q.shopteil_kaufen({ teil: teuer.type, id: teuer.id, preis: 1 })).rejects.toMatchObject({ code: "nicht_erlaubt" });
+  const stand = await q.quests_lesen({ neu: false });
+  expect(stand).toMatchObject({ lage: "an", quests: { punkte: 385, guthaben: 385, gekauft: [] } });
+});

@@ -1897,6 +1897,266 @@
           ]
         }
       ]
+    },
+    {
+      "id": "phoenix_wings",
+      "names": { "en_us": "Phoenix Wings", "de_de": "Phönixflügel" },
+      "reward": "shop_phoenix_wings",
+      "glow": true,
+      "textures": {
+        "feder": { "palette": { "a": "#5a0d18", "b": "#86161f", "c": "#b32424", "d": "#d93a28", "e": "#f2562a", "f": "#ff7c30", "g": "#ffa040", "h": "#ffc45c", "i": "#ffe396", "w": "#fff8dc" }, "fit": true, "rows": [
+            "bbafbcc",
+            "bbagbcc",
+            "abagbcb",
+            "ccbhcdd",
+            "ccbhcdd",
+            "cdchded",
+            "ddchdee",
+            "ddcidee",
+            "dediefe",
+            "eedieff",
+            "ffeifgg",
+            "efeifgf",
+            "ffeifgg",
+            "ggfwghh",
+            ".gfwghg",
+            ".hgwhi.",
+            "..gwhi.",
+            "..gwh..",
+            "...wh..",
+            "...w..."
+        ] },
+        "feder_m": { "palette": { "a": "#5a0d18", "b": "#86161f", "c": "#b32424", "d": "#d93a28", "e": "#f2562a", "f": "#ff7c30", "g": "#ffa040", "h": "#ffc45c", "i": "#ffe396", "w": "#fff8dc" }, "fit": true, "rows": [
+            "ccbfabb",
+            "ccbgabb",
+            "bcbgaba",
+            "ddchbcc",
+            "ddchbcc",
+            "dedhcdc",
+            "eedhcdd",
+            "eedicdd",
+            "efeided",
+            "ffeidee",
+            "ggfieff",
+            "fgfiefe",
+            "ggfieff",
+            "hhgwfgg",
+            "ghgwfg.",
+            ".ihwgh.",
+            ".ihwg..",
+            "..hwg..",
+            "..hw...",
+            "...w..."
+        ] },
+        "ende": { "palette": { "w": "#fff8dc" }, "fit": true, "rows": [
+            "...w..."
+        ] },
+        "deck": { "palette": { "b": "#86161f", "c": "#b32424", "d": "#d93a28", "e": "#f2562a", "f": "#ff7c30", "g": "#ffa040" }, "fit": true, "rows": [
+            "bbcdcbb",
+            "bcdedcb",
+            "bbcdcbb",
+            "bcdedcb",
+            "ccdedcc",
+            "cdefedc",
+            ".defed.",
+            "..egf.."
+        ] },
+        "arm": { "palette": { "a": "#5a0d18", "b": "#86161f", "c": "#b32424", "d": "#d93a28", "e": "#f2562a", "f": "#ff7c30" }, "fit": true, "rows": [
+            "efe",
+            "cdc",
+            "bcb",
+            "cdc",
+            "bcb",
+            "abc",
+            "bcb",
+            "aba"
+        ] },
+        "kante": { "palette": { "b": "#86161f", "c": "#b32424", "d": "#d93a28", "e": "#f2562a", "f": "#ff7c30", "g": "#ffa040" }, "fit": true, "rows": [
+            "b",
+            "c",
+            "d",
+            "e",
+            "f",
+            "g",
+            ".",
+            ".",
+            "."
+        ] }
+      },
+      "parts": [
+        {
+          "swing": [0, 7, 11],
+          "at": [1.5, 4.2, 3.4],
+          "rot": [0, -24, 0],
+          "color": "#ffa04a",
+          "boxes": [[18.68, -1.32, -0.32, 0.64, 0.64, 0.64], [15.32, -16.48, -0.28, 0.56, 0.56, 0.56], [20.24, -9.76, -0.36, 0.72, 0.72, 0.72], [9.52, 9.12, -0.28, 0.56, 0.56, 0.56]],
+          "parts": [
+            {
+              "at": [-0.8, 0.8, 0],
+              "rot": [0, 0, 44.119],
+              "color": "#7a1420",
+              "texture": { "front": "arm", "back": "arm" },
+              "boxes": [[-1, -9.193, -0.62, 2, 9.193, 1.24]]
+            },
+            {
+              "at": [5, -5.4, 0],
+              "rot": [0, 0, 53.471],
+              "color": "#7a1420",
+              "texture": { "front": "arm", "back": "arm" },
+              "boxes": [[-0.8, -6.72, -0.62, 1.6, 6.72, 1.24]]
+            },
+            {
+              "at": [8.6, -7.8, 0],
+              "rot": [0, 0, -108],
+              "color": "#7a1420",
+              "texture": { "front": "deck", "back": "deck", "bottom": "ende", "left": "kante", "right": "kante" },
+              "boxes": [[-1.7, -0.5, -0.46, 3.4, 5.3, 0.92]]
+            },
+            {
+              "at": [6.2, -5.8, 0],
+              "rot": [0, 0, -74],
+              "color": "#7a1420",
+              "texture": { "front": "deck", "back": "deck", "bottom": "ende", "left": "kante", "right": "kante" },
+              "boxes": [[-1.75, -0.5, -0.46, 3.5, 5.7, 0.92]]
+            },
+            {
+              "at": [3.4, -3.2, 0],
+              "rot": [0, 0, -40],
+              "color": "#7a1420",
+              "texture": { "front": "deck", "back": "deck", "bottom": "ende", "left": "kante", "right": "kante" },
+              "boxes": [[-1.7, -0.5, -0.46, 3.4, 5.3, 0.92]]
+            },
+            {
+              "at": [9.6, -8.6, -0.17],
+              "rot": [0, 0, -128],
+              "color": "#e8502c",
+              "texture": { "front": "feder", "back": "feder_m", "left": "kante", "right": "kante", "bottom": "ende" },
+              "boxes": [[-1.15, -0.4, -0.15, 2.3, 10, 0.3]]
+            },
+            {
+              "at": [9, -8.2, 0.17],
+              "rot": [0, 0, -104],
+              "color": "#e8502c",
+              "texture": { "front": "feder", "back": "feder_m", "left": "kante", "right": "kante", "bottom": "ende" },
+              "boxes": [[-1.25, -0.4, -0.15, 2.5, 11.6, 0.3]]
+            },
+            {
+              "at": [7.6, -7.2, -0.17],
+              "rot": [0, 0, -82],
+              "color": "#e8502c",
+              "texture": { "front": "feder", "back": "feder_m", "left": "kante", "right": "kante", "bottom": "ende" },
+              "boxes": [[-1.3, -0.4, -0.15, 2.6, 12.2, 0.3]]
+            },
+            {
+              "at": [5.8, -5.6, 0.17],
+              "rot": [0, 0, -61],
+              "color": "#e8502c",
+              "texture": { "front": "feder", "back": "feder_m", "left": "kante", "right": "kante", "bottom": "ende" },
+              "boxes": [[-1.3, -0.4, -0.15, 2.6, 11.8, 0.3]]
+            },
+            {
+              "at": [4, -3.8, -0.17],
+              "rot": [0, 0, -41],
+              "color": "#e8502c",
+              "texture": { "front": "feder", "back": "feder_m", "left": "kante", "right": "kante", "bottom": "ende" },
+              "boxes": [[-1.25, -0.4, -0.15, 2.5, 11, 0.3]]
+            },
+            {
+              "at": [2.2, -1.6, 0.17],
+              "rot": [0, 0, -21],
+              "color": "#e8502c",
+              "texture": { "front": "feder", "back": "feder_m", "left": "kante", "right": "kante", "bottom": "ende" },
+              "boxes": [[-1.15, -0.4, -0.15, 2.3, 9.4, 0.3]]
+            }
+          ]
+        },
+        {
+          "swing": [0, -7, -11],
+          "at": [-1.5, 4.2, 3.4],
+          "rot": [0, 24, 0],
+          "color": "#ffa04a",
+          "boxes": [[-19.32, -1.32, -0.32, 0.64, 0.64, 0.64], [-15.88, -16.48, -0.28, 0.56, 0.56, 0.56], [-20.96, -9.76, -0.36, 0.72, 0.72, 0.72], [-10.08, 9.12, -0.28, 0.56, 0.56, 0.56]],
+          "parts": [
+            {
+              "at": [0.8, 0.8, 0],
+              "rot": [0, 0, -44.119],
+              "color": "#7a1420",
+              "texture": { "front": "arm", "back": "arm" },
+              "boxes": [[-1, -9.193, -0.62, 2, 9.193, 1.24]]
+            },
+            {
+              "at": [-5, -5.4, 0],
+              "rot": [0, 0, -53.471],
+              "color": "#7a1420",
+              "texture": { "front": "arm", "back": "arm" },
+              "boxes": [[-0.8, -6.72, -0.62, 1.6, 6.72, 1.24]]
+            },
+            {
+              "at": [-8.6, -7.8, 0],
+              "rot": [0, 0, 108],
+              "color": "#7a1420",
+              "texture": { "front": "deck", "back": "deck", "bottom": "ende", "left": "kante", "right": "kante" },
+              "boxes": [[-1.7, -0.5, -0.46, 3.4, 5.3, 0.92]]
+            },
+            {
+              "at": [-6.2, -5.8, 0],
+              "rot": [0, 0, 74],
+              "color": "#7a1420",
+              "texture": { "front": "deck", "back": "deck", "bottom": "ende", "left": "kante", "right": "kante" },
+              "boxes": [[-1.75, -0.5, -0.46, 3.5, 5.7, 0.92]]
+            },
+            {
+              "at": [-3.4, -3.2, 0],
+              "rot": [0, 0, 40],
+              "color": "#7a1420",
+              "texture": { "front": "deck", "back": "deck", "bottom": "ende", "left": "kante", "right": "kante" },
+              "boxes": [[-1.7, -0.5, -0.46, 3.4, 5.3, 0.92]]
+            },
+            {
+              "at": [-9.6, -8.6, -0.17],
+              "rot": [0, 0, 128],
+              "color": "#e8502c",
+              "texture": { "front": "feder_m", "back": "feder", "left": "kante", "right": "kante", "bottom": "ende" },
+              "boxes": [[-1.15, -0.4, -0.15, 2.3, 10, 0.3]]
+            },
+            {
+              "at": [-9, -8.2, 0.17],
+              "rot": [0, 0, 104],
+              "color": "#e8502c",
+              "texture": { "front": "feder_m", "back": "feder", "left": "kante", "right": "kante", "bottom": "ende" },
+              "boxes": [[-1.25, -0.4, -0.15, 2.5, 11.6, 0.3]]
+            },
+            {
+              "at": [-7.6, -7.2, -0.17],
+              "rot": [0, 0, 82],
+              "color": "#e8502c",
+              "texture": { "front": "feder_m", "back": "feder", "left": "kante", "right": "kante", "bottom": "ende" },
+              "boxes": [[-1.3, -0.4, -0.15, 2.6, 12.2, 0.3]]
+            },
+            {
+              "at": [-5.8, -5.6, 0.17],
+              "rot": [0, 0, 61],
+              "color": "#e8502c",
+              "texture": { "front": "feder_m", "back": "feder", "left": "kante", "right": "kante", "bottom": "ende" },
+              "boxes": [[-1.3, -0.4, -0.15, 2.6, 11.8, 0.3]]
+            },
+            {
+              "at": [-4, -3.8, -0.17],
+              "rot": [0, 0, 41],
+              "color": "#e8502c",
+              "texture": { "front": "feder_m", "back": "feder", "left": "kante", "right": "kante", "bottom": "ende" },
+              "boxes": [[-1.25, -0.4, -0.15, 2.5, 11, 0.3]]
+            },
+            {
+              "at": [-2.2, -1.6, 0.17],
+              "rot": [0, 0, 21],
+              "color": "#e8502c",
+              "texture": { "front": "feder_m", "back": "feder", "left": "kante", "right": "kante", "bottom": "ende" },
+              "boxes": [[-1.15, -0.4, -0.15, 2.3, 9.4, 0.3]]
+            }
+          ]
+        }
+      ]
     }
   ]
 }

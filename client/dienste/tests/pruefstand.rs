@@ -465,6 +465,12 @@ async fn katalog_frisch_gespeichert_mitgeliefert() {
         assert!(t.cape.take().is_some(), "{} ohne Bild", t.id);
     }
     assert_eq!(erster.bundles, ohne_bild);
+    let mut ohne_bild = frisch.shop.clone();
+    assert!(!ohne_bild.is_empty());
+    for t in ohne_bild.iter_mut().filter(|t| t.art == "cape") {
+        assert!(t.cape.take().is_some(), "{} ohne Bild", t.id);
+    }
+    assert_eq!(erster.shop, ohne_bild);
 
     let l = l.neustart(&p, None).await;
     p.stoeren(json!({ "weg": "/capes", "trennen": true })).await;
@@ -1222,6 +1228,43 @@ async fn quest_abholen() {
         l.salami.quests_lesen(true).await.unwrap(),
         Queststand::Aus
     ));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn punkte_shop() {
+    let p = Pruefstand::neu().await;
+    let l = Launcher::neu(&p, Some("Anna"));
+    let kaufen = |teil: &str, id: &str, preis| {
+        let (s, teil, id) = (l.salami.clone(), teil.to_owned(), id.to_owned());
+        async move { s.shopteil_kaufen(teil, id, preis).await }
+    };
+    let teil = l.salami.katalog_lesen(false).shop[0].clone();
+    let (art, id, preis) = (teil.art.as_str(), teil.id.as_str(), teil.price);
+    let code = |r: Result<Queststand, salami_dienste::Fehler>| r.unwrap_err().code();
+    assert_eq!(code(kaufen(art, id, preis).await), "dienst_aus");
+    l.salami.quests_schalten(true).await.unwrap();
+    assert_eq!(code(kaufen(art, id, preis).await), "nicht_erlaubt");
+    assert_eq!(code(kaufen(art, "../x", preis).await), "gibt_es_nicht");
+
+    let geschenk = json!({ "uuid": uuid("Anna"), "punkte": preis + 5 });
+    p.steuern("punkte", geschenk).await;
+    // Zu einem anderen Preis als dem gezeigten wird nichts gekauft.
+    assert_eq!(code(kaufen(art, id, preis - 1).await), "nicht_erlaubt");
+    let Queststand::An { quests, .. } = kaufen(art, id, preis).await.unwrap() else {
+        panic!("Quests aus");
+    };
+    assert_eq!((quests.punkte, quests.guthaben), (preis + 5, 5));
+    assert_eq!(quests.gekauft, std::slice::from_ref(&teil.reward));
+    warten("Belohnung", || {
+        wahr(
+            l.salami
+                .belohnungen_lesen(false)
+                .rewards
+                .contains(&teil.reward),
+        )
+    })
+    .await;
+    assert_eq!(code(kaufen(art, id, preis).await), "schon_erledigt");
 }
 
 #[tokio::test(flavor = "multi_thread")]

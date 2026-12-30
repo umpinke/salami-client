@@ -22,6 +22,7 @@
  *   POST /steuer/pruefer     {uuids:[…]}: wer im Launcher Capes prüfen darf
  *   POST /steuer/koppeln     {code, geraet}: spielt das Handy, liefert {token,uuid,name}
  *   POST /steuer/belohnung   {uuid, reward}
+ *   POST /steuer/punkte      {uuid, punkte}: dem Spieler Salami-Punkte schenken
  *   POST /steuer/neustart    {dienst:"capes"|"app"|"online"}: beenden und mit demselben Ordner neu starten
  */
 import { spawn } from "node:child_process";
@@ -250,6 +251,13 @@ async function steuern(req, res, was, url) {
       return json(res, ...(await anDienst("app", "POST", "/v1/pair/claim", { code: a.code, deviceName: a.geraet })));
     case "belohnung":
       return json(res, ...(await anDienst("capes", "POST", "/v1/app/rewards", { uuid: a.uuid, reward: a.reward }, APP_SCHLUESSEL)));
+    case "punkte": {
+      const { DatabaseSync } = await import("node:sqlite");
+      const db = new DatabaseSync(join(daten, "app/app.db"), { timeout: 5000 });
+      db.prepare("INSERT INTO quest_claims (uuid, quest_id, period, points, claimed_at) VALUES (?, 'geschenk', ?, ?, ?)").run(a.uuid, String(Date.now()), a.punkte, Date.now());
+      db.close();
+      return json(res, 200, { ok: true });
+    }
     case "neustart":
       await beenden(a.dienst);
       await starten(a.dienst);

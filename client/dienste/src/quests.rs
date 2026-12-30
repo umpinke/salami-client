@@ -67,6 +67,10 @@ pub struct Quest {
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct Quests {
     pub punkte: u32,
+    /// Was davon noch nicht im Punkte-Shop ausgegeben ist
+    pub guthaben: u32,
+    /// Belohnungen aus dem Punkte-Shop
+    pub gekauft: Vec<String>,
     pub stufe: u32,
     pub stufe_ab: u32,
     pub naechste_ab: u32,
@@ -146,6 +150,10 @@ fn lesen(v: &Value) -> Option<Quests> {
     #[serde(rename_all = "camelCase")]
     struct Roh {
         points: u32,
+        #[serde(default)]
+        balance: Option<u32>,
+        #[serde(default)]
+        bought: Vec<String>,
         level: u32,
         level_points: u32,
         next_level_points: u32,
@@ -244,6 +252,8 @@ fn lesen(v: &Value) -> Option<Quests> {
     let r = Roh::deserialize(v).ok()?;
     Some(Quests {
         punkte: r.points,
+        guthaben: r.balance.unwrap_or(r.points),
+        gekauft: r.bought.into_iter().filter(|r| kennung(r)).collect(),
         stufe: r.level,
         stufe_ab: r.level_points,
         naechste_ab: r.next_level_points.max(r.level_points + 1),
@@ -282,6 +292,18 @@ impl Innen {
         let gilt = self.aktiv().is_some_and(|a| !a.abgelaufen);
         let an = self.spielerschalter(wer.uuid).quests_seit.is_some();
         (gilt && an).then_some(wer)
+    }
+
+    fn quests_noetig(&self) -> Ergebnis<Wer> {
+        self.wer()?;
+        self.quests_an().ok_or_else(|| {
+            let abgelaufen = self.aktiv().is_some_and(|a| a.abgelaufen);
+            match abgelaufen {
+                true => Code::NeuanmeldungNoetig,
+                false => Code::DienstAus,
+            }
+            .into()
+        })
     }
 
     async fn quests_holen(self: &Arc<Self>, wer: &Wer) -> Ergebnis<()> {
@@ -412,17 +434,99 @@ impl Salami {
         Ok(())
     }
 
+    /// `preis`: was auf dem Knopf stand. Ist es inzwischen ein anderer, wird nichts gekauft.
+    pub async fn shopteil_kaufen(
+        &self,
+        teil: String,
+        id: String,
+        preis: u32,
+    ) -> Ergebnis<Queststand> {
+        let i = &self.0;
+        let wer = i.quests_noetig()?;
+        let vorbei = || {
+            Fehler::mit(
+                Code::GibtEsNicht,
+                [
+                    "Das gibt es im Punkte-Shop nicht mehr.",
+                    "",
+                    "The points shop doesn't have this anymore.",
+                    "",
+                ],
+            )
+        };
+        let katalog = || {
+            let k = i.katalog.katalog();
+            k.shop.iter().find(|t| t.art == teil && t.id == id).cloned()
+        };
+        // Nur Bekanntes kommt in die Adresse.
+        let Some(bekannt) = katalog() else {
+            return Err(vorbei());
+        };
+        let r = i.app_tun(&wer, async {
+            let weg = format!("/v1/shop/{}/{}/buy", bekannt.art, bekannt.id);
+            let a = i
+                .mit_sitzung(&wer, Dienst::App, JSON_HOECHSTENS, None, |_| {
+                    i.netz
+                        .an(Method::POST, Dienst::App, &weg)
+                        .inhalt(&json!({ "price": preis }))
+                })
+                .await?;
+            netz::auslesen::<Value>(&a)
+        });
+        match r.await {
+            Ok(v) => {
+                i.quests_merken(&wer, &v)?;
+                i.belohnungen_bald(&wer);
+            }
+            Err(f) if f.ist(Code::GibtEsNicht) => {
+                i.katalog_auffrischen().await;
+                return Err(vorbei());
+            }
+            // Auch hier heißt 409 dreierlei.
+            Err(f) if f.ist(Code::SchonErledigt) => {
+                i.quests_holen(&wer).await?;
+                i.katalog_auffrischen().await;
+                let (guthaben, da) = {
+                    let b = sperren(&i.quests.bekannt);
+                    let q = b.as_ref().map(|b| &b.quests);
+                    let da = q.is_some_and(|q| q.gekauft.contains(&bekannt.reward));
+                    (q.map_or(0, |q| q.guthaben), da)
+                };
+                return Err(if da {
+                    Fehler::mit(
+                        Code::SchonErledigt,
+                        ["Das gehört dir schon.", "", "You already own this.", ""],
+                    )
+                } else if guthaben < preis {
+                    Fehler::mit(
+                        Code::NichtErlaubt,
+                        [
+                            "Dafür reichen deine Salami-Punkte noch nicht.",
+                            "",
+                            "You don't have enough Salami points for this yet.",
+                            "",
+                        ],
+                    )
+                } else {
+                    Fehler::mit(
+                        Code::NichtErlaubt,
+                        [
+                            "Der Preis hat sich gerade geändert.",
+                            "Es wurde nichts gekauft. Schau dir den neuen Preis an.",
+                            "The price has just changed.",
+                            "Nothing was bought. Have a look at the new price.",
+                        ],
+                    )
+                });
+            }
+            Err(f) => return Err(f),
+        }
+        i.quests_stand(&wer).ok_or_else(|| Code::Abgebrochen.into())
+    }
+
     pub async fn quest_abholen(&self, quest: String) -> Ergebnis<Queststand> {
         let i = &self.0;
-        i.wer()?;
-        let Some(wer) = i.quests_an() else {
-            let abgelaufen = i.aktiv().is_some_and(|a| a.abgelaufen);
-            return Err(match abgelaufen {
-                true => Code::NeuanmeldungNoetig,
-                false => Code::DienstAus,
-            }
-            .into());
-        };
+        let wer = i.quests_noetig()?;
         let vorbei = || {
             Fehler::mit(
                 Code::GibtEsNicht,

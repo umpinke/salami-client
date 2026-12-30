@@ -156,6 +156,17 @@ export interface Bundle {
   items: Bundleteil[];
 }
 
+/** Gibt es für Salami-Punkte */
+export interface Shopteil {
+  type: Teilart | 'cape';
+  id: string;
+  price: number;
+  reward: string;
+  names: Namen;
+  /** Wie bei `Bundleteil` */
+  cape?: string;
+}
+
 export interface Katalog {
   stand: Listenstand;
   /** Buddys, die alte Spiele als Schulter-Hut kennen, stehen nur unter `buddies`. */
@@ -165,6 +176,7 @@ export interface Katalog {
   wings: Fluegel[];
   emotes: Emote[];
   bundles: Bundle[];
+  shop: Shopteil[];
 }
 
 export interface Belohnungen {
@@ -435,6 +447,10 @@ export type Queststand =
 
 export interface Quests {
   punkte: number;
+  /** Was davon noch nicht im Punkte-Shop ausgegeben ist */
+  guthaben: number;
+  /** Belohnungen aus dem Punkte-Shop */
+  gekauft: string[];
   stufe: number;
   /** Punkte, ab denen diese und die nächste Stufe beginnen (gesamt, nicht der Abstand) */
   stufe_ab: number;
@@ -602,6 +618,11 @@ export interface Dienstbefehle {
   quests_schalten(a: { an: boolean }): null;
   /** Meldet erst offene Spielzeit. `nicht_erlaubt`: noch nicht geschafft; `schon_erledigt`; `gibt_es_nicht`: vorbei */
   quest_abholen(a: { quest: string }): Queststand;
+  /**
+   * `preis`: der gezeigte; kostet es inzwischen etwas anderes, wird nichts gekauft. `nicht_erlaubt`: zu wenig Punkte oder
+   * anderer Preis; `schon_erledigt`: gehört einem schon; `gibt_es_nicht`
+   */
+  shopteil_kaufen(a: { teil: Teilart | 'cape'; id: string; preis: number }): Queststand;
 
   /** `null`: nicht erreichbar, dann ausblenden. Danach kommt sie als Ereignis. */
   online_zahl(): number | null;

@@ -198,6 +198,7 @@ macro_rules! alle_befehle {
             dienste_quests::quests_lesen,
             dienste_quests::quests_schalten,
             dienste_quests::quest_abholen,
+            dienste_quests::shopteil_kaufen,
             dienste_quests::online_zahl,
             clips::clips_stand,
             clips::clips_liste,

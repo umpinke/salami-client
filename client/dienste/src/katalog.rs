@@ -8,7 +8,7 @@ use crate::{datei, sperren, Ereignis, Innen, Salami, Wer};
 use reqwest::Method;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
-use serde_json::{Map, Value};
+use serde_json::{json, Map, Value};
 use std::collections::{BTreeMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
@@ -19,7 +19,9 @@ use uuid::Uuid;
 const HALTBAR: Duration = Duration::from_secs(600);
 /// Öfter fragt auch der Knopf „Neu laden“ nicht nach.
 const FRUEHESTENS: Duration = Duration::from_secs(5);
-const LISTEN: [&str; 6] = ["hats", "buddies", "belts", "wings", "emotes", "bundles"];
+const LISTEN: [&str; 7] = [
+    "hats", "buddies", "belts", "wings", "emotes", "bundles", "shop",
+];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
@@ -56,6 +58,20 @@ pub struct Bundle {
     pub items: Vec<Bundleteil>,
 }
 
+/// Gibt es für Salami-Punkte
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Shopteil {
+    #[serde(rename = "type")]
+    pub art: String,
+    pub id: String,
+    pub price: u32,
+    pub reward: String,
+    pub names: Namen,
+    /// Wie bei [`Bundleteil`]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cape: Option<String>,
+}
+
 /// So schickt es der Server.
 #[derive(Deserialize)]
 struct Rohbundle {
@@ -83,6 +99,7 @@ pub struct Katalog {
     pub wings: Vec<Teilmodell>,
     pub emotes: Vec<Emote>,
     pub bundles: Vec<Bundle>,
+    pub shop: Vec<Shopteil>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
@@ -221,6 +238,20 @@ fn liste<T: DeserializeOwned>(
 const HOECHSTENS_TEILE: usize = 12;
 const TEILARTEN: [&str; 6] = ["hat", "belt", "wings", "buddy", "emote", "cape"];
 
+fn bild_passt(art: &str, bild: Option<&str>) -> bool {
+    bild.is_none_or(|b| art == "cape" && crate::capebild::bild_id_erlaubt(b))
+}
+
+fn shopteil(t: &mut Shopteil) -> Pruefung {
+    namen(&t.names, 24)?;
+    let gut = TEILARTEN.contains(&t.art.as_str())
+        && kennung(&t.id)
+        && kennung(&t.reward)
+        && (1..=1_000_000).contains(&t.price)
+        && bild_passt(&t.art, t.cape.as_deref());
+    gut.then_some(()).ok_or("Teil im Punkte-Shop")
+}
+
 fn bundle(b: Rohbundle) -> Pruefung<Bundle> {
     // Arten, die erst ein neuerer Launcher kennt, fehlen einfach; der Rest des Bundles bleibt.
     let items = b.items.into_iter();
@@ -243,9 +274,8 @@ fn bundle(b: Rohbundle) -> Pruefung<Bundle> {
             && t.quest
                 .bytes()
                 .all(|b| matches!(b, b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_'));
-        let bild = t.cape.as_deref();
         if !quest
-            || bild.is_some_and(|b| t.art != "cape" || !crate::capebild::bild_id_erlaubt(b))
+            || !bild_passt(&t.art, t.cape.as_deref())
             || !kennung(&t.id)
             || !kennung(&t.reward)
             || t.minutes < davor
@@ -319,12 +349,19 @@ fn zusammensetzen(roh: &BTreeMap<String, Value>, stand: Listenstand) -> Katalog 
                     .ok()
             })
             .collect(),
+        shop: liste(
+            r("shop"),
+            "shop",
+            64,
+            |t: &Shopteil| format!("{}/{}", t.art, t.id),
+            shopteil,
+        ),
     }
 }
 
 /// Die Dateien, aus denen auch der Server seine Kataloge macht
 fn mitgeliefert() -> BTreeMap<String, Value> {
-    const DATEIEN: [(&str, &str); 7] = [
+    const DATEIEN: [(&str, &str); 8] = [
         ("hats", include_str!("../../../server/capes/hats.json")),
         (
             "buddies",
@@ -337,6 +374,7 @@ fn mitgeliefert() -> BTreeMap<String, Value> {
             "bundles",
             include_str!("../../../server/capes/bundles.json"),
         ),
+        ("shop", include_str!("../../../server/capes/shop.json")),
         (
             "capes",
             include_str!("../../../server/capes/official-capes.json"),
@@ -347,24 +385,39 @@ fn mitgeliefert() -> BTreeMap<String, Value> {
         .map(|(n, t)| (n.into(), serde_json::from_str(t).unwrap_or_default()))
         .collect();
     let bundles = veroeffentlichen(&raus);
+    let shop = shop_veroeffentlichen(&raus);
     raus.insert("bundles".into(), bundles);
+    raus.insert("shop".into(), shop);
     raus
+}
+
+/// Ergänzt Belohnung und Namen aus dem Katalog der Teilart. `None`: gibt es dort nicht
+fn ergaenzen(roh: &BTreeMap<String, Value>, mut t: Value) -> Option<Value> {
+    let name = match t["type"].as_str()? {
+        "hat" => "hats",
+        "buddy" => "buddies",
+        "belt" => "belts",
+        "wings" => "wings",
+        "cape" => "capes",
+        _ => "emotes",
+    };
+    let l = roh.get(name)?.get(name)?.as_array()?;
+    let e = l.iter().find(|e| e["id"] == t["id"])?;
+    t["reward"] = e.get("reward")?.clone();
+    t["names"] = e.get("names")?.clone();
+    Some(t)
+}
+
+/// Wie `publishShop` auf dem Server
+fn shop_veroeffentlichen(roh: &BTreeMap<String, Value>) -> Value {
+    let quelle = roh.get("shop").and_then(|s| s["shop"].as_array());
+    let teile = quelle.into_iter().flatten().cloned();
+    let teile: Vec<Value> = teile.filter_map(|t| ergaenzen(roh, t)).collect();
+    json!({ "shop": teile })
 }
 
 /// Ergänzt Bundles so, wie es der Server vor dem Ausliefern tut (`publishBundles`).
 fn veroeffentlichen(roh: &BTreeMap<String, Value>) -> Value {
-    let finden = |art: &str, id: &str| {
-        let name = match art {
-            "hat" => "hats",
-            "buddy" => "buddies",
-            "belt" => "belts",
-            "wings" => "wings",
-            "cape" => "capes",
-            _ => "emotes",
-        };
-        let l = roh.get(name)?.get(name)?.as_array()?;
-        l.iter().find(|e| e["id"] == id).cloned()
-    };
     let mut raus = vec![];
     let quelle = roh.get("bundles").and_then(|b| b.get("bundles"));
     for b in quelle.and_then(Value::as_array).into_iter().flatten() {
@@ -386,11 +439,9 @@ fn veroeffentlichen(roh: &BTreeMap<String, Value>) -> Value {
         let items = b["items"].as_array().cloned().unwrap_or_default();
         let items: Vec<Value> = items
             .into_iter()
-            .filter_map(|mut t| {
+            .filter_map(|t| {
+                let mut t = ergaenzen(roh, t)?;
                 let id = t["id"].as_str()?.to_owned();
-                let e = finden(t["type"].as_str()?, &id)?;
-                t["reward"] = e.get("reward")?.clone();
-                t["names"] = e.get("names")?.clone();
                 t["quest"] = format!("b-{bundle_id}-{id}").replace('_', "-").into();
                 if t.get("points").is_none() {
                     t["points"] = 0.into();
@@ -488,7 +539,7 @@ impl Innen {
                 Ok(_) => alle = false,
                 Err(f) => {
                     alle = false;
-                    // Ist der Server weg, müssen die übrigen fünf nicht auch noch warten.
+                    // Ist der Server weg, müssen die übrigen nicht auch noch warten.
                     if f.ist(crate::Code::DienstWeg) {
                         break;
                     }
@@ -520,6 +571,10 @@ impl Innen {
             self.senden(Ereignis::KatalogGeaendert);
         }
         alle
+    }
+
+    pub(crate) async fn katalog_auffrischen(&self) {
+        self.katalog_holen(FRUEHESTENS).await;
     }
 
     fn belohnung_frisch(&self, id: Uuid, frist: Duration) -> bool {
@@ -563,7 +618,6 @@ impl Innen {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use serde_json::json;
 
     #[test]
     fn mitgelieferte_kopie_ist_vollstaendig() {
@@ -578,6 +632,7 @@ mod tests {
         assert_eq!(k.wings.len(), zahl("wings"));
         assert_eq!(k.emotes.len(), zahl("emotes"));
         assert_eq!(k.bundles.len(), zahl("bundles"));
+        assert_eq!(k.shop.len(), zahl("shop"));
         assert!(k.hats.len() > 10 && !k.bundles.is_empty());
     }
 
@@ -601,6 +656,36 @@ mod tests {
         assert_eq!(teile(&b), None);
         b["items"][i] = json!({ "type": "rakete", "id": "x" });
         assert_eq!(teile(&b).unwrap().len(), vorher - 1);
+    }
+
+    #[test]
+    fn punkte_shop() {
+        let roh = mitgeliefert();
+        let k = zusammensetzen(&roh, Listenstand::Mitgeliefert);
+        // Was Punkte kostet, darf ohne Kauf niemand tragen können, und in einem Bundle gäbe es das umsonst.
+        for t in &k.shop {
+            assert!(t.reward.starts_with("shop_"), "{}", t.id);
+            let mut b = k.bundles.iter().flat_map(|b| &b.items);
+            assert!(!b.any(|b| b.reward == t.reward), "{}", t.id);
+        }
+        let teil = |art: &str, preis: Value, cape: Value| {
+            let mut t = json!({ "type": art, "id": "x", "price": preis, "reward": "shop_x",
+                "names": { "en_us": "X" } });
+            if !cape.is_null() {
+                t["cape"] = cape;
+            }
+            let roh = BTreeMap::from([("shop".to_owned(), json!({ "shop": [t] }))]);
+            zusammensetzen(&roh, Listenstand::Frisch).shop.len()
+        };
+        let (bild, ohne) = (json!("a".repeat(64)), Value::Null);
+        assert_eq!(teil("hat", json!(5), ohne.clone()), 1);
+        assert_eq!(teil("cape", json!(5), bild.clone()), 1);
+        assert_eq!(teil("hat", json!(5), bild), 0);
+        assert_eq!(teil("cape", json!(5), json!("../x")), 0);
+        assert_eq!(teil("rakete", json!(5), ohne.clone()), 0);
+        for preis in [json!(0), json!(-5), json!(1.5), json!(2_000_000)] {
+            assert_eq!(teil("hat", preis, ohne.clone()), 0);
+        }
     }
 
     #[test]

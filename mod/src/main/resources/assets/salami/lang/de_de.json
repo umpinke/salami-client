@@ -823,6 +823,8 @@
 	"salami.cosmetics.locked": "Belohnung der Weihnachts-Quest – im Salami Launcher oder in der Salami-App abholen",
 	"salami.cosmetics.locked_badge_bundle": "Gesperrt",
 	"salami.cosmetics.locked_bundle": "Noch nicht verdient – solche Teile gibt es in Bundles im Shop des Salami Launchers",
+	"salami.cosmetics.locked_badge_shop": "Punkte-Shop",
+	"salami.cosmetics.locked_shop": "Gibt es für Salami-Punkte im Punkte-Shop des Salami Launchers",
 	"salami.cosmetics.bundle.open": "%s: nach %s im Launcher-Shop abholen (%s)",
 	"salami.cosmetics.bundle.claim": "%s: Spielzeit zählt nicht mehr, nur noch abholen im Launcher-Shop (%s)",
 	"salami.cosmetics.bundle.upcoming": "Kommt mit dem %s am %s",

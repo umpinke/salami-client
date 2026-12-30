@@ -1,17 +1,17 @@
 /**
  * Nachgebauter Shop: Kataloge aus `server/capes`, Angelegtes, eigene Capes und Galerie. Schalter in der Adresse:
- * `bereich` = bundles | capes | hat | belt | wings | buddy | emote | mini, `teil` = Kennung des gewählten Teils
+ * `bereich` = bundles | punkte | capes | hat | belt | wings | buddy | emote | mini, `teil` = Kennung des gewählten Teils
  * (Bundles: `hat/kabuto`, Capes: `eigen:c1`), `bundle` = Kennung, `capes` = salami | eigene | galerie;
  * `shop` = laedt | fehler | leer | gespeichert | unbekannt | alles | outfit | voll | weg (jede Änderung scheitert) |
  * abgelehnt | keinebundles | vorbei; `galerie` = leer | weg | laedt | gespeichert | 300; `eigene` = leer | kaputt | laedt;
  * `pruefen` = an | leer | weg (dieses Konto prüft Capes); `konto=abgelaufen`.
  */
-import type { Angelegtes, Belohnungen, Bewegung, Bundle, Capesammlung, EigenesCape, Galeriecape, Hut, Katalog, Namen, Teilart, Wartend } from "../dienste";
+import type { Angelegtes, Belohnungen, Bewegung, Bundle, Capesammlung, EigenesCape, Galeriecape, Hut, Katalog, Namen, Shopteil, Teilart, Wartend } from "../dienste";
 import { ablaufend, angemeldet, fehler, wahl, warten, type Nachbau, type Umfeld } from "./umfeld";
 
 // Lädt nur die Vorschau; in das fertige Programm kommt nichts davon (die Notfallkopie steckt im Rust-Teil).
 const DATEIEN = import.meta.glob<string>(
-  ["../../../../../server/capes/{hats,buddies,belts,wings,emotes,bundles,official-capes}.json"],
+  ["../../../../../server/capes/{hats,buddies,belts,wings,emotes,bundles,shop,official-capes}.json"],
   { query: "?raw", import: "default" },
 );
 const BILDER = import.meta.glob<string>("../../../../../server/capes/official-capes/*.png", { query: "?url", import: "default", eager: true });
@@ -35,13 +35,14 @@ const TAG = 86_400_000;
 const tag = (t: string) => Date.parse(`${t}T00:00:00+01:00`);
 
 async function bauen(): Promise<Katalog> {
-  const [{ hats }, { buddies }, { belts }, { wings }, { emotes }, { bundles }, { capes }] = await Promise.all([
+  const [{ hats }, { buddies }, { belts }, { wings }, { emotes }, { bundles }, { shop }, { capes }] = await Promise.all([
     datei<Pick<Katalog, "hats">>("hats"),
     datei<Pick<Katalog, "buddies">>("buddies"),
     datei<Pick<Katalog, "belts">>("belts"),
     datei<Pick<Katalog, "wings">>("wings"),
     datei<Pick<Katalog, "emotes">>("emotes"),
     datei<{ bundles: Rohbundle[] }>("bundles"),
+    datei<{ shop: Pick<Shopteil, "type" | "id" | "price">[] }>("shop"),
     datei<{ capes: (Offiziell & { reward?: string })[] }>("official-capes"),
   ]);
   const alle = { hat: hats, belt: belts, wings, buddy: buddies, emote: emotes, cape: capes };
@@ -62,6 +63,10 @@ async function bauen(): Promise<Katalog> {
         return teil?.reward ? [{ ...i, quest: `b-${rest.id}-${i.id}`.replaceAll("_", "-"), reward: teil.reward, names: teil.names, ...(i.type === "cape" ? { cape: i.id } : {}) }] : [];
       }),
     })),
+    shop: shop.flatMap((i) => {
+      const teil = alle[i.type].find((x) => x.id === i.id);
+      return teil?.reward ? [{ ...i, reward: teil.reward, names: teil.names, ...(i.type === "cape" ? { cape: i.id } : {}) }] : [];
+    }),
   };
 }
 let geladen: Promise<Katalog> | undefined;
@@ -74,7 +79,7 @@ const nie = () => new Promise<never>(() => {});
 async function gezeigt(zustand: string): Promise<Katalog> {
   if (zustand === "laedt") return nie();
   const k = await katalog();
-  if (zustand === "leer") return { ...k, hats: [], buddies: [], belts: [], wings: [], emotes: [], bundles: [] };
+  if (zustand === "leer") return { ...k, hats: [], buddies: [], belts: [], wings: [], emotes: [], bundles: [], shop: [] };
   if (zustand === "gespeichert") return { ...k, stand: "gespeichert" };
   if (zustand === "keinebundles") return { ...k, bundles: [] };
   if (zustand === "vorbei") {
@@ -214,7 +219,7 @@ export function shop(umfeld: Umfeld, quests?: Pick<Nachbau<"quests_lesen">, "que
     const abgeholt = new Set(q?.lage === "an" ? q.quests.liste.flatMap((x) => (x.abgeholt ? x.belohnung.teile.map((t) => t.id) : [])) : []);
     const alle = [...k.hats, ...k.belts, ...k.wings, ...k.buddies, ...k.emotes];
     const da = zustand === "alles" ? [...alle.flatMap((x) => x.reward ?? []), ...k.bundles.flatMap((b) => b.items.map((i) => i.reward))] : alle.flatMap((x) => (x.reward && abgeholt.has(x.id) ? [x.reward] : []));
-    belohnungen = { ...belohnungen, rewards: [...new Set([...belohnungen.rewards, ...da])], capes: zustand === "leer" ? { prism: "test_prism" } : {} };
+    belohnungen = { ...belohnungen, rewards: [...new Set([...belohnungen.rewards, ...da, ...(q?.lage === "an" ? q.quests.gekauft : [])])], capes: zustand === "leer" ? { prism: "test_prism" } : {} };
     return belohnungen;
   };
 

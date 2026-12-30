@@ -342,6 +342,16 @@
   line-height: 1.35;
 }
 
+.preis {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--creme);
+  font-size: var(--t-text);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
 .ware-marke {
   position: absolute;
   top: 12px;

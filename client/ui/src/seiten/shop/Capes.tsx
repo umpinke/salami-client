@@ -15,6 +15,7 @@ import { Schild } from "./Anprobe";
 import type { Capewahl } from "./capeliste";
 import type { Capedialog } from "./Capedialoge";
 import { Capebild, Raster } from "./Karte";
+import { Kauf } from "./Punkte";
 import { anmelden, capeAusDatei, hin, neuLaden, tun, useAngemeldet, useShop, type Capereiter } from "./useShop";
 
 type Oeffnen = (d: Capedialog) => void;
@@ -156,6 +157,7 @@ export function Capeschild({ cape: c, oeffnen }: { cape: Capewahl; oeffnen: Oeff
   const { ruecken, arbeitet } = useShop();
   const angemeldet = useAngemeldet();
   const { eigen, galerie: g } = c;
+  const kaufbar = useShop((s) => s.werte.katalog?.shop.find((x) => x.type === "cape" && x.reward === c.gesperrt));
   const kaputt = !!eigen && !eigen.bild;
   if (c.wartend) return <Pruefschild cape={c} wartend={c.wartend} oeffnen={oeffnen} />;
   const einzureichen = eigen && !kaputt && ["nicht_eingereicht", "abgelehnt"].includes(eigen.pruefung.stand);
@@ -177,7 +179,11 @@ export function Capeschild({ cape: c, oeffnen }: { cape: Capewahl; oeffnen: Oeff
       ) : eigen ? (
         <Pruefung cape={eigen} />
       ) : c.gesperrt ? (
-        <p>{t.capes.gesperrt}</p>
+        kaufbar ? (
+          <Kauf teil={kaufbar} />
+        ) : (
+          <p>{t.capes.gesperrt}</p>
+        )
       ) : (
         <p>{c.id === "" ? t.capes.keinsText : g && !g.offiziell ? t.capes.traeger(g.traeger) : t.capes.alleSehen}</p>
       )}

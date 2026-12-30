@@ -199,6 +199,7 @@ export const gemeinschaftTexte: Gemeinschaft = {
     stufenteil: (n, von) => `${n} of ${von} points`,
     bisNaechste: (n, stufe) => (n === "1" ? `1 more point to level ${stufe}` : `${n} more points to level ${stufe}`),
     insgesamt: (n) => (n === "1" ? "1 salami point in total" : `${n} salami points in total`),
+    ausgeben: (n) => (n === "1" ? "Spend 1 point" : `Spend ${n} points`),
     neueStufe: (n) => `You're now level ${n}!`,
     ausschalten: "Turn off quests",
     ausTitel: "Turn off quests?",

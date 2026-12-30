@@ -823,6 +823,8 @@
 	"salami.cosmetics.locked": "Christmas quest reward – claim it in the Salami Launcher or the Salami app",
 	"salami.cosmetics.locked_badge_bundle": "Locked",
 	"salami.cosmetics.locked_bundle": "Not earned yet – items like this come in bundles in the Salami Launcher shop",
+	"salami.cosmetics.locked_badge_shop": "Points shop",
+	"salami.cosmetics.locked_shop": "Available for salami points in the Salami Launcher's points shop",
 	"salami.cosmetics.bundle.open": "%s: claim it in the launcher shop after %s (%s)",
 	"salami.cosmetics.bundle.claim": "%s: playtime no longer counts, claim only in the launcher shop (%s)",
 	"salami.cosmetics.bundle.upcoming": "Comes with the %s on %s",
