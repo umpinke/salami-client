@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import type { Angelegtes, Belohnungen, Bundle, Guertel, Hut, Katalog, Quest, Queststand } from "../../bruecke/dienste";
-import { anprobieren, bundlelage, bundlesSortiert, etappe, etappenSortiert, frei, gehoert, gehtAb, herkunft, outfit, setAnprobe, streiten, tageBis, traegt } from "./modell";
+import { anprobieren, bundlelage, bundlesSortiert, etappe, etappenSortiert, frei, gehoert, gehtAb, herkunft, outfit, preisstufen, setAnprobe, streiten, tageBis, traegt } from "./modell";
 
 const TAG = 86_400_000;
 const hut = (id: string, rest: Partial<Hut> = {}): Hut => ({ id, names: { en_us: id }, parts: [], ...rest });
@@ -105,4 +105,10 @@ test("Unbekanntes Angelegtes ist nicht dasselbe wie nichts", () => {
   const a: Angelegtes = { hats: null, belts: [], wings: "", buddies: [{ id: "d", place: "hand" }], place: "shoulder" };
   expect([traegt(a, "hat", "x"), traegt(a, "belt", "x"), traegt(a, "wings", "x"), traegt(a, "buddy", "d"), traegt(null, "belt", "x")]).toEqual([null, false, false, true, null]);
   expect(outfit(katalog({ buddies: [hut("d")] }), a)).toMatchObject([{ art: "buddy", platz: "hand" }]);
+});
+
+test("Punkte-Shop: nach Preis in Stufen, Eigenes zuletzt, leere Stufen fehlen", () => {
+  const teil = (id: string, price: number) => ({ type: "hat" as const, id, price, reward: `shop_${id}`, names: { en_us: id } });
+  const stufen = preisstufen([teil("d", 12000), teil("b", 900), teil("a", 300), teil("e", 1000), teil("c", 3500)], (i) => i.id === "a");
+  expect(stufen.map(([s, teile]) => [s, teile.map((x) => x.id)])).toEqual([["klein", ["b", "e"]], ["gross", ["c"]], ["legendaer", ["d"]], ["meins", ["a"]]]);
 });

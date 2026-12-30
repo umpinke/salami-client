@@ -15,7 +15,7 @@ import { bundleCape } from "./capeliste";
 import { anziehen } from "./Capes";
 import type { Aussehen3d } from "./drei/bilder";
 import { Capebild, Motivbild, Raster, type Karte } from "./Karte";
-import { gehoert, nameVon, teilVon } from "./modell";
+import { gehoert, nameVon, preisstufen, teilVon } from "./modell";
 import { motivVon } from "./motive";
 import { anmelden, hin, neuLaden, setzen, tun, useAngemeldet, useShop } from "./useShop";
 
@@ -42,9 +42,10 @@ export function Punkte({ katalog, aussehen }: { katalog: Katalog; aussehen: Auss
   const angemeldet = useAngemeldet();
   if (!katalog.shop.length) return <Zustand titel={t.leer} text={t.leerText} />;
 
-  const karten = katalog.shop.map((i): Karte => {
+  const besitzt = (i: Shopteil) => gehoert(i.reward, belohnungen ?? null, quests ?? null);
+  const karte = (i: Shopteil): Karte => {
     const name = nameVon(i.names, sprache);
-    const meins = gehoert(i.reward, belohnungen ?? null, quests ?? null);
+    const meins = besitzt(i);
     const teil = i.type === "cape" ? undefined : teilVon(katalog, i.type, i.id);
     return {
       id: `${i.type}/${i.id}`,
@@ -52,7 +53,7 @@ export function Punkte({ katalog, aussehen }: { katalog: Katalog; aussehen: Auss
       bild: i.type === "cape" ? <Capebild cape={bundleCape(i, name, meins, sammlung, galerie)} /> : teil && <Motivbild motiv={motivVon(i.type, teil)} aussehen={aussehen} />,
       notiz: meins ? t.gehoertDir : <Preis punkte={i.price} />,
     };
-  });
+  };
   return (
     <>
       <p className="shopsatz">{t.punkte.text}</p>
@@ -71,7 +72,12 @@ export function Punkte({ katalog, aussehen }: { katalog: Katalog; aussehen: Auss
           </p>
         )
       )}
-      <Raster name={t.bereich.punkte} art="etappen" karten={karten} gewaehlt={wahl} waehlen={(id) => hin({ wahl: id === wahl ? null : id })} />
+      {preisstufen(katalog.shop, besitzt).map(([stufe, teile]) => (
+        <section key={stufe} className="shopstufe" data-stufe={stufe}>
+          <h2 className="shoptitel">{t.punkte.stufen[stufe]}</h2>
+          <Raster name={t.punkte.stufen[stufe]} art="etappen" karten={teile.map(karte)} gewaehlt={wahl} waehlen={(id) => hin({ wahl: id === wahl ? null : id })} />
+        </section>
+      ))}
     </>
   );
 }

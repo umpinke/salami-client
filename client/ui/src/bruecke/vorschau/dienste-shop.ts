@@ -28,8 +28,10 @@ type Rohbundle = Pick<Bundle, "id" | "names" | "texts" | "colors"> & {
   to?: string;
   claimUntil?: string;
   always?: boolean;
-  items: { type: Teilart | "cape"; id: string; minutes: number; points: number }[];
+  items: Rohteil[];
+  more?: Rohteil[];
 };
+type Rohteil = { type: Teilart | "cape"; id: string; minutes: number; points: number };
 const TAG = 86_400_000;
 /** Beginn des Tages in Berlin; Bundles liegen im Winter, das genügt hier. */
 const tag = (t: string) => Date.parse(`${t}T00:00:00+01:00`);
@@ -53,12 +55,12 @@ async function bauen(): Promise<Katalog> {
     belts,
     wings,
     emotes,
-    bundles: bundles.map(({ from, to, claimUntil, always, items, ...rest }) => ({
+    bundles: bundles.map(({ from, to, claimUntil, always, items, more = [], ...rest }) => ({
       ...rest,
       beginn: tag(from),
       ende: always || !to ? null : tag(to) + TAG,
       abholbar_bis: always || !claimUntil ? null : tag(claimUntil) + TAG,
-      items: items.flatMap((i) => {
+      items: [...items, ...more].sort((x, y) => x.minutes - y.minutes).flatMap((i) => {
         const teil = alle[i.type].find((x) => x.id === i.id);
         return teil?.reward ? [{ ...i, quest: `b-${rest.id}-${i.id}`.replaceAll("_", "-"), reward: teil.reward, names: teil.names, ...(i.type === "cape" ? { cape: i.id } : {}) }] : [];
       }),

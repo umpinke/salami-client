@@ -96,6 +96,7 @@ export const shopTexte = {
   punkte: {
     text: "Diese Teile gibt es nur hier, für Salami-Punkte aus deinen Quests. Deine Stufe und dein Platz in der Rangliste bleiben gleich.",
     wort: "Salami-Punkte",
+    stufen: { klein: "Schnell verdient", mittel: "Etwas Besonderes", gross: "Zum Hinsparen", legendaer: "Legendär", meins: "Gehört dir schon" },
     guthaben: (n: string) => (n === "1" ? "1 Punkt" : `${n} Punkte`),
     kostet: (preis: string) => `Kostet ${preis} Salami-Punkte.`,
     fehlen: (n: string) => (n === "1" ? "Dir fehlt noch 1 Punkt." : `Dir fehlen noch ${n} Punkte.`),

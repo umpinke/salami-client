@@ -98,6 +98,7 @@ export const shopTexte: typeof Vorlage = {
   punkte: {
     text: "You can only get these here, for salami points from your quests. Your level and your place on the leaderboard stay the same.",
     wort: "salami points",
+    stufen: { klein: "Quick to earn", mittel: "Something special", gross: "Worth saving for", legendaer: "Legendary", meins: "Already yours" },
     guthaben: (n) => (n === "1" ? "1 point" : `${n} points`),
     kostet: (preis) => `Costs ${preis} salami points.`,
     fehlen: (n) => (n === "1" ? "You need 1 more point." : `You need ${n} more points.`),

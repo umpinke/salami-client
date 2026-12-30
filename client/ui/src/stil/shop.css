@@ -164,6 +164,14 @@
   font-weight: 750;
 }
 
+.shopstufe {
+  flex: none;
+}
+
+.shopsatz + .shopstufe > .shoptitel {
+  margin-top: 8px;
+}
+
 .shopstand {
   display: flex;
   flex: none;

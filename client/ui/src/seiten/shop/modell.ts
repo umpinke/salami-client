@@ -86,6 +86,15 @@ export function etappe(i: Bundle["items"][number], b: Belohnungen | null, q: Que
 const RANG: Record<Etappe["art"], number> = { abholbar: 0, laeuft: 1, zu: 2, meins: 3 };
 export const etappenSortiert = <T extends { e: Etappe }>(liste: T[]): T[] => [...liste].sort((x, y) => RANG[x.e.art] - RANG[y.e.art]);
 
+/** Abschnitte im Punkte-Shop: nach Preis, was einem schon gehört zuletzt. Leere fehlen. */
+export type Preisstufe = "klein" | "mittel" | "gross" | "legendaer" | "meins";
+const BIS: [Preisstufe, number][] = [["klein", 1000], ["mittel", 3000], ["gross", 7500], ["legendaer", Infinity]];
+export function preisstufen(shop: Shopteil[], meins: (i: Shopteil) => boolean): [Preisstufe, Shopteil[]][] {
+  const kisten = new Map<Preisstufe, Shopteil[]>([...BIS.map(([s]): [Preisstufe, Shopteil[]] => [s, []]), ["meins", []]]);
+  for (const i of [...shop].sort((x, y) => x.price - y.price)) kisten.get(meins(i) ? "meins" : (BIS.find(([, bis]) => i.price <= bis) as [Preisstufe, number])[0])?.push(i);
+  return [...kisten].filter(([, teile]) => teile.length > 0);
+}
+
 /** Woher ein gesperrtes Teil kommt; `null`: gerade gar nicht zu bekommen */
 export type Herkunft = { art: "bundle"; bundle: Bundle; minuten: number; lage: Bundlelage } | { art: "quest"; quest: Quest } | { art: "punkte"; teil: Shopteil };
 
