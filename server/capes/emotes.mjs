@@ -25,6 +25,13 @@
  *                                                     linear, in (zieht an), out (bremst ab), back (schwingt über),
  *                                                     bounce (federt nach), hold (springt erst am Ende); ohne
  *                                                     Angabe gilt "ease"
+ *                                                     "bend" (optional, nicht beim Kopf): Ellbogen oder Knie, Grad (0–130)
+ *                                                     oder [Grad, Richtung]: 0 = wie der Körper es kann (Unterarm nach
+ *                                                     vorn, Unterschenkel nach hinten), 90 = zur Körpermitte, -90 = außen
+ *     "waist": {                                      optional: Taille – dreht Brust, Kopf und Arme gegen die Hüfte
+ *       "cycle": 1.2,                                 optional, wie bei tracks
+ *       "keys": [{ "t": 0, "rot": [20, 0, 0], "curve": "out" }]
+ *     },                                              rot höchstens [100, 45, 60] Grad in beide Richtungen
  *     "body": {                                       optional: bewegt die ganze Figur samt allem, was daran hängt
  *       "pivot": 12,                                  Drehpunkt [0, pivot, 0] (-8 bis 24; 24 = Füße, Standard 12)
  *       "cycle": 1.2,                                 optional, wie bei tracks
@@ -44,6 +51,9 @@
  *     "props": [                                      optional: Requisiten an einem Körperteil (höchstens 8)
  *       {
  *         "on": "right_arm",                          head, body, right_arm, left_arm, right_leg, left_leg
+ *         "half": "upper",                            optional: welche Hälfte am Gelenk – upper (Oberarm, Oberschenkel,
+ *                                                     Brust) oder lower (Unterarm, Unterschenkel, Hüfte). Ohne Angabe
+ *                                                     Arme und Beine lower, body upper. Gibt es auch bei particles
  *         "from": 0, "to": 0.6,                       optional: nur in dieser Zeit zu sehen (Sekunden)
  *         "at": [-1, 10, 0],                          optional: Platz im Körperteil in Pixeln ab dessen Gelenk – die
  *                                                     Hand ist beim rechten Arm bei [-1, 10, 0], beim linken [1, 10, 0]
@@ -73,7 +83,7 @@
  *
  * Requisiten, Wurf, Geräusche und Verwandlung kennt das Spiel ab 1.8.5; ältere Versionen spielen nur die Bewegung.
  *
- * "body", "curve", "textures" und "particles" überlesen Spiele, die sie nicht kennen. Mehr als 4 Requisiten oder ein
+ * "body", "curve", "textures", "particles", "bend", "waist" und "half" überlesen Spiele, die sie nicht kennen. Mehr als 4 Requisiten oder ein
  * Geräusch hinter "pop" lehnen sie dagegen ab: dort fehlt dann das ganze Emote.
  *
  * Dieselben Grenzen prüft das Spiel beim Laden noch einmal (salami-core: emotes/Emote.java).
@@ -102,6 +112,9 @@ const MAX_DEGREES = 720;
 /** Die ganze Figur darf weiter weg und sich öfter drehen als ein Arm. */
 const MAX_BODY_PIXELS = 64;
 const MAX_BODY_DEGREES = 1080;
+const MAX_BEND = 130;
+/** So weit dreht sich die Taille: vor und zurück, um die Hochachse, zur Seite. */
+const MAX_WAIST = [100, 45, 60];
 
 function parseTrack(part, raw) {
   object(raw, part);
@@ -119,7 +132,15 @@ function parseTrack(part, raw) {
     if (!Array.isArray(key.rot) || key.rot.length !== 3) {
       throw new CatalogError(`${part}: Schlüsselbild ${i + 1} braucht t und rot [x, y, z]`);
     }
-    return { rot: key.rot.map((angle) => number(angle, -MAX_DEGREES, MAX_DEGREES, `${part}: Winkel`)) };
+    const clean = { rot: key.rot.map((angle) => number(angle, -MAX_DEGREES, MAX_DEGREES, `${part}: Winkel`)) };
+    if (key.bend !== undefined) {
+      if (part === "head") throw new CatalogError("head: der Kopf hat kein Gelenk (bend)");
+      const [angle, side] = Array.isArray(key.bend) && key.bend.length === 2 ? key.bend : [key.bend, 0];
+      number(angle, 0, MAX_BEND, `${part}: bend`);
+      number(side, -180, 180, `${part}: bend`);
+      if (angle !== 0) clean.bend = side === 0 ? angle : [angle, side];
+    }
+    return clean;
   }, track.ease);
   return track;
 }
@@ -158,6 +179,26 @@ function parseBody(raw) {
   return body;
 }
 
+/** Taille: Brust, Kopf und Arme drehen sich gegen die Hüfte. */
+function parseWaist(raw) {
+  object(raw, "waist");
+  const waist = {};
+  if (raw.cycle !== undefined) waist.cycle = number(raw.cycle, 0.1, MAX_SECONDS, "waist: cycle");
+  waist.keys = parseKeys("waist", raw.keys, waist.cycle, (key) => {
+    if (!Array.isArray(key.rot) || key.rot.length !== 3) throw new CatalogError("waist: rot braucht [x, y, z]");
+    return { rot: key.rot.map((angle, i) => number(angle, -MAX_WAIST[i], MAX_WAIST[i], "waist: rot")) };
+  });
+  return waist;
+}
+
+/** Welche Hälfte des Körperteils (Gelenk) etwas trägt; ohne Angabe gilt die übliche. */
+function parseHalf(raw, into, what) {
+  if (raw.half === undefined) return;
+  if (raw.half !== "upper" && raw.half !== "lower") throw new CatalogError(`${what}: half unbekannt`);
+  if ((raw.on ?? "body") === "head") throw new CatalogError(`${what}: der Kopf hat keine Hälften`);
+  into.half = raw.half;
+}
+
 /** Zeitspanne from/to (Sekunden) einer Requisite oder von Partikeln. */
 function parseSpan(raw, into, what) {
   if (raw.from !== undefined && raw.from !== 0) into.from = number(raw.from, 0, MAX_SECONDS, `${what}: from`);
@@ -178,6 +219,7 @@ function parseParticles(raw) {
       if (!LIMBS.includes(entry.on)) throw new CatalogError("particles: on unbekannt");
       particles.on = entry.on;
     }
+    parseHalf(entry, particles, "particles");
     if (entry.at !== undefined) particles.at = triple(entry.at, MAX_PIXELS, "particles: at");
     if (entry.rate !== undefined) particles.rate = number(entry.rate, 1, 40, "particles: rate");
     if (entry.spread !== undefined) particles.spread = number(entry.spread, 0, MAX_PIXELS, "particles: spread");
@@ -206,6 +248,7 @@ function parseProp(raw, model) {
   object(raw, "Requisite");
   if (!LIMBS.includes(raw.on)) throw new CatalogError("props: on unbekannt");
   const prop = { on: raw.on };
+  parseHalf(raw, prop, "props");
   parseSpan(raw, prop, "props");
   if (raw.at !== undefined) prop.at = triple(raw.at, MAX_PIXELS, "props: at");
   if (raw.rot !== undefined) prop.rot = triple(raw.rot, 360, "props: rot");
@@ -278,6 +321,7 @@ export function parseEmote(raw) {
   if (Object.keys(emote.tracks).length === 0) throw new CatalogError("mindestens ein Körperteil nötig");
 
   if (raw.body !== undefined) emote.body = parseBody(raw.body);
+  if (raw.waist !== undefined) emote.waist = parseWaist(raw.waist);
   // Texturen gelten für alles, was das Emote mitbringt; ohne sie fällt "texture" an den Würfeln weg wie bisher
   const textures = parseTextures(raw.textures);
   const textured = Object.keys(textures).length > 0;

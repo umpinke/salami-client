@@ -46,7 +46,7 @@ def textur_bild(tex):
 class Flaeche:
     """Rechteck im Raum: Ecke, zwei Richtungen (Länge 1), Maße, Bild und Schrittweite je Bildpunkt."""
 
-    __slots__ = ("ecke", "u", "v", "n", "b", "h", "bild", "su", "sv", "glow", "wer", "seite", "kiste", "textur")
+    __slots__ = ("ecke", "u", "v", "n", "b", "h", "bild", "su", "sv", "glow", "wer", "seite", "kiste", "textur", "schnitt")
 
     def __init__(self, m, w, seite, bild, schritt, glow, wer):
         ecke, u, v, b, h, n = baker._face(seite, w[0], w[1], w[2], w[0] + w[3], w[1] + w[4], w[2] + w[5])
@@ -56,7 +56,7 @@ class Flaeche:
         self.u, self.v, self.n = ((dreh @ np.array(k, float)) / mass * WELT for k in (u, v, n))
         self.b, self.h = b * mass, h * mass
         self.bild, self.glow, self.wer = bild, glow, wer
-        self.seite, self.kiste, self.textur = seite, None, None
+        self.seite, self.kiste, self.textur, self.schnitt = seite, None, None, None
         if schritt is None:  # einmal über die ganze Fläche
             self.su, self.sv = self.b / bild.shape[1], self.h / bild.shape[0]
         else:
@@ -64,6 +64,35 @@ class Flaeche:
 
     def ecken(self):
         return np.array([self.ecke, self.ecke + self.u * self.b, self.ecke + self.u * self.b + self.v * self.h, self.ecke + self.v * self.h])
+
+
+class Schraeg:
+    """Stück einer Seitenfläche mit schrägen Rändern oben und unten (am Knick eines Gelenks). ``ecken``: links und rechts am
+    Anfang, rechts und links am Ende; ``v``: Bildzeile an beiden Rändern. Die langen Seiten sind (fast) gleichgerichtet."""
+
+    __slots__ = Flaeche.__slots__
+
+    def __init__(self, m, ecken, v, seite, bild, wer):
+        p = (ecken @ m[:3, :3].T + m[:3, 3]) * WELT
+        self.v = (p[3] - p[0]) + (p[2] - p[1])
+        self.v /= np.linalg.norm(self.v)
+        quer = p[1] - p[0]
+        self.u = quer - (quer @ self.v) * self.v
+        self.b = float(np.linalg.norm(self.u))
+        self.u /= self.b
+        # nach oben gezeichnete Stücke laufen gegen die Bildzeilen, dann zeigt v × u nach innen
+        self.n = np.cross(self.v, self.u) * (1 if v[1] > v[0] else -1)
+        hoehen = [float((q - p[0]) @ self.v) for q in p]
+        tief = min(hoehen)
+        self.ecke = p[0] + self.v * tief
+        self.h = max(hoehen) - tief
+        # verdrehte Stücke sind nicht ganz eben: so weit dürfen sie über ihren Rand, damit keine Fuge klafft
+        luft = 0.01 + 2.5 * abs(float((p[2] - p[0]) @ self.n))
+        self.schnitt = (hoehen[0] - tief, hoehen[1] - tief, hoehen[3] - tief, hoehen[2] - tief, *v, min(0.3, luft))
+        self.bild, self.glow, self.wer, self.seite, self.kiste, self.textur = bild, False, wer, seite, None, None
+        self.su, self.sv = self.b / bild.shape[1], 1.0
+
+    ecken = Flaeche.ecken
 
 
 def flaechen(teile, texturen, m, glow=False, wer="teil", zusatz=None):
@@ -194,21 +223,37 @@ def skin_laden(pfad=None):
     return skin_malen()
 
 
-def figur(skin, lage=None, m=None):
-    """Flächen der Spielfigur. ``lage``: Körperteil → 4×4-Drehung am Gelenk (ohne: steht ruhig, Arme leicht ab)."""
+def figur(skin, lage=None, m=None, gelenke=None):
+    """Flächen der Spielfigur. ``lage``: Körperteil → 4×4-Drehung am Gelenk (ohne: steht ruhig, Arme leicht ab).
+    ``gelenke``: Körperteil → (Lage der Haupthälfte im Modell, Lage der Nebenhälfte darin, netz(Würfel) → Seitenflächen), siehe
+    scripts/emotes/gelenk.py; gilt statt ``lage``."""
     m = np.eye(4) if m is None else m
     ruhe = {"right_arm": (0, 0, 4), "left_arm": (0, 0, -4)}
     raus = []
     for name, (w, haut, zweite, ab) in KOERPER.items():
         dreh = lage.get(name) if lage else None
-        hier = m @ matrix(GELENK[name]) @ (dreh if dreh is not None else matrix(rot=ruhe.get(name, (0, 0, 0))))
+        gebogen = (gelenke or {}).get(name)
+        hier = m @ gebogen[0] if gebogen else m @ matrix(GELENK[name]) @ (dreh if dreh is not None else matrix(rot=ruhe.get(name, (0, 0, 0))))
         for (x, y), rand in ((haut, 0.0), (zweite, ab)):
             for seite, (fx, fy, fb, fh) in felder(x, y, w[3], w[4], w[5]).items():
                 stueck = skin[fy : fy + fh, fx : fx + fb]
                 if rand and not stueck[..., 3].any():
                     continue
+                if gebogen and gebogen[2] and seite not in ("top", "bottom"):
+                    continue
                 gross = (w[0] - rand, w[1] - rand, w[2] - rand, w[3] + 2 * rand, w[4] + 2 * rand, w[5] + 2 * rand)
-                raus.append(Flaeche(hier, gross, seite, stueck, None, False, "figur"))
+                # Deckel und Boden hängen starr an ihrer Hälfte: beim Rumpf ist oben die Brust, bei Armen und Beinen unten das Ende
+                neben = gebogen and gebogen[2] and (seite == "bottom") == (name == "body")
+                raus.append(Flaeche(hier @ gebogen[1] if neben else hier, gross, seite, stueck, None, False, "figur"))
+            if gebogen and gebogen[2]:
+                kiste = (w[0] - rand, w[1] - rand, w[2] - rand, w[0] + w[3] + rand, w[1] + w[4] + rand, w[2] + w[5] + rand)
+                felder_hier = felder(x, y, w[3], w[4], w[5])
+                for seite, _, ecken, v in gebogen[2](kiste):
+                    fx, fy, fb, fh = felder_hier[seite]
+                    stueck = skin[fy : fy + fh, fx : fx + fb]
+                    if rand and not stueck[..., 3].any():
+                        continue
+                    raus.append(Schraeg(hier, ecken, [k * fh / (kiste[4] - kiste[1]) for k in v], seite, stueck, "figur"))
     return raus
 
 
@@ -260,7 +305,17 @@ def zeichne(alle, blick, breite=400, hoehe=400, grund=("#8f97a3", "#6d7480"), na
         with np.errstate(divide="ignore", invalid="ignore"):
             t = abstand / nenner
             a, c = t * strahl(f.u) - rel @ f.u, t * strahl(f.v) - rel @ f.v
-            drin = (t > 0) & (t < tiefe[y0:y1, x0:x1]) & (a >= 0) & (a < f.b) & (c >= 0) & (c < f.h)
+            drin = (t > 0) & (t < tiefe[y0:y1, x0:x1])
+            if f.schnitt is None:
+                drin &= (a >= 0) & (a < f.b) & (c >= 0) & (c < f.h)
+            else:
+                # Ränder oben und unten schräg; ein Hauch Übermaß schließt die Naht zum Nachbarstück
+                o0, o1, u0, u1, v0, v1, luft = f.schnitt
+                an = np.clip(a / f.b, 0, 1)
+                ab, bis = o0 + (o1 - o0) * an, u0 + (u1 - u0) * an
+                drin &= (a >= -luft) & (a < f.b + luft) & (c >= ab - luft) & (c < bis + luft)
+                c = np.clip(v0 + (v1 - v0) * (c - ab) / np.maximum(bis - ab, 1e-6), min(v0, v1), max(v0, v1) - 1e-4)
+                a = np.clip(a, 0, f.b - 1e-6)
         if not drin.any():
             continue
         zeile = np.floor(c[drin] / f.sv + 1e-6).astype(int) % f.bild.shape[0]

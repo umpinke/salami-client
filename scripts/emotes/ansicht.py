@@ -22,6 +22,7 @@ from PIL import Image, ImageDraw
 
 HIER = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HIER, "..", "cosmetics"))
+import gelenk as g  # noqa: E402
 import zeichner as z  # noqa: E402
 
 KATALOG = os.path.join(HIER, "..", "..", "server", "capes", "emotes.json")
@@ -104,10 +105,42 @@ def glieder(tracks, t):
     return lage
 
 
+def haltung(e, t):
+    """Körperteil → (Lage der Haupthälfte im Modell, Lage der Nebenhälfte darin oder None, Netz oder None)"""
+    w = e.get("waist")
+    drehung = spur(w, t) if w else (0, 0, 0)
+    knickt = any(abs(v) > 0.01 for v in drehung)
+    brust, huefte = g.taille(drehung) if knickt else (np.eye(4), None)
+    raus = {"body": (brust, huefte, (lambda kiste: g.rumpf_netz(kiste, drehung)) if knickt else None)}
+    lage = glieder(e.get("tracks"), t)
+    for name, dreh in lage.items():
+        if name == "body":
+            continue
+        davor = brust if name in ("head", "right_arm", "left_arm") else np.eye(4)
+        haupt, neben, netz = z.matrix(z.GELENK[name]) @ dreh, None, None
+        s = (e.get("tracks") or {}).get(name)
+        if s and any("bend" in k for k in s["keys"]):
+            bieg = lesen([(k["t"], g.biegung(name, k.get("bend", 0)), k.get("curve", s.get("ease", "sine"))) for k in s["keys"]], s.get("cycle"), t)
+            if math.hypot(*bieg) > 0.01:
+                q, knick = g.biege_drehung(bieg), g.knickpunkt(name)
+                haupt, neben = haupt @ g.um_punkt(q, knick), g.um_punkt(q.T, knick)
+                netz = lambda kiste, q=q, knick=knick: g.glied_netz(kiste, knick, q)
+        raus[name] = (davor @ haupt, neben, netz)
+    return raus
+
+
+def traeger(lage, stueck):
+    """Lage der Hälfte, an der eine Requisite oder Partikelquelle hängt (``half``)."""
+    name = stueck.get("on", "body")
+    haupt, neben, _ = lage[name]
+    ueblich = "upper" if name == "body" else "lower"
+    return haupt @ neben if neben is not None and stueck.get("half", ueblich) != ueblich else haupt
+
+
 def szene(e, t, skin):
     """→ (Flächen, Funken, tiefster Punkt der Figur in Pixeln unter dem Boden)"""
     m = koerper(e.get("body"), t)
-    lage = glieder(e.get("tracks"), t)
+    lage = haltung(e, t)
     tex = e.get("textures")
     alle = []
     kostuem = e.get("costume")
@@ -119,19 +152,16 @@ def szene(e, t, skin):
         km = m @ z.matrix((0, -hub, 0)) @ z.matrix((0, BODEN, 0)) @ z.skalieren(mass) @ z.matrix((0, -BODEN, 0))
         alle += z.flaechen(kostuem["parts"], tex, km, zusatz=lambda teil, tiefe: kl[teil["follow"]] if tiefe == 1 and teil.get("follow") else None)
     else:
-        alle += z.figur(skin, lage, m)
+        alle += z.figur(skin, m=m, gelenke=lage)
     tief = max(((f.ecken() * z.WELT)[:, 1].max() for f in alle), default=0) - BODEN
-
-    def glied(name):
-        return m @ z.matrix(z.GELENK[name]) @ lage[name]
 
     for p in e.get("props", ()):
         if p.get("from", 0) <= t < p.get("to", 1e9):
-            alle += z.flaechen(p["parts"], tex, glied(p["on"]) @ z.matrix(p.get("at", (0, 0, 0)), p.get("rot", (0, 0, 0))) @ z.skalieren(p.get("scale", 1)))
+            alle += z.flaechen(p["parts"], tex, m @ traeger(lage, p) @ z.matrix(p.get("at", (0, 0, 0)), p.get("rot", (0, 0, 0))) @ z.skalieren(p.get("scale", 1)))
     wurf = e.get("throw")
     if wurf and wurf["t"] <= t < wurf["t"] + 1.2:
         n = (t - wurf["t"]) * 20
-        ab = glied("right_arm") @ np.array((-1, 10, 0, 1.0))
+        ab = m @ lage["right_arm"][0] @ np.array((-1, 10, 0, 1.0))
         hoch, fall = wurf.get("up", 0.1), wurf.get("gravity", 0.03)
         ort = (ab[0] * 0.5, ab[1] - 16 * (hoch * n - fall * n * n / 2), ab[2] - 16 * wurf.get("speed", 1) * n)
         alle += z.flaechen(wurf["parts"], tex, z.matrix(ort, (wurf.get("spin", 0) * n, 0, 0)) @ z.skalieren(wurf.get("scale", 1)))
@@ -144,7 +174,7 @@ def szene(e, t, skin):
             alter = zufall.uniform(0, 0.8)
             if not ab <= t - alter <= bis:
                 continue
-            gm = koerper(e.get("body"), t - alter) @ z.matrix(z.GELENK[p.get("on", "body")]) @ glieder(e.get("tracks"), t - alter)[p.get("on", "body")]
+            gm = koerper(e.get("body"), t - alter) @ traeger(haltung(e, t - alter), p)
             weite = p.get("spread", 4)
             ort = (gm @ np.array([*p.get("at", (0, 0, 0)), 1.0]))[:3] + zufall.uniform(-1, 1, 3) * weite * 0.6
             ort[1] -= STEIGT.get(p["kind"], 0) * alter

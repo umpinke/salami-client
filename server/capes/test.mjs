@@ -1977,3 +1977,21 @@ test("Verkleidung ersetzt die eigenen Cosmetics nur nach außen und meldet sich 
   assert.deepEqual(shown, { ...real, builtin: "prism" });
   stream.close();
 });
+
+test("Emotes: Gelenke (bend), Taille (waist) und Hälften (half) bleiben erhalten, Falsches fällt auf", () => {
+  const emote = (mehr = {}, key = {}) => ({ id: "knick", names: { en_us: "Knick" }, duration: 1, tracks: { right_arm: { keys: [{ t: 0, rot: [0, 0, 0], ...key }] } }, ...mehr });
+  const prop = { on: "right_arm", half: "upper", parts: [{ color: "#ffffff", boxes: [[0, 0, 0, 1, 1, 1]] }] };
+  const gut = parseEmote(emote({ waist: { keys: [{ t: 0, rot: [90, -45, 60] }] }, props: [prop], particles: [{ kind: "note", half: "lower" }] }, { bend: [90, 30] }));
+  assert.deepEqual(gut.tracks.right_arm.keys[0].bend, [90, 30]);
+  assert.deepEqual(gut.waist.keys[0].rot, [90, -45, 60]);
+  assert.equal(gut.props[0].half, "upper");
+  assert.equal(gut.particles[0].half, "lower");
+  assert.equal(parseEmote(emote({}, { bend: [40, 0] })).tracks.right_arm.keys[0].bend, 40);
+  assert.equal("bend" in parseEmote(emote({}, { bend: 0 })).tracks.right_arm.keys[0], false);
+  for (const falsch of [
+    emote({}, { bend: 131 }), emote({}, { bend: -5 }), emote({}, { bend: "90" }), emote({}, { bend: [90, 200] }),
+    emote({ waist: { keys: [{ t: 0, rot: [0, 50, 0] }] } }), emote({ waist: { keys: [{ t: 0 }] } }),
+    emote({ props: [{ ...prop, half: "middle" }] }), emote({ props: [{ ...prop, on: "head" }] }),
+    emote({ tracks: { head: { keys: [{ t: 0, rot: [0, 0, 0], bend: 20 }] } } }),
+  ]) assert.throws(() => parseEmote(falsch));
+});
