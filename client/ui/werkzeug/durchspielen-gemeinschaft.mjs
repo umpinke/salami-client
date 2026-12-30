@@ -406,9 +406,7 @@ await mit("quests", "seite=quests", async (s) => {
   await s.locator(".quest[data-stand=abgeholt]").first().waitFor();
   pruefe("Abholen: Zahl sinkt, Quest ist erledigt", true, `${vorher} → ${await zahl()}`);
   pruefe("Neben „Abholen“ steht kein Fortschritt", !(await s.locator(".quest[data-stand=bereit]").allInnerTexts()).some((x) => / von /.test(x)));
-  await s.locator(".meldung", { hasText: "gehört jetzt dir" }).getByRole("button", { name: "Ausrüsten" }).click();
-  await s.locator(".meldung", { hasText: /ausgerüstet/ }).waitFor();
-  pruefe("Belohnung gleich ausrüsten", true);
+  pruefe("Bundles stehen nicht bei den Quests", !(await s.locator(".questlisten").innerText()).includes("Bundle"));
   await knopf(s, "Quests ausschalten").click();
   await s.locator("dialog[open]").waitFor();
   await s.locator("dialog[open] .knopf[data-stufe=haupt]").click();
@@ -428,13 +426,11 @@ await mit("leiste ohne alle", "", async (s) => {
   }
 });
 
-await mit("quest zum bundle", "seite=quests", async (s) => {
-  const kopf = s.locator(".questkopf", { hasText: "Bundle" }).nth(1);
-  const name = await kopf.locator("h2").innerText();
-  await kopf.getByRole("button", { name: `${name} im Shop ansehen` }).focus();
+await mit("quests zurück zum shop", "seite=quests", async (s) => {
+  await s.locator(".stufenkasse .knopf").focus();
   await s.keyboard.press("Enter");
-  await s.locator(".shopband h1", { hasText: name }).waitFor();
-  pruefe("Quest springt zum passenden Bundle", true, name);
+  await s.locator(".shopnav [aria-current]", { hasText: "Punkte-Shop" }).waitFor();
+  pruefe("Punkte ausgeben führt in den Punkte-Shop", true);
   await s.locator(".shopnav button", { hasText: "Capes" }).click();
   await s.locator(".reiter button", { hasText: "Freunde" }).click();
   await s.locator(".freunde").waitFor();

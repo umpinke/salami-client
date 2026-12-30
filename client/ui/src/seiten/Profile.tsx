@@ -1,6 +1,6 @@
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { ArrowDownUp, Ellipsis, Layers, ListFilter, Pin, Play, Plus, Rows3, Rows4, Square, X } from "lucide-react";
-import { memo, useDeferredValue, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
+import { ArrowDownUp, Ellipsis, LayoutGrid, Layers, ListFilter, Pin, Play, Plus, Rows3, Rows4, Square, X } from "lucide-react";
+import { memo, useDeferredValue, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type RefObject } from "react";
 import { Absturzhinweis } from "../ablauf/Absturzhinweis";
 import { stelleVon, type Stelle } from "../bausteine/ebene";
 import { Suche } from "../bausteine/Feld";
@@ -32,7 +32,7 @@ const useSchmal = () =>
     () => SCHMAL?.matches ?? false,
   );
 
-const HOEHE = { liste: 64, kompakt: 46, version: 48 };
+const HOEHE = { kacheln: 216, liste: 64, kompakt: 46, version: 48 };
 
 function oeffnen(p: Profil) {
   waehlen(p.id);
@@ -137,6 +137,26 @@ const Profilzeile = memo(function Profilzeile({ profil: p, nr, anzahl, gewaehlt,
   );
 });
 
+/** Breite einer Kachel samt Abstand; wie viele nebeneinander passen, bestimmt das Fenster. */
+const KACHEL = 232;
+function useSpalten(roller: RefObject<HTMLDivElement | null>, kacheln: boolean): number {
+  const [spalten, setSpalten] = useState(1);
+  useLayoutEffect(() => {
+    const kasten = roller.current;
+    if (!kacheln || !kasten) return;
+    const messen = () => {
+      const { paddingLeft, paddingRight } = getComputedStyle(kasten);
+      const breite = kasten.clientWidth - parseFloat(paddingLeft) - parseFloat(paddingRight) - 24;
+      setSpalten(Math.max(1, Math.floor((breite + 16) / KACHEL)));
+    };
+    messen();
+    const waechter = new ResizeObserver(messen);
+    waechter.observe(kasten);
+    return () => waechter.disconnect();
+  }, [roller, kacheln]);
+  return kacheln ? spalten : 1;
+}
+
 export default function Profile() {
   const t = useT();
   const { profile, profilfehler, kaputt } = useDaten();
@@ -153,18 +173,30 @@ export default function Profile() {
     [profile, gesucht, sortierung, versionen, gruppe, sprache],
   );
   const { zeilen } = ansicht;
+  const kacheln = darstellung === "kacheln";
+  const spalten = useSpalten(roller, kacheln);
+  /** Stellen in `zeilen`, die nebeneinander stehen; eine Version steht allein. */
+  const reihen = useMemo(() => {
+    const raus: number[][] = [];
+    zeilen.forEach((z, i) => {
+      const letzte = raus.at(-1);
+      if (z.art === "profil" && letzte && letzte.length < spalten && zeilen[letzte[0] ?? 0]?.art === "profil") letzte.push(i);
+      else raus.push([i]);
+    });
+    return raus;
+  }, [zeilen, spalten]);
   const liste = useVirtualizer({
-    count: zeilen.length,
+    count: reihen.length,
     getScrollElement: () => roller.current,
-    estimateSize: (i) => (zeilen[i]?.art === "version" ? HOEHE.version : HOEHE[darstellung]),
+    estimateSize: (i) => (zeilen[reihen[i]?.[0] ?? -1]?.art === "version" ? HOEHE.version : HOEHE[darstellung]),
     getItemKey: (i) => {
-      const z = zeilen[i];
+      const z = zeilen[reihen[i]?.[0] ?? -1];
       return z?.art === "profil" ? z.profil.id : (z?.name ?? i);
     },
-    overscan: 8,
+    overscan: kacheln ? 2 : 8,
   });
   // Höhen gelten je Ansicht und Gliederung neu; gefiltert beginnt die Liste oben.
-  useLayoutEffect(() => liste.measure(), [liste, darstellung, zeilen]);
+  useLayoutEffect(() => liste.measure(), [liste, darstellung, reihen]);
   useLayoutEffect(() => {
     roller.current?.scrollTo({ top: 0 });
   }, [gesucht, sortierung, versionen, gruppe]);
@@ -177,22 +209,37 @@ export default function Profile() {
     const stelle = zeilen.findIndex((z) => z.art === "profil" && z.profil.id === gewaehltId);
     if (stelle < 0) return;
     zeigen.current = gewaehltId;
-    liste.scrollToIndex(stelle, { align: "auto" });
-  }, [gewaehltId, zeilen, liste]);
+    liste.scrollToIndex(reihen.findIndex((r) => r.includes(stelle)), { align: "auto" });
+  }, [gewaehltId, zeilen, reihen, liste]);
 
   /** Pfeile wandern von Name zu Name, auch über den sichtbaren Teil hinaus. */
   const taste = (e: KeyboardEvent) => {
     if (!(e.target as Element).matches("[data-name]")) return;
     const zeile = (e.target as Element).closest<HTMLElement>("[data-stelle]");
     const stelle = Number(zeile?.dataset.stelle);
-    const wege: Record<string, [number, 1 | -1]> = { ArrowDown: [stelle + 1, 1], ArrowUp: [stelle - 1, -1], Home: [0, 1], End: [zeilen.length - 1, -1] };
+    const reihe = reihen.findIndex((r) => r.includes(stelle));
+    const platz = reihen[reihe]?.indexOf(stelle) ?? 0;
+    /** Dieselbe Spalte in der nächsten Reihe mit Profilen */
+    const hochRunter = (schritt: 1 | -1) => {
+      let r = reihe + schritt;
+      while (zeilen[reihen[r]?.[0] ?? -1]?.art === "version") r += schritt;
+      const da = reihen[r];
+      return da?.[Math.min(platz, da.length - 1)] ?? -1;
+    };
+    const wege: Record<string, [number, 1 | -1]> = {
+      ArrowDown: [hochRunter(1), 1],
+      ArrowUp: [hochRunter(-1), -1],
+      ...(kacheln && { ArrowRight: [stelle + 1, 1], ArrowLeft: [stelle - 1, -1] }),
+      Home: [0, 1],
+      End: [zeilen.length - 1, -1],
+    };
     const weg = wege[e.key];
     if (!weg || e.altKey) return;
     e.preventDefault();
     let [ziel] = weg;
     while (zeilen[ziel]?.art === "version") ziel += weg[1];
     if (!zeilen[ziel]) return;
-    liste.scrollToIndex(ziel);
+    liste.scrollToIndex(reihen.findIndex((r) => r.includes(ziel)));
     const setzenSobaldDa = (versuch = 0) => {
       const name = roller.current?.querySelector<HTMLElement>(`[data-stelle="${ziel}"] [data-name]`);
       if (name) name.focus({ preventScroll: true });
@@ -249,6 +296,20 @@ export default function Profile() {
     );
   }
 
+  const zeile = (p: Profil, nr: number) => (
+    <Profilzeile
+      key={p.id}
+      profil={p}
+      nr={nr}
+      anzahl={ansicht.treffer}
+      gewaehlt={p.id === gewaehlt?.id}
+      offen={menue.offen === p.id}
+      form={darstellung}
+      mehr={menue.zeigen}
+      umschalten={menue.umschalten}
+    />
+  );
+
   return (
     <div className="profile">
       {gewaehlt && <Band profil={gewaehlt} menue={menue} />}
@@ -300,6 +361,7 @@ export default function Profile() {
             wert={darstellung}
             aendern={(d) => setzen({ darstellung: d })}
             liste={[
+              { wert: "kacheln", text: t.profile.ansichtKacheln, symbol: <LayoutGrid aria-hidden />, nurSymbol: true },
               { wert: "liste", text: t.profile.ansichtListe, symbol: <Rows3 aria-hidden />, nurSymbol: true },
               { wert: "kompakt", text: t.profile.ansichtKompakt, symbol: <Rows4 aria-hidden />, nurSymbol: true },
             ]}
@@ -316,24 +378,35 @@ export default function Profile() {
         {zeilen.length ? (
           <ul aria-label={t.profile.liste} style={{ height: liste.getTotalSize() }}>
             {liste.getVirtualItems().map((v) => {
-              const z = zeilen[v.index];
+              const reihe = reihen[v.index] ?? [];
+              const erste = reihe[0] ?? -1;
+              const z = zeilen[erste];
               if (!z) return null;
-              return (
-                <div key={v.key} role="presentation" data-stelle={v.index} data-erste={v.index === 0 || zeilen[v.index - 1]?.art === "version" || undefined} style={{ transform: `translateY(${v.start}px)` }}>
-                  {z.art === "version" ? (
+              const ort = { transform: `translateY(${v.start}px)` };
+              if (z.art === "version")
+                return (
+                  <div key={v.key} role="presentation" data-stelle={erste} style={ort}>
                     <h2>{z.name}</h2>
-                  ) : (
-                    <Profilzeile
-                      profil={z.profil}
-                      nr={z.nr}
-                      anzahl={ansicht.treffer}
-                      gewaehlt={z.profil.id === gewaehlt?.id}
-                      offen={menue.offen === z.profil.id}
-                      form={darstellung}
-                      mehr={menue.zeigen}
-                      umschalten={menue.umschalten}
-                    />
-                  )}
+                  </div>
+                );
+              if (!kacheln)
+                return (
+                  <div key={v.key} role="presentation" data-stelle={erste} data-erste={erste === 0 || zeilen[erste - 1]?.art === "version" || undefined} style={ort}>
+                    {zeile(z.profil, z.nr)}
+                  </div>
+                );
+              return (
+                <div key={v.key} className="kachelreihe" role="presentation" style={{ ...ort, gridTemplateColumns: `repeat(${spalten}, minmax(0, 1fr))` }}>
+                  {reihe.map((stelle) => {
+                    const k = zeilen[stelle];
+                    return (
+                      k?.art === "profil" && (
+                        <div key={k.profil.id} role="presentation" data-stelle={stelle}>
+                          {zeile(k.profil, k.nr)}
+                        </div>
+                      )
+                    );
+                  })}
                 </div>
               );
             })}

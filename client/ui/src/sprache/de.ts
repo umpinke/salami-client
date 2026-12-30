@@ -247,6 +247,7 @@ export const de = {
     alleGruppen: "Alle",
     gruppenAlle: "Alle Gruppen",
     ansicht: "Ansicht",
+    ansichtKacheln: "Kacheln",
     ansichtListe: "Liste",
     ansichtKompakt: "Kompakt",
     erstellen: "Erstellen",

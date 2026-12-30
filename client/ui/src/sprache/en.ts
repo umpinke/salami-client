@@ -248,6 +248,7 @@ export const en: Texte = {
     alleGruppen: "All",
     gruppenAlle: "All groups",
     ansicht: "View",
+    ansichtKacheln: "Tiles",
     ansichtListe: "List",
     ansichtKompakt: "Compact",
     erstellen: "Create",

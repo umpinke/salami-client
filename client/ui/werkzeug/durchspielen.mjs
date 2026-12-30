@@ -81,8 +81,10 @@ await mit("seite=profile", async (s) => {
   const namen = () => s.locator("[data-name]").allInnerTexts();
   await s.locator("[data-name]").first().focus();
   await s.keyboard.press("ArrowDown");
-  await s.keyboard.press("ArrowDown");
-  pruefe("Pfeile in der Liste", (await fokus(s)) === "Survival", await fokus(s));
+  await s.keyboard.press("ArrowUp");
+  await s.keyboard.press("ArrowRight");
+  await s.keyboard.press("ArrowRight");
+  pruefe("Pfeile zwischen den Kacheln", (await fokus(s)) === "Survival", await fokus(s));
   await s.keyboard.press("Tab");
   await s.keyboard.press("Enter");
   await s.getByRole("menu").waitFor();
@@ -224,8 +226,10 @@ await mit("zustand=hand", async (s) => {
   pruefe("Handladen: findet Dateien und startet", true);
 });
 
-await mit("seite=profile&zustand=viele", async (s) => {
+// Ohne Grafikkarte zeichnet der Prüfbrowser Kacheln langsamer als Zeilen, darum zwei Grenzen.
+for (const [ansicht, grenze] of [["Liste", 34], ["Kacheln", 67]]) await mit("seite=profile&zustand=viele", async (s) => {
   await s.locator(".profilliste .profilzeile").first().waitFor();
+  await s.getByRole("radio", { name: ansicht }).click();
   await s.waitForTimeout(800);
   const m = await s.evaluate(async () => {
     const liste = document.querySelector(".profilliste");
@@ -239,12 +243,13 @@ await mit("seite=profile&zustand=viele", async (s) => {
       zeiten.push(jetzt - vorher);
       vorher = jetzt;
       const r = liste.getBoundingClientRect();
-      if (!document.elementFromPoint(r.left + 300, r.top + r.height / 2)?.closest(".profilzeile")) leer++;
+      // Zwei Punkte: Einer davon darf in die Lücke zwischen zwei Reihen fallen.
+      if (![0, 20].some((y) => document.elementFromPoint(r.left + 150, r.top + r.height / 2 + y)?.closest(".profilzeile"))) leer++;
     }
     zeiten.sort((a, b) => a - b);
     return { mittel: zeiten[150], p95: zeiten[285], max: zeiten[299], leer, zeilen: document.querySelectorAll(".profilzeile").length };
   });
-  pruefe("1.200 Profile scrollen", m.p95 < 34 && !m.leer, JSON.stringify(m));
+  pruefe(`1.200 Profile scrollen (${ansicht})`, m.p95 < grenze && !m.leer, JSON.stringify(m));
   await s.locator("[data-name]").first().focus();
   await s.keyboard.press("End");
   await s.waitForTimeout(300);

@@ -1,4 +1,4 @@
-import { ArrowDown, Ban, Clapperboard, Download, FileImage, ImagePlus, Images, Phone, SendHorizontal, UserMinus } from "lucide-react";
+import { ArrowDown, ArrowLeft, Ban, Clapperboard, Download, FileImage, ImagePlus, Images, Phone, SendHorizontal, UserMinus } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { anrufen, imAnruf, tonMoeglich, useAnruf } from "../../anruf/speicher";
 import { Rueckfrage } from "../../bausteine/Dialog";
@@ -21,7 +21,7 @@ import { Clipwahl } from "../clips/Clipwahl";
 import { useClipsDa } from "../clips/speicher";
 import { Screenshotwahl } from "./Screenshotwahl";
 import { vorDemSenden, wareAusClip, wareAusDatei, wareAusScreenshot } from "./Sendevorschau";
-import { entwurfSetzen, lesen, senden, useFreunde } from "./speicher";
+import { entwurfSetzen, lesen, oeffnen, senden, useFreunde } from "./speicher";
 import { zeilen } from "./verlauf";
 
 const LAENGE = 256;
@@ -47,7 +47,10 @@ function Kopfzeile({ freund, verbunden }: { freund: Freund; verbunden: boolean }
     setWeg(false);
   };
   return (
-    <header className="chatkopf">
+    <header className="chatkopf auf-band">
+      <Symbolknopf name={f.alleFreunde} onClick={() => oeffnen(null)}>
+        <ArrowLeft />
+      </Symbolknopf>
       <Kopf von={freund} />
       <div>
         <h2>{freund.name}</h2>

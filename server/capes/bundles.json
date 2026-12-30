@@ -1,6 +1,29 @@
 {
   "bundles": [
     {
+      "id": "silvester",
+      "names": {
+        "en_us": "New Year's bundle",
+        "de_de": "Silvester-Bundle"
+      },
+      "texts": {
+        "en_us": "Salami rockets, a lucky pig and wings made of fireworks: ride into 2027.",
+        "de_de": "Salami-Raketen, Glücksschwein und Flügel aus Feuerwerk: So reitest du ins Jahr 2027."
+      },
+      "colors": [ "#2a0f26", "#e2503c" ],
+      "from": "2026-12-31",
+      "to": "2027-01-14",
+      "claimUntil": "2027-01-21",
+      "items": [
+        { "type": "hat", "id": "glasses_2027", "minutes": 15, "points": 25 },
+        { "type": "hat", "id": "salami_party_hat", "minutes": 45, "points": 25 },
+        { "type": "belt", "id": "rocket_pack", "minutes": 90, "points": 50 },
+        { "type": "buddy", "id": "lucky_pig", "minutes": 180, "points": 75 },
+        { "type": "emote", "id": "rocket_ride", "minutes": 270, "points": 100 },
+        { "type": "wings", "id": "firework_wings", "minutes": 360, "points": 125 }
+      ]
+    },
+    {
       "id": "xmas",
       "names": {
         "en_us": "Christmas bundle",
@@ -117,8 +140,8 @@
         "de_de": "Salami-Bundle"
       },
       "texts": {
-        "en_us": "The house set: always here, no rush. Every minute of playtime counts.",
-        "de_de": "Das Haus-Set: immer da, ganz ohne Eile. Jede Minute Spielzeit zählt."
+        "en_us": "The house set: always here, no rush. Every minute you have ever played counts.",
+        "de_de": "Das Haus-Set: immer da, ganz ohne Eile. Deine gesamte Spielzeit zählt."
       },
       "colors": [ "#2a0f0f", "#c8453a" ],
       "from": "2026-12-23",
@@ -128,10 +151,13 @@
         { "type": "belt", "id": "salami_sword", "minutes": 180, "points": 50 },
         { "type": "hat", "id": "pizza_hat", "minutes": 360, "points": 75 },
         { "type": "buddy", "id": "salami_pal", "minutes": 720, "points": 100 },
+        { "type": "hat", "id": "chef_hat", "minutes": 900, "points": 125 },
         { "type": "wings", "id": "salami_wings", "minutes": 1200, "points": 150 },
         { "type": "emote", "id": "hand_heart", "minutes": 1800, "points": 150 },
+        { "type": "belt", "id": "salami_chain", "minutes": 2100, "points": 175 },
         { "type": "emote", "id": "pushups", "minutes": 2700, "points": 200 },
         { "type": "emote", "id": "twerk", "minutes": 3600, "points": 250 },
+        { "type": "buddy", "id": "pizza_buddy", "minutes": 4500, "points": 275 },
         { "type": "cape", "id": "salami_enso", "minutes": 6000, "points": 300 }
       ]
     }

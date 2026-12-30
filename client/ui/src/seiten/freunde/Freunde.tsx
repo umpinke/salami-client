@@ -133,11 +133,11 @@ export default function Freunde() {
       );
     }
     return (
-      <div className="freunde">
+      <div className="freunde" data-offen={freund ? "" : undefined}>
         <Liste stand={stand} liste={stand.liste} />
         <div className="freunde-rechts">
           {lage === "getrennt" && <Getrennt stand={stand} />}
-          {freund ? <Gespraech key={freund.uuid} freund={freund} ich={stand.liste.ich.uuid} verbunden={lage === "verbunden"} /> : stand.liste.freunde.length > 0 ? <Zustand titel={f.waehlen} text={f.waehlenText} /> : <Zustand titel={f.leer} text={f.leerText} />}
+          {freund ? <Gespraech key={freund.uuid} freund={freund} ich={stand.liste.ich.uuid} verbunden={lage === "verbunden"} /> : stand.liste.freunde.length === 0 && <Zustand titel={f.leer} text={f.leerText} />}
         </div>
       </div>
     );

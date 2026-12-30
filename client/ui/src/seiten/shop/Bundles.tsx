@@ -15,6 +15,9 @@ import { motivVon } from "./motive";
 import { anziehen } from "./Capes";
 import { anmelden, hin, neuLaden, setzen, tun, useAngemeldet, useShop } from "./useShop";
 
+/** Bundles mit eigenem Titelbild unter `public/bundle` */
+const TITELBILDER = new Set(["silvester"]);
+
 /** Kurz, wie lange es das Bundle noch gibt */
 export function useBundlezeit() {
   const t = useT().shopSeite.bundles;
@@ -110,6 +113,7 @@ export function Bundles({ katalog, bundle, aussehen, jetzt }: { katalog: Katalog
 
   return (
     <>
+      {TITELBILDER.has(bundle.id) && <img className="bundletitel" src={`/bundle/${bundle.id}.webp`} alt="" draggable={false} />}
       <p className="shopsatz">{nameVon(bundle.texts, sprache)}</p>
       {!angemeldet ? (
         <Zaehlen text={quests?.lage === "abgelaufen" ? t.bundles.abgelaufen : t.bundles.abgemeldet} knopf={t.anmelden} tun={anmelden} />

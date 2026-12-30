@@ -147,7 +147,7 @@ function Freundzeile({ freund, ungelesen, offen, erreichbar }: { freund: Freund;
           </span>
         )}
       </button>
-      {erreichbar && !offen && (
+      {erreichbar && (
         <Symbolknopf name={g.anruf.anrufen(freund.name)} onClick={() => anrufen(freund)}>
           <Phone />
         </Symbolknopf>
@@ -169,6 +169,11 @@ export function Liste({ stand, liste }: { stand: Freundestand; liste: NonNullabl
   const t = useT().gemein.freunde;
   const offen = useFreunde((s) => s.offen);
   const telefoniert = useAnruf((s) => imAnruf(s.anruf));
+  // Ohne Verbindung ist nicht bekannt, wer da ist.
+  const da = liste.freunde.filter((f) => f.status !== null);
+  const alle: [string, Freund[]][] =
+    stand.verbindung === "verbunden" ? [[t.gruppeDa(da.length), da], [t.status.offline, liste.freunde.filter((f) => f.status === null)]] : [[t.titel, liste.freunde]];
+  const gruppen = alle.filter(([, freunde]) => freunde.length > 0);
   const kasten = useRef<HTMLDivElement>(null);
   // Pfeile gehen durch die Freunde, Tab überspringt den Rest nicht: Jede Zeile bleibt erreichbar.
   const taste = (e: KeyboardEvent) => {
@@ -198,13 +203,13 @@ export function Liste({ stand, liste }: { stand: Freundestand; liste: NonNullabl
             ))}
           </Gruppe>
         )}
-        {liste.freunde.length > 0 && (
-          <Gruppe titel={t.titel}>
-            {liste.freunde.map((f) => (
+        {gruppen.map(([titel, freunde]) => (
+          <Gruppe key={titel} titel={titel}>
+            {freunde.map((f) => (
               <Freundzeile key={f.uuid} freund={f} ungelesen={liste.ungelesen[f.uuid] ?? 0} offen={f.uuid === offen} erreichbar={f.anrufbar && stand.verbindung === "verbunden" && !telefoniert && tonMoeglich()} />
             ))}
           </Gruppe>
-        )}
+        ))}
       </div>
     </div>
   );

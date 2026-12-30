@@ -2,7 +2,7 @@ import { create } from "zustand";
 import type { Sprache } from "../sprache";
 
 export type Sortierung = "zuletzt" | "name" | "erstellt" | "neueste" | "aelteste";
-export type Darstellung = "liste" | "kompakt";
+export type Darstellung = "kacheln" | "liste" | "kompakt";
 
 export const SALAMI_ROT = "#b23a3a";
 export const FARBEN = { rot: SALAMI_ROT, blau: "#2f6fd0", gruen: "#2f9e5b", lila: "#8a4fd0" } as const;
@@ -21,6 +21,8 @@ export interface Ansicht {
   /** gewählte Gruppe in der Profilliste */
   gruppe: string | null;
   darstellung: Darstellung;
+  /** Seit es Kacheln gibt; wer vorher die Vorgabe „Liste“ hatte, bekommt einmal die neue Vorgabe. */
+  kacheln: boolean;
   skin: string | null;
   /** Abhängigkeiten ohne Rückfrage mitinstallieren */
   ohneNachfrage: boolean;
@@ -49,7 +51,8 @@ const VORGABE: Ansicht = {
   sortierung: "zuletzt",
   versionen: [],
   gruppe: null,
-  darstellung: "liste",
+  darstellung: "kacheln",
+  kacheln: true,
   skin: null,
   ohneNachfrage: false,
   erklaerungenOffen: false,
@@ -67,7 +70,7 @@ const ERLAUBT: { [K in keyof Ansicht]?: (w: unknown) => boolean } = {
   farbe: (w) => /^#[0-9a-f]{6}$/i.test(String(w)),
   zoom: (w) => Number(w) >= ZOOM.min && Number(w) <= ZOOM.max,
   sortierung: (w) => ["zuletzt", "name", "erstellt", "neueste", "aelteste"].includes(String(w)),
-  darstellung: (w) => w === "liste" || w === "kompakt",
+  darstellung: (w) => w === "kacheln" || w === "liste" || w === "kompakt",
   anruflautstaerke: (w) => Number(w) >= 0 && Number(w) <= 1.5,
 };
 
@@ -75,6 +78,8 @@ const ERLAUBT: { [K in keyof Ansicht]?: (w: unknown) => boolean } = {
 export function lesen(roh: string | null): Ansicht {
   try {
     const daten = JSON.parse(roh ?? "{}") as Record<string, unknown>;
+    if (!daten.kacheln && daten.darstellung === "liste") delete daten.darstellung;
+    daten.kacheln = true;
     const gut = Object.entries(daten).filter(([k, v]) => {
       const vorgabe = VORGABE[k as keyof Ansicht];
       if (!(k in VORGABE)) return false;

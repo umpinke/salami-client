@@ -73,6 +73,31 @@ function Aufnahmestand() {
   );
 }
 
+/** Aufnahme und Platz auf einen Blick */
+function Pult() {
+  const t = useT().clips;
+  const sprache = useAnsicht((s) => s.sprache);
+  const taste = useTaste();
+  const { liste, einstellungen: e, stand } = useClips();
+  const platz = liste && (liste.hoechstens === null ? groesse(liste.belegt, sprache) : t.belegtVon(groesse(liste.belegt, sprache), groesse(liste.hoechstens, sprache)));
+  return (
+    <aside className="clippult">
+      {e?.enabled && e.hotkey_save && stand && <kbd aria-hidden>{taste(e.hotkey_save)}</kbd>}
+      <Aufnahmestand />
+      {liste && liste.clips.length > 0 && (
+        <div className="clipplatz" data-voll={(liste.hoechstens !== null && liste.belegt > liste.hoechstens * 0.9) || undefined}>
+          <span>{t.belegt}</span>
+          <small>{platz}</small>
+          {liste.hoechstens !== null && <Balken name={t.belegt} anteil={Math.min(1, liste.belegt / liste.hoechstens)} />}
+        </div>
+      )}
+      <p className="clipbeta">
+        <b>{t.beta}</b> {t.betaText}
+      </p>
+    </aside>
+  );
+}
+
 function Warnungen() {
   const t = useT().clips;
   const stand = useClips((s) => s.stand);
@@ -114,15 +139,22 @@ async function mehrPlatz() {
 function Galerie() {
   const t = useT().clips;
   const taste = useTaste();
-  const sprache = useAnsicht((s) => s.sprache);
   const { liste, fehler, sortierung, nurFavoriten, suche: roh, einstellungen: e } = useClips();
   const suche = useDeferredValue(roh.trim());
   const zeigen = useMemo(() => gefiltert(liste?.clips ?? [], suche, sortierung, nurFavoriten), [liste, suche, sortierung, nurFavoriten]);
-  if (fehler && !liste) return <Kaputt titel={t.ladefehler} fehler={fehler} nochmal={() => void clipsLaden()} />;
+  if (fehler && !liste)
+    return (
+      <div className="clipblatt">
+        <Pult />
+        <Kaputt titel={t.ladefehler} fehler={fehler} nochmal={() => void clipsLaden()} />
+      </div>
+    );
   if (!liste) return <Laedt titel={t.laedt} />;
   const alle = () => useClips.setState({ suche: "", nurFavoriten: false });
   const voll = liste.hoechstens !== null && liste.belegt > liste.hoechstens * 0.9;
-  const platz = liste.hoechstens === null ? groesse(liste.belegt, sprache) : t.belegtVon(groesse(liste.belegt, sprache), groesse(liste.hoechstens, sprache));
+  // Der neueste Clip steht groß vorn, solange niemand etwas Bestimmtes sucht.
+  const kino = sortierung === "neu" && !suche && !nurFavoriten ? zeigen[0] : undefined;
+  const rest = kino ? zeigen.slice(1) : zeigen;
   const leer = () => {
     if (!liste.clips.length) return <Zustand titel={t.leer} text={e?.hotkey_save ? t.leerText(taste(e.hotkey_save)) : t.leerOhneTaste} />;
     if (nurFavoriten && !suche) return <Zustand titel={t.keineFavoriten} text={t.keineFavoritenText} knoepfe={<Knopf onClick={alle}>{t.alleZeigen}</Knopf>} />;
@@ -131,16 +163,14 @@ function Galerie() {
   return (
     <div className="clipblatt">
       <Warnungen />
-      <p className="clipbeta">
-        <b>{t.beta}</b> {t.betaText}
-      </p>
-      {liste.clips.length > 0 && (
-        <div className="clipplatz" data-voll={voll || undefined}>
-          <h2>{t.anzahl(zeigen.length)}</h2>
-          {liste.hoechstens !== null && <Balken name={t.belegt} anteil={Math.min(1, liste.belegt / liste.hoechstens)} />}
-          <small>{platz}</small>
-        </div>
-      )}
+      <div className="clipbuehne" data-kino={kino ? "" : undefined}>
+        {kino && (
+          <ul aria-label={t.sortierung.neu}>
+            <Karte key={kino.id} clip={kino} />
+          </ul>
+        )}
+        <Pult />
+      </div>
       {voll && liste.hoechstens !== null && (
         <div className="clipwarnung clipvoll" role="status">
           <p>{t.fastVoll}</p>
@@ -148,9 +178,10 @@ function Galerie() {
           <Knopf onClick={() => void mehrPlatz()}>{t.mehrPlatz}</Knopf>
         </div>
       )}
+      {zeigen.length > 0 && <h2 className="clipzahl">{t.anzahl(zeigen.length)}</h2>}
       {zeigen.length ? (
         <ul className="clips" aria-label={t.liste}>
-          {zeigen.map((c) => (
+          {rest.map((c) => (
             <Karte key={c.id} clip={c} />
           ))}
         </ul>
@@ -182,7 +213,6 @@ export default function Clips() {
               symbol={<ArrowDownWideNarrow aria-hidden />}
               punkte={(["neu", "alt", "gross"] satisfies Clipsortierung[]).map((s) => ({ id: s, text: t.sortierung[s], gewaehlt: s === sortierung, tun: () => useClips.setState({ sortierung: s }) }))}
             />
-            <Aufnahmestand />
             <div className="clipknoepfe">
               <Symbolknopf name={t.favoriten} gedrueckt={nurFavoriten} onClick={() => useClips.setState({ nurFavoriten: !nurFavoriten })}>
                 <Star />

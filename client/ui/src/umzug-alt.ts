@@ -51,9 +51,9 @@ export function altesLesen(lager: Lager, sprachen?: readonly string[]): Uebernom
   if (sortierung) ansicht.sortierung = Object.hasOwn(SORTIERUNGEN, sortierung) ? SORTIERUNGEN[sortierung] : "zuletzt";
   const versionen = texteAus(aussehen.profilesTabVersionFilters);
   if (versionen.length) ansicht.versionen = versionen;
-  // Aus drei Ansichten (`list`, `grid`, `compact`) werden zwei.
+  // `list`, `grid` und `compact` heißen hier anders.
   const form = text(aussehen.profilesTabLayoutMode);
-  if (form) ansicht.darstellung = form === "compact" ? "kompakt" : "liste";
+  if (form) ansicht.darstellung = form === "compact" ? "kompakt" : form === "list" ? "liste" : "kacheln";
 
   const zoom = zustand(lager, "salami-ui-scale").scale;
   if (typeof zoom === "number" && zoom >= 0.7 && zoom <= 1.5) ansicht.zoom = zoom;

@@ -44,7 +44,7 @@ describe("Profilliste", () => {
 
   test.each([
     ["list", "liste"],
-    ["grid", "liste"],
+    ["grid", "kacheln"],
     ["compact", "kompakt"],
   ])("Ansicht %s wird %s", (alt, neu) => expect(aussehen({ profilesTabLayoutMode: alt }).darstellung).toBe(neu));
 

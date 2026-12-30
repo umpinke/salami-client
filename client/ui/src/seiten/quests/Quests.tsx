@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Kontohinweis } from "../../anmeldung/Kontohinweis";
 import { Rueckfrage } from "../../bausteine/Dialog";
 import { Knopf, Symbolknopf } from "../../bausteine/Knopf";
-import { Zustand } from "../../bausteine/Zustand";
+import { Balken, Zustand } from "../../bausteine/Zustand";
 import type { Quest, Queststand } from "../../bruecke/dienste";
 import { useJetzt } from "../../rahmen/Laeufe";
 import { useAnsicht } from "../../speicher/ansicht";
@@ -41,6 +41,7 @@ function Zeile({ q, jetzt }: { q: Quest; jetzt: number }) {
         {ende && <p>{ende}</p>}
         {ohneHandy && <p className="questhandy">{x.brauchtHandy}</p>}
       </div>
+      {!q.geschafft && !q.abgeholt && <Balken name={fortschritt(q, t, sprache)} anteil={anteil(q)} />}
       <span className="queststand">{q.geschafft || q.abgeholt ? "" : fortschritt(q, t, sprache)}</span>
       <div className="questende">
         {q.abgeholt ? (
@@ -64,22 +65,44 @@ function Zeile({ q, jetzt }: { q: Quest; jetzt: number }) {
 function Stufe({ stand }: { stand: An }) {
   const t = useT().gemein.quests;
   const sprache = useAnsicht((s) => s.sprache);
-  const app = useQuests((s) => s.app);
-  const [aus, setAus] = useState(false);
   const { stufe, stufe_ab, naechste_ab, punkte, guthaben, titel } = stand.quests;
   const zahl = (n: number) => n.toLocaleString(sprache);
   const da = Math.max(0, punkte - stufe_ab);
   const von = Math.max(1, naechste_ab - stufe_ab);
   const rang = t.raenge[titel as keyof typeof t.raenge];
   return (
-    <aside className="queststufe">
+    <section className="queststufe auf-band">
       <Torte anteil={Math.min(1, da / von)} saat="stufe" />
-      <h2>{t.stufe(stufe)}</h2>
-      {rang && <p className="questrang">{rang}</p>}
-      <p className="questteil">{t.stufenteil(zahl(da), zahl(von))}</p>
-      <p>{t.bisNaechste(zahl(Math.max(0, naechste_ab - punkte)), stufe + 1)}</p>
-      <p className="questgesamt">{t.insgesamt(zahl(punkte))}</p>
-      <Knopf onClick={() => gehen({ seite: "shop", bereich: "punkte" })}>{t.ausgeben(zahl(guthaben))}</Knopf>
+      <div className="stufentext">
+        <h2>{t.stufe(stufe)}</h2>
+        {rang && <p className="questrang">{rang}</p>}
+        <Balken name={t.stufenteil(zahl(da), zahl(von))} anteil={Math.min(1, da / von)} />
+        <p className="questteil">
+          <b>{t.stufenteil(zahl(da), zahl(von))}</b>
+          <span>{t.bisNaechste(zahl(Math.max(0, naechste_ab - punkte)), stufe + 1)}</span>
+        </p>
+      </div>
+      <div className="stufenkasse">
+        <b aria-hidden>
+          <Punkt />
+          {zahl(guthaben)}
+        </b>
+        <Knopf stufe="haupt" onClick={() => gehen({ seite: "shop", bereich: "punkte" })}>
+          {t.ausgeben(zahl(guthaben))}
+        </Knopf>
+        <small>{t.insgesamt(zahl(punkte))}</small>
+      </div>
+    </section>
+  );
+}
+
+/** Handy-App und Ausschalten: braucht man selten, darum ganz unten */
+function Fuss() {
+  const t = useT().gemein.quests;
+  const app = useQuests((s) => s.app);
+  const [aus, setAus] = useState(false);
+  return (
+    <footer className="questfuss">
       {app?.lage === "gekoppelt" ? (
         <p className="questapp">
           <Smartphone aria-hidden />
@@ -107,7 +130,7 @@ function Stufe({ stand }: { stand: An }) {
           <p>{t.ausText}</p>
         </Rueckfrage>
       )}
-    </aside>
+    </footer>
   );
 }
 
@@ -117,7 +140,7 @@ function Erfolge({ liste, alle, jetzt }: { liste: Quest[]; alle: Quest[]; jetzt:
   const [ganz, setGanz] = useState(false);
   const kurz = naechste(liste, jetzt);
   return (
-    <section aria-labelledby="q-erfolg">
+    <section aria-labelledby="q-erfolg" data-art="erfolg">
       <div className="questkopf">
         <h2 id="q-erfolg">{x.abschnitt.erfolg}</h2>
         <span>{x.von(String(alle.filter((q) => q.abgeholt).length), String(alle.length))}</span>
@@ -166,7 +189,7 @@ function Uebersicht({ stand }: { stand: An }) {
           if (art === "erfolg") return <Erfolge key={art} liste={liste} alle={stand.quests.liste.filter((q) => q.art === "erfolg" && aufQuestseite(q))} jetzt={jetzt} />;
           const dazu = art === "bereit" ? null : neuIn(liste);
           return (
-            <section key={art} aria-labelledby={`q-${art}`}>
+            <section key={art} aria-labelledby={`q-${art}`} data-art={art}>
               <div className="questkopf">
                 <h2 id={`q-${art}`}>{x.abschnitt[art]}</h2>
                 {dazu && <span>{dazu}</span>}
@@ -179,6 +202,7 @@ function Uebersicht({ stand }: { stand: An }) {
             </section>
           );
         })}
+        <Fuss />
       </div>
     </div>
   );

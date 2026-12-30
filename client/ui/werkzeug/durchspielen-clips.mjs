@@ -11,7 +11,9 @@ const da = async (name, ort) => {
   await ort.first().waitFor();
   pruefe(name, true);
 };
+const muster = process.argv[2] ?? "";
 async function mit(frage, tun) {
+  if (!frage.includes(muster)) return;
   const s = await browser.newPage({ viewport: { width: 1280, height: 760 }, locale: "de-DE" });
   s.setDefaultTimeout(30_000);
   await ohneNeuladen(s);
@@ -60,7 +62,7 @@ await mit("seite=clips&clips=aus", async (s) => {
 
 await mit("seite=clips&clips=an", async (s) => {
   await karten(s).first().waitFor();
-  pruefe("sechs Clips", (await karten(s).count()) === 6);
+  pruefe("sieben Clips, der neueste groß", (await karten(s).count()) === 7 && (await s.locator(".clipbuehne .clipkarte").count()) === 1);
   await s.getByRole("searchbox", { name: "Clip suchen …" }).fill("elytra");
   await s.waitForFunction(() => document.querySelectorAll(".clipkarte").length === 1);
   await s.getByRole("searchbox", { name: "Clip suchen …" }).fill("gibtesnicht");
@@ -93,15 +95,15 @@ await mit("seite=clips&clips=an", async (s) => {
   await karten(s).nth(1).click({ button: "right" });
   await s.getByRole("menuitem", { name: "Löschen" }).click();
   await s.keyboard.press("Escape");
-  pruefe("Esc löscht nicht", (await karten(s).count()) === 6);
+  pruefe("Esc löscht nicht", (await karten(s).count()) === 7);
   await karten(s).nth(1).click({ button: "right" });
   await s.getByRole("menuitem", { name: "Löschen" }).click();
   await knopf(dialog(s), "Löschen").click();
-  await s.waitForFunction(() => document.querySelectorAll(".clipkarte").length === 5);
+  await s.waitForFunction(() => document.querySelectorAll(".clipkarte").length === 6);
   pruefe("gelöscht", true);
   await da("Meldung nennt den Papierkorb", s.locator(".meldung", { hasText: "„Langer Flug“ ist im Papierkorb" }));
   await knopf(s, "Rückgängig").click();
-  await s.waitForFunction(() => document.querySelectorAll(".clipkarte").length === 6);
+  await s.waitForFunction(() => document.querySelectorAll(".clipkarte").length === 7);
   pruefe("Rückgängig holt ihn mit Namen zurück", (await s.locator(".clipangaben b", { hasText: "Langer Flug" }).count()) === 1);
 });
 
@@ -137,7 +139,7 @@ await mit("seite=clips&clips=an", async (s) => {
   await knopf(s, "Als neuen Clip speichern").click();
   await da("neuer Clip ist offen", dialog(s).getByRole("heading", { name: "Clutch im Bedwars (2)" }));
   await s.keyboard.press("Escape");
-  pruefe("Original bleibt", (await karten(s).count()) === 7);
+  pruefe("Original bleibt", (await karten(s).count()) === 8);
 });
 
 await mit("seite=clips&clips=steht", async (s) => {
@@ -152,7 +154,7 @@ await mit("seite=clips&clips=steht", async (s) => {
   await s.keyboard.press("Escape");
   await knopf(dialog(s), "Ja, abbrechen").click();
   await s.locator(".clipfortschritt").waitFor({ state: "detached" });
-  pruefe("Schneiden abgebrochen, kein neuer Clip", (await s.evaluate(() => window.befehle.clips_liste())).clips.length === 6);
+  pruefe("Schneiden abgebrochen, kein neuer Clip", (await s.evaluate(() => window.befehle.clips_liste())).clips.length === 7);
 });
 
 await mit("seite=spielen&clips=laeuft", async (s) => {
