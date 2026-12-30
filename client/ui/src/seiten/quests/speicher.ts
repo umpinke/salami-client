@@ -18,10 +18,9 @@ interface Quests {
   /** Quests, die gerade abgeholt werden */
   holt: string[];
   app: Appstand | null;
-  online: number | null;
 }
 
-export const useQuests = create<Quests>(() => ({ stand: null, fehler: null, holt: [], app: null, online: null }));
+export const useQuests = create<Quests>(() => ({ stand: null, fehler: null, holt: [], app: null }));
 
 let lauf = 0;
 export async function questsLaden(neu = false) {
@@ -97,7 +96,6 @@ export const imShopAbholbar = (stand: Queststand | null): number => zaehlen(stan
 export function questsVerbinden() {
   void hoere("quests_geaendert", () => void questsLaden());
   void hoere("app_geaendert", () => void appLaden());
-  void hoere("online_zahl", (online) => useQuests.setState({ online }));
   beiKontowechsel(() => {
     useQuests.setState({ stand: null, fehler: null, app: null });
     void questsLaden();
@@ -106,7 +104,5 @@ export function questsVerbinden() {
 }
 
 export async function questsHolen() {
-  const online = befehle.online_zahl().catch(() => null);
   await Promise.all([questsLaden(), appLaden()]);
-  useQuests.setState({ online: await online });
 }

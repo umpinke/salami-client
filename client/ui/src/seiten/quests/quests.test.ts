@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Quest, Queststand } from "../../bruecke/dienste";
 import { de } from "../../sprache/de";
 import { en } from "../../sprache/en";
-import { anteil, aufgeteilt, bekannt, belohnungen, fortschritt, frist, gruppiert, naechste, sonderquest } from "./gemeinsam";
+import { anteil, aufgeteilt, bekannt, belohnungen, fortschritt, frist, gruppiert, naechste } from "./gemeinsam";
 import { abholbar, imShopAbholbar } from "./speicher";
 import { tageBis } from "../shop/modell";
 
@@ -87,14 +87,6 @@ describe("Quests", () => {
     expect(frist(x, de, "de", 6 * TAG)).toBeNull();
     // Dieselbe Zahl wie im Shop
     expect(frist(q({ ende: 12.2 * TAG }), de, "de", 0)).toContain(`${tageBis(12.2 * TAG, 0)} Tage`);
-  });
-  it("Startseite zeigt nur, was läuft oder abzuholen ist", () => {
-    const x = q({ id: "x-xmas2026", art: "sonder", beginn: 0, ende: 2 * TAG, abholbar_bis: 3 * TAG });
-    expect(sonderquest([x], TAG)).toBe(x);
-    expect(sonderquest([x], 2.5 * TAG)).toBeNull();
-    const fertig = { ...x, geschafft: true };
-    expect(sonderquest([fertig], 2.5 * TAG)).toBe(fertig);
-    expect(sonderquest([{ ...fertig, abgeholt: true }], TAG)).toBeNull();
   });
   it("Unbekannte Belohnungen bleiben allgemein oder fehlen", () => {
     expect(belohnungen(q({ belohnung: { punkte: 1, sticker: "gibtsnicht", titel: "gibtsnicht", teile: [{ type: "hat", id: "gibtsnicht" }] } }), de)).toEqual(["Hut"]);

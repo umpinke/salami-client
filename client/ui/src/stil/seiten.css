@@ -34,7 +34,7 @@
   container-type: size;
 }
 
-/* Mitte bei 81 % der Breite, zwei Drittel der Höhe: oben schneidet die Leiste, unten der Fuß */
+/* Mitte bei 81 % der Breite, zwei Drittel der Höhe: oben schneidet die Leiste, unten das Fenster */
 .buehne > .scheibe {
   --d: max(65cqw, 145cqh);
   top: calc(66cqh - var(--d) / 2);
@@ -255,67 +255,6 @@
 .startknopf-balken[data-unbestimmt] > i {
   width: 35%;
   animation: balken-lauf 1.3s ease-in-out infinite;
-}
-
-.fuss {
-  flex-shrink: 0;
-  padding: 18px var(--rand) 22px;
-}
-
-.fuss-kopf {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  height: 20px;
-  margin-bottom: 8px;
-}
-
-.fuss-kopf h2 {
-  color: var(--leise);
-  font-size: var(--t-klein);
-  font-weight: 600;
-}
-
-.fuss-karten {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-}
-
-.fuss-karten > button {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  height: 72px;
-  min-width: 0;
-  padding: 0 16px;
-  border-radius: var(--r-karte);
-  background: var(--karte);
-  color: var(--leise);
-  line-height: 1.4;
-  text-align: left;
-  transition: background-color 150ms ease;
-}
-
-.fuss-karten > button:hover {
-  background: var(--feld);
-}
-
-.fuss-karten b,
-.fuss-karten small {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.fuss-karten b {
-  color: var(--creme);
-  font-size: 16px;
-  font-weight: 700;
-}
-
-.fuss-karten small {
-  font-size: var(--t-klein);
 }
 
 /* ───── Profile ───── */
@@ -705,18 +644,6 @@
 }
 
 @media (max-width: 1140px) {
-  .fuss-karten {
-    gap: 8px;
-  }
-
-  .fuss-karten > button {
-    padding: 0 12px;
-  }
-
-  .fuss-karten b {
-    font-size: var(--t-text);
-  }
-
   .werkzeug > .auswahl > svg:first-child {
     display: none;
   }

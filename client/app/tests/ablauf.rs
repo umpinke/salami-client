@@ -23,6 +23,7 @@ fn main() {
         launcher_zu_waehrend_des_spiels,
         eigene_befehle,
         fehlender_ordner_und_altes_spiel,
+        fehlender_ordner_beim_umstieg,
         fabric_version_fuer_das_pack,
         modpack_ganz_oder_gar_nicht,
         wechsel_der_version,
@@ -534,6 +535,30 @@ if [ -e absturz ]; then mkdir -p crash-reports; echo Bericht > crash-reports/c.t
         kind.kill().unwrap();
         kind.wait().unwrap();
         a.loeschen(id).await.unwrap();
+    }
+
+    /// Der Umstieg meldet ein Profil ohne Ordner genau einmal, nicht bei jedem Öffnen aufs Neue.
+    pub async fn fehlender_ordner_beim_umstieg() {
+        let f = Feld::neu().await;
+        let id = Uuid::from_u128(7);
+        fs::write(
+            f.wurzel().join("profiles.json"),
+            json!({"profiles": [{"id": id, "name": "Fabric 1.21.11", "path": "Fabric 1.21.11", "game_version": MC,
+                "loader": "fabric", "created": "2024-05-01T10:00:00Z", "last_played": "2024-06-01T10:00:00Z"}]})
+            .to_string(),
+        )
+        .unwrap();
+        let (a, o) = App::oeffnen(f.aufbau()).await.unwrap();
+        assert_eq!(o.uebernahme.profile, ["Fabric 1.21.11"]);
+        assert_eq!(o.uebernahme.vermisst.len(), 1);
+        drop(a);
+        let (a, o) = App::oeffnen(f.aufbau()).await.unwrap();
+        assert!(o.uebernahme.vermisst.is_empty(), "{:?}", o.uebernahme);
+        // Wer spielen will, wird weiter gefragt.
+        assert!(matches!(
+            a.starten(id, test(), &v()).await,
+            Err(Fehler::OrdnerFehlt { .. })
+        ));
     }
 
     fn salami_app_zeit() -> u64 {

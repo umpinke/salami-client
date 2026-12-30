@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { Absturzhinweis } from "../ablauf/Absturzhinweis";
 import { Knopf } from "../bausteine/Knopf";
 import { Zustand } from "../bausteine/Zustand";
@@ -7,14 +7,12 @@ import type { Profil } from "../bruecke/typen";
 import { useJetzt } from "../rahmen/Laeufe";
 import { Scheibe } from "../scheibe/Scheibe";
 import { useAnsicht } from "../speicher/ansicht";
-import { profileLaden, useDaten, useGewaehltes, useLauf, waehlen, zuletztZuerst } from "../speicher/daten";
-import { gehen } from "../speicher/seiten";
+import { profileLaden, useDaten, useGewaehltes, useLauf } from "../speicher/daten";
 import { useAblauf } from "../speicher/start";
 import { dauer, useT, wann } from "../sprache";
 import { erstellen } from "./erstellen/einfuhr";
 import { namensstufe, versionstext } from "./gemeinsam";
 import { Mehrknopf, useProfilmenue } from "./profil/menue";
-import { Startecke } from "./quests/Sonderquest";
 import { Startknopf } from "./Startknopf";
 
 /** Das eigene Bild oder die Scheibe. Lässt sich das Bild nicht zeigen, kommt die Scheibe zurück. */
@@ -60,42 +58,6 @@ function Buehne({ profil }: { profil: Profil }) {
   );
 }
 
-function AndereProfile({ profile, gewaehlt }: { profile: Profil[]; gewaehlt: Profil }) {
-  const t = useT();
-  const sprache = useAnsicht((s) => s.sprache);
-  const andere = useMemo(() => profile.filter((p) => p.id !== gewaehlt.id).sort(zuletztZuerst).slice(0, 3), [profile, gewaehlt.id]);
-  if (!andere.length) {
-    return (
-      <footer className="fuss" data-allein>
-        <Startecke />
-      </footer>
-    );
-  }
-  return (
-    <footer className="fuss">
-      <div>
-      <div className="fuss-kopf">
-        <h2>{t.spielen.andere}</h2>
-        <button type="button" className="textknopf" onClick={() => gehen("profile")}>
-          {t.spielen.alle}
-        </button>
-      </div>
-      <div className="fuss-karten">
-        {andere.map((p) => (
-          <button key={p.id} type="button" aria-label={t.spielen.waehlen(p.name)} onClick={() => waehlen(p.id)}>
-            <b>{p.name}</b>
-            <small>
-              {p.game_version}, {p.last_played ? wann(p.last_played, sprache) : t.spielen.nieGespielt}
-            </small>
-          </button>
-        ))}
-      </div>
-      </div>
-      <Startecke />
-    </footer>
-  );
-}
-
 export default function Spielen() {
   const t = useT();
   const { profile, profilfehler } = useDaten();
@@ -105,7 +67,6 @@ export default function Spielen() {
     return (
       <div className="spielen">
         <Buehne profil={gewaehlt} />
-        <AndereProfile profile={profile} gewaehlt={gewaehlt} />
       </div>
     );
   }
