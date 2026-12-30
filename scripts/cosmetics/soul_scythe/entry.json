@@ -1,0 +1,482 @@
+{
+ "kind": "belts",
+ "entry": {
+  "id": "soul_scythe",
+  "names": {
+   "en_us": "Soul Scythe",
+   "de_de": "Seelensense"
+  },
+  "reward": "shop_soul_scythe",
+  "slot": "back",
+  "glow": true,
+  "textures": {
+   "klinge": {
+    "palette": {
+     "a": "#0e0b10",
+     "b": "#1a1620",
+     "c": "#2a2733",
+     "d": "#1d5560",
+     "e": "#2f9aa4",
+     "f": "#5ff0f0",
+     "w": "#e2ffff"
+    },
+    "rows": [
+     "wfedcbab",
+     "wfeccbba",
+     "wfedbcba",
+     "wffecbab",
+     "wfedcabb",
+     "wfecdbba"
+    ],
+    "fit": true
+   },
+   "klinge_m": {
+    "palette": {
+     "a": "#0e0b10",
+     "b": "#1a1620",
+     "c": "#2a2733",
+     "d": "#1d5560",
+     "e": "#2f9aa4",
+     "f": "#5ff0f0",
+     "w": "#e2ffff"
+    },
+    "rows": [
+     "babcdefw",
+     "abbccefw",
+     "abcbdefw",
+     "babceffw",
+     "bbacdefw",
+     "abbdcefw"
+    ],
+    "fit": true
+   },
+   "schneide": {
+    "palette": {
+     "f": "#5ff0f0",
+     "w": "#e2ffff"
+    },
+    "rows": [
+     "w",
+     "f"
+    ],
+    "fit": true
+   },
+   "ruecken": {
+    "palette": {
+     "a": "#0e0b10",
+     "b": "#1a1620"
+    },
+    "rows": [
+     "b",
+     "a",
+     "b"
+    ],
+    "fit": true
+   },
+   "stiel": {
+    "palette": {
+     "f": "#5ff0f0",
+     "m": "#33202a",
+     "n": "#4a2e3a",
+     "o": "#6a4552"
+    },
+    "rows": [
+     "nm",
+     "mn",
+     "mm",
+     "om",
+     "nm",
+     "mm",
+     "fm",
+     "mf",
+     "mm"
+    ],
+    "texel": 0.42
+   },
+   "eisen": {
+    "palette": {
+     "a": "#0e0b10",
+     "b": "#1a1620",
+     "c": "#2a2733"
+    },
+    "rows": [
+     "ccb",
+     "bab",
+     "bba"
+    ],
+    "fit": true
+   },
+   "feuer": {
+    "palette": {
+     "e": "#2f9aa4",
+     "f": "#5ff0f0",
+     "w": "#e2ffff"
+    },
+    "rows": [
+     "ww",
+     "fw",
+     "ff",
+     "ef"
+    ],
+    "fit": true
+   }
+  },
+  "parts": [
+   {
+    "color": "#5ff0f0",
+    "texture": {
+     "front": "feuer",
+     "back": "feuer",
+     "left": "feuer",
+     "right": "feuer"
+    },
+    "boxes": [
+     [
+      3.6,
+      7.72,
+      3.8,
+      0.6,
+      0.78,
+      0.6
+     ],
+     [
+      12.64,
+      3.984,
+      2.74,
+      0.52,
+      0.676,
+      0.52
+     ],
+     [
+      8.8,
+      7.08,
+      3.7,
+      0.4,
+      0.52,
+      0.4
+     ],
+     [
+      13.4,
+      7.88,
+      3.3,
+      0.4,
+      0.52,
+      0.4
+     ],
+     [
+      8.36,
+      -1.784,
+      2.86,
+      0.48,
+      0.624,
+      0.48
+     ]
+    ]
+   },
+   {
+    "at": [
+     5.643,
+     13.367,
+     3.25
+    ],
+    "rot": [
+     0,
+     0,
+     62
+    ],
+    "color": "#25303a",
+    "texture": {
+     "front": "klinge",
+     "back": "klinge_m",
+     "right": "schneide",
+     "left": "ruecken",
+     "top": "schneide"
+    },
+    "boxes": [
+     [
+      -2.48,
+      -3.7,
+      -0.24,
+      4,
+      4.05,
+      0.48
+     ]
+    ]
+   },
+   {
+    "at": [
+     8.821,
+     11.676,
+     3.25
+    ],
+    "rot": [
+     0,
+     0,
+     42
+    ],
+    "color": "#25303a",
+    "texture": {
+     "front": "klinge",
+     "back": "klinge_m",
+     "right": "schneide",
+     "left": "ruecken",
+     "top": "schneide"
+    },
+    "boxes": [
+     [
+      -2.294,
+      -3.6,
+      -0.22,
+      3.7,
+      3.95,
+      0.44
+     ]
+    ]
+   },
+   {
+    "at": [
+     11.163,
+     9.075,
+     3.25
+    ],
+    "rot": [
+     0,
+     0,
+     22
+    ],
+    "color": "#25303a",
+    "texture": {
+     "front": "klinge",
+     "back": "klinge_m",
+     "right": "schneide",
+     "left": "ruecken",
+     "top": "schneide"
+    },
+    "boxes": [
+     [
+      -1.922,
+      -3.5,
+      -0.2,
+      3.1,
+      3.85,
+      0.4
+     ]
+    ]
+   },
+   {
+    "at": [
+     12.437,
+     5.923,
+     3.25
+    ],
+    "rot": [
+     0,
+     0,
+     2
+    ],
+    "color": "#25303a",
+    "texture": {
+     "front": "klinge",
+     "back": "klinge_m",
+     "right": "schneide",
+     "left": "ruecken",
+     "top": "schneide"
+    },
+    "boxes": [
+     [
+      -1.457,
+      -3.3,
+      -0.18,
+      2.35,
+      3.65,
+      0.36
+     ]
+    ]
+   },
+   {
+    "at": [
+     12.549,
+     2.725,
+     3.25
+    ],
+    "rot": [
+     0,
+     0,
+     -18
+    ],
+    "color": "#25303a",
+    "texture": {
+     "front": "klinge",
+     "back": "klinge_m",
+     "right": "schneide",
+     "left": "ruecken",
+     "top": "schneide"
+    },
+    "boxes": [
+     [
+      -0.93,
+      -2.9,
+      -0.16,
+      1.5,
+      3.25,
+      0.32
+     ]
+    ]
+   },
+   {
+    "at": [
+     11.683,
+     0.062,
+     3.25
+    ],
+    "rot": [
+     0,
+     0,
+     -36
+    ],
+    "color": "#25303a",
+    "texture": {
+     "front": "klinge",
+     "back": "klinge_m",
+     "right": "schneide",
+     "left": "ruecken",
+     "top": "schneide"
+    },
+    "boxes": [
+     [
+      -0.465,
+      -2.2,
+      -0.14,
+      0.75,
+      2.55,
+      0.28
+     ]
+    ]
+   },
+   {
+    "at": [
+     0,
+     5.6,
+     3.25
+    ],
+    "rot": [
+     0,
+     0,
+     -36
+    ],
+    "parts": [
+     {
+      "color": "#1a1218",
+      "boxes": [
+       [
+        -0.3,
+        10.6,
+        -0.3,
+        0.6,
+        1.6,
+        0.6
+       ]
+      ]
+     },
+     {
+      "color": "#1a1218",
+      "texture": {
+       "front": "eisen",
+       "back": "eisen",
+       "left": "eisen",
+       "right": "eisen"
+      },
+      "boxes": [
+       [
+        -1.15,
+        8.7,
+        -0.85,
+        2.3,
+        1.9,
+        1.7
+       ],
+       [
+        -0.7,
+        -10.6,
+        -0.7,
+        1.4,
+        1.2,
+        1.4
+       ],
+       [
+        -0.62,
+        5.5,
+        -0.62,
+        1.24,
+        0.7,
+        1.24
+       ],
+       [
+        -0.62,
+        0.3,
+        -0.62,
+        1.24,
+        0.7,
+        1.24
+       ],
+       [
+        -0.62,
+        -5.3,
+        -0.62,
+        1.24,
+        0.7,
+        1.24
+       ]
+      ]
+     },
+     {
+      "color": "#5ff0f0",
+      "texture": {
+       "front": "feuer",
+       "back": "feuer",
+       "left": "feuer",
+       "right": "feuer"
+      },
+      "boxes": [
+       [
+        -0.3,
+        -11.7,
+        -0.3,
+        0.6,
+        1.1,
+        0.6
+       ],
+       [
+        -0.65,
+        9.15,
+        -1,
+        1.3,
+        1,
+        2
+       ]
+      ]
+     },
+     {
+      "color": "#2a1a20",
+      "texture": {
+       "front": "stiel",
+       "back": "stiel",
+       "left": "stiel",
+       "right": "stiel"
+      },
+      "boxes": [
+       [
+        -0.42,
+        -10.2,
+        -0.42,
+        0.84,
+        19.8,
+        0.84
+       ]
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}
