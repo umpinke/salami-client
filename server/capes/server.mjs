@@ -501,10 +501,14 @@ setInterval(() => {
 }, Math.min(DISGUISE_MS, 10_000)).unref();
 
 /** POST /v1/arena/disguise {"uuid","seed"}: verkleiden oder verlängern, seed null = ablegen. Nur der Spielserver (ARENA_TOKEN). */
-async function handleDisguise(req, res) {
+function hasArenaKey(req) {
   const header = req.headers.authorization ?? "";
   const digest = createHash("sha256").update(header.startsWith("Bearer ") ? header.slice(7).trim() : "").digest();
-  if (!timingSafeEqual(digest, ARENA_DIGEST)) {
+  return Boolean(ARENA_DIGEST && timingSafeEqual(digest, ARENA_DIGEST));
+}
+
+async function handleDisguise(req, res) {
+  if (!hasArenaKey(req)) {
     req.resume();
     throw new HttpError(401, "falscher Schlüssel");
   }
@@ -1056,14 +1060,28 @@ async function handleSubmit(req, res, ip) {
 const appFailures = new Map();
 const appBigBodies = new Slots(MAX_APP_BIG_BODIES, MAX_APP_BIG_BODIES);
 
-/** Prüft den Schlüssel des App-Servers (zeitkonstant über SHA-256-Hashes). */
-function authenticateApp(req, ip, now = Date.now()) {
-  const failures = appFailures.get(ip);
-  const locked = failures && now - failures.since < ADMIN_LOCK_MS && failures.count >= 10;
+/** true, wenn die Anfrage den richtigen Schlüssel des App-Servers trägt (zeitkonstant über SHA-256-Hashes). */
+function hasAppKey(req) {
   const header = req.headers.authorization ?? "";
   const token = header.startsWith("Bearer ") ? header.slice(7).trim() : "";
   const digest = createHash("sha256").update(token).digest();
-  const richtig = Boolean(token && APP_SUBMIT_DIGEST && timingSafeEqual(digest, APP_SUBMIT_DIGEST));
+  return Boolean(token && APP_SUBMIT_DIGEST && timingSafeEqual(digest, APP_SUBMIT_DIGEST));
+}
+
+/**
+ * Drossel der App-Schnittstelle. Aufrufe mit richtigem Schlüssel zählen getrennt von allen anderen: Der App-Server
+ * ruft von 127.0.0.1 auf und teilte sich das Kontingent sonst mit jedem Programm auf diesem Rechner – 60 Aufrufe
+ * ohne Schlüssel hätten die App für alle ausgesperrt.
+ */
+function appRateLimited(bucket, req, ip) {
+  return rateLimited(hasAppKey(req) ? `${bucket}:ok` : bucket, ip, APP_RATE_PER_MINUTE);
+}
+
+/** Prüft den Schlüssel des App-Servers. */
+function authenticateApp(req, ip, now = Date.now()) {
+  const failures = appFailures.get(ip);
+  const locked = failures && now - failures.since < ADMIN_LOCK_MS && failures.count >= 10;
+  const richtig = hasAppKey(req);
   // Wie bei authenticateAdmin: Ein richtiger, langer Schlüssel gilt auch während einer Sperre. Der App-Server
   // ruft von 127.0.0.1 auf und teilt sich den Zähler mit jedem Programm auf diesem Rechner; ohne diese Ausnahme
   // könnten zehn falsche Versuche von dort die App für alle aussperren. Erraten lässt sich ein solcher Schlüssel nicht.
@@ -2016,7 +2034,8 @@ async function route(req, res) {
   }
 
   if (ARENA_DIGEST && req.method === "POST" && path === "/v1/arena/disguise") {
-    if (rateLimited("arena", ip, 600)) throw new HttpError(429, "zu viele Anfragen");
+    // Aufrufe mit richtigem Schlüssel zählen getrennt (wie bei der App): Fremde brauchen das Kontingent des Spielservers nicht auf.
+    if (rateLimited(hasArenaKey(req) ? "arena:ok" : "arena", ip, 600)) throw new HttpError(429, "zu viele Anfragen");
     return handleDisguise(req, res);
   }
 
@@ -2097,7 +2116,7 @@ async function route(req, res) {
   }
 
   if (req.method === "POST" && path === "/v1/app/rewards" && APP_SUBMIT_DIGEST) {
-    if (rateLimited("app", ip, APP_RATE_PER_MINUTE)) throw new HttpError(429, "zu viele Anfragen");
+    if (appRateLimited("app", req, ip)) throw new HttpError(429, "zu viele Anfragen");
     return handleAppReward(req, res, ip);
   }
 
@@ -2109,19 +2128,19 @@ async function route(req, res) {
   }
 
   if (req.method === "POST" && path === "/v1/app/friends/session" && APP_SUBMIT_DIGEST) {
-    if (rateLimited("app", ip, APP_RATE_PER_MINUTE)) throw new HttpError(429, "zu viele Anfragen");
+    if (appRateLimited("app", req, ip)) throw new HttpError(429, "zu viele Anfragen");
     return handleAppFriendsSession(req, res, ip);
   }
 
   if (req.method === "POST" && path === "/v1/app/friends/revoke" && APP_SUBMIT_DIGEST) {
     // eigene Grenze: Widerrufen darf nicht an vielen Anmeldungen scheitern
-    if (rateLimited("apprevoke", ip, APP_RATE_PER_MINUTE)) throw new HttpError(429, "zu viele Anfragen");
+    if (appRateLimited("apprevoke", req, ip)) throw new HttpError(429, "zu viele Anfragen");
     return handleAppFriendsRevoke(req, res, ip);
   }
 
   if (req.method === "POST" && path === "/v1/app/capes/submit" && APP_SUBMIT_DIGEST) {
     // eigene Grenze: alle App-Einreichungen kommen vom App-Server (eine IP)
-    if (rateLimited("app", ip, APP_RATE_PER_MINUTE)) throw new HttpError(429, "zu viele Anfragen");
+    if (appRateLimited("app", req, ip)) throw new HttpError(429, "zu viele Anfragen");
     return handleAppSubmit(req, res, ip);
   }
 

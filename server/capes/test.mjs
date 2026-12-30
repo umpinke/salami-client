@@ -1929,4 +1929,12 @@ test("App-Schlüssel: die Sperre nach Fehlversuchen trifft den richtigen Schlüs
   const richtig = await call("POST", "/v1/app/rewards", { uuid, reward: "xmas2026" }, { Authorization: `Bearer ${APP_TOKEN}` });
   assert.equal(richtig.status, 200, "der richtige Schlüssel gilt trotz Sperre");
   assert.equal((await call("POST", "/v1/app/rewards", { uuid, reward: "xmas2026" }, falsch)).status, 429);
+  // Dasselbe gilt für die Drossel (60 Aufrufe je Minute und Absender): Aufrufe ohne richtigen Schlüssel zählen
+  // getrennt und brauchen das Kontingent des App-Servers nicht auf.
+  for (let i = 0; i < 61; i++) await call("POST", "/v1/app/rewards", { uuid, reward: "xmas2026" }, falsch);
+  for (const pfad of ["/v1/app/rewards", "/v1/app/friends/revoke"]) {
+    for (let i = 0; i < 61; i++) await call("POST", pfad, {});
+    const danach = await call("POST", pfad, { uuid, reward: "xmas2026" }, { Authorization: `Bearer ${APP_TOKEN}` });
+    assert.notEqual(danach.status, 429, `der richtige Schlüssel gilt trotz erschöpfter Drossel (${pfad})`);
+  }
 });
