@@ -1403,7 +1403,7 @@ public final class SalamiCosmeticsGameTest implements FabricClientGameTest {
 			context.runOnClient(c -> Emotes.play(emote));
 			check(context.computeOnClient(c -> c.options.getCameraType()) == CameraType.THIRD_PERSON_FRONT,
 				"Emotes: camera did not turn to the front for " + emote.id());
-			context.waitTicks(12);
+			context.waitTicks(Math.clamp(Math.round(emote.iconTime() * 20f), 12, 100)); // der schönste Augenblick, wie auf dem Symbol
 			// bei einer Verwandlung wird das Spielermodell gar nicht gezeichnet – dort steht die Figur
 			check(emote.costume() != null ? context.computeOnClient(c -> Emotes.activeOf(c.player)) != null : Emotes.posedCount() > before,
 				"Emotes: " + emote.id() + " pose was never drawn");
