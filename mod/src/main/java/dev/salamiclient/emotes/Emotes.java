@@ -333,6 +333,8 @@ public final class Emotes {
 
 	/** Vom {@code PlayerModelMixin} nach der normalen Animation: Emote-Haltung für dieses Modell. */
 	public static void pose(PlayerModel model, AvatarRenderState state) {
+		// dasselbe Modell zeichnet alle Spieler: die Gelenke des vorigen strecken (Platz und Drehung setzt Minecraft zurück)
+		BentModel.straighten(model);
 		Active active = activeOf(state);
 		if (active != null) {
 			EmotePoses.apply(model, active.emote(), active.seconds(), active.weight());

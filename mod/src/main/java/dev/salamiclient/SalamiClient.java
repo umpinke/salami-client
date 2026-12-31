@@ -324,6 +324,8 @@ public final class SalamiClient implements ClientModInitializer {
 
 	private void registerEvents() {
 		ClientTickEvents.END_CLIENT_TICK.register(this::onTick);
+		// erst nach allen Mods, damit keine unsere Anmeldung überschreibt
+		ClientLifecycleEvents.CLIENT_STARTED.register(client -> dev.salamiclient.render.SkinLayersBend.register());
 		//? if >=26.4 {
 		/*HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(MOD_ID, "modules"), graphics -> modules.renderHud(graphics, graphics.deltaTracker()));
 		*///?} else

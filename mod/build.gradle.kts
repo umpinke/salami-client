@@ -154,6 +154,9 @@ loom {
 				// Rechner ohne Grafikkarte (Server, CI): ab 26.4 lehnt Minecraft den Software-Renderer
 				// (llvmpipe) sonst ab. Mit Grafikkarte ändert der Schalter nichts.
 				jvmArguments.add("-Drenderpearl.vulkan.allowcpudevice=true")
+				// Fester Speicher statt eines Viertels des Rechners (oder der cgroup): bis 1.21.11 übersetzt Fabric Loader mit
+				// -PpackMods erst alle Mods und braucht dafür allein über 1 GB.
+				jvmArguments.add("-Xmx2600m")
 				// Repo-Ordner, damit Tests Dateien des Launchers finden (z. B. die Cape-Vorlage)
 				jvmArguments.add("-Dsalami.repoDir=${rootProject.projectDir.parentFile.absolutePath}")
 				// Nur einzelne Tests: -PsalamiTests=Benchmark,Client (Teile des Klassennamens)

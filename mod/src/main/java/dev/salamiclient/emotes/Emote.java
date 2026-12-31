@@ -8,6 +8,7 @@ import dev.salamiclient.cosmetics.CatalogEntry;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -19,7 +20,8 @@ import java.util.function.Function;
  * brauchen, sonst aus der Kopie in der Mod. Format und Grenzen wie auf dem Server
  * ({@code server/capes/emotes.mjs}); hier wird alles noch einmal geprüft.
  *
- * <p>Ein Emote kann außerdem die ganze Figur bewegen ({@link Body}) und etwas mitbringen: Requisiten an
+ * <p>Arme und Beine können sich dabei am Gelenk biegen ({@code bend}), der Oberkörper an der Taille ({@link Waist}); gerechnet
+ * wird das in {@link Joints}. Ein Emote kann außerdem die ganze Figur bewegen ({@link Body}) und etwas mitbringen: Requisiten an
  * einem Körperteil ({@link Prop}), einen Wurf ({@link Throw}), Geräusche ({@link Sound}), Partikel
  * ({@link Particles}) und eine Verwandlung ({@link Costume}) – die Dinge aus Würfeln ({@link BoxModel}),
  * mit denselben Texturen wie Hüte, und alles nur zum Ansehen.
@@ -34,30 +36,51 @@ public final class Emote {
 	private static final float MAX_BODY_PIXELS = 64f;
 	private static final float MAX_BODY_DEGREES = 1080f;
 
+	/** So weit (Grad) biegen sich Ellbogen und Knie; die Taille um x, y und z. */
+	private static final float MAX_BEND = 130f;
+	private static final float[] MAX_WAIST = {100f, 45f, 60f};
+	/** Werte je Schlüsselbild eines Körperteils: Drehung (x, y, z) und Biegung des Gelenks ({@link Joints#vector}). */
+	static final int TRACK_VALUES = 5;
+
 	/** Körperteile, die ein Emote bewegen kann. */
 	public enum Part {
-		HEAD,
-		RIGHT_ARM,
-		LEFT_ARM,
-		RIGHT_LEG,
-		LEFT_LEG
+		HEAD(null),
+		RIGHT_ARM(Joints.Part.RIGHT_ARM),
+		LEFT_ARM(Joints.Part.LEFT_ARM),
+		RIGHT_LEG(Joints.Part.RIGHT_LEG),
+		LEFT_LEG(Joints.Part.LEFT_LEG);
+
+		/** Sein Gelenk; der Kopf hat keins. */
+		final Joints.@Nullable Part joint;
+
+		Part(Joints.@Nullable Part joint) {
+			this.joint = joint;
+		}
 	}
 
 	/** Woran eine Requisite hängen kann. */
 	public enum Limb {
-		HEAD,
-		BODY,
-		RIGHT_ARM,
-		LEFT_ARM,
-		RIGHT_LEG,
-		LEFT_LEG
+		HEAD(null),
+		BODY(Joints.Part.BODY),
+		RIGHT_ARM(Joints.Part.RIGHT_ARM),
+		LEFT_ARM(Joints.Part.LEFT_ARM),
+		RIGHT_LEG(Joints.Part.RIGHT_LEG),
+		LEFT_LEG(Joints.Part.LEFT_LEG);
+
+		/** Sein Gelenk; der Kopf hat keins. */
+		public final Joints.@Nullable Part joint;
+
+		Limb(Joints.@Nullable Part joint) {
+			this.joint = joint;
+		}
 	}
 
 	/**
 	 * Requisite: ein Modell, das von {@code from} bis {@code to} (Sekunden; {@code to} < 0 = bis zum
-	 * Schluss) an einem Körperteil hängt. {@code at} in Pixeln ab dessen Gelenk, {@code rot} in Radiant.
+	 * Schluss) an einem Körperteil hängt. {@code at} in Pixeln ab dessen Gelenk, {@code rot} in Radiant. {@code other}: an der
+	 * Nebenhälfte (Oberarm, Oberschenkel, Hüfte) statt an Unterarm, Unterschenkel, Brust.
 	 */
-	public record Prop(Limb on, float from, float to, float[] at, float[] rot, float scale, BoxModel model) {
+	public record Prop(Limb on, boolean other, float from, float to, float[] at, float[] rot, float scale, BoxModel model) {
 		public boolean visibleAt(float t) {
 			return t >= from && (to < 0f || t < to);
 		}
@@ -89,9 +112,9 @@ public final class Emote {
 
 	/**
 	 * Partikelquelle an einem Körperteil: von {@code from} bis {@code to} (Sekunden; {@code to} < 0 = bis
-	 * zum Schluss) {@code rate} Stück je Sekunde, bis zu {@code spread} Pixel um {@code at} gestreut.
+	 * zum Schluss) {@code rate} Stück je Sekunde, bis zu {@code spread} Pixel um {@code at} gestreut. {@code other} wie bei {@link Prop}.
 	 */
-	public record Particles(ParticleKind kind, float from, float to, Limb on, float[] at, float rate, float spread) {
+	public record Particles(ParticleKind kind, float from, float to, Limb on, boolean other, float[] at, float rate, float spread) {
 		/** So viele Partikel sind bis zur Zeit {@code t} (Sekunden seit Beginn) entstanden. */
 		public int bornUntil(float t) {
 			if (t < from) {
@@ -243,9 +266,12 @@ public final class Emote {
 		}
 	}
 
-	/** Bewegung eines Körperteils. */
-	public record Track(Part part, Base base, float cycle, Key[] keys) {
-		/** Drehung zur Zeit {@code t} (Sekunden seit Beginn) nach {@code out} = {x, y, z}. */
+	/** Bewegung eines Körperteils; {@code bends}: es biegt dabei sein Gelenk. */
+	public record Track(Part part, Base base, float cycle, Key[] keys, boolean bends) {
+		/**
+		 * Drehung zur Zeit {@code t} (Sekunden seit Beginn) nach {@code out} = {x, y, z}; ist es länger ({@link #TRACK_VALUES}), auch
+		 * die Biegung.
+		 */
 		public void sample(float t, float[] out) {
 			Emote.sample(keys, cycle, t, out);
 		}
@@ -262,6 +288,14 @@ public final class Emote {
 		}
 	}
 
+	/** Taille: Brust, Kopf und Arme drehen sich gegen die Hüfte. */
+	public record Waist(float cycle, Key[] keys) {
+		/** Drehung (x, y, z in Radiant) zur Zeit {@code t} nach {@code out}. */
+		public void sample(float t, float[] out) {
+			Emote.sample(keys, cycle, t, out);
+		}
+	}
+
 	private final String id;
 	private final Map<String, String> names;
 	private final long durationMs;
@@ -269,6 +303,7 @@ public final class Emote {
 	private final float iconTime;
 	private final List<Track> tracks;
 	private final @Nullable Body body;
+	private final @Nullable Waist waist;
 	private final List<Particles> particles;
 	private final List<Prop> props;
 	private final @Nullable Throw thrown;
@@ -277,7 +312,7 @@ public final class Emote {
 	private final @Nullable String reward;
 
 	private Emote(String id, Map<String, String> names, long durationMs, boolean loops, float iconTime, List<Track> tracks,
-			@Nullable Body body, List<Particles> particles, List<Prop> props, @Nullable Throw thrown, List<Sound> sounds, @Nullable Costume costume, @Nullable String reward) {
+			@Nullable Body body, @Nullable Waist waist, List<Particles> particles, List<Prop> props, @Nullable Throw thrown, List<Sound> sounds, @Nullable Costume costume, @Nullable String reward) {
 		this.id = id;
 		this.names = names;
 		this.durationMs = durationMs;
@@ -285,6 +320,7 @@ public final class Emote {
 		this.iconTime = iconTime;
 		this.tracks = tracks;
 		this.body = body;
+		this.waist = waist;
 		this.particles = particles;
 		this.props = props;
 		this.thrown = thrown;
@@ -301,6 +337,11 @@ public final class Emote {
 	/** Bewegung der ganzen Figur oder {@code null}. */
 	public @Nullable Body body() {
 		return body;
+	}
+
+	/** Bewegung der Taille oder {@code null}. */
+	public @Nullable Waist waist() {
+		return waist;
 	}
 
 	public List<Particles> particles() {
@@ -375,6 +416,7 @@ public final class Emote {
 		float iconTime = json.has("icon") ? number(json.get("icon"), 0f, MAX_SECONDS, id + ": icon") : defaultIconTime(tracks);
 
 		Body body = json.has("body") ? body(id, json.get("body")) : null;
+		Waist waist = json.has("waist") ? waist(id, json.get("waist")) : null;
 		List<Particles> particles = new ArrayList<>();
 		JsonElement rawParticles = json.get("particles");
 		if (rawParticles != null) {
@@ -417,7 +459,7 @@ public final class Emote {
 		Costume costume = json.has("costume") ? costume(id, json.get("costume"), textures) : null;
 		// nur mit Belohnung aus einer Special Quest (wie im Cape-Server: emotes.mjs)
 		String reward = CatalogEntry.reward(json, id);
-		return new Emote(id, names, durationMs, loops, iconTime, List.copyOf(tracks), body, List.copyOf(particles),
+		return new Emote(id, names, durationMs, loops, iconTime, List.copyOf(tracks), body, waist, List.copyOf(particles),
 			List.copyOf(props), thrown, List.copyOf(sounds), costume, reward);
 	}
 
@@ -468,6 +510,21 @@ public final class Emote {
 		}
 	}
 
+	/** {@code half}: hängt es an der Nebenhälfte des Körperteils ({@link Prop#other})? */
+	private static boolean other(String where, Limb on, JsonObject json) {
+		if (!json.has("half")) {
+			return false;
+		}
+		String half = string(json, "half");
+		if (!"upper".equals(half) && !"lower".equals(half)) {
+			throw new IllegalArgumentException(where + ": half unbekannt");
+		}
+		if (on == Limb.HEAD) {
+			throw new IllegalArgumentException(where + ": der Kopf hat keine Hälften");
+		}
+		return half.equals(on == Limb.BODY ? "lower" : "upper");
+	}
+
 	/** Anfang und Ende ({@code from}, {@code to}) in Sekunden; ohne {@code to} ist es -1 (bis zum Schluss). */
 	private static float[] span(JsonObject json, String where) {
 		float from = json.has("from") ? number(json.get("from"), 0f, MAX_SECONDS, where + ": from") : 0f;
@@ -485,7 +542,7 @@ public final class Emote {
 		float[] span = span(json, where);
 		float[] at = json.has("at") ? BoxModel.triple(json.get("at"), 32f, where + ": at") : new float[3];
 		float scale = json.has("scale") ? number(json.get("scale"), 0.1f, 3f, where + ": scale") : 1f;
-		return new Prop(on, span[0], span[1], at, angles(json, where), scale, BoxModel.parse(json.get("parts"), where, textures));
+		return new Prop(on, other(where, on, json), span[0], span[1], at, angles(json, where), scale, BoxModel.parse(json.get("parts"), where, textures));
 	}
 
 	private static Particles particles(String id, JsonElement raw) {
@@ -502,7 +559,7 @@ public final class Emote {
 		float[] at = json.has("at") ? BoxModel.triple(json.get("at"), 32f, where + ": at") : new float[3];
 		float rate = json.has("rate") ? number(json.get("rate"), 1f, 40f, where + ": rate") : 8f;
 		float spread = json.has("spread") ? number(json.get("spread"), 0f, 32f, where + ": spread") : 4f;
-		return new Particles(kind, span[0], span[1], on, at, rate, spread);
+		return new Particles(kind, span[0], span[1], on, other(where, on, json), at, rate, spread);
 	}
 
 	private static Throw thrown(String id, JsonElement raw, BoxModel.Textures textures) {
@@ -562,11 +619,48 @@ public final class Emote {
 			throw new IllegalArgumentException(where + ": ease unbekannt");
 		}
 		Curve usual = "linear".equals(ease) ? Curve.LINEAR : Curve.SINE;
-		return new Track(part, base, cycle, keys(where, json.get("keys"), cycle, usual, key -> {
+		Key[] keys = keys(where, json.get("keys"), cycle, usual, key -> {
 			if (!key.has("rot")) {
 				throw new IllegalArgumentException(where + ": Schlüsselbild braucht t und rot [x, y, z]");
 			}
-			return radians(BoxModel.triple(key.get("rot"), MAX_DEGREES, where + ": rot"));
+			float[] values = Arrays.copyOf(BoxModel.triple(key.get("rot"), MAX_DEGREES, where + ": rot"), TRACK_VALUES);
+			if (key.has("bend")) {
+				bend(where, part, key.get("bend"), values);
+			}
+			return radians(values);
+		});
+		boolean bends = false;
+		for (Key key : keys) {
+			bends |= key.values()[3] != 0f || key.values()[4] != 0f;
+		}
+		return new Track(part, base, cycle, keys, bends);
+	}
+
+	/** {@code bend}: Grad oder [Grad, Richtung]. */
+	private static void bend(String where, Part part, JsonElement raw, float[] values) {
+		if (part.joint == null) {
+			throw new IllegalArgumentException(where + ": der Kopf hat kein Gelenk (bend)");
+		}
+		boolean pair = raw.isJsonArray() && raw.getAsJsonArray().size() == 2;
+		float angle = number(pair ? raw.getAsJsonArray().get(0) : raw, 0f, MAX_BEND, where + ": bend");
+		float direction = pair ? number(raw.getAsJsonArray().get(1), -180f, 180f, where + ": bend") : 0f;
+		Joints.vector(part.joint, angle, direction, values, 3);
+	}
+
+	private static Waist waist(String id, JsonElement raw) {
+		String where = id + ": waist";
+		JsonObject json = object(raw, where);
+		float cycle = json.has("cycle") ? number(json.get("cycle"), 0.1f, MAX_SECONDS, where + ": cycle") : 0f;
+		return new Waist(cycle, keys(where, json.get("keys"), cycle, Curve.SINE, key -> {
+			JsonElement rot = key.get("rot");
+			if (rot == null || !rot.isJsonArray() || rot.getAsJsonArray().size() != 3) {
+				throw new IllegalArgumentException(where + ": rot braucht [x, y, z]");
+			}
+			float[] degrees = new float[3];
+			for (int i = 0; i < 3; i++) {
+				degrees[i] = number(rot.getAsJsonArray().get(i), -MAX_WAIST[i], MAX_WAIST[i], where + ": rot");
+			}
+			return radians(degrees);
 		}));
 	}
 

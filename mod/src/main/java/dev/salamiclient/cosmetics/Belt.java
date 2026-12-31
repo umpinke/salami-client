@@ -26,6 +26,8 @@ public final class Belt {
 	/** Liegt ein Teil ganz jenseits davon, hängt es seitlich bzw. vorn oder hinten am Körper. */
 	private static final float BESIDE_X = BODY_X - 1f;
 	private static final float BESIDE_Z = BODY_Z - 1f;
+	/** Liegt die Mitte eines Teils tiefer, gehört es zur Hüfte, sonst zur Brust (die Taille ist bei 8). Rucksäcke und Schals bleiben ganz an der Brust, wie im Launcher. */
+	private static final float HIP = 8.5f;
 
 	/**
 	 * Teile, die sich gemeinsam bewegen.
@@ -35,8 +37,9 @@ public final class Belt {
 	 * @param swing so weit schwingt es je Achse (Bogenmaß) oder {@code null}: fest am Körper
 	 * @param sideX hängt es links (1) oder rechts (-1) neben dem Körper? Über Rüstung rückt es dorthin
 	 * @param sideZ dasselbe für hinten (1) und vorn (-1); beides 0: es liegt um den Körper herum (nur feste Teile)
+	 * @param hip   bleibt es an der Hüfte, wenn sich die Taille beugt?
 	 */
-	public record Piece(BoxModel model, float[] at, float[] rot, float @Nullable [] swing, int sideX, int sideZ) {}
+	public record Piece(BoxModel model, float[] at, float[] rot, float @Nullable [] swing, int sideX, int sideZ, boolean hip) {}
 
 	/** Platz am Körper: je Platz trägt man ein Teil zugleich. */
 	public enum Slot {
@@ -135,6 +138,7 @@ public final class Belt {
 		float scale = json.has("scale") ? CatalogEntry.number(json.get("scale"), 0.1f, 3f, id + ": scale") : 1f;
 		boolean glow = json.has("glow") && json.get("glow").isJsonPrimitive() && json.get("glow").getAsBoolean();
 
+		Slot slot = CatalogEntry.slot(json.get("slot"), Slot.HIP, id);
 		List<BoxModel> parts = BoxModel.parseSwinging(json, id);
 		List<BoxModel> resting = new ArrayList<>();
 		List<Piece> swinging = new ArrayList<>();
@@ -146,13 +150,13 @@ public final class Belt {
 				float[] at = part.has("at") ? BoxModel.triple(part.get("at"), 32f, id + ": at") : new float[3];
 				float[] rot = part.has("rot") ? radians(BoxModel.triple(part.get("rot"), 360f, id + ": rot")) : new float[3];
 				rest = rest.moved(new Matrix4f().translation(at[0], at[1], at[2]).rotateZYX(rot[2], rot[1], rot[0]));
-				Side side = Side.of(rest, scale, true);
-				swinging.add(new Piece(parts.get(i), at, rot, swing(part.get("swing"), 0f, id + ": swing"), side.x, side.z));
+				Side side = Side.of(rest, scale, slot, true);
+				swinging.add(new Piece(parts.get(i), at, rot, swing(part.get("swing"), 0f, id + ": swing"), side.x, side.z, side.hip));
 			} else {
-				Side side = Side.of(rest, scale, false);
+				Side side = Side.of(rest, scale, slot, false);
 				Side same = null;
 				for (Side known : sides) {
-					if (known.x == side.x && known.z == side.z) {
+					if (known.x == side.x && known.z == side.z && known.hip == side.hip) {
 						same = known;
 					}
 				}
@@ -164,32 +168,36 @@ public final class Belt {
 			}
 			resting.add(rest);
 		}
-		// feste Teile auf derselben Seite des Körpers sind zusammen ein Stück
+		// feste Teile auf derselben Seite des Körpers und derselben Seite der Taille sind zusammen ein Stück
 		List<Piece> pieces = new ArrayList<>();
 		for (Side side : sides) {
-			pieces.add(new Piece(BoxModel.merge(side.models), new float[3], new float[3], null, side.x, side.z));
+			pieces.add(new Piece(BoxModel.merge(side.models), new float[3], new float[3], null, side.x, side.z, side.hip));
 		}
 		pieces.addAll(swinging);
-		return new Belt(id, names, CatalogEntry.slot(json.get("slot"), Slot.HIP, id), scale, glow, BoxModel.merge(resting), List.copyOf(pieces),
+		return new Belt(id, names, slot, scale, glow, BoxModel.merge(resting), List.copyOf(pieces),
 			CatalogEntry.reward(json, id));
 	}
 
 	/** Auf welcher Seite des Körpers ein Teil liegt, und alles, was dort fest hängt. */
-	private record Side(int x, int z, List<BoxModel> models) {
+	private record Side(int x, int z, boolean hip, List<BoxModel> models) {
 		/**
 		 * {@code hangs}: es schwingt, liegt also nie um den Körper herum. Steckt sein Ansatz im Körper (ein
 		 * Schwanz), zählt die Seite, auf der es am weitesten hinausragt – sonst würde es über Rüstung länger.
 		 */
-		static Side of(BoxModel model, float scale, boolean hangs) {
+		static Side of(BoxModel model, float scale, Slot slot, boolean hangs) {
 			float[] quads = model.plain().quads();
 			float minX = Float.MAX_VALUE;
 			float maxX = -Float.MAX_VALUE;
+			float minY = Float.MAX_VALUE;
+			float maxY = -Float.MAX_VALUE;
 			float minZ = Float.MAX_VALUE;
 			float maxZ = -Float.MAX_VALUE;
 			for (int o = 0; o < quads.length; o += BoxModel.QUAD) {
 				for (int corner = o; corner < o + 12; corner += 3) {
 					minX = Math.min(minX, quads[corner] * scale);
 					maxX = Math.max(maxX, quads[corner] * scale);
+					minY = Math.min(minY, quads[corner + 1] * scale);
+					maxY = Math.max(maxY, quads[corner + 1] * scale);
 					minZ = Math.min(minZ, quads[corner + 2] * scale);
 					maxZ = Math.max(maxZ, quads[corner + 2] * scale);
 				}
@@ -205,7 +213,8 @@ public final class Belt {
 					z = maxZ > -minZ ? 1 : -1;
 				}
 			}
-			return new Side(x, z, new ArrayList<>(List.of(model)));
+			boolean chest = slot == Slot.BACK || slot == Slot.NECK;
+			return new Side(x, z, !chest && (minY + maxY) / 2f >= HIP, new ArrayList<>(List.of(model)));
 		}
 	}
 

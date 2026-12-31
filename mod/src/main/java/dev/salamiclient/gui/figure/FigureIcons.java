@@ -8,6 +8,7 @@ import dev.salamiclient.cosmetics.Hat;
 import dev.salamiclient.cosmetics.Wings;
 import dev.salamiclient.emotes.Emote;
 import dev.salamiclient.emotes.EmotePictures;
+import dev.salamiclient.emotes.Joints;
 import dev.salamiclient.render.GuiDraw;
 import dev.salamiclient.render.HatLayer;
 import dev.salamiclient.render.Textures;
@@ -320,12 +321,21 @@ public final class FigureIcons {
 			this.skin = skin;
 			this.slim = slim;
 			for (Emote.Limb limb : Emote.Limb.values()) {
-				limbs.put(limb, limb(limb, Float.MAX_VALUE));
+				limbs.put(limb, limb(limb, Float.MAX_VALUE, null));
 			}
 		}
 
 		public BoxModel limb(Emote.Limb limb) {
 			return limbs.get(limb);
+		}
+
+		/** Das Körperteil mit gebogenem Gelenk, im Raum seiner Haupthälfte. */
+		public BoxModel bent(Emote.Limb limb, Joints.Bend bend) {
+			return limb(limb, Float.MAX_VALUE, bend);
+		}
+
+		public boolean slim() {
+			return slim;
 		}
 
 		/** Gelenk des Körperteils an der stehenden Figur. */
@@ -351,15 +361,15 @@ public final class FigureIcons {
 		List<Placed> bust(float end) {
 			List<Placed> parts = new ArrayList<>();
 			parts.add(new Placed(limbs.get(Emote.Limb.HEAD), new Matrix4f()));
-			parts.add(new Placed(limb(Emote.Limb.BODY, end), new Matrix4f()));
-			parts.add(new Placed(limb(Emote.Limb.RIGHT_ARM, end - 2F), joint(Emote.Limb.RIGHT_ARM)));
-			parts.add(new Placed(limb(Emote.Limb.LEFT_ARM, end - 2F), joint(Emote.Limb.LEFT_ARM)));
+			parts.add(new Placed(limb(Emote.Limb.BODY, end, null), new Matrix4f()));
+			parts.add(new Placed(limb(Emote.Limb.RIGHT_ARM, end - 2F, null), joint(Emote.Limb.RIGHT_ARM)));
+			parts.add(new Placed(limb(Emote.Limb.LEFT_ARM, end - 2F, null), joint(Emote.Limb.LEFT_ARM)));
 			return parts;
 		}
 
-		private BoxModel limb(Emote.Limb limb, float end) {
+		private BoxModel limb(Emote.Limb limb, float end, Joints.@Nullable Bend bend) {
 			int arm = slim ? 3 : 4;
-			Quads quads = new Quads(skin, end);
+			Quads quads = new Quads(skin, end, bend);
 			switch (limb) {
 				case HEAD -> quads.layers(0, 0, 32, 0, -4, -8, -4, 8, 8, 8, 0.5F);
 				case BODY -> quads.layers(16, 16, 16, 32, -4, 0, -2, 8, 12, 4, 0.25F);
@@ -375,13 +385,19 @@ public final class FigureIcons {
 	private static final class Quads {
 		private final int[] skin;
 		private final float end;
+		private final Joints.@Nullable Bend bend;
+		private final Vector3f bent = new Vector3f();
+		/** Ober- und Unterkante des Würfels, der gerade gezeichnet wird. */
+		private float top;
+		private float bottom;
 		private float[] quads = new float[BoxModel.QUAD * 1024];
 		private int[] colors = new int[1024];
 		private int count;
 
-		Quads(int[] skin, float end) {
+		Quads(int[] skin, float end, Joints.@Nullable Bend bend) {
 			this.skin = skin;
 			this.end = end;
+			this.bend = bend;
 		}
 
 		BoxModel model() {
@@ -401,6 +417,8 @@ public final class FigureIcons {
 			float x1 = x + w + grow;
 			float y1 = y + h + grow;
 			float z1 = z + d + grow;
+			top = y0;
+			bottom = y1;
 			face(u, v + d, d, h, x0, y0, z1, 0, 0, z0 - z1, 0, y1 - y0, 0, -1, 0, 0);
 			face(u + d, v + d, w, h, x0, y0, z0, x1 - x0, 0, 0, 0, y1 - y0, 0, 0, 0, -1);
 			face(u + d + w, v + d, d, h, x1, y0, z0, 0, 0, z1 - z0, 0, y1 - y0, 0, 1, 0, 0);
@@ -433,9 +451,26 @@ public final class FigureIcons {
 					quads[o + 12] = nx;
 					quads[o + 13] = ny;
 					quads[o + 14] = nz;
+					if (bend != null) {
+						bend(o, y + by * (j + 0.5F) / h);
+					}
 					colors[count++] = 0xFF000000 | color;
 				}
 			}
+		}
+
+		/** Biegt die Fläche ab {@code o}; {@code height}: Höhe ihrer Mitte. */
+		private void bend(int o, float height) {
+			for (int c = o; c < o + 12; c += 3) {
+				put(c, bend.point(top, bottom, quads[c], quads[c + 1], quads[c + 2], bent));
+			}
+			put(o + 12, bend.normal(top, height, quads[o + 12], quads[o + 13], quads[o + 14], bent));
+		}
+
+		private void put(int o, Vector3f v) {
+			quads[o] = v.x;
+			quads[o + 1] = v.y;
+			quads[o + 2] = v.z;
 		}
 
 		private void corner(int o, float x, float y, float z, float ax, float ay, float az, float bx, float by, float bz, float s, float t) {

@@ -18,6 +18,7 @@
 			"dev.salamiclient.gametest.SalamiMinigamesGameTest",
 			"dev.salamiclient.gametest.SalamiCosmeticsGameTest",
 			"dev.salamiclient.gametest.SalamiCosmeticsMotionGameTest",
+			"dev.salamiclient.gametest.SalamiJointsGameTest",
 			"dev.salamiclient.gametest.SalamiSkyGameTest",
 			"dev.salamiclient.gametest.SalamiOverlayGameTest",
 			"dev.salamiclient.gametest.SalamiFluidsGameTest",

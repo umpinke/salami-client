@@ -1,8 +1,16 @@
 package dev.salamiclient.render;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import dev.salamiclient.emotes.BentModel;
+import dev.salamiclient.emotes.Joints;
 import net.minecraft.client.model.Model;
 import net.minecraft.client.model.geom.ModelPart;
+//? if >=1.21.11 {
+import net.minecraft.client.model.player.PlayerModel;
+//?} else {
+/*import net.minecraft.client.model.PlayerModel;
+*///?}
+import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -16,7 +24,7 @@ import org.joml.Vector3f;
  * ähnliche Mods) bewegen darüber aber den ganzen Körper – lehnen, wippen, ducken. Wer nur das
  * Körperteil nimmt, lässt Hut und Buddy dann an der alten Stelle in der Luft stehen.
  */
-final class ModelAnchor {
+public final class ModelAnchor {
 	private ModelAnchor() {
 	}
 
@@ -24,6 +32,54 @@ final class ModelAnchor {
 	static void to(PoseStack poseStack, Model<?> model, ModelPart part) {
 		model.root().translateAndRotate(poseStack);
 		part.translateAndRotate(poseStack);
+	}
+
+	/** Nach {@link #to}: weiter zur anderen Hälfte eines gebogenen Teils (Oberarm, Oberschenkel, Hüfte). */
+	static void other(PoseStack poseStack, Joints.Bend joint) {
+		if (joint.active()) {
+			apply(poseStack, joint.other);
+		}
+	}
+
+	/** Beugt die Figur gerade die Taille, steht {@code poseStack} (im Raum des Modells) danach so, als hinge alles an der Brust. */
+	public static void chest(PoseStack poseStack, Model<?> model) {
+		if (model instanceof BentModel bent) {
+			Joints.Bend waist = bent.salami$bends()[Joints.Part.BODY.ordinal()];
+			if (waist.active()) {
+				apply(poseStack, waist.chest);
+			}
+		}
+	}
+
+	/**
+	 * Der Umhang hängt an der Brust; beugt oder dreht ein Emote die Taille, stünde er sonst in Hüfte, Gürtel oder Rücken. Hebt
+	 * {@code poseStack} (im Raum des Modells) um seine Oberkante so weit an, wie nötig – egal, welche Mod ihn zeichnet.
+	 *
+	 * @return ob etwas verschoben wurde (dann {@code popPose} nach dem Zeichnen)
+	 */
+	public static boolean liftCape(PoseStack poseStack, PlayerModel model, AvatarRenderState state) {
+		Joints.Bend waist = BentModel.of(model, Joints.Part.BODY);
+		if (!waist.active()) {
+			return false;
+		}
+		// so weit hebt ihn Minecraft selbst (PlayerCapeModel)
+		float hangs = (float) Math.toRadians(6f + state.capeLean / 2f + state.capeFlap);
+		float lift = waist.capeLean() - hangs;
+		if (lift <= 0f) {
+			return false;
+		}
+		Matrix4f chest = local(poseStack, new Matrix4f(poseStack.last().pose()).invert(), model, model.body);
+		Matrix4f turn = new Matrix4f(chest).translate(0f, 0f, 2f / 16f).rotateX(lift).translate(0f, 0f, -2f / 16f).mul(chest.invert(new Matrix4f()));
+		poseStack.pushPose();
+		poseStack.translate(turn.m30(), turn.m31(), turn.m32());
+		poseStack.mulPose(turn.getNormalizedRotation(new Quaternionf()));
+		return true;
+	}
+
+	/** Eine Lage in Pixeln (Drehung und Verschiebung) auf den Stapel. */
+	private static void apply(PoseStack poseStack, Matrix4f pose) {
+		poseStack.translate(pose.m30() / 16f, pose.m31() / 16f, pose.m32() / 16f);
+		poseStack.mulPose(pose.getNormalizedRotation(new Quaternionf()));
 	}
 
 	/**

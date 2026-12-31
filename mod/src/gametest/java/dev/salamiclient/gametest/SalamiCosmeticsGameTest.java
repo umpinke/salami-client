@@ -343,6 +343,8 @@ public final class SalamiCosmeticsGameTest implements FabricClientGameTest {
 		for (Belt belt : bundled) {
 			context.runOnClient(c -> belts.choose(belt.id()));
 			check(context.computeOnClient(c -> BeltsModule.beltOf(c.player.getId())) == belt, "Belts: own player does not wear " + belt.id());
+			check(belt.slot() == Belt.Slot.HIP || belt.slot() == Belt.Slot.TAIL || belt.pieces().stream().noneMatch(Belt.Piece::hip),
+				"Belts: " + belt.id() + " is torn apart at the waist");
 			context.waitTicks(3);
 			context.takeScreenshot("salami-95-belt-" + belt.id());
 			// von hinten (Schwänze) und über einem Brustpanzer: dort rückt alles nach außen, ohne sich zu verziehen
