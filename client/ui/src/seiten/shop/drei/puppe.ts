@@ -165,8 +165,9 @@ const oben = (o: Object3D) => new Box3().setFromObject(o).max.y;
 
 export class Puppe {
   readonly flaeche: HTMLCanvasElement | null;
-  /** Dauer des letzten Zeichnens in ms */
+  /** Dauer des Zeichnens in ms: das schnellste der letzten vier Bilder. Einzelne langsame (Grafikprogramme übersetzen, neue Texturen) bremsen so nicht. */
   dauer = 0;
+  private dauern = [0, 0, 0, 0];
   private zeichner: WebGLRenderer | null;
   private szene = new Scene();
   private kamera = new PerspectiveCamera(24, 1, 8, 600);
@@ -553,7 +554,8 @@ export class Puppe {
     this.flugzeug();
     const an = performance.now();
     this.zeichner?.render(this.szene, this.kamera);
-    this.dauer = performance.now() - an;
+    this.dauern = [...this.dauern.slice(1), performance.now() - an];
+    this.dauer = Math.min(...this.dauern);
   }
 
   weg() {

@@ -10,7 +10,7 @@ const pruefe = (name, gut, mehr = "") => {
   console.log(`${gut ? "gut     " : "SCHLECHT"} ${name} ${gut ? "" : mehr}`);
 };
 const fokus = (s) => s.evaluate(() => document.activeElement?.getAttribute("aria-label") ?? document.activeElement?.textContent ?? "");
-async function mit(frage, tun, { ohneKonto = false, flach = false } = {}) {
+async function mit(frage, tun, { ohneKonto = false, flach = false, bremse = 0 } = {}) {
   if (!frage.includes(muster)) return;
   const s = await browser.newPage({ viewport: { width: 1280, height: 760 }, locale: "de-DE", ...(frage.includes("ruhig") && { reducedMotion: "reduce" }) });
   s.setDefaultTimeout(45000);
@@ -22,6 +22,15 @@ async function mit(frage, tun, { ohneKonto = false, flach = false } = {}) {
         return /webgl/.test(art) ? null : echt.call(this, art, ...rest);
       };
     });
+  // Das erste Bild dauert lange, weil die Grafikkarte erst alles übersetzt; danach geht es schnell.
+  if (bremse)
+    await s.addInitScript((ms) => {
+      const echt = WebGL2RenderingContext.prototype.linkProgram;
+      WebGL2RenderingContext.prototype.linkProgram = function (...a) {
+        for (const ende = performance.now() + ms; performance.now() < ende; );
+        return echt.apply(this, a);
+      };
+    }, bremse);
   s.on("pageerror", (e) => pruefe(`${frage}: Seitenfehler`, false, e.message));
   s.on("console", (m) => m.type() === "error" && !(flach && /WebGL/.test(m.text())) && pruefe(`${frage}: Konsole`, false, m.text().slice(0, 300)));
   s.on("request", (r) => [`http://127.0.0.1:${PORT}/`, "data:", "blob:"].some((a) => r.url().startsWith(a)) || pruefe("nur eigener Rechner", false, r.url()));
@@ -402,6 +411,15 @@ await mit("bereich=emote&teil=dance&fokus", async (s) => {
   });
   pruefe("Mit Fokus geht es weiter", !(await steht(s)));
 });
+
+await mit(
+  "bereich=emote&teil=dance&langsam",
+  async (s) => {
+    await s.locator(".shopfigur[data-bereit]").waitFor();
+    pruefe("Nach einem langsamen ersten Bild tanzt die Figur sofort", !(await steht(s)));
+  },
+  { bremse: 300 },
+);
 
 await mit("bereich=capes", async (s) => {
   const jetzt = () => s.locator(".shopnav [aria-current]").innerText();
