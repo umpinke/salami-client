@@ -50,6 +50,10 @@ const federnd = (keys, hertz, daempfung) => {
 };
 const stufe = (t, a, b) => { const f = Math.max(0, Math.min(1, (t - a) / (b - a))); return f * f * (3 - 2 * f); };
 
+/** Die ganze Szene steht schräg: Im Spiel schaut man bei Emotes von vorn, sonst verdeckt der Sack den Boxer. Grad um die Hochachse. */
+const SCHRAEG = -62;
+const szene = (t) => winkel([0, SCHRAEG * stufe(t, 0, DA) * (1 - stufe(t, WEG + 0.5, DAUER - 0.15)), 0]);
+
 // ------------------------------------------------------------------ Haltungen → Spuren
 
 /** Dieselbe Drehung, geschrieben so nah wie möglich an `nah`. */
@@ -106,8 +110,17 @@ const BEINE = { right_leg: -1, left_leg: 1 }, ARME = { right_arm: "r", left_arm:
  */
 function spuren(pose, wichtig = {}) {
   const zeiten = [...Array(Math.round(DAUER * TAKT) + 1)].map((_, i) => i / TAKT), p = zeiten.map(pose), fertig = {};
-  fertig.body = verdichte("Rumpf", p.map((h) => [...h.ort.map((v) => v * 4), ...h.rot]), wichtig.body);
-  const huefte = (t) => { const w = wertAm(fertig.body, t), r = winkel(w.slice(3)); return { r, p: plus(dreh(r, [0, -12, 0]), [w[0] / 4, 12 - w[1] / 4, w[2] / 4]) }; };
+  // nur der Rumpf weiß von der gedrehten Szene, alles andere rechnet weiter ohne
+  let davor = null;
+  fertig.body = verdichte("Rumpf", p.map((h, i) => {
+    const q = szene(zeiten[i]), [x, , z] = dreh(q, [h.ort[0], 0, h.ort[2]]);
+    davor = naechste(winkelAus(mal(q, winkel(h.rot))), davor ?? h.rot);
+    return [...[x, h.ort[1], z].map((v) => v * 4), ...davor];
+  }), wichtig.body);
+  const huefte = (t) => {
+    const w = wertAm(fertig.body, t), r = winkel(w.slice(3)), zurueck = quer(szene(t));
+    return { r: mal(zurueck, r), p: dreh(zurueck, plus(dreh(r, [0, -12, 0]), [w[0] / 4, 12 - w[1] / 4, w[2] / 4])) };
+  };
   const folge = (f) => { let vor = null; return zeiten.map((t, i) => { const w = f(t, p[i], i); if (vor) w.splice(0, 3, ...naechste(w.slice(0, 3), vor)); vor = w.slice(0, 3); return w; }); };
   fertig.waist = verdichte("Taille", folge((t, h) => naechste(winkelAus(mal(quer(huefte(t).r), mal(winkel(h.rot), winkel(h.taille)))), h.taille)), wichtig.waist);
   const gemischt = (name, h, basis, w) => { const f = h.fest?.[name]; if (!f?.mit) return w; const g = halte(name, basis, f); return misch(w, [...naechste(g.slice(0, 3), w), ...g.slice(3)], f.mit); };
