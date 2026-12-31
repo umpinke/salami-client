@@ -30,6 +30,11 @@ public final class Notes {
 		show(message, false, back);
 	}
 
+	/** Das Zurücknehmen ging nicht: Warnung, der Knopf bleibt. */
+	public void retry(String message, Runnable back) {
+		show(message, true, back);
+	}
+
 	private void show(String message, boolean bad, @Nullable Runnable back) {
 		text = message;
 		error = bad;

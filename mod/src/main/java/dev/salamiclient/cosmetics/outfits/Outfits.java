@@ -1,5 +1,7 @@
 package dev.salamiclient.cosmetics.outfits;
 
+import com.google.gson.JsonObject;
+import com.google.gson.JsonPrimitive;
 import dev.salamiclient.SalamiClient;
 import dev.salamiclient.capes.CapeLibrary;
 import dev.salamiclient.capes.OfficialCapes;
@@ -32,16 +34,20 @@ import java.util.function.BiPredicate;
 
 /**
  * Die gespeicherten Outfits im Menü: Liste, das angelegte und was sich seitdem geändert hat. Die Datei liegt im
- * Cape-Ordner des Launchers (für alle Minecraft-Versionen dieselbe), ohne Launcher im Config-Ordner. Nur im Client-Thread.
+ * Cape-Ordner des Launchers (für alle Minecraft-Versionen dieselbe), ohne Launcher im Config-Ordner. Welches angelegt ist,
+ * steht dagegen in der Config dieses Spielordners, wie Schild und Mini Me auch: In einem Profil mit eigenem Ordner trägt der
+ * Spieler ja vielleicht etwas anderes. Nur im Client-Thread.
  */
 public final class Outfits {
 	private static final long CHECK_MS = 1_000L;
+	/** Stelle im freien Teil der Config. */
+	private static final String ACTIVE = "outfit";
 	private static @Nullable Path dir;
 	private static OutfitStore store;
 	private static List<Outfit> outfits = List.of();
-	private static @Nullable String active;
 	private static String stamp = "";
 	private static long checkedAt;
+	private static boolean unreadable;
 	private static final Map<String, Cached> SPLITS = new HashMap<>();
 
 	private record Cached(Outfit outfit, long stamp, Wearing.Split split) {}
@@ -61,7 +67,7 @@ public final class Outfits {
 			store = new OutfitStore(wanted);
 			stamp = "?";
 			checkedAt = 0;
-			active = null;
+			outfits = List.of();
 		}
 		return store;
 	}
@@ -76,11 +82,28 @@ public final class Outfits {
 		checkedAt = time;
 		String fresh = file.stamp();
 		if (now || !fresh.equals(stamp)) {
-			stamp = fresh;
-			OutfitStore.Content content = file.load();
-			outfits = content.outfits();
-			active = content.active();
+			try {
+				outfits = file.read();
+				stamp = fresh;
+				unreadable = false;
+			} catch (IOException e) {
+				// gerade in Arbeit oder kaputt: die alte Liste behalten und gleich noch einmal nachsehen
+				stamp = "?";
+				if (!unreadable) {
+					SalamiClient.LOG.warn("Outfits nicht lesbar: {}", e.toString());
+				}
+				unreadable = true;
+			}
 		}
+	}
+
+	private static @Nullable String activeId() {
+		return SalamiClient.get().config().gui().get(ACTIVE) instanceof JsonPrimitive id ? id.getAsString() : null;
+	}
+
+	/** Die Datei sofort neu lesen – für Tests. */
+	public static void reload() {
+		look(true);
 	}
 
 	public static List<Outfit> all() {
@@ -94,8 +117,7 @@ public final class Outfits {
 
 	/** Das zuletzt angelegte Outfit oder {@code null} („Eigener Look“). */
 	public static @Nullable Outfit active() {
-		look(false);
-		return get(active);
+		return get(activeId());
 	}
 
 	/** Was von diesem Outfit gerade geht. */
@@ -118,16 +140,15 @@ public final class Outfits {
 
 	// ------------------------------------------------------------------ Anlegen
 
-	/** Alles, um einen Wechsel zurückzunehmen. */
-	public record Before(Look look, @Nullable String active) {}
+	/** Alles, um einen Wechsel zurückzunehmen: was zu sehen war ({@code look}) und die ganze Auswahl dahinter. */
+	public record Before(Look look, Wearing.Chosen chosen, @Nullable String active) {}
 
 	public static Before before() {
-		look(false);
-		return new Before(Wearing.now(), active);
+		return new Before(Wearing.now(), Wearing.chosen(), activeId());
 	}
 
 	public static void restore(Before before, Consumer<String> failed) {
-		Wearing.put(before.look(), failed);
+		Wearing.restore(before.chosen(), failed);
 		activate(before.active());
 	}
 
@@ -144,13 +165,12 @@ public final class Outfits {
 	}
 
 	private static void activate(@Nullable String id) {
-		try {
-			store().activate(id);
-		} catch (IOException | RuntimeException e) {
-			SalamiClient.LOG.warn("Angelegtes Outfit nicht gemerkt: {}", e.toString());
+		if (id == null) {
+			SalamiClient.get().config().gui().remove(ACTIVE);
+		} else {
+			SalamiClient.get().config().gui().addProperty(ACTIVE, id);
 		}
-		look(true);
-		active = id; // auch, wenn sich die Datei nicht schreiben lässt
+		SalamiClient.get().config().markDirty();
 	}
 
 	/** Das Outfit vor oder hinter dem angelegten, am Ende von vorn; {@code null}, wenn es keins gibt. */
@@ -165,11 +185,12 @@ public final class Outfits {
 
 	// ------------------------------------------------------------------ Ändern
 
-	/** Speichert, was der Spieler trägt, als neues Outfit und merkt es sich als angelegt. */
+	/** Speichert, was der Spieler trägt (und gewählt hat, auch wenn es gerade fehlt), als neues Outfit und merkt es sich als angelegt. */
 	public static Outfit add() throws IOException {
 		look(true);
-		Outfit added = store().add(freeName(), Wearing.now());
+		Outfit added = store().add(freeName(), Wearing.keepMissing(Wearing.chosen().look(), Wearing.now()));
 		look(true);
+		activate(added.id());
 		return added;
 	}
 
@@ -182,14 +203,31 @@ public final class Outfits {
 		}
 	}
 
-	/** Das Outfit mit dem überschreiben, was der Spieler jetzt trägt; {@code false}, wenn es weg ist. */
-	public static boolean overwrite(String id) throws IOException {
-		boolean done = store().overwrite(id, Wearing.now());
+	/** Ein überschriebenes Outfit, wie es vorher war, und welches angelegt war. */
+	public record Overwritten(JsonObject entry, @Nullable String active) {}
+
+	/**
+	 * Das Outfit mit dem überschreiben, was der Spieler jetzt trägt; Teile, die ihm gerade fehlen, bleiben auf freien Plätzen
+	 * erhalten ({@link Wearing#keepMissing}).
+	 *
+	 * @return für {@link #revert}; {@code null}, wenn es das Outfit nicht mehr gibt
+	 */
+	public static @Nullable Overwritten overwrite(String id) throws IOException {
+		String before = activeId();
+		JsonObject old = store().replace(id, stored -> Wearing.keepMissing(stored, Wearing.now()));
 		look(true);
-		if (done) {
-			activate(id);
+		if (old == null) {
+			return null;
 		}
-		return done;
+		activate(id);
+		return new Overwritten(old, before);
+	}
+
+	/** Überschreiben zurücknehmen; was der Spieler trägt, bleibt. */
+	public static void revert(Overwritten overwritten) throws IOException {
+		store().revert(overwritten.entry());
+		look(true);
+		activate(overwritten.active());
 	}
 
 	public static boolean rename(String id, String name) throws IOException {

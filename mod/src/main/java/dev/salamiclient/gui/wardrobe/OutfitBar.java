@@ -113,13 +113,40 @@ public final class OutfitBar {
 		MenuFigure.takeOffTried();
 		Outfit active = Outfits.active();
 		try {
-			if (active != null && Outfits.overwrite(active.id())) {
-				notes.say(I18n.get("salami.outfits.saved_as", active.name()));
-			} else {
-				notes.say(I18n.get("salami.outfits.saved_as", Outfits.add().name()));
+			if (active == null || !overwrite(active, notes)) {
+				Outfit added = Outfits.add();
+				undoable(notes, I18n.get("salami.outfits.saved_as", added.name()), () -> Outfits.delete(added.id()));
 			}
 		} catch (IOException | RuntimeException e) {
 			failed(e, notes);
+		}
+	}
+
+	/** Überschreibt das Outfit mit „Zurück“; {@code false}, wenn es das Outfit nicht mehr gibt. */
+	public static boolean overwrite(Outfit outfit, Notes notes) throws IOException {
+		Outfits.Overwritten old = Outfits.overwrite(outfit.id());
+		if (old != null) {
+			undoable(notes, I18n.get("salami.outfits.saved_as", outfit.name()), () -> Outfits.revert(old));
+		}
+		return old != null;
+	}
+
+	/** Etwas, das in die Datei schreibt. */
+	public interface Change {
+		void run() throws IOException;
+	}
+
+	/** Meldung mit „Zurück“. Lässt sich die Datei gerade nicht schreiben, bleibt der Knopf mit der Fehlermeldung stehen. */
+	public static void undoable(Notes notes, String message, Change back) {
+		notes.undoable(message, () -> takeBack(notes, back));
+	}
+
+	private static void takeBack(Notes notes, Change back) {
+		try {
+			back.run();
+		} catch (IOException | RuntimeException e) {
+			SalamiClient.LOG.warn("Outfit nicht zurückgenommen: {}", e.toString());
+			notes.retry(I18n.get("salami.cosmetics.error.save"), () -> takeBack(notes, back));
 		}
 	}
 

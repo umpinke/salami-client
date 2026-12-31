@@ -66,6 +66,19 @@ public record Look(String cape, List<String> hats, List<String> belts, String wi
 
 	// ------------------------------------------------------------------ Datei
 
+	private static final List<String> FIELDS = List.of("cape", "hats", "belts", "wings", "shield", "buddies", "minime");
+
+	/** Überträgt die Teile unverändert, auch Unverständliches einer neueren Fassung. */
+	static void copyParts(JsonObject from, JsonObject to) {
+		for (String field : FIELDS) {
+			if (from.has(field)) {
+				to.add(field, from.get(field).deepCopy());
+			} else {
+				to.remove(field);
+			}
+		}
+	}
+
 	/** Schreibt die Teile nach {@code json}; was dort sonst noch steht, bleibt. */
 	void write(JsonObject json) {
 		text(json, "cape", cape);

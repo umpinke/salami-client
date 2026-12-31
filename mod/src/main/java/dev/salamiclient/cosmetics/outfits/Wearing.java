@@ -32,8 +32,14 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.BiPredicate;
 import java.util.function.Consumer;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * Was der Spieler gerade trägt, über alle Cosmetics-Module hinweg: ablesen ({@link #now}) und auf einmal anlegen
@@ -44,6 +50,10 @@ public final class Wearing {
 	private static final long CAPE_MS = 1_000L;
 	private static String cape = "";
 	private static long capeReadAt;
+	/** Eigene Capes des Launchers: Alle Outfits auf einmal zu prüfen, soll {@code capes.json} nur einmal lesen. */
+	private static Set<String> ownCapes = Set.of();
+	private static @Nullable Path ownCapesDir;
+	private static long ownCapesReadAt;
 	/** Zählt hoch, wenn eine neue Cape-Wahl eine noch ladende überholt. */
 	private static int capeChoice;
 
@@ -52,23 +62,36 @@ public final class Wearing {
 	/** Die Cape-Auswahl neu lesen. */
 	public static void refresh() {
 		capeReadAt = 0;
+		ownCapesReadAt = 0;
+	}
+
+	private static boolean ownsCape(String id) {
+		Path dir = CapeLibrary.launcherDir();
+		long now = System.currentTimeMillis();
+		if (dir == null) {
+			return false;
+		}
+		if (now - ownCapesReadAt > CAPE_MS || now < ownCapesReadAt || !dir.equals(ownCapesDir)) {
+			ownCapes = CapeLibrary.ownCapes(dir).stream().map(CapeLibrary.OwnCape::id).collect(Collectors.toSet());
+			ownCapesDir = dir;
+			ownCapesReadAt = now;
+		}
+		return ownCapes.contains(id);
 	}
 
 	/** Das angelegte Cape als Kachel-Schlüssel ({@code builtin:neon}, {@code official:frost}, {@code own:<id>} …) oder leer. */
 	public static String cape() {
 		long now = System.currentTimeMillis();
 		if (now - capeReadAt > CAPE_MS || now < capeReadAt) {
-			cape = readCape();
+			CapesModule module = CapesModule.instance();
+			cape = module == null || !module.isEnabled() ? "" : chosenCape(module);
 			capeReadAt = now;
 		}
 		return cape;
 	}
 
-	private static String readCape() {
-		CapesModule module = CapesModule.instance();
-		if (module == null || !module.isEnabled()) {
-			return "";
-		}
+	/** Das gewählte Cape, auch bei ausgeschaltetem Modul. */
+	private static String chosenCape(CapesModule module) {
 		return switch (module.mode()) {
 			case LAUNCHER -> {
 				Path dir = CapeLibrary.launcherDir();
@@ -98,6 +121,91 @@ public final class Wearing {
 			shield == null ? "" : shield,
 			BuddyModule.ownAll().stream().map(wish -> new BuddyModule.Choice(wish.buddy().id(), wish.place())).toList(),
 			mini == null ? "" : mini.name(), mini == null ? "" : mini.place().name().toLowerCase(Locale.ROOT));
+	}
+
+	// ------------------------------------------------------------------ Was gewählt ist
+
+	/**
+	 * Die Auswahl selbst: auch Teile, die gerade nicht zu sehen sind, weil die Freischaltung oder der Katalog noch fehlt,
+	 * und welche Cosmetics-Module aus waren.
+	 */
+	public record Chosen(Look look, List<Module> off) {}
+
+	private static List<Module> modules() {
+		return Stream.<@Nullable Module>of(CapesModule.instance(), HatsModule.instance(), BeltsModule.instance(), WingsModule.instance(),
+			ShieldsModule.instance(), BuddyModule.instance(), MiniMeModule.instance()).filter(Objects::nonNull).toList();
+	}
+
+	public static Chosen chosen() {
+		CapesModule capes = CapesModule.instance();
+		HatsModule hats = HatsModule.instance();
+		BeltsModule belts = BeltsModule.instance();
+		WingsModule wings = WingsModule.instance();
+		ShieldsModule shields = ShieldsModule.instance();
+		BuddyModule buddies = BuddyModule.instance();
+		MiniMeModule mini = MiniMeModule.instance();
+		return new Chosen(new Look(capes == null ? "" : chosenCape(capes), hats == null ? List.of() : hats.selectedIds(),
+			belts == null ? List.of() : belts.selectedIds(), wings == null ? "" : wings.selectedId(), shields == null ? "" : shields.selectedId(),
+			buddies == null ? List.of() : buddies.choices(), mini == null ? "" : mini.name(),
+			mini == null ? "" : mini.place().name().toLowerCase(Locale.ROOT)), modules().stream().filter(module -> !module.isEnabled()).toList());
+	}
+
+	/** Genau diese Auswahl wieder einstellen, ungeprüft: Zu sehen ist davon weiterhin nur, was freigeschaltet ist. */
+	public static void restore(Chosen chosen, Consumer<String> failed) {
+		Look look = chosen.look();
+		CapesModule capes = CapesModule.instance();
+		boolean sameCape = capes != null && chosenCape(capes).equals(look.cape());
+		choose(look);
+		MiniMeModule mini = MiniMeModule.instance();
+		if (mini != null) {
+			mini.setName(look.miniMe());
+			mini.setPlace(place(look.miniMePlace()));
+		}
+		if (sameCape) {
+			capeChoice++; // auch dasselbe Cape ist eine Wahl: ein noch ladendes gilt nicht mehr
+		} else {
+			cape(look.cape(), failed, () -> {});
+		}
+		for (Module module : modules()) {
+			if (module.isEnabled() == chosen.off().contains(module)) {
+				SalamiClient.get().modules().setEnabled(module, !module.isEnabled());
+			}
+		}
+		refresh();
+		SalamiClient.get().config().markDirty();
+	}
+
+	/**
+	 * Was beim Überschreiben gespeichert wird: was der Spieler trägt und dazu die Teile von {@code stored}, die ihm gerade
+	 * fehlen (offline, noch nicht freigeschaltet, nicht im Katalog) – solange ihr Platz frei ist.
+	 */
+	public static Look keepMissing(Look stored, Look worn) {
+		Look available = split(stored).available();
+		List<String> hats = keep(stored.hats(), available.hats(), worn.hats(), HatsModule.MAX, HatCatalog::get, Hat::clash);
+		List<String> belts = keep(stored.belts(), available.belts(), worn.belts(), BeltsModule.MAX, BeltCatalog::get, Belt::clash);
+		List<BuddyModule.Choice> buddies = new ArrayList<>(worn.buddies());
+		for (BuddyModule.Choice choice : stored.buddies()) {
+			if (!available.buddies().contains(choice) && buddies.size() < BuddyModule.MAX
+				&& buddies.stream().noneMatch(other -> other.place() == choice.place() || other.id().equals(choice.id()))) {
+				buddies.add(choice);
+			}
+		}
+		return new Look(worn.cape().isEmpty() && available.cape().isEmpty() ? stored.cape() : worn.cape(), hats, belts,
+			worn.wings().isEmpty() && available.wings().isEmpty() ? stored.wings() : worn.wings(),
+			worn.shield().isEmpty() && available.shield().isEmpty() ? stored.shield() : worn.shield(), buddies, worn.miniMe(), worn.miniMePlace());
+	}
+
+	private static <T> List<String> keep(List<String> stored, List<String> available, List<String> worn, int max, Function<String, @Nullable T> catalog,
+			BiPredicate<T, T> clash) {
+		List<String> kept = new ArrayList<>(worn);
+		for (String id : stored) {
+			T part = catalog.apply(id);
+			if (!available.contains(id) && !kept.contains(id) && kept.size() < max && (part == null || kept.stream().map(catalog)
+				.noneMatch(other -> other != null && clash.test(other, part)))) {
+				kept.add(id);
+			}
+		}
+		return kept;
 	}
 
 	// ------------------------------------------------------------------ Was davon geht
@@ -158,7 +266,6 @@ public final class Wearing {
 	}
 
 	private static boolean hasCape(String key) {
-		Path dir = CapeLibrary.launcherDir();
 		String id = key.substring(key.indexOf(':') + 1);
 		if (key.startsWith("builtin:")) {
 			return Rewards.capeUnlocked(id) && CapeDesigns.byName(id) != null;
@@ -167,9 +274,9 @@ public final class Wearing {
 			return OfficialCapes.get(id) != null;
 		}
 		if (key.startsWith("own:")) {
-			return dir != null && CapeLibrary.ownCapes(dir).stream().anyMatch(own -> own.id().equals(id));
+			return ownsCape(id);
 		}
-		return key.equals("custom") ? Files.isRegularFile(CapesModule.customCapeFile()) : dir == null;
+		return key.equals("custom") ? Files.isRegularFile(CapesModule.customCapeFile()) : CapeLibrary.launcherDir() == null;
 	}
 
 	// ------------------------------------------------------------------ Anlegen
@@ -181,8 +288,40 @@ public final class Wearing {
 	 * @return was der Spieler jetzt trägt und was fehlt
 	 */
 	public static Split put(Look look, Consumer<String> failed) {
+		ownCapesReadAt = 0; // vielleicht gerade erst eins hinzugefügt
 		Split split = split(look);
 		Look worn = split.available();
+		choose(worn);
+		MiniMeModule mini = MiniMeModule.instance();
+		if (mini != null) {
+			MiniMeModule.Place place = place(worn.miniMePlace());
+			if (!worn.miniMe().isEmpty() && place != MiniMeModule.Place.NONE) {
+				on(mini, true);
+				mini.setName(worn.miniMe());
+				MiniMeSkins.state(worn.miniMe()); // Skin laden
+			}
+			mini.setPlace(place);
+		}
+		if (worn.cape().equals(cape())) {
+			capeChoice++; // auch dasselbe Cape ist eine Wahl: ein noch ladendes gilt nicht mehr
+		} else {
+			cape(worn.cape(), failed, () -> {});
+		}
+		SalamiClient.get().config().markDirty();
+		return split;
+	}
+
+	private static MiniMeModule.Place place(String name) {
+		for (MiniMeModule.Place possible : MiniMeModule.Place.values()) {
+			if (possible.name().toLowerCase(Locale.ROOT).equals(name)) {
+				return possible;
+			}
+		}
+		return MiniMeModule.Place.NONE;
+	}
+
+	/** Alles außer Cape und Mini Me wählen. */
+	private static void choose(Look worn) {
 		HatsModule hats = HatsModule.instance();
 		if (hats != null) {
 			on(hats, !worn.hats().isEmpty());
@@ -208,24 +347,6 @@ public final class Wearing {
 			on(buddies, !worn.buddies().isEmpty());
 			buddies.select(worn.buddies());
 		}
-		MiniMeModule mini = MiniMeModule.instance();
-		if (mini != null) {
-			MiniMeModule.Place place = MiniMeModule.Place.NONE;
-			for (MiniMeModule.Place possible : MiniMeModule.Place.values()) {
-				place = possible.name().toLowerCase(Locale.ROOT).equals(worn.miniMePlace()) ? possible : place;
-			}
-			if (!worn.miniMe().isEmpty() && place != MiniMeModule.Place.NONE) {
-				on(mini, true);
-				mini.setName(worn.miniMe());
-				MiniMeSkins.state(worn.miniMe()); // Skin laden
-			}
-			mini.setPlace(place);
-		}
-		if (!worn.cape().equals(cape())) {
-			cape(worn.cape(), failed, () -> {});
-		}
-		SalamiClient.get().config().markDirty();
-		return split;
 	}
 
 	private static void on(Module module, boolean needed) {

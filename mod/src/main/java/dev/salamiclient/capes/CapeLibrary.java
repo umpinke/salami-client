@@ -195,10 +195,7 @@ public final class CapeLibrary {
 			cape.addProperty("name", name.length() > MAX_NAME ? name.substring(0, MAX_NAME) : name);
 			cape.addProperty("created", Instant.now().toString());
 			capes.add(cape);
-			store.add("capes", capes);
-			if (!store.has("selected")) {
-				store.addProperty("selected", "builtin:" + CapeDesigns.DEFAULT);
-			}
+			store.add("capes", capes); // steht dort kein „selected“, ist keins gewählt – das bleibt so
 			save(dir, store);
 		}
 		return new OwnCape(id, name, target);

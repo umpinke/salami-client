@@ -22,6 +22,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Function;
+import java.util.function.UnaryOperator;
 
 /**
  * Die Datei {@code outfits.json}: gemeinsam für alle Minecraft-Versionen und für Spiele, die gleichzeitig laufen.
@@ -33,7 +34,8 @@ public final class OutfitStore {
 	public static final int MAX_NAME = 16;
 	private static final String FILE = "outfits.json";
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
-	private static final long LOCK_WAIT_MS = 1_000L;
+	/** Gewartet wird im Render-Thread. Ein Spiel schreibt in wenigen Millisekunden; wer länger sperrt, hängt – dann lieber eine Meldung als ein Standbild. */
+	private static final long LOCK_WAIT_MS = 100L;
 	/** Zwei Sperren derselben Datei im selben Prozess verträgt Java nicht. */
 	private static final Object PROCESS = new Object();
 
@@ -63,20 +65,25 @@ public final class OutfitStore {
 		}
 	}
 
-	/** Inhalt der Datei: die Outfits und das zuletzt angelegte. */
-	public record Content(List<Outfit> outfits, @Nullable String active) {}
-
-	/** Liest die Datei; fehlt sie oder ist sie kaputt, gibt es keine Outfits. */
-	public Content load() {
+	/** Liest die Outfits; fehlt die Datei oder ist sie kaputt, gibt es keine. */
+	public List<Outfit> load() {
 		try {
-			return content(parse());
-		} catch (IOException | RuntimeException e) {
-			SalamiClient.LOG.warn("Outfits nicht lesbar: {}", e.toString());
-			return new Content(List.of(), null);
+			return read();
+		} catch (IOException e) {
+			return List.of();
 		}
 	}
 
-	private static Content content(JsonObject root) {
+	/** Liest die Outfits. @throws IOException wenn die Datei da, aber gerade nicht zu lesen oder kaputt ist */
+	public List<Outfit> read() throws IOException {
+		try {
+			return outfits(parse());
+		} catch (RuntimeException e) {
+			throw new IOException("beschädigt: " + e.getMessage(), e);
+		}
+	}
+
+	private static List<Outfit> outfits(JsonObject root) {
 		List<Outfit> outfits = new ArrayList<>();
 		for (JsonElement entry : root.getAsJsonArray("outfits")) {
 			if (entry.isJsonObject()) {
@@ -88,8 +95,7 @@ public final class OutfitStore {
 				}
 			}
 		}
-		String active = text(root, "active");
-		return new Content(List.copyOf(outfits), active.isEmpty() ? null : active);
+		return List.copyOf(outfits);
 	}
 
 	private static String text(JsonObject json, String key) {
@@ -165,7 +171,6 @@ public final class OutfitStore {
 			}
 		}
 		root.add("outfits", next);
-		root.add("active", entry.get("id"));
 	}
 
 	/** {@code false}, wenn es das Outfit nicht mehr gibt (ein anderes Spiel hat es gelöscht). */
@@ -175,7 +180,26 @@ public final class OutfitStore {
 
 	/** Teile des Outfits ersetzen, Name und unbekannte Felder bleiben. */
 	public boolean overwrite(String id, Look look) throws IOException {
-		return edit(id, look::write);
+		return replace(id, old -> look) != null;
+	}
+
+	/**
+	 * Wie {@link #overwrite}, aus dem neuesten Stand der Datei berechnet.
+	 *
+	 * @return das Outfit, wie es vorher in der Datei stand (für {@link #revert}); {@code null}, wenn es weg ist
+	 */
+	public @Nullable JsonObject replace(String id, UnaryOperator<Look> look) throws IOException {
+		JsonObject[] before = new JsonObject[1];
+		edit(id, json -> {
+			before[0] = json.deepCopy();
+			look.apply(Look.read(json)).write(json);
+		});
+		return before[0];
+	}
+
+	/** {@link #replace} zurücknehmen: wieder dieselben Teile, ein inzwischen geänderter Name bleibt. */
+	public boolean revert(JsonObject before) throws IOException {
+		return edit(text(before, "id"), json -> Look.copyParts(before, json));
 	}
 
 	private boolean edit(String id, java.util.function.Consumer<JsonObject> edit) throws IOException {
@@ -190,20 +214,13 @@ public final class OutfitStore {
 	}
 
 	/** Ein gelöschtes Outfit, wie es in der Datei stand, und seine Stelle. */
-	public record Deleted(int index, JsonObject entry, boolean active) {}
+	public record Deleted(int index, JsonObject entry) {}
 
 	/** Löscht das Outfit; {@code null}, wenn es schon weg ist. */
 	public @Nullable Deleted delete(String id) throws IOException {
 		return change(root -> {
 			int index = indexOf(root, id);
-			if (index < 0) {
-				return null;
-			}
-			boolean active = id.equals(text(root, "active"));
-			if (active) {
-				root.remove("active");
-			}
-			return new Deleted(index, root.getAsJsonArray("outfits").remove(index).getAsJsonObject(), active);
+			return index < 0 ? null : new Deleted(index, root.getAsJsonArray("outfits").remove(index).getAsJsonObject());
 		});
 	}
 
@@ -211,26 +228,7 @@ public final class OutfitStore {
 	public void restore(Deleted deleted) throws IOException {
 		change(root -> {
 			if (indexOf(root, text(deleted.entry(), "id")) < 0) {
-				JsonElement active = root.get("active");
 				insert(root, Math.min(deleted.index(), root.getAsJsonArray("outfits").size()), deleted.entry());
-				if (!deleted.active()) {
-					root.add("active", active);
-				}
-			}
-			return true;
-		});
-	}
-
-	/** Merkt sich, welches Outfit angelegt ist; {@code null} = keins. */
-	public void activate(@Nullable String id) throws IOException {
-		if (java.util.Objects.equals(load().active(), id)) {
-			return;
-		}
-		change(root -> {
-			if (id == null) {
-				root.remove("active");
-			} else {
-				root.addProperty("active", id);
 			}
 			return true;
 		});
@@ -287,7 +285,7 @@ public final class OutfitStore {
 				throw new IOException("outfits.json ist gerade gesperrt");
 			}
 			try {
-				Thread.sleep(10L);
+				Thread.sleep(5L);
 			} catch (InterruptedException e) {
 				Thread.currentThread().interrupt();
 				throw new IOException("unterbrochen", e);
