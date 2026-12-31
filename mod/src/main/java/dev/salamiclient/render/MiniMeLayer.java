@@ -43,7 +43,7 @@ public final class MiniMeLayer extends RenderLayer<AvatarRenderState, PlayerMode
 			return;
 		}
 		if (state.id == MenuFigure.ID) {
-			MiniMeModule.Wish own = MiniMeModule.own();
+			MiniMeModule.Wish own = MenuFigure.miniMe();
 			if (own != null) {
 				submit(poseStack, collector, light, state, MenuFigure.player(), own);
 			}

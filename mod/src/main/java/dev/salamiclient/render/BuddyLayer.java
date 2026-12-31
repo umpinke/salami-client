@@ -51,7 +51,7 @@ public final class BuddyLayer extends RenderLayer<AvatarRenderState, PlayerModel
 		}
 		if (state.id == MenuFigure.ID) {
 			for (BuddyModule.Wish wish : MenuFigure.buddies()) {
-				submit(poseStack, collector, light, state, MiniMeModule.own(), wish);
+				submit(poseStack, collector, light, state, MenuFigure.miniMe(), wish);
 			}
 			return;
 		}
