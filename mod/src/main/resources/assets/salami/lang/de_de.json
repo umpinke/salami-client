@@ -1038,6 +1038,8 @@
 	"salami.outfits.missing_more": "%s Teile fehlen dir gerade.",
 	"salami.outfits.undo": "Zurück",
 	"salami.outfits.enter_saves": "Enter speichert",
+	"salami.outfits.enter_saves_long": "Enter speichert, Esc bricht ab.",
+	"salami.outfits.new_title": "Neuer Name",
 	"salami.outfits.deleted": "%s gelöscht.",
 	"salami.outfits.menu.rename": "Umbenennen",
 	"salami.outfits.menu.rename.hint": "Gib dem Outfit einen anderen Namen.",

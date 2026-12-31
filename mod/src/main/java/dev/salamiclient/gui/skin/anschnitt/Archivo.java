@@ -89,6 +89,11 @@ public final class Archivo {
 
 	/** Breite in UI-Pixeln bei Schriftgröße {@code size} (UI-Pixel). */
 	public static float width(Font font, Face face, String text, float size) {
+		return width(font, face, text, size, guiScale() * dev.salamiclient.modules.client.GuiScaleModule.clickGuiScale());
+	}
+
+	/** Glyphen haben ganze Pixelbreiten: mit dem Maßstab messen, in dem gezeichnet wird. */
+	private static float width(Font font, Face face, String text, float size, float ratio) {
 		if (text == null || text.isEmpty()) {
 			return 0F;
 		}
@@ -96,8 +101,6 @@ public final class Archivo {
 		if (!covered(text)) {
 			return font.width(fallback(face, text)) * fallbackScale(size);
 		}
-		// Glyphen haben ganze Pixelbreiten: in der Größe messen, in der voraussichtlich gezeichnet wird
-		float ratio = guiScale() * dev.salamiclient.modules.client.GuiScaleModule.clickGuiScale();
 		int i = face.nearest(size * ratio);
 		float unit = Math.abs(face.sizes[i] - size * ratio) <= size * ratio * 0.08F ? 1F / ratio : size / face.sizes[i];
 		return font.getSplitter().stringWidth(Component.literal(text).withStyle(face.styles[i])) * unit;
@@ -150,40 +153,41 @@ public final class Archivo {
 	/** Text und Größe, die in {@code maxWidth} passen: erst kleiner, dann „…“. */
 	private record Fit(String text, float size) {}
 
-	private static Fit fit(Font font, Face face, String text, float size, float maxWidth) {
-		float w = width(font, face, text, size);
+	private static Fit fit(GuiGraphics g, Font font, Face face, String text, float size, float maxWidth) {
+		float ratio = guiScale() * Math.max(0.01F, Math.abs(g.pose().m00()));
+		float w = width(font, face, text, size, ratio);
 		if (w <= maxWidth || maxWidth <= 0) {
 			return new Fit(text, size);
 		}
 		float small = Math.max(size * MIN_FIT, size * maxWidth / w * 0.98F);
-		if (width(font, face, text, small) <= maxWidth + 0.5F) {
+		if (width(font, face, text, small, ratio) <= maxWidth + 0.5F) {
 			return new Fit(text, small);
 		}
 		int end = text.length();
-		while (end > 1 && width(font, face, text.substring(0, end).stripTrailing() + "…", small) > maxWidth) {
+		while (end > 1 && width(font, face, text.substring(0, end).stripTrailing() + "…", small, ratio) > maxWidth) {
 			end--;
 		}
 		return new Fit(text.substring(0, end).stripTrailing() + "…", small);
 	}
 
 	public static float fitted(GuiGraphics g, Font font, Face face, String text, float x, float centerY, float size, float maxWidth, int color) {
-		Fit f = fit(font, face, text, size, maxWidth);
+		Fit f = fit(g, font, face, text, size, maxWidth);
 		return draw(g, font, face, f.text(), x, middle(centerY, f.size()), f.size(), color, 0F);
 	}
 
 	/** Fließtext auf fester Grundlinie; {@code maxWidth} 0 = ohne Grenze. */
 	public static float line(GuiGraphics g, Font font, String text, float x, float baseline, float size, float maxWidth, int color, float anchor) {
-		Fit f = fit(font, Face.TEXT, text, size, maxWidth);
+		Fit f = fit(g, font, Face.TEXT, text, size, maxWidth);
 		return draw(g, font, Face.TEXT, f.text(), x, baseline, f.size(), color, anchor);
 	}
 
 	public static void centered(GuiGraphics g, Font font, Face face, String text, float centerX, float centerY, float size, float maxWidth, int color) {
-		Fit f = fit(font, face, text, size, maxWidth);
+		Fit f = fit(g, font, face, text, size, maxWidth);
 		draw(g, font, face, f.text(), centerX, middle(centerY, f.size()), f.size(), color, 0.5F);
 	}
 
 	public static float right(GuiGraphics g, Font font, Face face, String text, float right, float centerY, float size, float maxWidth, int color) {
-		Fit f = fit(font, face, text, size, maxWidth);
+		Fit f = fit(g, font, face, text, size, maxWidth);
 		return draw(g, font, face, f.text(), right, middle(centerY, f.size()), f.size(), color, 1F);
 	}
 

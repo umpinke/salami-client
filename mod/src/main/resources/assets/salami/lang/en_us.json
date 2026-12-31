@@ -1038,6 +1038,8 @@
 	"salami.outfits.missing_more": "You don't have %s of the items right now.",
 	"salami.outfits.undo": "Undo",
 	"salami.outfits.enter_saves": "Enter saves",
+	"salami.outfits.enter_saves_long": "Enter saves, Esc cancels.",
+	"salami.outfits.new_title": "New name",
 	"salami.outfits.deleted": "%s deleted.",
 	"salami.outfits.menu.rename": "Rename",
 	"salami.outfits.menu.rename.hint": "Give the outfit another name.",

@@ -203,9 +203,9 @@ public final class CosmeticsScreen extends Screen {
 		face(fromBehind(tab));
 	}
 
-	/** Capes und Flügel sieht man nur von hinten. */
+	/** Capes sieht man nur von hinten; Flügel ragen auch von vorn heraus. */
 	private static boolean fromBehind(Tab tab) {
-		return tab == Tab.CAPES || tab == Tab.WINGS;
+		return tab == Tab.CAPES;
 	}
 
 	private void face(boolean back) {
@@ -1098,7 +1098,7 @@ public final class CosmeticsScreen extends Screen {
 			lastMouseX = rawX;
 			lastMouseY = rawY;
 		}
-		CardGrid.Cell<Entry> cell = menu != null || quick.dragging() ? null : grid.at(mx, my);
+		CardGrid.Cell<Entry> cell = menu != null || renaming != null || quick.dragging() ? null : grid.at(mx, my);
 		Entry over = keyboard != null ? entry(keyboard) : cell == null ? null : cell.item();
 		String key = over == null ? null : over.key();
 		long time = System.currentTimeMillis();
@@ -1265,7 +1265,7 @@ public final class CosmeticsScreen extends Screen {
 				continue;
 			}
 			Entry entry = cell.item();
-			boolean hover = entry.key().equals(pointed);
+			boolean hover = entry.key().equals(pointed) || entry.tab() == Tab.OUTFITS && entry.id().equals(renaming);
 			boolean worn = entry.worn(now);
 			EntryCard.State state = new EntryCard.State(worn, hover, favorites.contains(entry.key()), Kit.inside(EntryCard.heart(r), mx, my), searching());
 			if (!searching() && entry.tab() == Tab.OUTFITS) {
@@ -1382,6 +1382,10 @@ public final class CosmeticsScreen extends Screen {
 					Kit.QUIET, entry.name(), text, null, -1F);
 				return;
 			}
+		}
+		if (renaming != null) {
+			hint(g, "menu_rename", Kit.QUIET, I18n.get("salami.outfits.new_title"), I18n.get("salami.outfits.enter_saves_long"), null, -1F);
+			return;
 		}
 		WornSlots.Slot slot = tab == Tab.EMOTES && !searching() ? null : WornSlots.hit(mx, my);
 		WornSlots.Item item = slot == null ? null : WornSlots.item(slot);
@@ -1920,6 +1924,15 @@ public final class CosmeticsScreen extends Screen {
 			}
 		}
 		return r == null ? null : new double[] {canvas.guiX((r[0] + r[2]) / 2.0), canvas.guiY((r[1] + r[3]) / 2.0)};
+	}
+
+	/** Rollt zu einer Karte – für Tests. */
+	public void reveal(String key) {
+		refresh();
+		grid.cells().stream().filter(cell -> cell.item().key().equals(key)).findFirst().ifPresent(cell -> {
+			grid.reveal(cell);
+			grid.jump(grid.scroll());
+		});
 	}
 
 	/** Zahl der Karten im Raster – für Tests. */

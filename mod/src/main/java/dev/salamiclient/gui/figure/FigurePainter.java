@@ -52,6 +52,16 @@ final class FigurePainter {
 		return paint(parts, view, w, h, scale, w / 2F - (box[0] + box[2]) / 2F * scale, y, bright);
 	}
 
+	/** Nur ein Stück der Figur, von {@code top} bis {@code bottom} im Modell, seitlich so, dass {@code item} hineinpasst. */
+	static int[] section(List<FigureIcons.Placed> parts, FigureIcons.Placed item, int w, int h, float yaw, float pitch, float top, float bottom) {
+		Matrix4f view = view(yaw, pitch);
+		float[] box = bounds(List.of(item), view);
+		float left = Math.min(box[0], -8.5F);
+		float right = Math.max(box[2], 8.5F);
+		float scale = Math.min(h / (bottom - top), (w - 2 * MARGIN) / (right - left));
+		return paint(parts, view, w, h, scale, w / 2F - (left + right) / 2F * scale, h - bottom * scale, true);
+	}
+
 	/** Zeichnet mit {@code scale} Bildpunkten je Modell-Pixel; der Nullpunkt des Modells liegt bei (ox, oy). */
 	static int[] paint(List<FigureIcons.Placed> parts, Matrix4f view, int width, int height, float scale, float ox, float oy, boolean bright) {
 		Vector3f light = new Vector3f(-0.4F, -0.75F, -0.55F).normalize();

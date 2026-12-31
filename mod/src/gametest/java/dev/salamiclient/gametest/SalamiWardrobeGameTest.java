@@ -239,6 +239,11 @@ public final class SalamiWardrobeGameTest implements FabricClientGameTest {
 	}
 
 	private static void hover(ClientGameTestContext context, String what) {
+		context.runOnClient(c -> {
+			if (c.screen instanceof CosmeticsScreen cosmetics) {
+				cosmetics.reveal(what.substring(what.startsWith("dots:") || what.startsWith("heart:") ? what.indexOf(':') + 1 : 0));
+			}
+		});
 		double[] at = context.computeOnClient(c -> {
 			double[] point = c.screen instanceof CosmeticsScreen cosmetics ? cosmetics.pointOf(what) : ((EmoteWheelScreen) c.screen).pointOf(what);
 			if (point == null) {

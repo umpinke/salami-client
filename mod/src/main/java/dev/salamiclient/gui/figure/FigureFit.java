@@ -30,12 +30,12 @@ final class FigureFit {
 	private static final float LYING_X = 74F;
 	private static final float LYING_Y = 206F;
 	private static final float TOP = 62F;
-	private static final float SIDE = 4F;
+	private static final float SIDE = 3F;
 	/** UI-Pixel je Modell-Pixel, wenn alles passt. */
 	private static final float NEAR = 3.75F;
 	private static final float FEET = 24F;
 	/** Flügel schlagen, Schweife schwingen. */
-	private static final float AIR = 1.05F;
+	private static final float AIR = 1.02F;
 	/** Blickwinkel auf liegende Emotes. */
 	static final float LYING_YAW = -(float) Math.toDegrees(0.9);
 	private static final float LYING_HEIGHT = 21F;
@@ -132,7 +132,7 @@ final class FigureFit {
 	}
 
 	private static Place fit(List<List<Placed>> scenes, float yaw, float pitch, boolean lying) {
-		Matrix4f view = FigurePainter.view((float) Math.toRadians(-yaw), (float) Math.toRadians(pitch));
+		Matrix4f view = FigurePainter.view((float) Math.toRadians(yaw), (float) Math.toRadians(pitch));
 		float left = -5F;
 		float right = 5F;
 		float top = -9F;

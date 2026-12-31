@@ -106,8 +106,17 @@ public final class FigureIcons {
 
 	public static @Nullable Picture belt(Belt belt) {
 		boolean behind = belt.slot() == Belt.Slot.BACK || belt.slot() == Belt.Slot.TAIL;
+		if (belt.slot() == Belt.Slot.HIP || belt.slot() == Belt.Slot.TAIL) {
+			// Hüfte und Schweif: nur Bauch und Beine, sonst sähe man vom Teil kaum etwas
+			return picture("belt_" + belt.id(), belt, W, H, false, skin -> {
+				List<Placed> parts = skin.whole();
+				Placed item = new Placed(belt.model(), new Matrix4f().scale(belt.scale()));
+				parts.add(item);
+				return () -> FigurePainter.section(parts, item, W, H, behind ? BACK : -FRONT, PITCH, behind ? 6F : 3.5F, behind ? 25F : 23F);
+			});
+		}
 		return icon("belt_" + belt.id(), belt, behind ? BACK : FRONT, skin -> {
-			List<Placed> parts = belt.slot() == Belt.Slot.NECK || belt.slot() == Belt.Slot.BACK ? skin.bust(belt.slot() == Belt.Slot.BACK ? 12F : BUST) : skin.whole();
+			List<Placed> parts = skin.bust(belt.slot() == Belt.Slot.BACK ? 12F : BUST);
 			parts.add(new Placed(belt.model(), new Matrix4f().scale(belt.scale())));
 			return parts;
 		});
@@ -170,23 +179,31 @@ public final class FigureIcons {
 		});
 	}
 
+	/** Blickwinkel für Outfits, der liebste zuerst. */
+	private static final float[] OUTFIT_YAWS = {-0.55F, -0.45F, -0.65F, -0.35F, -0.75F, -0.25F, -0.85F};
+
 	private static int[] paintOutfit(List<Placed> parts) {
 		float px = OUTFIT_W / 69F;
 		float scale = 2.03F * px; // der Körper ist rund 67 UI-Pixel hoch, in allen Karten gleich
 		float left = 4F * px;
 		float right = 65F * px;
-		float yaw = 0.55F;
-		float[] box = FigurePainter.bounds(parts, FigurePainter.view(yaw, OUTFIT_PITCH));
-		while ((box[2] - box[0]) * scale > right - left && yaw > 0.16F) {
-			yaw -= 0.1F; // breite Flügel lieber mehr von vorn als kleiner
-			box = FigurePainter.bounds(parts, FigurePainter.view(yaw, OUTFIT_PITCH));
-		}
 		float axis = 34.5F * px;
-		float shifted = 40.5F * px;
-		// auf der Achse bleiben; reicht es links nicht, höchstens 6 nach rechts; sonst doch kleiner
-		scale = Math.min(scale, Math.min((shifted - left) / Math.max(1F, -box[0]), Math.min((right - left) / Math.max(1F, box[2] - box[0]),
-			80F * px / Math.max(1F, box[3] - box[1]))));
-		scale = Math.min(scale, (right - axis) / Math.max(1F, box[2]));
+		float shifted = 40.5F * px; // auf der Achse bleiben; reicht es links nicht, höchstens 6 nach rechts
+		float[] box = null;
+		float yaw = 0F;
+		float best = 0F;
+		for (float turn : OUTFIT_YAWS) {
+			// breite Flügel lieber etwas anders gedreht als kleiner
+			float[] seen = FigurePainter.bounds(parts, FigurePainter.view(turn, OUTFIT_PITCH));
+			float fits = Math.min(Math.min(scale, 80F * px / Math.max(1F, seen[3] - seen[1])), Math.min((right - left) / Math.max(1F, seen[2] - seen[0]),
+				Math.min((shifted - left) / Math.max(1F, -seen[0]), (right - axis) / Math.max(1F, seen[2]))));
+			if (fits > best * 1.02F) {
+				best = fits;
+				yaw = turn;
+				box = seen;
+			}
+		}
+		scale = best;
 		float x = Math.min(Math.max(axis, left - box[0] * scale), Math.min(shifted, right - box[2] * scale));
 		Matrix4f view = FigurePainter.view(yaw, OUTFIT_PITCH);
 		return FigurePainter.paint(parts, view, OUTFIT_W, OUTFIT_H, scale, x, OUTFIT_H - 1F - FEET * (float) Math.cos(OUTFIT_PITCH) * scale - 2F * scale * (float) Math.sin(OUTFIT_PITCH), true);

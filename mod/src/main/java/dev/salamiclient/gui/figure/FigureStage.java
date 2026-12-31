@@ -51,7 +51,13 @@ public final class FigureStage {
 	private float feetY = FigureFit.FEET_Y;
 
 	public static SalamiWindow.Canvas canvas(int width, int height) {
-		return SalamiWindow.canvas(width, height, W, H);
+		SalamiWindow.Canvas usual = SalamiWindow.canvas(width, height, W, H);
+		if (net.minecraft.client.Minecraft.getInstance().getWindow().getGuiScale() > 1) {
+			return usual;
+		}
+		// bei GUI-Größe 1 wäre die Schrift 6 Bildpunkte hoch: so groß wie bei 2, wenn es passt
+		float scale = Math.max(usual.scale(), Math.min(2F, Math.min((width - 8) / (float) W, (height - 8) / (float) H)));
+		return new SalamiWindow.Canvas(scale, (width - W * scale) / 2F, (height - H * scale) / 2F, W, H);
 	}
 
 	/** Dreht die Figur weich nach vorn oder zeigt ihren Rücken. */
@@ -114,11 +120,11 @@ public final class FigureStage {
 
 	private static void window(GuiGraphics g) {
 		// eine Fläche mit runden Ecken, links rot und rechts dunkel
+		g.enableScissor(STAGE - 1, 0, W, H); // eins unter das Rot: verkleinert bliebe sonst ein heller Spalt
+		GuiDraw.rounded(g, 0, 0, W, H, Schnitt.R_WINDOW, GROUND);
+		g.disableScissor();
 		g.enableScissor(0, 0, STAGE, H);
 		GuiDraw.rounded(g, 0, 0, W, H, Schnitt.R_WINDOW, RED);
-		g.disableScissor();
-		g.enableScissor(STAGE, 0, W, H);
-		GuiDraw.rounded(g, 0, 0, W, H, Schnitt.R_WINDOW, GROUND);
 		g.disableScissor();
 		ModIcons.stage(g, 14, 180, 119, 33);
 	}

@@ -112,7 +112,7 @@ public record Entry(String key, Tab tab, String name, @Nullable String reward, O
 			all.add(new Entry("custom", Tab.CAPES, I18n.get("salami.module.capes.setting.cape.custom"), null, "custom"));
 		}
 		for (OfficialCapes.Cape official : OfficialCapes.all()) {
-			all.add(new Entry("official:" + official.id(), Tab.CAPES, official.displayName(), null, "official:" + official.id()));
+			all.add(new Entry("official:" + official.id(), Tab.CAPES, withoutMaker(official.displayName()), null, "official:" + official.id()));
 		}
 		for (CapesModule.Cape builtin : CapesModule.Cape.values()) {
 			if (builtin != CapesModule.Cape.LAUNCHER && builtin != CapesModule.Cape.CUSTOM && builtin != CapesModule.Cape.NONE) {
@@ -120,6 +120,21 @@ public record Entry(String key, Tab tab, String name, @Nullable String reward, O
 				all.add(new Entry("builtin:" + name, Tab.CAPES, I18n.get("salami.module.capes.setting.cape." + name), Rewards.capeReward(name), "builtin:" + name));
 			}
 		}
+	}
+
+	/** „Monster (von ZockerBS)“: Der Zusatz steht auf der Karte in der zweiten Zeile. */
+	private static String withoutMaker(String name) {
+		int at = name.endsWith(")") ? name.lastIndexOf(" (") : -1;
+		return at > 0 ? name.substring(0, at) : name;
+	}
+
+	private @Nullable String maker() {
+		OfficialCapes.Cape official = key.startsWith("official:") ? OfficialCapes.get(id()) : null;
+		if (official == null || official.displayName().equals(name) || official.displayName().length() < name.length() + 4) {
+			return null;
+		}
+		String maker = official.displayName().substring(name.length() + 2, official.displayName().length() - 1);
+		return maker.substring(0, 1).toUpperCase(Locale.ROOT) + maker.substring(1);
 	}
 
 	/** Eigenes Bild, kein offizielles oder mitgeliefertes Cape. */
@@ -201,7 +216,7 @@ public record Entry(String key, Tab tab, String name, @Nullable String reward, O
 		return switch (tab) {
 			case HATS -> I18n.get("salami.cosmetics.slot." + (((Hat) part).anchor() == Hat.Anchor.HEAD ? ((Hat) part).slot() : Hat.Slot.TOP).name().toLowerCase(Locale.ROOT));
 			case BELTS -> I18n.get("salami.cosmetics.slot." + ((Belt) part).slot().name().toLowerCase(Locale.ROOT));
-			case CAPES -> I18n.get(ownCape() ? "salami.cosmetics.own_badge" : "salami.cosmetics.for_all");
+			case CAPES -> maker() != null ? maker() : I18n.get(ownCape() ? "salami.cosmetics.own_badge" : "salami.cosmetics.for_all");
 			case BUDDIES -> now.buddies().stream().filter(choice -> choice.id().equals(id())).findFirst().map(choice -> place(choice.place()))
 				.orElseGet(() -> I18n.get("salami.cosmetics.yours"));
 			default -> I18n.get("salami.cosmetics.yours");
@@ -220,6 +235,6 @@ public record Entry(String key, Tab tab, String name, @Nullable String reward, O
 
 	/** Gleicher Ausdruck wie im Launcher: Groß- und Kleinschreibung egal. */
 	public boolean matches(String search) {
-		return name.toLowerCase(Locale.ROOT).contains(search);
+		return name.toLowerCase(Locale.ROOT).contains(search) || maker() != null && maker().toLowerCase(Locale.ROOT).contains(search);
 	}
 }
