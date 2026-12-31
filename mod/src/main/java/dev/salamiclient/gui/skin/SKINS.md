@@ -25,11 +25,16 @@ Die Größe ist keine Look-Frage. Alle Menüs rechnen in UI-Pixeln = Minecrafts 
   (364 × 228) mittig (`SalamiWindow.canvas`); der View rechnet nur darin (0,0 … w,h). Passt sie nicht ins
   Fenster, wird sie als Ganzes verkleinert. Looks ohne eigenes Fenster (`Skin.ownWindow() == false`, die alten)
   bekommen ihren `backdrop` als Grund in diese Fläche.
-- Ausnahme, von Leo so gewünscht: Cosmetics (alle Looks) und das Startmenü von „Anschnitt“ sind das breite Fenster mit der
+- Ausnahme, von Leo so gewünscht: Cosmetics und das Emote-Menü (alle Looks) und das Startmenü von „Anschnitt“ sind das breite Fenster mit der
   drehbaren Figur, `gui/figure/FigureStage` (540 × 307, sonst dieselben Regeln). `MenuFigure` = was die Figur trägt oder
   anprobiert (feste Entity-ID, die Module und Layer erkennen), `FigureIcons` = die Bilder auf den Kacheln, aus Skin und Modell
   gerechnet. Es kann nur eine echte 3D-Figur pro Bild geben (Minecraft hat dafür eine Textur); sie nimmt rohe
-  GUI-Koordinaten und ignoriert `g.pose()`. Bilder: `-PsalamiTests=Wardrobe`.
+  GUI-Koordinaten und ignoriert `g.pose()`. Bilder: `-PsalamiTests=Wardrobe`, Verhalten: `-PsalamiTests=Outfits`.
+- Die Bausteine der Garderobe liegen in `gui/wardrobe` (`Kit` = Farben, Text, Knöpfe; `CardGrid` = rollendes Raster mit
+  Regalen; `EntryCard`, `CardMenu`, `PlaceRow`, `Notes` = Meldungen mit „Zurück“; `OutfitBar`, `QuickSlots` = Bühne). Texte
+  dort immer mit Höchstbreite zeichnen. Karten zeigen nie eine 3D-Figur, sondern ein `figure/Picture`: im Hintergrund
+  gerechnet und behalten. Ragt ein neues Emote aus seinem Bild oder ist es zu klein, bekommt es einen Eintrag in
+  `figure/EmoteShot` (Zeitpunkt, Blickwinkel).
 - Unterseiten: `SalamiWindow.frame` ist nie größer als diese Fläche (`frameUpTo` für Ausnahmen: Minispiele im Spiel).
 - Hintergrund: in der Welt keine Unschärfe und keine Abdunklung von Minecraft (`SalamiWindow.seeThrough()`),
   nur ein leichter Schleier (`SalamiWindow.backdrop`); ohne Welt das Panorama mit etwas dichterem Schleier.
@@ -74,7 +79,7 @@ Fadenkreuze sichtbar sind; nur Hilfslinien und Radierer nehmen `ink.accent()`).
 
 - **Hintergrund:** siehe „Größe“ oben – `backdrop(g, w, h)` ist nur noch der Grund der alten Looks in der
   kompakten Fläche und die Vorschau der Design-Auswahl; `backdropTop()` wird von den Bildschirmen nicht mehr
-  benutzt. `windowHeader` (freiwillig): eigenes Kopfband der Fenster. **Ohne** Hintergrund: HUD-Editor und Emote-Rad.
+  benutzt. `windowHeader` (freiwillig): eigenes Kopfband der Fenster. **Ohne** Hintergrund: HUD-Editor.
 - **Flächen:** `surface(kind, …)` + `ink(kind)` für `WINDOW` (Hauptfenster), `SIDE` (Seitenleiste,
   Panel-Kopf), `CARD` (Kasten im Fenster, Notizzettel), `POPUP` (Farbwähler, Leisten, Overlays),
   `INPUT`. `Ink` = text, dim, accent, onAccent, line, warning.
@@ -126,12 +131,12 @@ setzt die rechte Knopfgruppe in eine zweite Reihe.
 | `ModsScreen` | backdrop, `modsView()` |
 | `ModSettingsScreen` | SalamiWindow, toggle (Modul + Bool), row (Hover, `selected` = gerade bearbeitet), slider, button (Modus, Aktion, „Alles zurücksetzen“ GHOST → DANGER zum Bestätigen), input (Suche, Taste, Text, Wortliste, getippte Zahl), heading + divider (aufklappbare Abschnitte: „Darstellung“ und `Setting.group`), surface CARD + tag (Live-Vorschau `Module.renderPreview`), scrollbar (ziehbar), ColorPicker; Marke „geändert“ und Zurücksetzen-Pfeil (`Icons.reset`) in `ink.accent`/`ink.dim`, Tastatur-Fokus als `GuiDraw.roundedOutline` in `ink.accent` |
 | `ConfigsScreen` | SalamiWindow, row (Karten), Text in `ink(CARD)` |
-| `CosmeticsScreen` | SalamiWindow, tab (Reiter, Buddy-Plätze), row (Karten, angelegt = selected), toggle (Stempel „angelegt“), input + button PRIMARY (Mini-Me-Name), scrollbar |
+| `CosmeticsScreen` | eigenes breites Fenster (`FigureStage`, `gui/wardrobe`), in allen Looks gleich |
 | `FriendsScreen` | SalamiWindow, input, iconButton (+, ✔, ✖), row (Freunde, Anfragen), badge, heading, button (Senden, Entfernen DANGER, Einschalten), surface CARD (fremde Nachrichten), divider |
 | `ClickGuiScreen` (Panel-Ansicht) | backdrop, button/iconButton (Leiste oben, unter `backdropTop()`; Tests lesen `ClickGuiScreen.barTop()`/`panelTop()`), surface SIDE (Panel-Kopf) + WINDOW (Panel), row, toggle, checkbox, slider, input (Taste), scrollbar, `SalamiWindow.hint`, ColorPicker |
 | `HudEditorScreen` | kein backdrop; surface POPUP (Leiste, Liste, Hinweis), button, row, toggle, tag (Name + Größe) |
 | `MinigamesScreen` | backdrop, eigenes Fenster (WINDOW, Kopfzeile wie SalamiWindow), row (Spielkarten), surface SIDE + tab senkrecht (Bestenliste), CARD (Tabelle, Infospalte), POPUP + button (Pause/Ergebnis); Spielgrafik bleibt |
-| `EmoteWheelScreen` | kein backdrop; button (Felder), surface POPUP (Mitte), `SalamiWindow.hint` |
+| `EmoteWheelScreen` | wie `CosmeticsScreen`: alle Emotes auf einer Seite |
 | `ColorPicker` | surface POPUP, input (Hex), Effekt-Kacheln (laufender Streifen des Effekts = Inhalt, Rahmen in `ink.accent`/`line`), button („2. Farbe“ PRIMARY wenn aktiv, Zurücksetzen mit `Icons.reset`), slider (Tempo, DISABLED ohne Effekt); `tooltip()` für den Bildschirm |
 | `CrosshairEditorScreen` | SalamiWindow, heading (Abschnitte Werkzeug/Spiegeln/Raster/Farbe/Bild/Vorschau/Gespeichert), button (gewähltes Werkzeug, Spiegeln, Raster SELECTED, Speichern PRIMARY), tag (Statusmeldung), surface CARD (Speicherplätze), `SalamiWindow.hint`; Raster, Farbfelder und Vorschau sind Inhalt (feste Farben) |
 

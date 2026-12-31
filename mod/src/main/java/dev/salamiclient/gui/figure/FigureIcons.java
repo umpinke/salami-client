@@ -28,6 +28,7 @@ import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.function.Supplier;
 
 /**
  * Kleine Bilder für die Kacheln im Cosmetics-Menü: jedes Teil an deiner eigenen Figur, jedes Emote in seiner Haltung.
@@ -36,29 +37,57 @@ import java.util.concurrent.Executors;
  */
 public final class FigureIcons {
 	/** Größe der Bilder in Pixeln. */
-	public static final int W = 216;
+	public static final int W = 234;
 	public static final int H = 204;
-	/** So viel größer wird gezeichnet und danach verkleinert (Kantenglättung). */
-	private static final int SAMPLES = 2;
-	private static final float MARGIN = 4F;
 	private static final float FRONT = (float) Math.toRadians(28);
 	private static final float BACK = (float) Math.toRadians(180 - 24);
 	private static final float PITCH = (float) Math.toRadians(12);
+	private static final float ALONE = 0.45F;
+	/** Bilder der Emotes und ganzer Outfits. */
+	public static final int EMOTE_W = 264;
+	public static final int EMOTE_H = 186;
+	public static final int OUTFIT_W = 276;
+	public static final int OUTFIT_H = 340;
+	private static final float OUTFIT_PITCH = 0.12F;
+	/** So weit unter dem Hals stehen die Füße (Pixel). */
+	private static final float FEET = 24F;
 	/** Eine Büste endet hier (Pixel unter dem Hals). */
 	private static final float BUST = 9F;
 
 	/** Ein Modell und wo es an der Figur sitzt. */
 	public record Placed(BoxModel model, Matrix4f at) {}
 
+	/** So viele Bilder bleiben auch bei geschlossenem Menü liegen: Beim nächsten Öffnen sind sie sofort da. */
+	private static final int KEPT = 200;
+	/** Höchstens so viele Bilder fangen in {@link #WINDOW_NS} an oder werden fertig – sonst ruckelt das Öffnen. */
+	private static final int AT_ONCE = 4;
+	private static final long WINDOW_NS = 6_000_000L;
+
+	private static long windowStart;
+	private static int inWindow;
+
 	private static final class Icon {
+		int w;
+		int h;
+		long usedAt;
 		Object source;
 		Identifier skin;
 		CompletableFuture<int[]> drawing;
-		@Nullable Identifier texture;
+		@Nullable Picture texture;
+		/** Nach einem Fehlschlag: vorher nicht noch einmal versuchen. */
+		long retryAt;
 	}
+
+	private static final long RETRY_MS = 10_000L;
+	/** Ersetzte Texturen: Im selben Bild sind sie vielleicht schon gezeichnet, deshalb erst später freigeben. */
+	private static final Map<Identifier, Long> REPLACED = new HashMap<>();
+	private static final long RELEASE_AFTER_MS = 1_000L;
+	private static int version;
 
 	private static final Map<String, Icon> ICONS = new HashMap<>();
 	private static final Map<Identifier, SkinModel> SKINS = new HashMap<>();
+	/** Fertig und schon übernommen. */
+	private static final CompletableFuture<int[]> NOTHING_NEW = CompletableFuture.completedFuture(null);
 	private static final ExecutorService PAINTER = Executors.newSingleThreadExecutor(runnable -> {
 		Thread thread = new Thread(runnable, "Salami Menübilder");
 		thread.setDaemon(true);
@@ -70,7 +99,7 @@ public final class FigureIcons {
 
 	// ------------------------------------------------------------------ Bilder
 
-	public static @Nullable Identifier hat(Hat hat) {
+	public static @Nullable Picture hat(Hat hat) {
 		return icon("hat_" + hat.id(), hat, FRONT, skin -> {
 			List<Placed> parts = skin.bust(BUST);
 			parts.add(new Placed(hat.model(), hat.anchor() == Hat.Anchor.SHOULDER ? shoulder(hat) : new Matrix4f().scale(hat.scale())));
@@ -78,24 +107,31 @@ public final class FigureIcons {
 		});
 	}
 
-	public static @Nullable Identifier buddy(Hat buddy) {
-		return icon("buddy_" + buddy.id(), buddy, FRONT, skin -> {
-			List<Placed> parts = skin.bust(BUST);
-			parts.add(new Placed(buddy.model(), shoulder(buddy)));
-			return parts;
-		});
+	/** Der Buddy allein, ohne Figur. */
+	public static @Nullable Picture buddy(Hat buddy) {
+		return picture("buddy_" + buddy.id(), buddy, W, H, false, skin -> () -> FigurePainter.whole(
+			List.of(new Placed(buddy.model(), new Matrix4f())), W, H, ALONE, PITCH, false, true));
 	}
 
-	public static @Nullable Identifier belt(Belt belt) {
+	public static @Nullable Picture belt(Belt belt) {
 		boolean behind = belt.slot() == Belt.Slot.BACK || belt.slot() == Belt.Slot.TAIL;
+		if (belt.slot() == Belt.Slot.HIP || belt.slot() == Belt.Slot.TAIL) {
+			// Hüfte und Schweif: nur Bauch und Beine, sonst sähe man vom Teil kaum etwas
+			return picture("belt_" + belt.id(), belt, W, H, false, skin -> {
+				List<Placed> parts = skin.whole();
+				Placed item = new Placed(belt.model(), new Matrix4f().scale(belt.scale()));
+				parts.add(item);
+				return () -> FigurePainter.section(parts, item, W, H, behind ? BACK : -FRONT, PITCH, behind ? 6F : 3.5F, behind ? 25F : 23F);
+			});
+		}
 		return icon("belt_" + belt.id(), belt, behind ? BACK : FRONT, skin -> {
-			List<Placed> parts = belt.slot() == Belt.Slot.NECK || belt.slot() == Belt.Slot.BACK ? skin.bust(belt.slot() == Belt.Slot.BACK ? 12F : BUST) : skin.whole();
+			List<Placed> parts = skin.bust(belt.slot() == Belt.Slot.BACK ? 12F : BUST);
 			parts.add(new Placed(belt.model(), new Matrix4f().scale(belt.scale())));
 			return parts;
 		});
 	}
 
-	public static @Nullable Identifier wings(Wings wings) {
+	public static @Nullable Picture wings(Wings wings) {
 		return icon("wings_" + wings.id(), wings, BACK, skin -> {
 			List<Placed> parts = skin.whole();
 			parts.add(new Placed(wings.model(), new Matrix4f().scale(wings.scale())));
@@ -103,84 +139,230 @@ public final class FigureIcons {
 		});
 	}
 
-	public static @Nullable Identifier emote(Emote emote) {
-		return icon("emote_" + emote.id(), emote, FRONT, skin -> EmotePictures.parts(emote, skin));
+	/**
+	 * Ein Emote auf seiner Karte: {@link #EMOTE_W} × {@link #EMOTE_H} im Verhältnis 44 × 31. Ist etwas so hoch, dass die
+	 * Figur winzig würde, wird sie größer und unten an den Beinen abgeschnitten ({@link Picture#filled}).
+	 */
+	public static @Nullable Picture emote(Emote emote) {
+		EmoteShot shot = EmoteShot.of(emote);
+		return picture("emote_" + emote.id(), emote, EMOTE_W, EMOTE_H, true, skin -> {
+			List<Placed> parts = EmotePictures.parts(emote, skin, shot.time());
+			if (shot.lower() != 0F) {
+				for (Placed part : parts) {
+					if (emote.props().stream().anyMatch(prop -> prop.model() == part.model())) {
+						part.at().translate(0F, shot.lower(), 0F);
+					}
+				}
+			}
+			int bodies = Math.min(parts.size(), Emote.Limb.values().length);
+			return () -> paintEmote(parts, parts.subList(0, bodies), shot);
+		});
+	}
+
+	private static int[] paintEmote(List<Placed> parts, List<Placed> body, EmoteShot shot) {
+		Matrix4f view = FigurePainter.view(shot.yaw(), shot.pitch());
+		float[] all = FigurePainter.bounds(parts, view);
+		float[] figure = FigurePainter.bounds(body, view);
+		float px = EMOTE_W / 44F; // Bildpunkte je UI-Pixel der Karte
+		float width = Math.max(1F, all[2] - all[0]);
+		float height = Math.max(1F, all[3] - all[1]);
+		float scale = Math.min(38F * px / width, 28.5F * px / height);
+		boolean tall = figure[1] - all[1] > 5F && (figure[3] - figure[1]) * scale < 22F * px;
+		float ox = EMOTE_W / 2F - (all[0] + all[2]) / 2F * scale;
+		if (tall) {
+			scale = Math.min(23F * px / (figure[3] - figure[1]), 42F * px / width);
+			ox = EMOTE_W / 2F - (all[0] + all[2]) / 2F * scale;
+			return FigurePainter.paint(parts, view, EMOTE_W, EMOTE_H, scale, ox, Math.min(2F * px - all[1] * scale, EMOTE_H - all[3] * scale), true);
+		}
+		return FigurePainter.paint(parts, view, EMOTE_W, EMOTE_H, scale, ox, EMOTE_H - all[3] * scale, true);
+	}
+
+	/**
+	 * Die ganze Figur mit allem, was in {@code scene} steht: {@link #OUTFIT_W} × {@link #OUTFIT_H}, Füße und Körper immer an
+	 * derselben Stelle. {@code name} darf nur a bis z, Ziffern und _ enthalten.
+	 */
+	static @Nullable Picture outfit(String name, Object source, Scene scene) {
+		return picture(name, source, OUTFIT_W, OUTFIT_H, false, skin -> {
+			List<Placed> parts = scene.parts(skin);
+			return () -> paintOutfit(parts);
+		});
+	}
+
+	/** Blickwinkel für Outfits, der liebste zuerst. */
+	private static final float[] OUTFIT_YAWS = {-0.55F, -0.45F, -0.65F, -0.35F, -0.75F, -0.25F, -0.85F};
+
+	private static int[] paintOutfit(List<Placed> parts) {
+		float px = OUTFIT_W / 69F;
+		float scale = 2.03F * px; // der Körper ist rund 67 UI-Pixel hoch, in allen Karten gleich
+		float left = 4F * px;
+		float right = 65F * px;
+		float axis = 34.5F * px;
+		float shifted = 40.5F * px; // auf der Achse bleiben; reicht es links nicht, höchstens 6 nach rechts
+		float[] box = null;
+		float yaw = 0F;
+		float best = 0F;
+		for (float turn : OUTFIT_YAWS) {
+			// breite Flügel lieber etwas anders gedreht als kleiner
+			float[] seen = FigurePainter.bounds(parts, FigurePainter.view(turn, OUTFIT_PITCH));
+			float fits = Math.min(Math.min(scale, 80F * px / Math.max(1F, seen[3] - seen[1])), Math.min((right - left) / Math.max(1F, seen[2] - seen[0]),
+				Math.min((shifted - left) / Math.max(1F, -seen[0]), (right - axis) / Math.max(1F, seen[2]))));
+			if (fits > best * 1.02F) {
+				best = fits;
+				yaw = turn;
+				box = seen;
+			}
+		}
+		scale = best;
+		float x = Math.min(Math.max(axis, left - box[0] * scale), Math.min(shifted, right - box[2] * scale));
+		Matrix4f view = FigurePainter.view(yaw, OUTFIT_PITCH);
+		return FigurePainter.paint(parts, view, OUTFIT_W, OUTFIT_H, scale, x, OUTFIT_H - 1F - FEET * (float) Math.cos(OUTFIT_PITCH) * scale - 2F * scale * (float) Math.sin(OUTFIT_PITCH), true);
 	}
 
 	/** Die Figur, wie sie dasteht (Vorschau in der Auswahl des Designs). */
-	public static @Nullable Identifier standing() {
+	public static @Nullable Picture standing() {
 		return icon("standing", FigureIcons.class, FRONT, SkinModel::whole);
 	}
 
-	public static void blit(GuiGraphics g, Identifier texture, int x, int y, int w, int h, int tint) {
-		g.blit(GuiDraw.TEXTURED, texture, x, y, 0f, 0f, w, h, W, H, W, H, tint);
-	}
-
 	/** Vorderseite eines Capes: im 64x32-Layout bei (1,1), 10x16 Pixel – bei HD ({@code size} breit) entsprechend größer. */
-	public static void cape(GuiGraphics g, Identifier texture, int size, int x, int y, int w, int h, int tint) {
+	public static void cape(GuiGraphics g, Identifier texture, int size, float x, float y, float w, float h, int tint) {
 		int k = Math.max(1, size / 64);
-		g.blit(GuiDraw.TEXTURED, texture, x, y, k, k, w, h, 10 * k, 16 * k, 64 * k, 32 * k, tint);
+		Picture.blit(g, texture, x, y, w, h, k, k, 10 * k, 16 * k, 64 * k, 32 * k, tint);
 	}
 
-	private static Matrix4f shoulder(Hat hat) {
+	static Matrix4f shoulder(Hat hat) {
 		return new Matrix4f().translate(HatLayer.SHOULDER_X, -HatLayer.SHOULDER_FLOAT, 0F).scale(hat.scale());
 	}
 
-	/** Bilder wegwerfen (Menü zu); sie sind schnell wieder gezeichnet. */
+	/** Menü zu: Die zuletzt gebrauchten Bilder bleiben, ältere werden weggeworfen. */
 	public static void clear() {
-		for (Icon icon : ICONS.values()) {
-			if (icon.texture != null) {
-				Textures.release(icon.texture);
+		if (ICONS.size() > KEPT) {
+			List<Map.Entry<String, Icon>> old = new ArrayList<>(ICONS.entrySet());
+			old.sort(java.util.Comparator.comparingLong(entry -> entry.getValue().usedAt));
+			for (Map.Entry<String, Icon> entry : old.subList(0, old.size() - KEPT)) {
+				if (entry.getValue().texture != null) {
+					Textures.release(entry.getValue().texture.texture());
+				}
+				entry.getValue().drawing.cancel(false);
+				ICONS.remove(entry.getKey());
 			}
-			icon.drawing.cancel(false);
 		}
-		ICONS.clear();
 		SKINS.clear();
 	}
 
-	private interface Scene {
+	interface Scene {
 		List<Placed> parts(SkinModel skin);
 	}
 
-	private static @Nullable Identifier icon(String name, Object source, float yaw, Scene scene) {
-		PlayerSkin look = MenuFigure.skin();
+	/** Stellt im Render-Thread zusammen, was zu sehen ist; das Zeichnen selbst läuft danach im Hintergrund. */
+	interface Setup {
+		Supplier<int[]> arrange(SkinModel skin);
+	}
+
+	private static @Nullable Picture icon(String name, Object source, float yaw, Scene scene) {
+		return picture(name, source, W, H, false, skin -> () -> FigurePainter.whole(scene.parts(skin), W, H, yaw, PITCH, true, false));
+	}
+
+	private static boolean mayWork() {
+		long now = System.nanoTime();
+		if (now - windowStart > WINDOW_NS) {
+			windowStart = now;
+			inWindow = 0;
+		}
+		return inWindow++ < AT_ONCE;
+	}
+
+	/** Bild mit {@code w × h} Pixeln; {@code null}, solange es noch gar keins gibt. Neu gezeichnet wird, wenn {@code source} oder der Skin wechselt. */
+	static @Nullable Picture picture(String name, Object source, int w, int h, boolean fillable, Setup setup) {
+		PlayerSkin look = MenuFigure.body();
 		Identifier body = look.body().texturePath();
+		long now = System.currentTimeMillis();
+		if (!REPLACED.isEmpty()) {
+			REPLACED.entrySet().removeIf(old -> {
+				boolean over = now - old.getValue() > RELEASE_AFTER_MS || now < old.getValue();
+				if (over) {
+					Textures.release(old.getKey());
+				}
+				return over;
+			});
+		}
 		Icon icon = ICONS.get(name);
-		if (icon == null || icon.source != source || !icon.skin.equals(body)) {
+		if (icon != null && icon.source.equals(source) && icon.skin.equals(body) && icon.retryAt > now) {
+			icon.usedAt = now;
+			return icon.texture; // gerade gescheitert: anderen Bildern den Platz lassen
+		}
+		if (icon == null || icon.retryAt != 0L || !icon.source.equals(source) || !icon.skin.equals(body)) {
+			if (!mayWork()) {
+				return icon == null ? null : icon.texture;
+			}
 			Icon fresh = new Icon();
+			fresh.w = w;
+			fresh.h = h;
 			fresh.source = source;
 			fresh.skin = body;
 			fresh.texture = icon == null ? null : icon.texture; // bis das neue Bild fertig ist
-			List<Placed> parts = scene.parts(skinModel(body, look.model() == PlayerModelType.SLIM));
-			fresh.drawing = CompletableFuture.supplyAsync(() -> draw(parts, yaw), PAINTER);
+			fresh.drawing = CompletableFuture.supplyAsync(setup.arrange(skinModel(body, look.model() == PlayerModelType.SLIM)), PAINTER);
 			ICONS.put(name, fresh);
 			icon = fresh;
 		}
+		icon.usedAt = now;
 		CompletableFuture<int[]> drawing = icon.drawing;
-		if (drawing != null && drawing.isDone() && !drawing.isCancelled()) {
-			icon.drawing = CompletableFuture.completedFuture(null);
+		if (drawing.isDone() && !drawing.isCancelled() && (icon.texture != null && drawing == NOTHING_NEW || mayWork())) {
+			icon.drawing = NOTHING_NEW;
 			int[] pixels = null;
 			try {
 				pixels = drawing.join();
 			} catch (RuntimeException e) {
 				SalamiClient.LOG.warn("Bild für {} nicht gezeichnet: {}", name, e.toString());
+				icon.retryAt = now + RETRY_MS;
 			}
 			if (pixels != null) {
-				NativeImage image = new NativeImage(W, H, false);
-				for (int y = 0; y < H; y++) {
-					for (int x = 0; x < W; x++) {
-						image.setPixel(x, y, pixels[y * W + x]);
+				NativeImage image = new NativeImage(icon.w, icon.h, false);
+				for (int y = 0; y < icon.h; y++) {
+					for (int x = 0; x < icon.w; x++) {
+						image.setPixel(x, y, pixels[y * icon.w + x]);
 					}
 				}
-				Identifier id = Identifier.fromNamespaceAndPath(SalamiClient.MOD_ID, "figure/" + name);
+				Identifier id = Identifier.fromNamespaceAndPath(SalamiClient.MOD_ID, "figure/" + name + "_" + ++version);
 				Textures.register(id, () -> "salami figure " + name, image, Textures.Filter.LINEAR_CLAMP);
-				icon.texture = id;
+				if (icon.texture != null) {
+					REPLACED.put(icon.texture.texture(), now);
+				}
+				icon.texture = framed(id, pixels, icon.w, icon.h, fillable);
 			}
 		}
 		return icon.texture;
 	}
 
-	private static SkinModel skinModel(Identifier texture, boolean slim) {
+	/** Der sichtbare Teil des Bildes; reicht er unten bis zum Rand und oben fast, ist er angeschnitten und füllt seine Karte. */
+	private static Picture framed(Identifier id, int[] pixels, int w, int h, boolean fillable) {
+		int x0 = w;
+		int y0 = h;
+		int x1 = 0;
+		int y1 = 0;
+		int lowest = 0;
+		for (int y = 0; y < h; y++) {
+			for (int x = 0; x < w; x++) {
+				if (pixels[y * w + x] >>> 24 > 8) {
+					x0 = Math.min(x0, x);
+					x1 = Math.max(x1, x + 1);
+					y0 = Math.min(y0, y);
+					y1 = y + 1;
+					lowest += y == h - 1 ? 1 : 0;
+				}
+			}
+		}
+		if (fillable && y0 < h / 14 && y1 == h && lowest > w / 40) {
+			return new Picture(id, w, h, 0, 0, w, h, true);
+		}
+		return x1 <= x0 ? new Picture(id, w, h, 0, 0, w, h, false) : new Picture(id, w, h, x0, y0, x1, y1, false);
+	}
+
+	/** Sind alle bisher verlangten Bilder fertig? (für Fotos in Gametests) */
+	public static boolean ready() {
+		return ICONS.values().stream().allMatch(icon -> icon.drawing.isDone() && icon.texture != null);
+	}
+
+	static SkinModel skinModel(Identifier texture, boolean slim) {
 		SkinModel known = SKINS.get(texture);
 		if (known != null) {
 			return known;
@@ -193,119 +375,6 @@ public final class FigureIcons {
 		SkinModel model = new SkinModel(pixels, slim);
 		SKINS.put(texture, model);
 		return model;
-	}
-
-	// ------------------------------------------------------------------ Zeichnen
-
-	private static int[] draw(List<Placed> parts, float yaw) {
-		// im Modell ist oben negativ und vorn bei -z – nach dem Drehen ist x rechts, y unten, z die Tiefe
-		Matrix4f view = new Matrix4f().rotateX(PITCH).rotateY(yaw);
-		Vector3f light = new Vector3f(-0.4F, -0.75F, -0.55F).normalize();
-		Vector3f v = new Vector3f();
-		int total = parts.stream().mapToInt(part -> part.model().colors().length).sum();
-		float[] points = new float[total * 12];
-		int[] colors = new int[total];
-		float minX = Float.MAX_VALUE;
-		float minY = Float.MAX_VALUE;
-		float maxX = -Float.MAX_VALUE;
-		float maxY = -Float.MAX_VALUE;
-		int at = 0;
-		for (Placed part : parts) {
-			Matrix4f matrix = new Matrix4f(view).mul(part.at());
-			float[] quads = part.model().quads();
-			for (int i = 0; i < part.model().colors().length; i++, at++) {
-				int o = i * BoxModel.QUAD;
-				for (int corner = 0; corner < 4; corner++) {
-					matrix.transformPosition(quads[o + corner * 3], quads[o + corner * 3 + 1], quads[o + corner * 3 + 2], v);
-					points[at * 12 + corner * 3] = v.x;
-					points[at * 12 + corner * 3 + 1] = v.y;
-					points[at * 12 + corner * 3 + 2] = v.z;
-					minX = Math.min(minX, v.x);
-					maxX = Math.max(maxX, v.x);
-					minY = Math.min(minY, v.y);
-					maxY = Math.max(maxY, v.y);
-				}
-				matrix.transformDirection(quads[o + 12], quads[o + 13], quads[o + 14], v).normalize();
-				colors[at] = shaded(part.model().colors()[i], 0.66F + 0.38F * Math.max(0F, v.dot(light)));
-			}
-		}
-		int w = W * SAMPLES;
-		int h = H * SAMPLES;
-		float scale = Math.min((W - 2 * MARGIN) * SAMPLES / Math.max(1F, maxX - minX), (H - 2 * MARGIN) * SAMPLES / Math.max(1F, maxY - minY));
-		float offsetX = w / 2F - (minX + maxX) / 2F * scale;
-		float offsetY = h - MARGIN * SAMPLES - maxY * scale; // unten bündig
-		float[] depth = new float[w * h];
-		int[] pixels = new int[w * h];
-		Arrays.fill(depth, Float.MAX_VALUE);
-		float[] p = new float[12];
-		for (int i = 0; i < total; i++) {
-			for (int corner = 0; corner < 4; corner++) {
-				p[corner * 3] = points[i * 12 + corner * 3] * scale + offsetX;
-				p[corner * 3 + 1] = points[i * 12 + corner * 3 + 1] * scale + offsetY;
-				p[corner * 3 + 2] = points[i * 12 + corner * 3 + 2];
-			}
-			triangle(depth, pixels, w, h, colors[i], p, 0, 3, 6);
-			triangle(depth, pixels, w, h, colors[i], p, 0, 6, 9);
-		}
-		int[] out = new int[W * H];
-		for (int y = 0; y < H; y++) {
-			for (int x = 0; x < W; x++) {
-				int r = 0;
-				int g = 0;
-				int b = 0;
-				int covered = 0;
-				for (int s = 0; s < SAMPLES * SAMPLES; s++) {
-					int sample = pixels[(y * SAMPLES + s / SAMPLES) * w + x * SAMPLES + s % SAMPLES];
-					if (sample != 0) {
-						r += sample >> 16 & 0xFF;
-						g += sample >> 8 & 0xFF;
-						b += sample & 0xFF;
-						covered++;
-					}
-				}
-				// Durchsichtiges in der Farbe der Karte: beim weichen Verkleinern entsteht sonst ein dunkler Saum
-				out[y * W + x] = covered == 0 ? 0x003B2724
-					: 255 * covered / (SAMPLES * SAMPLES) << 24 | r / covered << 16 | g / covered << 8 | b / covered;
-			}
-		}
-		return out;
-	}
-
-	private static int shaded(int argb, float factor) {
-		int r = Math.min(255, Math.round((argb >> 16 & 0xFF) * factor));
-		int g = Math.min(255, Math.round((argb >> 8 & 0xFF) * factor));
-		int b = Math.min(255, Math.round((argb & 0xFF) * factor));
-		return 0xFF000000 | r << 16 | g << 8 | b;
-	}
-
-	/** Füllt ein Dreieck aus den Ecken ab {@code a}, {@code b}, {@code c} in {@code p}; näher (kleineres z) gewinnt. */
-	private static void triangle(float[] depth, int[] pixels, int w, int h, int color, float[] p, int a, int b, int c) {
-		float area = (p[b] - p[a]) * (p[c + 1] - p[a + 1]) - (p[c] - p[a]) * (p[b + 1] - p[a + 1]);
-		if (Math.abs(area) < 1e-4F) {
-			return;
-		}
-		int left = Math.max(0, (int) Math.floor(Math.min(p[a], Math.min(p[b], p[c]))));
-		int right = Math.min(w - 1, (int) Math.ceil(Math.max(p[a], Math.max(p[b], p[c]))));
-		int top = Math.max(0, (int) Math.floor(Math.min(p[a + 1], Math.min(p[b + 1], p[c + 1]))));
-		int bottom = Math.min(h - 1, (int) Math.ceil(Math.max(p[a + 1], Math.max(p[b + 1], p[c + 1]))));
-		for (int y = top; y <= bottom; y++) {
-			for (int x = left; x <= right; x++) {
-				float cx = x + 0.5F;
-				float cy = y + 0.5F;
-				float w0 = ((p[b] - cx) * (p[c + 1] - cy) - (p[c] - cx) * (p[b + 1] - cy)) / area;
-				float w1 = ((p[c] - cx) * (p[a + 1] - cy) - (p[a] - cx) * (p[c + 1] - cy)) / area;
-				float w2 = 1F - w0 - w1;
-				if (w0 < 0F || w1 < 0F || w2 < 0F) {
-					continue;
-				}
-				float z = w0 * p[a + 2] + w1 * p[b + 2] + w2 * p[c + 2];
-				int index = y * w + x;
-				if (z < depth[index]) {
-					depth[index] = z;
-					pixels[index] = color;
-				}
-			}
-		}
 	}
 
 	// ------------------------------------------------------------------ Figur aus einem Skin

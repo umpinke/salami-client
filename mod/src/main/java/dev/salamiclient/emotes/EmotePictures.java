@@ -10,9 +10,8 @@ import java.util.List;
 public final class EmotePictures {
 	private EmotePictures() {}
 
-	/** Nur im Render-Thread (die Haltungen teilen sich Zwischenspeicher). */
-	public static List<FigureIcons.Placed> parts(Emote emote, FigureIcons.SkinModel skin) {
-		float t = emote.iconTime();
+	/** Haltung im Augenblick {@code t} (s). Nur im Render-Thread (die Haltungen teilen sich Zwischenspeicher). */
+	public static List<FigureIcons.Placed> parts(Emote emote, FigureIcons.SkinModel skin, float t) {
 		List<FigureIcons.Placed> parts = new ArrayList<>();
 		Emote.Costume costume = emote.costume();
 		if (costume != null) {

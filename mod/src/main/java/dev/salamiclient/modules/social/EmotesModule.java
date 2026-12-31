@@ -14,7 +14,7 @@ import net.minecraft.network.chat.Component;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Emotes: Winken, Jubeln, Klatschen, Tanzen … – über das Emote-Rad (Taste B, unter Steuerung
+ * Emotes: Winken, Jubeln, Klatschen, Tanzen … – über das Emote-Menü (Taste B, unter Steuerung
  * änderbar) oder Cosmetics → Emotes. Andere Salami-Spieler sehen deine Emotes live über den
  * Cape-Server und du ihre. Manche Emotes bringen etwas mit: einen Schneeball, der wirklich fliegt
  * (nur zum Ansehen, er trifft niemanden), eine Glocke in der Hand oder eine Verwandlung.

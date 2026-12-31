@@ -171,7 +171,7 @@ public final class SalamiWindow {
 		if (!compactOpen(screen)) {
 			return false;
 		}
-		Canvas window = screen instanceof CosmeticsScreen || screen instanceof SalamiMenuScreen && Skins.current().menuView().stage() ? dev.salamiclient.gui.figure.FigureStage.canvas(guiWidth, guiHeight)
+		Canvas window = screen instanceof CosmeticsScreen || screen instanceof EmoteWheelScreen || screen instanceof SalamiMenuScreen && Skins.current().menuView().stage() ? dev.salamiclient.gui.figure.FigureStage.canvas(guiWidth, guiHeight)
 			: canvas(guiWidth, guiHeight);
 		float left = hud.screenX(guiWidth);
 		float top = hud.screenY(guiHeight);
@@ -182,7 +182,7 @@ public final class SalamiWindow {
 	/** Ist gerade ein Salami-Fenster in der Bildschirmmitte offen? Dann bleibt auch das Fadenkreuz darunter weg. */
 	public static boolean compactOpen(net.minecraft.client.gui.screens.Screen screen) {
 		return screen instanceof SalamiMenuScreen || screen instanceof ModsScreen || screen instanceof ConfigsScreen
-			|| screen instanceof CosmeticsScreen || screen instanceof FriendsScreen || screen instanceof MusicScreen
+			|| screen instanceof CosmeticsScreen || screen instanceof EmoteWheelScreen || screen instanceof FriendsScreen || screen instanceof MusicScreen
 			|| screen instanceof ProfilesScreen || screen instanceof ShareProfileScreen || screen instanceof MinigamesScreen;
 	}
 

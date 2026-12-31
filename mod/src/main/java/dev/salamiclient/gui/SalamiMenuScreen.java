@@ -10,6 +10,8 @@ import dev.salamiclient.gui.figure.FigureStage;
 import dev.salamiclient.gui.figure.WornSlots;
 import dev.salamiclient.gui.skin.MenuView;
 import dev.salamiclient.gui.skin.Skins;
+import dev.salamiclient.gui.wardrobe.Notes;
+import dev.salamiclient.gui.wardrobe.OutfitBar;
 import dev.salamiclient.module.Module;
 import dev.salamiclient.module.ModuleManager;
 import dev.salamiclient.modules.client.GuiScaleModule;
@@ -52,6 +54,9 @@ public final class SalamiMenuScreen extends Screen {
 	private final Screen parent;
 	private float uiScale = 1f;
 	private final FigureStage stage = new FigureStage();
+	/** Zeile ganz unten für Meldungen zu Outfit und Plätzen. */
+	private static final int[] NOTE = {FigureStage.LEFT, 290, FigureStage.RIGHT, 305};
+	private final Notes notes = new Notes();
 	private final Anim anim = new Anim();
 	/** Suche im breiten Fenster: findet Menüs und Mods. */
 	private String query = "";
@@ -334,10 +339,14 @@ public final class SalamiMenuScreen extends Screen {
 		}
 		if (view.stage()) {
 			stage.draw(g, font, canvas, anim, mx, my);
+			OutfitBar.draw(g, font, mx, my);
 			WornSlots.draw(g, font, mx, my);
-			FigureStage.head(g, font, model.title(), query, I18n.get("salami.menu.search"), !query.isEmpty(), mx, my);
+			FigureStage.head(g, font, FigureStage.LEFT, model.title(), query, I18n.get("salami.menu.search"), !query.isEmpty(), mx, my);
 		}
 		view.render(g, font, model, uiWidth(), uiHeight(), mx, my);
+		if (view.stage() && notes.showing()) {
+			notes.draw(g, font, NOTE, mx, my);
+		}
 		g.pose().popMatrix();
 
 		List<Component> tooltip = view.tooltip(font, model, uiWidth(), uiHeight(), mx, my);
@@ -456,16 +465,21 @@ public final class SalamiMenuScreen extends Screen {
 			onClose();
 			return true;
 		}
-		if (stage.pressed(x, y)) {
+		if (FigureStage.hitClear(query, x, y)) {
+			query = "";
 			return true;
 		}
-		if (WornSlots.hitTakeOff(font, x, y)) {
-			WornSlots.takeAllOff();
+		if (stage.pressed(x, y) || notes.clicked(font, NOTE, x, y)
+			|| OutfitBar.clicked(x, y, notes, () -> minecraft.setScreen(new CosmeticsScreen(this, CosmeticsScreen.Tab.OUTFITS)))) {
 			return true;
 		}
-		CosmeticsScreen.Tab slot = WornSlots.hit(x, y);
-		if (slot != null) {
-			minecraft.setScreen(new CosmeticsScreen(this, slot));
+		if (WornSlots.hitAction(x, y)) {
+			WornSlots.takeAllOff(notes);
+			return true;
+		}
+		WornSlots.Slot slot = WornSlots.hit(x, y);
+		if (slot != null && !WornSlots.takeOff(slot, notes)) {
+			minecraft.setScreen(new CosmeticsScreen(this, slot.tab()));
 		}
 		return slot != null;
 	}

@@ -51,9 +51,14 @@ public final class ShieldsModule extends Module {
 		mc().setScreen(new CosmeticsScreen(mc().screen, CosmeticsScreen.Tab.SHIELDS));
 	}
 
+	/** Name des gewählten Schildes, auch eines, das er (noch) nicht tragen darf, oder leer. */
+	public String selectedId() {
+		return shield.get().toLowerCase(Locale.ROOT);
+	}
+
 	/** Das Schild, das der Spieler gewählt hat und tragen darf, sonst {@code null}. */
 	public @Nullable Shield worn() {
-		Shield selected = ShieldCatalog.get(shield.get().toLowerCase(Locale.ROOT));
+		Shield selected = ShieldCatalog.get(selectedId());
 		return selected != null && !selected.exclusive() && Rewards.has(selected.reward()) ? selected : null;
 	}
 

@@ -1,21 +1,21 @@
 package dev.salamiclient.gui.skin.anschnitt;
 
-import dev.salamiclient.cosmetics.Wings;
-import dev.salamiclient.cosmetics.WingsCatalog;
+import dev.salamiclient.cosmetics.outfits.Wearing;
 import dev.salamiclient.emotes.Emote;
 import dev.salamiclient.emotes.EmoteCatalog;
 import dev.salamiclient.gui.Anim;
 import dev.salamiclient.gui.figure.FigureIcons;
 import dev.salamiclient.gui.figure.FigureStage;
-import dev.salamiclient.gui.figure.MenuFigure;
+import dev.salamiclient.gui.figure.OutfitPictures;
+import dev.salamiclient.gui.figure.Picture;
 import dev.salamiclient.gui.skin.MenuView;
 import dev.salamiclient.gui.skin.ModIcons;
+import dev.salamiclient.gui.wardrobe.Kit;
 import dev.salamiclient.render.GuiDraw;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -35,12 +35,12 @@ final class AnschnittMenuView implements MenuView {
 	private static final int BIG_H = 96;
 	private static final int TILE_H = 46;
 	private static final int QUICK_Y = TOP + BIG_H + 2 * (TILE_H + GAP) + GAP;
-	private static final int QUICK_H = 17;
+	private static final int QUICK_H = 18;
 	private static final int QUICKS = 6;
 	private static final int FOUND_H = 21;
 	private static final List<Kind> SMALL = List.of(Kind.EMOTES, Kind.FRIENDS, Kind.MINIGAMES, Kind.HUD, Kind.CONFIGS, Kind.MUSIC);
-	private static final int TILE = 0xFF3B2724;
-	private static final int TILE_HI = 0xFF4A332F;
+	private static final int TILE = Kit.CARD;
+	private static final int TILE_HI = Kit.CARD_HI;
 
 	private final Anim anim = new Anim();
 	private float[] hover = new float[0];
@@ -68,8 +68,7 @@ final class AnschnittMenuView implements MenuView {
 
 	/** Die Schnellschalter stehen weiter auseinander: ihr Rahmen erscheint erst unter der Maus. */
 	private static Rect quickColumn(int col, int y) {
-		Rect r = column(col, 3, y, QUICK_H);
-		return new Rect(r.x() + col * 4, y, r.w() - 8, QUICK_H);
+		return new Rect(LEFT + col * 130, y, 113, QUICK_H);
 	}
 
 	private static Layout layout(Model model) {
@@ -92,7 +91,7 @@ final class AnschnittMenuView implements MenuView {
 		}
 		place(entries, model.entry(Kind.PANELS), new Rect(LEFT + WIDTH - 62, QUICK_Y, 62, 13));
 		for (int i = 0; i < Math.min(QUICKS, model.quick().size()); i++) {
-			quick.add(quickColumn(i % 3, QUICK_Y + 15 + i / 3 * QUICK_H));
+			quick.add(quickColumn(i % 3, QUICK_Y + 17 + i / 3 * QUICK_H));
 		}
 		return new Layout(entries, quick);
 	}
@@ -183,16 +182,12 @@ final class AnschnittMenuView implements MenuView {
 		}
 	}
 
-	/** Große Kachel rechts: deine Figur von hinten mit ihren Flügeln – oder, zum Lustmachen, mit den ersten im Katalog. */
+	/** Große Kachel rechts: deine Figur mit allem, was sie trägt. */
 	private static void cosmetics(GuiGraphics g, Font font, Model model, Entry entry, Rect r, float t) {
 		GuiDraw.rounded(g, r.x(), r.y(), r.w(), r.h(), Schnitt.R_CARD, Schnitt.mix(0xFFB52B27, 0xFFC2322D, t));
-		Wings wings = MenuFigure.wings() != null ? MenuFigure.wings() : WingsCatalog.get("neon_wings");
-		if (wings == null && !WingsCatalog.all().isEmpty()) {
-			wings = WingsCatalog.all().get(0);
-		}
-		Identifier picture = wings == null ? null : FigureIcons.wings(wings);
+		Picture picture = OutfitPictures.get("now", Wearing.now());
 		if (picture != null) {
-			FigureIcons.blit(g, picture, r.x() + r.w() - 97, r.y() + 5, 92, 87, 0xFFFFFFFF);
+			picture.contain(g, r.x() + r.w() - 98, r.y() + 6, 90, 84, false, 0xFFFFFFFF);
 		}
 		ModIcons.draw(g, "menu_cosmetics", r.x() + 8, r.y() + 8, 11, Schnitt.CREAM);
 		Archivo.fitted(g, font, Archivo.Face.BOLD, entry.label(), r.x() + 8, r.y() + r.h() - 23, 11F, 74, Schnitt.CREAM);
@@ -210,9 +205,9 @@ final class AnschnittMenuView implements MenuView {
 			if (emote == null && !EmoteCatalog.all().isEmpty()) {
 				emote = EmoteCatalog.all().get(0);
 			}
-			Identifier picture = emote == null ? null : FigureIcons.emote(emote);
+			Picture picture = emote == null ? null : FigureIcons.emote(emote);
 			if (picture != null) {
-				FigureIcons.blit(g, picture, r.x() + r.w() - 48, r.y() + 1, 46, 44, 0xFFFFFFFF);
+				picture.contain(g, r.x() + r.w() - 47, r.y() + 3, 40, 40, false, 0xFFFFFFFF);
 			}
 		}
 		ModIcons.draw(g, icon(entry.kind()), r.x() + 8, r.y() + 8, 11, Schnitt.CREAM);

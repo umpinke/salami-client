@@ -26,6 +26,7 @@
 			"dev.salamiclient.gametest.SalamiModMenuGameTest",
 			"dev.salamiclient.gametest.SalamiMenuShotsGameTest",
 			"dev.salamiclient.gametest.SalamiWardrobeGameTest",
+			"dev.salamiclient.gametest.SalamiOutfitsGameTest",
 			"dev.salamiclient.gametest.SalamiModFixesGameTest",
 			"dev.salamiclient.gametest.SalamiLooseEndsGameTest",
 			"dev.salamiclient.gametest.SalamiFpsGameTest",
