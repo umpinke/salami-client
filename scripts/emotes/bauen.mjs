@@ -6,16 +6,16 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { parseCatalog } from "../../server/capes/emotes.mjs";
-import gesten from "./gesten.mjs";
-import bewegung from "./bewegung.mjs";
-import requisiten from "./requisiten.mjs";
-import besonders from "./besonders.mjs";
-import salamiBundle from "./salami-bundle.mjs";
-import silvester from "./silvester.mjs";
 
+/** Reihenfolge im Menü; jedes Emote steht in <id>.mjs. Verdiente und gekaufte brauchen `reward`, sonst hat sie jeder gratis. */
+const REIHE = [
+  "wave", "cheer", "clap", "facepalm", "point", "shrug", "salute", "bow", "dance", "tpose", "backflip", "roundhouse", "chill",
+  "guitar_solo", "campfire", "paper_plane", "idea", "balloon", "jetpack", "salami_snack", "hide", "void_step", "levitate", "merry_christmas",
+  "pushups", "twerk", "hand_heart", "salami_boxing", "salami_throne", "rocket_ride", "mic_drop", "titan_palm",
+];
 /** Die bisherigen Weihnachts-Emotes blieben auf Wunsch unverändert, als alle anderen neu gemacht wurden. */
 const weihnachten = JSON.parse(readFileSync(new URL("./weihnachten.json", import.meta.url), "utf8"));
-const emotes = [...gesten, ...bewegung, ...requisiten, ...besonders, ...salamiBundle, ...silvester];
+const emotes = (await Promise.all(REIHE.map((id) => import(`./${id}.mjs`)))).flatMap((datei) => datei.default);
 // neben „Frohe Weihnachten“ einreihen
 emotes.splice(emotes.findIndex((emote) => emote.id === "merry_christmas"), 0, ...weihnachten);
 const { emotes: gut, skipped } = parseCatalog({ emotes });

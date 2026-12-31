@@ -715,7 +715,7 @@ test("Emote-Katalog: wird ausgeliefert, neue Emotes kommen ohne Neustart und wer
   assert.match(before.version, /^[0-9a-f]{16}$/);
   const wave = before.emotes.find((e) => e.id === "wave");
   assert.equal(wave.names.de_de, "Winken");
-  assert.deepEqual(wave.tracks.right_arm.keys[0], { t: 0, rot: [0, 0, 129] });
+  assert.deepEqual(wave, JSON.parse(readFileSync(emotesFile, "utf8")).emotes.find((e) => e.id === "wave"), "alles kommt so an, wie es in der Datei steht");
 
   const session = await emoteSession("Brotzeit");
   const auth = { Authorization: `Bearer ${session.body.token}` };
@@ -1976,4 +1976,22 @@ test("Verkleidung ersetzt die eigenen Cosmetics nur nach außen und meldet sich 
   const shown = (await stream.next((e) => e.uuid === uuid)).cape;
   assert.deepEqual(shown, { ...real, builtin: "prism" });
   stream.close();
+});
+
+test("Emotes: Gelenke (bend), Taille (waist) und Hälften (half) bleiben erhalten, Falsches fällt auf", () => {
+  const emote = (mehr = {}, key = {}) => ({ id: "knick", names: { en_us: "Knick" }, duration: 1, tracks: { right_arm: { keys: [{ t: 0, rot: [0, 0, 0], ...key }] } }, ...mehr });
+  const prop = { on: "right_arm", half: "upper", parts: [{ color: "#ffffff", boxes: [[0, 0, 0, 1, 1, 1]] }] };
+  const gut = parseEmote(emote({ waist: { keys: [{ t: 0, rot: [90, -45, 60] }] }, props: [prop], particles: [{ kind: "note", half: "lower" }] }, { bend: [90, 30] }));
+  assert.deepEqual(gut.tracks.right_arm.keys[0].bend, [90, 30]);
+  assert.deepEqual(gut.waist.keys[0].rot, [90, -45, 60]);
+  assert.equal(gut.props[0].half, "upper");
+  assert.equal(gut.particles[0].half, "lower");
+  assert.equal(parseEmote(emote({}, { bend: [40, 0] })).tracks.right_arm.keys[0].bend, 40);
+  assert.equal("bend" in parseEmote(emote({}, { bend: 0 })).tracks.right_arm.keys[0], false);
+  for (const falsch of [
+    emote({}, { bend: 131 }), emote({}, { bend: -5 }), emote({}, { bend: "90" }), emote({}, { bend: [90, 200] }),
+    emote({ waist: { keys: [{ t: 0, rot: [0, 50, 0] }] } }), emote({ waist: { keys: [{ t: 0 }] } }),
+    emote({ props: [{ ...prop, half: "middle" }] }), emote({ props: [{ ...prop, on: "head" }] }),
+    emote({ tracks: { head: { keys: [{ t: 0, rot: [0, 0, 0], bend: 20 }] } } }),
+  ]) assert.throws(() => parseEmote(falsch));
 });

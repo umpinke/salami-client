@@ -213,6 +213,8 @@ Entfernen geht genauso: Eintrag löschen, Datei hochladen.
 
 ### Die ganze Figur bewegen
 
+Ellbogen, Knie und Taille: `bend` in einem Schlüsselbild von Arm oder Bein beugt das Gelenk (0–130 Grad, oder `[Grad, Richtung]`: 0 = wie der Körper es kann, 90 = zur Körpermitte, −90 = nach außen), `waist` dreht Brust, Kopf und Arme gegen die Hüfte (`"waist": { "keys": [{ "t": 0, "rot": [30, 0, 0] }] }`, höchstens 100/45/60 Grad). Was an einem gebeugten Teil hängt, sitzt an Unterarm, Unterschenkel oder Brust; `"half": "upper"` bzw. `"lower"` an Requisiten und Partikeln wählt die andere Hälfte. Ältere Spiele überlesen das und zeigen gestreckte Glieder. Rechnung und Prüfwerte: `scripts/emotes/gelenk.mjs`.
+
 `tracks` drehen nur Kopf, Arme und Beine. Mit `body` springt, liegt, schwebt oder überschlägt sich die ganze Figur samt allem, was an ihr hängt (Rüstung, Cape, Hut, Buddy):
 
 ```json
