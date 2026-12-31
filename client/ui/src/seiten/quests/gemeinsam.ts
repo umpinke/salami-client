@@ -99,12 +99,6 @@ export function frist(q: Quest, t: Texte, sprache: Sprache, jetzt: number): stri
   return null;
 }
 
-/** Die Quest für die Startseite: läuft noch oder wartet aufs Abholen. */
-export function sonderquest(liste: Quest[], jetzt: number): Quest | null {
-  const offen = liste.filter((q) => q.art === "sonder" && bekannt(q) && !q.abgeholt && (q.beginn ?? 0) <= jetzt && ((q.ende ?? Infinity) > jetzt || (q.geschafft && (q.abholbar_bis ?? Infinity) > jetzt)));
-  return offen.sort((a, b) => (a.ende ?? Infinity) - (b.ende ?? Infinity))[0] ?? null;
-}
-
 export type Abschnittsart = "bereit" | Exclude<Quest["art"], "bundle">;
 
 /** Alles Abholbare steht gemeinsam ganz oben, der Rest darunter nach Art. */

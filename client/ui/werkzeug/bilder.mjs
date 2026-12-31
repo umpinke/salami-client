@@ -45,8 +45,7 @@ const LISTE = [
     await s.getByRole("button", { name: "Handy koppeln" }).click();
     await s.locator(".qr").waitFor();
   }],
-  ["g-start", "", [1000, 1280, 1600], (s) => s.locator(".startquest").waitFor()],
-  ["g-start-quest", "", [1280], klick(".startquest")],
+  ["g-start", "", [1000, 1280, 1600]],
   ["g-leiste-update", "update=bereit", [1000, 1280, 1600], (s) => s.locator(".updateknopf").waitFor()],
   ["g-update", "update=bereit", [1280], klick(".updateknopf")],
   ["g-update-spiel", "update=spiel", [1280], klick(".updateknopf")],

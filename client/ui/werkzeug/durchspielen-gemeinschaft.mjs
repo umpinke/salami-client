@@ -464,15 +464,9 @@ await mit("cape abgelehnt", "seite=shop&shop=abgelehnt", async (s) => {
 });
 
 await mit("startseite", "", async (s) => {
-  await s.locator(".startquest").click();
-  await s.locator("dialog[open] .sonderquest").waitFor();
-  await knopf(s, "Zu den Quests").click();
-  await s.locator(".quests").waitFor();
-  pruefe("Sonderquest von der Startseite zu den Quests", (await s.locator("dialog[open]").count()) === 0);
-});
-await mit("startseite ohne zahl", "online=weg&quests=aus", async (s) => {
-  await s.locator(".fuss").waitFor();
-  pruefe("Ohne Zahl und Quest bleibt die Ecke weg", (await s.locator(".startecke").count()) === 0);
+  await s.locator(".buehne .startknopf").waitFor();
+  const [seite, buehne] = await s.evaluate(() => [".spielen", ".buehne"].map((w) => document.querySelector(w).getBoundingClientRect().bottom));
+  pruefe("Auf der Startseite steht nur die Bühne", (await s.locator(".spielen > *").count()) === 1 && seite === buehne);
 });
 
 await mit("teilen", "seite=profile", async (s) => {
@@ -579,7 +573,7 @@ await mit("update wartet", "update=geladen", async (s) => {
   pruefe("Danach geht es", await knopf(s, "Neu starten und aktualisieren").isEnabled());
 });
 await mit("update keins", "", async (s) => {
-  await s.locator(".startquest").waitFor();
+  await s.locator(".buehne .startknopf").waitFor();
   pruefe("Ohne Update kein Knopf", (await s.locator(".updateknopf").count()) === 0);
   await knopf(s, "Einstellungen").click();
   await s.locator("#e-updates").click();
@@ -592,7 +586,7 @@ await mit("update neuigkeiten", "neuigkeiten=1", async (s) => {
   await s.keyboard.press("Escape");
   await dialogZu(s);
   await s.reload();
-  await s.locator(".startquest").waitFor();
+  await s.locator(".buehne .startknopf").waitFor();
   await s.waitForFunction(() => document.querySelector(".reiter .zahl"));
   pruefe("Neuigkeiten kommen genau einmal", (await s.locator(".meldung").count()) === 0);
 });
@@ -647,7 +641,7 @@ for (const [name, frage, tun] of [
   ["koppeln", "seite=quests", async (s) => (await knopf(s, "Handy koppeln").click(), await knopf(s, "Code zeigen").click(), await s.locator(".qr path").waitFor())],
   ["koppeln davor", "seite=quests", async (s) => (await knopf(s, "Handy koppeln").click(), await s.locator(".koppelwahl").waitFor())],
   ["update", "update=spiel", async (s) => (await s.locator(".updateknopf").click(), await s.locator(".updatehalt").waitFor())],
-  ["startseite", "", (s) => s.locator(".startquest").waitFor()],
+  ["startseite", "", (s) => s.locator(".buehne .startknopf").waitFor()],
   ["dienste", "app=gekoppelt", async (s) => (await knopf(s, "Einstellungen").click(), await s.locator("#e-dienste").click())],
 ]) {
   await mit(`kontrast ${name}`, frage, async (s) => {
