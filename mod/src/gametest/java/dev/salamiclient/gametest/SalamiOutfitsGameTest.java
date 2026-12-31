@@ -538,14 +538,11 @@ public final class SalamiOutfitsGameTest implements FabricClientGameTest {
 		context.waitTicks(1);
 		context.getInput().holdKey(options -> SalamiClient.get().emoteKey());
 		context.waitFor(c -> c.screen instanceof EmoteWheelScreen, 20);
-		boolean same = context.computeOnClient(c -> c.mouseHandler.xpos()) > 0;
 		sleep(250);
 		context.waitTicks(2);
-		if (same) {
-			context.getInput().releaseKey(options -> SalamiClient.get().emoteKey());
-			context.waitTicks(1);
-			playing(context, null, "releasing without moving the mouse plays");
-		}
+		context.getInput().releaseKey(options -> SalamiClient.get().emoteKey());
+		context.waitTicks(1);
+		playing(context, null, "releasing without moving the mouse plays");
 		context.setScreen(() -> null);
 	}
 
