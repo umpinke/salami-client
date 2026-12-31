@@ -45,7 +45,7 @@ export default [meins];
 - **Textur** auf großen Requisiten (`textures` + `bild(palette, zeilen)`), nicht nur Farbklötze. Mehr als drei Töne je Material.
 - **Rhythmus:** ruhiger Anfang, ein klarer Höhepunkt, ein Schluss mit Pointe. Töne genau auf die Bewegung (auf 0,02 s).
 - Schleifen: erstes und letztes Bild gleich, Bewegung in ganzen Takten.
-- Vorbilder: `silvester.mjs` (Raketenritt), `requisiten.mjs` (Gitarrensolo, Salami-Pause, Jetpack), `gesten.mjs`.
+- Vorbilder: `rocket_ride.mjs`, `guitar_solo.mjs`, `salami_snack.mjs`, `jetpack.mjs`, `wave.mjs`.
 
 ## Gelenke
 
