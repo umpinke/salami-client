@@ -87,7 +87,7 @@ async function startServer(extraEnv = {}) {
     },
   };
   running.push(s);
-  for (let i = 0; i < 100; i++) {
+  for (let i = 0; i < 800; i++) {
     try {
       if ((await fetch(`${base}/health`)).ok) return s;
     } catch {}

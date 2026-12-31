@@ -1,0 +1,1335 @@
+{
+ "kind": "belts",
+ "entry": {
+  "id": "pizza_oven_pack",
+  "names": {
+   "en_us": "Pizza Oven Pack",
+   "de_de": "Steinofen-Rucksack"
+  },
+  "reward": "salami_pizza_oven_pack",
+  "slot": "back",
+  "glow": true,
+  "textures": {
+   "ziegel": {
+    "palette": {
+     "a": "#3a1a22",
+     "b": "#55282a",
+     "c": "#5f2e2b",
+     "d": "#672f2c",
+     "e": "#73352f",
+     "f": "#823c2f",
+     "g": "#824031",
+     "h": "#854f47",
+     "i": "#9e5c4a",
+     "j": "#a83a20",
+     "k": "#f0601f"
+    },
+    "rows": [
+     "hhhhhaiiiiiiiahh",
+     "dddddafffffffadd",
+     "aaaaaaaaaaaaaaaa",
+     "bjeeeeeeejbbbbbb",
+     "bjeeeeeeejbbbbbb",
+     "jjjjjjjjjjjjjjjj",
+     "gggggkccccccckgg",
+     "gggggkccccccckgg",
+     "kkkkkkkkkkkkkkkk"
+    ],
+    "texel": 0.5
+   },
+   "stein": {
+    "palette": {
+     "a": "#4a1c22",
+     "b": "#6b2a28",
+     "c": "#94402f",
+     "d": "#ae5239",
+     "e": "#d07452"
+    },
+    "rows": [
+     "eeeeeeeb",
+     "dccccccb",
+     "dccccccb",
+     "bbbbbbaa"
+    ],
+    "texel": 0.5
+   },
+   "innen": {
+    "palette": {
+     "a": "#4a1c20",
+     "b": "#a8361f",
+     "c": "#e8501f",
+     "d": "#f86a28",
+     "e": "#ff7a2c",
+     "f": "#ffb45c",
+     "g": "#ffe0a0"
+    },
+    "rows": [
+     "aaaaaaaaaaaa",
+     "aaaaaaaaaaaa",
+     "cccccccccccc",
+     "bbbbbbbbbbbb",
+     "bbbbbbbbbbbb",
+     "eeeeeeeeeeee",
+     "dddddddddddd",
+     "dddddddddddd",
+     "ffffffffffff",
+     "ffffffffffff",
+     "ffffffffffff",
+     "gggggggggggg"
+    ],
+    "texel": 0.5
+   },
+   "leer": {
+    "palette": {
+     "a": "#ff6a2c"
+    },
+    "rows": [
+     "."
+    ],
+    "texel": 8
+   },
+   "flamme_a": {
+    "palette": {
+     "a": "#3a1218",
+     "b": "#8a1c1c",
+     "c": "#b02c1c"
+    },
+    "rows": [
+     "aaaaaaaaaaaa",
+     "aaaaaaaaaaaa",
+     "aaaaaabbaaaa",
+     "aabbaabbaaaa",
+     "aabbaabbaaba",
+     "aabbaabbaaba",
+     "aaccccccccca",
+     "cccccccccccc",
+     "cccccccccccc",
+     "cccccccccccc",
+     "cccccccccccc",
+     "cccccccccccc"
+    ],
+    "texel": 0.5
+   },
+   "flamme_b": {
+    "palette": {
+     "a": "#d8381c",
+     "b": "#ff5a24",
+     "c": "#ff7430"
+    },
+    "rows": [
+     ".....a.....",
+     ".....a..a..",
+     "..a..a..a..",
+     "..a.aba.a..",
+     ".aa.aba.aa.",
+     ".ababcbaba.",
+     ".abbcccbba.",
+     "abcbcccbba.",
+     "ccccccccccc",
+     "ccccccccccc",
+     "ccccccccccc",
+     "ccccccccccc"
+    ],
+    "texel": 0.5
+   },
+   "flamme_c": {
+    "palette": {
+     "a": "#ff9a3c",
+     "b": "#ffc060",
+     "c": "#fff4d8"
+    },
+    "rows": [
+     "....a.....",
+     "....aa....",
+     "....ba...a",
+     ".a.abba.aa",
+     ".aabcca.aa",
+     "ababccbaba",
+     "abbbcccbba",
+     "abbccccbba",
+     "abbccccbba",
+     "abbccccbba",
+     "abbccccbba",
+     "abbccccbba"
+    ],
+    "texel": 0.5
+   },
+   "pizza": {
+    "palette": {
+     "a": "#4f9d3a",
+     "b": "#7a3f26",
+     "c": "#a3202e",
+     "d": "#b86c34",
+     "e": "#cf3328",
+     "f": "#d8483f",
+     "g": "#eab263",
+     "h": "#ffb347",
+     "i": "#fff0b0"
+    },
+    "rows": [
+     "...ddbbdd...",
+     ".ddggggggdd.",
+     ".dgeeeeeegd.",
+     "dgehhcchhegd",
+     "bgehcfcchegd",
+     "dgehhccihegb",
+     "dgecchaahhgd",
+     "dgcfcchccegd",
+     "bgecchcfcegb",
+     ".dgeihccegd.",
+     ".ddgeeeegdd.",
+     "...dbbddd..."
+    ],
+    "fit": true
+   },
+   "schaufel": {
+    "palette": {
+     "a": "#744833",
+     "b": "#7a4028",
+     "c": "#8e6345",
+     "d": "#977253",
+     "e": "#a5663a",
+     "f": "#c69773",
+     "g": "#c8303a",
+     "h": "#cc8f54",
+     "i": "#dba66a",
+     "j": "#dfb386",
+     "k": "#e8c294",
+     "l": "#eda24a"
+    },
+    "rows": [
+     ".jjjjjjjf.",
+     "khhhhhhhef",
+     "ibbbbbbbbe",
+     "ibbbbbbbbe",
+     "ihblllgbee",
+     "ihblgllbee",
+     "ihhbllbhee",
+     "ihhblgbhee",
+     "dhhhbbhhea",
+     ".chhbbhha.",
+     "..chhhhc..",
+     "...cccc..."
+    ],
+    "texel": 0.5
+   },
+   "holz": {
+    "palette": {
+     "a": "#74402a",
+     "b": "#9c5c32",
+     "c": "#b9743e",
+     "d": "#d49a5e"
+    },
+    "rows": [
+     "dca",
+     "cbb",
+     "dcb",
+     "bca"
+    ],
+    "fit": true
+   },
+   "hirn": {
+    "palette": {
+     "a": "#54281f",
+     "b": "#74402a",
+     "c": "#8f5230",
+     "d": "#cf9256",
+     "e": "#eabb7c"
+    },
+    "rows": [
+     "abbba",
+     "beeeb",
+     "becdb",
+     "beddb",
+     "abbba"
+    ],
+    "fit": true
+   },
+   "wurst": {
+    "palette": {
+     "a": "#7a1a2c",
+     "b": "#a02a34",
+     "c": "#c8706c",
+     "d": "#cc444a",
+     "e": "#f0b8a0"
+    },
+    "rows": [
+     "dba",
+     "dea",
+     "dba",
+     "dba",
+     "ebc",
+     "dba",
+     "dba"
+    ],
+    "texel": 0.5667
+   },
+   "knob": {
+    "palette": {
+     "a": "#a8667c",
+     "b": "#cfa6a8",
+     "c": "#f3e4d0",
+     "d": "#fff3e0"
+    },
+    "rows": [
+     "dcb",
+     "dcb",
+     "cba"
+    ],
+    "fit": true
+   },
+   "stoff": {
+    "palette": {
+     "a": "#962032",
+     "b": "#c8303a",
+     "c": "#e2504a",
+     "d": "#f6c9ac"
+    },
+    "rows": [
+     "cbba",
+     "cbba",
+     "cbba",
+     "cbba",
+     "cbba",
+     "dada",
+     "cbba",
+     "cbba"
+    ],
+    "texel": 0.5
+   },
+   "tuer": {
+    "palette": {
+     "a": "#4a2430",
+     "b": "#5e3038",
+     "c": "#a35a50",
+     "d": "#c87a66",
+     "e": "#ff9a40",
+     "f": "#ffd08a",
+     "g": "#ffd0a0"
+    },
+    "rows": [
+     "..ddd..",
+     ".dcccd.",
+     "dcaaacd",
+     "cfafafc",
+     "ceaeaec",
+     "ceaeaec",
+     "caaaaac",
+     "dddaagc",
+     "caaaagc",
+     "caaaaac",
+     "dddaaac",
+     "cbbbbbc"
+    ],
+    "fit": true
+   },
+   "rauch": {
+    "palette": {
+     "a": "#d8988a",
+     "b": "#ff9a5c",
+     "c": "#ffd6ba",
+     "d": "#fff2de"
+    },
+    "rows": [
+     "......dddd..",
+     "....ddccccd.",
+     "...dccccccca",
+     "..dccccaacca",
+     "..dccca..aa.",
+     "..dccca.....",
+     "..dcccca....",
+     "...dcccca...",
+     "....dcccca..",
+     ".....dccca..",
+     ".....dccca..",
+     "....dccca...",
+     "...dccca....",
+     "...dcca.....",
+     "...bcca.....",
+     "....bba....."
+    ],
+    "texel": 0.467
+   }
+  },
+  "parts": [
+   {
+    "color": "#ff983c",
+    "texture": {
+     "all": "leer",
+     "back": "flamme_a"
+    },
+    "boxes": [
+     [
+      -3,
+      4.4,
+      3.22,
+      6,
+      6,
+      0.38
+     ]
+    ]
+   },
+   {
+    "color": "#8a3b2c",
+    "texture": {
+     "left": "stein",
+     "right": "stein",
+     "back": "stein"
+    },
+    "boxes": [
+     [
+      4.3,
+      11.6,
+      7.4,
+      1.6,
+      2.1,
+      2.1
+     ],
+     [
+      -5.9,
+      11.6,
+      7.4,
+      1.6,
+      2.1,
+      2.1
+     ],
+     [
+      3,
+      6.6,
+      8,
+      1.45,
+      3.85,
+      1.9
+     ],
+     [
+      -4.45,
+      6.6,
+      8,
+      1.45,
+      3.85,
+      1.9
+     ],
+     [
+      1.9,
+      -0.6,
+      6.2,
+      2,
+      3.55,
+      2
+     ]
+    ]
+   },
+   {
+    "color": "#ff983c",
+    "boxes": [
+     [
+      -2.25,
+      3.2,
+      9.5,
+      4.5,
+      0.9,
+      0.15
+     ],
+     [
+      2.4,
+      4.25,
+      9.5,
+      1.05,
+      1.1,
+      0.15
+     ],
+     [
+      2.95,
+      5.65,
+      9.5,
+      1.25,
+      1.15,
+      0.15
+     ],
+     [
+      -3.45,
+      4.25,
+      9.5,
+      1.05,
+      1.1,
+      0.15
+     ],
+     [
+      -4.2,
+      5.65,
+      9.5,
+      1.25,
+      1.15,
+      0.15
+     ]
+    ]
+   },
+   {
+    "color": "#c8303a",
+    "texture": {
+     "front": "stoff"
+    },
+    "boxes": [
+     [
+      2,
+      -0.1,
+      -2.65,
+      1.3,
+      9.7,
+      0.35
+     ],
+     [
+      2,
+      -0.37,
+      -2.65,
+      1.3,
+      0.32,
+      5.95
+     ],
+     [
+      -3.3,
+      -0.1,
+      -2.65,
+      1.3,
+      9.7,
+      0.35
+     ],
+     [
+      -3.3,
+      -0.37,
+      -2.65,
+      1.3,
+      0.32,
+      5.95
+     ],
+     [
+      -4.1,
+      9.4,
+      -2.75,
+      8.2,
+      1.2,
+      0.45
+     ]
+    ]
+   },
+   {
+    "color": "#8a3b2c",
+    "texture": {
+     "left": "stein",
+     "right": "stein",
+     "back": "stein",
+     "top": "stein"
+    },
+    "boxes": [
+     [
+      -0.9,
+      2.25,
+      8.6,
+      1.8,
+      1.9,
+      1.6
+     ],
+     [
+      -2.7,
+      0.5,
+      3.2,
+      5.4,
+      0.5,
+      3.1
+     ],
+     [
+      1.6,
+      -1.2,
+      6,
+      2.6,
+      0.6,
+      2.4
+     ]
+    ]
+   },
+   {
+    "color": "#a05238",
+    "texture": {
+     "back": "ziegel",
+     "front": "leer",
+     "bottom": "leer"
+    },
+    "boxes": [
+     [
+      -3.15,
+      2.9,
+      6.4,
+      6.3,
+      1.5,
+      2.5
+     ],
+     [
+      -2.65,
+      1.75,
+      5.95,
+      5.3,
+      1.15,
+      2.3
+     ],
+     [
+      -2,
+      1,
+      5.4,
+      4,
+      0.75,
+      2
+     ]
+    ]
+   },
+   {
+    "color": "#8a3b2c",
+    "texture": {
+     "left": "stein",
+     "right": "stein",
+     "back": "stein",
+     "top": "innen",
+     "bottom": "holz"
+    },
+    "boxes": [
+     [
+      -6.3,
+      10.4,
+      3.15,
+      12.6,
+      1.2,
+      7.05
+     ]
+    ]
+   },
+   {
+    "color": "#b9743e",
+    "texture": {
+     "front": "hirn"
+    },
+    "boxes": [
+     [
+      -0.9,
+      9.2,
+      -2.95,
+      1.8,
+      1.6,
+      0.35
+     ]
+    ]
+   },
+   {
+    "color": "#a05238",
+    "texture": {
+     "left": "ziegel",
+     "right": "ziegel",
+     "front": "leer",
+     "bottom": "leer"
+    },
+    "boxes": [
+     [
+      -5.65,
+      2.9,
+      3.2,
+      11.3,
+      1.5,
+      3.2
+     ],
+     [
+      -4.95,
+      1.75,
+      3.2,
+      9.9,
+      1.15,
+      2.75
+     ],
+     [
+      -4,
+      1,
+      3.2,
+      8,
+      0.75,
+      2.2
+     ],
+     [
+      -3.4,
+      1.2,
+      2.05,
+      6.8,
+      1.8,
+      1.15
+     ],
+     [
+      -3.4,
+      8.6,
+      2.05,
+      6.8,
+      1.6,
+      1.15
+     ]
+    ]
+   },
+   {
+    "color": "#a05238",
+    "texture": {
+     "left": "ziegel",
+     "right": "innen",
+     "front": "leer",
+     "bottom": "leer"
+    },
+    "boxes": [
+     [
+      3,
+      4.4,
+      3.2,
+      3,
+      6,
+      3.4
+     ]
+    ]
+   },
+   {
+    "color": "#a05238",
+    "texture": {
+     "right": "ziegel",
+     "left": "innen",
+     "front": "leer",
+     "bottom": "leer"
+    },
+    "boxes": [
+     [
+      -6,
+      4.4,
+      3.2,
+      3,
+      6,
+      3.4
+     ]
+    ]
+   },
+   {
+    "at": [
+     0,
+     7.1,
+     0
+    ],
+    "rot": [
+     0,
+     0,
+     30
+    ],
+    "color": "#d0602f",
+    "texture": {
+     "back": "stein",
+     "top": "stein",
+     "right": "stein",
+     "front": "leer"
+    },
+    "boxes": [
+     [
+      -0.93,
+      -4.5,
+      8.6,
+      1.86,
+      1.55,
+      1.35
+     ],
+     [
+      -4.5,
+      -0.93,
+      8.6,
+      1.55,
+      1.86,
+      1.35
+     ]
+    ]
+   },
+   {
+    "at": [
+     0,
+     7.1,
+     0
+    ],
+    "rot": [
+     0,
+     0,
+     60
+    ],
+    "color": "#d0602f",
+    "texture": {
+     "back": "stein",
+     "top": "stein",
+     "right": "stein",
+     "front": "leer"
+    },
+    "boxes": [
+     [
+      -0.93,
+      -4.5,
+      8.6,
+      1.86,
+      1.55,
+      1.43
+     ],
+     [
+      -4.5,
+      -0.93,
+      8.6,
+      1.55,
+      1.86,
+      1.43
+     ]
+    ]
+   },
+   {
+    "at": [
+     0,
+     10.4,
+     6.7
+    ],
+    "rot": [
+     20,
+     0,
+     0
+    ],
+    "parts": [
+     {
+      "color": "#ff983c",
+      "texture": {
+       "all": "leer",
+       "back": "flamme_b"
+      },
+      "boxes": [
+       [
+        -2.75,
+        -6,
+        -1.1,
+        5.5,
+        6,
+        0.1
+       ]
+      ]
+     },
+     {
+      "color": "#ff983c",
+      "texture": {
+       "all": "leer",
+       "back": "flamme_c"
+      },
+      "boxes": [
+       [
+        -2.5,
+        -6,
+        0,
+        5,
+        6,
+        0.1
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "swing": [
+     6,
+     0,
+     4
+    ],
+    "at": [
+     -7.7,
+     3.6,
+     5
+    ],
+    "rot": [
+     0,
+     -12,
+     0
+    ],
+    "parts": [
+     {
+      "color": "#c8303a",
+      "texture": {
+       "front": "stoff",
+       "back": "stoff",
+       "right": "stoff"
+      },
+      "boxes": [
+       [
+        -1.1,
+        1.5,
+        -0.45,
+        2.2,
+        3.1,
+        0.9
+       ],
+       [
+        -1.9,
+        1.9,
+        -0.4,
+        0.9,
+        1.4,
+        0.8
+       ]
+      ]
+     },
+     {
+      "color": "#f3e4d0",
+      "texture": {
+       "right": "knob",
+       "back": "knob",
+       "top": "knob"
+      },
+      "boxes": [
+       [
+        -1.25,
+        0.5,
+        -0.6,
+        2.5,
+        1.1,
+        1.2
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "swing": [
+     6,
+     0,
+     4
+    ],
+    "at": [
+     7.4,
+     3.4,
+     5.5
+    ],
+    "rot": [
+     0,
+     10,
+     0
+    ],
+    "color": "#f3e4d0",
+    "texture": {
+     "left": "knob",
+     "back": "knob",
+     "top": "knob"
+    },
+    "boxes": [
+     [
+      -0.4,
+      1,
+      -0.45,
+      1.5,
+      1.2,
+      1.5
+     ],
+     [
+      -1.15,
+      2.2,
+      -0.65,
+      1.5,
+      1.2,
+      1.5
+     ],
+     [
+      -0.35,
+      3.4,
+      -0.45,
+      1.5,
+      1.2,
+      1.5
+     ],
+     [
+      -0.85,
+      4.6,
+      -0.65,
+      1.5,
+      1.2,
+      1.5
+     ],
+     [
+      -0.3,
+      -0.6,
+      -0.3,
+      0.6,
+      1.8,
+      0.6
+     ]
+    ]
+   },
+   {
+    "at": [
+     0,
+     9.1,
+     8
+    ],
+    "rot": [
+     -28,
+     0,
+     0
+    ],
+    "color": "#c98a4c",
+    "texture": {
+     "all": "leer",
+     "top": "pizza"
+    },
+    "boxes": [
+     [
+      -2.5,
+      -0.1,
+      -2.5,
+      5,
+      0.1,
+      5
+     ]
+    ]
+   },
+   {
+    "at": [
+     2.9,
+     -1.15,
+     7.2
+    ],
+    "rot": [
+     -11.265,
+     -25.804,
+     24.588
+    ],
+    "color": "#e0a894",
+    "texture": {
+     "all": "leer",
+     "back": "rauch"
+    },
+    "boxes": [
+     [
+      -3.1,
+      -7.47,
+      -0.05,
+      5.6,
+      7.47,
+      0.1
+     ]
+    ]
+   },
+   {
+    "at": [
+     -2.75,
+     12.7,
+     0
+    ],
+    "rot": [
+     0,
+     0,
+     8
+    ],
+    "color": "#b9743e",
+    "texture": {
+     "back": "hirn",
+     "top": "leer",
+     "left": "holz",
+     "right": "holz",
+     "bottom": "holz"
+    },
+    "boxes": [
+     [
+      -1.05,
+      -1.05,
+      5.2,
+      2.1,
+      2.1,
+      4.5
+     ]
+    ]
+   },
+   {
+    "at": [
+     0,
+     12.7,
+     0
+    ],
+    "rot": [
+     0,
+     0,
+     -14
+    ],
+    "color": "#b9743e",
+    "texture": {
+     "back": "hirn",
+     "top": "leer",
+     "left": "holz",
+     "right": "holz",
+     "bottom": "holz"
+    },
+    "boxes": [
+     [
+      -1.05,
+      -1.05,
+      5.2,
+      2.1,
+      2.1,
+      4.9
+     ]
+    ]
+   },
+   {
+    "at": [
+     2.75,
+     12.7,
+     0
+    ],
+    "rot": [
+     0,
+     0,
+     20
+    ],
+    "color": "#b9743e",
+    "texture": {
+     "back": "hirn",
+     "top": "leer",
+     "left": "holz",
+     "right": "holz",
+     "bottom": "holz"
+    },
+    "boxes": [
+     [
+      -1.05,
+      -1.05,
+      5.2,
+      2.1,
+      2.1,
+      4.3
+     ]
+    ]
+   },
+   {
+    "at": [
+     -3.4,
+     3,
+     4.7
+    ],
+    "rot": [
+     0,
+     0,
+     -28
+    ],
+    "parts": [
+     {
+      "color": "#b9743e",
+      "texture": {
+       "all": "schaufel",
+       "front": "leer",
+       "bottom": "leer"
+      },
+      "boxes": [
+       [
+        -2.5,
+        -15,
+        -0.15,
+        5,
+        6,
+        0.3
+       ]
+      ]
+     },
+     {
+      "color": "#b9743e",
+      "texture": {
+       "front": "holz",
+       "back": "holz",
+       "left": "holz",
+       "right": "holz"
+      },
+      "boxes": [
+       [
+        -0.45,
+        -10,
+        -0.45,
+        0.9,
+        10,
+        0.9
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "at": [
+     0,
+     0,
+     3.2
+    ],
+    "rot": [
+     0,
+     45,
+     0
+    ],
+    "color": "#a05238",
+    "texture": {
+     "back": "ziegel",
+     "left": "leer",
+     "right": "leer",
+     "bottom": "leer"
+    },
+    "boxes": [
+     [
+      -1.838,
+      4.44,
+      5.697,
+      3.677,
+      5.96,
+      0.95
+     ],
+     [
+      -1.803,
+      2.94,
+      5.308,
+      3.536,
+      1.46,
+      0.95
+     ],
+     [
+      -1.697,
+      1.79,
+      4.495,
+      3.253,
+      1.11,
+      0.95
+     ],
+     [
+      -1.556,
+      1.04,
+      3.434,
+      2.828,
+      0.71,
+      0.95
+     ]
+    ]
+   },
+   {
+    "at": [
+     0,
+     0,
+     3.2
+    ],
+    "rot": [
+     0,
+     -45,
+     0
+    ],
+    "color": "#a05238",
+    "texture": {
+     "back": "ziegel",
+     "left": "leer",
+     "right": "leer",
+     "bottom": "leer"
+    },
+    "boxes": [
+     [
+      -1.838,
+      4.44,
+      5.697,
+      3.677,
+      5.96,
+      0.95
+     ],
+     [
+      -1.732,
+      2.94,
+      5.308,
+      3.536,
+      1.46,
+      0.95
+     ],
+     [
+      -1.556,
+      1.79,
+      4.495,
+      3.253,
+      1.11,
+      0.95
+     ],
+     [
+      -1.273,
+      1.04,
+      3.434,
+      2.828,
+      0.71,
+      0.95
+     ]
+    ]
+   },
+   {
+    "swing": [
+     0,
+     0,
+     5
+    ],
+    "at": [
+     -4.5,
+     7,
+     9.6
+    ],
+    "rot": [
+     0,
+     -45,
+     0
+    ],
+    "color": "#3a1c26",
+    "texture": {
+     "all": "leer",
+     "back": "tuer"
+    },
+    "boxes": [
+     [
+      -3.6,
+      -2.88,
+      0,
+      3.6,
+      5.76,
+      0.3
+     ]
+    ]
+   },
+   {
+    "swing": [
+     9,
+     0,
+     3
+    ],
+    "at": [
+     6.1,
+     3.6,
+     9
+    ],
+    "rot": [
+     0,
+     -20,
+     0
+    ],
+    "color": "#a02a34",
+    "texture": {
+     "left": "wurst",
+     "back": "wurst",
+     "front": "wurst"
+    },
+    "boxes": [
+     [
+      -0.85,
+      1.2,
+      -0.85,
+      1.7,
+      4,
+      1.7
+     ],
+     [
+      -0.5,
+      0.2,
+      -0.5,
+      1,
+      5.5,
+      1
+     ]
+    ]
+   }
+  ]
+ }
+}

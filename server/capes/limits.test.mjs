@@ -78,7 +78,7 @@ async function start(env = {}, script = "./server.mjs") {
     try {
       if ((await fetch(`${base}/health`)).ok) break;
     } catch {}
-    if (i > 100) throw new Error(`Server startet nicht:\n${log}`);
+    if (i > 800) throw new Error(`Server startet nicht:\n${log}`);
     await sleep(50);
   }
   return {

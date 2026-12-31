@@ -1,0 +1,1133 @@
+{
+ "kind": "belts",
+ "entry": {
+  "id": "schnitzel_hammer",
+  "names": {
+   "en_us": "Schnitzel Smasher",
+   "de_de": "Schnitzelhammer"
+  },
+  "reward": "salami_schnitzel_hammer",
+  "slot": "hip",
+  "textures": {
+   "wange": {
+    "palette": {
+     "a": "#1c0f18",
+     "b": "#c8464a",
+     "c": "#ff7a72",
+     "d": "#ff7e78",
+     "e": "#ff938a",
+     "f": "#ffaca0",
+     "g": "#fff0dc"
+    },
+    "rows": [
+     "bbbaaaabbb",
+     "bddbaabddb",
+     "bddfbbfddb",
+     "bbffffffbb",
+     "bfagffgafb",
+     "bfaaffaafb",
+     "bffffffffb",
+     "bdeeeeeedb",
+     "bdcaccacdb",
+     "bbccccccbb",
+     "abbbbbbbba",
+     "aaaaaaaaaa"
+    ],
+    "fit": true
+   },
+   "ruessel": {
+    "palette": {
+     "a": "#1c0f18",
+     "b": "#ff7a72",
+     "c": "#ff938a"
+    },
+    "rows": [
+     "cccccc",
+     "babbab",
+     "bbbbbb"
+    ],
+    "fit": true
+   },
+   "vorn": {
+    "palette": {
+     "a": "#1c0f18",
+     "b": "#40252a",
+     "c": "#553238",
+     "d": "#8a5450",
+     "e": "#a01c30",
+     "f": "#e04c42",
+     "g": "#e0a898",
+     "h": "#f08a4a",
+     "i": "#ff6e58",
+     "j": "#ff9478",
+     "k": "#ffb877",
+     "l": "#ffe0cc"
+    },
+    "rows": [
+     "gggggggggggggg",
+     "gkccaaaaaacckd",
+     "gccaeeeeeeabbd",
+     "gcaeejjjieegbd",
+     "gaeellliiieegd",
+     "gaejlllilliegd",
+     "gaejjliiiifegd",
+     "gaejiiiiilfegd",
+     "gaeiliillffegd",
+     "gaeeiiillfeegd",
+     "gcaeeifffeegbd",
+     "gcbgeeeeeegbbd",
+     "ghbbggggggbbhd",
+     "gddddddddddddd"
+    ],
+    "fit": true
+   },
+   "hinten": {
+    "palette": {
+     "a": "#1c0f18",
+     "b": "#8a5450",
+     "c": "#e0a898"
+    },
+    "rows": [
+     "cccccccccccc",
+     "baaaaaaaaaab",
+     "baaaaaaaaaab",
+     "baaaaaaaaaab",
+     "baaaaaaaaaab",
+     "baaaaaaaaaab",
+     "baaaaaaaaaab",
+     "baaaaaaaaaab",
+     "baaaaaaaaaab",
+     "baaaaaaaaaab",
+     "baaaaaaaaaab",
+     "bbbbbbbbbbbb"
+    ],
+    "fit": true
+   },
+   "seite": {
+    "palette": {
+     "a": "#1c0f18",
+     "b": "#553238",
+     "c": "#8a5450",
+     "d": "#e0a898"
+    },
+    "rows": [
+     "dddddddddddddd",
+     "bbbcccbbbbbbbb",
+     "aaaaaaaaaaaaaa"
+    ],
+    "fit": true
+   },
+   "seite_hoch": {
+    "palette": {
+     "a": "#1c0f18",
+     "b": "#553238",
+     "c": "#8a5450",
+     "d": "#e0a898"
+    },
+    "rows": [
+     "ddd",
+     "dba",
+     "dba",
+     "dca",
+     "dca",
+     "dca",
+     "dba",
+     "dba",
+     "dba",
+     "dba",
+     "dba",
+     "dba",
+     "dba",
+     "daa"
+    ],
+    "fit": true
+   },
+   "seite_hoch_m": {
+    "palette": {
+     "a": "#1c0f18",
+     "b": "#553238",
+     "c": "#8a5450",
+     "d": "#e0a898"
+    },
+    "rows": [
+     "ddd",
+     "abd",
+     "abd",
+     "acd",
+     "acd",
+     "acd",
+     "abd",
+     "abd",
+     "abd",
+     "abd",
+     "abd",
+     "abd",
+     "abd",
+     "aad"
+    ],
+    "fit": true
+   },
+   "kern": {
+    "palette": {
+     "a": "#1f1018",
+     "b": "#2f1a22",
+     "c": "#40252a",
+     "d": "#553238",
+     "e": "#8a5450"
+    },
+    "rows": [
+     "eeeeeeee",
+     "ccccdddd",
+     "cddccccc",
+     "cbbccccc",
+     "ddddcccc",
+     "bbbbcccc",
+     "cccbbbbb",
+     "aaabbbbb"
+    ],
+    "texel": 0.6
+   },
+   "glut": {
+    "palette": {
+     "a": "#ff8c46"
+    },
+    "rows": [
+     "a"
+    ],
+    "fit": true
+   },
+   "kupfer": {
+    "palette": {
+     "a": "#a24630",
+     "b": "#cf6a3e",
+     "c": "#f07c44",
+     "d": "#ff9c64",
+     "e": "#ffa870"
+    },
+    "rows": [
+     "eddd",
+     "cbbb",
+     "baaa"
+    ],
+    "fit": true
+   },
+   "griff": {
+    "palette": {
+     "a": "#5a0f1e",
+     "b": "#7f1826",
+     "c": "#c23a38",
+     "d": "#d6a27c",
+     "e": "#df5b4a",
+     "f": "#f2cfac",
+     "g": "#ffe8ca"
+    },
+    "rows": [
+     "becb",
+     "dgfd",
+     "aaaa",
+     "becb",
+     "becb",
+     "dgfd",
+     "aaaa",
+     "becb",
+     "becb",
+     "dgfd",
+     "aaaa",
+     "becb"
+    ],
+    "fit": true
+   },
+   "perle": {
+    "palette": {
+     "a": "#a06a50",
+     "b": "#d6a27c",
+     "c": "#f2cfac",
+     "d": "#ffe8ca"
+    },
+    "rows": [
+     "cdc",
+     "bca"
+    ],
+    "fit": true
+   },
+   "knauf": {
+    "palette": {
+     "a": "#5a0f1e",
+     "b": "#7f1826",
+     "c": "#a3262e",
+     "d": "#c23a38",
+     "e": "#df5b4a"
+    },
+    "rows": [
+     "deedc",
+     "cddcb",
+     "bbbba"
+    ],
+    "fit": true
+   },
+   "seil": {
+    "palette": {
+     "a": "#955c48",
+     "b": "#a06a50",
+     "c": "#c79375",
+     "d": "#d0a388",
+     "e": "#dab59d",
+     "f": "#e6b890",
+     "g": "#f2cfac",
+     "h": "#ffe8ca"
+    },
+    "rows": [
+     "hgfb",
+     "gfbh",
+     "fbhg",
+     "aedc"
+    ],
+    "texel": 0.4
+   },
+   "blatt": {
+    "palette": {
+     "a": "#2c5a34",
+     "b": "#417f3e",
+     "c": "#5fa04a",
+     "d": "#8cc463",
+     "e": "#d2e69a"
+    },
+    "rows": [
+     "..e..",
+     ".beb.",
+     ".bea.",
+     "bdecb",
+     "bdecb",
+     "bbeab",
+     "bdecb",
+     ".bea.",
+     ".beb.",
+     "..b.."
+    ],
+    "fit": true
+   },
+   "leer": {
+    "palette": {
+     "a": "#000000"
+    },
+    "rows": [
+     "."
+    ],
+    "fit": true
+   }
+  },
+  "parts": [
+   {
+    "color": "#e6c6a6",
+    "texture": {
+     "front": "seil",
+     "back": "seil",
+     "left": "seil",
+     "right": "seil"
+    },
+    "boxes": [
+     [
+      -4.4,
+      10,
+      -2.4,
+      8.8,
+      1.6,
+      4.8
+     ]
+    ]
+   },
+   {
+    "swing": [
+     7,
+     0,
+     2.5
+    ],
+    "at": [
+     3.15,
+     10.9,
+     3.2
+    ],
+    "parts": [
+     {
+      "color": "#e6c6a6",
+      "texture": {
+       "front": "perle",
+       "back": "perle",
+       "left": "perle",
+       "right": "perle",
+       "top": "perle"
+      },
+      "boxes": [
+       [
+        -0.55,
+        -0.6,
+        -0.8,
+        1.05,
+        1.1,
+        1.35
+       ]
+      ]
+     },
+     {
+      "color": "#dcb492",
+      "boxes": [
+       [
+        0.12,
+        1.6,
+        1.48,
+        0.96,
+        1.1,
+        1.02
+       ]
+      ]
+     },
+     {
+      "at": [
+       -0.1,
+       0.2,
+       0.65
+      ],
+      "rot": [
+       -25,
+       0,
+       -150
+      ],
+      "color": "#e6c6a6",
+      "texture": {
+       "front": "seil",
+       "back": "seil",
+       "left": "seil",
+       "right": "seil"
+      },
+      "boxes": [
+       [
+        -0.2,
+        -1.4,
+        -0.12,
+        0.4,
+        1.4,
+        0.24
+       ]
+      ]
+     },
+     {
+      "at": [
+       -0.1,
+       0.2,
+       0.75
+      ],
+      "rot": [
+       -25,
+       0,
+       150
+      ],
+      "color": "#e6c6a6",
+      "texture": {
+       "front": "seil",
+       "back": "seil",
+       "left": "seil",
+       "right": "seil"
+      },
+      "boxes": [
+       [
+        -0.2,
+        -1.2,
+        -0.12,
+        0.4,
+        1.2,
+        0.24
+       ]
+      ]
+     },
+     {
+      "at": [
+       4.8,
+       8,
+       0.4
+      ],
+      "rot": [
+       8.242,
+       -13.861,
+       11.013
+      ],
+      "parts": [
+       {
+        "color": "#a3262e",
+        "texture": {
+         "front": "griff",
+         "back": "griff",
+         "left": "griff",
+         "right": "griff"
+        },
+        "boxes": [
+         [
+          -0.76,
+          -9.3,
+          -0.76,
+          1.52,
+          3.65,
+          1.52
+         ]
+        ]
+       },
+       {
+        "color": "#a3262e",
+        "texture": {
+         "front": "knauf",
+         "back": "knauf",
+         "left": "knauf",
+         "right": "knauf"
+        },
+        "boxes": [
+         [
+          -0.62,
+          -5.4,
+          -0.62,
+          1.24,
+          1.3,
+          1.24
+         ],
+         [
+          -1.12,
+          -10.9,
+          -1.12,
+          2.24,
+          1.15,
+          2.24
+         ]
+        ]
+       },
+       {
+        "color": "#2f1a22",
+        "texture": {
+         "left": "wange",
+         "right": "wange",
+         "top": "kern",
+         "bottom": "kern"
+        },
+        "boxes": [
+         [
+          -2.2,
+          -2.2,
+          -1.8,
+          4.4,
+          4.4,
+          3.6
+         ]
+        ]
+       },
+       {
+        "color": "#d06a3c",
+        "texture": {
+         "top": "kupfer"
+        },
+        "boxes": [
+         [
+          -0.95,
+          -11.25,
+          -0.95,
+          1.9,
+          0.35,
+          1.9
+         ]
+        ]
+       },
+       {
+        "color": "#d06a3c",
+        "texture": {
+         "front": "kupfer",
+         "back": "kupfer",
+         "left": "kupfer",
+         "right": "kupfer"
+        },
+        "boxes": [
+         [
+          -1,
+          -3,
+          -1,
+          2,
+          0.8,
+          2
+         ]
+        ]
+       },
+       {
+        "color": "#e6c6a6",
+        "texture": {
+         "front": "perle",
+         "back": "perle",
+         "left": "perle",
+         "right": "perle"
+        },
+        "boxes": [
+         [
+          -0.88,
+          -5.65,
+          -0.88,
+          1.76,
+          0.45,
+          1.76
+         ],
+         [
+          -0.92,
+          -9.75,
+          -0.92,
+          1.84,
+          0.45,
+          1.84
+         ],
+         [
+          -0.84,
+          -3.65,
+          -0.84,
+          1.68,
+          0.5,
+          1.68
+         ],
+         [
+          -0.8,
+          -4.2,
+          -0.8,
+          1.6,
+          0.51,
+          1.6
+         ]
+        ]
+       },
+       {
+        "color": "#4f3030",
+        "texture": {
+         "back": "hinten",
+         "left": "seite_hoch_m",
+         "right": "seite_hoch",
+         "top": "seite",
+         "bottom": "seite"
+        },
+        "boxes": [
+         [
+          -2.65,
+          -2.65,
+          2.3,
+          5.3,
+          5.3,
+          1.1
+         ]
+        ]
+       },
+       {
+        "color": "#4f3030",
+        "texture": {
+         "front": "vorn",
+         "left": "seite_hoch",
+         "right": "seite_hoch_m",
+         "top": "seite",
+         "bottom": "seite"
+        },
+        "boxes": [
+         [
+          -2.65,
+          -2.65,
+          -3.7,
+          5.3,
+          5.3,
+          1.4
+         ]
+        ]
+       },
+       {
+        "color": "#40252a",
+        "texture": {
+         "left": "kern",
+         "right": "kern",
+         "top": "kern"
+        },
+        "boxes": [
+         [
+          -2.34,
+          -2.34,
+          -2.3,
+          4.68,
+          4.68,
+          0.55
+         ],
+         [
+          -2.34,
+          -2.34,
+          1.75,
+          4.68,
+          4.68,
+          0.55
+         ]
+        ]
+       },
+       {
+        "color": "#ff9484",
+        "texture": {
+         "left": "ruessel"
+        },
+        "boxes": [
+         [
+          2.15,
+          0.367,
+          -1.08,
+          0.5,
+          1.1,
+          2.16
+         ]
+        ]
+       },
+       {
+        "color": "#2f1a22",
+        "boxes": [
+         [
+          -2.52,
+          0.92,
+          3.4,
+          1.6,
+          1.6,
+          0.55
+         ],
+         [
+          -2.52,
+          -0.8,
+          3.4,
+          1.6,
+          1.6,
+          0.55
+         ],
+         [
+          -2.52,
+          -2.52,
+          3.4,
+          1.6,
+          1.6,
+          0.55
+         ],
+         [
+          -0.8,
+          0.92,
+          3.4,
+          1.6,
+          1.6,
+          0.55
+         ],
+         [
+          -0.8,
+          -0.8,
+          3.4,
+          1.6,
+          1.6,
+          0.55
+         ],
+         [
+          -0.8,
+          -2.52,
+          3.4,
+          1.6,
+          1.6,
+          0.55
+         ],
+         [
+          0.92,
+          0.92,
+          3.4,
+          1.6,
+          1.6,
+          0.55
+         ],
+         [
+          0.92,
+          -0.8,
+          3.4,
+          1.6,
+          1.6,
+          0.55
+         ],
+         [
+          0.92,
+          -2.52,
+          3.4,
+          1.6,
+          1.6,
+          0.55
+         ]
+        ]
+       },
+       {
+        "color": "#8a3a30",
+        "boxes": [
+         [
+          -2.3,
+          1.14,
+          3.95,
+          1.16,
+          1.16,
+          0.55
+         ],
+         [
+          -2.3,
+          -0.58,
+          3.95,
+          1.16,
+          1.16,
+          0.55
+         ],
+         [
+          -2.3,
+          -2.3,
+          3.95,
+          1.16,
+          1.16,
+          0.55
+         ],
+         [
+          -0.58,
+          1.14,
+          3.95,
+          1.16,
+          1.16,
+          0.55
+         ],
+         [
+          -0.58,
+          -0.58,
+          3.95,
+          1.16,
+          1.16,
+          0.55
+         ],
+         [
+          -0.58,
+          -2.3,
+          3.95,
+          1.16,
+          1.16,
+          0.55
+         ],
+         [
+          1.14,
+          1.14,
+          3.95,
+          1.16,
+          1.16,
+          0.55
+         ],
+         [
+          1.14,
+          -0.58,
+          3.95,
+          1.16,
+          1.16,
+          0.55
+         ],
+         [
+          1.14,
+          -2.3,
+          3.95,
+          1.16,
+          1.16,
+          0.55
+         ]
+        ]
+       },
+       {
+        "color": "#f08a4a",
+        "texture": {
+         "bottom": "glut",
+         "left": "glut"
+        },
+        "boxes": [
+         [
+          -2.08,
+          1.36,
+          4.5,
+          0.72,
+          0.72,
+          0.55
+         ],
+         [
+          -2.08,
+          -0.36,
+          4.5,
+          0.72,
+          0.72,
+          0.55
+         ],
+         [
+          -2.08,
+          -2.08,
+          4.5,
+          0.72,
+          0.72,
+          0.55
+         ],
+         [
+          -0.36,
+          1.36,
+          4.5,
+          0.72,
+          0.72,
+          0.55
+         ],
+         [
+          -0.36,
+          -0.36,
+          4.5,
+          0.72,
+          0.72,
+          0.55
+         ],
+         [
+          -0.36,
+          -2.08,
+          4.5,
+          0.72,
+          0.72,
+          0.55
+         ],
+         [
+          1.36,
+          1.36,
+          4.5,
+          0.72,
+          0.72,
+          0.55
+         ],
+         [
+          1.36,
+          -0.36,
+          4.5,
+          0.72,
+          0.72,
+          0.55
+         ],
+         [
+          1.36,
+          -2.08,
+          4.5,
+          0.72,
+          0.72,
+          0.55
+         ]
+        ]
+       },
+       {
+        "color": "#ffe8c0",
+        "texture": {
+         "bottom": "glut",
+         "left": "glut"
+        },
+        "boxes": [
+         [
+          -1.89,
+          1.55,
+          5.05,
+          0.34,
+          0.34,
+          0.4
+         ],
+         [
+          -1.89,
+          -0.17,
+          5.05,
+          0.34,
+          0.34,
+          0.4
+         ],
+         [
+          -1.89,
+          -1.89,
+          5.05,
+          0.34,
+          0.34,
+          0.4
+         ],
+         [
+          -0.17,
+          1.55,
+          5.05,
+          0.34,
+          0.34,
+          0.4
+         ],
+         [
+          -0.17,
+          -0.17,
+          5.05,
+          0.34,
+          0.34,
+          0.4
+         ],
+         [
+          -0.17,
+          -1.89,
+          5.05,
+          0.34,
+          0.34,
+          0.4
+         ],
+         [
+          1.55,
+          1.55,
+          5.05,
+          0.34,
+          0.34,
+          0.4
+         ],
+         [
+          1.55,
+          -0.17,
+          5.05,
+          0.34,
+          0.34,
+          0.4
+         ],
+         [
+          1.55,
+          -1.89,
+          5.05,
+          0.34,
+          0.34,
+          0.4
+         ]
+        ]
+       },
+       {
+        "color": "#d06a3c",
+        "texture": {
+         "front": "kupfer",
+         "back": "kupfer",
+         "left": "kupfer",
+         "right": "kupfer",
+         "bottom": "kupfer"
+        },
+        "boxes": [
+         [
+          -0.75,
+          2.2,
+          -0.75,
+          1.5,
+          0.55,
+          1.5
+         ]
+        ]
+       }
+      ]
+     },
+     {
+      "at": [
+       6.098,
+       4.428,
+       0.298
+      ],
+      "rot": [
+       -26.094,
+       -38.96,
+       85.117
+      ],
+      "color": "#5fa04a",
+      "texture": {
+       "all": "leer",
+       "front": "blatt",
+       "back": "blatt"
+      },
+      "boxes": [
+       [
+        -0.95,
+        -3.6,
+        -0.1,
+        1.9,
+        3.6,
+        0.2
+       ]
+      ]
+     },
+     {
+      "at": [
+       0,
+       0,
+       0.3
+      ],
+      "rot": [
+       -37.462,
+       0,
+       163.301
+      ],
+      "color": "#e6c6a6",
+      "texture": {
+       "front": "seil",
+       "back": "seil",
+       "right": "seil"
+      },
+      "boxes": [
+       [
+        -0.36,
+        -2.631,
+        -0.36,
+        0.72,
+        2.631,
+        0.72
+       ]
+      ]
+     },
+     {
+      "at": [
+       0.6,
+       2,
+       1.9
+      ],
+      "rot": [
+       15.603,
+       0,
+       112.697
+      ],
+      "color": "#e6c6a6",
+      "texture": {
+       "front": "seil",
+       "back": "seil",
+       "right": "seil"
+      },
+      "boxes": [
+       [
+        -0.3,
+        -5.234,
+        -0.3,
+        0.6,
+        5.234,
+        0.6
+       ]
+      ]
+     },
+     {
+      "at": [
+       0.6,
+       2.35,
+       2.15
+      ],
+      "rot": [
+       16.867,
+       0,
+       116.209
+      ],
+      "color": "#e6c6a6",
+      "texture": {
+       "front": "seil",
+       "back": "seil",
+       "right": "seil"
+      },
+      "boxes": [
+       [
+        -0.3,
+        -5.237,
+        -0.3,
+        0.6,
+        5.237,
+        0.6
+       ]
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}

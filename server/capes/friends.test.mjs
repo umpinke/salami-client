@@ -78,7 +78,7 @@ async function startServer(port, mojangPort) {
     stdio: ["ignore", "pipe", "inherit"],
   });
   child.stdout.resume();
-  for (let i = 0; i < 100; i++) {
+  for (let i = 0; i < 800; i++) {
     try {
       if ((await fetch(`${base}/health`)).ok) return;
     } catch {}

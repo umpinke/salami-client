@@ -649,6 +649,7 @@ mod tests {
         let roh = mitgeliefert();
         let alle = roh["bundles"]["bundles"].as_array().unwrap();
         let mut b = alle.iter().find(|b| b["id"] == "salami").unwrap().clone();
+        b.as_object_mut().unwrap().remove("more"); // hier zählen nur die ersten zwölf
         let vorher = b["items"].as_array().unwrap().len();
         assert!(vorher > 8, "auch große Bundles");
         let teile = |b: &Value| {

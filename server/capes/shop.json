@@ -1,12 +1,30 @@
 {
   "shop": [
+    { "type": "hat", "id": "bubble_gum", "price": 450 },
+    { "type": "belt", "id": "missed_target", "price": 600 },
+    { "type": "hat", "id": "earworm", "price": 750 },
     { "type": "hat", "id": "demon_horns", "price": 800 },
     { "type": "buddy", "id": "axolotl_buddy", "price": 1200 },
+    { "type": "hat", "id": "ember_jaw", "price": 1200 },
+    { "type": "belt", "id": "shark_in_a_bag", "price": 1300 },
     { "type": "hat", "id": "ruby_crown", "price": 1500 },
     { "type": "buddy", "id": "ufo_buddy", "price": 2000 },
+    { "type": "belt", "id": "scorpion_tail", "price": 2300 },
+    { "type": "buddy", "id": "capybara_tub", "price": 2400 },
     { "type": "belt", "id": "soul_scythe", "price": 2500 },
+    { "type": "buddy", "id": "mimic_buddy", "price": 2600 },
     { "type": "cape", "id": "salami_glitch", "price": 3000 },
+    { "type": "hat", "id": "raven_doctor", "price": 3200 },
     { "type": "cape", "id": "salami_galaxie", "price": 3500 },
-    { "type": "wings", "id": "phoenix_wings", "price": 5000 }
+    { "type": "buddy", "id": "cerberus_pup", "price": 3800 },
+    { "type": "cape", "id": "half_heart", "price": 4500 },
+    { "type": "belt", "id": "piggyback_sloth", "price": 4500 },
+    { "type": "hat", "id": "anglerfish_hat", "price": 4800 },
+    { "type": "wings", "id": "phoenix_wings", "price": 5000 },
+    { "type": "cape", "id": "dragon_eye", "price": 5500 },
+    { "type": "wings", "id": "spider_legs", "price": 7500 },
+    { "type": "hat", "id": "black_hole", "price": 9000 },
+    { "type": "wings", "id": "owl_moth_wings", "price": 10000 },
+    { "type": "wings", "id": "fallen_blades", "price": 12000 }
   ]
 }

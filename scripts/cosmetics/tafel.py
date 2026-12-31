@@ -51,7 +51,7 @@ def heldenbild(cosmetic, skin, gross, fein=3):
         blick = z.Blick((mitte + np.array((0, -3.5, 0))) / 2, 27, 9, max(weite, 15) * 2.65)
     elif art == "wings":
         blick = z.Blick((0, 5, 2), 152, 11, max(weite * 1.9, 78))
-    elif mitte[2] > 1.4:
+    elif e.get("slot") == "back" or mitte[2] > 1.4:
         blick = z.Blick(((mitte[0]) / 2, (mitte[1] + 6) / 2, 1), 150, 10, max(weite * 2.35, 58))
     else:
         blick = z.Blick(((mitte[0]) / 2, (mitte[1] + 5) / 2, 0), 26 if mitte[0] <= 0.5 else -26, 9, max(weite * 2.6, 46))

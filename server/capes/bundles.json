@@ -159,6 +159,22 @@
         { "type": "emote", "id": "twerk", "minutes": 3600, "points": 250 },
         { "type": "buddy", "id": "pizza_buddy", "minutes": 4500, "points": 275 },
         { "type": "cape", "id": "salami_enso", "minutes": 6000, "points": 300 }
+      ],
+      "more": [
+        { "type": "hat", "id": "salami_mask", "minutes": 480, "points": 75 },
+        { "type": "buddy", "id": "cheese_hedgehog", "minutes": 1080, "points": 125 },
+        { "type": "belt", "id": "schnitzel_hammer", "minutes": 1500, "points": 150 },
+        { "type": "hat", "id": "octo_sausage", "minutes": 1920, "points": 175 },
+        { "type": "hat", "id": "pot_helm", "minutes": 2400, "points": 200 },
+        { "type": "belt", "id": "dachshund_scarf", "minutes": 4200, "points": 275 },
+        { "type": "belt", "id": "pizza_buzzsaw", "minutes": 4800, "points": 300 },
+        { "type": "buddy", "id": "cheese_golem", "minutes": 7200, "points": 350 },
+        { "type": "hat", "id": "pizza_vesuvio", "minutes": 8100, "points": 375 },
+        { "type": "cape", "id": "salami_skull", "minutes": 9000, "points": 400 },
+        { "type": "belt", "id": "pizza_oven_pack", "minutes": 9900, "points": 425 },
+        { "type": "cape", "id": "salami_moon", "minutes": 10500, "points": 450 },
+        { "type": "wings", "id": "pizza_wings", "minutes": 12000, "points": 500 },
+        { "type": "buddy", "id": "salamiander", "minutes": 15000, "points": 600 }
       ]
     }
   ]

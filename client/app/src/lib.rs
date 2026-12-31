@@ -191,7 +191,14 @@ impl App {
                 kaputte_einstellungen: geladen.kaputt,
                 ..Default::default()
             };
-            match daten.uebernehmen(false) {
+            // Was der Umstieg zu melden hatte, stand schon beim ersten Start auf dem Schirm.
+            match daten.uebernahme_bericht().and_then(|damals| match damals {
+                Some(_) => Ok(Bericht {
+                    vollstaendig: true,
+                    ..Default::default()
+                }),
+                None => daten.uebernehmen(false),
+            }) {
                 Ok(b) => o.uebernahme = b,
                 Err(f) => o.fehler.push(f.into()),
             }
