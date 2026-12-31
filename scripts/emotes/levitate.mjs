@@ -47,7 +47,7 @@ const SPLITTER = [[20, 10, 0], [35, 60, 45], [-30, 100, 20], [50, -40, 70]].flat
 
 const RUHE_R = [-6.1, 10.7, -1], RUHE_L = [6.1, 10.7, -1];
 /** Hand über dem Knie, Handfläche nach oben, im Raum der Hüfte: sie bleibt dort, auch wenn der Oberkörper atmet und sich dreht. */
-const KNIE = [9.4, 7, -4.4];
+const KNIE = [8, 8.4, -5.6];
 /** Glatter Weg durch Punkte [[t, Wert]] ohne Überschwingen: So hält die Drehung nie an, sie wird nur langsamer. */
 const glatt = (p) => {
   const steil = p.slice(1).map(([t, w], i) => (w - p[i][1]) / (t - p[i][0]));
@@ -84,7 +84,9 @@ const biegt = federt(taille, FEDER_T, ENDE);
 const fest = (p, t) => { const w = wiegt(t), [x, y, z] = dreh(quer(winkel(biegt(t).map((v, i) => v + w[i]))), [p[0], p[1] - 8, p[2]]); return [x, y + 8, z]; };
 /** Wie sehr die Hände auf den Knien liegen. */
 const liegt = [[2.7, 0], [RUHT, 1], [6.4, 1], [6.9, 0]];
-const hand = (s, keys) => { const frei = federt(keys, FEDER_H, ENDE); return (t) => { const [f] = lies(liegt, t), g = fest([s * KNIE[0], KNIE[1], KNIE[2]], t); return frei(t).map((v, i) => v + (g[i] - v) * f); }; };
+/** Die Hände formen das Licht: beide kreisen gegeneinander darum. */
+const knetet = (t) => { const [a] = lies([[7.3, 0], [7.7, 1], [8.6, 1], [8.95, 0]], t), w = (t - 7.4) * 0.8 * PI2; return [0, 0.9 * a * Math.sin(w), 0.9 * a * (Math.cos(w) - 1)]; };
+const hand = (s, keys) => { const frei = federt(keys, FEDER_H, ENDE); return (t) => { const [f] = lies(liegt, t), g = fest([s * KNIE[0], KNIE[1], KNIE[2]], t), k = knetet(t); return frei(t).map((v, i) => v + (g[i] - v) * f + s * k[i]); }; };
 const bewegung = flug({
   dauer: ENDE,
   hoehe: [[0, 12], [0.44, 11.4], [0.9, 9.3], [AB, 9.6, "in"], [1.12, 12.6, "linear"], [1.75, 27, "hoch"], [OBEN + 0.1, 29.5], [RUHT, HOEHE], [LOEST, HOEHE], [13.1, 25.5, "fall"], [BODEN - 0.06, 12.6, "linear"], [BODEN, 11.8, "out"], [14.1, 10.5], [14.5, 11.6], [14.86, 12]],
@@ -95,11 +97,11 @@ const bewegung = flug({
   rhin, lhin,
   boden: { r: [[0, -1.9, 0, 0]], l: [[0, 1.9, 0, 0]] },
   luft: {
-    r: [[AB, -2, 12, 0.6], [1.5, -2.2, 11.6, 2.4], [1.9, -3.4, 10, 0.4], [SITZ, -0.2, 3.3, -3], [LOEST, -0.2, 3.3, -3], [13.2, -3, 10.4, -1.6], [BODEN, -1.9, 11.9, 0]],
-    l: [[AB, 2, 12, 0.6], [1.5, 2.2, 11, 3.2], [1.9, 3.4, 9.2, -0.4], [SITZ + 0.12, -0.2, 2.2, -5.2], [LOEST - 0.1, -0.2, 2.2, -5.2], [13.1, 3, 10, -2.4], [BODEN, 1.9, 11.9, 0]],
+    r: [[AB, -2, 12, 0.6], [1.5, -2.2, 11.6, 2.4], [1.9, -3.4, 10, 0.4], [SITZ, 1.2, 2.2, -3.4], [LOEST, 1.2, 2.2, -3.4], [13.2, -3, 10.4, -1.6], [BODEN, -1.9, 11.9, 0]],
+    l: [[AB, 2, 12, 0.6], [1.5, 2.2, 11, 3.2], [1.9, 3.4, 9.2, -0.4], [SITZ + 0.12, -1, 2, -5.6], [LOEST - 0.1, -1, 2, -5.6], [13.1, 3, 10, -2.4], [BODEN, 1.9, 11.9, 0]],
   },
   frei: { r: [[0, 0], [AB + 0.1, 0], [AB + 0.22, 1], [BODEN - 0.1, 1], [BODEN, 0]], l: [[0, 0], [AB + 0.1, 0], [AB + 0.22, 1], [BODEN - 0.1, 1], [BODEN, 0]] },
-  knie: { r: [[0, -0.3, 0, -1], [1.6, -0.5, 0, -1], [SITZ, -1, -0.2, 0.3], [LOEST, -1, -0.2, 0.3], [13.3, -0.5, 0, -1], [BODEN, -0.3, 0, -1]], l: [[0, 0.3, 0, -1], [1.6, 0.5, 0, -1], [SITZ, 1, -0.2, 0.3], [LOEST, 1, -0.2, 0.3], [13.3, 0.5, 0, -1], [BODEN, 0.3, 0, -1]] },
+  knie: { r: [[0, -0.3, 0, -1], [1.6, -0.5, 0, -1], [SITZ, -1, -0.35, 0.3], [LOEST, -1, -0.35, 0.3], [13.3, -0.5, 0, -1], [BODEN, -0.3, 0, -1]], l: [[0, 0.3, 0, -1], [1.6, 0.5, 0, -1], [SITZ, 1, -0.35, 0.3], [LOEST, 1, -0.35, 0.3], [13.3, 0.5, 0, -1], [BODEN, 0.3, 0, -1]] },
   dazu: { rumpf: (t) => [0, huefte(t), 0], hoehe: (t) => [1.5 * atem(t)], taille: wiegt, rh: hand(-1, rechts), lh: hand(1, links), kopf: (t) => [-3 * atem(t, 0.6), -0.4 * gegen(t), 0] },
   genau: { right_leg: 0.6, left_leg: 0.6 },
 });
@@ -111,10 +113,10 @@ const levitate = {
   id: "levitate", names: { en_us: "Levitate", de_de: "Schweben" }, loop: true, icon: 3.2, reward: "mystery_levitate",
   textures, ...bewegung,
   props: [
-    { on: "body", half: "lower", from: KREIS - 0.12, to: KREIS, at: [0, 24.6, 0], scale: 0.45, parts: SIEGEL }, { on: "body", half: "lower", from: KREIS, to: BODEN - 0.14, at: [0, 24.6, 0], parts: SIEGEL },
+    { on: "body", half: "lower", from: KREIS, to: BODEN - 0.14, at: [0, 24.6, 0], parts: SIEGEL },
     { on: "body", half: "lower", from: AB - 0.1, to: AB + 0.02, at: [0, 8, 0], scale: 0.5, parts: auf(KRISTALLE, 8) }, { on: "body", half: "lower", from: AB + 0.02, to: AUS, parts: KRISTALLE },
     { on: "body", from: 1.36, to: AUS - 0.14, parts: STEINE },
-    { on: "body", from: LICHT - 0.2, to: LICHT + 0.1, at: [0, 4.2, -9], scale: 0.5, parts: KUGEL }, { on: "body", from: LICHT + 0.1, to: SPLITTERT, at: [0, 2, -9.4], scale: 1.25, parts: KUGEL }, { on: "body", from: SPLITTERT, to: SPLITTERT + 0.12, at: [0, 1, -10], scale: 2.2, parts: SPLITTER },
+    { on: "body", from: LICHT - 0.2, to: LICHT + 0.1, at: [0, 4.2, -9], scale: 0.5, parts: KUGEL }, { on: "body", from: LICHT + 0.1, to: SPLITTERT, at: [0, 2, -9.4], scale: 1.25, parts: KUGEL }, { on: "body", from: SPLITTERT, to: SPLITTERT + 0.07, at: [0, 4, -11], scale: 1.3, parts: SPLITTER }, { on: "body", from: SPLITTERT + 0.07, to: SPLITTERT + 0.2, at: [0, 4, -11], scale: 2.6, parts: SPLITTER },
   ],
   particles: [
     { kind: "enchant", from: 0.1, to: 1.2, half: "lower", at: [0, 18, 0], rate: 36, spread: 10 }, { kind: "soul", from: 0.3, to: BODEN, half: "lower", at: [0, 23, 0], rate: 9, spread: 11 }, { kind: "portal", from: AB, to: AUS, at: [0, 8, 0], rate: 12, spread: 15 },

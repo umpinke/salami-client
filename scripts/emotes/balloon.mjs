@@ -9,7 +9,7 @@ import { achteck, teil, um } from "./werkzeug.mjs";
 
 // ------------------------------------------------------------------ Zeiten
 
-const DA = 0.2, MUND = 0.42, PUST = [0.74, 1.22, 1.76], WAECHST = [...PUST.map((t) => t + 0.06), PUST[2] + 0.19], KNOTEN = 2.14, HOCH = 2.38, STEIGT = [2.48, 2.54], AB = 2.88, PENG = 3.94, FAELLT = 4.14, PLUMPS = 4.54, REST_DA = 4.92, AUF = 5.1, DAUER = 5.95;
+const DA = 0.2, MUND = 0.42, PUST = [0.74, 1.22, 1.76], WAECHST = [...PUST.map((t) => t + 0.06), PUST[2] + 0.19], KNOTEN = 2.14, HOCH = 2.38, STEIGT = 2.47, AB = 2.88, PENG = 3.94, FAELLT = 4.14, PLUMPS = 4.54, REST_DA = 4.92, AUF = 5.1, WEG = 5.78, DAUER = 5.95;
 
 // ------------------------------------------------------------------ Ballon
 
@@ -39,7 +39,7 @@ const EIN = [-14, 0, 0], AUS = [9, 0, 0], KNIFF = [2.6, 1, -7.4], STUETZT = [[-2
 const PUSTEN = [0, 1, 2].map((i) => ({ ein: PUST[i] - 0.1, aus: PUST[i] + 0.1, halt: PUST[i] + (i === 2 ? 0.26 : 0.18) }));
 const blas = (ein, aus, weg = "in") => PUSTEN.flatMap((p, i) => [[p.ein, ...ein(i), weg], [p.aus, ...aus(i)], [p.halt, ...aus(i)]]);
 const LUFT_ELLE = [1, 0.1, 0.1], DRUCK_ELLE = [0.9, 0.7, 0.1], PRALL_ELLE = [0.16, 0.13, 0.98];
-const HAELT = [8.1, -5.75, -0.7], HAELT_ELLE = [0.86, 0.4, -0.3], KNOTET = [2.6, 1.8, -7.4], KNOTET_ELLE = [0.3, 0.4, 0.86];
+const HAELT = [8.1, -5.75, -0.7], HAELT_ELLE = [0.86, 0.4, -0.3], KNOTET = [3.2, 0.4, -7.2], KNOTET_ELLE = [0.3, 0.4, 0.86];
 const rund = (w, n) => w.map((v) => +v.toFixed(n) || 0);
 /** Etwas in der linken Hand, das in der Welt aufrecht steht (gekippt um `rot`), solange Hüfte, Taille und Arm so stehen; `griff`: Punkt daran, der in der Faust sitzt. */
 const inHand = (rumpf, brust, hand, elle, rot, griff = [0, 0, 0]) => {
@@ -78,11 +78,11 @@ const STEHT = (t) => (t > AB && t < PLUMPS ? 0.5 : t > AUF ? 2.6 : 1.3);
 const GIBT_NACH = (t) => WAECHST.reduce((n, w) => { const d = t - w; return n + (d > 0 && d < 0.3 ? 1.3 * Math.sin((Math.min(d, 0.3) / 0.3) * Math.PI * 1.5) * (1 - d / 0.3) ** 0.6 * 1.3 : 0); }, 0);
 
 const huelle = (t, von, bis) => Math.max(0, Math.min(1, (t - von) * 14, (bis - t) * 14));
-/** Die Hände laufen beim Knoten umeinander. */
-const KREISEL = (t, s) => { const f = huelle(t, KNOTEN + 0.02, HOCH - 0.08), w = (t - KNOTEN) * 2 * Math.PI * 4.4; return [0, s * 0.8 * f * Math.sin(w), s * 0.7 * f * Math.cos(w)]; };
+/** Beim Knoten hält die Linke fast still, die Rechte läuft darum herum. */
+const KREISEL = (t, s) => { const f = huelle(t, KNOTEN + 0.02, HOCH - 0.08), w = (t - KNOTEN) * 2 * Math.PI * 4.4; const weit = s > 0 ? 0.25 : 1.4; return [0, s * weit * f * Math.sin(w), s * weit * f * Math.cos(w)]; };
 
 const balloon = {
-  id: "balloon", names: { en_us: "Balloon ride", de_de: "Ballonfahrt" }, duration: DAUER, icon: 3.74,
+  id: "balloon", names: { en_us: "Balloon ride", de_de: "Ballonfahrt" }, duration: DAUER, icon: 3.75,
   ...bewege({
     dauer: DAUER,
     ort: [[0, 0, 0], [0.16, -0.5, 0], [MUND, 0, 0], ...blas(() => [0, 0.9], () => [0, -0.5]), [KNOTEN + 0.1, 0, 0.2], [HOCH, 0.6, 0.2], [AB, 0.4, 0], ...FLUG.map(([t, x, , z]) => [t, x, z]), [PLUMPS, 0, 5], [AUF, 0, 5], [5.24, 0, 4.9], [5.38, 0, 3.4], [5.52, 0, 1.4], [5.68, 0, 0.1], [5.84, 0, 0]],
@@ -93,15 +93,15 @@ const balloon = {
     rumpf: [[0, 0, 0, 0], [MUND, 0, 0, 0], ...blas(() => [-4, 0, 0], () => [5, 0, 0]), [HOCH, 0, 0, -2], [AB, -2, 0, -4], [3.18, 6, 8, -9], [3.54, 2, -8, 3], [3.78, 0, 4, -5], [PENG, 0, 0, -2], [FAELLT, 0, 0, 0], [PLUMPS - 0.06, -20, 0, 0], [PLUMPS + 0.08, -6, 0, 0], [PLUMPS + 0.24, -14, 0, 0], [AUF, -12, 0, 0], [5.38, 14, 0, 0], [5.54, 12, -2, 0], [5.72, 2, -3, 0], [5.88, 0, 0, 0]],
     taille: [[0, 0, 0, 0], [0.18, 6, -12, -4], [MUND, 2, 0, 0], ...blas((i) => [-12 - i * 4, 0, 0], (i) => [15 + i * 5, 0, 0]), [KNOTEN - 0.03, 0, 0, 0], [KNOTEN + 0.04, 0, 0, 0], [HOCH - 0.1, 12, 6, 0], [HOCH + 0.06, -8, -4, -8], [2.64, -4, -4, -10], [2.76, -8, -4, -6], [AB, -2, -4, -12], [3.22, 4, 6, -8], [3.58, 2, -6, -12], [PENG, -4, 0, -8], [FAELLT, 4, 0, 0], [PLUMPS - 0.06, 24, 0, 0], [PLUMPS + 0.06, 34, 0, 0, "out"], [PLUMPS + 0.26, 4, 0, 0], [AUF, 6, 0, 0], [5.24, 24, 8, -12], [5.38, 28, 6, -6], [5.54, 24, -4, 0], [5.7, 10, -10, 0], [5.9, 0, 0, 0]],
     kopf: [
-      [0, 0, 0, 0], [0.2, 16, -16, 0], [MUND, 0, 0, 0], ...blas(() => EIN, () => AUS), [KNOTEN - 0.03, ...ABNEHMEN], [KNOTEN + 0.02, ...ABNEHMEN], [KNOTEN + 0.13, 14, 6, 0], [HOCH - 0.1, 8, 6, 0], [HOCH + 0.12, -26, -12, 0], [2.76, -22, -10, 0], [AB + 0.02, -14, -4, 0], [AB + 0.2, 14, 8, 0], [AB + 0.3, 13, 4, 0], [3.34, 0, -12, 3], [3.6, -6, 14, 6], [3.82, -8, 14, 8], [PENG, -24, -10, 0], [PENG + 0.08, -20, -8, 0], [FAELLT - 0.01, 6, 6, 0], [PLUMPS - 0.08, -10, 0, 0], [PLUMPS + 0.08, 20, 0, 0], [4.7, -4, 14, 8], [4.8, 0, -12, -8], [REST_DA - 0.02, -5, 0, 0], [REST_DA + 0.05, 11, 0, 4], [REST_DA + 0.15, -16, 0, 0], [AUF, -14, 0, 0], [5.28, -8, -6, 0], [5.42, -14, 0, 0], [5.66, -8, 16, 6], [5.92, 0, 0, 0],
+      [0, 0, 0, 0], [0.2, 16, -16, 0], [MUND, 0, 0, 0], ...blas(() => EIN, () => AUS), [KNOTEN - 0.03, ...ABNEHMEN], [KNOTEN + 0.02, ...ABNEHMEN], [KNOTEN + 0.13, 14, 6, 0], [HOCH - 0.1, 8, 6, 0], [HOCH + 0.12, -26, -12, 0], [2.76, -22, -10, 0], [AB + 0.02, -14, -4, 0], [AB + 0.2, 14, 8, 0], [AB + 0.3, 13, 4, 0], [3.34, 0, -12, 3], [3.6, -6, 14, 6], [3.82, -8, 14, 8], [PENG, -24, -10, 0], [PENG + 0.08, -20, -8, 0], [FAELLT - 0.01, 6, 6, 0], [PLUMPS - 0.08, -10, 0, 0], [PLUMPS + 0.08, 20, 0, 0], [4.7, -4, 14, 8], [4.8, 0, -12, -8], [REST_DA - 0.02, -5, 0, 0], [REST_DA + 0.06, 15, 0, 4], [REST_DA + 0.17, -16, 6, 0], [AUF, -14, 0, 0], [5.28, -8, -6, 0], [5.42, -14, 0, 0], [5.62, -4, 6, 0], [5.7, 0, 4, 14], [5.77, 0, 0, -14], [5.92, 0, 0, 0],
     ],
     lh: [
-      [0, ...RUHE_L], [0.13, 7.6, 9, 1], [0.24, 7.2, 7.4, -3], [MUND, ...am([0, 0, 0], KNIFF)], ...blas(() => am(EIN, KNIFF), () => am(AUS, KNIFF)), [KNOTEN - 0.03, ...am(ABNEHMEN, KNIFF)], [KNOTEN + 0.02, ...am(ABNEHMEN, KNIFF)], [KNOTEN + 0.11, ...KNOTET], [HOCH - 0.08, 3.2, 3.6, -7.4, "in"], [HOCH + 0.06, ...HAELT], [PENG + 0.02, ...HAELT], [FAELLT, 6.4, -6, -2.6], [PLUMPS - 0.14, 10.4, -4.4, -2], [PLUMPS + 0.04, 9.4, 7.4, 3], [AUF, 8, 8, 4.6], [5.28, 8.4, 3.2, -6.4], [5.42, 7.2, 5.4, -6.4], [5.56, 6.8, 7.2, -5.4], [5.72, 6.8, 9, -3], [5.92, ...RUHE_L],
+      [0, ...RUHE_L], [0.13, 7.6, 9, 1], [0.24, 7.2, 7.4, -3], [MUND, ...am([0, 0, 0], KNIFF)], ...blas(() => am(EIN, KNIFF), () => am(AUS, KNIFF)), [KNOTEN - 0.03, ...am(ABNEHMEN, KNIFF)], [KNOTEN + 0.02, ...am(ABNEHMEN, KNIFF)], [KNOTEN + 0.11, ...KNOTET], [HOCH - 0.08, 3.6, 1, -7.2, "in"], [HOCH + 0.06, ...HAELT], [PENG + 0.02, ...HAELT], [FAELLT, 6.4, -6, -2.6], [PLUMPS - 0.14, 10.4, -4.4, -2], [PLUMPS + 0.04, 9.4, 7.4, 3], [AUF, 8, 8, 4.6], [5.28, 8.4, 3.2, -6.4], [5.42, 7.2, 5.4, -6.4], [5.56, 6.8, 7.2, -5.4], [5.72, 6.8, 9, -3], [5.92, ...RUHE_L],
     ],
     lhin: [[0, 0.4, 0.2, 1], [0.3, 1, 0.6, 0.2], ...blas(() => LUFT_ELLE, (i) => (i < 2 ? DRUCK_ELLE : PRALL_ELLE)), [KNOTEN + 0.02, ...PRALL_ELLE], [HOCH - 0.08, ...KNOTET_ELLE], [HOCH + 0.06, ...HAELT_ELLE], [FAELLT, ...HAELT_ELLE], [PLUMPS, 0.8, 0.2, 0.6], [AUF, 0.6, -0.2, 0.8], [5.28, 1, 0.4, 0.2], [5.92, 0.4, 0.2, 1]],
     rh: [
       [0, ...RUHE_R], [0.24, -6.6, 8.6, -3], [MUND, ...am([0, 0, 0], STUETZT[0])], ...PUSTEN.flatMap((p, i) => [[p.ein, ...am(EIN, STUETZT[i]), "in"], [p.aus, ...am(AUS, STUETZT[i + 1])], [p.halt, ...am(AUS, STUETZT[i + 1])]]), [KNOTEN, -1.6, 1.8, -7.4], [HOCH - 0.1, -1, 3.6, -7.6], [HOCH + 0.12, -7.4, 7.6, -2.6], [2.76, -7.8, 7.4, -2],
-      [AB + 0.12, -11, 5.4, -1], [3.18, -12.4, 0.4, -2], [3.32, -12, 5, -1], [3.46, -12.4, -0.6, -2], [3.58, -12.2, -3.4, -1.6], [3.69, -8.4, -6.2, -2], [3.8, -12.2, -3.4, -1.6], [3.9, -8.6, -6, -2], [PENG + 0.04, -11, 1, -3], [FAELLT, -8, 6, -5], [PLUMPS - 0.14, -10.4, -4.4, -2], [PLUMPS + 0.04, -9.4, 7.4, 3], [AUF, -8, 8, 4.6], [5.24, -9, 9, 1], [5.4, -8.6, 8.4, 0], [5.56, -5.4, 9.7, 4.5], [5.74, -5.6, 9.9, 4.3], [5.85, -8.7, 9.6, 1.6], [DAUER, ...RUHE_R],
+      [AB + 0.12, -11, 5.4, -1], [3.18, -12.4, 0.4, -2], [3.32, -12, 5, -1], [3.5, -12.4, -3.6, -1.8], [3.61, -7.6, -6.6, -2], [3.72, -12.4, -3.6, -1.8], [3.83, -7.6, -6.6, -2], [3.92, -12, -4, -1.8], [PENG + 0.04, -11, 1, -3], [FAELLT, -8, 6, -5], [PLUMPS - 0.14, -10.4, -4.4, -2], [PLUMPS + 0.04, -9.4, 7.4, 3], [AUF, -8, 8, 4.6], [5.24, -9, 9, 1], [5.4, -8.6, 8.4, 0], [5.56, -5.4, 9.7, 4.5], [5.74, -5.6, 9.9, 4.3], [5.85, -8.7, 9.6, 1.6], [DAUER, ...RUHE_R],
     ],
     // beim Aufstehen stützt die rechte Hand auf dem Boden
     rwan: [[0, 0], [AUF - 0.02, 0], [AUF + 0.05, 1], [5.27, 1], [5.38, 0]], rw: [[0, -7.6, 1.9, 6.4]],
@@ -111,11 +111,11 @@ const balloon = {
     krhin: [[0, -0.2, 0, -1], [PLUMPS - 0.1, -0.2, 0, -1], [PLUMPS + 0.02, ...KNIE_R], [5.3, ...KNIE_R], [5.46, -0.3, -0.2, -1]],
     klhin: [[0, 0.2, 0, -1], [PLUMPS - 0.1, 0.2, 0, -1], [PLUMPS + 0.02, ...KNIE_L], [5.3, ...KNIE_L], [5.46, 0.3, -0.2, -1]],
     flach: [[0, 0], [PLUMPS - 0.2, 0], [PLUMPS - 0.06, 1], [AUF, 1], [AUF + 0.14, 0]],
-    wichtig: { right_leg: STEHT, left_leg: STEHT },
+    wichtig: { right_leg: STEHT, left_leg: STEHT, right_arm: (t) => (t > 3.5 && t < 3.98 ? 3 : 0.8) },
     dazu: {
       // beim dritten Mal zittert er vor Anstrengung; geknotet wird mit beiden Händen; am Ende reibt er sich den Hosenboden
       taille: (t) => [0, 0, 2.6 * huelle(t, PUST[2] + 0.06, PUST[2] + 0.3) * Math.sin(t * 2 * Math.PI * 12)],
-      lh: (t) => (t < KNOTEN ? [0, 0.3 * GIBT_NACH(t), 0] : KREISEL(t, 1)), rh: (t) => (t < KNOTEN ? [-GIBT_NACH(t), 0.6 * GIBT_NACH(t), 0] : t > 5.56 && t < 5.78 ? [0, 0.9 * Math.sin(((t - 5.56) / 0.11) * Math.PI), 0] : KREISEL(t, -1)),
+      lh: (t) => (t < KNOTEN ? [0, 0.3 * GIBT_NACH(t), 0] : KREISEL(t, 1)), rh: (t) => (t < KNOTEN ? (t > WAECHST[2] ? [-GIBT_NACH(t), 0.6 * GIBT_NACH(t), 0] : [0, 0, 0]) : t > 5.56 && t < 5.78 ? [0, 0.9 * Math.sin(((t - 5.56) / 0.11) * Math.PI), 0] : KREISEL(t, -1)),
     },
     feder: { kopf: [8, 0.8], rh: [8, 0.8], lh: [8, 0.8] },
   }),
@@ -124,12 +124,13 @@ const balloon = {
     { ...SCHLAFF, from: DA, to: WAECHST[0], parts: SCHLAPP },
     ...[0.42, 0.64, 0.84].map((scale, i) => ({ on: "head", from: WAECHST[i], to: WAECHST[i + 1], at: AM_MUND, rot: [82, 0, 0], scale, parts: ballon() })),
     // prall hält ihn die linke Hand; beim Steigen läuft der Faden durch die Finger
-    { ...PRALL, from: WAECHST[3], to: STEIGT[0], parts: ballon() },
-    ...[[STEIGT[0], STEIGT[1], 6], [STEIGT[1], PENG, 13]].map(([from, to, lang]) => ({ ...AM_FADEN, from, to, parts: [...ballon(lang), ...schnur(lang)] })),
-    { on: "head", from: REST_DA, parts: REST },
+    { ...PRALL, from: WAECHST[3], to: STEIGT, parts: ballon() },
+    { ...AM_FADEN, from: STEIGT, to: PENG, parts: [...ballon(13), ...schnur(13)] },
+    // der Rest fällt von oben und wird am Ende abgeschüttelt
+    { on: "head", from: REST_DA - 0.12, to: REST_DA, at: [0, -8, 0], rot: [0, 40, 12], parts: REST }, { on: "head", from: REST_DA, to: WEG, parts: REST },
   ],
-  particles: [{ kind: "spark", from: PENG, to: PENG + 0.14, on: "left_arm", at: [1, 28, 0], rate: 40, spread: 7 }, { kind: "heart", from: PENG, to: PENG + 0.1, on: "left_arm", at: [1, 27, 0], rate: 40, spread: 8 }, { kind: "smoke", from: PENG, to: PENG + 0.08, on: "left_arm", at: [1, 28, 0], rate: 30, spread: 6 }, { kind: "smoke", from: PLUMPS, to: PLUMPS + 0.14, on: "body", half: "lower", at: [0, 13, 0], rate: 40, spread: 8 }, { kind: "spark", from: REST_DA, to: REST_DA + 0.08, on: "head", at: [0, -9.5, 0], rate: 30, spread: 5 }],
-  sounds: [...PUST.map((t) => ({ t: t + 0.02, sound: "whoosh" })), { t: KNOTEN, sound: "snow" }, { t: STEIGT[0] - 0.01, sound: "whoosh" }, { t: PENG, sound: "pop" }, { t: PLUMPS, sound: "step" }, { t: REST_DA, sound: "snowball" }],
+  particles: [{ kind: "spark", from: PENG, to: PENG + 0.14, on: "left_arm", at: [1, 28, 0], rate: 40, spread: 7 }, { kind: "heart", from: PENG, to: PENG + 0.1, on: "left_arm", at: [1, 27, 0], rate: 40, spread: 8 }, { kind: "smoke", from: PENG, to: PENG + 0.08, on: "left_arm", at: [1, 28, 0], rate: 30, spread: 6 }, { kind: "smoke", from: PLUMPS, to: PLUMPS + 0.14, on: "body", half: "lower", at: [0, 13, 0], rate: 40, spread: 8 }, { kind: "spark", from: REST_DA, to: REST_DA + 0.08, on: "head", at: [0, -9.5, 0], rate: 30, spread: 5 }, { kind: "smoke", from: WEG, to: WEG + 0.08, on: "head", at: [0, -9.5, 0], rate: 30, spread: 3 }],
+  sounds: [...PUST.map((t) => ({ t: t + 0.02, sound: "whoosh" })), { t: KNOTEN, sound: "snow" }, { t: STEIGT - 0.01, sound: "whoosh" }, { t: PENG, sound: "pop" }, { t: PLUMPS, sound: "step" }, { t: REST_DA, sound: "snowball" }],
 };
 
 export default [balloon];

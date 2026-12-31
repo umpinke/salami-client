@@ -46,7 +46,7 @@ const abstand = (t, mitte) => ((((t - mitte + TAKT / 2) % TAKT) + TAKT) % TAKT) 
 const buckel = (t, mitte, auf, ab, halt = 0) => { const d = abstand(t, mitte); return d < 0 ? weich(1 + d / auf) : weich(1 - (d - halt) / ab); };
 /** Die Wackler: [Höhepunkt, Stärke, Seite (−1 rechts), Anlauf, Rückweg, oben halten]. */
 const WACKLER = [
-  [0.18, 0.7, -1, 0.18, 0.22], [0.58, 0.72, 1, 0.18, 0.22], [0.98, 0.76, -1, 0.18, 0.22], [1.38, 0.8, 1, 0.18, 0.22],
+  [0.14, 0.7, -1, 0.13, 0.23], [0.54, 0.82, 1, 0.13, 0.23], [0.94, 0.95, -1, 0.13, 0.23], [1.34, 1.08, 1, 0.13, 0.24],
   [2.14, 1.2, -1, 0.2, 0.2, 0.06], [2.52, 0.6, 1, 0.1, 0.1], [2.72, 0.55, -1, 0.1, 0.1], [2.92, 0.45, 1, 0.1, 0.12],
 ];
 const raus = (t) => WACKLER.reduce((n, [m, stark, , auf, ab, halt]) => n + stark * buckel(t, m, auf, ab, halt), 0);
@@ -57,7 +57,7 @@ const hocke = (t) => buckel(t, 1.84, 0.3, 0.2);
 const lasso = (t) => buckel(t, 1.92, 0.32, 0.32, 0.8);
 
 /** Die ganze Figur steht schräg: So schaut die Hüfte auch von vorn neben der Brust hervor. */
-const SCHRAEG = -64, schraeg = winkel([0, SCHRAEG, 0]), quer = (x, y, z) => dreh(schraeg, [x, y, z]);
+const SCHRAEG = -52, schraeg = winkel([0, SCHRAEG, 0]), quer = (x, y, z) => dreh(schraeg, [x, y, z]);
 const drehungen = (w) => w.map((v) => rund(v));
 const punkteAn = (w) => { const r = winkel(w.slice(-3)); return [...dreh(r, [0, -8, 0]), ...dreh(r, [0, 0, -8])]; };
 
@@ -75,7 +75,7 @@ const takte = Array.from({ length: Math.round(TAKT * HERTZ) }, (_, i) => {
     huefte: [s * 2.4, 12 - 6 * (Math.cos(unter) + Math.cos(ober)) + fein * (w.huefte[1] - HOCH), 6 * (Math.sin(ober) - Math.sin(unter))],
     becken: [28 + 41 * r - 14 * h + 0.35 * (w.rumpf[0] - NEIGUNG), s * 5, -s * 20 + 0.4 * w.rumpf[2]],
     // Schultern und Kopf bleiben fast auf der Stelle, während der Po hüpft: Je höher die Hüfte, desto flacher die Brust
-    brust: [52 + 9 * raus(t - 0.03) + 4 * hocke(t - 0.04), -seitlich(t - 0.05) * 6 + 9 + 6 * lasso(t), seitlich(t - 0.05) * 7 + 5 - 5 * lasso(t)],
+    brust: [47 + (9 - 6 * lasso(t)) * raus(t - 0.03) + 4 * hocke(t - 0.04) - 6 * lasso(t), -seitlich(t - 0.05) * 6 + 9 + 6 * lasso(t), seitlich(t - 0.05) * 7 - 2 + 15 * lasso(t)],
   };
 });
 
@@ -96,7 +96,7 @@ function gliedGenau(name, soll) {
   const roh = gliedspur(name, TAKT, soll), punkte = name.endsWith("leg") ? [[0, 12, 0], [0, 6, 0]] : [[name === "right_arm" ? -1 : 1, 9, 0], [0, 4, 0]];
   const orte = (rot, bieg) => { const { haupt } = glied(name, rot, bieg); return punkte.map((v) => punkt(haupt, v)); };
   const ziel = soll.map(({ rot, grad }) => orte(rot, biegung(name, grad))), n = roh.keys.length;
-  const werte = roh.keys.map((k) => [...k.rot, k.bend ?? 0]), stelle = roh.keys.map((k) => Math.round(k.t * HERTZ));
+  const werte = roh.keys.map((k) => [...k.rot, Math.min(128, k.bend ?? 0)]), stelle = roh.keys.map((k) => Math.round(k.t * HERTZ));
   const weg = { sine: weich, linear: (f) => f, in: (f) => f ** 3, out: (f) => 1 - (1 - f) ** 3 };
   /** Fehler auf dem Stück nach Schlüsselbild i. */
   const fehler = (i) => {
@@ -114,17 +114,15 @@ function gliedGenau(name, soll) {
     for (let i = 0; i < n; i++) for (let j = 0; j < 4; j++) for (const d of [schritt, -schritt]) {
       const davor = (i + n - 1) % n, alt = fehler(davor) + fehler(i);
       werte[i][j] += d;
-      if (werte[i][3] >= 0 && fehler(davor) + fehler(i) < alt - 1e-6) neu = true; else werte[i][j] -= d;
+      if (werte[i][3] >= 0 && werte[i][3] <= 128 && fehler(davor) + fehler(i) < alt - 1e-6) neu = true; else werte[i][j] -= d;
     }
     if (!neu) break;
   }
   return { ...roh, keys: roh.keys.map((k, i) => ({ ...k, rot: drehungen(werte[i].slice(0, 3)), bend: rund(werte[i][3]) })) };
 }
-/** Der Fuß auf der leeren Seite tippt beim großen Wackler kurz an. */
-const tippt = (seite, t) => (seite > 0 ? 1.4 * buckel(t, 2.14, 0.14, 0.16) : 0);
 const bein = (name, seite) => gliedGenau(name, lage.map((x) => {
   const [fx, , fz] = quer(seite * BREIT, 0, 0);
-  const da = stehe(name, x.pos, x.r, [fx, fz, tippt(seite, x.t)], dreh(um(winkel(x.becken)), [seite * 0.45, 0, -1]));
+  const da = stehe(name, x.pos, x.r, [fx, fz, 0], dreh(um(winkel(x.becken)), [seite * 0.45, 0, -1]));
   // zu kurz? Dann hebt der Fuß ab, ohne dass es jemand merkt
   const { haupt } = glied(name, da.rot, biegung(name, da.grad)), [x0, , z0] = dreh(x.r, punkt(haupt, [0, 12, 0]).map((v, i) => v - [0, 12, 0][i])).map((v, i) => v + x.pos[i]);
   if (Math.hypot(x0 - fx, z0 - fz) > 0.5) console.warn(`  ${name} bei ${x.t.toFixed(2)} s: Bein zu kurz`);
@@ -144,23 +142,25 @@ const rechtsAmKnie = amKnie("right_leg", right_leg), linksAmKnie = amKnie("left_
 const left_arm = gliedGenau("left_arm", lage.map((x) => greife("left_arm", inBrust(x, linksAmKnie(x, [1.6, -2.2, -2])), richtung(x, [1, -0.2, 0.5]))));
 const right_arm = gliedGenau("right_arm", lage.map((x) => {
   const f = lasso(x.t), knie = inBrust(x, rechtsAmKnie(x, [-2.4, -2.5, -1.8])), g = Math.max(0, Math.min(1, (x.t - 1.92) / (2 * RUNDE))), rund = 4 * Math.PI * (0.6 * g + 0.4 * weich(g));
-  const oben = richtung(x, [-4 + 1.7 * Math.cos(rund), -6.8, 2 + 1.9 * Math.sin(rund)]).map((v, i) => v + [-5, 2, 0][i]);
+  // der Kreis liegt waagerecht über dem Scheitel, der Arm ist dabei fast gestreckt
+  const kreis = [-1.8 + 2.6 * Math.cos(rund), -8.3, 0.4 + 2.6 * Math.sin(rund)], lang = Math.min(1, 8.9 / Math.hypot(...kreis));
+  const oben = richtung(x, kreis.map((v) => v * lang)).map((v, i) => v + [-5, 2, 0][i]);
   const bogen = richtung(x, [-3.5, 0, 0]).map((v) => v * Math.sin(Math.PI * f));
-  return greife("right_arm", knie.map((v, i) => v + (oben[i] - v) * f + bogen[i]), richtung(x, [-1, -0.2 + 0.7 * f, 0.5]));
+  return greife("right_arm", knie.map((v, i) => v + (oben[i] - v) * f + bogen[i]), richtung(x, [-0.7 - 0.3 * f, 0.5 * f, 1 - 0.5 * f]));
 }));
 
 /** Kopf aufrecht trotz gebeugter Brust, [nicken, drehen, neigen] gegenüber der schrägen Figur; der Zuschauer steht bei −SCHRAEG. */
-const blick = (...welt) => winkelAus(mal(um(winkel([54, 0, 0])), winkel(welt)));
+const blick = (nick, gier, neig) => winkelAus(mal(um(winkel([50, 6, -2])), mal(winkel([0, gier, 0]), mal(winkel([nick, 0, 0]), winkel([0, 0, neig])))));
 const { tracks: { head } } = figur({
   takt: 2 * TAKT, kopfBasis: "none",
   kopf: [
-    [0, ...blick(0, 62, -5)], [0.4, ...blick(3, 60, 5)], [0.8, ...blick(0, 62, -5)], [1.2, ...blick(3, 60, 5)], [1.75, ...blick(12, 56, 0)], [2.1, ...blick(-10, 66, -8)], [2.5, ...blick(0, 64, 4)], [2.75, ...blick(-12, 62, 0)], [2.95, ...blick(8, 62, 0)],
-    [3.2, ...blick(0, 66, 0)], [3.5, ...blick(0, 94, 4)], [3.8, ...blick(8, 100, 12)], [4.18, ...blick(-2, 100, 2)], [4.55, ...blick(8, 100, 12)], [4.75, ...blick(2, 96, 6)], [5.0, ...blick(12, 62, 0)], [5.3, ...blick(-10, 66, 8)], [5.7, ...blick(0, 64, 2)], [5.95, ...blick(-12, 62, 0)], [6.15, ...blick(8, 62, 0)],
+    [0, ...blick(0, 50, -5)], [0.4, ...blick(3, 48, 5)], [0.8, ...blick(0, 50, -5)], [1.2, ...blick(3, 48, 5)], [1.75, ...blick(12, 44, 0)], [2.1, ...blick(-8, 52, -6)], [2.5, ...blick(0, 52, 4)], [2.75, ...blick(-12, 50, 0)], [2.95, ...blick(8, 50, 0)],
+    [3.2, ...blick(0, 54, 0)], [3.5, ...blick(10, 84, 0)], [3.72, ...blick(18, 100, 0)], [3.98, ...blick(15, 100, 0)], [4.14, ...blick(-4, 52, -4)], [4.36, ...blick(-2, 52, -4)], [4.54, ...blick(18, 100, 0)], [4.76, ...blick(14, 96, 0)], [5.0, ...blick(12, 50, 0)], [5.3, ...blick(-8, 52, 6)], [5.7, ...blick(0, 52, 2)], [5.95, ...blick(-12, 50, 0)], [6.15, ...blick(8, 50, 0)],
   ],
   feder: { kopf: [3.8, 0.6] },
 });
 const twerk = {
-  id: "twerk", names: { en_us: "Twerk", de_de: "Twerk" }, loop: true, icon: 5.3, reward: "salami_twerk",
+  id: "twerk", names: { en_us: "Twerk", de_de: "Twerk" }, loop: true, icon: 5.36, reward: "salami_twerk",
   tracks: { head, right_arm, left_arm, right_leg, left_leg }, waist, body,
   particles: [{ kind: "note", on: "head", at: [0, -11, 0], rate: 2, spread: 9 }],
 };

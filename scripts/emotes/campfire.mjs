@@ -12,7 +12,7 @@ import { bild, teil, um } from "./werkzeug.mjs";
 
 // ------------------------------------------------------------------ Zeiten
 
-const LAGER = 0.62, SITZT = 0.68, TASCHE = 1.12, FUNKE1 = 1.62, FUNKE2 = 1.94, BRENNT = 2, LODERT = 2.18, RUHIG = 2.44, REIBT = [2.82, 3.7], STOCK = 6.1, BRAUN = 8.55, PUSTE = [11.08, 11.5], ZIEHT = 12, ISST = 12.74, STOCHERT = [14.14, 14.46];
+const LAGER = 0.62, SITZT = 0.68, TASCHE = 1.12, FUNKE1 = 1.62, FUNKE2 = 1.94, BRENNT = 2.08, LODERT = 2.18, RUHIG = 2.44, REIBT = [2.82, 3.7], STOCK = 6.1, BRAUN = 8.55, PUSTE = [11.08, 11.5], ZIEHT = 12, ISST = 12.74, STOCHERT = [14.14, 14.46];
 
 // ------------------------------------------------------------------ Raum
 
@@ -83,9 +83,9 @@ const elle = (t) => { const n = Math.min(DREHT.length - 1, Math.max(1, DREHT.fin
 const AM_FEUER = [...Array(71)].map((_, i) => 6.8 + i * 0.05).map((t) => [Math.round(t * 100) / 100, ...inWelt(spitze(UEBER_GLUT, ROEST, elle(t)), ROEST), "linear"]);
 const UEBER = spitze(UEBER_GLUT, ROEST, UNTER), UEBER2 = spitze(UEBER_GLUT, ROEST, AUSSEN);
 /** Stochern: Die Stockspitze sticht vor dem Holz zweimal in die Glut. */
-const STICH = [54, -8, 0], stich = (h, z = -11.6) => inWelt(spitze([-0.4, h, z], STICH), STICH), IN_GLUT = [[STOCHERT[0] - 0.18, 9, -10.5], [STOCHERT[0], 2.6], [14.3, 6.4], [STOCHERT[1], 2.4], [14.64, 8]].map(([t, h, z]) => [t, ...stich(h, z)]);
+const STICH = [54, -8, 0], stich = (h, z = -11.6) => inWelt(spitze([-0.4, h, z], STICH), STICH), IN_GLUT = [[STOCHERT[0] - 0.18, 9, -10.5], [STOCHERT[0], 3.6, -12.8], [14.3, 6.4], [STOCHERT[1], 2.4], [14.64, 8]].map(([t, h, z]) => [t, ...stich(h, z)]);
 const KNIE_L = [5.2, 11.4, -2.2];
-const WARM = [-4.3, 1, -7.4], vor = (z, y = 0) => [WARM[0], WARM[1] + y, WARM[2] - z];
+const WARM = [-3.9, 2.6, -8.3], vor = (z, y = 0) => [WARM[0], WARM[1] + y, WARM[2] - z];
 /** Vor dem Gesicht: Stock aufgerichtet, das Marshmallow vor dem Mund. */
 const NAH = [-0.9, 0.7, 0.2], VOR = halte("right_arm", [1, -0.8, -8.6], tipp, NAH);
 /** Die linke Hand hält es mit den Fingerspitzen (`FINGER`, im Raum des Unterarms): zieht es vom Stock und führt es genau an den Mund. */
@@ -108,7 +108,7 @@ const campfire = {
     rumpf: [[0, 0, 0, 0], [0.18, -2, 10, 0], [0.42, 13, 0, 0], [LAGER, 0, 0, 0]],
     taille: [
       [0, 0, 0, 0], [0.2, -3, 16, 0], [0.48, 24, 0, 0], [SITZT, 16, 0, 0], [0.8, 26, 0, 0], [0.96, 8, 0, 0], [TASCHE, 7, -14, -5], [1.3, 8, -8, 0], [FUNKE1 - 0.12, 34, -7, 0, "in"], [FUNKE1, 41, 4, 0], [FUNKE2 - 0.13, 35, -8, 0, "in"], [FUNKE2, 43, 5, 0], [LODERT - 0.06, 38, 0, 0], [LODERT + 0.16, -14, 0, 0], [2.76, 10, 0, 0],
-      [3.2, 17, 0, 4], [3.7, 19, 0, -4], [4.1, 25, 0, 0], [5, 23, 0, 0], [5.4, 24, 0, 0], [5.75, 12, -8, 0], [STOCK - 0.05, 8, -22, -6], [6.35, 8, -16, -4], [6.8, ...ROEST], [7.7, 23, -8, 0], [8.6, ...ROEST], [9.4, 21, -8, 3], [10.3, ...ROEST],
+      [3.2, 17, 0, 4], [3.7, 19, 0, -4], [4.1, 29, 0, 0], [5, 27, 0, 0], [5.4, 24, 0, 0], [5.75, 12, -8, 0], [STOCK - 0.05, 8, -22, -6], [6.35, 8, -16, -4], [6.8, ...ROEST], [7.7, 23, -8, 0], [8.6, ...ROEST], [9.4, 21, -8, 3], [10.3, ...ROEST],
       [10.85, 3, 6, 0], [PUSTE[0] - 0.08, 0, 4, 0], [PUSTE[0] + 0.06, 13, 4, 0], [11.4, 1, 4, 0], [PUSTE[1] + 0.06, 13, 4, 0], [ZIEHT - 0.02, 6, 6, 0], [12.24, -5, -10, -3], [12.5, -7, -8, -2], [ISST, 9, -2, 0], [12.98, -8, 0, 0], [13.2, -7, 0, 8], [13.54, -7, 0, -8], [13.86, 0, 0, 0], [STOCHERT[0], ...STICH], [14.3, 47, -8, 0], [STOCHERT[1], 55, -8, 0], [14.84, 8, 4, 3],
     ],
     kopf: [
@@ -138,7 +138,7 @@ const campfire = {
     krhin: [[0, -0.2, 0, -1], [13.86, -0.2, 0, -1], [STOCHERT[0], 0.15, 0, -1], [STOCHERT[1], 0.15, 0, -1], [14.84, -0.3, 0, -1]], klhin: [[0, 0.2, 0, -1]],
     dazu: { rh: REIB, lh: (t) => plus(REIB(t).map((v) => -v), KREIST(t)), kopf: KAU, taille: (t) => FROST(t).map((v, i) => v + ATMET(t)[i]) },
     feder: { rumpf: false, rh: [8, 0.8], lh: [6, 0.8], taille: [4, 0.7], kopf: [4, 0.7] },
-    wichtig: { right_arm: (t) => ((t > 7.26 && t < 7.72) || (t > 8.2 && t < 8.66) || (t > 9 && t < 9.44) ? 2 : t > 6.9 && t < 10.36 ? 1.2 : t > 1.42 && t < 2.1 ? 1.9 : t < 1.3 || (t > 3.8 && t < 5.8) || (t > 12.2 && t < 14) ? 0.6 : t > 11.7 && t < 12.1 ? 1.4 : 1), left_arm: (t) => (t > 11.8 && t < 12.85 ? 1.8 : 1) },
+    wichtig: { right_arm: (t) => ((t > 7.26 && t < 7.72) || (t > 8.2 && t < 8.66) || (t > 9 && t < 9.44) ? 2 : t > 6.9 && t < 10.36 ? 1.2 : t > 1.42 && t < 2.1 ? 1.9 : t < 1.3 || (t > 3.8 && t < 5.8) || (t > 12.2 && t < 14) ? 0.6 : t > 11.7 && t < 12.1 ? 1.4 : t > 14 && t < 14.6 ? 2 : 1), left_arm: (t) => (t > 11.8 && t < 12.85 ? 1.8 : 1) },
   }),
   props: [
     { on: "body", half: "lower", from: LAGER, parts: [...SITZ, ...GRUBE] },
@@ -154,10 +154,10 @@ const campfire = {
   particles: [
     { kind: "flame", from: BRENNT, half: "lower", at: plus(F, [0, -4, 0]), rate: 36, spread: 3.6 }, { kind: "smoke", from: BRENNT, half: "lower", at: plus(F, [0, -12, 0]), rate: 5, spread: 1.5 },
     { kind: "smoke", from: LAGER - 0.12, to: LAGER + 0.16, half: "lower", at: hier([0, 2.5, -4]), rate: 40, spread: 13 },
-    { kind: "spark", from: FUNKE1, to: LODERT, half: "lower", at: hier([0, 6.5, -11.5]), rate: 40, spread: 3.5 },
+    { kind: "spark", from: 1.67, to: LODERT, half: "lower", at: hier([0.5, 7.5, -7]), rate: 40, spread: 2 },
     { kind: "smoke", from: PUSTE[0], to: PUSTE[1] + 0.2, on: "head", at: [0, -1.5, -7], rate: 9, spread: 1 }, { kind: "spark", from: STOCHERT[0] - 0.02, to: STOCHERT[1] + 0.14, half: "lower", at: hier([-0.4, 4, -12]), rate: 40, spread: 5 },
   ],
-  sounds: [{ t: LAGER, sound: "pop" }, { t: SITZT, sound: "step" }, { t: FUNKE1, sound: "pop" }, { t: FUNKE2, sound: "pop" }, { t: LODERT - 0.04, sound: "whoosh" }, { t: STOCK, sound: "pop" }, { t: ISST, sound: "eat" }, { t: STOCHERT[0], sound: "pop" }],
+  sounds: [{ t: LAGER, sound: "pop" }, { t: SITZT, sound: "step" }, { t: 1.68, sound: "pop" }, { t: 2.03, sound: "pop" }, { t: LODERT - 0.04, sound: "whoosh" }, { t: STOCK, sound: "pop" }, { t: ISST, sound: "eat" }, { t: STOCHERT[0], sound: "pop" }],
 };
 
 export default [campfire];

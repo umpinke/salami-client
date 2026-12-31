@@ -40,7 +40,7 @@ const flamme = (l, b = 1) => [{ at: [0, HOCH, 10.2], parts: [
 /** Feuerwerk: Strahlen in alle Richtungen, dazu Salamischeiben. */
 const STERN = ["#ffd05e", "#ff6a5a", "#fff0c0", "#7fe08a"];
 /** Die gefangene Scheibe steckt oben in der Faust. */
-const SCHEIBE = [{ at: [-1, 12.2, 0], rot: [0, 12, 0], parts: [...achteck("#7c1a24", [0, 0, 0], 3.1, 0.9, "z"), ...achteck("#b5363d", [0, 0, 0], 2.7, 1.1, "z", { texture: "wurst" })] }];
+const SCHEIBE = [{ at: [-1, 11.4, -0.8], rot: [0, 12, 0], parts: [...achteck("#7c1a24", [0, 0, 0], 3.1, 0.9, "z"), ...achteck("#b5363d", [0, 0, 0], 2.7, 1.1, "z", { texture: "wurst" })] }];
 const knall = (r, l, dick) => [
   ...[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => teil(STERN[i % 4], [-1, 1].flatMap((s) => [um(0, s * r, 0, dick, l, dick), um(0, s * (r + l * 0.7), 0, dick * 1.7)]), { rot: [[-66, -14, 30, 62, 8][i % 5], i * 36 + 9, 0] })),
   ...[0, 1, 2, 3, 4].map((i) => ({ rot: [[8, -30, 40, -8, 26][i] + 90, i * 72 + 14, 0], parts: achteck("#a02830", [0, -r * 0.86, 0], 2.3, 0.7, i % 2 ? "z" : "x", { texture: "wurst" }) })),
@@ -65,10 +65,10 @@ const fest = (p, t) => { const [x, y, z] = dreh(quer(winkel(biegt(t))), [p[0], p
 /** Hand: frei nach Schlüsseln, soweit `an` < 1; am Lenker sonst. */
 const hand = (s, keys, an) => (t) => { const frei = lies(keys, t), [f] = lies(an, t), g = fest([s * LENKER[0], LENKER[1] - 0.2, LENKER[2] - 0.6], t); return frei.map((v, i) => v + (g[i] - v) * f); };
 const rechts = [
-  [0, ...RUHE_R], [0.24, -8.6, 8, 5], [DA, -11, -2, -2.4], [SITZT, -8.6, 5, -6], [2.7, -8, 4, -7], [2.9, -8.4, -5.6, -3.4], [RODEO + 0.06, -11.2, -5, 0.6], [3.17, -8, -6.2, -2.6], [3.28, -9.4, -3, -5], [KNALL, -7, 4, -7], [KNALL + 0.18, -12.4, -2.4, 0], [LANDET - 0.16, -12, -1, 2], [LANDET + 0.06, -9, 8.6, -6], [LANDET + 0.22, -8.6, 7.6, -5.4],
+  [0, ...RUHE_R], [0.24, -8.6, 8, 5], [AB, -13, 5.4, 1.6], [DA, -11, -2, -2.4], [SITZT, -8.6, 5, -6], [2.7, -8, 4, -7], [2.9, -8.4, -5.6, -3.4], [RODEO + 0.06, -11.2, -5, 0.6], [3.17, -8, -6.2, -2.6], [3.28, -9.4, -3, -5], [KNALL, -7, 4, -7], [KNALL + 0.18, -12.4, -2.4, 0], [LANDET - 0.16, -12, -1, 2], [LANDET + 0.06, -9, 8.6, -6], [LANDET + 0.22, -8.6, 7.6, -5.4],
   [FANG - 0.03, -7.6, -6.6, -1], [FANG + 0.06, -7.8, -4.6, -1.4], [FANG + 0.16, -7.8, -6, -1.2], [FANG + 0.34, -7.8, -5.8, -1.2], [BISS, -4.6, 0.4, -7.6], [BISS + 0.12, -4.8, 0.8, -7.4], [DAUER - 0.08, ...RUHE_R],
 ];
-const links = [[0, ...RUHE_L], [0.24, 8.6, 8, 5], [DA, 11, -2, -2.4], [SITZT, 8.6, 5, -6], [KNALL, 7, 4, -7], [KNALL + 0.18, 12.4, -2.4, 0], [LANDET - 0.16, 12, -1, 2], [LANDET + 0.06, 10.8, 4, 1.4], [LANDET + 0.22, 10.6, 4.6, 0.8], [FANG - 0.04, 7.2, 8.2, -1.4], [BISS + 0.1, 7.2, 8.2, -1.4], [DAUER - 0.08, ...RUHE_L]];
+const links = [[0, ...RUHE_L], [0.24, 8.6, 8, 5], [AB, 13, 5.4, 1.6], [DA, 11, -2, -2.4], [SITZT, 8.6, 5, -6], [KNALL, 7, 4, -7], [KNALL + 0.18, 12.4, -2.4, 0], [LANDET - 0.16, 12, -1, 2], [LANDET + 0.06, 10.8, 4, 1.4], [LANDET + 0.22, 10.6, 4.6, 0.8], [FANG - 0.04, 7.2, 8.2, -1.4], [BISS + 0.1, 7.2, 8.2, -1.4], [DAUER - 0.08, ...RUHE_L]];
 const anR = [[0, 0], [DA + 0.06, 0], [SITZT + 0.08, 1], [2.68, 1], [2.8, 0], [3.2, 0], [LOOP - 0.1, 1], [KNALL, 1, "out"], [KNALL + 0.1, 0]], anL = [[0, 0], [DA + 0.06, 0], [SITZT + 0.08, 1], [KNALL, 1, "out"], [KNALL + 0.1, 0]];
 /** Ohne Flamme rüttelt die Rakete immer stärker, bis sie platzt. */
 const ruettelt = (t) => (t > RUND + 0.08 && t < KNALL ? 9 * ((t - RUND) / (KNALL - RUND)) * Math.sin(((t - RUND - 0.08) / (KNALL - RUND - 0.08)) * 4 * Math.PI) : 0);
@@ -94,7 +94,7 @@ const rocket_ride = {
     taille,
     kopf: [
       [0, 0, 0, 0], [0.24, -12, 0, 0], [DA, 24, 0, 0], [SITZT + 0.08, 10, 0, 0], [0.98, 16, -36, 0], [1.2, -8, 0, 0], [SCHUB, -14, 0, 0], [SCHUB + 0.2, 28, 0, 0], [1.68, 18, 0, 0], [DUCK, -48, 0, 0], [KURVE1, -39, 6, 14], [KURVE2, -35, -6, -14], [2.86, -6, 0, 0], [RODEO + 0.04, -8, -18, 6], [LOOP - 0.02, -44, 0, 0], [GIPFEL, -18, 0, 0], [RUND - 0.06, -42, 0, 0], [RUND + 0.12, 26, 0, 0], [KNALL - 0.06, 24, 0, 0], [KNALL + 0.14, -24, 0, 0],
-      [LANDET - 0.12, 24, 0, 0], [LANDET + 0.14, -26, 0, 0], [LANDET + 0.26, -44, -10, 0], [FANG - 0.04, -36, 14, 0], [FANG + 0.12, -20, 20, -4], [FANG + 0.32, -18, 20, -4], [BISS - 0.04, 4, 6, 0], [BISS + 0.06, 14, 6, 0], [BISS + 0.16, 5, 4, 0], [BISS + 0.26, 11, 2, 0], [DAUER - 0.06, 0, 0, 0],
+      [LANDET - 0.12, 24, 0, 0], [LANDET + 0.14, -26, 0, 0], [LANDET + 0.26, -44, -10, 0], [FANG - 0.2, -42, 10, 0], [FANG - 0.04, -38, 14, 0], [FANG + 0.12, -20, 20, -4], [FANG + 0.32, -18, 20, -4], [BISS - 0.04, 4, 6, 0], [BISS + 0.06, 14, 6, 0], [BISS + 0.16, 5, 4, 0], [BISS + 0.26, 11, 2, 0], [DAUER - 0.06, 0, 0, 0],
     ],
     rh: [[0, 0, 0, 0]], lh: [[0, 0, 0, 0]], dazu: { rumpf: (t) => [0, 0, ruettelt(t)], rh: hand(-1, rechts, anR), lh: hand(1, links, anL) },
     rhin: [[0, -0.5, 0.2, 1], [0.24, -0.9, 0.2, 0.6], [SITZT, -0.9, 0.9, 0.3], [1.66, -0.9, 0.9, 0.3], [DUCK, -0.9, 0.5, 0.5], [KNALL, -0.9, 0.5, 0.5], [FANG, -0.8, 0.5, -0.3], [BISS, -1, 0.7, 0.1], [DAUER - 0.08, -0.5, 0.2, 1]], lhin: [[0, 0.5, 0.2, 1], [0.24, 0.9, 0.2, 0.6], [SITZT, 0.9, 0.9, 0.3], [1.66, 0.9, 0.9, 0.3], [DUCK, 0.9, 0.5, 0.5], [KNALL, 0.9, 0.5, 0.5], [FANG, 1, 0.2, 0.5], [BISS, 1, 0.2, 0.5], [DAUER - 0.08, 0.5, 0.2, 1]],
@@ -112,7 +112,7 @@ const rocket_ride = {
   }),
   props: [
     { on: "body", half: "lower", from: DA, to: KNALL, parts: RAKETE },
-    { on: "body", half: "lower", from: SCHUB, to: 1.8, parts: flamme(14, 1.1) }, { on: "body", half: "lower", from: 1.8, to: LOOP, parts: flamme(8.5) }, { on: "body", half: "lower", from: LOOP, to: RUND, parts: flamme(13, 1.05) }, { on: "right_arm", from: FANG, to: BISS, parts: SCHEIBE },
+    { on: "body", half: "lower", from: SCHUB, to: 1.8, parts: flamme(14, 1.1) }, { on: "body", half: "lower", from: 1.8, to: RUND, parts: flamme(10.5) }, { on: "right_arm", from: FANG - 0.12, to: FANG, at: [0, 8.8, 0], parts: SCHEIBE }, { on: "right_arm", from: FANG, to: BISS, parts: SCHEIBE },
     { on: "body", from: KNALL, to: KNALL + 0.07, at: [0, 13, 0], parts: knall(7, 5.5, 1.1) }, { on: "body", from: KNALL + 0.07, to: KNALL + 0.17, at: [0, 12, 0], parts: knall(12.5, 3.8, 1.15) }, { on: "body", from: KNALL + 0.17, to: KNALL + 0.32, at: [0, 11, 0], parts: knall(17.5, 2, 0.9) },
   ],
   particles: [

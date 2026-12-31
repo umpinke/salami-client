@@ -207,23 +207,25 @@ const RUHE_R = [-6.5, 10.95, -0.5], RUHE_L = [6.5, 10.95, -0.5];
 /** Figur und Beine aus der eigenen Rechnung, der Rest aus dem Werkzeug. Am Bein, das den Spalt trägt, zählt jede Abweichung am meisten. */
 const gewicht = (fuesse, von, bis) => (t) => (t >= von && t <= bis ? 5 : lies(fuesse, t)[2] < 0.05 ? 2 : 0.7);
 const genauer = (e) => ({ ...e, body: { keys: figurKeys }, tracks: { ...e.tracks, right_leg: { keys: beinKeys("rechts", gewicht(RECHTS, WECHSEL, DURCH)) }, left_leg: { keys: beinKeys("links", gewicht(LINKS, RISS, WECHSEL)) } } });
+/** Der zweite Spalt schließt sich, solange die Figur noch hockt. */
+const ZU = 1.68;
 const void_step = {
   id: "void_step", names: { en_us: "Void step", de_de: "Leerenschritt" }, duration: DAUER, icon: 1.43, textures, reward: "mystery_void_step",
   ...genauer(figur({
     dauer: DAUER, kopfBasis: "none", boden: false,
     taille: [
       [0, 0, 0, 0], [0.3, 18, 0, 0], [0.52, 2, 16, 0], [0.64, 4, -18, 0], [0.8, 10, 6, 0], [0.91, -5, 40, 0], [1.0, -4, 41, 0], [1.12, 18, -6, 0], [1.24, 6, 0, 0], [DURCH, 2, 0, 0], [RAUS - 0.02, 20, 0, 0], [HOCKE + 0.02, 74, -18, 0], [1.76, 72, -18, 0],
-      [2.03, 12, -4, 0], [2.18, -5, -12, 0], [DA + 0.1, -3, -14, 0], [WEG, 0, -12, 0], [3.2, 9, -2, 0], [3.44, 0, 0, 0],
+      [2.03, 12, -4, 0], [2.18, -5, -12, 0], [DA + 0.1, -3, -14, 0], [2.62, -5, -8, 0], [WEG, 0, -12, 0], [3.2, 9, -2, 0], [3.44, 0, 0, 0],
     ],
     // vor dem Schritt ein Blick zurück über die Schulter
     kopf: [
-      [0, 0, 0, 0], [0.3, 12, -4, 0], [0.52, 14, -6, 0], [0.7, -14, -10, 0], [0.8, 6, 0, 0], [0.92, -2, 74, 0], [1.02, -2, 76, 0], [1.13, 2, 4, 0], [DURCH, 4, 0, 0], [RAUS, -22, 0, 0], [HOCKE + 0.02, -44, 4, 0], [1.69, -88, 6, 0], [1.8, -84, 6, 0],
+      [0, 0, 0, 0], [0.3, 12, -4, 0], [0.52, 14, -6, 0], [0.7, -14, -10, 0], [0.8, 6, 0, 0], [0.92, -2, 74, 0], [1.02, -2, 76, 0], [1.13, 2, 4, 0], [DURCH, 4, 0, 0], [RAUS, -22, 0, 0], [HOCKE + 0.02, -58, 4, 0], [1.66, -88, 6, 0], [1.8, -84, 6, 0],
       [2.15, 2, -4, 0], [DA + 0.05, 4, 8, 6], [2.62, -2, 9, 5], [2.86, 6, 8, 6], [WEG + 0.02, 10, 10, 7], [3.2, 2, -2, 0], [3.44, 0, 0, 0],
     ],
     // die rechte Hand reißt den Spalt von oben nach unten auf
     rh: [
       [0, ...RUHE_R], [0.12, -7, 8.8, -4.6], [0.3, -3.6, 6, -7], [0.54, -4.6, 4, -7.2], [0.69, -6.8, -6.4, -5], [0.75, -5, 0.4, -8.8], [0.81, -4.6, 7, -7], [0.94, -8, 9, -2.4], [1.02, -8, 8.6, -3], [1.12, -4.4, 3.4, -8.4], [1.24, -3.8, 7, -5], [DURCH, -4.4, 3, -7], [RAUS - 0.06, -7.4, -4, -4.2], [RAUS + 0.02, -7.4, -2, -4.2], [HOCKE, -6.6, 1.2, -8.9], [1.77, -6.6, 1.2, -8.9],
-      [2.03, -6.6, 8.4, -6.4], [DA - 0.04, -9.4, 4.4, -6.8], [2.36, -9.4, 4.4, -6.8], [2.62, -9.4, 3, -6.8], [WEG - 0.16, -9.4, 5, -6.8], [WEG - 0.04, -9.6, -0.2, -6.9], [WEG + 0.1, -8.8, 3.4, -6.6], [3.42, ...RUHE_R],
+      [2.03, -6.6, 8.4, -6.4], [DA - 0.04, -9.4, 4.4, -6.8], [2.36, -9.4, 4.4, -6.8], [2.58, -9.4, 1.8, -6.8], [WEG - 0.16, -9.4, 5, -6.8], [WEG - 0.04, -9.6, -0.2, -6.9], [WEG + 0.1, -8.8, 3.4, -6.6], [3.42, ...RUHE_R],
     ],
     lh: [
       [0, ...RUHE_L], [0.12, 7, 8.6, -4.8], [0.3, 3.6, 5, -7], [0.54, 4.6, 3, -7.2], [0.68, 8.4, 2, -5.6], [0.84, 9.4, 6.4, -2.4], [1.02, 8.6, 7.6, -2.6], [1.14, 4.6, 5.4, -7.2], [1.24, 3.8, 7, -5], [DURCH, 5, 3, -6.4], [RAUS - 0.05, 9.7, -2.6, -2], [RAUS + 0.02, 9.7, -0.6, -2], [HOCKE + 0.04, 12, 4.4, 4], [1.76, 12, 5, 4],
@@ -239,8 +241,8 @@ const void_step = {
     { ...fest(1.1, ORT_A, 50, "left_leg"), from: AUF, to: WECHSEL, scale: 1.2, parts: spalt },
     { ...fest((WECHSEL + DURCH) / 2, ORT_A, 50, "right_leg"), from: WECHSEL, to: DURCH + DANACH, scale: 1.2, parts: spalt },
     { ...fest(RAUS, ORT_B, 6), from: DURCH + DANACH, to: RAUS + DANACH, scale: 1.2, parts: spalt },
-    { ...fest(HOCKE, ORT_B, 6), from: RAUS + DANACH, to: 1.8, scale: 1.2, parts: spalt },
-    { ...fest(HOCKE, [0, 23.6, 1.6], 0), from: HOCKE - 0.05, to: 1.75, parts: welle },
+    { ...fest(HOCKE, ORT_B, 6), from: RAUS + DANACH, to: ZU, scale: 1.2, parts: scheibe },
+    { ...fest(HOCKE, [0, 23.6, 1.6], 0), from: HOCKE - 0.05, to: ZU, parts: welle },
     { on: "body", from: DA - 0.06, to: WEG, at: HAND, parts: kugel },
   ],
   particles: [
@@ -251,6 +253,6 @@ const void_step = {
     { kind: "enchant", from: DA - 0.1, to: WEG, at: HAND, rate: 24, spread: 5 },
     { kind: "portal", from: WEG - 0.02, to: WEG + 0.12, at: HAND, rate: 40, spread: 5 },
   ],
-  sounds: [{ t: 0.4, sound: "chime" }, { t: RISS - 0.02, sound: "whoosh" }, { t: 1.2, sound: "portal" }, { t: RAUS, sound: "whoosh" }, { t: HOCKE - 0.06, sound: "boom" }, { t: DA - 0.06, sound: "chime" }, { t: WEG, sound: "pop" }],
+  sounds: [{ t: 0.4, sound: "chime" }, { t: RISS - 0.02, sound: "whoosh" }, { t: 1.2, sound: "portal" }, { t: RAUS, sound: "whoosh" }, { t: HOCKE - 0.06, sound: "boom" }, { t: ZU, sound: "portal" }, { t: DA - 0.06, sound: "chime" }, { t: WEG, sound: "pop" }],
 };
 export default [void_step];
