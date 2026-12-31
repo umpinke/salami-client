@@ -12,7 +12,7 @@ const S = "seite=clips&clips=";
 const erste = (s) => s.locator(".clipbild").first();
 const ansehen = async (s) => {
   await erste(s).click();
-  await s.locator(".clipfilm video").waitFor();
+  await s.locator(".spieler video").waitFor();
   await s.waitForTimeout(700);
 };
 const schneiden = async (s) => {

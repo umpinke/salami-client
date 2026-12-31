@@ -110,8 +110,8 @@ await mit("seite=clips&clips=an", async (s) => {
 await mit("seite=clips&clips=an", async (s) => {
   await s.locator(".clipbild").first().focus();
   await s.keyboard.press("Enter");
-  await s.locator(".clipfilm video").waitFor();
-  await s.waitForFunction(() => document.querySelector(".clipfilm video").currentTime > 0.1);
+  await s.locator(".spieler video").waitFor();
+  await s.waitForFunction(() => document.querySelector(".spieler video").currentTime > 0.1);
   pruefe("Clip öffnet mit der Tastatur und läuft", true);
   await knopf(dialog(s), "Schneiden").click();
   const [ab, bis] = [s.getByRole("slider", { name: "Anfang" }), s.getByRole("slider", { name: "Ende" })];
@@ -132,8 +132,8 @@ await mit("seite=clips&clips=an", async (s) => {
   const ende = Number(await bis.getAttribute("aria-valuenow"));
   pruefe("Ende mit der Maus", Math.abs(ende - 15) < 0.2, String(ende));
   await s.mouse.click(r.x + r.width * 0.45, r.y + 30);
-  await knopf(s, "Auswahl abspielen").click();
-  await s.waitForFunction(() => document.querySelector(".clipfilm video").paused && document.querySelector(".clipfilm video").currentTime >= 14.9);
+  await knopf(dialog(s), "Abspielen").click();
+  await s.waitForFunction(() => document.querySelector(".spieler video").paused && document.querySelector(".spieler video").currentTime >= 14.9);
   pruefe("Abspielen hält am Ende der Auswahl", true);
   await s.getByRole("radio", { name: "Ohne Ton" }).click();
   await knopf(s, "Als neuen Clip speichern").click();
@@ -166,7 +166,7 @@ await mit("seite=spielen&clips=laeuft", async (s) => {
   await knopf(s, "Clip speichern").click();
   await da("Meldung mit Knopf", knopf(s, "Ansehen"));
   await knopf(s, "Ansehen").click();
-  await da("öffnet den neuen Clip", s.locator(".clipfilm video"));
+  await da("öffnet den neuen Clip", s.locator(".spieler video"));
 });
 
 await mit("seite=clips&clips=an", async (s) => {
@@ -283,7 +283,8 @@ await mit("seite=clips&clips=viele", async (s) => {
     }
     return performance.now() - ab;
   });
-  pruefe("406 Clips rollen flüssig genug", (await karten(s).count()) === 406 && t < 8000, String(t));
+  const [da, soll] = [await karten(s).count(), (await s.evaluate(() => window.befehle.clips_liste())).clips.length];
+  pruefe("über 400 Clips rollen flüssig genug", soll > 400 && da === soll && t < 8000, `${da} von ${soll}, ${t}`);
 });
 
 await browser.close();
