@@ -73,6 +73,8 @@ def emote(name, skin):
         with open(os.path.join(CAPES, "emotes.json"), encoding="utf-8") as datei:
             e = next(x for x in json.load(datei)["emotes"] if x["id"] == name)
     lang = e.get("duration") or max([s.get("cycle", 0) for s in e["tracks"].values()] + [e.get("body", {}).get("cycle", 0)])
+    # läuft weiter, ohne sich zu wiederholen (Titanenhand): der Anfang bis kurz nach dem Symbolbild reicht
+    lang = lang or min(e.get("icon", 4) + 1.4, max(k["t"] for s in e["tracks"].values() for k in s["keys"]))
     zahl = min(48, max(16, round(lang * 8)))
     zeiten = [lang * i / zahl for i in range(zahl)]
     # Kamera so, dass alles über die ganze Dauer im Bild bleibt

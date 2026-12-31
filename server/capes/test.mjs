@@ -1419,8 +1419,8 @@ test("Punkte-Shop: Katalog mit Preis und Belohnung, tragen erst nach dem Kauf", 
   const { status, body } = await call("GET", "/v1/shop/catalog");
   assert.equal(status, 200);
   assert.match(body.version, /^[0-9a-f]{16}$/);
-  // Gürtel, Flügel und offizielle Capes sind im Test leer: Solche Teile fehlen, statt ohne Belohnung dazustehen
-  assert.deepEqual(body.shop.map((i) => i.type).filter((t) => !["hat", "buddy"].includes(t)), []);
+  // Gürtel, Flügel und offizielle Capes sind im Test leer: Solche Teile fehlen, statt ohne Belohnung dazustehen. Emotes stehen auch hier in der echten Liste.
+  assert.deepEqual(body.shop.map((i) => i.type).filter((t) => !["hat", "buddy", "emote"].includes(t)), []);
   const horns = body.shop.find((i) => i.id === "demon_horns");
   assert.deepEqual({ ...horns, names: undefined, price: undefined }, { type: "hat", id: "demon_horns", reward: "shop_demon_horns", names: undefined, price: undefined });
   assert.ok(horns.price > 0 && horns.names.de_de);

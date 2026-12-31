@@ -4,6 +4,7 @@
     { "type": "belt", "id": "missed_target", "price": 600 },
     { "type": "hat", "id": "earworm", "price": 750 },
     { "type": "hat", "id": "demon_horns", "price": 800 },
+    { "type": "emote", "id": "mic_drop", "price": 900 },
     { "type": "buddy", "id": "axolotl_buddy", "price": 1200 },
     { "type": "hat", "id": "ember_jaw", "price": 1200 },
     { "type": "belt", "id": "shark_in_a_bag", "price": 1300 },
@@ -23,6 +24,7 @@
     { "type": "wings", "id": "phoenix_wings", "price": 5000 },
     { "type": "cape", "id": "dragon_eye", "price": 5500 },
     { "type": "wings", "id": "spider_legs", "price": 7500 },
+    { "type": "emote", "id": "titan_palm", "price": 8000 },
     { "type": "hat", "id": "black_hole", "price": 9000 },
     { "type": "wings", "id": "owl_moth_wings", "price": 10000 },
     { "type": "wings", "id": "fallen_blades", "price": 12000 }
