@@ -171,6 +171,16 @@ public final class BuddyModule extends Module implements WorldRenderListener {
 		select(next);
 	}
 
+	/** Diesen Buddy umsetzen; wer dort war, bekommt den alten Platz. Auch wer gerade nicht zu sehen ist, bleibt gewählt. */
+	public void move(String id, Place where) {
+		List<Choice> all = choices();
+		Place old = all.stream().filter(choice -> choice.id().equals(id)).map(Choice::place).findFirst().orElse(null);
+		if (old != null) {
+			select(all.stream().map(choice -> choice.id().equals(id) ? new Choice(id, where)
+				: choice.place() == where ? new Choice(choice.id(), old) : choice).toList());
+		}
+	}
+
 	/** Diesen Buddy wegpacken, die anderen bleiben. */
 	public void takeOff(String id) {
 		select(choices().stream().filter(other -> !other.id().equals(id)).toList());

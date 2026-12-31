@@ -480,6 +480,16 @@ public final class SalamiOutfitsGameTest implements FabricClientGameTest {
 			lost("after undo the grid lies on the rows of the buddies");
 		}
 
+		// einen Buddy umsetzen behält einen gewählten, der noch nicht freigeschaltet ist
+		context.runOnClient(c -> buddies.select(List.of(new BuddyModule.Choice("dragon_buddy", BuddyModule.Place.HAND),
+			new BuddyModule.Choice("drone_buddy", BuddyModule.Place.HEAD))));
+		context.waitTicks(2);
+		click(context, "buddy1:hand");
+		if (!buddies.choices().equals(List.of(new BuddyModule.Choice("dragon_buddy", BuddyModule.Place.HEAD),
+			new BuddyModule.Choice("drone_buddy", BuddyModule.Place.HAND)))) {
+			lost("moving a buddy drops one that is chosen but not unlocked yet: " + buddies.choices());
+		}
+
 		// Überschreiben lässt sich zurücknehmen
 		Outfit saved = context.computeOnClient(c -> {
 			Wearing.put(look("", "beanie"), error -> check(false, error));

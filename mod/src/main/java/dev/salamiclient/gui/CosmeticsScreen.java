@@ -503,9 +503,9 @@ public final class CosmeticsScreen extends Screen {
 	}
 
 	private void moveBuddy(int index, BuddyModule.Place place) {
-		List<BuddyModule.Wish> wishes = moved(index, place);
-		BuddyModule.instance().select(wishes.stream().map(wish -> new BuddyModule.Choice(wish.buddy().id(), wish.place())).toList());
-		notes.say(sits(wishes.get(index).buddy(), place));
+		Hat buddy = BuddyModule.ownAll().get(index).buddy();
+		BuddyModule.instance().move(buddy.id(), place);
+		notes.say(sits(buddy, place));
 		MenuFigure.takeOffTried();
 		saveSoon();
 	}
