@@ -156,10 +156,18 @@ public final class SalamiClientGameTest implements FabricClientGameTest {
 			context.waitTicks(20); // gemalte Capes brauchen ein paar Ticks für die Vorschau
 			context.takeScreenshot("salami-04c-cosmetics");
 			if (GametestCompat.TEXT_INPUT_GATED) {
-				// Ohne Namensfeld im Fokus bleibt die Texteingabe aus
-				check(!context.computeOnClient(GametestCompat::acceptsTypedText), "Cosmetics: text input on without a field");
+				// Ein getippter Buchstabe öffnet die Suche, darum nimmt die Garderobe immer Zeichen an
+				check(context.computeOnClient(GametestCompat::acceptsTypedText), "Cosmetics: text input off, typing cannot start the search");
 			}
+			check(!context.computeOnClient(c -> ((CosmeticsScreen) c.screen).isTyping()), "Cosmetics: a field has the focus without a click");
+			context.getInput().typeChar('s');
+			context.waitTick();
+			check(context.computeOnClient(c -> ((CosmeticsScreen) c.screen).isTyping()), "Cosmetics: typing a letter does not start the search");
 			context.setScreen(() -> null);
+			if (GametestCompat.TEXT_INPUT_GATED) {
+				context.waitTick();
+				check(!context.computeOnClient(GametestCompat::acceptsTypedText), "Cosmetics: text input stays on after closing");
+			}
 
 			try {
 				testConfigs(context, modules);
