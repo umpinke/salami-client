@@ -715,7 +715,7 @@ test("Emote-Katalog: wird ausgeliefert, neue Emotes kommen ohne Neustart und wer
   assert.match(before.version, /^[0-9a-f]{16}$/);
   const wave = before.emotes.find((e) => e.id === "wave");
   assert.equal(wave.names.de_de, "Winken");
-  assert.deepEqual(wave.tracks.right_arm.keys[0], { t: 0, rot: [0, 0, 129] });
+  assert.deepEqual(wave, JSON.parse(readFileSync(emotesFile, "utf8")).emotes.find((e) => e.id === "wave"), "alles kommt so an, wie es in der Datei steht");
 
   const session = await emoteSession("Brotzeit");
   const auth = { Authorization: `Bearer ${session.body.token}` };
