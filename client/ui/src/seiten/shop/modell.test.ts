@@ -101,6 +101,14 @@ test("Das ganze Set: Bei Streit bleibt das spätere Teil", () => {
   expect(setAnprobe(k, bundle("x", 0, null, [item("hat", "a"), item("belt", "g"), item("emote", "fehlt"), item("hat", "b")])).map((s) => s.teil.id)).toEqual(["g", "b"]);
 });
 
+test("Großes Set: von jeder Art nur das wertvollste Teil, kein Rucksack unter den Flügeln", () => {
+  const k = katalog({ hats: [hut("a"), { ...hut("b"), slot: "face" }], belts: [gurt("hals", "neck"), gurt("ruecken", "back")], wings: [hut("f")], buddies: [hut("d"), hut("e")] });
+  const teile = [item("hat", "a"), item("hat", "b"), item("belt", "hals"), item("belt", "ruecken"), item("wings", "f"), item("buddy", "d"), item("buddy", "e")];
+  const voll = [...teile, ...Array.from({ length: 6 }, (_, i) => item("emote", `x${i}`))];
+  expect(setAnprobe(k, bundle("x", 0, null, voll)).map((s) => s.teil.id)).toEqual(["b", "hals", "f", "e"]);
+  expect(setAnprobe(k, bundle("x", 0, null, teile)).map((s) => s.teil.id)).toEqual(["a", "b", "hals", "ruecken", "f", "e"]);
+});
+
 test("Unbekanntes Angelegtes ist nicht dasselbe wie nichts", () => {
   const a: Angelegtes = { hats: null, belts: [], wings: "", buddies: [{ id: "d", place: "hand" }], place: "shoulder" };
   expect([traegt(a, "hat", "x"), traegt(a, "belt", "x"), traegt(a, "wings", "x"), traegt(a, "buddy", "d"), traegt(null, "belt", "x")]).toEqual([null, false, false, true, null]);

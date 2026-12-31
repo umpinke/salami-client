@@ -152,15 +152,19 @@ export function anprobieren(davor: Stueck[], neu: Stueck): Stueck[] {
   return [...bleibt, neu];
 }
 
-/** Das ganze Set auf einmal: Streitet sich etwas, gewinnt das Teil, für das man länger spielt. */
+/** Ab so vielen Teilen sähe man vor lauter Teilen die Figur nicht mehr. */
+const GROSSES_SET = 12;
+
+/**
+ * Das ganze Set auf einmal: Streitet sich etwas, gewinnt das Teil, für das man länger spielt.
+ * Große Sets zeigen von jeder Art nur das wertvollste Teil und nichts auf dem Rücken, wenn Flügel dabei sind.
+ */
 export function setAnprobe(k: Katalog, b: Bundle): Stueck[] {
-  let raus: Stueck[] = [];
-  for (const i of b.items) {
-    if (i.type === "cape") continue;
-    const s = stueckVon(k, i.type, i.id);
-    if (s) raus = anprobieren(raus, s);
-  }
-  return raus;
+  const alle = b.items.flatMap((i) => (i.type === "cape" ? [] : (stueckVon(k, i.type, i.id) ?? [])));
+  if (b.items.length <= GROSSES_SET) return alle.reduce(anprobieren, []);
+  const fluegel = alle.some((s) => s.art === "wings");
+  const passt = alle.filter((s) => !(fluegel && s.art === "belt" && s.teil.slot === "back"));
+  return passt.filter((s, i) => !passt.slice(i + 1).some((x) => x.art === s.art));
 }
 
 export function stueckVon(k: Katalog, art: Teilart, id: string, platz: Buddyplatz = "shoulder"): Stueck | null {
