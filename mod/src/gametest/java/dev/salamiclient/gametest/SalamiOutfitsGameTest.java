@@ -4,7 +4,13 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.salamiclient.SalamiClient;
+import dev.salamiclient.capes.CapeLibrary;
+import dev.salamiclient.capes.OfficialCapes;
 import dev.salamiclient.capes.Rewards;
+import dev.salamiclient.cosmetics.BeltCatalog;
+import dev.salamiclient.cosmetics.BuddyCatalog;
+import dev.salamiclient.cosmetics.Hat;
+import dev.salamiclient.cosmetics.HatCatalog;
 import dev.salamiclient.cosmetics.outfits.Look;
 import dev.salamiclient.cosmetics.outfits.Outfit;
 import dev.salamiclient.cosmetics.outfits.OutfitStore;
@@ -30,6 +36,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.gui.screens.Screen;
+import org.jetbrains.annotations.Nullable;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -66,13 +73,17 @@ public final class SalamiOutfitsGameTest implements FabricClientGameTest {
 			testBroken();
 			testTwoGames();
 			testWear(context, modules);
+			testNothingLost(context, modules, server);
 			testTryOn(context, modules);
 			testMenu(context);
+			testMenuLosesNothing(context, modules);
 			testLongNames(context);
 			testEmoteKeys(context, modules);
 			testEmoteMenu(context);
+			testReleasedWhileSearching(context);
 			testManyEmotes(context);
 			testMouseKey(context);
+			check(LOST.isEmpty(), String.join("\n", LOST));
 			SalamiClient.LOG.info("[Gametest] Outfits: ok ({} Schreibversuche beim Test-Server)", server.writes.get());
 		} catch (IOException e) {
 			throw new UncheckedIOException(e);
@@ -93,6 +104,14 @@ public final class SalamiOutfitsGameTest implements FabricClientGameTest {
 		}
 	}
 
+	/** Was verloren ging, gesammelt statt beim ersten Fund abzubrechen: So steht nach einem Lauf alles im Protokoll. */
+	private static final List<String> LOST = new ArrayList<>();
+
+	private static void lost(String what) {
+		SalamiClient.LOG.error("[Gametest] Outfits: {}", what);
+		LOST.add(what);
+	}
+
 	private static Path temp() {
 		try {
 			return Files.createTempDirectory("salami-outfits");
@@ -107,7 +126,7 @@ public final class SalamiOutfitsGameTest implements FabricClientGameTest {
 	}
 
 	private static List<String> names(OutfitStore store) {
-		return store.load().outfits().stream().map(Outfit::name).toList();
+		return store.load().stream().map(Outfit::name).toList();
 	}
 
 	// ------------------------------------------------------------------ Datei
@@ -115,38 +134,43 @@ public final class SalamiOutfitsGameTest implements FabricClientGameTest {
 	private static void testStore() throws IOException {
 		Path dir = temp();
 		OutfitStore store = new OutfitStore(dir);
-		check(store.load().outfits().isEmpty() && store.load().active() == null, "a new folder has outfits");
+		check(store.load().isEmpty(), "a new folder has outfits");
 		Outfit first = store.add("Winter", look("builtin:neon", "beanie", "round_glasses"));
 		Outfit second = store.add("PvP", Look.NOTHING);
 		OutfitStore fresh = new OutfitStore(dir);
-		check(names(fresh).equals(List.of("Winter", "PvP")) && second.id().equals(fresh.load().active()), "saved outfits are not read back");
-		check(fresh.load().outfits().get(0).look().equals(look("builtin:neon", "beanie", "round_glasses")), "the look changed on the way through the file");
+		check(names(fresh).equals(List.of("Winter", "PvP")), "saved outfits are not read back");
+		check(fresh.load().get(0).look().equals(look("builtin:neon", "beanie", "round_glasses")), "the look changed on the way through the file");
 
 		check(store.rename(first.id(), "Schnee") && names(fresh).equals(List.of("Schnee", "PvP")), "renaming did nothing");
 		check(!store.rename("gibt-es-nicht", "x"), "renamed an outfit that does not exist");
-		check(store.overwrite(second.id(), look("custom", "snapback")) && fresh.load().outfits().get(1).look().hats().equals(List.of("snapback")),
+		check(store.overwrite(second.id(), look("custom", "snapback")) && fresh.load().get(1).look().hats().equals(List.of("snapback")),
 			"overwriting did nothing");
 		check(OutfitStore.clean("  Ein viel zu langer Name für ein Outfit ").length() <= OutfitStore.MAX_NAME && OutfitStore.clean("a\nb").indexOf('\n') < 0,
 			"long or odd names are not cleaned");
 
-		store.activate(first.id());
 		OutfitStore.Deleted deleted = store.delete(first.id());
-		check(deleted != null && names(fresh).equals(List.of("PvP")) && fresh.load().active() == null, "deleting did nothing");
+		check(deleted != null && names(fresh).equals(List.of("PvP")), "deleting did nothing");
 		store.restore(deleted);
-		check(names(fresh).equals(List.of("Schnee", "PvP")) && first.id().equals(fresh.load().active()), "undoing the delete does not bring it back to its place");
+		check(names(fresh).equals(List.of("Schnee", "PvP")), "undoing the delete does not bring it back to its place");
 
 		// Felder, die eine neuere Fassung schreibt, bleiben stehen
 		JsonObject root = JsonParser.parseString(Files.readString(store.file())).getAsJsonObject();
 		root.addProperty("later", 7);
 		root.getAsJsonArray("outfits").get(0).getAsJsonObject().addProperty("colour", "red");
+		root.getAsJsonArray("outfits").get(0).getAsJsonObject().getAsJsonArray("hats").add("Neue Schreibweise!");
 		Files.writeString(store.file(), root.toString());
 		store.rename(first.id(), "Eis");
-		store.overwrite(first.id(), Look.NOTHING);
+		JsonObject old = store.replace(first.id(), look -> Look.NOTHING);
 		JsonObject after = JsonParser.parseString(Files.readString(store.file())).getAsJsonObject();
 		check(after.get("later").getAsInt() == 7 && after.getAsJsonArray("outfits").get(0).getAsJsonObject().get("colour").getAsString().equals("red"),
 			"unknown fields are lost: " + after);
 
-		while (store.load().outfits().size() < OutfitStore.MAX) {
+		store.rename(first.id(), "Frost");
+		check(store.revert(old) && names(fresh).equals(List.of("Frost", "PvP"))
+			&& Files.readString(store.file()).contains("Neue Schreibweise!") && fresh.load().get(0).look().equals(look("builtin:neon", "beanie", "round_glasses")),
+			"undoing an overwrite does not bring back exactly what was there");
+
+		while (store.load().size() < OutfitStore.MAX) {
 			store.add("Outfit", Look.NOTHING);
 		}
 		boolean full = false;
@@ -155,7 +179,7 @@ public final class SalamiOutfitsGameTest implements FabricClientGameTest {
 		} catch (OutfitStore.FullException e) {
 			full = true;
 		}
-		check(OutfitStore.MAX == 24 && full && store.load().outfits().size() == 24, "more than 24 outfits fit in");
+		check(OutfitStore.MAX == 24 && full && store.load().size() == 24, "more than 24 outfits fit in");
 		try (Stream<Path> files = Files.list(dir)) {
 			List<String> left = files.map(file -> file.getFileName().toString()).filter(name -> !name.equals("outfits.json") && !name.equals("outfits.json.lock")).toList();
 			check(left.isEmpty(), "leftover files: " + left);
@@ -167,7 +191,7 @@ public final class SalamiOutfitsGameTest implements FabricClientGameTest {
 			Path dir = temp();
 			OutfitStore store = new OutfitStore(dir);
 			Files.writeString(store.file(), broken);
-			check(store.load().outfits().isEmpty(), "a broken file has outfits");
+			check(store.load().isEmpty(), "a broken file has outfits");
 			store.add("Neu", look("", "beanie"));
 			check(names(new OutfitStore(dir)).equals(List.of("Neu")), "nothing can be saved after a broken file");
 			try (Stream<Path> files = Files.list(dir)) {
@@ -182,7 +206,7 @@ public final class SalamiOutfitsGameTest implements FabricClientGameTest {
 		Path dir = temp();
 		OutfitStore one = new OutfitStore(dir);
 		OutfitStore two = new OutfitStore(dir);
-		check(one.load().outfits().isEmpty() && two.load().outfits().isEmpty(), "not empty");
+		check(one.load().isEmpty() && two.load().isEmpty(), "not empty");
 		Outfit a = one.add("A", Look.NOTHING);
 		Outfit b = two.add("B", Look.NOTHING);
 		one.add("C", Look.NOTHING);
@@ -213,7 +237,7 @@ public final class SalamiOutfitsGameTest implements FabricClientGameTest {
 				throw new AssertionError(e);
 			}
 		}
-		check(errors.isEmpty() && one.load().outfits().size() == 22, "saving at the same time lost outfits: " + one.load().outfits().size() + " " + errors);
+		check(errors.isEmpty() && one.load().size() == 22, "saving at the same time lost outfits: " + one.load().size() + " " + errors);
 	}
 
 	// ------------------------------------------------------------------ Anlegen
@@ -251,12 +275,7 @@ public final class SalamiOutfitsGameTest implements FabricClientGameTest {
 		context.runOnClient(c -> {
 			Wearing.put(Look.NOTHING, error -> check(false, error));
 			Look partly = new Look("", List.of("wizard", "beanie", "kabuto"), List.of("katana"), "void_wings", "", List.of(), "", "");
-			Outfit outfit;
-			try {
-				outfit = new OutfitStore(Outfits.dir()).add("Lücken", partly);
-			} catch (IOException e) {
-				throw new UncheckedIOException(e);
-			}
+			Outfit outfit = add("Lücken", partly);
 			Wearing.Split split = Outfits.wear(outfit, error -> check(false, error));
 			check(split.missing().size() == 4 && split.available().hats().equals(List.of("beanie")), "missing parts read wrong: " + split);
 			check(hats.selectedIds().equals(List.of("beanie")) && belts.selectedIds().isEmpty() && wings.selectedId().isEmpty(), "missing parts are chosen anyway");
@@ -268,6 +287,234 @@ public final class SalamiOutfitsGameTest implements FabricClientGameTest {
 			check(Outfits.get(outfit.id()).look().hats().contains("kabuto"), "wearing an outfit removed the missing parts from it");
 			Wearing.put(Look.NOTHING, error -> check(false, error));
 		});
+	}
+
+	private static Outfit add(String name, Look look) {
+		try {
+			Outfit added = new OutfitStore(Outfits.dir()).add(name, look);
+			Outfits.reload();
+			return added;
+		} catch (IOException e) {
+			throw new UncheckedIOException(e);
+		}
+	}
+
+	private static void overwrite(Outfit outfit) {
+		try {
+			check(Outfits.overwrite(outfit.id()) != null, "the outfit to overwrite is gone");
+		} catch (IOException e) {
+			throw new UncheckedIOException(e);
+		}
+	}
+
+	/** Was gerade fehlt (offline, noch nicht freigeschaltet, noch nicht geladen), darf durch Speichern, Wechseln und „Zurück“ nie verloren gehen. */
+	private static void testNothingLost(ClientGameTestContext context, ModuleManager modules, TestCapeServer server) {
+		HatsModule hats = modules.get(HatsModule.class);
+		BeltsModule belts = modules.get(BeltsModule.class);
+		WingsModule wings = modules.get(WingsModule.class);
+		BuddyModule buddies = modules.get(BuddyModule.class);
+
+		// Speichern behält Fehlendes, solange sein Platz frei ist
+		BuddyModule.Choice dragon = new BuddyModule.Choice("dragon_buddy", BuddyModule.Place.HAND);
+		Outfit gaps = context.computeOnClient(c -> {
+			Wearing.put(Look.NOTHING, error -> check(false, error));
+			Outfit outfit = add("Fehlt gerade", new Look("official:salami_enso", List.of("kabuto"), List.of("katana"), "void_wings", "", List.of(dragon), "", ""));
+			Outfits.wear(outfit, error -> check(false, error));
+			hats.putOn(HatCatalog.get("round_glasses"));
+			belts.putOn(BeltCatalog.get("scarf"));
+			overwrite(outfit);
+			Look saved = Outfits.get(outfit.id()).look();
+			if (!saved.hats().containsAll(List.of("kabuto", "round_glasses")) || !saved.belts().containsAll(List.of("katana", "scarf")) || !saved.wings().equals("void_wings")
+				|| !saved.cape().equals("official:salami_enso") || !saved.buddies().contains(dragon)) {
+				lost("saving drops what is missing right now: " + saved);
+			}
+			check(Outfits.changes().none(), "something reads as changed right after saving: " + Outfits.changes());
+			return outfit;
+		});
+		context.runOnClient(c -> {
+			hats.putOn(HatCatalog.get("beanie"));
+			wings.choose("cloud_wings");
+			overwrite(gaps);
+			Look saved = Outfits.get(gaps.id()).look();
+			check(!saved.hats().contains("kabuto") && saved.hats().contains("beanie") && saved.wings().equals("cloud_wings"), "a missing part stays although its place is taken: " + saved);
+		});
+
+		// „Zurück“ holt auch Gewähltes, das noch nicht freigeschaltet ist
+		context.runOnClient(c -> {
+			hats.select(List.of("kabuto", "round_glasses"));
+			belts.select(List.of("katana"));
+			wings.choose("void_wings");
+			buddies.select(List.of(dragon));
+			for (boolean all : new boolean[] {true, false}) {
+				Outfits.Before before = Outfits.before();
+				if (all) {
+					Wearing.put(Look.NOTHING, error -> check(false, error));
+				} else {
+					Outfits.wear(gaps, error -> check(false, error));
+				}
+				Outfits.restore(before, error -> check(false, error));
+				if (!hats.selectedIds().equals(List.of("kabuto", "round_glasses")) || !belts.selectedIds().equals(List.of("katana"))
+					|| !wings.selectedId().equals("void_wings") || !buddies.choices().equals(List.of(dragon))) {
+					lost("undo loses chosen parts that are not unlocked yet: " + hats.selectedIds() + belts.selectedIds() + wings.selectedId() + buddies.choices());
+				}
+			}
+			check(HatsModule.sharedHats().equals(List.of("round_glasses")) && WingsModule.sharedWings() == null, "undo unlocks something");
+			Wearing.put(Look.NOTHING, error -> check(false, error));
+		});
+
+		// ein noch ladendes Cape überholt keine spätere Wahl
+		context.runOnClient(c -> OfficialCapes.refreshSoon());
+		context.waitFor(c -> OfficialCapes.get("monster_zockerbs") != null, 400);
+		server.holdPictures();
+		context.runOnClient(c -> {
+			check(Wearing.cape().isEmpty(), "a cape is still worn");
+			Wearing.cape("official:monster_zockerbs", error -> check(false, error), () -> {});
+			Wearing.put(look("", "beanie"), error -> check(false, error));
+		});
+		server.sendPictures();
+		context.waitFor(c -> !CapeLibrary.ownCapes(Outfits.dir()).isEmpty(), 200);
+		context.waitTicks(2);
+		String cape = context.computeOnClient(c -> {
+			Wearing.refresh();
+			return Wearing.cape();
+		});
+		if (!cape.isEmpty()) {
+			lost("a cape that was still loading replaces a later choice: " + cape);
+		}
+
+		// das angelegte Outfit gilt je Spielordner: Ein anderes Spiel mit derselben Datei ändert es nicht
+		context.runOnClient(c -> {
+			Outfits.wear(gaps, error -> check(false, error));
+			add("Anderes Profil", new Look("", List.of("snapback"), List.of(), "", "umpinke_deepdark", List.of(), "", ""));
+		});
+		sleep(1_100);
+		Outfit active = context.computeOnClient(c -> Outfits.active());
+		if (active == null || !active.id().equals(gaps.id())) {
+			lost("another game folder changes which outfit is worn here: " + active);
+		}
+
+		// ein Lesefehler leert die Liste nicht
+		int count = context.computeOnClient(c -> Outfits.all().size());
+		Path file = new OutfitStore(Outfits.dir()).file();
+		try {
+			String good = Files.readString(file);
+			Files.writeString(file, "{\"outfits\":[");
+			sleep(1_100);
+			if (context.computeOnClient(c -> Outfits.all().size()) != count) {
+				lost("a file that cannot be read empties the list");
+			}
+			Files.writeString(file, good);
+			sleep(1_100);
+			check(context.computeOnClient(c -> Outfits.all().size()) == count, "the list does not come back");
+		} catch (IOException e) {
+			throw new UncheckedIOException(e);
+		}
+		context.runOnClient(c -> Wearing.put(Look.NOTHING, error -> check(false, error)));
+	}
+
+	private static double @Nullable [] point(ClientGameTestContext context, String what) {
+		return context.computeOnClient(c -> screen(c).pointOf(what));
+	}
+
+	/** Dasselbe über die Bedienung: Anprobe auf den Plätzen, „Zurück“ beim Speichern, Suche und Filter. */
+	private static void testMenuLosesNothing(ClientGameTestContext context, ModuleManager modules) {
+		HatsModule hats = modules.get(HatsModule.class);
+		WingsModule wings = modules.get(WingsModule.class);
+		BuddyModule buddies = modules.get(BuddyModule.class);
+
+		// Klick auf den Platz eines nur anprobierten Hutes beendet nur die Anprobe
+		context.runOnClient(c -> hats.select(List.of("beanie")));
+		context.setScreen(() -> new CosmeticsScreen(null, CosmeticsScreen.Tab.HATS));
+		context.waitTicks(3);
+		click(context, "filter:locked");
+		click(context, "hat:kabuto");
+		check("hat:kabuto".equals(context.computeOnClient(c -> MenuFigure.tried())), "a locked hat is not tried on");
+		click(context, "slot:head");
+		context.waitTicks(2);
+		if (!hats.selectedIds().equals(List.of("beanie"))) {
+			lost("clicking the place of a hat that is only tried on takes off the real one");
+		}
+		check(context.computeOnClient(c -> MenuFigure.tried()) == null, "clicking its place does not end trying on");
+		context.runOnClient(c -> hats.select(List.of("beanie")));
+		click(context, "slot:head");
+		check(hats.selectedIds().isEmpty(), "clicking the place of a worn hat does not take it off");
+
+		// der Filter eines Bereichs übersteht eine Suche
+		int cards = screen(context).cards();
+		context.getInput().typeChars("snap");
+		context.waitTicks(2);
+		check(point(context, "hat:snapback") != null, "the search does not look at everything");
+		context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+		context.waitTicks(2);
+		if (screen(context).cards() != cards) {
+			lost("a search changes the filter for good");
+		}
+		click(context, "filter:all");
+
+		// Enter in der Suche nimmt den ersten Treffer, nicht die Karte unter der Maus
+		context.runOnClient(c -> wings.choose(null));
+		context.getInput().typeChars("wings");
+		context.waitTicks(2);
+		hover(context, "wings:shadow_wings");
+		context.getInput().pressKey(InputConstants.KEY_RETURN);
+		context.waitTicks(1);
+		if (!wings.selectedId().equals("cloud_wings")) {
+			lost("Enter in the search takes “" + wings.selectedId() + "” instead of the first hit");
+		}
+		context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+		context.waitTicks(1);
+
+		// „Zurück“ nach „Alles ablegen“: Das Raster macht den Zeilen der Buddys wieder Platz
+		context.runOnClient(c -> buddies.select(List.of(new BuddyModule.Choice("drone_buddy", BuddyModule.Place.HEAD))));
+		click(context, "tile:buddies");
+		context.waitTicks(2);
+		int bottom = screen(context).gridBottom();
+		click(context, "slot:all");
+		context.waitTicks(2);
+		check(screen(context).gridBottom() > bottom, "without a buddy the grid gets no taller");
+		check(buddies.choices().isEmpty(), "“Take everything off” leaves a buddy");
+		click(context, "undo");
+		context.waitTicks(2);
+		check(point(context, "buddy1:head") != null, "undo does not bring the buddy back");
+		if (screen(context).gridBottom() != bottom) {
+			lost("after undo the grid lies on the rows of the buddies");
+		}
+
+		// Überschreiben lässt sich zurücknehmen
+		Outfit saved = context.computeOnClient(c -> {
+			Wearing.put(look("", "beanie"), error -> check(false, error));
+			return add();
+		});
+		context.runOnClient(c -> Wearing.put(look("", "snapback"), error -> check(false, error)));
+		click(context, "tile:outfits");
+		click(context, "dots:outfit:" + saved.id());
+		click(context, "menu:overwrite");
+		check(context.computeOnClient(c -> Outfits.get(saved.id()).look().hats()).equals(List.of("snapback")), "overwriting did nothing");
+		if (point(context, "undo") == null) {
+			lost("overwriting an outfit cannot be undone");
+		} else {
+			click(context, "undo");
+			check(context.computeOnClient(c -> Outfits.get(saved.id()).look().hats()).equals(List.of("beanie")), "undo does not bring back what was overwritten");
+			check(hats.selectedIds().equals(List.of("snapback")), "undoing the save changes what is worn");
+		}
+		context.setScreen(() -> null);
+	}
+
+	/** Beim Halten in die Suche geklickt: Die Taste gilt danach trotzdem als losgelassen, noch einmal drücken schließt. */
+	private static void testReleasedWhileSearching(ClientGameTestContext context) {
+		openWithKey(context);
+		click(context, "search");
+		sleep(250);
+		context.getInput().releaseKey(options -> SalamiClient.get().emoteKey());
+		context.waitTicks(1);
+		check(context.computeOnClient(c -> c.screen) instanceof EmoteWheelScreen, "releasing the key while searching closes the menu");
+		context.getInput().setCursorPos(5, 5);
+		context.waitTicks(1);
+		context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+		context.waitTicks(1);
+		context.getInput().pressKey(options -> SalamiClient.get().emoteKey());
+		context.waitTicks(1);
+		check(context.computeOnClient(c -> c.screen) == null, "the key does not close the menu after a search");
 	}
 
 	private static Outfit add() {
@@ -363,8 +610,10 @@ public final class SalamiOutfitsGameTest implements FabricClientGameTest {
 		check(context.computeOnClient(c -> Outfits.get(added.id())) != null, "one click on delete is enough");
 		click(context, "menu:delete");
 		check(context.computeOnClient(c -> Outfits.get(added.id())) == null, "the second click on delete does nothing");
+		check(context.computeOnClient(c -> Outfits.active()) == null, "a deleted outfit is still worn");
 		click(context, "undo");
 		check(context.computeOnClient(c -> Outfits.all().getLast().id()).equals(added.id()), "undo does not bring the outfit back");
+		check(context.computeOnClient(c -> Outfits.active() != null && Outfits.active().id().equals(added.id())), "an outfit brought back is not worn any more");
 
 		// Klick zieht es an, Zufall gehört zu keinem Outfit
 		context.runOnClient(c -> Wearing.put(Look.NOTHING, error -> check(false, error)));

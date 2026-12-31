@@ -20,6 +20,9 @@ import java.util.HashMap;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
@@ -35,6 +38,8 @@ final class TestCapeServer implements AutoCloseable {
 	private volatile String owned = "";
 	/** Anfragen, die etwas ändern wollten. */
 	final AtomicInteger writes = new AtomicInteger();
+	private final ExecutorService threads = Executors.newCachedThreadPool();
+	private volatile CountDownLatch pictures = new CountDownLatch(0);
 
 	TestCapeServer() throws IOException {
 		Path capes = Path.of(System.getProperty("salami.repoDir"), "server", "capes");
@@ -107,6 +112,13 @@ final class TestCapeServer implements AutoCloseable {
 				writes.incrementAndGet();
 			}
 			String path = exchange.getRequestURI().getPath();
+			if (path.startsWith("/v1/capes/img/")) {
+				try {
+					pictures.await();
+				} catch (InterruptedException e) {
+					Thread.currentThread().interrupt();
+				}
+			}
 			byte[] body = path.equals("/v1/rewards") ? ("{\"rewards\":[" + owned + "],\"capes\":{}}").getBytes(StandardCharsets.UTF_8) : answers.get(path);
 			exchange.sendResponseHeaders(body == null ? 404 : 200, body == null ? -1 : body.length);
 			if (body != null) {
@@ -114,6 +126,7 @@ final class TestCapeServer implements AutoCloseable {
 			}
 			exchange.close();
 		});
+		http.setExecutor(threads);
 		http.start();
 		System.setProperty(URL, "http://127.0.0.1:" + http.getAddress().getPort());
 	}
@@ -156,13 +169,24 @@ final class TestCapeServer implements AutoCloseable {
 		owned = rewards.length == 0 ? "" : "\"" + String.join("\",\"", rewards) + "\"";
 	}
 
+	/** Cape-Bilder kommen erst, wenn {@link #sendPictures} es erlaubt (langsame Leitung). */
+	void holdPictures() {
+		pictures = new CountDownLatch(1);
+	}
+
+	void sendPictures() {
+		pictures.countDown();
+	}
+
 	@Override
 	public void close() {
+		sendPictures();
 		if (oldUrl == null) {
 			System.clearProperty(URL);
 		} else {
 			System.setProperty(URL, oldUrl);
 		}
 		http.stop(0);
+		threads.shutdownNow();
 	}
 }
