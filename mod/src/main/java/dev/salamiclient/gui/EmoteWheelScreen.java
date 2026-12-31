@@ -250,7 +250,16 @@ public final class EmoteWheelScreen extends Screen {
 		}
 	}
 
-	/** Die Taste wurde losgelassen. */
+	/** Die Taste wurde losgelassen; beim Tippen in der Suche spielt das nichts ab. */
+	private void letGo() {
+		if (searchFocused) {
+			held = false;
+			again = false;
+		} else {
+			release();
+		}
+	}
+
 	private void release() {
 		boolean first = held;
 		held = false;
@@ -336,7 +345,7 @@ public final class EmoteWheelScreen extends Screen {
 	@Override
 	public boolean mouseReleased(MouseButtonEvent event) {
 		if (key != null && key.matchesMouse(event)) {
-			release();
+			letGo();
 			return true;
 		}
 		double x = canvas.x(event.x());
@@ -427,8 +436,8 @@ public final class EmoteWheelScreen extends Screen {
 
 	@Override
 	public boolean keyReleased(KeyEvent event) {
-		if (key != null && key.matches(event) && !searchFocused) {
-			release();
+		if (key != null && key.matches(event)) {
+			letGo();
 			return true;
 		}
 		return super.keyReleased(event);
@@ -453,9 +462,9 @@ public final class EmoteWheelScreen extends Screen {
 
 	// ------------------------------------------------------------------ Für Tests
 
-	/** Mitte der Karte dieses Emotes, von {@code slot:3} (Schnellwahl) oder {@code random} in GUI-Koordinaten; {@code null}, wenn nicht zu sehen. */
+	/** Mitte der Karte dieses Emotes, von {@code slot:3} (Schnellwahl), {@code random} oder {@code search} in GUI-Koordinaten; {@code null}, wenn nicht zu sehen. */
 	public double @Nullable [] pointOf(String what) {
-		int[] r = what.equals("random") ? random() : what.startsWith("slot:") ? QuickSlots.rect(Integer.parseInt(what.substring(5))) : null;
+		int[] r = what.equals("random") ? random() : what.equals("search") ? FigureStage.SEARCH : what.startsWith("slot:") ? QuickSlots.rect(Integer.parseInt(what.substring(5))) : null;
 		for (CardGrid.Cell<Emote> cell : grid.cells()) {
 			if (cell.item().id().equals(what) && grid.visible(grid.rect(cell))) {
 				r = grid.rect(cell);

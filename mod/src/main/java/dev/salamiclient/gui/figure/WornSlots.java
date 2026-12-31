@@ -29,6 +29,7 @@ import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
+import java.util.Objects;
 
 /**
  * „Angelegt“ unter der Figur ({@link FigureStage}): zwölf Plätze, je einer für alles, was man zugleich tragen kann. Ein
@@ -232,10 +233,23 @@ public final class WornSlots {
 		return null;
 	}
 
-	/** Legt ab, was auf dem Platz liegt; {@code false}, wenn dort nichts ist. */
+	/** Lage eines Platzes ({@code head}, {@code buddy_2}) oder des Knopfes „Alles ablegen“ ({@code all}) – für Tests. */
+	public static int[] rectOf(String name) {
+		return name.equals("all") ? TAKE_OFF : rect(Slot.valueOf(name.toUpperCase(java.util.Locale.ROOT)));
+	}
+
+	/**
+	 * Legt ab, was auf dem Platz liegt; {@code false}, wenn dort nichts ist. Zeigt der Platz gerade eine Anprobe, endet nur
+	 * sie: Was du wirklich trägst, war dort nicht zu sehen.
+	 */
 	public static boolean takeOff(Slot slot, Notes notes) {
+		boolean trying = MenuFigure.tried() != null;
+		Item shown = item(slot);
 		MenuFigure.takeOffTried();
 		Item item = item(slot);
+		if (trying && !Objects.equals(shown, item)) {
+			return true;
+		}
 		if (item == null) {
 			return false;
 		}

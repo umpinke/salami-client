@@ -155,6 +155,10 @@ public final class CosmeticsScreen extends Screen {
 	private final QuickSlots quick = new QuickSlots();
 	private final CardGrid<Entry> grid = new CardGrid<>();
 	private final Map<Tab, Memory> memory = new EnumMap<>(Tab.class);
+	/** Filter und Rollstand der Suche – die der Bereiche bleiben, wie sie waren. */
+	private Memory searchMemory = new Memory();
+	/** Zahl der Buddys, für die das Raster gerade Platz lässt. */
+	private int buddyRows;
 	private List<Sorted> base = List.of();
 	private boolean stale = true;
 	private long revision = -1;
@@ -256,7 +260,7 @@ public final class CosmeticsScreen extends Screen {
 	}
 
 	private Memory memory() {
-		return memory.computeIfAbsent(tab, t -> new Memory());
+		return searching() ? searchMemory : memory.computeIfAbsent(tab, t -> new Memory());
 	}
 
 	/** Bereiche, die es gerade gibt: Schilde nur, wenn du mindestens eins wählen kannst. */
@@ -289,7 +293,13 @@ public final class CosmeticsScreen extends Screen {
 			stale = false;
 			sort();
 			fill();
+		} else if (buddyRows != buddyRows()) {
+			fill(); // auch „Zurück“, Outfits und ein anderes Spiel ändern die Zahl der Zeilen unter dem Raster
 		}
+	}
+
+	private int buddyRows() {
+		return tab == Tab.BUDDIES && !searching() ? BuddyModule.ownAll().size() : 0;
 	}
 
 	/** Reihenfolge neu festlegen: Getragenes, Eigenes mit den Favoriten vorn, Gesperrtes nach dem, was am schnellsten zu haben ist. */
@@ -339,8 +349,8 @@ public final class CosmeticsScreen extends Screen {
 				shelves.get(sorted.shelf()).add(entry);
 			}
 		}
-		int buddies = tab == Tab.BUDDIES && !searching() ? BuddyModule.ownAll().size() : 0;
-		grid.view(X, GRID_Y, RIGHT - X, buddies == 0 ? GRID_H : buddies < 3 ? 162 : 138);
+		buddyRows = buddyRows();
+		grid.view(X, GRID_Y, RIGHT - X, buddyRows == 0 ? GRID_H : buddyRows < 3 ? 162 : 138);
 		List<CardGrid.Shelf<Entry>> rows = new ArrayList<>();
 		if (!searching() && (tab == Tab.EMOTES || tab == Tab.OUTFITS)) {
 			List<Entry> all = new ArrayList<>();
@@ -827,6 +837,7 @@ public final class CosmeticsScreen extends Screen {
 		try {
 			Outfits.rename(id, name);
 		} catch (IOException | RuntimeException e) {
+			renaming = id; // der getippte Name bleibt stehen
 			OutfitBar.failed(e, notes);
 		}
 	}
@@ -856,19 +867,12 @@ public final class CosmeticsScreen extends Screen {
 			switch (action) {
 				case RENAME -> startRename(outfit);
 				case OVERWRITE -> {
-					Outfits.overwrite(id);
-					notes.say(I18n.get("salami.outfits.saved_as", outfit.name()));
+					OutfitBar.overwrite(outfit, notes);
 				}
 				case DELETE -> {
 					OutfitStore.Deleted deleted = Outfits.delete(id);
 					if (deleted != null) {
-						notes.undoable(I18n.get("salami.outfits.deleted", outfit.name()), () -> {
-							try {
-								Outfits.undelete(deleted);
-							} catch (IOException | RuntimeException e) {
-								OutfitBar.failed(e, notes);
-							}
-						});
+						OutfitBar.undoable(notes, I18n.get("salami.outfits.deleted", outfit.name()), () -> Outfits.undelete(deleted));
 					}
 				}
 			}
@@ -1484,7 +1488,7 @@ public final class CosmeticsScreen extends Screen {
 		boolean was = searching();
 		query = text;
 		searchTab = searching() && was ? searchTab : null;
-		memory().filter = searching() && !was ? Filter.ALL : memory().filter;
+		searchMemory = searching() && was ? searchMemory : new Memory();
 		menu = null;
 		keyboard = null;
 		sortNow();
@@ -1611,6 +1615,7 @@ public final class CosmeticsScreen extends Screen {
 			memory.computeIfAbsent(slot.tab(), t -> new Memory()).scroll = 0;
 			open(slot.tab());
 		}
+		pinned = null;
 		fill();
 		return true;
 	}
@@ -1822,10 +1827,13 @@ public final class CosmeticsScreen extends Screen {
 				return walk(key) || super.keyPressed(event);
 			}
 			case InputConstants.KEY_RETURN, InputConstants.KEY_NUMPADENTER -> {
-				if (marked == null && searching()) {
+				// in der Suche der erste Treffer: Die Maus ruht nur zufällig über einer Karte
+				Entry target = searchFocused && searching() && keyboard == null
+					? grid.cells().isEmpty() ? null : grid.cells().getFirst().item() : marked;
+				if (target != null) {
+					click(target);
+				} else if (searching()) {
 					walk(InputConstants.KEY_DOWN);
-				} else if (marked != null) {
-					click(marked);
 				}
 				searchFocused = false;
 				return true;
@@ -1890,7 +1898,8 @@ public final class CosmeticsScreen extends Screen {
 	/**
 	 * Mitte von etwas im Fenster in GUI-Koordinaten oder {@code null}, wenn es gerade nicht zu sehen ist: eine Karte über ihren
 	 * Schlüssel ({@code hat:beanie}), {@code heart:<Karte>}, {@code dots:<Karte>}, {@code menu:delete}, {@code tile:hats},
-	 * {@code filter:locked}, {@code new}, {@code random}, {@code undo}, {@code search}, {@code buddy2:head} (zweiter Buddy, Platz Kopf).
+	 * {@code filter:locked}, {@code new}, {@code random}, {@code undo}, {@code search}, {@code buddy2:head} (zweiter Buddy, Platz Kopf),
+	 * {@code slot:head} (Platz unter der Figur), {@code slot:all} („Alles ablegen“).
 	 */
 	public double @Nullable [] pointOf(String what) {
 		int[] r = null;
@@ -1904,6 +1913,8 @@ public final class CosmeticsScreen extends Screen {
 		} else if (what.matches("buddy[1-3]:.*")) {
 			int at = List.of(PLACES).indexOf(BuddyModule.Place.valueOf(rest.toUpperCase(Locale.ROOT)));
 			r = showsBuddyRows() ? buddyRow(what.charAt(5) - '1', BuddyModule.ownAll().size()).place(at) : null;
+		} else if (what.startsWith("slot:")) {
+			r = WornSlots.rectOf(rest);
 		} else if (what.equals("new")) {
 			r = newButton();
 		} else if (what.equals("random")) {
@@ -1933,6 +1944,11 @@ public final class CosmeticsScreen extends Screen {
 			grid.reveal(cell);
 			grid.jump(grid.scroll());
 		});
+	}
+
+	/** Unterkante des Rasters – für Tests. */
+	public int gridBottom() {
+		return grid.view()[3];
 	}
 
 	/** Zahl der Karten im Raster – für Tests. */

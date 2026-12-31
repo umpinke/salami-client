@@ -74,7 +74,15 @@ public final class FigureIcons {
 		Identifier skin;
 		CompletableFuture<int[]> drawing;
 		@Nullable Picture texture;
+		/** Nach einem Fehlschlag: vorher nicht noch einmal versuchen. */
+		long retryAt;
 	}
+
+	private static final long RETRY_MS = 10_000L;
+	/** Ersetzte Texturen: Im selben Bild sind sie vielleicht schon gezeichnet, deshalb erst später freigeben. */
+	private static final Map<Identifier, Long> REPLACED = new HashMap<>();
+	private static final long RELEASE_AFTER_MS = 1_000L;
+	private static int version;
 
 	private static final Map<String, Icon> ICONS = new HashMap<>();
 	private static final Map<Identifier, SkinModel> SKINS = new HashMap<>();
@@ -267,8 +275,22 @@ public final class FigureIcons {
 	static @Nullable Picture picture(String name, Object source, int w, int h, boolean fillable, Setup setup) {
 		PlayerSkin look = MenuFigure.body();
 		Identifier body = look.body().texturePath();
+		long now = System.currentTimeMillis();
+		if (!REPLACED.isEmpty()) {
+			REPLACED.entrySet().removeIf(old -> {
+				boolean over = now - old.getValue() > RELEASE_AFTER_MS || now < old.getValue();
+				if (over) {
+					Textures.release(old.getKey());
+				}
+				return over;
+			});
+		}
 		Icon icon = ICONS.get(name);
-		if (icon == null || !icon.source.equals(source) || !icon.skin.equals(body)) {
+		if (icon != null && icon.source.equals(source) && icon.skin.equals(body) && icon.retryAt > now) {
+			icon.usedAt = now;
+			return icon.texture; // gerade gescheitert: anderen Bildern den Platz lassen
+		}
+		if (icon == null || icon.retryAt != 0L || !icon.source.equals(source) || !icon.skin.equals(body)) {
 			if (!mayWork()) {
 				return icon == null ? null : icon.texture;
 			}
@@ -282,7 +304,7 @@ public final class FigureIcons {
 			ICONS.put(name, fresh);
 			icon = fresh;
 		}
-		icon.usedAt = System.currentTimeMillis();
+		icon.usedAt = now;
 		CompletableFuture<int[]> drawing = icon.drawing;
 		if (drawing.isDone() && !drawing.isCancelled() && (icon.texture != null && drawing == NOTHING_NEW || mayWork())) {
 			icon.drawing = NOTHING_NEW;
@@ -291,6 +313,7 @@ public final class FigureIcons {
 				pixels = drawing.join();
 			} catch (RuntimeException e) {
 				SalamiClient.LOG.warn("Bild für {} nicht gezeichnet: {}", name, e.toString());
+				icon.retryAt = now + RETRY_MS;
 			}
 			if (pixels != null) {
 				NativeImage image = new NativeImage(icon.w, icon.h, false);
@@ -299,8 +322,11 @@ public final class FigureIcons {
 						image.setPixel(x, y, pixels[y * icon.w + x]);
 					}
 				}
-				Identifier id = Identifier.fromNamespaceAndPath(SalamiClient.MOD_ID, "figure/" + name);
+				Identifier id = Identifier.fromNamespaceAndPath(SalamiClient.MOD_ID, "figure/" + name + "_" + ++version);
 				Textures.register(id, () -> "salami figure " + name, image, Textures.Filter.LINEAR_CLAMP);
+				if (icon.texture != null) {
+					REPLACED.put(icon.texture.texture(), now);
+				}
 				icon.texture = framed(id, pixels, icon.w, icon.h, fillable);
 			}
 		}
