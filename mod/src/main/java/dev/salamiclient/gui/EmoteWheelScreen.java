@@ -405,7 +405,7 @@ public final class EmoteWheelScreen extends Screen {
 		}
 		if (k >= InputConstants.KEY_1 && k < InputConstants.KEY_1 + EmoteWheel.SLOTS) {
 			int slot = k - InputConstants.KEY_1;
-			if (!event.hasShiftDown()) {
+			if (!event.hasShiftDown() && !minecraft.hasShiftDown()) {
 				play(EmoteWheel.slots().get(slot));
 			} else if (hovered != null && Rewards.has(hovered.reward())) {
 				EmoteWheel.set(slot, hovered);
