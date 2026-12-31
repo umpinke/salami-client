@@ -595,12 +595,10 @@ public final class SalamiOutfitsGameTest implements FabricClientGameTest {
 			net.minecraft.client.KeyMapping.resetMapping();
 		});
 		try {
-			context.setScreen(() -> new EmoteWheelScreen(SalamiClient.get().emoteKey()));
-			context.getInput().setCursorPos(5, 5);
-			context.waitTicks(2);
+			openWithKey(context); // drückt die belegte Maustaste in der Welt
 			hover(context, "clap");
 			sleep(250);
-			context.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_MIDDLE);
+			context.getInput().releaseKey(options -> SalamiClient.get().emoteKey());
 			context.waitTicks(1);
 			playing(context, "clap", "releasing the mouse button does not play");
 		} finally {

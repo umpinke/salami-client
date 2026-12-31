@@ -92,6 +92,11 @@ public final class Archivo {
 		return width(font, face, text, size, guiScale() * dev.salamiclient.modules.client.GuiScaleModule.clickGuiScale());
 	}
 
+	/** Breite so, wie {@code g} gerade zeichnen würde: in kleinen Fenstern sind die Glyphen verhältnismäßig breiter. */
+	public static float width(GuiGraphics g, Font font, Face face, String text, float size) {
+		return width(font, face, text, size, guiScale() * Math.max(0.01F, Math.abs(g.pose().m00())));
+	}
+
 	/** Glyphen haben ganze Pixelbreiten: mit dem Maßstab messen, in dem gezeichnet wird. */
 	private static float width(Font font, Face face, String text, float size, float ratio) {
 		if (text == null || text.isEmpty()) {

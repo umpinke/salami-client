@@ -124,7 +124,7 @@ public final class Kit {
 	public static void button(GuiGraphics g, Font font, int[] r, String icon, String label, float size, int radius, int fill, int color) {
 		box(g, r, radius, fill);
 		float iconW = icon == null ? 0F : 10F;
-		float w = Math.min(Archivo.width(font, Archivo.Face.BOLD, label, size), r[2] - r[0] - iconW - 5F);
+		float w = Math.min(Archivo.width(g, font, Archivo.Face.BOLD, label, size), r[2] - r[0] - iconW - 5F);
 		float x = (r[0] + r[2] - w - iconW) / 2F;
 		float middle = (r[1] + r[3]) / 2F;
 		if (icon != null) {
@@ -140,7 +140,7 @@ public final class Kit {
 		float iconW = icon == null ? 0F : icon.equals("heart") ? 8F : 9F;
 		float size = icon == null || icon.equals("heart") ? 6F : 7F;
 		Archivo.Face face = active ? Archivo.Face.BOLD : Archivo.Face.TEXT;
-		float w = Math.min(Archivo.width(font, face, label, 6.2F), r[2] - r[0] - iconW - 6F);
+		float w = Math.min(Archivo.width(g, font, face, label, 6.2F), r[2] - r[0] - iconW - 6F);
 		float x = (r[0] + r[2] - w - iconW) / 2F;
 		float middle = (r[1] + r[3]) / 2F;
 		if (icon != null) {
@@ -151,7 +151,7 @@ public final class Kit {
 
 	/** Umrandete Taste („B“, „1 bis 8“); liefert ihre Breite. */
 	public static float key(GuiGraphics g, Font font, String label, float x, float y, int color, int text) {
-		int w = Math.round(Archivo.width(font, Archivo.Face.BOLD, label, 5.7F)) + 6;
+		int w = (int) Math.ceil(Archivo.width(g, font, Archivo.Face.BOLD, label, 5.7F)) + 6;
 		GuiDraw.roundedOutline(g, Math.round(x), Math.round(y), w, 10, 3, color);
 		Archivo.centered(g, font, Archivo.Face.BOLD, label, Math.round(x) + w / 2F, y + 5F, 5.7F, w, text);
 		return w;
