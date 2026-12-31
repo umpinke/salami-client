@@ -1,5 +1,6 @@
 /** Emotes zur Zeit `t`: rechnet wie das Spiel (`emotes/Emote.java`), ohne three. */
 import type { Bewegungsspur, Emote, Kurve, Vektor } from "../../../bruecke/dienste";
+import { beugevektor, type Beugevektor, type Glied } from "./gelenk";
 
 const UEBERSCHWUNG = 1.70158;
 
@@ -31,16 +32,16 @@ export function weg(kurve: Kurve, x: number): number {
   }
 }
 
-interface Bild {
+interface Bild<W> {
   t: number;
-  wert: Vektor;
+  wert: W;
   kurve: Kurve;
 }
 
 /** Mit `takt` laufen die Schlüsselbilder im Kreis, sonst einmal bis zum letzten. */
-function lesen(bilder: Bild[], takt: number | undefined, t: number): Vektor {
+function lesen<W extends number[]>(bilder: Bild<W>[], takt: number | undefined, t: number): W {
   const n = bilder.length;
-  const an = (i: number) => bilder[((i % n) + n) % n] as Bild;
+  const an = (i: number) => bilder[((i % n) + n) % n] as Bild<W>;
   if (n === 1) return an(0).wert;
   let zeit = t;
   if (takt) zeit = t % takt;
@@ -52,7 +53,7 @@ function lesen(bilder: Bild[], takt: number | undefined, t: number): Vektor {
   const vonT = naechstes === 0 ? von.t - (takt ?? 0) : von.t;
   const nachT = naechstes === n ? nach.t + (takt ?? 0) : nach.t;
   const f = weg(von.kurve, nachT > vonT ? Math.min(1, Math.max(0, (zeit - vonT) / (nachT - vonT))) : 1);
-  return von.wert.map((v, i) => v + ((nach.wert[i] ?? 0) - v) * f) as Vektor;
+  return von.wert.map((v, i) => v + ((nach.wert[i] ?? 0) - v) * f) as W;
 }
 
 /** Drehung in Grad */
@@ -63,9 +64,19 @@ export const spurwert = (s: Bewegungsspur, t: number): Vektor =>
     t,
   );
 
+/** Beugung von Ellbogen oder Knie; `null`: die Spur kennt keine */
+export const beugewert = (teil: Glied, s: Bewegungsspur, t: number): Beugevektor | null =>
+  s.keys.some((k) => k.bend)
+    ? lesen(
+        s.keys.map((k) => ({ t: k.t, wert: beugevektor(teil, k.bend), kurve: k.curve ?? s.ease ?? "sine" })),
+        s.cycle,
+        t,
+      )
+    : null;
+
 export function koerperwert(b: NonNullable<Emote["body"]>, t: number): { pos: Vektor; rot: Vektor } {
   const spur = (was: "pos" | "rot") =>
-    lesen(
+    lesen<Vektor>(
       b.keys.map((k) => ({ t: k.t, wert: k[was] ?? [0, 0, 0], kurve: k.curve ?? "sine" })),
       b.cycle,
       t,

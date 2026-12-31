@@ -645,6 +645,65 @@ mod tests {
     }
 
     #[test]
+    fn emotes_mit_gelenken() {
+        let emote = |bild: Value, mehr: Value| {
+            let mut bild_ganz = json!({ "t": 0.0, "rot": [0.0, 0.0, 0.0] });
+            let mut e = json!({ "id": "knick", "names": { "en_us": "Knick" }, "duration": 1.0 });
+            for (ziel, neu) in [(&mut bild_ganz, bild), (&mut e, mehr)] {
+                let neu = neu.as_object().unwrap().clone();
+                ziel.as_object_mut().unwrap().extend(neu);
+            }
+            if e.get("tracks").is_none() {
+                e["tracks"] = json!({ "right_arm": { "keys": [bild_ganz] } });
+            }
+            let roh = BTreeMap::from([("emotes".to_owned(), json!({ "emotes": [e] }))]);
+            let k = zusammensetzen(&roh, Listenstand::Frisch);
+            k.emotes.first().map(|e| serde_json::to_value(e).unwrap())
+        };
+        let requisite = |on: &str, half: &str| {
+            json!({ "props": [{ "on": on, "half": half,
+                "parts": [{ "color": "#ffffff", "boxes": [[0.0, 0.0, 0.0, 1.0, 1.0, 1.0]] }] }] })
+        };
+        let taille = |rot: Value| json!({ "waist": { "keys": [{ "t": 0.0, "rot": rot }] } });
+
+        let mut alles = requisite("right_arm", "upper");
+        alles["waist"] = taille(json!([90.0, -45.0, 60.0]))["waist"].clone();
+        alles["particles"] = json!([{ "kind": "note", "half": "lower" }]);
+        let e = emote(json!({ "bend": [90.0, 30.0] }), alles).unwrap();
+        let beugung = |e: &Value| e["tracks"]["right_arm"]["keys"][0].get("bend").cloned();
+        assert_eq!(beugung(&e), Some(json!([90.0, 30.0])));
+        assert_eq!(e["waist"]["keys"][0]["rot"], json!([90.0, -45.0, 60.0]));
+        assert_eq!(e["props"][0]["half"], "upper");
+        assert_eq!(e["particles"][0]["half"], "lower");
+
+        let kurz = |b: Value| beugung(&emote(json!({ "bend": b }), json!({})).unwrap());
+        assert_eq!(kurz(json!([40, 0])), Some(json!(40.0)));
+        assert_eq!(kurz(json!(130)), Some(json!(130.0)));
+        assert_eq!(kurz(json!(0)), None);
+        for falsch in [
+            json!(131),
+            json!(-5),
+            json!("90"),
+            json!([90, 200]),
+            json!([90]),
+        ] {
+            assert_eq!(emote(json!({ "bend": falsch }), json!({})), None);
+        }
+        let kopf =
+            json!({ "head": { "keys": [{ "t": 0.0, "rot": [0.0, 0.0, 0.0], "bend": 20 }] } });
+        for falsch in [
+            taille(json!([0.0, 50.0, 0.0])),
+            json!({ "waist": { "keys": [{ "t": 0.0 }] } }),
+            requisite("right_arm", "middle"),
+            requisite("head", "upper"),
+            json!({ "particles": [{ "kind": "note", "on": "head", "half": "lower" }] }),
+            json!({ "tracks": kopf }),
+        ] {
+            assert_eq!(emote(json!({}), falsch), None);
+        }
+    }
+
+    #[test]
     fn neue_teilarten_kosten_nicht_das_ganze_bundle() {
         let roh = mitgeliefert();
         let alle = roh["bundles"]["bundles"].as_array().unwrap();

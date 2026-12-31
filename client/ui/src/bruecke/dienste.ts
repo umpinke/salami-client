@@ -95,12 +95,17 @@ export type Fluegel = Omit<Guertel, 'slot'>;
 
 export type Koerperteil = 'head' | 'body' | 'right_arm' | 'left_arm' | 'right_leg' | 'left_leg';
 export type Kurve = 'sine' | 'linear' | 'in' | 'out' | 'back' | 'bounce' | 'hold';
+/** Ellbogen oder Knie in Grad, 0 bis 130. Richtung 0: wie der Körper es kann, 90: zur Körpermitte, −90: nach außen */
+export type Beugung = number | [grad: number, richtung: number];
 export interface Bewegungsspur {
   base?: 'none' | 'current' | 'head';
   cycle?: number;
   ease?: 'sine' | 'linear';
-  keys: { t: number; rot: Vektor; curve?: Kurve }[];
+  /** `bend` fehlt: gestreckt. Der Kopf hat keins. */
+  keys: { t: number; rot: Vektor; bend?: Beugung; curve?: Kurve }[];
 }
+/** Welche Seite von Ellbogen, Knie oder Taille. Fehlt: Unterarm, Unterschenkel, Brust */
+export type Haelfte = 'upper' | 'lower';
 export type Spuren = Partial<Record<Exclude<Koerperteil, 'body'>, Bewegungsspur>>;
 
 /** Format wie in `server/capes/emotes.mjs`. Geräusche spielt nur das Spiel, sie fehlen hier. */
@@ -112,8 +117,10 @@ export interface Emote extends Katalogeintrag {
   icon?: number;
   tracks: Spuren;
   body?: { pivot?: number; cycle?: number; keys: { t: number; pos?: Vektor; rot?: Vektor; curve?: Kurve }[] };
-  particles?: { kind: string; from?: number; to?: number; on?: Koerperteil; at?: Vektor; rate?: number; spread?: number }[];
-  props?: { on: Koerperteil; from?: number; to?: number; at?: Vektor; rot?: Vektor; scale?: number; parts: Modellteil[] }[];
+  /** Dreht Brust, Kopf und Arme gegen die Hüfte */
+  waist?: { cycle?: number; keys: { t: number; rot: Vektor; curve?: Kurve }[] };
+  particles?: { kind: string; from?: number; to?: number; on?: Koerperteil; half?: Haelfte; at?: Vektor; rate?: number; spread?: number }[];
+  props?: { on: Koerperteil; half?: Haelfte; from?: number; to?: number; at?: Vektor; rot?: Vektor; scale?: number; parts: Modellteil[] }[];
   throw?: {
     t: number;
     speed?: number;

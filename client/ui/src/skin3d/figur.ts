@@ -4,7 +4,7 @@ import { CAPE, teile, type Feld, type Seiten } from "./koerper";
 import type { Leinwand } from "./textur";
 
 /** Wie hell jede Seite ist (+x, −x, +y, −y, +z, −z). Fest eingerechnet statt beleuchtet: Das geht auch ohne schnelle Grafikkarte. */
-const LICHT = [0.8, 0.87, 1, 0.7, 0.99, 0.94];
+export const LICHT = [0.8, 0.87, 1, 0.7, 0.99, 0.94] as const;
 
 /** Quader mit Minecraft-Aufteilung; `breite`×`hoehe` ist das Raster der Datei. */
 export function quader(masse: readonly [number, number, number], s: Seiten, breite: number, hoehe: number, abstand = 0): BoxGeometry {

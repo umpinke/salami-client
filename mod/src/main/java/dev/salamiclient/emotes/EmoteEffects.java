@@ -217,7 +217,7 @@ public final class EmoteEffects {
 			.rotateY((float) Math.toRadians(180f - bodyYaw))
 			.scale(-scale, -scale, scale)
 			.translate(0f, -24.016f, 0f)
-			.mul(EmotePoses.limb(emote, source.on(), t, weight, headX, headY));
+			.mul(EmotePoses.limb(EmotePoses.joints(emote, t, weight), emote, source.on(), source.other(), t, weight, headX, headY));
 		Vector3f center = matrix.transformPosition(new Vector3f(source.at()[0], source.at()[1], source.at()[2]));
 		emittedAt = player.position().add(center.x, center.y, center.z);
 		ThreadLocalRandom random = ThreadLocalRandom.current();

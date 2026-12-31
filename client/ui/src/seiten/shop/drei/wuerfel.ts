@@ -73,7 +73,7 @@ export function raster(t: Textur, breite: number, hoehe: number) {
 }
 
 /** Wie hell eine Fläche ist: dieselben Werte wie an der Figur (+x, −x, +y, −y, +z, −z), schräg gemischt */
-function licht(n: Vector3): number {
+export function licht(n: { x: number; y: number; z: number }): number {
   return n.x * n.x * (n.x > 0 ? 0.8 : 0.87) + n.y * n.y * (n.y > 0 ? 1 : 0.7) + n.z * n.z * (n.z > 0 ? 0.99 : 0.94);
 }
 

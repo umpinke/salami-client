@@ -18,6 +18,10 @@ const SEKUNDEN: f64 = 15.0;
 const FLAECHEN: [&str; 6] = ["front", "back", "left", "right", "top", "bottom"];
 const GLIEDER: [&str; 5] = ["head", "right_arm", "left_arm", "right_leg", "left_leg"];
 const KURVEN: [&str; 7] = ["sine", "linear", "in", "out", "back", "bounce", "hold"];
+/// So weit beugt sich ein Ellbogen oder Knie, in Grad.
+const BEUGUNG: f64 = 130.0;
+/// So weit dreht sich die Taille: vor und zurück, um die Hochachse, zur Seite.
+const TAILLE: Vektor = [100.0, 45.0, 60.0];
 const PARTIKEL: [&str; 9] = [
     "portal", "soul", "enchant", "flame", "smoke", "heart", "note", "snow", "spark",
 ];
@@ -324,6 +328,31 @@ impl Teilmodell {
     }
 }
 
+/// Ellbogen oder Knie: Grad, wahlweise mit Richtung (0: wie der Körper es kann, 90: zur Körpermitte)
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum Beugung {
+    Grad(f64),
+    Gerichtet([f64; 2]),
+}
+
+impl Beugung {
+    /// Kürzeste Schreibweise wie beim Server; `None`: gestreckt
+    fn pruefen(self) -> Pruefung<Option<Self>> {
+        let [grad, richtung] = match self {
+            Self::Grad(g) => [g, 0.0],
+            Self::Gerichtet(b) => b,
+        };
+        zahl(grad, 0.0, BEUGUNG)?;
+        zahl(richtung, -180.0, 180.0)?;
+        Ok(match (grad, richtung) {
+            (0.0, _) => None,
+            (_, 0.0) => Some(Self::Grad(grad)),
+            _ => Some(Self::Gerichtet([grad, richtung])),
+        })
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Schluesselbild {
     pub t: f64,
@@ -331,6 +360,9 @@ pub struct Schluesselbild {
     pub pos: Option<Vektor>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub rot: Option<Vektor>,
+    /// Nur Arme und Beine
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bend: Option<Beugung>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub curve: Option<String>,
 }
@@ -349,8 +381,16 @@ pub struct Spur {
 }
 type Spuren = BTreeMap<String, Spur>;
 
+#[derive(Clone, Copy, PartialEq)]
+enum Spurart {
+    Kopf,
+    Glied,
+    Taille,
+    GanzeFigur,
+}
+
 impl Spur {
-    fn pruefen(&mut self, ganze_figur: bool) -> Pruefung {
+    fn pruefen(&mut self, art: Spurart) -> Pruefung {
         wahlweise(self.cycle, 0.1, SEKUNDEN)?;
         eins_von(&self.base, &["none", "current", "head"])?;
         eins_von(&self.ease, &["sine", "linear"])?;
@@ -366,18 +406,30 @@ impl Spur {
             }
             davor = k.t;
             eins_von(&k.curve, &KURVEN)?;
-            if ganze_figur {
+            if art == Spurart::GanzeFigur {
                 vektor(&k.pos, -64.0, 64.0)?;
                 vektor(&k.rot, -1080.0, 1080.0)?;
             } else {
                 k.pos = None;
-                k.rot.ok_or("Winkel fehlt")?;
-                vektor(&k.rot, -720.0, 720.0)?;
+                let rot = k.rot.ok_or("Winkel fehlt")?;
+                let grenzen = match art {
+                    Spurart::Taille => TAILLE,
+                    _ => [720.0; 3],
+                };
+                rot.iter()
+                    .zip(grenzen)
+                    .try_for_each(|(w, g)| zahl(*w, -g, g))?;
             }
+            k.bend = match (k.bend, art) {
+                (Some(_), Spurart::Kopf) => return Err("Kopf ohne Gelenk"),
+                (Some(b), Spurart::Glied) => b.pruefen()?,
+                _ => None,
+            };
         }
-        if ganze_figur {
+        if matches!(art, Spurart::GanzeFigur | Spurart::Taille) {
             (self.base, self.ease) = (None, None);
-        } else {
+        }
+        if art != Spurart::GanzeFigur {
             self.pivot = None;
         }
         Ok(())
@@ -389,7 +441,10 @@ fn spuren(s: &mut Spuren) -> Pruefung {
         if !GLIEDER.contains(&glied.as_str()) {
             return Err("Körperteil");
         }
-        s.pruefen(false)
+        s.pruefen(match glied.as_str() {
+            "head" => Spurart::Kopf,
+            _ => Spurart::Glied,
+        })
     })
 }
 
@@ -402,6 +457,9 @@ pub struct Partikel {
     pub to: Option<f64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub on: Option<String>,
+    /// Hälfte am Gelenk: `upper` oder `lower`
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub half: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub at: Option<Vektor>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -413,6 +471,9 @@ pub struct Partikel {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Requisite {
     pub on: String,
+    /// Hälfte am Gelenk: `upper` oder `lower`
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub half: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub from: Option<f64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -474,6 +535,9 @@ pub struct Emote {
     pub tracks: Spuren,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub body: Option<Spur>,
+    /// Dreht Brust, Kopf und Arme gegen die Hüfte.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub waist: Option<Spur>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub particles: Vec<Partikel>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -491,9 +555,12 @@ fn spanne(von: Option<f64>, bis: Option<f64>) -> Pruefung {
     gut.then_some(()).ok_or("Zeitspanne")
 }
 
-fn koerperteil(on: &str) -> Pruefung {
+fn koerperteil(on: &str, haelfte: &Option<String>) -> Pruefung {
     let gut = on == "body" || GLIEDER.contains(&on);
-    gut.then_some(()).ok_or("Körperteil")
+    if !gut || on == "head" && haelfte.is_some() {
+        return Err("Körperteil");
+    }
+    eins_von(haelfte, &["upper", "lower"])
 }
 
 impl Emote {
@@ -515,7 +582,10 @@ impl Emote {
         }
         spuren(&mut self.tracks)?;
         if let Some(b) = &mut self.body {
-            b.pruefen(true)?;
+            b.pruefen(Spurart::GanzeFigur)?;
+        }
+        if let Some(t) = &mut self.waist {
+            t.pruefen(Spurart::Taille)?;
         }
         hoechstens(self.particles.len(), 6)?;
         for p in &self.particles {
@@ -523,7 +593,7 @@ impl Emote {
                 return Err("Partikel");
             }
             spanne(p.from, p.to)?;
-            koerperteil(p.on.as_deref().unwrap_or("body"))?;
+            koerperteil(p.on.as_deref().unwrap_or("body"), &p.half)?;
             vektor(&p.at, -PIXEL, PIXEL)?;
             wahlweise(p.rate, 1.0, 40.0)?;
             wahlweise(p.spread, 0.0, PIXEL)?;
@@ -531,7 +601,7 @@ impl Emote {
         hoechstens(self.props.len(), 8)?;
         let t = &self.textures;
         for p in &mut self.props {
-            koerperteil(&p.on)?;
+            koerperteil(&p.on, &p.half)?;
             spanne(p.from, p.to)?;
             vektor(&p.at, -PIXEL, PIXEL)?;
             vektor(&p.rot, -360.0, 360.0)?;

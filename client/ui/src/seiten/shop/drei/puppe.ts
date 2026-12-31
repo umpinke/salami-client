@@ -5,9 +5,11 @@ import {
   DoubleSide,
   Float32BufferAttribute,
   Group,
+  Matrix4,
   Mesh,
   PerspectiveCamera,
   Points,
+  Quaternion,
   RawShaderMaterial,
   Scene,
   Vector3,
@@ -15,12 +17,14 @@ import {
   type CanvasTexture,
   type Object3D,
 } from "three";
-import type { Buddy, Buddyplatz, Emote, Fluegel, Guertel, Hut, Koerperteil, Modellteil, Vektor } from "../../../bruecke/dienste";
+import type { Bewegungsspur, Buddy, Buddyplatz, Emote, Fluegel, Guertel, Haelfte, Hut, Koerperteil, Modellteil, Vektor } from "../../../bruecke/dienste";
 import type { Arme } from "../../../bruecke/typen";
 import { quader, stoff, textur } from "../../../skin3d/figur";
 import { CAPE, seiten, teile, type Teil } from "../../../skin3d/koerper";
 import type { Leinwand } from "../../../skin3d/textur";
-import { koerperwert, spurwert } from "./bewegung";
+import { beugewert, koerperwert, spurwert } from "./bewegung";
+import { Biegehaut } from "./biegehaut";
+import { beugen, taille, type Beugevektor, type Glied, type Knick, type Lage, type Wuerfel } from "./gelenk";
 import { figurdrehung, figurstelle, netz, type Netz, type Texturen } from "./wuerfel";
 
 /** Etwas, das die Figur trägt */
@@ -34,6 +38,13 @@ export type Rueckenart = "umhang" | "elytra";
 export const stueckname = (s: Stueck) => `${s.art}/${s.teil.id}${s.art === "buddy" ? `/${s.platz}` : ""}`;
 
 const GRAD = Math.PI / 180;
+/** Arme und Beine, solange noch kein Skin da ist */
+const OHNE_HAUT: Record<Glied, Wuerfel> = {
+  right_arm: [-3, -2, -2, 1, 10, 2],
+  left_arm: [-1, -2, -2, 3, 10, 2],
+  right_leg: [-2, 0, -2, 2, 12, 2],
+  left_leg: [-2, 0, -2, 2, 12, 2],
+};
 /** Das Spiel rechnet 20-mal je Sekunde; Schweben und Schwingen folgen diesem Takt. */
 const TAKT = 20;
 /** Vom Hals, dem Nullpunkt der Figur, bis zum Boden */
@@ -90,7 +101,11 @@ function geometrie(n: Netz): BufferGeometry {
 // ---------------------------------------------------------------- Körper
 
 type Gelenk = Teil["name"];
-type Leib = { wurzel: Group } & Record<Gelenk, Group>;
+/**
+ * An Armen und Beinen hängt alles am Unterarm und Unterschenkel, am Rumpf an der Brust; `neben` ist jeweils die andere Hälfte.
+ * Gestreckt liegen beide aufeinander. `brust` trägt Rumpf, Kopf und Arme.
+ */
+type Leib = { wurzel: Group; brust: Group; neben: Record<Gelenk, Group>; haut: Partial<Record<Gelenk, Biegehaut>> } & Record<Gelenk, Group>;
 
 const GELENKE: Record<Gelenk, Vektor> = {
   kopf: [0, 0, 0],
@@ -109,39 +124,68 @@ const ZU_GELENK: Record<Koerperteil, Gelenk> = {
   left_leg: "beinLinks",
 };
 
+const NAMEN = Object.keys(GELENKE) as Gelenk[];
+
 function leibLeer(): Leib {
-  const wurzel = new Group();
-  const alle = Object.fromEntries(
-    (Object.keys(GELENKE) as Gelenk[]).map((name) => {
-      const g = new Group();
-      g.position.set(...GELENKE[name]);
-      wurzel.add(g);
-      return [name, g];
-    }),
-  ) as Record<Gelenk, Group>;
-  return { wurzel, ...alle };
+  const [wurzel, brust] = [new Group(), new Group()];
+  wurzel.add(brust);
+  const gruppen = () => Object.fromEntries(NAMEN.map((name) => [name, new Group()])) as Record<Gelenk, Group>;
+  const [alle, neben] = [gruppen(), gruppen()];
+  for (const name of NAMEN) {
+    alle[name].position.set(...GELENKE[name]);
+    alle[name].add(neben[name]);
+    (name.startsWith("bein") ? wurzel : brust).add(alle[name]);
+  }
+  return { wurzel, brust, neben, haut: {}, ...alle };
+}
+
+/** Die Hälfte des Körperteils, an der etwas hängt */
+function traeger(l: Leib, on: Koerperteil, half?: Haelfte): Group {
+  const ueblich = on === "body" ? "upper" : "lower";
+  return (half && half !== ueblich ? l.neben : l)[ZU_GELENK[on]];
+}
+
+const DREH = new Matrix4();
+const QUAT = new Quaternion();
+/** Setzt eine Lage des Katalogs hinter die, die `o` schon hat. */
+function dazulegen(o: Object3D, { r, p }: Lage) {
+  o.position.add(new Vector3(...figurstelle(p)).applyQuaternion(o.quaternion));
+  DREH.set(r[0], -r[1], -r[2], 0, -r[3], r[4], r[5], 0, -r[6], r[7], r[8], 0, 0, 0, 0, 1);
+  o.quaternion.multiply(QUAT.setFromRotationMatrix(DREH));
+}
+
+function strecken(l: Leib) {
+  for (const o of [l.brust, ...Object.values(l.neben)]) {
+    o.position.set(0, 0, 0);
+    o.quaternion.identity();
+  }
+  for (const name of NAMEN) l[name].position.set(...GELENKE[name]);
+  for (const h of Object.values(l.haut)) h.strecken();
+}
+
+/** `an`: was sich mit der Haupthälfte bewegt */
+function knicken(l: Leib, name: Gelenk, k: Knick, an: Object3D) {
+  dazulegen(an, k.haupt);
+  dazulegen(l.neben[name], k.neben);
+  l.haut[name]?.beugen(k);
 }
 
 /** Hängt die Haut an die Gelenke; der Rückgabewert nimmt sie wieder ab. */
 function haeuten(leib: Leib, arme: Arme, haut: RawShaderMaterial, darueber: RawShaderMaterial): () => void {
-  const netze = teile(arme).flatMap((t) =>
-    [new Mesh(quader(t.masse, t.haut, 64, 64), haut), new Mesh(quader(t.masse, t.darueber, 64, 64, t.abstand), darueber)].map((n) => {
-      const [gx, gy, gz] = GELENKE[t.name];
-      n.position.set(t.mitte[0] - gx, t.mitte[1] + BODEN - gy, t.mitte[2] - gz);
-      leib[t.name].add(n);
-      return n;
-    }),
-  );
-  return () =>
-    netze.forEach((n) => {
-      n.removeFromParent();
-      n.geometry.dispose();
-    });
+  for (const t of teile(arme)) {
+    const [gx, gy, gz] = GELENKE[t.name];
+    leib.haut[t.name] = new Biegehaut(leib[t.name], t, [t.mitte[0] - gx, t.mitte[1] + BODEN - gy, t.mitte[2] - gz], haut, darueber);
+  }
+  return () => {
+    Object.values(leib.haut).forEach((h) => h.weg());
+    leib.haut = {};
+  };
 }
 
 /** Ruhig stehen, die Arme pendeln ein wenig. */
 function stehen(l: Leib, takte: number) {
-  for (const name of Object.keys(GELENKE) as Gelenk[]) l[name].rotation.set(0, 0, 0);
+  strecken(l);
+  for (const name of NAMEN) l[name].rotation.set(0, 0, 0);
   const ab = 0.05 + Math.cos(takte * 0.09) * 0.05;
   const vor = Math.sin(takte * 0.067) * 0.05;
   l.armRechts.rotation.set(vor, 0, -ab);
@@ -152,6 +196,8 @@ function stehen(l: Leib, takte: number) {
 
 interface Anhaengsel {
   wurzel: Object3D;
+  /** Teile, die an der Hüfte bleiben, wenn sich die Taille beugt */
+  huefte?: Object3D;
   bewegen(takte: number): void;
   weg(): void;
 }
@@ -160,6 +206,9 @@ const SCHULTER = 6.5;
 
 /** Wellen beim Schwingen im Stehen */
 const SCHWUNG = { belt: { anteil: 0.35, tempo: 0.07 }, wings: { anteil: 0.6, tempo: 0.09 } };
+
+/** Ab hier (Bildpunkte unter dem Hals) sitzt ein Teil an der Hüfte. */
+const HUEFTE = 8.5;
 
 const oben = (o: Object3D) => new Box3().setFromObject(o).max.y;
 
@@ -261,18 +310,27 @@ export class Puppe {
     };
     let bewegen: Anhaengsel["bewegen"] = () => {};
     let an: Object3D = this.leib.rumpf;
+    let huefte: Object3D | undefined;
 
     if (s.art === "belt" || s.art === "wings") {
       const mass = s.teil.scale ?? 1;
-      const steif = s.teil.parts.filter((t) => !t.swing);
-      if (steif.length) dazu(this.modell(steif, s.teil.textures, mass));
+      const unten = new Group();
+      wurzel.add(unten);
+      huefte = unten;
+      // Was am Rücken oder Hals hängt, bleibt ganz an der Brust, auch wenn es weit hinunterreicht.
+      const amGurt = s.art === "belt" && s.teil.slot !== "back" && s.teil.slot !== "neck";
+      const halt = (t: Modellteil) => (amGurt && mitteUnten(t, s.teil.textures, mass) >= HUEFTE ? unten : wurzel);
+      for (const an of [wurzel, unten]) {
+        const steif = s.teil.parts.filter((t) => !t.swing && halt(t) === an);
+        if (steif.length) dazu(this.modell(steif, s.teil.textures, mass), an);
+      }
       const lose = s.teil.parts.flatMap((t) => {
         if (!t.swing) return [];
         const halter = new Group();
         halter.position.set(...figurstelle(t.at ?? [0, 0, 0])).multiplyScalar(mass);
         halter.rotation.copy(figurdrehung(t.rot ?? [0, 0, 0]));
         const m = dazu(this.modell([t], s.teil.textures, mass, true), halter);
-        wurzel.add(halter);
+        halt(t).add(halter);
         return [{ m, swing: t.swing }];
       });
       const { anteil, tempo } = SCHWUNG[s.art];
@@ -314,6 +372,7 @@ export class Puppe {
     an.add(wurzel);
     return {
       wurzel,
+      huefte,
       bewegen,
       weg: () => {
         wurzel.removeFromParent();
@@ -454,9 +513,14 @@ export class Puppe {
       if (halter) halter.rotation.x = 0.17 + Math.sin(takte * 0.06) * 0.025;
     }
     const e = this.emote;
-    if (!e) return;
     const { t, kraft } = emote ?? { t: 0, kraft: 0 };
-    if (kraft > 0) this.stellen(e.was, t, kraft);
+    if (e && kraft > 0) this.stellen(e.was, t, kraft);
+    const { rumpf } = this.leib.neben;
+    for (const { huefte } of this.angelegt.values()) {
+      huefte?.position.copy(rumpf.position);
+      huefte?.quaternion.copy(rumpf.quaternion);
+    }
+    if (!e) return;
     e.teile.bewegen(t, kraft, this.hoehe / (2 * Math.tan((this.kamera.fov * Math.PI) / 360)));
   }
 
@@ -469,6 +533,11 @@ export class Puppe {
       // `current` zählt auf die Haltung drauf; geradeaus geschaut ist `head` dasselbe wie `none`.
       if (spur.base === "current") r.set(r.x + x * kraft, r.y + y * kraft, r.z + z * kraft, "ZYX");
       else r.set(mischen(r.x, x, kraft), mischen(r.y, y, kraft), mischen(r.z, z, kraft), "ZYX");
+      if (name !== "head") this.beugen(name as Glied, spur, t, kraft);
+    }
+    if (e.waist) {
+      const rot = spurwert(e.waist, t).map((w) => w * kraft) as Vektor;
+      if (rot.some((w) => Math.abs(w) > GERADE)) knicken(this.leib, "rumpf", taille(rot), this.leib.brust);
     }
     if (!e.body) return;
     const { pos, rot } = koerperwert(e.body, t);
@@ -480,6 +549,13 @@ export class Puppe {
       .set(x * kraft, y * kraft, z * kraft)
       .add(punkt)
       .sub(punkt.clone().applyEuler(dreh));
+  }
+
+  private beugen(teil: Glied, spur: Bewegungsspur, t: number, kraft: number) {
+    const b = beugewert(teil, spur, t)?.map((w) => w * kraft) as Beugevektor | undefined;
+    if (!b || Math.hypot(...b) <= GERADE) return;
+    const name = ZU_GELENK[teil];
+    knicken(this.leib, name, beugen(teil, b, this.leib.haut[name]?.koerper ?? OHNE_HAUT[teil]), this.leib[name]);
   }
 
   /** Alle farbigen Flächen in der jetzigen Lage, je vier Ecken; für das Bild ohne WebGL */
@@ -572,6 +648,15 @@ export class Puppe {
   }
 }
 
+/** Weniger Grad sind nicht zu sehen: Dann bleibt der einfache Quader. */
+const GERADE = 0.01;
+
+/** Mitte eines Teils in Bildpunkten unter dem Hals */
+function mitteUnten(t: Modellteil, texturen: Texturen, mass: number): number {
+  const hoehen = netz([t], texturen, { mass }).stellen.filter((_, i) => i % 3 === 1);
+  return -(hoehen.reduce((a, b) => Math.min(a, b), Infinity) + hoehen.reduce((a, b) => Math.max(a, b), -Infinity)) / 2;
+}
+
 const VOLL = 2 * Math.PI;
 /** Auf dem kürzesten Weg; nach einem ganzen Salto dreht sich beim Ausblenden nichts zurück. */
 const mischen = (von: number, nach: number, kraft: number) => {
@@ -640,7 +725,7 @@ class Emoteteile {
       const m = modell(p.parts);
       m.position.set(...figurstelle(p.at ?? [0, 0, 0]));
       m.rotation.copy(figurdrehung(p.rot ?? [0, 0, 0]));
-      leib[ZU_GELENK[p.on]].add(m);
+      traeger(leib, p.on, p.half).add(m);
       this.wurzeln.push(m);
       this.schritte.push((t, kraft) => {
         m.visible = kraft > 0 && t >= (p.from ?? 0) && (p.to === undefined || t < p.to);
@@ -662,7 +747,7 @@ class Emoteteile {
       punkte.frustumCulled = false;
       boden.add(punkte);
       this.wurzeln.push(punkte);
-      const quelle = leib[ZU_GELENK[q.on ?? "body"]];
+      const quelle = traeger(leib, q.on ?? "body", q.half);
       const mitte = new Vector3();
       this.schritte.push((t, kraft, mass) => {
         punkte.visible = kraft > 0;

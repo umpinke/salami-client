@@ -2,6 +2,8 @@ package dev.salamiclient.render;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.salamiclient.cosmetics.Belt;
+import dev.salamiclient.emotes.BentModel;
+import dev.salamiclient.emotes.Joints;
 import dev.salamiclient.modules.visual.BeltsModule;
 import dev.salamiclient.modules.visual.HideArmorModule;
 //? if >=1.21.11 {
@@ -19,8 +21,9 @@ import org.joml.Quaternionf;
 /**
  * Zeichnet, was ein Spieler am Körper trägt (Cosmetics → Gürtel), je Platz ein Teil. Welche es gibt und wie sie aussehen, steht als
  * Daten im Katalog ({@link dev.salamiclient.cosmetics.BeltCatalog}). Er sitzt fest am Oberkörper (Drehen,
- * Schleichen); einzelne Teile schwingen beim Gehen. Über Hose oder Brustpanzer rückt er so weit nach
- * außen, wie die Rüstung absteht: was um den Körper liegt, wird weiter; was daneben hängt, rückt zur Seite.
+ * Schleichen); einzelne Teile schwingen beim Gehen. Beugt ein Emote die Taille, bleibt an der Hüfte, was dort sitzt.
+ * Über Hose oder Brustpanzer rückt er so weit nach außen, wie die Rüstung absteht: was um den Körper liegt, wird weiter;
+ * was daneben hängt, rückt zur Seite.
  */
 public final class BeltLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
 	/** So weit (in Spieler-Pixeln) steht Rüstung über den Körper: Brustpanzer und Hose. */
@@ -49,8 +52,12 @@ public final class BeltLayer extends RenderLayer<AvatarRenderState, PlayerModel>
 		float scale = belt.scale() / 16f;
 		poseStack.pushPose();
 		ModelAnchor.to(poseStack, getParentModel(), getParentModel().body);
+		Joints.Bend waist = BentModel.of(getParentModel(), Joints.Part.BODY);
 		for (Belt.Piece piece : belt.pieces()) {
 			poseStack.pushPose();
+			if (piece.hip()) {
+				ModelAnchor.other(poseStack, waist);
+			}
 			if (armor > 0f) {
 				if (piece.sideX() == 0 && piece.sideZ() == 0) {
 					poseStack.scale(1f + armor / Belt.BODY_X, 1f, 1f + armor / Belt.BODY_Z);

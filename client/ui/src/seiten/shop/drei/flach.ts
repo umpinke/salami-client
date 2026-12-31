@@ -1,16 +1,24 @@
 /** Bild ohne WebGL: Vorderansicht des Skins, darauf und dahinter die Flächen der Teile */
+import type { Bewegungsspur, Emote, Spuren } from "../../../bruecke/dienste";
 import type { Arme } from "../../../bruecke/typen";
 import { bildLaden, flachesBild, leinwand, type Leinwand } from "../../../skin3d/textur";
 import type { Blick } from "./ausschnitt";
 import { standzeit } from "./bewegung";
 import { Puppe, type Stueck } from "./puppe";
 
+/** Dasselbe Emote ohne Ellbogen, Knie und Taille: Die Haut ist hier ein gerades Vorderbild, daran sollen Hut, Gürtel und Requisiten sitzen. */
+export function ohneGelenke(e: Emote): Emote {
+  const gestreckt = (s: Bewegungsspur): Bewegungsspur => ({ ...s, keys: s.keys.map((k) => ({ ...k, bend: undefined })) });
+  const tracks: Spuren = Object.fromEntries(Object.entries(e.tracks).map(([teil, s]) => [teil, gestreckt(s)]));
+  return { ...e, waist: undefined, tracks };
+}
+
 export async function flachMalen(skin: Leinwand, arme: Arme, stuecke: Stueck[], blick: Blick, breite = 300, hoehe = 268): Promise<string> {
   const p = new Puppe({ ohneBild: true });
   p.tragen(stuecke);
   p.bewegen(0);
   if (blick.art === "emote") {
-    p.spielen(blick.emote);
+    p.spielen(ohneGelenke(blick.emote));
     p.bewegen(0, { t: standzeit(blick.emote), kraft: 1 });
   }
   const flaechen = p.farbflaechen().map((f) => ({ ...f, z: f.ecken.reduce((s, e) => s + e.z, 0) / 4 }));

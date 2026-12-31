@@ -30,12 +30,16 @@ public final class EmotePictures {
 			}
 			return parts;
 		}
+		Joints.Bend[] bends = Joints.straight(skin.slim());
+		EmotePoses.bend(bends, emote, t, 1F);
 		for (Emote.Limb limb : Emote.Limb.values()) {
-			parts.add(new FigureIcons.Placed(skin.limb(limb), EmotePoses.limb(emote, limb, t, 1F, 0F, 0F)));
+			Joints.Bend joint = limb.joint == null ? null : bends[limb.joint.ordinal()];
+			parts.add(new FigureIcons.Placed(joint != null && joint.active() ? skin.bent(limb, joint) : skin.limb(limb),
+				EmotePoses.limb(bends, emote, limb, false, t, 1F, 0F, 0F)));
 		}
 		for (Emote.Prop prop : emote.props()) {
 			if (prop.visibleAt(t)) {
-				parts.add(new FigureIcons.Placed(prop.model(), EmotePoses.limb(emote, prop.on(), t, 1F, 0F, 0F)
+				parts.add(new FigureIcons.Placed(prop.model(), EmotePoses.limb(bends, emote, prop.on(), prop.other(), t, 1F, 0F, 0F)
 					.translate(prop.at()[0], prop.at()[1], prop.at()[2])
 					.rotateZYX(prop.rot()[2], prop.rot()[1], prop.rot()[0])
 					.scale(prop.scale())));

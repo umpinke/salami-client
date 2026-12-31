@@ -2,6 +2,7 @@ package dev.salamiclient.render;
 
 import dev.salamiclient.gui.figure.MenuFigure;
 import com.mojang.blaze3d.vertex.PoseStack;
+import dev.salamiclient.emotes.BentModel;
 import dev.salamiclient.emotes.Emote;
 import dev.salamiclient.emotes.Emotes;
 //? if >=1.21.11 {
@@ -53,6 +54,9 @@ public final class EmotePropLayer extends RenderLayer<AvatarRenderState, PlayerM
 			};
 			poseStack.pushPose();
 			ModelAnchor.to(poseStack, parent, limb);
+			if (prop.other() && prop.on().joint != null) {
+				ModelAnchor.other(poseStack, BentModel.of(parent, prop.on().joint));
+			}
 			poseStack.translate(prop.at()[0] / 16f, prop.at()[1] / 16f, prop.at()[2] / 16f);
 			poseStack.mulPose(new Quaternionf().rotationZYX(prop.rot()[2], prop.rot()[1], prop.rot()[0]));
 			// die Flächen stehen in Spieler-Pixeln; die Requisite wächst mit dem Einblenden des Emotes
