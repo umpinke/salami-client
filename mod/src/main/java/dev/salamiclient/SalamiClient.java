@@ -464,6 +464,7 @@ public final class SalamiClient implements ClientModInitializer {
 			|| (screen instanceof ModSettingsScreen settings && settings.wasCapturingKey())
 			|| (screen instanceof FriendsScreen friends && friends.isTyping())
 			|| (screen instanceof CosmeticsScreen cosmetics && cosmetics.isTyping())
+			|| (screen instanceof EmoteWheelScreen emotes && emotes.isTyping())
 			|| (screen instanceof dev.salamiclient.gui.ProfilesScreen profiles && profiles.isTyping())
 			|| (screen instanceof dev.salamiclient.gui.ShareProfileScreen share && share.isTyping())
 			|| (screen instanceof dev.salamiclient.gui.MusicScreen player && player.isTyping())
