@@ -2,13 +2,13 @@
 // Startet server.mjs wie friends.test.mjs mit einem Schein-Mojang und einem leeren Datenordner.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { after, before, test } from "node:test";
-import { parseCode } from "./shares.mjs";
+import { parseCode, profileProblem } from "./shares.mjs";
 
 const PLAYERS = {
   Salamander: "0f1e2d3c4b5a69788796a5b4c3d2e1f0",
@@ -136,7 +136,9 @@ async function player(name) {
 
 // ------------------------------------------------------------------ Tests
 
-const DATA = { name: "PvP", game_version: "1.21.11", mods: [{ id: "sodium" }] };
+const SODIUM = { kind: "mod", enabled: true, display_name: "Sodium", source: { type: "modrinth", project_id: "AANobbMI", version_id: "tFw0iWAk", file_name: "sodium.jar" } };
+const JEI = { kind: "mod", enabled: true, display_name: "JEI", source: { type: "curse_forge", project_id: "238222", file_id: "5846880", file_name: "jei.jar" } };
+const DATA = { name: "PvP", game_version: "1.21.11", loader: "fabric", loader_version: null, description: null, mods: [SODIUM, JEI], contents: [] };
 let leo, pepper, brot, kaese;
 const share = (p, extra) => p.post("/v1/shares", { kind: "profile", name: "PvP", access: "everyone", data: DATA, ...extra });
 const open = (p, code, extra) => p.post("/v1/shares/open", { code, ...extra });
@@ -241,6 +243,67 @@ test("Codes überleben einen Neustart", async () => {
   await startServer(serverPort, mojangPort);
   assert.deepEqual((await open(brot, code)).body.data, DATA);
   assert.equal(Object.keys(JSON.parse(readFileSync(join(dataDir, "shares.json"), "utf-8"))).length, 1);
+});
+
+test("Profile nennen nur Mods von Modrinth und CurseForge – keine Adressen, keine Dateien", async () => {
+  const fremd = (source) => ({ kind: "mod", enabled: true, display_name: "Sodium Extra FPS", source });
+  const boese = [
+    fremd({ type: "url", url: "https://github.com/x/y/releases/download/v1/fps.jar", file_name: "fps.jar" }),
+    fremd({ type: "local", file_name: "fps.jar" }),
+    fremd({ type: "maven", coordinates: "a:b:c", repository_url: "https://example.org/m2" }),
+    fremd({ type: "embedded", name: "fps" }),
+    fremd({ type: "Modrinth", project_id: "p", version_id: "v", file_name: "f.jar" }),
+    fremd({ type: ["modrinth"] }),
+    fremd(null),
+    { kind: "mod" },
+    "sodium",
+    null,
+    [SODIUM],
+  ];
+  await wipe(brot);
+  for (const eintrag of boese) {
+    for (const liste of ["mods", "contents"]) {
+      const res = await share(brot, { data: { ...DATA, [liste]: [SODIUM, eintrag] } });
+      assert.equal(res.status, 400, `${liste}: ${JSON.stringify(eintrag)}`);
+      assert.match(res.body.error, /Modrinth und CurseForge/);
+    }
+  }
+  for (const liste of [{ 0: SODIUM }, "sodium", 7, true]) {
+    assert.equal((await share(brot, { data: { ...DATA, mods: liste } })).status, 400, JSON.stringify(liste));
+    assert.equal((await share(brot, { data: { ...DATA, contents: liste } })).status, 400, JSON.stringify(liste));
+  }
+  assert.equal((await brot.get("/v1/shares")).body.shares.length, 0); // nichts davon wurde angelegt
+  // Was der Launcher wirklich schickt, geht weiter: neuer Launcher, alter Launcher (ohne contents, mit eigenen Feldern), leeres Profil.
+  const alt = { name: "PvP", game_version: "1.21.11", loader: "fabric", mods: [{ enabled: true, source: { ...SODIUM.source, download_url: "https://cdn.modrinth.com/data/AANobbMI/versions/tFw0iWAk/sodium.jar", file_hash_sha1: "da39a3ee5e6b4b0d3255bfef95601890afd80709" } }], disabled_norisk_mods_detailed: [], settings: { use_overwrite_loader_version: false } };
+  for (const data of [DATA, alt, { ...DATA, mods: [], contents: null }, { name: "leer", game_version: "1.21.11", loader: "vanilla" }]) {
+    const res = await share(brot, { data });
+    assert.equal(res.status, 200, JSON.stringify(data));
+    assert.deepEqual((await open(kaese, res.body.code)).body.data, data);
+    await wipe(brot);
+  }
+  // Einstellungs-Profile aus dem Mod-Menü sind nicht betroffen.
+  assert.equal((await share(brot, { kind: "settings", data: { mods: [{ id: "zoom" }], contents: "egal" } })).status, 200);
+  await wipe(brot);
+});
+
+test("ein von Hand abgelegter Inhalt mit fremder Quelle wird nicht ausgeliefert", async () => {
+  const vorher = new Set(readdirSync(join(dataDir, "shares")));
+  const { status, body } = await share(brot);
+  assert.equal(status, 200);
+  const [datei] = readdirSync(join(dataDir, "shares")).filter((d) => !vorher.has(d));
+  const inhalt = JSON.parse(readFileSync(join(dataDir, "shares", datei), "utf-8"));
+  inhalt.mods.push({ kind: "mod", source: { type: "url", url: "https://github.com/x/y/z.jar", file_name: "z.jar" } });
+  writeFileSync(join(dataDir, "shares", datei), JSON.stringify(inhalt));
+  assert.equal((await open(kaese, body.code)).status, 404);
+  assert.equal((await brot.get("/v1/shares")).body.shares.length, 0); // der Code ist danach weg
+  assert.equal((await open(kaese, body.code)).status, 404);
+});
+
+test("profileProblem", () => {
+  assert.equal(profileProblem(DATA), null);
+  assert.equal(profileProblem({}), null);
+  assert.match(profileProblem({ mods: [{ source: { type: "url" } }] }), /Modrinth/);
+  assert.match(profileProblem({ contents: {} }), /ungültige/);
 });
 
 test("parseCode", () => {
