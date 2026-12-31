@@ -1381,13 +1381,12 @@ public final class SalamiCosmeticsGameTest implements FabricClientGameTest {
 		context.setScreen(() -> new EmoteWheelScreen(SalamiClient.get().emoteKey()));
 		context.waitTicks(2);
 		context.takeScreenshot("salami-84-emote-wheel");
-		if (builtin.size() > 8) {
-			// Mausrad blättert zur zweiten Seite
-			context.getInput().scroll(-1);
-			context.waitTicks(2);
-			context.takeScreenshot("salami-84b-emote-wheel-page-2");
-			context.getInput().scroll(1);
-		}
+		// alle auf einer Seite: keine zweite mehr zum Blättern (rollen: SalamiOutfitsGameTest)
+		check(context.computeOnClient(c -> ((EmoteWheelScreen) c.screen).cards()) == builtin.size(), "Emotes: the menu does not show every emote");
+		context.getInput().scroll(-1);
+		context.waitTicks(2);
+		context.takeScreenshot("salami-84b-emote-wheel-scrolled");
+		context.getInput().scroll(1);
 		context.setScreen(() -> null);
 	}
 
