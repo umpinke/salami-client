@@ -89,8 +89,15 @@ public final class SalamiCapesGameTest implements FabricClientGameTest {
 				AnimatedCapes.freeze(-1);
 				String worn = CapeDesigns.all().get(CapeDesigns.all().size() - 1).name;
 				int before = context.computeOnClient(c -> AnimatedCapes.shownFrame(worn));
-				context.waitTicks(8);
-				int after = context.computeOnClient(c -> AnimatedCapes.shownFrame(worn));
+				// gemalt wird im Hintergrund: auf das nächste Bild warten statt auf eine feste Zahl Ticks
+				int after = before;
+				int waited = 0;
+				while (after == before && waited < 200) {
+					context.waitTick();
+					waited++;
+					after = context.computeOnClient(c -> AnimatedCapes.shownFrame(worn));
+				}
+				SalamiClient.LOG.info("[Capes] läuft weiter: Bild {} -> {} nach {} Ticks", before, after, waited);
 				check(before != after, "Capes: animation does not advance (frame " + before + ")");
 
 				// Elytra trägt dasselbe Motiv
