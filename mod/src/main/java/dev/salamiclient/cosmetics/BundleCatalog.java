@@ -28,9 +28,9 @@ public final class BundleCatalog {
 	private static final float MAX_MINUTES = 60_000f;
 	private static final long DAY_MS = 24 * 60 * 60_000L;
 	/** Belohnung der Weihnachts-Quest: die gibt es nicht aus einem Bundle. */
-	private static final String XMAS = "xmas2026";
+	static final String XMAS = "xmas2026";
 	/** So beginnen die Belohnungen aus dem Punkte-Shop. */
-	private static final String SHOP = "shop_";
+	static final String SHOP = "shop_";
 	private static final RemoteCatalog<Bundle> CATALOG =
 		new RemoteCatalog<>("bundles", "Bundle", MAX_BUNDLES, null, true, BundleCatalog::parse, Bundle::id);
 
@@ -137,6 +137,15 @@ public final class BundleCatalog {
 		return best;
 	}
 
+	/** Aus welchem Bundle es eine Belohnung gibt, nach wie viel Spielzeit und wo das Bundle gerade steht. */
+	public record Offer(Bundle bundle, int minutes, Phase phase) {}
+
+	/** {@code null}, wenn die Belohnung in keinem Bundle steht. */
+	public static @Nullable Offer offer(String reward) {
+		Source source = source(reward);
+		return source == null ? null : new Offer(source.bundle(), source.item().minutes(), source.phase());
+	}
+
 	/** Warum etwas mit dieser Belohnung noch gesperrt ist und wie man daran kommt. */
 	public static Component lockedHint(String reward) {
 		Source source = source(reward);
@@ -179,7 +188,7 @@ public final class BundleCatalog {
 		return count == 1 ? Component.translatable(key + "_one") : Component.translatable(key, count);
 	}
 
-	private static String date(long at) {
+	static String date(long at) {
 		return DateTimeFormatter.ofPattern(I18n.get("salami.cosmetics.bundle.date"), Locale.ENGLISH)
 			.withZone(ZoneId.systemDefault()).format(Instant.ofEpochMilli(at));
 	}

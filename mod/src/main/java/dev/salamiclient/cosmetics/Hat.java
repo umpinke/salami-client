@@ -79,6 +79,11 @@ public final class Hat {
 		return anchor;
 	}
 
+	/** Platz am Kopf; hat nur bei {@link Anchor#HEAD} eine Bedeutung. */
+	public Slot slot() {
+		return slot;
+	}
+
 	/** Sitzt er auf dem Kopf an der Stelle einer Mütze? So einen zeigen auch Versionen, die nur einen Hut kennen. */
 	public boolean isHeadwear() {
 		return anchor == Anchor.HEAD && slot == Slot.HEAD;

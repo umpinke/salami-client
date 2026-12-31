@@ -129,6 +129,29 @@ public final class CapeLibrary {
 		return new OwnCape(id, string(cape, "name"), target);
 	}
 
+	/** Eigenes Cape löschen (Eintrag und Bild); war es angelegt, trägt man danach keins. */
+	public static void remove(Path dir, String id) throws IOException {
+		if (!CAPE_ID.matcher(id).matches()) {
+			throw new IOException("ungültige Cape-ID");
+		}
+		JsonObject store = loadForWrite(dir);
+		JsonArray kept = new JsonArray();
+		if (store.get("capes") instanceof JsonArray capes) {
+			for (JsonElement entry : capes) {
+				if (!entry.isJsonObject() || !id.equals(string(entry.getAsJsonObject(), "id"))) {
+					kept.add(entry);
+				}
+			}
+		}
+		store.add("capes", kept);
+		if (id.equals(string(store, "selected"))) {
+			store.add("selected", JsonNull.INSTANCE);
+		}
+		save(dir, store);
+		Files.deleteIfExists(dir.resolve(id + ".png"));
+		LauncherCapes.refreshNow();
+	}
+
 	/** Ohne Launcher: Bild als {@code config/salami/cape.png} übernehmen (Cape „Eigenes“). */
 	public static void replaceCustom(Path source) throws IOException, InvalidCapeException {
 		Path target = CapesModule.customCapeFile();
