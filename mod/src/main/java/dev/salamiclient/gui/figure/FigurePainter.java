@@ -12,9 +12,6 @@ final class FigurePainter {
 	/** So viel größer wird gezeichnet und danach verkleinert (Kantenglättung). */
 	private static final int SAMPLES = 2;
 	private static final float MARGIN = 3F;
-	/** Helligkeit vorher → nachher: Auf den dunklen Karten verschwindet eine schwarze Jacke sonst; ab mittlerer Helligkeit bleibt fast alles. */
-	private static final int[] FROM = {0, 10, 26, 42, 80, 130, 200, 255};
-	private static final int[] TO = {4, 16, 70, 90, 110, 144, 204, 255};
 
 	private FigurePainter() {}
 
@@ -44,12 +41,12 @@ final class FigurePainter {
 	}
 
 	/** Alles ganz im Bild, unten bündig oder ({@code middle}) in der Mitte. */
-	static int[] whole(List<FigureIcons.Placed> parts, int w, int h, float yaw, float pitch, boolean bright, boolean middle) {
+	static int[] whole(List<FigureIcons.Placed> parts, int w, int h, float yaw, float pitch, boolean middle) {
 		Matrix4f view = view(yaw, pitch);
 		float[] box = bounds(parts, view);
 		float scale = Math.min((w - 2 * MARGIN) / Math.max(1F, box[2] - box[0]), (h - 2 * MARGIN) / Math.max(1F, box[3] - box[1]));
 		float y = middle ? h / 2F - (box[1] + box[3]) / 2F * scale : h - MARGIN - box[3] * scale;
-		return paint(parts, view, w, h, scale, w / 2F - (box[0] + box[2]) / 2F * scale, y, bright);
+		return paint(parts, view, w, h, scale, w / 2F - (box[0] + box[2]) / 2F * scale, y);
 	}
 
 	/** Nur ein Stück der Figur, von {@code top} bis {@code bottom} im Modell, seitlich so, dass {@code item} hineinpasst. */
@@ -59,11 +56,11 @@ final class FigurePainter {
 		float left = Math.min(box[0], -8.5F);
 		float right = Math.max(box[2], 8.5F);
 		float scale = Math.min(h / (bottom - top), (w - 2 * MARGIN) / (right - left));
-		return paint(parts, view, w, h, scale, w / 2F - (left + right) / 2F * scale, h - bottom * scale, true);
+		return paint(parts, view, w, h, scale, w / 2F - (left + right) / 2F * scale, h - bottom * scale);
 	}
 
 	/** Zeichnet mit {@code scale} Bildpunkten je Modell-Pixel; der Nullpunkt des Modells liegt bei (ox, oy). */
-	static int[] paint(List<FigureIcons.Placed> parts, Matrix4f view, int width, int height, float scale, float ox, float oy, boolean bright) {
+	static int[] paint(List<FigureIcons.Placed> parts, Matrix4f view, int width, int height, float scale, float ox, float oy) {
 		Vector3f light = new Vector3f(-0.4F, -0.75F, -0.55F).normalize();
 		Vector3f v = new Vector3f();
 		int w = width * SAMPLES;
@@ -108,32 +105,10 @@ final class FigurePainter {
 				}
 				// Durchsichtiges in der Farbe der Karte: beim weichen Verkleinern entsteht sonst ein dunkler Saum
 				int color = covered == 0 ? 0x003B2724 : r / covered << 16 | g / covered << 8 | b / covered;
-				out[y * width + x] = covered == 0 ? color : 255 * covered / (SAMPLES * SAMPLES) << 24 | (bright ? brighter(color) : color);
+				out[y * width + x] = covered == 0 ? color : 255 * covered / (SAMPLES * SAMPLES) << 24 | color;
 			}
 		}
 		return out;
-	}
-
-	/** Graues wird in den Tiefen heller (eine Spur warm), Buntes im selben Farbton, damit dunkles Rot nicht ausbleicht. */
-	static int brighter(int rgb) {
-		int r = rgb >> 16 & 0xFF;
-		int g = rgb >> 8 & 0xFF;
-		int b = rgb & 0xFF;
-		float light = r * 0.299F + g * 0.587F + b * 0.114F;
-		int i = 1;
-		while (i < FROM.length - 1 && light > FROM[i]) {
-			i++;
-		}
-		float more = TO[i - 1] + (light - FROM[i - 1]) / (FROM[i] - FROM[i - 1]) * (TO[i] - TO[i - 1]) - light;
-		int max = Math.max(r, Math.max(g, b));
-		float colorful = max > 40 ? (max - Math.min(r, Math.min(g, b))) / (float) max : 0F;
-		float grow = more / Math.max(light, 1F) * colorful * 0.6F;
-		float grey = more * (1F - colorful);
-		return channel(r + grey * 1.05F + r * grow) << 16 | channel(g + grey + g * grow) << 8 | channel(b + grey * 0.95F + b * grow);
-	}
-
-	private static int channel(float value) {
-		return Math.max(0, Math.min(255, Math.round(value)));
 	}
 
 	private static int shaded(int argb, float factor) {

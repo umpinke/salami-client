@@ -111,7 +111,7 @@ public final class FigureIcons {
 	/** Der Buddy allein, ohne Figur. */
 	public static @Nullable Picture buddy(Hat buddy) {
 		return picture("buddy_" + buddy.id(), buddy, W, H, false, skin -> () -> FigurePainter.whole(
-			List.of(new Placed(buddy.model(), new Matrix4f())), W, H, ALONE, PITCH, false, true));
+			List.of(new Placed(buddy.model(), new Matrix4f())), W, H, ALONE, PITCH, true));
 	}
 
 	public static @Nullable Picture belt(Belt belt) {
@@ -173,9 +173,9 @@ public final class FigureIcons {
 		if (tall) {
 			scale = Math.min(23F * px / (figure[3] - figure[1]), 42F * px / width);
 			ox = EMOTE_W / 2F - (all[0] + all[2]) / 2F * scale;
-			return FigurePainter.paint(parts, view, EMOTE_W, EMOTE_H, scale, ox, Math.min(2F * px - all[1] * scale, EMOTE_H - all[3] * scale), true);
+			return FigurePainter.paint(parts, view, EMOTE_W, EMOTE_H, scale, ox, Math.min(2F * px - all[1] * scale, EMOTE_H - all[3] * scale));
 		}
-		return FigurePainter.paint(parts, view, EMOTE_W, EMOTE_H, scale, ox, EMOTE_H - all[3] * scale, true);
+		return FigurePainter.paint(parts, view, EMOTE_W, EMOTE_H, scale, ox, EMOTE_H - all[3] * scale);
 	}
 
 	/**
@@ -216,7 +216,7 @@ public final class FigureIcons {
 		scale = best;
 		float x = Math.min(Math.max(axis, left - box[0] * scale), Math.min(shifted, right - box[2] * scale));
 		Matrix4f view = FigurePainter.view(yaw, OUTFIT_PITCH);
-		return FigurePainter.paint(parts, view, OUTFIT_W, OUTFIT_H, scale, x, OUTFIT_H - 1F - FEET * (float) Math.cos(OUTFIT_PITCH) * scale - 2F * scale * (float) Math.sin(OUTFIT_PITCH), true);
+		return FigurePainter.paint(parts, view, OUTFIT_W, OUTFIT_H, scale, x, OUTFIT_H - 1F - FEET * (float) Math.cos(OUTFIT_PITCH) * scale - 2F * scale * (float) Math.sin(OUTFIT_PITCH));
 	}
 
 	/** Die Figur, wie sie dasteht (Vorschau in der Auswahl des Designs). */
@@ -260,7 +260,7 @@ public final class FigureIcons {
 	}
 
 	private static @Nullable Picture icon(String name, Object source, float yaw, Scene scene) {
-		return picture(name, source, W, H, false, skin -> () -> FigurePainter.whole(scene.parts(skin), W, H, yaw, PITCH, true, false));
+		return picture(name, source, W, H, false, skin -> () -> FigurePainter.whole(scene.parts(skin), W, H, yaw, PITCH, false));
 	}
 
 	private static boolean mayWork() {
