@@ -11,7 +11,7 @@ import { parseCatalog } from "../../server/capes/emotes.mjs";
 const REIHE = [
   "wave", "cheer", "clap", "facepalm", "point", "shrug", "salute", "bow", "dance", "tpose", "backflip", "roundhouse", "chill",
   "guitar_solo", "campfire", "paper_plane", "idea", "balloon", "jetpack", "salami_snack", "hide", "void_step", "levitate", "merry_christmas",
-  "pushups", "twerk", "hand_heart", "salami_boxing", "salami_throne", "rocket_ride", "mic_drop", "titan_palm",
+  "pushups", "twerk", "hand_heart", "salami_boxing", "salami_throne", "rocket_ride", "mic_drop", "titan_palm", "play_dead",
 ];
 /** Die bisherigen Weihnachts-Emotes blieben auf Wunsch unverändert, als alle anderen neu gemacht wurden. */
 const weihnachten = JSON.parse(readFileSync(new URL("./weihnachten.json", import.meta.url), "utf8"));

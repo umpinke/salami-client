@@ -132,6 +132,18 @@
         "frames": 44,
         "ms": 85
       }
+    },
+    {
+      "id": "axolotl_neon",
+      "names": {
+        "en_us": "Neon Axolotl",
+        "de_de": "Neon-Axolotl"
+      },
+      "reward": "axolotl_axolotl_neon",
+      "anim": {
+        "frames": 48,
+        "ms": 70
+      }
     }
   ]
 }

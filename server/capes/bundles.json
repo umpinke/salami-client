@@ -1,6 +1,30 @@
 {
   "bundles": [
     {
+      "id": "axolotl",
+      "names": {
+        "en_us": "Axolotl bundle",
+        "de_de": "Axolotl-Bundle"
+      },
+      "texts": {
+        "en_us": "Feathery gills, a finned tail and a baby axolotl in a bucket: dive in.",
+        "de_de": "Fedrige Kiemen, ein Flossenschwanz und ein Baby-Axolotl im Eimer: Tauch ab."
+      },
+      "colors": [ "#131a45", "#4f9dff" ],
+      "from": "2027-01-01",
+      "to": "2027-01-31",
+      "claimUntil": "2027-02-07",
+      "items": [
+        { "type": "hat", "id": "gill_band", "minutes": 30, "points": 25 },
+        { "type": "belt", "id": "axolotl_tail", "minutes": 90, "points": 50 },
+        { "type": "emote", "id": "play_dead", "minutes": 180, "points": 75 },
+        { "type": "buddy", "id": "bucket_axolotl", "minutes": 300, "points": 100 },
+        { "type": "hat", "id": "axolotl_hood", "minutes": 450, "points": 100 },
+        { "type": "wings", "id": "gill_wings", "minutes": 600, "points": 125 },
+        { "type": "cape", "id": "axolotl_neon", "minutes": 900, "points": 150 }
+      ]
+    },
+    {
       "id": "silvester",
       "names": {
         "en_us": "New Year's bundle",

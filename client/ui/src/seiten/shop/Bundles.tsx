@@ -16,7 +16,7 @@ import { anziehen } from "./Capes";
 import { anmelden, hin, neuLaden, setzen, tun, useAngemeldet, useShop } from "./useShop";
 
 /** Bundles mit eigenem Titelbild unter `public/bundle` */
-const TITELBILDER = new Set(["silvester"]);
+const TITELBILDER = new Set(["axolotl", "silvester"]);
 
 /** Kurz, wie lange es das Bundle noch gibt */
 export function useBundlezeit() {
