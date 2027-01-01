@@ -60,12 +60,47 @@ public final class SalamiLooseEndsGameTest implements FabricClientGameTest {
 			server.runCommand("gamerule doMobSpawning false");
 
 			testCallOverInventory(context);
+			testCursorReturn(context);
 			testEmoteCancel(context);
 			testStreamerMode(context, server, modules);
 			testScoreLine(context, server, modules);
 			testItemStacks(context, server, modules);
 		}
 	}
+
+	/** Nach Alt+Tab zurück: im Menü ist der Zeiger wieder da und im Fenster, im Spiel bleibt er gefangen. */
+	private static void testCursorReturn(ClientGameTestContext context) {
+		//? if <26.3 {
+		int grabbed = context.computeOnClient(c -> {
+			dev.salamiclient.util.CursorReturn.tick(c, false);
+			boolean touched = dev.salamiclient.util.CursorReturn.tick(c, true);
+			return touched ? -1 : cursorMode(c);
+		});
+		check(grabbed != -1, "Cursor: touched while playing without a menu");
+		context.setScreen(() -> new InventoryScreen(Minecraft.getInstance().player));
+		context.waitTicks(2);
+		context.runOnClient(c -> {
+			long window = c.getWindow().handle();
+			check(!dev.salamiclient.util.CursorReturn.tick(c, true), "Cursor: touched although the window never lost focus");
+			dev.salamiclient.util.CursorReturn.tick(c, false);
+			org.lwjgl.glfw.GLFW.glfwSetInputMode(window, org.lwjgl.glfw.GLFW.GLFW_CURSOR, org.lwjgl.glfw.GLFW.GLFW_CURSOR_HIDDEN);
+			check(dev.salamiclient.util.CursorReturn.tick(c, true), "Cursor: not brought back after returning to an open menu");
+			check(cursorMode(c) == org.lwjgl.glfw.GLFW.GLFW_CURSOR_NORMAL, "Cursor: still hidden after returning (" + cursorMode(c) + ")");
+			double[] x = new double[1];
+			double[] y = new double[1];
+			org.lwjgl.glfw.GLFW.glfwGetCursorPos(window, x, y);
+			check(x[0] >= 0 && y[0] >= 0, "Cursor: outside the window at " + x[0] + ", " + y[0]);
+		});
+		context.setScreen(() -> null);
+		context.waitTicks(2);
+		//?}
+	}
+
+	//? if <26.3 {
+	private static int cursorMode(Minecraft c) {
+		return org.lwjgl.glfw.GLFW.glfwGetInputMode(c.getWindow().handle(), org.lwjgl.glfw.GLFW.GLFW_CURSOR);
+	}
+	//?}
 
 	// ------------------------------------------------------------------ ohne Welt
 

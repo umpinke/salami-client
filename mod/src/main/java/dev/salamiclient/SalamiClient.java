@@ -408,6 +408,7 @@ public final class SalamiClient implements ClientModInitializer {
 	//?}
 
 	private void onTick(Minecraft client) {
+		dev.salamiclient.util.CursorReturn.tick(client);
 		while (clickGuiKey.consumeClick()) {
 			if (client.screen == null) {
 				client.setScreen(new SalamiMenuScreen(modules, config));
